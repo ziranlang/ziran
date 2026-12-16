@@ -1,0 +1,570 @@
+{
+  "image": "7df61dd179268f51fa2329965e565325edda2556d959d4a0f2b557b86d911258",
+  "runner": "0f8d33fba48ed7e41aeb8683e5604346a2b74efc21651d495e4b009ce0bd3c06",
+  "total": 19,
+  "eligible": [
+    13
+  ],
+  "rejected": {
+    "0": "parameter types",
+    "1": "parameter types",
+    "2": "parameter types",
+    "3": "parameter types",
+    "4": "parameter types",
+    "5": "parameter types",
+    "6": "parameter types",
+    "7": "parameter types",
+    "8": "parameter types",
+    "9": "parameter types",
+    "10": "captures, convention or return",
+    "11": "captures, convention or return",
+    "12": "captures, convention or return",
+    "14": "parameter types",
+    "15": "captures, convention or return",
+    "16": "captures, convention or return",
+    "17": "captures, convention or return",
+    "18": "captures, convention or return"
+  },
+  "jit_library_bytes": 4515392,
+  "control_package_ms": 715.520954,
+  "modes": {
+    "typed-c": {
+      "object_ms": 65.091782,
+      "effects": {
+        "allocations": 20641,
+        "callbacks": 20641,
+        "reads": 19349,
+        "throws": 646,
+        "collections": 81
+      },
+      "bytes": 134992,
+      "sha256": "a613470fae73f93c2704482de2df929e3ed21a61c7c141c691089c1ebb1c0c57",
+      "wrappers": {
+        "13": 20641
+      },
+      "profile": [
+        "0\t0\t41284",
+        "1\t0\t3",
+        "2\t0\t20642",
+        "3\t0\t20642",
+        "4\t0\t20642",
+        "5\t0\t41284",
+        "6\t0\t20642",
+        "7\t0\t20642",
+        "9\t0\t41284",
+        "10\t0\t1",
+        "11\t0\t1",
+        "12\t0\t1",
+        "13\t0\t20641",
+        "14\t0\t1",
+        "15\t0\t20641",
+        "16\t0\t484",
+        "17\t0\t20000",
+        "18\t0\t1292",
+        "loaded\t0\t0"
+      ],
+      "samples_ms": [
+        120.862616,
+        119.752853,
+        125.192809,
+        128.751598,
+        127.922246,
+        126.726714,
+        121.278447,
+        127.290834,
+        122.392681,
+        126.448322,
+        120.792136,
+        121.86502
+      ],
+      "median_ms": 123.792745,
+      "heap": {
+        "schema": 1,
+        "allocated_objects": 412215,
+        "accounted_bytes": 38714972,
+        "peak_objects": 1223,
+        "end_objects": 601,
+        "collections": 367,
+        "gc_ns": 2902308,
+        "longest_gc_ns": 30330
+      }
+    },
+    "llvm": {
+      "object_ms": 32.24178,
+      "arm_qemu_sha256": "268fce7dec477e845ec6e36a6f0e24259bd1b2d320315f1f559ff9b5b79d373f",
+      "effects": {
+        "allocations": 20641,
+        "callbacks": 20641,
+        "reads": 19349,
+        "throws": 646,
+        "collections": 81
+      },
+      "bytes": 134992,
+      "sha256": "e5740ba8d60ffb8cfd52c0ca2e27e4e6dd18b00884c0ec50f727c2a9191a3c4d",
+      "wrappers": {
+        "13": 20641
+      },
+      "profile": [
+        "0\t0\t41284",
+        "1\t0\t3",
+        "2\t0\t20642",
+        "3\t0\t20642",
+        "4\t0\t20642",
+        "5\t0\t41284",
+        "6\t0\t20642",
+        "7\t0\t20642",
+        "9\t0\t41284",
+        "10\t0\t1",
+        "11\t0\t1",
+        "12\t0\t1",
+        "13\t0\t20641",
+        "14\t0\t1",
+        "15\t0\t20641",
+        "16\t0\t484",
+        "17\t0\t20000",
+        "18\t0\t1292",
+        "loaded\t0\t0"
+      ],
+      "samples_ms": [
+        125.49158,
+        125.949021,
+        127.966886,
+        127.384125,
+        127.483574,
+        122.478841,
+        124.745888,
+        127.488275,
+        120.978816,
+        127.487135,
+        134.032933,
+        129.869701
+      ],
+      "median_ms": 127.43384950000001,
+      "heap": {
+        "schema": 1,
+        "allocated_objects": 412215,
+        "accounted_bytes": 38714972,
+        "peak_objects": 1223,
+        "end_objects": 601,
+        "collections": 367,
+        "gc_ns": 3004373,
+        "longest_gc_ns": 33460
+      }
+    },
+    "clif": {
+      "object_ms": 0.829803,
+      "arm_qemu_sha256": "281a189be464fa843ea4510c34bf33f5f5c44ea0b2a4a56c12f5ef640b237da7",
+      "effects": {
+        "allocations": 20641,
+        "callbacks": 20641,
+        "reads": 19349,
+        "throws": 646,
+        "collections": 81
+      },
+      "bytes": 134968,
+      "sha256": "1ed5d79bb2a7d3c5e5b7a371b0acbc56b28db5d83b663b117e2b9d7129f0b2e6",
+      "wrappers": {
+        "13": 20641
+      },
+      "profile": [
+        "0\t0\t41284",
+        "1\t0\t3",
+        "2\t0\t20642",
+        "3\t0\t20642",
+        "4\t0\t20642",
+        "5\t0\t41284",
+        "6\t0\t20642",
+        "7\t0\t20642",
+        "9\t0\t41284",
+        "10\t0\t1",
+        "11\t0\t1",
+        "12\t0\t1",
+        "13\t0\t20641",
+        "14\t0\t1",
+        "15\t0\t20641",
+        "16\t0\t484",
+        "17\t0\t20000",
+        "18\t0\t1292",
+        "loaded\t0\t0"
+      ],
+      "samples_ms": [
+        120.293084,
+        122.37826,
+        120.804646,
+        120.827176,
+        127.060323,
+        121.693788,
+        122.035829,
+        127.065654,
+        128.582779,
+        123.132703,
+        126.335641,
+        132.039598
+      ],
+      "median_ms": 122.7554815,
+      "heap": {
+        "schema": 1,
+        "allocated_objects": 412215,
+        "accounted_bytes": 38714972,
+        "peak_objects": 1223,
+        "end_objects": 601,
+        "collections": 367,
+        "gc_ns": 3048094,
+        "longest_gc_ns": 18491
+      }
+    },
+    "jit": {
+      "object_ms": null,
+      "effects": {
+        "allocations": 20641,
+        "callbacks": 20641,
+        "reads": 19349,
+        "throws": 646,
+        "collections": 81
+      },
+      "bytes": 135240,
+      "sha256": "32dbba7ef1c6d02541902f83b916485607edeba2344dd576176d0afd3b3a7ea5",
+      "wrappers": {
+        "13": 20641
+      },
+      "profile": [
+        "0\t0\t41284",
+        "1\t0\t3",
+        "2\t0\t20642",
+        "3\t0\t20642",
+        "4\t0\t20642",
+        "5\t0\t41284",
+        "6\t0\t20642",
+        "7\t0\t20642",
+        "9\t0\t41284",
+        "10\t0\t1",
+        "11\t0\t1",
+        "12\t0\t1",
+        "13\t0\t20641",
+        "14\t0\t1",
+        "15\t0\t20641",
+        "16\t0\t484",
+        "17\t0\t20000",
+        "18\t0\t1292",
+        "loaded\t0\t0"
+      ],
+      "samples_ms": [
+        121.109539,
+        127.908407,
+        123.992206,
+        123.587774,
+        121.851919,
+        122.824452,
+        129.285691,
+        122.567861,
+        129.07684,
+        132.616379,
+        120.602206,
+        126.584912
+      ],
+      "median_ms": 123.78998999999999,
+      "heap": {
+        "schema": 1,
+        "allocated_objects": 412215,
+        "accounted_bytes": 38714972,
+        "peak_objects": 1223,
+        "end_objects": 601,
+        "collections": 367,
+        "gc_ns": 2801060,
+        "longest_gc_ns": 17290
+      }
+    },
+    "adaptive": {
+      "object_ms": null,
+      "tier": {
+        "cold": 128,
+        "misses": 484,
+        "promoted": 20029,
+        "compile_ns": 377371,
+        "code_bytes": 188
+      },
+      "effects": {
+        "allocations": 20029,
+        "callbacks": 20029,
+        "reads": 18777,
+        "throws": 626,
+        "collections": 78
+      },
+      "bytes": 139840,
+      "sha256": "2ccddde8a9e33a0c3df7556672e7741d659d3208969990f385ee73a8134a47e5",
+      "wrappers": {
+        "13": 20641
+      },
+      "profile": [
+        "0\t0\t41284",
+        "1\t0\t3",
+        "2\t0\t20642",
+        "3\t0\t20642",
+        "4\t0\t20642",
+        "5\t0\t41284",
+        "6\t0\t20642",
+        "7\t0\t20642",
+        "9\t0\t41284",
+        "10\t0\t1",
+        "11\t0\t1",
+        "12\t0\t1",
+        "13\t0\t20641",
+        "14\t0\t1",
+        "15\t0\t20641",
+        "16\t0\t484",
+        "17\t0\t20000",
+        "18\t0\t1292",
+        "loaded\t0\t0"
+      ],
+      "samples_ms": [
+        123.983485,
+        130.552534,
+        123.644225,
+        123.870786,
+        124.475846,
+        123.069963,
+        129.21099,
+        124.146246,
+        126.457662,
+        131.921257,
+        125.341739,
+        128.357117
+      ],
+      "median_ms": 124.9087925,
+      "heap": {
+        "schema": 1,
+        "allocated_objects": 412215,
+        "accounted_bytes": 38714972,
+        "peak_objects": 1223,
+        "end_objects": 601,
+        "collections": 367,
+        "gc_ns": 3178799,
+        "longest_gc_ns": 90431
+      },
+      "compile_samples_ns": [
+        613562,
+        480081,
+        523022,
+        432351,
+        438301,
+        517982,
+        392251,
+        697302,
+        431381,
+        437491,
+        415031,
+        447051,
+        435271,
+        529951,
+        528051,
+        484071,
+        422151,
+        454562,
+        499022,
+        536762,
+        523871,
+        497452,
+        639282,
+        659142,
+        431251,
+        527492,
+        453201,
+        461431,
+        432021,
+        502722
+      ],
+      "retirement": {
+        "callback_throw": {
+          "cold": 128,
+          "misses": 0,
+          "promoted": 28,
+          "callbacks": 28,
+          "deferred": 0,
+          "subsequent": 20485,
+          "released_before_exit": 1,
+          "live_at_shutdown": 0
+        },
+        "visitor_throw": {
+          "cold": 128,
+          "misses": 0,
+          "promoted": 29,
+          "callbacks": 29,
+          "deferred": 0,
+          "subsequent": 20484,
+          "released_before_exit": 1,
+          "live_at_shutdown": 0
+        },
+        "before_reentry": {
+          "cold": 128,
+          "misses": 0,
+          "promoted": 30,
+          "callbacks": 30,
+          "deferred": 1,
+          "subsequent": 20483,
+          "released_before_exit": 1,
+          "live_at_shutdown": 0
+        },
+        "inside_reentry": {
+          "cold": 128,
+          "misses": 0,
+          "promoted": 31,
+          "callbacks": 31,
+          "deferred": 0,
+          "subsequent": 20482,
+          "released_before_exit": 1,
+          "live_at_shutdown": 0
+        },
+        "shutdown": {
+          "cold": 128,
+          "misses": 484,
+          "promoted": 20029,
+          "callbacks": 20029,
+          "deferred": 0,
+          "subsequent": 0,
+          "released_before_exit": 0,
+          "live_at_shutdown": 1
+        }
+      }
+    },
+    "control": {
+      "bytes": 105432,
+      "sha256": "43f7a2c8c1a18174e773234033dfa28cfd0b3d64d1c3a854cd1e62caba7d2d21",
+      "wrappers": {},
+      "profile": [
+        "0\t0\t41284",
+        "1\t0\t3",
+        "2\t0\t20642",
+        "3\t0\t20642",
+        "4\t0\t20642",
+        "5\t0\t41284",
+        "6\t0\t20642",
+        "7\t0\t20642",
+        "9\t0\t41284",
+        "10\t0\t1",
+        "11\t0\t1",
+        "12\t0\t1",
+        "13\t0\t20641",
+        "14\t0\t1",
+        "15\t0\t20641",
+        "16\t0\t484",
+        "17\t0\t20000",
+        "18\t0\t1292",
+        "loaded\t0\t0"
+      ],
+      "samples_ms": [
+        132.46435,
+        129.970822,
+        130.238762,
+        133.200121,
+        132.620401,
+        132.92716,
+        124.806118,
+        125.016498,
+        133.15104,
+        126.462332,
+        142.747018,
+        150.815679
+      ],
+      "median_ms": 132.5423755,
+      "heap": {
+        "schema": 1,
+        "allocated_objects": 412215,
+        "accounted_bytes": 38714972,
+        "peak_objects": 1223,
+        "end_objects": 601,
+        "collections": 367,
+        "gc_ns": 3093216,
+        "longest_gc_ns": 13490
+      }
+    }
+  },
+  "functions": [
+    {
+      "name": "__c_block_new",
+      "module": "../../../modules/bytes/bytes.c"
+    },
+    {
+      "name": "__c_string_copy",
+      "module": "../../../modules/bytes/bytes.c"
+    },
+    {
+      "name": "zx_bytes_encode_hex",
+      "module": "../../../modules/bytes/bytes.c"
+    },
+    {
+      "name": "encode",
+      "module": "../../../modules/bytes/bytes.c"
+    },
+    {
+      "name": "hex_chunk",
+      "module": "../../../modules/bytes/bytes.c"
+    },
+    {
+      "name": "read_byte",
+      "module": "../../../modules/bytes/bytes.c"
+    },
+    {
+      "name": "valid_bytes",
+      "module": "../../../modules/bytes/bytes.c"
+    },
+    {
+      "name": "require_array",
+      "module": "../../../modules/bytes/bytes.c"
+    },
+    {
+      "name": "__zxv_decode_utf8",
+      "module": "../../../modules/bytes/bytes.c"
+    },
+    {
+      "name": "zx_hex_encode_byte",
+      "module": "../../../modules/bytes/bytes.c"
+    },
+    {
+      "name": "__c_init",
+      "module": "../../../modules/bytes/bytes.c"
+    },
+    {
+      "name": "<init>",
+      "module": "../../../modules/bytes/hex.ts"
+    },
+    {
+      "name": "<init>",
+      "module": "effects.ts"
+    },
+    {
+      "name": "visit",
+      "module": "effects.ts"
+    },
+    {
+      "name": "main",
+      "module": "effects.ts"
+    },
+    {
+      "name": "<lambda>",
+      "module": "effects.ts"
+    },
+    {
+      "name": "<lambda>",
+      "module": "effects.ts"
+    },
+    {
+      "name": "<try>",
+      "module": "effects.ts"
+    },
+    {
+      "name": "<catch>",
+      "module": "effects.ts"
+    }
+  ],
+  "output": [
+    "20641",
+    "18708",
+    "646",
+    "646",
+    "484",
+    "641",
+    "2760231",
+    "4b04",
+    "4b04"
+  ]
+}

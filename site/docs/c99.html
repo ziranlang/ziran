@@ -435,6 +435,19 @@ static Value button_props(Value state) {
             and handlers without native closures or a provider.
           </p>
           <p>
+            When a bound method always returns decoded JSON, mark the callback at the
+            point where you attach it to the object. For example,
+            <code
+              >zx_set(response, "json", zxv_mark_json_function(zxv_bind(parse_body,
+              response)))</code
+            >
+            lets Python convert objects to dictionaries, including objects nested in
+            arrays. Keys such as <code>$type</code>, <code>kind</code> and
+            <code>items</code> stay ordinary data. Other frontends receive the original
+            JSON values. Use this only for JSON results. Leave methods that return SDK
+            objects or byte buffers unmarked.
+          </p>
+          <p>
             <code>zxv_promise_with_resolvers()</code> returns
             <code>{promise, resolve, reject}</code> for a pending promise. Capture the
             object in a bound callback and call either function once the result is

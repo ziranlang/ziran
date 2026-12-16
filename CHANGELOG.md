@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Add configurable MIME databases through the shared HTTP C99 core and Python
+  `mimetypes` compatibility, with licensed CPython defaults and six-frontend
+  Linux/Web validation. Preserve wide BLAKE2 integer parameters and exact
+  decimal Python integers, including zero through optimized loops.
+
 - Share Python slice construction and sequence bounds with the portable C99
   slice entry, including custom subscription, assignment and deletion keys.
 

@@ -478,6 +478,13 @@
     "limitations": "Validation only. No real HTTP request is sent; a bounded peer and successful response are not exercised by this example."
   },
   {
+    "module": "http/mime",
+    "source": "http/mime.c",
+    "package": "ziran/http",
+    "entry": "mime",
+    "example": true
+  },
+  {
     "module": "i18n/i18n",
     "source": "i18n/i18n.ts",
     "package": "ziran/i18n",

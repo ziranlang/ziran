@@ -98,7 +98,7 @@ ZX_TRACE_INLINE int zx_guard_number(unsigned op, double x, double y, double *val
     if (!isfinite(x)) {
       return 0;
     }
-    *value = trunc(x);
+    *value = x > -1 && x < 1 ? 0 : trunc(x);
     return 1;
   case ZX_GUARD_FLOAT:
     *value = x;
@@ -556,7 +556,7 @@ static inline int zx_plain_int(ZxValue value, double *number) {
   if (result > UINT64_C(9007199254740991)) {
     return 0;
   }
-  *number = s[0] == '-' ? -(double)result : (double)result;
+  *number = s[0] == '-' && result ? -(double)result : (double)result;
   return 1;
 }
 

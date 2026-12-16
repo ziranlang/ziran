@@ -25,10 +25,46 @@ passing set, leaving 165 IDs without fixtures. A fixture's presence is not a
 functional pass. A complete reference run is required before replacing the
 page's aggregate result.
 
-After the new fixtures, the working tree has 369 programs, 972 fixture-to-ID
-associations and 523 distinct fixture targets, with no unknown IDs. There are
-163 IDs without fixtures: 159 standard-library entries and the same four
-builtins. These are source inventory counts, not replacement passing totals.
+The first complete reference run of the 369-program tree exercised 972
+fixture-to-ID associations and 523 distinct feature IDs. It finished with
+**967 passing cases and five failing cases**, corresponding to **519 passing
+features, four failing features and 163 untested features**. The four failing
+features were `With`, `AsyncWith`, `Yield` and `stdlib.contextlib`: two fixtures
+failed to compile because generator lowering encountered duplicate synthetic
+catch bindings. This is a failed aggregate, not a clean replacement for the
+page. Its managed job was `21530256ccca3401aec0ef58944fc0259c11`.
+
+The frozen report is `/tmp/ziran-python972-current.json`; its capture SHA-256
+is `c2782128afdb6e13c5ae1ab754153169501cb0dddebb3d44a6b2d2de73a2fce3`.
+The capture validated source inputs before and after freezing and recorded
+stable compiler artifacts and imports. The subsequent compiler fix gives
+synthetic catch bindings distinct names per statement and phase. Both failing
+fixtures and a new nested/sequential generator regression match CPython
+3.13.5 on ZX and portable execution. Those focused checks do not replace the
+failed full aggregate.
+
+With the exact-integer, wide BLAKE2, MIME and generator regression fixtures,
+the source tree has 373 programs, 979 fixture-to-ID associations and 524
+distinct fixture targets, with no unknown IDs. There are 162 IDs without
+fixtures: 158 standard-library entries and the same four builtins. These are
+source inventory counts, not replacement passing totals. MIME adds one
+previously untested feature; the other tests exercise existing feature IDs.
+
+The focused 14-program regression job
+`71c95f2dfe41e945c39b81c6b4e95629e6ea` passed exact CPython comparisons on ZX
+and portable execution, including existing exception behavior, 49 integer
+outputs, 252 BLAKE2 parameter results and 33 MIME outputs. A separate current
+loop-JIT check (`d6184212cdc02ef8a6e4b7d7e7bd4dc86ebb`) matched the integer
+outputs with one compiled loop, two entries and 7,164 native iterations.
+
+The complete SDK example job `3191c4fcfb05287f128deb25ffc62dd3fe7d` passed
+432 independent entry/frontend cells and all six 72-entry aggregate programs.
+It also passed the six direct HTTP MIME examples. These SDK examples use
+Python, TypeScript, JavaScript, Lua, C99 and Java; their generated evidence is
+in [the example matrix](../../../examples/python-libs/MATRIX.md). The HTTP MIME
+core and Python MIME adapter also passed all six identical frontend images
+on Linux and the production C/Wasm Web runtime in headless Chromium. This
+cross-frontend evidence is separate from the 979-case Python reference suite.
 
 This lane adds independent `_sha3` and `_blake2` streaming fixtures, rather
 than removing unsupported entries or counting import success. Their hash

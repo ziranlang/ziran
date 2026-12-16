@@ -37,7 +37,7 @@ Habits, and UI components use the optional UI host.
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
 | `gnumeric/` | Native CSV, ODS, XLSX and Gnumeric import, CSV, ODS and Gnumeric save, plus the portable editing model using `csv` and `formula` |
 | `host/` | Optional host-service registry and provider contract |
-| `http/` | Optional asynchronous UTF-8 HTTP, cancellation and bounded responses |
+| `http/` | Asynchronous UTF-8 HTTP, cancellation, bounded responses and configurable [MIME databases](http/MIME.md) |
 | `formula/` | Bounded integer expressions without eval, plus spreadsheet cell references in C: lookup, copy, structural edits, sheet renames, column names, decimal patterns and fifteen-digit number text |
 | `i18n/` | Catalog lookup |
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
@@ -55,7 +55,7 @@ Habits, and UI components use the optional UI host.
 | `print/` | Optional printing of an app-made PDF to the system printer |
 | `numpy/` | C99 compatibility for `numpy`, `numpy_linalg` |
 | `pillow/` | C99 compatibility for `pil` |
-| `python/` | Python intrinsic bindings, buffers, built-in streams, JSON strings, exception types, `hashlib` and `hmac` |
+| `python/` | Python intrinsic bindings, buffers, streams, JSON strings, exceptions, hashes, HMAC, slices and [MIME compatibility](python/MIMETYPES.md) |
 | `python-argparse/` | C99 compatibility for `argparse` |
 | `python-binascii/` | C99 compatibility for `binascii`, `base64` |
 | `python-codecs/` | C99 compatibility for `codecs`, `encodings` |

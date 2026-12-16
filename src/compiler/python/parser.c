@@ -429,6 +429,12 @@ static const int errno_values[] = {
 /* Use the same ordered __all__ for lexical bindings, import execution and
  * module introspection. A module may also expose names outside __all__. */
 static const char *const *library_exports(const char *module) {
+  static const char *const mimetypes_names[] = {
+      "knownfiles",      "inited",          "MimeTypes",
+      "guess_type",      "guess_file_type", "guess_all_extensions",
+      "guess_extension", "add_type",        "init",
+      "read_mime_types", "suffix_map",      "encodings_map",
+      "types_map",       "common_types",    NULL};
   static const char *const abc_core_names[] = {"get_cache_token", NULL};
   static const char *const abc_names[] = {"abstractmethod",
                                           "abstractclassmethod",
@@ -966,6 +972,9 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "_sha3")) {
     return sha3_names;
+  }
+  if (!strcmp(module, "mimetypes")) {
+    return mimetypes_names;
   }
   if (!strcmp(module, "_blake2")) {
     return blake2_names;
@@ -2903,6 +2912,7 @@ static const char *stdlib_module(const char *module) {
       {"tkinter.messagebox", "tkinter/tkinter_messagebox.c"},
       {"hashlib", "python/hashlib.c"},
       {"_sha3", "python/sha3.c"},
+      {"mimetypes", "python/mimetypes.c"},
       {"_blake2", "python/blake2.c"},
       {"hmac", "python/hmac.c"},
       {"secrets", "python-random/secrets.c"},
@@ -3079,6 +3089,9 @@ static void link_library(Python *p, const char *module, const char *file,
   }
   emit(p->imports, "};\n");
   module_metadata(p->imports, module, names);
+  if (!strcmp(module, "mimetypes")) {
+    emit(p->imports, "$lib_mimetypes._attach($lib_mimetypes);\n");
+  }
 }
 
 static void import_module(Python *p, Tree *n, unsigned id) {

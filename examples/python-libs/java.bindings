@@ -70,3 +70,5 @@ examples.Module66 ./bridge.c
 examples.Module67 ./bridge.c
 examples.Module68 ./bridge.c
 examples.Module69 ./bridge.c
+examples.Module70 ./bridge.c
+examples.Module71 ./bridge.c

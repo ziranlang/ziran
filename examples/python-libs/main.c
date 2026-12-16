@@ -1011,6 +1011,110 @@ int main(void) {
   }
 
   {
+    Value db = zx_call(zx_import("../../modules/python/mimetypes.c", "MimeTypes"));
+    Value other = zx_call(zx_import("../../modules/python/mimetypes.c", "MimeTypes"));
+    if (!zx_equal(
+            zx_get(zx_call(zx_import("../../modules/python/mimetypes.c", "guess_type"),
+                           "https://ziran-lang.org/files/BOOK.TGZ?x=1#part"),
+                   0),
+            "application/x-tar")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python/mimetypes.c",
+                                           "guess_file_type"),
+                                 "BOOK.TGZ"),
+                         1),
+                  "gzip")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_get(zx_call(zx_import("../../modules/python/mimetypes.c", "guess_type"),
+                           "data:text/café😀;charset=utf-8,body"),
+                   0),
+            "text/café😀")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_get(zx_call(zx_import("../../modules/python/mimetypes.c", "guess_type"),
+                           "data:,hello"),
+                   0),
+            "text/plain")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_method(db, "guess_type", "file.pic", zx_bool(0)), 0),
+                  "image/pict")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_method(db, "guess_type", "file.txt.Z", zx_bool(1)), 1),
+                  "compress")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    zx_method(db, "add_type", "text/café😀", ".café😀");
+    if (!zx_equal(zx_get(zx_method(db, "guess_file_type", "a.CAFÉ😀.gz"), 0),
+                  "text/café😀")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_method(db, "guess_extension", "TEXT/CAFÉ😀"), ".café😀")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    zx_method(db, "add_type", "text/custom", ".common", zx_bool(0));
+    zx_method(db, "add_type", "text/custom", ".txt");
+    zx_method(db, "add_type", "text/custom", ".second");
+    zx_method(db, "add_type", "text/custom", ".second");
+    zx_method(db, "add_type", "text/new", ".txt");
+    if (!zx_equal(zx_get(zx_method(db, "guess_type", "a.txt", zx_bool(1)), 0),
+                  "text/new")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_method(db, "guess_type", "a.common", zx_bool(0)), 0),
+                  "text/custom")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_method(db, "guess_extension", "text/custom", zx_bool(1)),
+                  ".txt")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    Value exts = zx_method(db, "guess_all_extensions", "TEXT/CUSTOM", zx_bool(0));
+    if (!zx_equal(zx_get(exts, 0), ".txt")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(exts, 1), ".second")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(exts, 2), ".common")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_method(other, "guess_file_type", "a.TXT"), 0),
+                  "text/plain")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python/mimetypes.c",
+                                           "guess_file_type"),
+                                 "a.TXT"),
+                         0),
+                  "text/plain")) {
+      zxv_print(zx("FAIL mimetypes: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS mimetypes -> modules/python/mimetypes.c"));
+  }
+
+  {
     if (!zx_equal(zx_import("../../modules/python/blake2.c", "BLAKE2B_MAX_DIGEST_SIZE"),
                   64)) {
       zxv_print(zx("FAIL _blake2: assertion"));
@@ -1163,6 +1267,63 @@ int main(void) {
       return 1;
     };
     zxv_print(zx("PASS builtins.exceptions -> modules/python/exceptions.c"));
+  }
+
+  {
+    Value s = zx_call(zx_import("../../modules/python/slices.c", "slice"), 1, 7, 2);
+    if (!zx_equal(zx_get(s, "start"), 1)) {
+      zxv_print(zx("FAIL builtins.slices: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(s, "stop"), 7)) {
+      zxv_print(zx("FAIL builtins.slices: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(s, "step"), 2)) {
+      zxv_print(zx("FAIL builtins.slices: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_method(s, "indices", 8), 1), 7)) {
+      zxv_print(zx("FAIL builtins.slices: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_method(s, "indices", 4), 1), 4)) {
+      zxv_print(zx("FAIL builtins.slices: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_bool(zx_equal(
+                zx_get(zx_call(zx_import("../../modules/python/slices.c", "slice"), 5),
+                       "start"),
+                zx_null())),
+            zx_bool(1))) {
+      zxv_print(zx("FAIL builtins.slices: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_get(zx_call(zx_import("../../modules/python/slices.c", "slice"), 5),
+                   "stop"),
+            5)) {
+      zxv_print(zx("FAIL builtins.slices: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_method(zx_call(zx_import("../../modules/python/slices.c",
+                                                     "slice"),
+                                           zx_null(), zx_null(), -1),
+                                   "indices", 5),
+                         0),
+                  4)) {
+      zxv_print(zx("FAIL builtins.slices: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_call(zx_import("../../modules/python/slices.c", "slice"),
+                                 "café 😀"),
+                         "stop"),
+                  "café 😀")) {
+      zxv_print(zx("FAIL builtins.slices: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS builtins.slices -> modules/python/slices.c"));
   }
   return 0;
 }

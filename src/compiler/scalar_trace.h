@@ -572,6 +572,11 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     trace_reference(out, p, f, regs, i);
     fputs(num ? ".number;\n" : ".heap;\n", out);
   }
+  if (zx_trace_byte_range(t)) {
+    const ZxTraceStep *test = t->steps + t->invariant;
+    fprintf(out, "    zx_trace_check_range(&bytes,t%u,t%u);\n", test->left,
+            test->right);
+  }
   if (t->row) {
     fputs("    ZxTraceRow rows[ZX_TRACE_ROWS] = {0};\n", out);
   }

@@ -164,7 +164,15 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
 typedef struct {
   const unsigned char *data;
   size_t count;
+  int range_checked;
 } ZxTraceBytes;
+
+/* Keep the complete range within exact binary64 integers. Fractional bounds
+   are legal. Every executed integer i below end still lies inside the view. */
+static inline void zx_trace_check_range(ZxTraceBytes *bytes, double start, double end) {
+  bytes->range_checked = bytes->count <= UINT32_MAX && start >= 0 && start < end &&
+                         end <= bytes->count && (size_t)start == start;
+}
 
 static inline int zx_trace_borrow_bytes(ZxValue source, ZxTraceBytes *bytes) {
   if (source.type != ZX_USERDATA || !zx_buffer_attached(zx_view_storage(source))) {
@@ -179,7 +187,8 @@ ZX_TRACE_INLINE int zx_trace_read_byte(const ZxTraceBytes *bytes, double index,
                                        double *out) {
   /* The ordered bounds exclude NaN, infinity and negatives before conversion.
      A non-integral property must go through normal JS property lookup. */
-  if (!(index >= 0 && index < bytes->count) || (size_t)index != index) {
+  if (!bytes->range_checked &&
+      (!(index >= 0 && index < bytes->count) || (size_t)index != index)) {
     return 0;
   }
   *out = bytes->data[(size_t)index];

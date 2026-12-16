@@ -7,7 +7,8 @@
   names and emit recursive private types for declaration consumers.
 
 - Accelerate read-only `Uint8Array` scans in the portable executor and
-  generated C. Recheck the view on every batch. Add an optional [comparison
+  generated C. Recheck the view on every batch and validate the range once
+  for proven unit-stride loops. Add an optional [comparison
   of typed C, LLVM and Cranelift](plans/zx04/native-probe.md) on one ZX image.
 
 - Refresh TypeScript inventory coverage to 2,141 passing cases: 1,313

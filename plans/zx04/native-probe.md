@@ -57,9 +57,9 @@ The reopened graph has an `object` input and a dynamic `GET`. Previously the
 loop required a plain `ZX_ARRAY`. A `Uint8Array` has a separate runtime tag,
 so each iteration returned to ordinary property access. Both executors now
 recognize a single invariant source on a numeric path. They keep the owner in
-the frame and borrow the current offset-adjusted bytes once per batch. Each
-read checks the numeric index against the current length and requires an exact
-integer before loading. Bounds checks remain per read. The plan caches only
+the frame and borrow the current offset-adjusted bytes once per batch. The
+first version checked each numeric index against the current length and required
+an exact integer before loading. The plan caches only
 the register number. It excludes joined paths, writes, external calls and
 bindings that could invalidate the borrow.
 
@@ -68,8 +68,8 @@ C on a 9,004-byte resizable buffer. It covered a slice starting at byte two,
 negative and fractional keys, negative zero, empty and out-of-range scans,
 callbacks writing and shrinking after 5,000 iterations, fixed and tracking
 views after regrowth, and a transfer that detached existing views. All agreed.
-The callback path stays outside the borrowed region. Extending the proof to
-hoist bounds checks or retain state across effects requires further work.
+The callback path stays outside the borrowed region. Every batch reacquires
+the view, so no pointer or bounds proof survives an effect.
 
 ## Second consumer
 
@@ -82,3 +82,38 @@ portable C and both packaged variants. Eight rotating launches gave medians of
 comparison used the same runner and identical generated C apart from disabling
 the borrow at its single guard site. The portable comparison used the two
 frozen runners recorded above. Every pair improved.
+
+## One range check per batch
+
+The follow-up uses the same trace analysis in the portable executor and C
+emitter. It requires a leading `i < end` test, an invariant upper bound,
+reads only at `i` after that test, and a back edge that adds the literal one.
+At entry, `start` must be an integer and `0 <= start < end <= view.length`.
+Limiting length to `UINT32_MAX` keeps every increment exact in binary64. A
+fractional end is safe because only integer indices below it execute. All
+other cases retain the index check at the read.
+
+The [raw range samples](native-samples.json) contain 12 rotating launches per
+configuration. Each row compares identical image bytes and expected output.
+For packaged C the same runner loaded two libraries built with Clang 19 at
+`-O1`. The control omitted only the generated `zx_trace_check_range` call.
+The portable comparison used two separately built runners, starting with the
+one from the earlier view experiment. Times are median milliseconds through
+process exit. Wins count pairs where the new time was lower.
+
+| Workload | Executor | Checked reads | Batch proof | Wins |
+| --- | --- | ---: | ---: | ---: |
+| Mixed | Packaged C | 51.431 | 46.659 | 9/12 |
+| Adler-32 | Packaged C | 24.732 | 21.536 | 11/12 |
+| Mixed | Portable | 158.903 | 160.131 | 4/12 |
+| Adler-32 | Portable | 67.779 | 67.961 | 6/12 |
+
+Packaged medians fell by 9.3% and 12.9%. Portable medians rose by 0.8%
+and 0.3%, so there is no demonstrated portable speedup from this step.
+Neither workload measures Shovey.
+
+An additional 17 results matched across Node, web, portable and packaged C.
+The cases included empty and reversed ranges, exact batch boundaries,
+fractional and negative indices, signed zero, NaN, infinity and reads past the
+end. Inspection of the generated C confirmed that `a[i + 1]`, an increment
+of two and a changing upper bound each prevented the proof.

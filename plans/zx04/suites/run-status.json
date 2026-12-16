@@ -272,11 +272,21 @@
       "numerical_cases": 3,
       "rounds": 18,
       "embedded_pairs": 8
+    },
+    "cleverwasm-correctness": {
+      "report": "plans/zx04/suites/cleverwasm-correctness.json",
+      "summary": "plans/zx04/suites/cleverwasm-correctness.md",
+      "sha256": "1d39179e2f2d8b3ad068cdfc2552b4655f00aa28a221f8edfc9d45380bbfd570",
+      "scope": "Correctness only; original full 162-case corpus remains incomplete; no new timing claim",
+      "audited_at": "2026-12-16T17:49:21+00:00",
+      "total": 40,
+      "passed": 34,
+      "unvalidated": 6
     }
   },
   "open": {
     "cleverwasm": "97 unpaired in the 162-case run, including two interrupted builds with unknown outcomes. The later 21-case run covers all ten core workloads and eleven former misses. cleverWASM won all 21. Three more former misses passed in the separate PolyBench run. cleverWASM won all three.",
-    "shovey": "Compare multiple batches for the rendered 2x goal. Move processing remains slower than LÖVE."
+    "shovey": "Compare multiple batches for the rendered 2x goal. Move processing remains slower than L\u00d6VE."
   },
   "previous_attempts": {
     "core": [

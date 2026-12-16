@@ -109,17 +109,32 @@
       </header>
       <section id="example">
         <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Update one setting and preserve the others</h2>
+        <h2>Find a trailing comma before updating settings</h2>
         <div class="walkthrough">
           <div>
             <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { mergeObject } from &quot;../../modules/json/json.ts&quot;;
+import { validate } from &quot;../../modules/json/diagnostics.c&quot;;
+import { isObject, mergeObject } from &quot;../../modules/json/json.ts&quot;;
+
+function update(text: string) {
+  const check = validate(text);
+  if (!check.ok) {
+    print(check.code, check.offset);
+    return;
+  }
+  const patch: unknown = JSON.parse(text);
+  if (!isObject(patch)) {
+    print(&quot;Expected a settings object&quot;);
+    return;
+  }
+  const saved = { theme: &quot;dark&quot;, size: 12 };
+  const updated = mergeObject(saved, patch);
+  print(updated.theme, updated.size);
+}
 
 export function main() {
-  const saved = { theme: &quot;dark&quot;, size: 12 };
-  const updated = mergeObject(saved, { size: 16 });
-  print(updated.theme);
-  print(updated.size);
+  update(&#x27;{&quot;size&quot;:16,}&#x27;);
+  update(&#x27;{&quot;size&quot;:16}&#x27;);
 }</code></pre>
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/json.ts"
@@ -131,11 +146,12 @@ export function main() {
             <h3>Run from the SDK root</h3>
             <pre><code class="language-bash">./ziran run examples/core/json.ts</code></pre>
             <h3>Expected output</h3>
-            <pre class="result"><code>dark
-16</code></pre>
+            <pre class="result"><code>trailing-object-comma 10
+dark 16</code></pre>
             <p>
-              Merge the new font size into saved preferences. The returned object still
-              has the original theme.
+              The first update stops at the comma at offset 10. The corrected JSON
+              passes validation. Check that the parsed value is an object before merging
+              it, so the new font size keeps the saved theme.
             </p>
           </div>
         </div>
@@ -146,7 +162,54 @@ export function main() {
           TypeScript signatures for the shared SDK. Open an entry for its types, source
           and examples in six languages.
         </p>
-        <details class="entry" id="api-json" open>
+        <details class="entry" id="api-diagnostics" open>
+          <summary><code>json/diagnostics</code><span>validate</span></summary>
+          <p>
+            Call validate(text) to check a JSON string without building a value. If ok
+            is true, code is “ok” and offset is the length of the input. Otherwise code
+            identifies the syntax error and offset gives its zero-based position in
+            UTF-16 code units. For example, “colon” marks a missing colon after a key.
+            The scanner reports “depth” when more than 512 nonempty arrays or objects
+            are nested. Passing a non-string throws an error.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">validate: (text: string) =&gt; { ok: boolean; code: string; offset: number; }</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/json/src/commit/34da83f244e5d2610d32d1d65180846c58d9d682/diagnostics.c"
+              >Source · diagnostics.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-json">
           <summary>
             <code>json/json</code><span>isObject, copyObject, mergeObject</span>
           </summary>
@@ -161,7 +224,7 @@ copyObject: (value: Record&lt;string, unknown&gt;) =&gt; Record&lt;string, unkno
 mergeObject: (before: Record&lt;string, unknown&gt;, patch: Record&lt;string, unknown&gt;) =&gt; Record&lt;string, unknown&gt;</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/json/src/commit/99871cebe581a97581f9dde983f0edf521926bb0/json.ts"
+              href="https://git.waozi.xyz/ziran/json/src/commit/34da83f244e5d2610d32d1d65180846c58d9d682/json.ts"
               >Source · json.ts ↗</a
             >
           </p>
@@ -214,7 +277,7 @@ memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/json/src/commit/99871cebe581a97581f9dde983f0edf521926bb0/members.ts"
+              href="https://git.waozi.xyz/ziran/json/src/commit/34da83f244e5d2610d32d1d65180846c58d9d682/members.ts"
               >Source · members.ts ↗</a
             >
           </p>
@@ -257,7 +320,7 @@ memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code
           ><code class="language-typescript">mergePatch: (before: unknown, patch: unknown) =&gt; unknown</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/json/src/commit/99871cebe581a97581f9dde983f0edf521926bb0/patch.ts"
+              href="https://git.waozi.xyz/ziran/json/src/commit/34da83f244e5d2610d32d1d65180846c58d9d682/patch.ts"
               >Source · patch.ts ↗</a
             >
           </p>

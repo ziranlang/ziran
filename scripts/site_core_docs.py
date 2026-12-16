@@ -10,7 +10,12 @@ EXAMPLES = {
     'gltf': ('gltf', 'Count nodes in a glTF document', 'Encode the JSON as UTF-8 bytes before inspecting it. Check ok before reading the node count or the error message.', '1'),
     'http': ('text', 'Fetch the core directory over HTTPS', 'This command needs internet access. It polls every 10 milliseconds until the transfer ends, then prints the HTTP status. In a UI, poll once per frame to keep the interface responsive.', '200'),
     'i18n': ('i18n', 'Switch languages with one translation key', 'Each catalog holds one key and value per line, separated by a pipe. The language index selects the catalog at call time.', 'Hello\nHola'),
-    'json': ('json', 'Update one setting and preserve the others', 'Merge the new font size into saved preferences. The returned object still has the original theme.', 'dark\n16'),
+    'json': (
+        'diagnostics', 'Find a trailing comma before updating settings',
+        'The first update stops at the comma at offset 10. The corrected JSON passes validation. '
+        'Check that the parsed value is an object before merging it, so the new font size keeps the saved theme.',
+        'trailing-object-comma 10\ndark 16'
+    ),
     'math': ('math', 'Reduce a screen size to an aspect ratio', 'Divide both dimensions by their greatest common divisor, 120. The resulting width and height give a 16∶9 ratio.', '16\n9'),
     'namespace': ('namespace', 'Read the current virtual directory', 'This example only reads the current directory. The command sets the SDK directory as the namespace root. The path is relative to the virtual filesystem, so its root appears as a single slash.', '/'),
     'qr': ('encode', 'Size a QR code before drawing it', 'Use medium error correction. The result contains a square 21 modules wide and 441 cells. Check ok before reading the grid.', '21\n441'),
@@ -59,6 +64,13 @@ NOTES = {
     ),
     'i18n/i18n': 'Build a translation function from ordered catalogs. The function reads the array on each call, so replacing a catalog updates later translations.',
     'i18n/languages': 'Use matching indices to pair language codes with names and writing directions. Query systemLanguage for the host selection.',
+    'json/diagnostics': (
+        'Call validate(text) to check a JSON string without building a value. If ok is true, code is “ok” and '
+        'offset is the length of the input. Otherwise code identifies the syntax error and offset gives its '
+        'zero-based position in UTF-16 code units. For example, “colon” marks a missing colon after a key. '
+        'The scanner reports “depth” when more than 512 nonempty arrays or objects are nested. '
+        'Passing a non-string throws an error.'
+    ),
     'json/json': 'Test an unknown value before copying or merging object fields. Fields absent from a patch remain in the merged object.',
     'json/members': 'Read ordered object members while preserving duplicate names and original value text. Invalid objects return undefined.',
     'json/patch': 'Apply a JSON Merge Patch. A null member removes a field, nested objects merge recursively and arrays replace their previous value.',

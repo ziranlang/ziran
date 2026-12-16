@@ -43,6 +43,37 @@ static void operation(FILE *out, const ZxInstruction *op, uint32_t id,
           names[op->op], id, offset, op->count);
 }
 
+/* Use the same truncation interval as zx_to_uint32. Ordered comparisons
+ * keep NaN, infinities and out-of-range doubles out of fptosi. */
+static void word_binary(FILE *out, uint32_t k, uint32_t pc) {
+  static const char *const words[] = {"and", "or", "xor", "shl", "ashr", "lshr"};
+  for (char v = 'x'; v <= 'y'; ++v) {
+    fprintf(out,
+            "  %%%clo%u = fcmp oge double %%%c%u, 0xC3E0000000000000\n"
+            "  %%%chi%u = fcmp olt double %%%c%u, 0x43E0000000000000\n"
+            "  %%%cfit%u = and i1 %%%clo%u, %%%chi%u\n",
+            v, pc, v, pc, v, pc, v, pc, v, pc, v, pc, v, pc);
+  }
+  fprintf(out,
+          "  %%fits%u = and i1 %%xfit%u, %%yfit%u\n"
+          "  br i1 %%fits%u, label %%word%u, label %%dyn%u\nword%u:\n",
+          pc, pc, pc, pc, pc, pc, pc);
+  for (char v = 'x'; v <= 'y'; ++v) {
+    fprintf(out,
+            "  %%%ci%u = fptosi double %%%c%u to i64\n"
+            "  %%%cw%u = trunc i64 %%%ci%u to i32\n",
+            v, pc, v, pc, v, pc, v, pc);
+  }
+  if (k >= 15) {
+    fprintf(out, "  %%shift%u = and i32 %%yw%u, 31\n", pc, pc);
+  }
+  fprintf(out,
+          "  %%res%u = %s i32 %%xw%u, %%%s%u\n"
+          "  %%v%u = %sitofp i32 %%res%u to double\n",
+          pc, words[k - 12], pc, k >= 15 ? "shift" : "yw", pc, pc, k == 17 ? "u" : "s",
+          pc);
+}
+
 /* Tagged operations on non-numbers still have the language's coercion and
  * exception semantics. Only the proven numeric edge uses IEEE operations. */
 static void binary(FILE *out, const ZxInstruction *op, uint32_t id, uint32_t offset,
@@ -63,7 +94,8 @@ static void binary(FILE *out, const ZxInstruction *op, uint32_t id, uint32_t off
         [ZX_LUA_ADD] = 0, [ZX_LUA_SUB] = 1, [ZX_LUA_MUL] = 2, [ZX_LUA_DIV] = 3};
     k = k < sizeof arithmetic / sizeof *arithmetic ? arithmetic[k] : UINT32_MAX;
   }
-  if (k >= sizeof ops / sizeof *ops || !ops[k]) {
+  int word = op->op == ZX_OP_BINARY && k >= 12 && k <= 17;
+  if (!word && (k >= sizeof ops / sizeof *ops || !ops[k])) {
     operation(out, op, id, offset);
     return;
   }
@@ -82,18 +114,22 @@ static void binary(FILE *out, const ZxInstruction *op, uint32_t id, uint32_t off
           "  %%ax%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n  %%bx%u = "
           "getelementptr %%Value, ptr %%b%u, i32 0, i32 1\n",
           pc, pc, pc, pc);
-  fprintf(out,
-          "  %%x%u = load double, ptr %%ax%u\n  %%y%u = load double, ptr %%bx%u\n  "
-          "%%v%u = %s double %%x%u, %%y%u\n",
-          pc, pc, pc, pc, pc, ops[k], pc, pc);
-  if (k >= 6) {
+  fprintf(out, "  %%x%u = load double, ptr %%ax%u\n  %%y%u = load double, ptr %%bx%u\n",
+          pc, pc, pc, pc);
+  if (word) {
+    word_binary(out, k, pc);
+  } else {
+    fprintf(out, "  %%v%u = %s double %%x%u, %%y%u\n", pc, ops[k], pc, pc);
+  }
+  int comparison = !word && k >= 6;
+  if (comparison) {
     fprintf(out, "  %%bool%u = uitofp i1 %%v%u to double\n", pc, pc);
   }
   fprintf(out,
           "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n  store i32 %u, "
           "ptr %%d%u\n  store double %%%s%u, ptr %%dx%u\n  br label %%join%u\ndyn%u:\n",
-          pc, pc, k >= 6 ? ZX_BOOLEAN : ZX_NUMBER, pc, k >= 6 ? "bool" : "v", pc, pc,
-          pc, pc);
+          pc, pc, comparison ? ZX_BOOLEAN : ZX_NUMBER, pc, comparison ? "bool" : "v",
+          pc, pc, pc, pc);
   operation(out, op, id, offset);
   fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
 }

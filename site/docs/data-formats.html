@@ -135,7 +135,7 @@
                 <td>Marked API compatibility, Markdown display and editor views</td>
               </tr>
               <tr>
-                <td>CSV and delimited text</td>
+                <td>CSV, TSV and delimited text</td>
                 <td>
                   <a
                     href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/csv/README.md"
@@ -227,8 +227,32 @@ const html = renderHtml(document);
           <p>
             The CSV module's <code>parseRfc4180</code> and
             <code>formatRfc4180</code> operations select the explicit ASCII grammar
-            profile. Its <code>parse</code> and <code>format</code> operations retain
-            their Unicode delimited-text behavior, including TSV and LF output.
+            profile with CRLF records. The separate <code>parseTsv</code> and
+            <code>formatTsv</code> operations select the
+            <a
+              href="https://www.iana.org/assignments/media-types/text/tab-separated-values"
+              >IANA TSV profile</a
+            >. It requires a header followed by at least one data record. Every line has
+            the same number of fields, with at least two nonempty fields per line;
+            quotes are literal text. Each line must end with LF or CRLF on input, and
+            the writer terminates every line with LF. Tabs and line breaks inside a
+            field cannot be escaped with quotes.
+          </p>
+          <pre><code class="language-ts">import { parseTsv, formatTsv } from &quot;ziran/csv/csv&quot;;
+
+parseTsv('Name\tNote\nPaul\t&quot;hello&quot;\n');
+// [[&quot;Name&quot;, &quot;Note&quot;], [&quot;Paul&quot;, '&quot;hello&quot;']]
+formatTsv([[&quot;Name&quot;, &quot;Age&quot;], [&quot;Paul&quot;, &quot;23&quot;]]);
+// 'Name\tAge\nPaul\t23\n'
+</code></pre>
+          <p>
+            The existing <code>parse(text, delimiter)</code> and
+            <code>format(rows, delimiter)</code> operations retain their Unicode
+            delimited-text behavior. Passing a tab delimiter selects that API's quoted
+            dialect; it permits quoted tabs and line breaks and omits the writer's final
+            LF. Use the named TSV profile for the selected IANA grammar. The TSV
+            coverage report measures nine selected checks, not a complete inventory of
+            the registration's requirements.
           </p>
           <p>
             <a

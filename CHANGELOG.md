@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add explicit IANA TSV parsing and formatting with literal quotes, equal
+  record widths, nonempty fields and terminated lines. Keep the existing quoted
+  tab-delimited API and RFC 4180 profile behavior separately verified.
+
 - Pass all 652 official CommonMark 0.31.2 and 677 published GFM 0.29-gfm examples
   through the shared Markdown C99 core with exact spec HTML. Pin complete
   corpora, extension protocols and licenses; distinguish Marked API regression,

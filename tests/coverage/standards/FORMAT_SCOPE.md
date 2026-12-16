@@ -10,10 +10,13 @@ Strict rejection fixtures measure validation of that selected grammar, not a
 requirement that every permissive importer reject malformed input.
 MIME parameters, character encodings, complete BNF enumeration, header-specific
 application semantics and other execution backends remain unmeasured.
-Failures remain failures: the current generic CSV delimiter API implements a
-different quoted dialect and is not changed by this reporting correction.
-The original six dialect fixtures remain in `formats/tsv-dialect.json`; they
-receive no standard conformance credit.
+The named `parseTsv` and `formatTsv` entry points select this profile explicitly.
+The parser requires an LF or CRLF terminator on every line; the writer emits LF
+on every line. Both require a header, at least one data record and equal widths of at least
+two nonempty fields. Quotes remain literal characters. The existing generic `parse` and `format` delimiter
+APIs retain their quoted dialect. The original six dialect fixtures remain in
+`formats/tsv-dialect.json`; they receive no standard conformance credit. The nine
+selected IANA checks retain their original expected values and denominator.
 
 CSV references [RFC 4180 section 2](https://www.rfc-editor.org/rfc/rfc4180.html#section-2),
 an Informational RFC. The selected strict validation profile measures ASCII

@@ -10,7 +10,7 @@ operations into document editing, import and export.
 | Format | Shared implementation | Related callers |
 | --- | --- | --- |
 | Markdown | [Text module](../modules/text/README.md) | Marked API compatibility, Markdown display and editor views |
-| CSV and delimited text | [CSV module](../modules/csv/README.md) | Python `csv.reader` and direct delimited-text callers |
+| CSV, TSV and delimited text | [CSV module](../modules/csv/README.md) | Python `csv.reader` and direct delimited-text callers |
 | Workbook files | [Gnumeric bindings](../modules/gnumeric/README.md) | Native workbook import and export, including CSV |
 | JSON | [JSON module](../modules/json/README.md) | Language and library adapters that parse or serialize JSON |
 | Compressed data | [ZIP module](../modules/zip/README.md) | Callers using its compression and checksum operations |
@@ -56,8 +56,30 @@ implementations. A round trip alone cannot establish agreement with another
 implementation.
 
 The CSV module's `parseRfc4180` and `formatRfc4180` operations select the
-explicit ASCII grammar profile. Its `parse` and `format` operations retain
-their Unicode delimited-text behavior, including TSV and LF output.
+explicit ASCII grammar profile with CRLF records. The separate `parseTsv` and
+`formatTsv` operations select the
+[IANA TSV profile](https://www.iana.org/assignments/media-types/text/tab-separated-values).
+It requires a header followed by at least one data record. Every line has the
+same number of fields, with at least two nonempty fields per line; quotes are
+literal text. Each line must end with LF or CRLF on input, and the writer
+terminates every line with LF. Tabs and line breaks inside a field cannot be
+escaped with quotes.
+
+```ts
+import { parseTsv, formatTsv } from "ziran/csv/csv";
+
+parseTsv('Name\tNote\nPaul\t"hello"\n');
+// [["Name", "Note"], ["Paul", '"hello"']]
+formatTsv([["Name", "Age"], ["Paul", "23"]]);
+// 'Name\tAge\nPaul\t23\n'
+```
+
+The existing `parse(text, delimiter)` and `format(rows, delimiter)` operations
+retain their Unicode delimited-text behavior. Passing a tab delimiter selects
+that API's quoted dialect; it permits quoted tabs and line breaks and omits
+the writer's final LF. Use the named TSV profile for the selected IANA grammar.
+The TSV coverage report measures nine selected checks, not a complete inventory
+of the registration's requirements.
 
 [Gnumeric bindings](../modules/gnumeric/README.md) use the native Gnumeric library
 for document operations. Support provided by that host library does not establish

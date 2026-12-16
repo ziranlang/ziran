@@ -38,16 +38,16 @@ their existing grammar inventories and saved measurements.
   preserving its distinction from no records on a parse/write round trip.
   MIME parameters, header semantics, charset negotiation and RFC 7111 fragments
   remain outside this selected inventory. RFC 4180 is Informational.
-- TSV dialect: six independent fixtures for existing `parse` / `format` calls
-  with a tab delimiter, doubled quotes and LF output. RFC 4180 does not define
-  TSV. No universal TSV conformance is claimed.
-- Workbook: seven selected native libspreadsheet paths in
-  `formats/workbook.json`. `modules/gnumeric/gnumeric.c` explicitly imports
-  CSV, ODS, XLSX and Gnumeric XML; `book_save` writes CSV, ODS and Gnumeric XML.
-  It does not select an XLSX writer. `document.c`'s injected CSV service does
-  not demonstrate portable ODS/XLSX archive support. Each row remains
-  **Untested** until independent file-content probes execute it. Installed
-  apps and upstream format lists earn no credit.
+- TSV: nine selected
+  [IANA text/tab-separated-values](https://www.iana.org/assignments/media-types/text/tab-separated-values)
+  checks through explicit `parseTsv` / `formatTsv` operations. Quotes remain
+  literal; the separate generic quoted dialect receives no conformance credit.
+  Original dialect fixtures remain separately saved.
+- Workbook: seven native implementation compatibility probes, outside the
+  Data format conformance group. They do not establish full file-format coverage.
+
+See [precise CSV/TSV/workbook scope](FORMAT_SCOPE.md) for exclusions and retained
+historical evidence.
 
 Run via `desktop_run(project=ziran)` under the shared build lock:
 

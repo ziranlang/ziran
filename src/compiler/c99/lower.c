@@ -2412,6 +2412,7 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"async_run", 4},
                     {"promise_with_resolvers", 0},
                     {"define_property", 3},
+                    {"delete_property", 2},
                     {"new_bytes", 1},
                     {"new_data_view", 1},
                     {"get_prototype", 1},
@@ -2589,6 +2590,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     result = call_closure(e, TEMP(e, BUILTIN, id), &args);
   } else if (!strcmp(op, "define_property")) {
     result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_REFLECT_DEFINE), &args);
+  } else if (!strcmp(op, "delete_property")) {
+    result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_REFLECT_DELETE), &args);
   } else if (!strcmp(op, "get_prototype")) {
     result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_REFLECT_PROTOTYPE), &args);
   } else if (!strcmp(op, "set_prototype")) {

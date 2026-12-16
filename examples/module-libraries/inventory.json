@@ -18,7 +18,8 @@
     "source": "argon2id/derive.ts",
     "package": "ziran/argon2id",
     "entry": "derive",
-    "example": true
+    "example": true,
+    "limitations": "Actual job creation, cancellation, retired IDs and validation are exercised. Completed Argon2 derivation output is not exercised."
   },
   {
     "module": "assets/assets",
@@ -32,24 +33,22 @@
     "source": "audio/audio.ts",
     "package": "ziran/audio",
     "entry": "audio",
-    "example": false,
-    "unexercised": "Not authored: needs isolated real host resource/provider setup without fabricated replies or owner data."
+    "example": true
   },
   {
     "module": "audio/recorder",
     "source": "audio/recorder.ts",
     "package": "ziran/audio",
     "entry": "recorder",
-    "example": false,
-    "unexercised": "Not authored: needs a real host integration case without desktop interactions or capture."
+    "example": true,
+    "limitations": "Non-capturing recordingState() queries only. No microphone is opened; recording permission, capture, sample reads and recording lifetime remain unexercised without a controlled real input."
   },
   {
     "module": "avif/avif",
     "source": "avif/avif.ts",
     "package": "ziran/avif",
     "entry": "avif",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "bytes/array",
@@ -91,16 +90,15 @@
     "source": "camera/camera.ts",
     "package": "ziran/camera",
     "entry": "camera",
-    "example": false,
-    "unexercised": "Not authored: needs a real host integration case without desktop interactions or capture."
+    "example": true,
+    "limitations": "Linux service.json selects unavailable.c, which returns state unavailable. These assertions exercise poll/close status normalization only; real open, camera frames, preview images and physical capture remain unimplemented on this Linux provider and unexercised here."
   },
   {
     "module": "charts/bars",
     "source": "charts/bars.tsx",
     "package": "ziran/charts",
     "entry": "bars",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "charts/geometry",
@@ -121,8 +119,7 @@
     "source": "charts/lines.tsx",
     "package": "ziran/charts",
     "entry": "lines",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "charts/series",
@@ -136,40 +133,35 @@
     "source": "charts/values.tsx",
     "package": "ziran/charts",
     "entry": "values",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "charts/lightweight-charts",
     "source": "charts/lightweight-charts.ts",
     "package": "ziran/charts",
     "entry": "lightweight-charts",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "charts/candles",
     "source": "charts/candles.tsx",
     "package": "ziran/charts",
     "entry": "candles",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "clipboard/clipboard",
     "source": "clipboard/clipboard.ts",
     "package": "ziran/clipboard",
     "entry": "clipboard",
-    "example": false,
-    "unexercised": "Not authored: needs a real host integration case without desktop interactions or capture."
+    "example": true
   },
   {
     "module": "clipboard/timed",
     "source": "clipboard/timed.ts",
     "package": "ziran/clipboard",
     "entry": "timed",
-    "example": false,
-    "unexercised": "Not authored: needs a real host integration case without desktop interactions or capture."
+    "example": true
   },
   {
     "module": "color/rgb",
@@ -183,8 +175,7 @@
     "source": "counter/counter.tsx",
     "package": "ziran/counter",
     "entry": "counter",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "crypto/blake2b",
@@ -226,7 +217,8 @@
     "source": "crypto/pbkdf2.ts",
     "package": "ziran/crypto",
     "entry": "pbkdf2",
-    "example": true
+    "example": true,
+    "limitations": "Actual job creation, cancellation, retired IDs and validation are exercised. Completed PBKDF2 derivation output is not exercised."
   },
   {
     "module": "crypto/node",
@@ -289,23 +281,23 @@
     "source": "cui/cui.ts",
     "package": "ziran/cui",
     "entry": "cui",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "desktop/desktop",
     "source": "desktop/desktop.ts",
     "package": "ziran/desktop",
     "entry": "desktop",
-    "example": false,
-    "unexercised": "Not authored: needs a real host integration case without desktop interactions or capture."
+    "example": true,
+    "limitations": "Volumes and directory icon read/release exercised. Choosers, opening applications, terminal launch and default-association changes are intentionally unexercised because they have machine integration side effects."
   },
   {
     "module": "device-secret/device-secret",
     "source": "device-secret/device-secret.ts",
     "package": "ziran/device-secret",
     "entry": "device-secret",
-    "example": true
+    "example": true,
+    "limitations": "Queries the actual Linux provider kind only. Secret creation, retrieval and removal are not exercised."
   },
   {
     "module": "direct2d/d2d1",
@@ -333,24 +325,23 @@
     "source": "embedded-app/embedded.ts",
     "package": "ziran/embedded-app",
     "entry": "embedded",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "files/text",
     "source": "files/text.ts",
     "package": "ziran/files",
     "entry": "text",
-    "example": false,
-    "unexercised": "Real picker integration requires a private interactive fixture."
+    "example": true,
+    "limitations": "Validation only. A real picker completion and selected-file fixture are not exercised by this example."
   },
   {
     "module": "files/transfer",
     "source": "files/transfer.ts",
     "package": "ziran/files",
     "entry": "transfer",
-    "example": false,
-    "unexercised": "Real import/export requires a private interactive fixture."
+    "example": true,
+    "limitations": "Validation only. Real import/export needs an interactive private picker fixture and selected files."
   },
   {
     "module": "files/workspace",
@@ -392,8 +383,7 @@
     "source": "gdx/audio.c",
     "package": "ziran/gdx",
     "entry": "audio",
-    "example": false,
-    "unexercised": "Requires a real imported audio Resource; no playable audio fixture is authored yet."
+    "example": true
   },
   {
     "module": "gdx/game",
@@ -414,8 +404,7 @@
     "source": "gnumeric/document.c",
     "package": "ziran/gnumeric",
     "entry": "document",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "gnumeric/workbook",
@@ -429,24 +418,22 @@
     "source": "graphics/image.ts",
     "package": "ziran/graphics",
     "entry": "image",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "host/host",
     "source": "host/host.ts",
     "package": "ziran/host",
     "entry": "host",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "http/text",
     "source": "http/text.ts",
     "package": "ziran/http",
     "entry": "text",
-    "example": false,
-    "unexercised": "Needs bounded local HTTP transport fixture."
+    "example": true,
+    "limitations": "Validation only. No real HTTP request is sent; a bounded peer and successful response are not exercised by this example."
   },
   {
     "module": "i18n/i18n",
@@ -474,8 +461,7 @@
     "source": "icons/icon.tsx",
     "package": "ziran/icons",
     "entry": "icon",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "icons/coin",
@@ -496,8 +482,7 @@
     "source": "image-folders/image-folders.ts",
     "package": "ziran/image-folders",
     "entry": "image-folders",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "json/json",
@@ -525,16 +510,14 @@
     "source": "kanban/kanban.ts",
     "package": "ziran/kanban",
     "entry": "kanban",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "kanban/cli",
     "source": "kanban/cli.ts",
     "package": "ziran/kanban",
     "entry": "cli",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "love/love",
@@ -569,16 +552,14 @@
     "source": "mesh/account-http.ts",
     "package": "ziran/mesh",
     "entry": "account-http",
-    "example": false,
-    "unexercised": "Needs real protocol transport prerequisites; no substituted transport or network replies."
+    "example": true
   },
   {
     "module": "mesh/account-request",
     "source": "mesh/account-request.ts",
     "package": "ziran/mesh",
     "entry": "account-request",
-    "example": false,
-    "unexercised": "Needs real protocol transport prerequisites; no substituted transport or network replies."
+    "example": true
   },
   {
     "module": "mesh/auth",
@@ -613,32 +594,28 @@
     "source": "mesh/backup-online.ts",
     "package": "ziran/mesh",
     "entry": "backup-online",
-    "example": false,
-    "unexercised": "Needs real protocol transport prerequisites; no substituted transport or network replies."
+    "example": true
   },
   {
     "module": "mesh/blob",
     "source": "mesh/blob.ts",
     "package": "ziran/mesh",
     "entry": "blob",
-    "example": false,
-    "unexercised": "Needs real protocol transport prerequisites; no substituted transport or network replies."
+    "example": true
   },
   {
     "module": "mesh/client-id",
     "source": "mesh/client-id.ts",
     "package": "ziran/mesh",
     "entry": "client-id",
-    "example": false,
-    "unexercised": "Needs a real document client and random source imported alongside this adapter."
+    "example": true
   },
   {
     "module": "mesh/device",
     "source": "mesh/device.ts",
     "package": "ziran/mesh",
     "entry": "device",
-    "example": false,
-    "unexercised": "Needs a real ML-DSA provider imported alongside the adapter; no substituted key provider."
+    "example": true
   },
   {
     "module": "mesh/entity",
@@ -666,8 +643,7 @@
     "source": "mesh/http.ts",
     "package": "ziran/mesh",
     "entry": "http",
-    "example": false,
-    "unexercised": "Needs real protocol transport prerequisites; no substituted transport or network replies."
+    "example": true
   },
   {
     "module": "mesh/keys",
@@ -681,8 +657,7 @@
     "source": "mesh/login.ts",
     "package": "ziran/mesh",
     "entry": "login",
-    "example": false,
-    "unexercised": "Needs real protocol transport prerequisites; no substituted transport or network replies."
+    "example": true
   },
   {
     "module": "mesh/oqs",
@@ -717,24 +692,21 @@
     "source": "mesh/records.ts",
     "package": "ziran/mesh",
     "entry": "records",
-    "example": false,
-    "unexercised": "Needs real protocol transport prerequisites; no substituted transport or network replies."
+    "example": true
   },
   {
     "module": "mesh/records-http",
     "source": "mesh/records-http.ts",
     "package": "ziran/mesh",
     "entry": "records-http",
-    "example": false,
-    "unexercised": "Needs real protocol transport prerequisites; no substituted transport or network replies."
+    "example": true
   },
   {
     "module": "mesh/recovery",
     "source": "mesh/recovery.ts",
     "package": "ziran/mesh",
     "entry": "recovery",
-    "example": false,
-    "unexercised": "Needs a real ML-DSA provider imported alongside the adapter; no substituted key provider."
+    "example": true
   },
   {
     "module": "mesh/release",
@@ -755,8 +727,7 @@
     "source": "mesh/rewards-http.ts",
     "package": "ziran/mesh",
     "entry": "rewards-http",
-    "example": false,
-    "unexercised": "Needs real protocol transport prerequisites; no substituted transport or network replies."
+    "example": true
   },
   {
     "module": "mesh/seed",
@@ -784,8 +755,7 @@
     "source": "mesh/social-http.ts",
     "package": "ziran/mesh",
     "entry": "social-http",
-    "example": false,
-    "unexercised": "Needs real protocol transport prerequisites; no substituted transport or network replies."
+    "example": true
   },
   {
     "module": "mesh/storage",
@@ -806,8 +776,7 @@
     "source": "mesh/sync-http.ts",
     "package": "ziran/mesh",
     "entry": "sync-http",
-    "example": false,
-    "unexercised": "Needs real protocol transport prerequisites; no substituted transport or network replies."
+    "example": true
   },
   {
     "module": "mesh/url",
@@ -1010,8 +979,8 @@
     "source": "print/print.ts",
     "package": "ziran/print",
     "entry": "print",
-    "example": false,
-    "unexercised": "Not authored: needs a real host integration case without desktop interactions or capture."
+    "example": true,
+    "limitations": "Renders a PNG preview and rejects an empty layout. Does not submit a job to a physical printer."
   },
   {
     "module": "private-storage/scope",
@@ -1046,8 +1015,7 @@
     "source": "process/fs-promises.ts",
     "package": "ziran/process",
     "entry": "fs-promises",
-    "example": false,
-    "unexercised": "Needs await rendering to observe completed file I/O."
+    "example": true
   },
   {
     "module": "process/node",
@@ -1061,8 +1029,7 @@
     "source": "process/os.ts",
     "package": "ziran/process",
     "entry": "os",
-    "example": false,
-    "unexercised": "Needs a portable assertion for real host identity/path facts."
+    "example": true
   },
   {
     "module": "process/path",
@@ -1083,8 +1050,7 @@
     "source": "process/timers-promises.c",
     "package": "ziran/process",
     "entry": "timers-promises",
-    "example": false,
-    "unexercised": "Needs await rendering to observe real settlement."
+    "example": true
   },
   {
     "module": "process/util",
@@ -1112,8 +1078,7 @@
     "source": "qr/frame.ts",
     "package": "ziran/qr",
     "entry": "frame",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "raster/raster",
@@ -1148,48 +1113,42 @@
     "source": "react/dom.c",
     "package": "ziran/react",
     "entry": "dom",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "react/client",
     "source": "react/client.c",
     "package": "ziran/react",
     "entry": "client",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "react/native",
     "source": "react/native.c",
     "package": "ziran/react",
     "entry": "native",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "react/async-storage",
     "source": "react/async-storage.c",
     "package": "ziran/react",
     "entry": "async-storage",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "react/netinfo",
     "source": "react/netinfo.c",
     "package": "ziran/react",
     "entry": "netinfo",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "react/safe-area",
     "source": "react/safe-area.c",
     "package": "ziran/react",
     "entry": "safe-area",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "react/svg",
@@ -1217,24 +1176,21 @@
     "source": "react/gesture-handler.c",
     "package": "ziran/react",
     "entry": "gesture-handler",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "react/navigation",
     "source": "react/navigation.c",
     "package": "ziran/react",
     "entry": "navigation",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "react/webview",
     "source": "react/webview.c",
     "package": "ziran/react",
     "entry": "webview",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "records/order",
@@ -1262,16 +1218,15 @@
     "source": "scroll/index.ts",
     "package": "ziran/scroll",
     "entry": "index",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "server/server",
     "source": "server/server.ts",
     "package": "ziran/server",
     "entry": "server",
-    "example": false,
-    "unexercised": "Needs a bounded real local listener/request fixture."
+    "example": true,
+    "limitations": "Validation only. Listener creation, accepting requests and sending responses are not exercised by this example."
   },
   {
     "module": "sqlite/sqlite",
@@ -1292,16 +1247,14 @@
     "source": "storage/accounts.ts",
     "package": "ziran/storage",
     "entry": "accounts",
-    "example": false,
-    "unexercised": "Needs a real document client import alongside this scoped adapter."
+    "example": true
   },
   {
     "module": "storage/client",
     "source": "storage/client.ts",
     "package": "ziran/storage",
     "entry": "client",
-    "example": false,
-    "unexercised": "Needs a real transport binding, without fabricated replies."
+    "example": true
   },
   {
     "module": "storage/documents",
@@ -1329,16 +1282,15 @@
     "source": "tasks/tasks.ts",
     "package": "ziran/tasks",
     "entry": "tasks",
-    "example": false,
-    "unexercised": "Needs an explicit embedding with image resolver/executor and a bounded ZX child fixture."
+    "example": true,
+    "limitations": "Checks the documented unavailable result in the standalone runner. Spawning, waiting for and stopping a child image require an embedding that supplies the task service."
   },
   {
     "module": "terminal/terminal",
     "source": "terminal/terminal.c",
     "package": "ziran/terminal",
     "entry": "terminal",
-    "example": false,
-    "unexercised": "Requires a real PTY session and asynchronous polling; no bounded session example is authored yet."
+    "example": true
   },
   {
     "module": "terminal/engine",
@@ -1485,8 +1437,8 @@
     "source": "tray/tray.ts",
     "package": "ziran/tray",
     "entry": "tray",
-    "example": false,
-    "unexercised": "Not authored: needs a real host integration case without desktop interactions or capture."
+    "example": true,
+    "limitations": "Window visibility and request validation exercised on private Xvfb. Publishing an icon and receiving menu activations requires an actual private StatusNotifier watcher; none is started and the owner session bus is never used for publication."
   },
   {
     "module": "ui/animation",
@@ -1549,16 +1501,14 @@
     "source": "ui/text-fit.tsx",
     "package": "ziran/ui",
     "entry": "text-fit",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "ui/text-width",
     "source": "ui/text-width.tsx",
     "package": "ziran/ui",
     "entry": "text-width",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "ui/time-picker-state",
@@ -1572,8 +1522,7 @@
     "source": "ui/time-picker.tsx",
     "package": "ziran/ui",
     "entry": "time-picker",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "ui/tooltip",
@@ -1594,24 +1543,21 @@
     "source": "ui/rich-editor.tsx",
     "package": "ziran/ui",
     "entry": "rich-editor",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "wasm4/index",
     "source": "wasm4/index.ts",
     "package": "ziran/wasm4",
     "entry": "index",
-    "example": false,
-    "unexercised": "Its cartridge event loop and save I/O have no bounded standalone example yet."
+    "example": true
   },
   {
     "module": "websocket/websocket",
     "source": "websocket/websocket.ts",
     "package": "ziran/websocket",
     "entry": "websocket",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true
   },
   {
     "module": "x25519/keys",

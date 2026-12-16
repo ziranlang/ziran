@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import textwrap
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -17,8 +18,54 @@ _front_spec.loader.exec_module(front)
 
 # Extend the shared renderer locally for SDK records, optional values and constructors.
 _base_render = front.render
+_base_literal = front.literal
+CALLBACKS = {}
+
+
+def literal(value, lang):
+    if lang == 'java' and isinstance(value, str) and len(_base_literal(value, lang)) > 70:
+        # Explicit small pieces preserve exact fixture bytes and keep Java
+        # formatting stable across repeated clang-format passes.
+        pieces, piece = [], ''
+        for character in value:
+            if len(_base_literal(piece + character, lang)) > 48:
+                pieces.append(_base_literal(piece, lang))
+                piece = ''
+            piece += character
+        pieces.append(_base_literal(piece, lang))
+        return '(' + ' +\n'.join(pieces) + ')'
+    return _base_literal(value, lang)
+
+
+front.literal = literal
+
+def fixture_alias(module, name):
+    return '_fixture_' + re.sub(r'[^a-zA-Z0-9_]', '_', module) + '_' + name
+
 
 def render(node, lang):
+    if isinstance(node, ast.Lambda):
+        if node.args.args or node.args.vararg or node.args.kwarg:
+            raise ValueError('Example callbacks currently accept zero arguments')
+        name, captures, _ = CALLBACKS[ast.dump(node)]
+        expression = render(node.body, lang)
+        if lang == 'python':
+            return '(lambda: ' + expression + ')'
+        if lang in ('ts', 'js'):
+            return '(() => ' + expression + ')'
+        if lang == 'lua':
+            return '(function() return ' + expression + ' end)'
+        if lang == 'java':
+            return 'Values.get(' + name + ', "apply")'
+        context = 'zx_props(' + ', '.join(part for capture in captures for part in (json.dumps(capture), capture)) + ')' if captures else 'zx_object()'
+        return 'zxv_bind(' + name + ', ' + context + ')'
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'fixture':
+        module, name = [ast.literal_eval(arg) for arg in node.args[:2]]
+        alias = fixture_alias(module, name)
+        args = ', '.join(render(arg, lang) for arg in node.args[2:])
+        if lang == 'c99':
+            return 'zx_call(zx_import("../../' + module + '", "' + name + '")' + (', ' + args if args else '') + ')'
+        return {'python': 'm.', 'java': 'Library.'}.get(lang, '') + alias + '(' + args + ')'
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'cell':
         initial = render(node.args[0], lang)
         if lang == 'c99':
@@ -41,7 +88,10 @@ def render(node, lang):
             return 'zx_method(' + collection + ', "includes", ' + item + ')'
         return collection + '.includes(' + item + ')'
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant):
-        return front.literal(-node.operand.value, lang)
+        value = -node.operand.value
+        # SDK number parameters use doubles. Preserve values outside Java's int
+        # range with an exactly representable double literal at this boundary.
+        return front.literal(value, lang) + ('.0' if lang == 'java' and isinstance(value, int) and not -2147483648 <= value <= 2147483647 else '')
     if isinstance(node, ast.List) and not node.elts and lang == 'c99':
         return 'zxv_array()'
     if isinstance(node, ast.Dict) and not node.keys and lang == 'c99':
@@ -91,19 +141,28 @@ LANGS = front.LANGS
 FILES = dict(zip(LANGS, ('main.py', 'main.ts', 'main.js', 'main.lua', 'main.c', 'Main.java')))
 
 
-def specs(group=None):
-    result = {}
+def spec_modules(group=None):
     for path in sorted(HERE.glob('specs_*.py')):
         if group and path.stem != 'specs_' + group:
             continue
         spec = importlib.util.spec_from_file_location(path.stem, path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
+        yield module
+
+
+def specs(group=None):
+    result = {}
+    for module in spec_modules(group):
         for key, value in module.CASES.items():
             if key in result:
                 raise ValueError('Duplicate operation ownership: ' + key)
             result[key] = value
     return result
+
+
+def hosted_entries():
+    return {name for module in spec_modules() for name in getattr(module, 'HOSTED', ())}
 
 
 def inventory():
@@ -122,49 +181,180 @@ def inventory():
     return result
 
 
+def continuation_helper(lang):
+    """Assert after the real runner drains the Promise continuation queue."""
+    return {
+        'python': '''def then_equal(promise, expected, label):
+    def completed(value):
+        assert value == expected, "Promise result"
+        print(label)
+        return value
+    promise.then(completed)
+
+''',
+        'lua': '''local subscribe = require("../../async-values.c").subscribe
+local function then_equal(promise, expected, label)
+  subscribe(promise, function(value)
+    assert(value == expected, "Promise result")
+    print(label)
+    return value
+  end)
+end
+''',
+        'c99': '''static Value completed(Value context, Value arguments) {
+  Value value = zx_get(arguments, 0);
+  if (!zx_equal(value, zx_get(context, "expected"))) {
+    zxv_throw(zx("Promise result"));
+  }
+  zxv_print(zx_get(context, "label"));
+  return value;
+}
+static void then_equal(Value promise, Value expected, Value label) {
+  Value context = zx_props("expected", expected, "label", label);
+  zx_method(promise, "then", zxv_bind(completed, context));
+}
+''',
+        'java': '''static void then_equal(Object promise, Object expected, String label) {
+  Completion completed = (Object value) -> {
+    if (!Values.equal(value, expected)) { throw new RuntimeException("Promise result"); }
+    System.out.println(label);
+    return value;
+  };
+  Library._subscribe(promise, Values.get(completed, "apply"));
+}
+''',
+        'ts': '''function then_equal(promise: any, expected: any, label: string) {
+  promise.then((value: any) => {
+    if (value !== expected) { throw new Error("Promise result"); }
+    print(label);
+    return value;
+  });
+}
+''',
+        'js': '''function then_equal(promise, expected, label) {
+  promise.then(value => {
+    if (value !== expected) { throw new Error("Promise result"); }
+    print(label);
+    return value;
+  });
+}
+''',
+    }[lang]
+
+
 def generate(entry, operations):
+    global CALLBACKS
     front.PREFIX = '../../../../modules/'
     front.CASES = {Path(entry['source']).name: operations}
     path = front.PREFIX + entry['source']
     folder = HERE / 'entries' / re.sub(r'[^a-zA-Z0-9_]', '_', entry['module'])
     folder.mkdir(parents=True, exist_ok=True)
     trees = [ast.parse(source) for source, _ in operations]
+    local_names = {statement.targets[0].id for tree in trees for statement in tree.body if isinstance(statement, ast.Assign)}
+    CALLBACKS = {}
+    for tree in trees:
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Lambda) and ast.dump(node) not in CALLBACKS:
+                captures = sorted({name.id for name in ast.walk(node.body) if isinstance(name, ast.Name)} & local_names)
+                CALLBACKS[ast.dump(node)] = ('_callback_' + str(len(CALLBACKS)), captures, node)
+    deferred = [tree.body[0] for tree in trees if isinstance(tree.body[0], ast.Expr)
+                and isinstance(tree.body[0].value, ast.Call)
+                and isinstance(tree.body[0].value.func, ast.Name)
+                and tree.body[0].value.func.id == 'then_equal']
+    if deferred and (len(deferred) != 1 or deferred[0] is not trees[-1].body[0]
+                     or len(deferred[0].value.args) != 2 or operations[-1][1] is not None):
+        raise ValueError('then_equal(promise, expected) must be the final operation')
+    fixture_imports = sorted({tuple(ast.literal_eval(arg) for arg in node.args[:2])
+                              for tree in trees for node in ast.walk(tree)
+                              if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'fixture'})
     cells = any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'cell'
                 for tree in trees for node in ast.walk(tree))
     polling = any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'wait_write' for tree in trees for node in ast.walk(tree))
     names = sorted({node.attr for tree in trees for node in ast.walk(tree)
                     if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == 'm'})
     bridge = ['#include <zx.h>', 'static Value is_undefined(Value value) { return zx_bool(zxv_equal(value, zxv_undefined())); }', 'static void zx_module_init(void) {', 'Value api = zx_object();', 'zx_set(api, "_isUndefined", zxv_callback(is_undefined));', 'zxv_export("_isUndefined", zx_get(api, "_isUndefined"), "(value: any) => boolean");', 'zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"), "(...pairs: any[]) => any");']
+    for module, name in fixture_imports:
+        alias = fixture_alias(module, name)
+        bridge += [f'Value {alias} = zx_import("../../{module}", "{name}");',
+                   f'zx_set(api, "{alias}", {alias});', f'zxv_export("{alias}", {alias}, "any");']
     if polling:
         bridge += [f'zx_set(api, "_sleep", zx_import("{front.PREFIX}process/process.ts", "sleep"));', 'zxv_export("_sleep", zx_get(api, "_sleep"), "(milliseconds: number) => boolean");']
+    if deferred:
+        bridge += ['zx_set(api, "_subscribe", zx_import("../../async-values.c", "subscribe"));',
+                   'zxv_export("_subscribe", zx_get(api, "_subscribe"), "(promise: any, completed: any) => any");']
     if cells:
         bridge += ['zx_set(api, "_cell", zx_import("../../state.c", "cell"));',
                    'zxv_export("_cell", zx_get(api, "_cell"), "(initial: any) => any");']
     for name in names:
         bridge += [f'Value v_{name} = zx_import("{path}", "{name}");',
                    f'zx_set(api, "{name}", v_{name});', f'zxv_export("{name}", v_{name}, "any");']
-    signature = '{ _isUndefined(value: any): boolean; ' + ('_cell(initial: any): any; ' if cells else '') + ('_sleep(milliseconds: number): boolean; ' if polling else '') + '; '.join(name + ': any' for name in names) + ' }'
+    signature = '{ _isUndefined(value: any): boolean; ' + ('_cell(initial: any): any; ' if cells else '') + ('_sleep(milliseconds: number): boolean; ' if polling else '') + ('_subscribe(promise: any, completed: any): any; ' if deferred else '') + '; '.join(name + ': any' for name in names) + ' }'
+    if fixture_imports:
+        signature = signature[:-2] + '; ' + '; '.join(fixture_alias(module, name) + ': any' for module, name in fixture_imports) + ' }'
     bridge += [f'zxv_export("Library", api, {json.dumps(signature)});', '}']
     (folder / 'binding.c').write_text('\n'.join(bridge) + '\n')
     (folder / 'java.bindings').write_text('examples.Library ./binding.c\nexamples.Values ../../../python-libs/values.c\n')
     notice = f'Generated by examples/module-libraries/generate.py; {entry["package"]}:{entry["entry"]}; modules/{entry["source"]}.'
+    hosted = entry['module'] in hosted_entries()
     for lang in LANGS:
+        if deferred:
+            front.CASES[Path(entry['source']).name] = operations[:-1]
         code = front.body(entry, lang)
+        if deferred:
+            # A synchronous PASS would hide an unrun or rejected continuation.
+            code = '\n'.join(code.splitlines()[:-1])
+            promise, expected = [render(arg, lang) for arg in deferred[0].value.args]
+            label = front.literal('PASS ' + entry['module'] + ' -> modules/' + entry['source'], lang)
+            if lang == 'c99':
+                expected, label = 'zx(' + expected + ')', 'zx(' + label + ')'
+            code += '\nthen_equal(' + ', '.join((promise, expected, label)) + ')' + ('' if lang in ('python', 'lua') else ';')
         if lang == 'ts':
             code = re.sub(r'^(const \w+) =', r'\1: any =', code, flags=re.M)
         if lang == 'python':
+            if hosted:
+                code = 'def runExample():\n' + textwrap.indent(code, '    ')
             text = '# ' + notice + '\nimport binding as m\nfrom binding import _record\ndef add(a, b):\n    return a + b\n\n' + code + '\n'
         elif lang in ('ts', 'js'):
             callback = '(a: number, b: number)' if lang == 'ts' else '(a, b)'
             text = '// ' + notice + f'\nimport {{ print }} from "ziran";\nimport * as m from "{path}";\nconst add = ' + callback + ' => a + b;\nexport function main() {\n' + code + '\n}\n'
         elif lang == 'lua':
+            if hosted:
+                code = 'local function runExample()\n' + code + '\nend\nreturn {runExample = runExample}'
             text = '-- ' + notice + f'\nlocal m = require("{path}")\nlocal values = require("../../../python-libs/values.c")\nlocal function add(a, b) return a + b end\n' + code + '\n'
         elif lang == 'c99':
             code = code.replace(', add,', ', zxv_callback(add),')
-            text = '// ' + notice + '\n#include <zx.h>\n#include <math.h>\nstatic Value add(double a, double b) { return zx(a + b); }\nint main(void) {\n' + code + '\nreturn 0;\n}\n'
+            callbacks = ''
+            for name, captures, node in CALLBACKS.values():
+                callbacks += 'static Value ' + name + '(Value context, Value arguments) {\n(void)arguments;\n'
+                callbacks += ''.join('Value ' + capture + ' = zx_get(context, ' + json.dumps(capture) + ');\n' for capture in captures)
+                callbacks += 'return ' + render(node.body, lang) + ';\n}\n'
+            text = '// ' + notice + '\n#include <zx.h>\n#include <math.h>\nstatic Value add(double a, double b) { return zx(a + b); }\n' + callbacks + 'int main(void) {\n' + code + '\nreturn 0;\n}\n'
         else:
+            for name, captures, node in CALLBACKS.values():
+                declaration = 'ExampleCallback ' + name + ' = () -> { ' + render(node.body, lang) + '; return null; };\n'
+                lines = code.splitlines()
+                index = next(index for index, line in enumerate(lines) if 'Values.get(' + name + ',' in line)
+                lines.insert(index, declaration)
+                code = '\n'.join(lines)
             code = re.sub(r'\bm\.', 'Library.', code).replace('.partial(add,', '.partial(Values.add,')
-            text = '// ' + notice + '\nimport examples.Library;\nimport examples.Values;\npublic class Main { public static void main(String[] args) {\n' + code + '\n} }\n'
+            interface = 'interface ExampleCallback { Object apply(); }\n' if CALLBACKS else ''
+            text = '// ' + notice + '\nimport examples.Library;\nimport examples.Values;\n' + interface + 'public class Main { public static void main(String[] args) {\n' + code + '\n} }\n'
+        if lang in ('ts', 'js'):
+            imports = ''.join('import { ' + name + ' as ' + fixture_alias(module, name) + ' } from "../../' + module + '";\n' for module, name in fixture_imports)
+            text = text.replace('export function main()', imports + 'export function main()')
+        if deferred:
+            helper = continuation_helper(lang)
+            marker = {'python': 'def add(a, b):', 'lua': 'local function add',
+                      'c99': 'int main(void)', 'java': 'public class Main {',
+                      'ts': 'export function main()', 'js': 'export function main()'}[lang]
+            if lang == 'java':
+                interfaces = 'interface Completion { Object apply(Object value); }\n'
+                text = text.replace(marker, interfaces + marker + '\n' + helper)
+            else:
+                text = text.replace(marker, helper + marker)
+        if lang == 'lua':
+            imports = ''.join('local ' + fixture_alias(module, name) + ' = require("../../' + module + '").' + name + '\n' for module, name in fixture_imports)
+            text = text.replace('local function add', imports + 'local function add')
         if cells and lang in ('ts', 'js'):
             text = text.replace('import * as m', 'import { cell } from "../../state.c";\nimport * as m')
         if cells and lang == 'lua':
@@ -194,6 +384,15 @@ def generate(entry, operations):
             helper = 'local function contains(items, wanted)\n  for index = 1, #items do\n    if items[index] == wanted then return true end\n  end\n  return false\nend\n'
             text = text.replace('local function add', helper + 'local function add')
         (folder / FILES[lang]).write_text(text)
+        if hosted:
+            host_views = {name: view for spec in spec_modules() for name, view in getattr(spec, 'HOSTED_VIEWS', {}).items()}
+            host_view = host_views.get(entry['module'])
+            if lang == 'lua':
+                imports = 'import example from "./main.lua";\nconst runExample = () => example.runExample();\n'
+            else:
+                name = 'runExample' if lang == 'python' else 'main'
+                imports = 'import { ' + name + ' as runExample } from "./' + FILES[lang] + '";\n'
+            (folder / ('host-' + lang + '.ts')).write_text('// ' + notice + '\n// Shared window lifecycle only; SDK calls and assertions remain in ' + FILES[lang] + '.\n' + imports + 'import { exampleHost' + (', ' + host_view if host_view else '') + ' } from "../../ui-host";\nexport default exampleHost(runExample' + (', ' + host_view + '()' if host_view else '') + ');\n')
 
 
 def main():

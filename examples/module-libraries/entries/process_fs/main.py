@@ -4,10 +4,11 @@ from binding import _record
 def add(a, b):
     return a + b
 
-m.writeFileSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt", "ZX adapters", "utf8")
-m.appendFileSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt", " verified", "utf8")
-assert m.readFileSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt", "utf8") == "ZX adapters verified", "m.readFileSync(\"/mnt/storage/ziran-examples-scratch/adapters-file.txt\", \"utf8\")"
-assert m.statSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt").size == 20, "m.statSync(\"/mnt/storage/ziran-examples-scratch/adapters-file.txt\").size"
-m.unlinkSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt")
-assert m.existsSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt") == False, "m.existsSync(\"/mnt/storage/ziran-examples-scratch/adapters-file.txt\")"
+path = m._fixture_scratch_inputs_ts_scratch("adapters-file.txt")
+m.writeFileSync(path, "ZX adapters", "utf8")
+m.appendFileSync(path, " verified", "utf8")
+assert m.readFileSync(path, "utf8") == "ZX adapters verified", "m.readFileSync(path, \"utf8\")"
+assert m.statSync(path).size == 20, "m.statSync(path).size"
+m.unlinkSync(path)
+assert m.existsSync(path) == False, "m.existsSync(path)"
 print("PASS process/fs -> modules/process/fs.ts")

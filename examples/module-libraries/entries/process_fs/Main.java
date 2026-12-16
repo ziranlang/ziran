@@ -4,33 +4,19 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
-        Library.writeFileSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt",
-            "ZX adapters", "utf8");
-        Library.appendFileSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt",
-            " verified", "utf8");
+        var path = Library._fixture_scratch_inputs_ts_scratch("adapters-file.txt");
+        Library.writeFileSync(path, "ZX adapters", "utf8");
+        Library.appendFileSync(path, " verified", "utf8");
         if (!(Values.equal(
-                Library.readFileSync(
-                    "/mnt/storage/ziran-examples-scratch/adapters-file.txt", "utf8"),
-                "ZX adapters verified"))) {
-            throw new RuntimeException(
-                "Library.readFileSync(\"/mnt/storage/ziran-examples-scratch/"
-                + "adapters-file.txt\", \"utf8\")");
+                Library.readFileSync(path, "utf8"), "ZX adapters verified"))) {
+            throw new RuntimeException("Library.readFileSync(path, \"utf8\")");
         };
-        if (!(Values.equal(
-                Library
-                    .statSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt")
-                    .size,
-                20))) {
-            throw new RuntimeException(
-                "Library.statSync(\"/mnt/storage/ziran-examples-scratch/"
-                + "adapters-file.txt\").size");
+        if (!(Values.equal(Library.statSync(path).size, 20))) {
+            throw new RuntimeException("Library.statSync(path).size");
         };
-        Library.unlinkSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt");
-        if (!(Values.equal(Library.existsSync(
-                               "/mnt/storage/ziran-examples-scratch/adapters-file.txt"),
-                false))) {
-            throw new RuntimeException("Library.existsSync(\"/mnt/storage/"
-                + "ziran-examples-scratch/adapters-file.txt\")");
+        Library.unlinkSync(path);
+        if (!(Values.equal(Library.existsSync(path), false))) {
+            throw new RuntimeException("Library.existsSync(path)");
         };
         System.out.println("PASS process/fs -> modules/process/fs.ts");
     }

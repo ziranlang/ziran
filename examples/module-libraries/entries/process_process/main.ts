@@ -3,17 +3,16 @@ import { print } from "ziran";
 import * as m from "../../../../modules/process/process.ts";
 
 const add = (a: number, b: number) => a + b;
+import { scratch as _fixture_scratch_inputs_ts_scratch } from "../../scratch-inputs.ts";
 
 export function main() {
-  if (!(m.access("/mnt/storage/ziran-examples-scratch") == true)) {
-    throw new Error('m.access("/mnt/storage/ziran-examples-scratch")');
+  const root: any = _fixture_scratch_inputs_ts_scratch("");
+  const absent: any = _fixture_scratch_inputs_ts_scratch("adapters-absent-file");
+  if (!(m.access(root) == true)) {
+    throw new Error("m.access(root)");
   }
-  if (
-    !(m.access("/mnt/storage/ziran-examples-scratch/adapters-absent-file") == false)
-  ) {
-    throw new Error(
-      'm.access("/mnt/storage/ziran-examples-scratch/adapters-absent-file")'
-    );
+  if (!(m.access(absent) == false)) {
+    throw new Error("m.access(absent)");
   }
   print("PASS process/process -> modules/process/process.ts");
 }

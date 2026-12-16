@@ -3,45 +3,21 @@ import { print } from "ziran";
 import * as m from "../../../../modules/process/fs.ts";
 
 const add = (a: number, b: number) => a + b;
+import { scratch as _fixture_scratch_inputs_ts_scratch } from "../../scratch-inputs.ts";
 
 export function main() {
-  m.writeFileSync(
-    "/mnt/storage/ziran-examples-scratch/adapters-file.txt",
-    "ZX adapters",
-    "utf8"
-  );
-  m.appendFileSync(
-    "/mnt/storage/ziran-examples-scratch/adapters-file.txt",
-    " verified",
-    "utf8"
-  );
-  if (
-    !(
-      m.readFileSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt", "utf8") ==
-      "ZX adapters verified"
-    )
-  ) {
-    throw new Error(
-      'm.readFileSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt", "utf8")'
-    );
+  const path: any = _fixture_scratch_inputs_ts_scratch("adapters-file.txt");
+  m.writeFileSync(path, "ZX adapters", "utf8");
+  m.appendFileSync(path, " verified", "utf8");
+  if (!(m.readFileSync(path, "utf8") == "ZX adapters verified")) {
+    throw new Error('m.readFileSync(path, "utf8")');
   }
-  if (
-    !(
-      (m.statSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt") as any)
-        .size == 20
-    )
-  ) {
-    throw new Error(
-      'm.statSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt").size'
-    );
+  if (!((m.statSync(path) as any).size == 20)) {
+    throw new Error("m.statSync(path).size");
   }
-  m.unlinkSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt");
-  if (
-    !(m.existsSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt") == false)
-  ) {
-    throw new Error(
-      'm.existsSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt")'
-    );
+  m.unlinkSync(path);
+  if (!(m.existsSync(path) == false)) {
+    throw new Error("m.existsSync(path)");
   }
   print("PASS process/fs -> modules/process/fs.ts");
 }

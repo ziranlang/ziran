@@ -53,6 +53,23 @@ extern const char zx_image_digest[];
 #undef ZX_VALUES
 #undef ZX_COUNT
 
+/* Only an attached Uint8Array with an existing numeric element can lend a
+   writable byte. Resolve the live view (including its offset and length) before
+   the destination write, which can alias either input. */
+const unsigned char *zx_ir_byte_get(Invocation *ctx, const uint32_t *a) {
+  ZxValue key = R(a[2]);
+  ZxTraceBytes view = {0};
+  double value;
+  if (key.type == ZX_NUMBER && key.number <= UINT32_MAX &&
+      zx_trace_borrow_bytes(R(a[1]), &view) &&
+      zx_trace_read_byte(&view, key.number, &value)) {
+    R(a[0]) = (ZxValue){.type = ZX_NUMBER, .number = value};
+    return view.data + (uint32_t)key.number;
+  }
+  zx_op_GET(ctx, a, 3);
+  return NULL;
+}
+
 /* Preserve all register writes, including aliases. Neither prefix can run
    user code or allocate, so one collection check covers the sequence. */
 void zx_ir_field(Invocation *ctx, const uint32_t *a, uint32_t capture) {
@@ -180,17 +197,15 @@ ZxValue zx_guest_enter(ZxRuntime *r, ZxValue closure, const ZxValue *args,
 /* Only the operations available to the ordinary compiled executor can be
    referenced by the emitter. No lookup of host exports by guest strings. */
 #define SYMBOL(name) {#name, (void (*)(void))name}
-const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_field),
-                                          SYMBOL(zx_ir_truth),
-                                          SYMBOL(zx_ir_poll),
-                                          SYMBOL(zx_ir_backedge),
-                                          SYMBOL(zx_ir_missing_return),
+const ZxGuestSymbol zx_guest_symbols[] = {
+    SYMBOL(zx_ir_field), SYMBOL(zx_ir_byte_get), SYMBOL(zx_ir_truth),
+    SYMBOL(zx_ir_poll),  SYMBOL(zx_ir_backedge), SYMBOL(zx_ir_missing_return),
 #define ZX_COMPILED_OPS
 #define ZX_INSTRUCTION(name, id, count, ...) SYMBOL(zx_op_##name),
 #include "instructions.def"
 #undef ZX_INSTRUCTION
 #undef ZX_COMPILED_OPS
-                                          {NULL, NULL}};
+    {NULL, NULL}};
 #undef SYMBOL
 #endif
 

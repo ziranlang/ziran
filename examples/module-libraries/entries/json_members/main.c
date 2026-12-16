@@ -25,6 +25,53 @@ int main(void) {
     zxv_print(zx("FAIL json/members: assertion"));
     return 1;
   };
+  if (!zx_equal(
+          zx_bool(zx_equal(
+              zx_call(zx_import("../../../../modules/json/members.ts", "objectMembers"),
+                      "{\"a\":01}"),
+              zxv_undefined())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL json/members: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(
+              zx_call(zx_import("../../../../modules/json/members.ts", "objectMembers"),
+                      "{\"a\":NaN}"),
+              zxv_undefined())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL json/members: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(
+              zx_call(zx_import("../../../../modules/json/members.ts", "objectMembers"),
+                      "{\"a\":\"\\q\"}"),
+              zxv_undefined())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL json/members: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_bool(zx_equal(
+              zx_call(zx_import("../../../../modules/json/members.ts", "objectMembers"),
+                      "{\"a\":[1,]}"),
+              zxv_undefined())),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL json/members: assertion"));
+    return 1;
+  };
+  Value unicode =
+      zx_call(zx_import("../../../../modules/json/members.ts", "objectMembers"),
+              "{\"😀\":\"café\"}");
+  if (!zx_equal(zx_get(zx_get(unicode, 0), "name"), "😀")) {
+    zxv_print(zx("FAIL json/members: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(unicode, 0), "text"), "\"café\"")) {
+    zxv_print(zx("FAIL json/members: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS json/members -> modules/json/members.ts"));
   return 0;
 }

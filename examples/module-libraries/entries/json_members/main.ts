@@ -15,5 +15,24 @@ export function main() {
   if (!(m.memberText(members, "n") == "1e2")) {
     throw new Error('m.memberText(members, "n")');
   }
+  if (!((typeof m.objectMembers('{"a":01}') == "undefined") == true)) {
+    throw new Error('is_undefined(m.objectMembers("{\\"a\\":01}"))');
+  }
+  if (!((typeof m.objectMembers('{"a":NaN}') == "undefined") == true)) {
+    throw new Error('is_undefined(m.objectMembers("{\\"a\\":NaN}"))');
+  }
+  if (!((typeof m.objectMembers('{"a":"\\q"}') == "undefined") == true)) {
+    throw new Error('is_undefined(m.objectMembers("{\\"a\\":\\"\\\\q\\"}"))');
+  }
+  if (!((typeof m.objectMembers('{"a":[1,]}') == "undefined") == true)) {
+    throw new Error('is_undefined(m.objectMembers("{\\"a\\":[1,]}"))');
+  }
+  const unicode: any = m.objectMembers('{"😀":"café"}');
+  if (!(((unicode as any)[0] as any).name == "😀")) {
+    throw new Error("unicode[0].name");
+  }
+  if (!(((unicode as any)[0] as any).text == '"café"')) {
+    throw new Error("unicode[0].text");
+  }
   print("PASS json/members -> modules/json/members.ts");
 }

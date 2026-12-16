@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no example authored. U is not a pass or a proven implementation defect.
 
-224 example entries / 224 manifest library entries outside the Python compatibility inventory.
+225 example entries / 225 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -77,6 +77,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/json:json` | [json/json.ts](../../modules/json/json.ts) | P | P | P | P | P | P |
 | `ziran/json:members` | [json/members.ts](../../modules/json/members.ts) | P | P | P | P | P | P |
 | `ziran/json:patch` | [json/patch.ts](../../modules/json/patch.ts) | P | P | P | P | P | P |
+| `ziran/json:diagnostics` | [json/diagnostics.c](../../modules/json/diagnostics.c) | P | P | P | P | P | P |
 | `ziran/kanban:kanban` | [kanban/kanban.ts](../../modules/kanban/kanban.ts) | P | P | P | P | P | P |
 | `ziran/kanban:cli` | [kanban/cli.ts](../../modules/kanban/cli.ts) | P | P | P | P | P | P |
 | `ziran/love:love` | [love/love.ts](../../modules/love/love.ts) | P | P | P | P | P | P |
@@ -231,6 +232,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 224}; ts {'passed': 224}; js {'passed': 224}; lua {'passed': 224}; c99 {'passed': 224}; java {'passed': 224}.
+Per frontend: python {'passed': 225}; ts {'passed': 225}; js {'passed': 225}; lua {'passed': 225}; c99 {'passed': 225}; java {'passed': 225}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

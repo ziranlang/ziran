@@ -16,10 +16,6 @@ static int normalized_sum(const Lower *l, uint32_t pc) {
          shift[2] == r && shift[3] == n[0];
 }
 
-static int word_bit(const uint32_t *row, uint32_t reg) {
-  return !!(row[reg / 32] & (1u << (reg % 32)));
-}
-
 static int word_input(const Lower *l, uint32_t block, uint32_t reg) {
   return l->word_inputs && word_bit(l->word_inputs + block * l->width, reg);
 }
@@ -47,8 +43,10 @@ static int word_definition(const Lower *l, uint32_t pc, const uint32_t *known) {
 }
 
 /* Intersect proofs from every reachable predecessor, including loop backedges.
- * Only an exact unsigned Number with a materializable i32 definition qualifies.
- * In particular, a dynamic >>> result cannot be unboxed by a ZX04 reader.
+ * Track the unsigned Number range separately from the stronger i32 proof.
+ * A successful >>> always yields an unsigned Number. With dynamic inputs
+ * the reader has no raw bits for an i32 edge, but a subsequent >>> 0 is
+ * redundant. The range survives copies and spills of any live length.
  * A decoded module can reuse one register for unrelated block parameters, so
  * give its proven words explicit edges even over long live ranges. */
 static void word_flow(Lower *l, uint32_t count, const uint32_t *end) {
@@ -64,6 +62,8 @@ static void word_flow(Lower *l, uint32_t count, const uint32_t *end) {
   }
   size_t width = l->width;
   l->word_inputs = slots((count + 1) * width);
+  l->unsigned_inputs = slots((count + 1) * width);
+  uint32_t *exact = slots(width);
   uint32_t *known = slots(width);
   uint32_t *wanted = slots(width);
   for (uint32_t i = 0; i < f->length; ++i) {
@@ -104,6 +104,7 @@ static void word_flow(Lower *l, uint32_t count, const uint32_t *end) {
     for (size_t w = 0; w < width; ++w) {
       size_t at = b * width + w;
       l->word_inputs[at] = l->live[at] & known[w];
+      l->unsigned_inputs[at] = l->live[at];
     }
   }
   free(wanted);
@@ -118,6 +119,7 @@ static void word_flow(Lower *l, uint32_t count, const uint32_t *end) {
       if (l->blocks[i] != NONE) {
         block = l->blocks[i];
         memcpy(known, l->word_inputs + block * width, width * sizeof *known);
+        memcpy(exact, l->unsigned_inputs + block * width, width * sizeof *exact);
       }
       const ZxInstruction *op = &f->code[i];
       const uint32_t *a = op->args;
@@ -125,6 +127,7 @@ static void word_flow(Lower *l, uint32_t count, const uint32_t *end) {
       if (code == ZX_OP_CLEAR) {
         for (uint32_t r = a[0]; r < a[0] + a[1]; ++r) {
           known[r / 32] &= ~(1u << (r % 32));
+          exact[r / 32] &= ~(1u << (r % 32));
         }
       } else if (!ends_block(code) && !zx03_setter(code) && code != ZX_OP_LINE &&
                  code != ZX_OP_LOCAL_SET && code != ZX_OP_LOCAL_NEW &&
@@ -132,11 +135,12 @@ static void word_flow(Lower *l, uint32_t count, const uint32_t *end) {
                  code != ZX_OP_LUA_DEBUG_INFO && code != ZX_OP_LUA_DEBUG_SCOPE) {
         uint32_t r = a[0];
         uint32_t mask = 1u << (r % 32);
-        if (!l->named[r] && word_definition(l, i, known)) {
-          known[r / 32] |= mask;
-        } else {
-          known[r / 32] &= ~mask;
-        }
+        int raw = !l->named[r] && word_definition(l, i, known);
+        int normalized = (code == ZX_OP_BINARY && a[1] == 17) ||
+                         (code == ZX_OP_MOVE && word_bit(exact, a[1]));
+        known[r / 32] = (known[r / 32] & ~mask) | (raw ? mask : 0);
+        exact[r / 32] =
+            (exact[r / 32] & ~mask) | (raw || (normalized && !l->named[r]) ? mask : 0);
       }
       if (i != end[block]) {
         continue;
@@ -152,13 +156,17 @@ static void word_flow(Lower *l, uint32_t count, const uint32_t *end) {
       }
       for (unsigned k = 0; k < 2 && targets[k]; ++k) {
         uint32_t *in = l->word_inputs + targets[k] * width;
+        uint32_t *ranges = l->unsigned_inputs + targets[k] * width;
         for (size_t w = 0; w < width; ++w) {
           changed |= !!(in[w] & ~known[w]);
           in[w] &= known[w];
+          changed |= !!(ranges[w] & ~exact[w]);
+          ranges[w] &= exact[w];
         }
       }
     }
   } while (changed);
+  free(exact);
   free(known);
   for (uint32_t r = 0; r < f->registers; ++r) {
     if (l->flow[r] || l->named[r] || l->spill[r] == NONE) {

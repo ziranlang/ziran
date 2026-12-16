@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve unsigned integer ranges through ZX04 loop headers and joins.
+  Removing redundant shifts cut AOT time by 3.8% across [three core
+  workloads](plans/zx04/suites/word-loops.md) by geometric mean.
+
 - Reduce integer memory calls in the cleverWASM benchmark adapter. Record
   [Huffman and LZ4 improvements and four slower core cases](plans/zx04/suites/wasm-integer.md).
 

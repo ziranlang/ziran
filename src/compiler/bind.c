@@ -404,6 +404,23 @@ static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *d
         p->symbol = existing;
         return;
       }
+      /* Ambient namespaces add members to an existing namespace or enum.
+       * Both declarations refer to one value with the combined shape. */
+      Node *previous = existing->declaration;
+      if (previous != decl && previous->kind == N_BIND && decl->kind == N_BIND &&
+          (previous->flags & decl->flags & F_AMBIENT) && previous->annotation &&
+          decl->annotation && previous->annotation->kind == N_TYPE_OBJECT &&
+          decl->annotation->kind == N_TYPE_OBJECT &&
+          (previous->annotation->flags & (F_NAMESPACE | F_ENUM)) &&
+          (decl->annotation->flags & F_NAMESPACE)) {
+        Node **tail = &previous->annotation->items;
+        while (*tail && *tail != decl->annotation->items) {
+          tail = &(*tail)->next;
+        }
+        *tail = decl->annotation->items;
+        p->symbol = existing;
+        return;
+      }
       if (decl->kind == N_PARAM && existing->declaration->kind == N_PARAM &&
           !frontend_javascript_source(p->source)) {
         /* Keep body lookup on the first parameter. Each redeclaration still
@@ -616,16 +633,25 @@ static void reopen_exports(Node *prior, Node *body, Node *receiver) {
   body->d->a = namespace_receiver(receiver);
   body->d->b = prior;
   for (Node *item = body->items; item; item = item->next) {
-    if (item->kind != N_VARIABLES || !(item->flags & F_EXPORT) ||
-        (!(item->flags & F_NAMESPACE) && !is_enum_binding(item->items) &&
-         !parse_class_factory(item->items->b))) {
+    if (item->kind != N_VARIABLES || !(item->flags & F_EXPORT) || !item->items ||
+        !item->items->a || item->items->a->kind != N_NAME) {
       continue;
     }
     Node *binding = item->items;
     for (Node *old = prior->items; old; old = old->next) {
-      if (old->kind != N_VARIABLES || !(old->flags & F_EXPORT) ||
-          !old->items->a->text || strcmp(old->items->a->text, binding->a->text)) {
+      if (old->kind != N_VARIABLES || !(old->flags & F_EXPORT) || !old->items ||
+          !old->items->a || old->items->a->kind != N_NAME ||
+          strcmp(old->items->a->text, binding->a->text)) {
         continue;
+      }
+      if ((old->flags & F_NAMESPACE) && parse_class_factory(binding->b)) {
+        source_diagnostic(old->source, old->items->a->start,
+                          "TS2434: A namespace declaration cannot be located prior to "
+                          "a class or function with which it is merged.");
+      }
+      if (((binding->flags & F_VAR) && parse_class_factory(old->items->b)) ||
+          ((old->items->flags & F_VAR) && parse_class_factory(binding->b))) {
+        duplicate_values(old->items->a, binding->a);
       }
       int nested = old->flags & item->flags & F_NAMESPACE;
       /* Duplicate class exports are diagnosed when their qualified type
@@ -836,6 +862,26 @@ static void block(Frontend *f, SourceModule *m, Scope *scope, Node *node, int gl
     hoist_variables(f, m, scope, node, global);
   }
   predeclare(f, m, scope, node->items, global);
+  /* Type-only namespaces have no earlier factory to reopen. Bring the
+   * enclosing scope's qualified exports into each nested namespace one
+   * component at a time, keeping private declarations local. */
+  if ((node->flags & F_NAMESPACE) && node->a && scope->parent) {
+    const char *name = node->a->text;
+    size_t length = strlen(name);
+    for (Symbol *s = scope->parent->symbols; s; s = s->next) {
+      if (s->is_type != 1 || !s->declaration ||
+          !(s->declaration->flags & F_NAMESPACE) || strncmp(s->name, name, length) ||
+          s->name[length] != '.') {
+        continue;
+      }
+      const char *member = s->name + length + 1;
+      Symbol *local = frontend_find(scope, member, 1);
+      if (!local || local->scope != scope) {
+        frontend_declare(f, scope, member, s->declaration, 1)->alias =
+            frontend_resolve(s);
+      }
+    }
+  }
   while ((node->flags & F_NAMESPACE) && node->d) {
     Node *receiver = node->d->a, *body = node->d->b;
     node->d = node->d->next;
@@ -1159,6 +1205,23 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
         Symbol *s = frontend_find(scope, e->text, 0);
         if (!s) {
           s = frontend_find(scope, e->text, 1);
+        }
+        if ((n->flags & F_AMBIENT) && !frontend_javascript_source(&m->source) &&
+            (!s || s->scope != scope)) {
+          if (s) {
+            source_diagnostic(e->source, e->start,
+                              "TS2661: Cannot export '%s'. Only local declarations can "
+                              "be exported from a module.",
+                              e->text);
+          } else if (e->a && !strcmp(e->text, e->a->text)) {
+            source_diagnostic(e->source, e->start,
+                              "TS2303: Circular definition of import alias '%s'.",
+                              e->text);
+          } else {
+            source_diagnostic(e->source, e->start, "TS2304: Cannot find name '%s'.",
+                              e->text);
+          }
+          continue;
         }
         if (!s) {
           source_error(e->source, e->start, "unknown export %s", e->text);

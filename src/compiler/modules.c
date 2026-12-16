@@ -328,6 +328,17 @@ Symbol *frontend_declare(Frontend *f, Scope *scope, const char *name, Node *node
             node->annotation && first->annotation->a && node->annotation->a &&
             (first->annotation->a->flags & node->annotation->a->flags & F_CONSTRUCT);
       }
+      /* Type aliases have no declaration merging. Diagnose each name and
+       * retain the second body for its own independent checks. */
+      if (is_type == 1 && first && node && first != node && first->kind == N_TYPE &&
+          node->kind == N_TYPE && first->name_start && node->name_start &&
+          !((first->flags | node->flags) & (F_ENUM | F_TEMPLATE))) {
+        source_diagnostic(first->source, first->name_start,
+                          "TS2300: Duplicate identifier '%s'.", name);
+        source_diagnostic(node->source, node->name_start,
+                          "TS2300: Duplicate identifier '%s'.", name);
+        return frontend_declare(f, frontend_scope(f, scope, NULL), name, node, is_type);
+      }
       /* Duplicate class declarations cannot merge, but their bodies still need
        * independent checking. Keep name lookup on the first declaration. */
       if (class_values ||

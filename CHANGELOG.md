@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve type exports when TypeScript namespaces reopen and merge ambient
+  namespace members with enums. Report conflicting declarations at their
+  names and emit recursive private types for declaration consumers.
+
 - Refresh TypeScript inventory coverage to 2,141 passing cases: 1,313
   programs on ZX, portable JavaScript and native execution, plus 704 checker
   contracts and 124 matching rejections. Preserve all 2,126 previous results

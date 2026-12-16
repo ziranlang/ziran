@@ -74,7 +74,7 @@ static void parameters(Text *out, Node *decl, Type **seen, size_t depth) {
   append(out, ">");
 }
 
-/* Structural signatures can refer back to a named type from another module.
+/* Structural signatures can refer back to a private or imported named type.
  * Carry its definition privately in the entry's declaration file. */
 static const char *recursive_name(Text *out, Type *type, Node *decl) {
   SourceModule *module = out->module;
@@ -144,12 +144,12 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
   }
   int named = decl && (decl->kind == N_INTERFACE || decl->kind == N_TYPE) &&
               !decl->type_parameters &&
-              ((decl->flags & F_EXPORT) || decl->source != &out->module->source);
+              ((decl->flags & F_EXPORT) || decl->source != &out->module->source ||
+               out->module == out->frontend->entry);
   /* An inherited member can refer back to its declaring class or interface
    * through an array, a nullable parent or a callback. Close the cycle at
    * the named object before re-entering the anonymous member type. */
-  if (depth && t->kind == ZX_OBJECT && named &&
-      (class_shape || decl->kind == N_INTERFACE)) {
+  if (depth && t->kind == ZX_OBJECT && named) {
     for (Symbol *property = t->properties; property; property = property->next) {
       for (size_t i = 0; i < depth; i++) {
         if (property->type == seen[i]) {

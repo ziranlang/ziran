@@ -449,17 +449,34 @@ static Value button_props(Value state) {
             and handlers without native closures or a provider.
           </p>
           <p>
-            When a bound method always returns decoded JSON, mark the callback at the
-            point where you attach it to the object. For example,
+            <code>zxv_new_map(entries)</code> builds a portable <code>Map</code> from an
+            iterable of key-value pairs. Each key keeps its first position and its last
+            value. With <code>&lt;zx.h&gt;</code>, this example produces the keys
+            <code>red</code>, <code>blue</code> in that order and a count of
+            <code>3</code> for <code>red</code>.
+          </p>
+          <pre><code class="language-c">Value entries = zx_list(zx_list(&quot;red&quot;, 1), zx_list(&quot;blue&quot;, 2), zx_list(&quot;red&quot;, 3));
+Value counts = zxv_new_map(entries);
+Value red = zx_method(counts, &quot;get&quot;, &quot;red&quot;);
+</code></pre>
+          <p>
+            Mark a bound JSON decoder when attaching it to an object. For example,
             <code
               >zx_set(response, "json", zxv_mark_json_function(zxv_bind(parse_body,
               response)))</code
             >
-            lets Python convert objects to dictionaries, including objects nested in
-            arrays. Keys such as <code>$type</code>, <code>kind</code> and
+            lets Python convert plain records to dictionaries, including records nested
+            in arrays. Keys such as <code>$type</code>, <code>kind</code> and
             <code>items</code> stay ordinary data. Other frontends receive the original
-            JSON values. Use this only for JSON results. Leave methods that return SDK
-            objects or byte buffers unmarked.
+            values.
+          </p>
+          <p>
+            If the decoder calls a Python object hook, build dictionaries from the
+            innermost object out with <code>zxv_new_map</code> before passing each one
+            to the hook. Pass the original pairs to a pairs hook so it can see duplicate
+            keys. Python keeps the identity of dictionaries, lists, tuples, sets, bytes
+            and class instances returned by hooks. Leave methods that return SDK objects
+            or byte buffers directly unmarked.
           </p>
           <p>
             <code>zxv_promise_with_resolvers()</code> returns

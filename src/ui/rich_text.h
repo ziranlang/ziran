@@ -25,7 +25,7 @@ static inline void rich_text_append(RichTextRuns *runs, size_t end, TextFont fon
     runs->items = items;
     runs->capacity = capacity;
   }
-  runs->items[runs->count++] = (TextRun){end, font, color, decoration};
+  runs->items[runs->count++] = (TextRun){end, font, color, decoration, 0};
 }
 
 static inline void rich_text_collect(Bundle *b, const Node *node, RichTextRuns *runs,
@@ -34,7 +34,7 @@ static inline void rich_text_collect(Bundle *b, const Node *node, RichTextRuns *
   size_t at = start;
   for (int i = 0; i < node->nkids; i++) {
     const Node *child = &b->node[node->kids[i]];
-    if (!child->inline_offset || !child->text_length) {
+    if (!child->inline_offset || child->inline_object || !child->text_length) {
       continue;
     }
     size_t offset = start + child->inline_offset - 1;

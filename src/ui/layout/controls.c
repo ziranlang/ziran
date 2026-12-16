@@ -50,7 +50,7 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
     for (size_t at = line.start; at < line.end;) {
       size_t run = text_layout_run(&text, at);
       TextRun part =
-          run < rich.count ? rich.items[run] : (TextRun){line.end, face, color, 0};
+          run < rich.count ? rich.items[run] : (TextRun){line.end, face, color, 0, 0};
       size_t end = part.end < line.end ? part.end : line.end;
       layout_append_line(b, left, y + (int)i * line_height, part.font.size,
                          part.font.font, part.font.weight, part.font.italic, part.color,

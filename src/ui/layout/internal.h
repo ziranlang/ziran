@@ -9,6 +9,7 @@
 typedef struct {
   int x, y, width, available;
   int content_x, content_y;
+  int first_line_advance;
   int padding[4], margin_bottom, height;
   int size, font, weight, italic, radius, border;
   unsigned long color, border_color;
@@ -62,6 +63,10 @@ void layout_append_line(Bundle *b, int x, int y, int size, int font, int weight,
 int layout_text_width(const Node *, const Style *, TextFont);
 int layout_line_height(const Style *style, int size, int font, int weight, int italic);
 int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box);
+int layout_list_marker(Bundle *b, int index, const LayoutBox *box);
+long long layout_list_ordinal(const Bundle *b, int index);
+int layout_preferred_width(Bundle *b, int index, int available, int size, int font,
+                           int weight, int italic, int in_auto_button);
 int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int width,
                            const LayoutBox *box);
 

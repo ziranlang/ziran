@@ -835,8 +835,19 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   /* Keep the flattened text for labels and record inline byte ranges for paint. */
   int flex_item = css_parent && css_parent->computed &&
                   (css_parent->computed->flags & STYLE_DISPLAY) &&
-                  css_parent->computed->display == STYLE_DISPLAY_FLEX;
-  if (!flex_item && flattens_text(node, css_node->computed)) {
+                  (css_parent->computed->display == STYLE_DISPLAY_FLEX ||
+                   css_parent->computed->display == STYLE_DISPLAY_GRID);
+  const Style *style = css_node->computed;
+  int replaced = node->tag == UI_TAG_img || node->tag == UI_TAG_input ||
+                 node->tag == UI_TAG_textarea || node->tag == UI_TAG_select ||
+                 node->tag == UI_TAG_button;
+  if (!flex_item && style->position != POSITION_ABSOLUTE &&
+      style->position != POSITION_FIXED &&
+      (style->inline_box || (replaced && !(style->flags & STYLE_DISPLAY)))) {
+    node->inline_object = 1;
+    node->inline_offset = parent->text_length + 1;
+    append_text(parent, "\xef\xbf\xbc", 3);
+  } else if (!flex_item && flattens_text(node, style)) {
     node->inline_offset = parent->text_length + 1;
     append_text(parent, node->text, node->text_length);
   }

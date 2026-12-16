@@ -50,7 +50,11 @@ const names = (prefix: string, count: number, start = 0) =>
 // Program strings (including property keys and function names) stay in the VM.
 // Functions with suspension or unsupported control flow retain
 // their normal execution frames. There is no speculative execution or replay.
-function emit(program: ZxProgram, fn: ZxFunction, id: number) {
+function invokes(op: number) {
+  return op === OP.CALL || op === OP.METHOD || op === OP.GUARDED || op === OP.DIRECT;
+}
+
+function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean) {
   // Bound the number of JS locals, nested labels and expanded assignments.
   // A Runtime can also be constructed directly from an in-memory program.
   if (
@@ -158,7 +162,11 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
       `if(kernel){const result=kernel(arguments,vm.depth);if(result!==false)return result;}`
     );
   }
-  out.push(`vm.depth++;try{`);
+  // A synchronous caller may need to retain its locals across a provider wait.
+  // Keep the public closure (and its constructibility) unchanged. Leaf functions
+  // and images without value services use the ordinary synchronous body.
+  const resumable = services && code.some(([op]) => invokes(op) || op === OP.TRY);
+  out.push(resumable ? `return vm.runHostFrame((function*(){` : `vm.depth++;try{`);
   if (variables.length) {
     out.push(`let ${variables};`);
   }
@@ -327,7 +335,9 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         }
         break;
       case OP.TRY:
-        expression = `vm.runTry(${reg(b)},${reg(c)},${reg(d)})`;
+        expression = resumable
+          ? `yield* vm.tryBlock(${reg(b)},${reg(c)},${reg(d)},false)`
+          : `vm.runTry(${reg(b)},${reg(c)},${reg(d)})`;
         break;
       case OP.CLOSURE:
         expression = `vm.closure(${b},[${instruction.slice(3).map(reg)}])`;
@@ -491,6 +501,9 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
       (op === OP.LOCAL_GET && !cells.has(b) && !mutable.has(b));
     const intrinsic = op === OP.BUILTIN && !!kind;
     out.push(`${dest(a, !!record || constant || intrinsic)}=${expression};`);
+    if (resumable && invokes(op)) {
+      out.push(`if(vm.hostPaused(r${a}))r${a}=yield* vm.resumeHost(r${a});`);
+    }
     if (constant) {
       constants.set(a, expression);
     }
@@ -508,7 +521,8 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
   out.push(
     ...flow.before[code.length].map(label),
     `throw Error("function has no return");`,
-    `}finally{vm.depth--;}}${lambda ? `}).zx${id}` : ""};`
+    resumable ? `}).apply(undefined,arguments));` : `}finally{vm.depth--;}`,
+    `}${lambda ? `}).zx${id}` : ""};`
   );
   dropUnused(code, reads, writes, removable, out);
   return { source: out.join("\n"), numeric, calls };
@@ -570,9 +584,12 @@ export function compileBundle(program: ZxProgram) {
   const sources: string[] = [];
   const numeric: number[] = [];
   const calls = new Set<number>();
+  const services = program.functions.some((fn) =>
+    fn.code.some(([op]) => op === OP.VALUE_SERVICE)
+  );
   let remaining = 4 * 1024 * 1024;
   for (const [id, fn] of program.functions.entries()) {
-    const body = emit(program, fn, id);
+    const body = emit(program, fn, id, services);
     if (body) {
       remaining -= body.source.length;
       if (remaining < 0) {

@@ -77,6 +77,11 @@
   browsers. Compare callback order and duplicate removal with raylib 6.2.
   Check frame pacing over three frames, including time spent polling input.
 
+- Resume synchronous ZX calls after browser clipboard transfers and event
+  waits. Check UTF-8 replacement, PNG ownership and delayed input against
+  raylib 6.2. Read X11 output measurements and clear borrowed window IDs on
+  close. Verify rotated image text and stereo diagnostics separately.
+
 - Refresh Python coverage to 507 passing ZX and native cases, including 347
   portable JavaScript cases. Exercise 454 of 686 tracked features and keep
   232 untested. Preserve all 498 prior case results.

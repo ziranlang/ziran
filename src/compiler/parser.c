@@ -111,9 +111,22 @@ static void check_initializers(Parser *p, CoverInitializer *outer) {
       continue;
     }
     if (entry->shorthand_default) {
-      source_error(
-          object->source, object->start,
-          "TS1312: shorthand property initializers require an assignment pattern");
+      if (frontend_javascript_source(object->source)) {
+        source_error(
+            object->source, object->start,
+            "TS1312: shorthand property initializers require an assignment pattern");
+      }
+      for (Node *prop = object->items; prop; prop = prop->next) {
+        Node *value = prop->a;
+        if (value && value->kind == N_BINARY && !strcmp(value->text, "=") &&
+            (value->a->flags & F_SHORTHAND)) {
+          source_diagnostic(object->source, value->name_start,
+                            "TS1312: Did you mean to use a ':'? An '=' can only follow "
+                            "a property name when the containing object literal is "
+                            "part of a destructuring assignment.");
+          prop->a = value->b;
+        }
+      }
     }
     check_literal_keys(object);
   }
@@ -347,6 +360,8 @@ static Node *function_parameters(Parser *p, Node *fn, int generator) {
   return params;
 }
 
+enum { OPTIONAL_DECLARATION_NAME = 2 };
+
 static Node *function(Parser *p, int declaration, int is_async) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_FUNCTION);
@@ -387,6 +402,11 @@ static Node *function(Parser *p, int declaration, int is_async) {
     name_start = l->token.start;
     n->text = parse_name(p);
   }
+  if (declaration == 1 && !n->text && token_is(l, "(") &&
+      !frontend_javascript_source(l->source)) {
+    source_syntax_diagnostic(l->source, l->token.start, "TS1003: Identifier expected.");
+    p->syntax_error = 1;
+  }
   if (declaration && !n->text && token_is(l, "=>")) {
     source_syntax_error(l->source, l->token.start, "TS1003: Identifier expected.");
   }
@@ -395,6 +415,17 @@ static Node *function(Parser *p, int declaration, int is_async) {
   n->items = function_parameters(p, n, generator);
   if (token_take(l, ":")) {
     n->annotation = parse_type(p);
+    if (!l->token.line_break_before && token_is(l, "is")) {
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1144: '{' or ';' expected.");
+      p->syntax_error = 1;
+      lex_next(l);
+      if (l->token.kind == TOK_NAME) {
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1434: Unexpected keyword or identifier.");
+        parse_type(p);
+      }
+    }
   }
   if (declaration && n->text && !token_is(l, "{") && !token_is(l, "=>")) {
     p->home = outer_home;
@@ -453,8 +484,9 @@ static Node *function(Parser *p, int declaration, int is_async) {
     source_error(l->source, l->token.start, "TS1144: '{' or ';' expected.");
   }
   if (p->ambient) {
-    source_error(l->source, l->token.start,
-                 "TS1183: An implementation cannot be declared in ambient contexts.");
+    source_diagnostic(
+        l->source, l->token.start,
+        "TS1183: An implementation cannot be declared in ambient contexts.");
   }
   Node *outer_constructor = p->constructor;
   p->constructor = !generator && !is_async ? n : NULL;
@@ -555,6 +587,13 @@ static int arrow_ahead(Lexer from) {
     }
     lex_next(&l);
   } while (depth && l.token.kind != TOK_END);
+  if (first.token.kind == TOK_NAME && !frontend_javascript_source(l.source)) {
+    Lexer after = first;
+    lex_next(&after);
+    if (token_is(&after, ":") && (depth || token_is(&l, ":"))) {
+      return 1;
+    }
+  }
   if (token_is(&l, "=>")) {
     return 1;
   }
@@ -607,6 +646,16 @@ static Node *arrow(Parser *p, int single, int is_async) {
     } else {
       n->annotation = parse_type(p);
     }
+  }
+  if (l->token.line_break_before && token_is(l, "=>") &&
+      !frontend_javascript_source(l->source)) {
+    source_diagnostic(l->source, l->token.start,
+                      "TS1200: Line terminator not permitted before arrow.");
+  }
+  if (token_is(l, ";") && !frontend_javascript_source(l->source)) {
+    parse_expected(p, "=>");
+    n->a = make(p, N_BLOCK);
+    return n;
   }
   token_expect(l, "=>");
   n->a = function_body(p, n, 0, !token_is(l, "{"));
@@ -720,6 +769,25 @@ static void check_yield_result(Parser *p, Node *value) {
   }
 }
 
+/* The state-machine transform splits a generator declaration from its
+ * initializer. Check reads of its own binding before that split. */
+static int initializer_reads(Node *expr, const char *name, unsigned depth) {
+  if (!expr || depth > 512 || expr->kind == N_FUNCTION) {
+    return 0;
+  }
+  if (expr->kind == N_NAME && !strcmp(expr->text, name)) {
+    return 1;
+  }
+  for (Node *part = expr->items; part; part = part->next) {
+    if (initializer_reads(part, name, depth + 1)) {
+      return 1;
+    }
+  }
+  return initializer_reads(expr->a, name, depth + 1) ||
+         initializer_reads(expr->b, name, depth + 1) ||
+         initializer_reads(expr->c, name, depth + 1);
+}
+
 /* Predefined type identifiers are legal value names. Only the reserved
  * keywords in this list cause a parse error at a type declaration. */
 static int predefined_type_name(Lexer *l) {
@@ -737,6 +805,7 @@ static int predefined_type_name(Lexer *l) {
   return 0;
 }
 
+static void call_arguments(Parser *, Node *);
 #include "parse_class.h"
 
 /* Web scripts have a host-supplied global environment and no TS declaration
@@ -854,10 +923,9 @@ static void literal_field(Node *field, Node *value) {
                           : value->kind == N_STRING ? "string"
                           : value->kind == N_BOOL   ? "boolean"
                                                     : NULL;
+  field->b = value;
   if (primitive) {
     field->annotation = class_node(value, N_TYPE_NAME, primitive);
-  } else {
-    field->b = value;
   }
 }
 
@@ -1102,6 +1170,11 @@ static void call_arguments(Parser *p, Node *call) {
       return;
     }
     parse_append(&call->items, &tail, parse_expression(p, 2));
+    if (token_is(l, ":") && !frontend_javascript_source(l->source)) {
+      parse_expected(p, ",");
+      lex_next(l);
+      continue;
+    }
     if (!token_is(l, ")") && l->token.kind != TOK_END && !token_is(l, ";") &&
         !token_is(l, "}")) {
       token_expect(l, ",");
@@ -1169,6 +1242,31 @@ static Node *primary(Parser *p) {
     fn->flags = F_ARROW | F_ASYNC;
     fn->a = binding->b;
     return n;
+  }
+  if (token_is(l, "@") && !frontend_javascript_source(l->source)) {
+    ClassDecorator *list = class_decorators(p, NULL, NULL);
+    if (!token_is(l, "class")) {
+      source_syntax_diagnostic(l->source, l->previous_end,
+                               "TS1109: Expression expected.");
+      p->syntax_error = 1;
+      if (token_is(l, "function")) {
+        source_syntax_diagnostic(l->source, l->token.start, "TS1005: ',' expected.");
+        Lexer look = *l;
+        lex_next(&look);
+        if (token_is(&look, "(")) {
+          source_syntax_diagnostic(l->source, look.token.start,
+                                   "TS1003: Identifier expected.");
+        }
+        return function(p, 0, 0);
+      }
+      if (token_is(l, "=>")) {
+        source_syntax_diagnostic(l->source, l->token.start, "TS1005: ';' expected.");
+        lex_next(l);
+        return parse_expression(p, 2);
+      }
+      return list->at;
+    }
+    return decorated_class(p, list, 1, 0, 0);
   }
   if (token_is(l, "class") ||
       (token_is(l, "@") && frontend_javascript_source(l->source) &&
@@ -1322,6 +1420,18 @@ static Node *primary(Parser *p) {
   }
   if (token_is(l, "(")) {
     if (arrow_ahead(p->lex)) {
+      if (p->static_block && !frontend_javascript_source(l->source)) {
+        Lexer look = *l;
+        lex_next(&look);
+        if (token_take(&look, "await") && token_is(&look, ")")) {
+          source_syntax_diagnostic(l->source, look.token.start,
+                                   "TS1109: Expression expected.");
+          lex_next(&look);
+          source_syntax_diagnostic(l->source, look.token.start,
+                                   "TS1005: ';' expected.");
+          p->syntax_error = 1;
+        }
+      }
       return arrow(p, 0, 0);
     }
     lex_next(l);
@@ -1344,6 +1454,12 @@ static Node *primary(Parser *p) {
     n->kind = N_ARRAY;
     Node *tail = NULL;
     while (!token_take(l, "]")) {
+      if (token_is(l, ")") && !frontend_javascript_source(l->source)) {
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1137: Expression or comma expected.");
+        p->syntax_error = 1;
+        break;
+      }
       if (token_is(l, "}") || l->token.kind == TOK_END) {
         source_syntax_error(l->source, l->token.start,
                             "TS1137: Expression or comma expected.");
@@ -1456,6 +1572,12 @@ static Node *primary(Parser *p) {
       }
       if ((generator || accessor || async_method) && !token_is(l, "(") &&
           !token_is(l, "<")) {
+        if (typed && (token_is(l, ",") || token_is(l, "}"))) {
+          source_syntax_diagnostic(l->source, l->token.start, "TS1005: '(' expected.");
+          p->syntax_error = 1;
+          token_take(l, ",");
+          continue;
+        }
         source_syntax_error(l->source, l->token.start, "TS1005: '(' expected.");
       }
       if (token_take(l, ":")) {
@@ -1492,7 +1614,23 @@ static Node *primary(Parser *p) {
         if (token_take(l, ":")) {
           method->annotation = parse_type(p);
         }
-        method->a = function_body(p, method, generator, 0);
+        if (typed && !token_is(l, "{")) {
+          source_syntax_diagnostic(l->source, l->token.start, "TS1005: '{' expected.");
+          p->syntax_error = 1;
+          if (token_take(l, "?") && token_is(l, ":")) {
+            source_syntax_diagnostic(l->source, l->token.start,
+                                     "TS1136: Property assignment expected.");
+            lex_next(l);
+            parse_expression(p, 2);
+            if (token_is(l, "}")) {
+              source_syntax_diagnostic(l->source, l->token.start,
+                                       "TS1005: ',' expected.");
+            }
+          }
+          method->a = make(p, N_BLOCK);
+        } else {
+          method->a = function_body(p, method, generator, 0);
+        }
         p->home = outer_home;
         p->constructor = outer_constructor;
         if (method->a->kind != N_BLOCK) {
@@ -1540,11 +1678,14 @@ static Node *primary(Parser *p) {
         prop->a = method;
       } else {
         if (prop->b || (typed && !shorthand)) {
-          if (typed && token_is(l, ";")) {
+          if (typed && (token_is(l, ";") || token_is(l, ",") || token_is(l, "}") ||
+                        l->token.kind == TOK_NAME)) {
             source_syntax_diagnostic(l->source, l->token.start,
                                      "TS1005: ':' expected.");
             p->syntax_error = 1;
-            lex_next(l);
+            if (!token_take(l, ",")) {
+              token_take(l, ";");
+            }
             continue;
           }
           source_syntax_error(l->source, typed ? l->token.start : prop->start,
@@ -1564,6 +1705,9 @@ static Node *primary(Parser *p) {
             }
           }
         }
+        if (typed && p->static_block && !strcmp(prop->text, "await")) {
+          parse_expected(p, ":");
+        }
         if (frontend_javascript_source(l->source) &&
             (p->module || p->async_body || p->static_block) &&
             !strcmp(prop->text, "await")) {
@@ -1575,6 +1719,7 @@ static Node *primary(Parser *p) {
         prop->a->flags |= F_SHORTHAND;
         if (token_take(l, "=")) {
           Node *assignment = class_node(prop, N_BINARY, "=");
+          assignment->name_start = l->previous_end - 1;
           assignment->a = prop->a;
           assignment->b = parse_expression(p, 2);
           prop->a = assignment;
@@ -1582,6 +1727,15 @@ static Node *primary(Parser *p) {
         }
       }
       parse_append(&n->items, &tail, prop);
+      if (typed && (token_is(l, ".") || token_is(l, "{"))) {
+        source_syntax_diagnostic(l->source, l->token.start, "TS1005: ',' expected.");
+        p->syntax_error = 1;
+        if (token_is(l, "{")) {
+          break;
+        }
+        lex_next(l);
+        continue;
+      }
       if (typed && (token_is(l, ";") || token_is(l, "]"))) {
         source_syntax_diagnostic(l->source, l->token.start, "TS1005: ',' expected.");
         p->syntax_error = 1;
@@ -1916,6 +2070,15 @@ static void assignment_pattern(Node *pattern) {
           source_diagnostic(entry->source, entry->start,
                             "TS2462: rest element must be last");
         }
+        if (!items && !frontend_javascript_source(entry->source)) {
+          Lexer after = {.source = entry->source, .at = entry->a->end};
+          lex_next(&after);
+          if (token_is(&after, ",")) {
+            source_diagnostic(entry->source, after.token.start,
+                              "TS1013: A rest parameter or binding pattern may not "
+                              "have a trailing comma.");
+          }
+        }
         part->flags |= F_REST;
         target = entry->a;
         if (pattern->kind == N_OBJECT &&
@@ -2073,6 +2236,7 @@ static int generic_ahead(Lexer l, int mode) {
   }
   if (arrow) {
     Lexer first = l;
+    int constant = token_take(&first, "const");
     if (first.token.kind != TOK_NAME) {
       return 0;
     }
@@ -2080,7 +2244,7 @@ static int generic_ahead(Lexer l, int mode) {
     // In TSX a single unqualified parameter needs a trailing comma. Leave
     // the text after a plain opening tag to the JSX scanner.
     const char *extension = strrchr(l.source->path, '.');
-    if (token_is(&first, ">") && extension && !strcmp(extension, ".tsx")) {
+    if (!constant && token_is(&first, ">") && extension && !strcmp(extension, ".tsx")) {
       return 0;
     }
     if (!token_is(&first, ">") && !token_is(&first, ",") &&
@@ -2222,7 +2386,18 @@ Node *parse_expression(Parser *p, int minimum) {
       left->flags |= F_STATIC_BLOCK;
     }
     lex_next(l);
-    left->a = parse_expression(p, 15);
+    if (p->static_block && !frontend_javascript_source(l->source) &&
+        (token_is(l, "]") || token_is(l, ")") || token_is(l, "=>"))) {
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1109: Expression expected.");
+      p->syntax_error = 1;
+      left->a = make(p, N_EMPTY);
+      if (token_take(l, "=>")) {
+        return parse_expression(p, 2);
+      }
+    } else {
+      left->a = parse_expression(p, 15);
+    }
   } else if (token_is(l, "!") || token_is(l, "-") || token_is(l, "+") ||
              token_is(l, "~") || token_is(l, "++") || token_is(l, "--") ||
              token_is(l, "typeof") || token_is(l, "void") || token_is(l, "delete")) {
@@ -2267,6 +2442,13 @@ Node *parse_expression(Parser *p, int minimum) {
     left = primary(p);
   }
   for (;;) {
+    /* A postfix update finishes the left-hand-side expression. A following
+     * bracket or parenthesis can only continue it after explicit grouping. */
+    if (left->kind == N_POSTFIX && !(left->flags & F_ARROW) &&
+        (token_is(l, "[") || token_is(l, "(") || token_is(l, ".") ||
+         token_is(l, "?.") || token_is(l, "`"))) {
+      break;
+    }
     /* A call binds inside an arrow body or an assignment's right operand.
      * Once those expressions are complete, only grouping makes them a
      * call receiver. This also lets ASI end a block arrow at a newline. */
@@ -2377,6 +2559,13 @@ Node *parse_expression(Parser *p, int minimum) {
         parse_append(&types, &tail, parse_type(p));
       } while (token_take(l, ","));
       token_expect(l, ">");
+      /* Functions and casts already own a result annotation. Keep explicit
+       * call type arguments on a separate, value-preserving expression. */
+      if (left->kind == N_FUNCTION || left->kind == N_CAST) {
+        Node *callee = class_node(left, N_NON_NULL, NULL);
+        callee->a = left;
+        left = callee;
+      }
       left->annotation = types;
       if (token_is(l, ".")) {
         source_syntax_diagnostic(l->source, type_start,
@@ -2581,6 +2770,12 @@ Node *parse_expression(Parser *p, int minimum) {
     if (p->depth == head && level <= 2) {
       p->for_head_depth++;
     }
+    if (!frontend_javascript_source(l->source) && token_is(l, ":")) {
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1109: Expression expected.");
+      p->syntax_error = 1;
+      lex_next(l);
+    }
     binary->b = parse_expression(p, level + (level == 2 || level == 14 ? 0 : 1));
     p->for_head_depth = head;
     if (!strcmp(op, "??") || !strcmp(op, "||") || !strcmp(op, "&&")) {
@@ -2620,6 +2815,14 @@ done:
   }
   left->end = l->token.start;
   return left;
+}
+
+/* Report a missing delimiter without consuming the first token of the
+ * next production. The caller chooses where to resume. */
+void parse_expected(Parser *p, const char *token) {
+  source_syntax_diagnostic(p->lex.source, p->lex.token.start, "TS1005: '%s' expected.",
+                           token);
+  p->syntax_error = 1;
 }
 
 void parse_semicolon(Parser *p) {
@@ -2931,6 +3134,16 @@ static Node *variables(Parser *p, int terminator) {
         p->for_head_depth = enclosing;
       }
       parse_infer_class_name(b->a, b->b);
+      if (!b->annotation && b->b->kind == N_YIELD &&
+          !frontend_javascript_source(l->source)) {
+        check_yield_result(p, b->b);
+        if (b->a->kind == N_NAME && initializer_reads(b->b->a, b->a->text, 0)) {
+          source_diagnostic(
+              l->source, b->a->start,
+              "TS7022: '%s' is referenced in its own initializer and needs a type.",
+              b->a->text);
+        }
+      }
       if (b->a->kind == N_NAME && b->b->kind == N_FUNCTION && !b->b->text &&
           !(b->b->flags & F_CLASS)) {
         b->b->name_start = b->a->start;
@@ -2947,8 +3160,12 @@ static Node *variables(Parser *p, int terminator) {
     }
     if (n->text &&
         (b->a->kind != N_NAME || (!b->b && (terminator || !token_is(l, "of"))))) {
-      source_error(b->source, b->start,
-                   "TS1155: using requires an initialized identifier.");
+      if (frontend_javascript_source(l->source)) {
+        source_error(b->source, b->start,
+                     "TS1155: using requires an initialized identifier.");
+      }
+      source_diagnostic(b->source, b->start,
+                        "TS1155: using requires an initialized identifier.");
     }
     if (p->ambient && !b->annotation && !b->b && b->a->kind == N_NAME) {
       source_diagnostic(b->source, b->a->start,
@@ -3070,6 +3287,19 @@ static Node *parse_condition(Parser *p, Node *branch) {
   }
   token_take(l, ")");
   return test;
+}
+
+/* Only classes and callable declarations support const type parameters. */
+static Node *type_declaration_parameters(Parser *p) {
+  Node *params = parse_type_parameters(p);
+  for (Node *param = params; param; param = param->next) {
+    if (param->flags & F_CONST) {
+      source_diagnostic(param->source, param->start,
+                        "TS1277: 'const' modifier can only appear on a type parameter "
+                        "of a function, method or class.");
+    }
+  }
+  return params;
 }
 
 static Node *parse_statement_body(Parser *p);
@@ -3242,6 +3472,22 @@ static Node *parse_statement_body(Parser *p) {
   if (token_is(l, "declare")) {
     Lexer look = *l;
     lex_next(&look);
+    if (!look.token.line_break_before && token_is(&look, "global")) {
+      Lexer body = look;
+      lex_next(&body);
+      if (token_is(&body, "{")) {
+        *l = body;
+        int ambient = p->ambient;
+        p->ambient = 1;
+        Node *block = parse_statement(p);
+        p->ambient = ambient;
+        Node *augmentation = source_node(l->source, N_BLOCK, look.token.start);
+        augmentation->a = block;
+        augmentation->next = p->global_augmentations;
+        p->global_augmentations = augmentation;
+        return block;
+      }
+    }
     if (!look.token.line_break_before &&
         (token_is(&look, "var") || token_is(&look, "let") || token_is(&look, "const") ||
          token_is(&look, "function") || token_is(&look, "class") ||
@@ -3340,14 +3586,14 @@ static Node *parse_statement_body(Parser *p) {
             l->source, n->start,
             "TS1319: A default export can only be used in an ECMAScript-style module.");
         if (token_is(l, "function")) {
-          return function(p, 1, 0);
+          return function(p, OPTIONAL_DECLARATION_NAME, 0);
         }
         parse_expression(p, 2);
         parse_semicolon(p);
         return n;
       }
       if (token_is(l, "function")) {
-        n = function(p, 1, 0);
+        n = function(p, OPTIONAL_DECLARATION_NAME, 0);
         n->flags |= F_EXPORT | F_DEFAULT;
         return n;
       }
@@ -3408,14 +3654,42 @@ static Node *parse_statement_body(Parser *p) {
     }
     n = parse_statement(p);
     class_declaration_binding(n)->flags |= F_EXPORT;
+    if (!p->ambient && n->kind == N_VARIABLES &&
+        !frontend_javascript_source(l->source)) {
+      for (Node *b = n->items; b; b = b->next) {
+        if (!b->annotation && !b->b && b->a->kind == N_NAME) {
+          source_diagnostic(b->source, b->a->start,
+                            "TS7005: Variable '%s' implicitly has an 'any' type.",
+                            b->a->text);
+        }
+      }
+    }
     return n;
   }
   if (token_is(l, "@") && frontend_javascript_source(l->source) &&
       !web_script(l->source)) {
     return parse_class(p, 1, 0);
   }
-  if (token_take(l, "@")) {
-    Node *decorator = parse_expression(p, 2);
+  if (token_is(l, "@")) {
+    Lexer look = *l;
+    lex_next(&look);
+    if (parse_keyword(&look) && !token_is(&look, "this") && !token_is(&look, "super")) {
+      *l = look;
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1109: Expression expected.");
+      p->syntax_error = 1;
+      return n;
+    }
+    ClassDecorator *list = class_decorators(p, NULL, NULL);
+    if (token_is(l, "using")) {
+      source_diagnostic(l->source, n->start, "TS1206: Decorators are not valid here.");
+      return variables(p, 1);
+    }
+    int flags = token_take(l, "export") ? F_EXPORT : 0;
+    if (flags && token_take(l, "default")) {
+      flags |= F_DEFAULT;
+    }
+    int abstract = token_take(l, "abstract");
     if (!token_is(l, "class")) {
       if (token_is(l, "function") || token_is(l, "interface") || token_is(l, "type") ||
           token_is(l, "namespace") || token_is(l, "module") || token_is(l, "enum") ||
@@ -3425,7 +3699,7 @@ static Node *parse_statement_body(Parser *p) {
       source_syntax_error(l->source, l->previous_end,
                           "TS1146: expected a declaration after decorator");
     }
-    return decorate_class(parse_class(p, 1, 0), decorator);
+    return decorated_class(p, list, 0, flags, abstract);
   }
   if (token_is(l, "abstract")) {
     Lexer look = *l;
@@ -3500,6 +3774,26 @@ static Node *parse_statement_body(Parser *p) {
   int leading_name = l->token.kind == TOK_NAME;
   if (leading_name) {
     lex_next(&type_look);
+  }
+  if (leading_name && token_is(&type_look, "{") && !type_look.token.line_break_before &&
+      !frontend_javascript_source(l->source)) {
+    /* A declaration keyword joined to the declared identifier is a single
+     * token. Leave the following block in statement grammar. */
+    static const char *const keywords[] = {"interface", "namespace", "module",
+                                           "class",     "enum",      NULL};
+    for (int i = 0; keywords[i]; i++) {
+      size_t length = strlen(keywords[i]);
+      if (!strncmp(l->token.text, keywords[i], length) &&
+          isupper((unsigned char)l->token.text[length])) {
+        source_syntax_diagnostic(
+            l->source, l->token.start,
+            "TS1435: Unknown keyword or identifier. Did you mean '%s %s'?", keywords[i],
+            l->token.text + length);
+        p->syntax_error = 1;
+        *l = type_look;
+        return n;
+      }
+    }
   }
   if (leading_name && token_is(&type_look, ":")) {
     if (p->static_block && token_is(l, "await") &&
@@ -3602,13 +3896,14 @@ static Node *parse_statement_body(Parser *p) {
                           "TS2457: Type alias name cannot be '%s'.", l->token.text);
       }
     }
+    n->name_start = l->token.start;
     n->text = parse_name(p);
     if (parse_keyword(&type_look) && token_is(l, "=")) {
       source_syntax_diagnostic(l->source, l->token.start,
                                "TS1109: Expression expected.");
       p->syntax_error = 1;
     }
-    n->type_parameters = parse_type_parameters(p);
+    n->type_parameters = type_declaration_parameters(p);
     token_expect(l, "=");
     int intrinsic = token_is(l, "intrinsic");
     if (intrinsic) {
@@ -3683,7 +3978,7 @@ static Node *parse_statement_body(Parser *p) {
     n->kind = N_INTERFACE;
     n->name_start = l->token.start;
     n->text = parse_name(p);
-    n->type_parameters = parse_type_parameters(p);
+    n->type_parameters = type_declaration_parameters(p);
     int heritage = heritage_clause(l, "extends");
     int invalid_heritage = 0;
     if (token_is(l, "implements")) {
@@ -3768,6 +4063,9 @@ static Node *parse_statement_body(Parser *p) {
                          (token_is(l, "catch") || token_is(l, "finally"));
   if (detached_handler || token_take(l, "try")) {
     n->kind = N_TRY;
+    if (l->token.kind == TOK_END && !frontend_javascript_source(l->source)) {
+      source_syntax_error(l->source, l->token.start, "TS1005: '{' expected.");
+    }
     if (detached_handler) {
       source_syntax_diagnostic(l->source, n->start, "TS1005: 'try' expected.");
       p->syntax_error = 1;
@@ -4083,6 +4381,13 @@ static Node *parse_statement_body(Parser *p) {
     const char *error = NULL;
     int crossing = 0;
     if (l->token.kind == TOK_NAME && !l->token.line_break_before) {
+      if (p->static_block && token_is(l, "await") &&
+          !frontend_javascript_source(l->source)) {
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1003: Identifier expected.");
+        p->syntax_error = 1;
+        return n;
+      }
       n->text = parse_name(p);
       Node *label = p->labels;
       while (label && strcmp(label->text, n->text)) {
@@ -4149,6 +4454,14 @@ static Node *parse_statement_body(Parser *p) {
           l->source, l->token.start,
           "TS2435: Ambient modules cannot be nested in other modules or namespaces.");
     }
+    const char *module = l->token.text;
+    if (p->ambient && !nested &&
+        (!strncmp(module, "./", 2) || !strncmp(module, "../", 3) ||
+         !strcmp(module, ".") || !strcmp(module, ".."))) {
+      source_diagnostic(
+          l->source, l->token.start,
+          "TS2436: Ambient module declaration cannot specify relative module name.");
+    }
     const char *star = strchr(l->token.text, '*');
     if (star && strchr(star + 1, '*')) {
       source_diagnostic(l->source, l->token.start,
@@ -4162,17 +4475,26 @@ static Node *parse_statement_body(Parser *p) {
     token_expect(l, "{");
     n->kind = N_BLOCK;
     Node *tail = NULL;
+    int other_exports = 0;
+    size_t assignment_start = 0;
     while (!token_take(l, "}")) {
       Lexer look = *l;
       if (token_take(&look, "export") && token_take(&look, "=")) {
+        assignment_start = l->token.start;
         *l = look;
         Node *assignment = make(p, N_EXPR);
         assignment->a = parse_expression(p, 2);
         parse_semicolon(p);
         parse_append(&n->items, &tail, assignment);
       } else {
+        other_exports |= token_is(l, "export");
         parse_append(&n->items, &tail, parse_statement(p));
       }
+    }
+    if (assignment_start && other_exports) {
+      source_diagnostic(l->source, assignment_start,
+                        "TS2309: An export assignment cannot be used in a module with "
+                        "other exported elements.");
     }
     if (nested) {
       n->kind = N_EMPTY;
@@ -4186,6 +4508,35 @@ static Node *parse_statement_body(Parser *p) {
   }
   n->kind = N_EXPR;
   n->a = parse_expression(p, 1);
+  if (!frontend_javascript_source(l->source) && !l->token.line_break_before) {
+    if (token_is(l, ":") && n->a->kind == N_CALL) {
+      parse_expected(p, ";");
+      lex_next(l);
+      if (l->token.kind == TOK_NAME) {
+        Token result = l->token;
+        parse_type(p);
+        if (token_is(l, "{")) {
+          source_syntax_diagnostic(l->source, result.start,
+                                   "TS1434: Unexpected keyword or identifier.");
+        }
+      }
+      token_take(l, ";");
+      return n;
+    }
+    if (n->a->kind == N_NAME && l->token.kind == TOK_NAME && !parse_keyword(l)) {
+      Lexer after = *l;
+      lex_next(&after);
+      if (!after.token.line_break_before && parse_keyword(&after)) {
+        source_syntax_diagnostic(l->source, n->a->start,
+                                 "TS1434: Unexpected keyword or identifier.");
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1128: Declaration or statement expected.");
+        p->syntax_error = 1;
+        *l = after;
+        return n;
+      }
+    }
+  }
   parse_semicolon(p);
   return n;
 }
@@ -4273,6 +4624,39 @@ Node *source_parse(Source *s, int website) {
       continue;
     }
     parse_append(&root->items, &tail, statement_list_item(&p));
+  }
+  /* Imports and exports anywhere at top level change the strict-mode
+   * context even for declarations preceding the first module marker. */
+  if (p.strict_identifiers || p.global_augmentations) {
+    int module = 0;
+    for (Node *item = root->items; item; item = item->next) {
+      if (item->kind == N_IMPORT || item->kind == N_EXPORT ||
+          (item->flags & F_EXPORT)) {
+        module = 1;
+      }
+    }
+    for (Node *id = p.strict_identifiers; id; id = id->next) {
+      source_diagnostic(
+          s, id->start,
+          module
+              ? "TS1214: Identifier expected. '%s' is a reserved word in strict mode. "
+                "Modules are automatically in strict mode."
+              : "TS1212: Identifier expected. '%s' is a reserved word in strict mode.",
+          id->text);
+    }
+    for (Node *aug = p.global_augmentations; aug; aug = aug->next) {
+      if (!module) {
+        source_diagnostic(
+            s, aug->start,
+            "TS2669: Augmentations for the global scope can only be directly nested in "
+            "external modules or ambient module declarations.");
+      }
+      for (Node *stmt = aug->a->items; stmt; stmt = stmt->next) {
+        if (stmt->kind == N_EXPORT && !stmt->text) {
+          stmt->flags |= F_AMBIENT;
+        }
+      }
+    }
   }
   finish_function_signatures(root->items);
   if (p.syntax_error) {

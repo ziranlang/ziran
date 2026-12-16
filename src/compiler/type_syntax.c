@@ -49,13 +49,17 @@ void parse_strict_identifier(Parser *p) {
   }
   for (size_t i = 0; strict_names[i]; i++) {
     if (token_is(l, strict_names[i])) {
-      source_diagnostic(
-          l->source, l->token.start,
-          p->class_depth
-              ? "TS1213: Identifier expected. '%s' is reserved in strict mode within a "
-                "class."
-              : "TS1212: Identifier expected. '%s' is a reserved word in strict mode.",
-          strict_names[i]);
+      if (p->class_depth) {
+        source_diagnostic(l->source, l->token.start,
+                          "TS1213: Identifier expected. '%s' is reserved in strict "
+                          "mode within a class.",
+                          strict_names[i]);
+      } else {
+        Node *id = source_node(l->source, N_NAME, l->token.start);
+        id->text = strict_names[i];
+        id->next = p->strict_identifiers;
+        p->strict_identifiers = id;
+      }
       return;
     }
   }
@@ -217,6 +221,9 @@ void parse_member_name(Parser *p, Node *member) {
     member->flags |= F_MAPPED;
     token_expect(l, "in");
     member->a = parse_type(p);
+    if (token_take(l, "as")) {
+      member->d = parse_type(p);
+    }
   } else if (token_is(l, "]") || token_is(l, "...") ||
              (l->token.kind == TOK_NAME &&
               (token_is(&look, ":") || token_is(&look, ",") || optional_parameter ||
@@ -420,6 +427,15 @@ static Node *signature(Parser *p, int constructor, const char *separator,
   fn->type_parameters = parse_type_parameters(p);
   fn->items = parse_parameters(p, 1);
   signature_parameters(fn->items, !constructor);
+  if (member && token_is(l, "?")) {
+    source_syntax_diagnostic(l->source, l->token.start, "TS1005: ';' expected.");
+    p->syntax_error = 1;
+    lex_next(l);
+    if (token_is(l, ":")) {
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1131: Property or signature expected.");
+    }
+  }
   if (!strcmp(separator, ":") && !token_is(l, ":") &&
       (token_is(l, ";") || token_is(l, ",") || token_is(l, "}"))) {
     if (member) {
@@ -468,6 +484,10 @@ Node *parse_type_parameters(Parser *p) {
   Node *head = NULL, *tail = NULL;
   do {
     Node *param = source_node(l->source, N_TYPE_PARAMETER, l->token.start);
+    if (token_take(l, "const")) {
+      param->flags |= F_CONST;
+      param->name_start = l->token.start;
+    }
     param->text = parse_name(p);
     if (token_take(l, "extends")) {
       param->annotation = parse_type(p);
@@ -578,7 +598,11 @@ static Node *type_atom(Parser *p) {
   }
   if (token_take(l, "infer")) {
     n->kind = N_TYPE_INFER;
+    n->name_start = l->token.start;
     n->text = parse_name(p);
+    if (token_take(l, "extends")) {
+      n->annotation = type_atom(p);
+    }
     return n;
   }
   if (token_is(l, "unique")) {
@@ -593,6 +617,30 @@ static Node *type_atom(Parser *p) {
   if (token_take(l, "typeof")) {
     n->kind = N_TYPE_QUERY;
     n->start = l->token.start;
+    if (l->token.kind != TOK_NAME) {
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1003: Identifier expected.");
+      p->syntax_error = 1;
+      n->kind = N_TYPE_NAME;
+      n->text = "any";
+      /* A parenthesized list after a missing query name begins an arrow.
+       * Consume other expression targets up to their declaration boundary. */
+      if (token_is(l, "(")) {
+        parse_parameters(p, 1);
+        if (token_take(l, ":")) {
+          parse_type(p);
+        }
+        if (!token_take(l, "=>")) {
+          parse_expected(p, "=>");
+        } else {
+          parse_expression(p, 2);
+        }
+      } else if (l->token.kind == TOK_STRING || l->token.kind == TOK_NUMBER ||
+                 token_is(l, "[") || token_is(l, "{") || token_is(l, "/")) {
+        parse_expression(p, 2);
+      }
+      return n;
+    }
     n->text = parse_name(p);
     while (token_take(l, ".")) {
       Node *member = source_node(l->source, N_TYPE_QUERY, l->token.start);
@@ -608,6 +656,16 @@ static Node *type_atom(Parser *p) {
       token_expect(l, ">");
     }
     return type_suffix(p, n);
+  }
+  if (token_is(l, "abstract")) {
+    Lexer look = *l;
+    lex_next(&look);
+    if (token_is(&look, "new")) {
+      *l = look;
+      Node *fn = signature(p, 1, "=>", NULL);
+      fn->flags |= F_ABSTRACT;
+      return fn;
+    }
   }
   if (token_is(l, "new")) {
     return signature(p, 1, "=>", NULL);
@@ -638,6 +696,25 @@ static Node *type_atom(Parser *p) {
       }
       Lexer look = *l;
       lex_next(&look);
+      if (token_is(l, "return") &&
+          (look.token.kind == TOK_NAME || look.token.kind == TOK_NUMBER ||
+           look.token.kind == TOK_STRING) &&
+          !look.token.line_break_before) {
+        /* An apparent object return type has consumed the opening brace
+         * of a function body. Resume at the first statement. */
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1131: Property or signature expected.");
+        p->syntax_error = 1;
+        while (!token_is(l, "}") && l->token.kind != TOK_END) {
+          parse_statement(p);
+        }
+        if (token_is(l, "}")) {
+          source_syntax_diagnostic(l->source, l->token.start,
+                                   "TS1128: Declaration or statement expected.");
+          lex_next(l);
+        }
+        break;
+      }
       Token modifier = l->token;
       int modified = (token_is(l, "public") || token_is(l, "protected") ||
                       token_is(l, "private") || token_is(l, "static")) &&
@@ -691,7 +768,12 @@ static Node *type_atom(Parser *p) {
                           "TS1169: A computed property name in an interface must refer "
                           "to a literal type or a unique symbol type.");
       }
-      if (token_take(l, "?")) {
+      if ((prop->flags & F_MAPPED) && (token_is(l, "+") || token_is(l, "-"))) {
+        int add = token_is(l, "+");
+        lex_next(l);
+        token_expect(l, "?");
+        prop->flags |= add ? F_OPTIONAL : F_DEFINITE;
+      } else if (token_take(l, "?")) {
         prop->flags |= F_OPTIONAL;
       }
       if (accessor) {
@@ -711,15 +793,33 @@ static Node *type_atom(Parser *p) {
         if (!strcmp(prop->text, "[]")) {
           prop->flags |= F_MISSING_INDEX_TYPE;
         } else {
-          source_diagnostic(l->source, prop->start,
-                            "TS7008: Member '%s' implicitly has an 'any' type.",
-                            prop->text);
+          Node *prior = n->items;
+          while (prior && strcmp(prior->text, prop->text)) {
+            prior = prior->next;
+          }
+          if (!prior) {
+            source_diagnostic(l->source, prop->start,
+                              "TS7008: Member '%s' implicitly has an 'any' type.",
+                              prop->text);
+          }
         }
         prop->annotation = source_node(l->source, N_TYPE_NAME, prop->start);
         prop->annotation->text = "any";
       } else {
         token_expect(l, ":");
-        prop->annotation = parse_type(p);
+        prop->annotation = parse_assertion_type(p);
+        if (token_is(l, "is") && !l->token.line_break_before) {
+          parse_expected(p, ";");
+          lex_next(l);
+          if (l->token.kind == TOK_NAME) {
+            parse_type(p);
+          }
+          token_take(l, ";");
+          if (token_is(l, "}")) {
+            source_syntax_diagnostic(l->source, l->token.start,
+                                     "TS1128: Declaration or statement expected.");
+          }
+        }
       }
       /* Duplicate data properties in a single type declaration are errors.
        * Repeated method signatures are overloads, checked as a group. */
@@ -931,6 +1031,9 @@ static Node *intersection(Parser *p) {
 }
 
 static Node *type_expression(Parser *p, int allow_predicate) {
+  if (token_is(&p->lex, ")") || token_is(&p->lex, ",")) {
+    source_syntax_error(p->lex.source, p->lex.token.start, "TS1110: Type expected.");
+  }
   Lexer *l = &p->lex;
   if (allow_predicate && token_is(l, "asserts")) {
     Lexer look = *l;
@@ -954,7 +1057,7 @@ static Node *type_expression(Parser *p, int allow_predicate) {
       source_error(l->source, n->start, "expected a predicate parameter name");
     }
     n->kind = N_TYPE_PREDICATE;
-    n->a = parse_type(p);
+    n->a = type_expression(p, 0);
     return n;
   }
   while (token_take(l, "|")) {
@@ -977,9 +1080,6 @@ static Node *type_expression(Parser *p, int allow_predicate) {
 }
 
 Node *parse_type(Parser *p) {
-  if (token_is(&p->lex, ")") || token_is(&p->lex, ",")) {
-    source_syntax_error(p->lex.source, p->lex.token.start, "TS1110: Type expected.");
-  }
   return type_expression(p, 1);
 }
 
@@ -988,7 +1088,30 @@ Node *parse_type(Parser *p) {
  * legitimately be followed by a question mark. */
 Node *parse_binding_type(Parser *p, int parameter) {
   Lexer *l = &p->lex;
-  Node *type = parse_type(p);
+  Node *type = type_expression(p, 0);
+  if (!l->token.line_break_before && token_is(l, "is")) {
+    parse_expected(p, ",");
+    lex_next(l);
+    if (l->token.kind == TOK_NAME) {
+      parse_expected(p, ",");
+      parse_type(p);
+    }
+  }
+  if (type->kind == N_TYPE_QUERY && l->token.kind == TOK_NAME &&
+      !l->token.line_break_before) {
+    parse_expected(p, ",");
+    parse_name(p);
+    if (token_is(l, "(")) {
+      parse_expected(p, ",");
+      parse_parameters(p, 1);
+      if (!token_take(l, "=>")) {
+        parse_expected(p, "=>");
+      }
+      if (token_is(l, "{")) {
+        parse_statement(p);
+      }
+    }
+  }
   if (!l->token.line_break_before && (token_is(l, "?") || token_is(l, "!"))) {
     int nullable = token_is(l, "?");
     source_diagnostic(
@@ -1089,6 +1212,42 @@ Node *parse_pattern(Parser *p) {
   lex_next(l);
   Node *tail = NULL;
   while (!token_take(l, end)) {
+    if (array && !frontend_javascript_source(l->source) &&
+        (l->token.kind == TOK_NUMBER || l->token.kind == TOK_STRING ||
+         parse_keyword(l))) {
+      /* A statement keyword or literal cannot start a binding. Recover
+       * statements until the matching bracket, keeping the outer delimiter. */
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1181: Array element destructuring pattern expected.");
+      p->syntax_error = 1;
+      int in_condition = 0;
+      while (l->token.kind != TOK_END && !token_is(l, "]") && !token_is(l, ")") &&
+             !token_is(l, ";")) {
+        if (token_is(l, "for") || token_is(l, "while") || token_is(l, "if") ||
+            token_is(l, "switch")) {
+          if (in_condition) {
+            source_syntax_diagnostic(l->source, l->token.start,
+                                     "TS1109: Expression expected.");
+          }
+          lex_next(l);
+          if (!token_take(l, "(")) {
+            parse_expected(p, "(");
+          }
+          in_condition = 1;
+        } else {
+          lex_next(l);
+        }
+      }
+      if (token_is(l, "]")) {
+        parse_expected(p, ";");
+        lex_next(l);
+        if (token_is(l, ")") || token_is(l, "=")) {
+          source_syntax_diagnostic(l->source, l->token.start,
+                                   "TS1128: Declaration or statement expected.");
+        }
+      }
+      return n;
+    }
     if (array && token_take(l, ",")) {
       parse_append(&n->items, &tail, source_node(l->source, N_EMPTY, l->token.start));
       continue;
@@ -1105,7 +1264,13 @@ Node *parse_pattern(Parser *p) {
         source_error(l->source, l->token.start,
                      "TS1186: A rest element cannot have an initializer.");
       }
-      if (!token_is(l, end)) {
+      Lexer after = *l;
+      if (token_take(&after, ",") && token_is(&after, end) &&
+          !frontend_javascript_source(l->source)) {
+        source_diagnostic(l->source, l->token.start,
+                          "TS1013: A rest parameter or binding pattern may not have a "
+                          "trailing comma.");
+      } else if (!token_is(l, end)) {
         source_diagnostic(
             l->source, b->a->start,
             "TS2462: A rest element must be last in a destructuring pattern.");
@@ -1181,6 +1346,11 @@ Node *parse_pattern(Parser *p) {
       parse_infer_class_name(b->a, b->b);
     }
     parse_append(&n->items, &tail, b);
+    if (!array && !frontend_javascript_source(l->source) && token_is(l, "?")) {
+      source_syntax_diagnostic(l->source, l->token.start, "TS1005: ',' expected.");
+      p->syntax_error = 1;
+      lex_next(l);
+    }
     if (!token_is(l, end)) {
       token_expect(l, ",");
     }
@@ -1212,7 +1382,8 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
   Node *head = NULL, *tail = NULL;
   int optional = 0;
   while (!token_take(l, ")")) {
-    if (token_is(l, ",")) {
+    if (token_is(l, ",") ||
+        (!frontend_javascript_source(l->source) && token_is(l, ":"))) {
       source_syntax_diagnostic(l->source, l->token.start,
                                "TS1138: Parameter declaration expected.");
       p->syntax_error = 1;
@@ -1246,6 +1417,33 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
       n->flags |= F_REST;
     }
     if (!frontend_javascript_source(l->source)) {
+      if (rest && parse_keyword(l)) {
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1359: Identifier expected. '%s' is a reserved word "
+                                 "that cannot be used here.",
+                                 l->token.text);
+        p->syntax_error = 1;
+        if (token_is(l, "while") || token_is(l, "for") || token_is(l, "if") ||
+            token_is(l, "switch")) {
+          lex_next(l);
+          if (!token_is(l, "(")) {
+            parse_expected(p, "(");
+          }
+          continue;
+        }
+      }
+      if (token_is(l, "async") || token_is(l, "public") || token_is(l, "private") ||
+          token_is(l, "protected") || token_is(l, "readonly")) {
+        Lexer after = *l;
+        lex_next(&after);
+        if (token_is(&after, "this")) {
+          source_syntax_diagnostic(l->source, l->token.start,
+                                   "TS1433: Neither decorators nor modifiers may be "
+                                   "applied to 'this' parameters.");
+          p->syntax_error = 1;
+          *l = after;
+        }
+      }
       int visibility = 0, override = 0;
       while (token_is(l, "public") || token_is(l, "private") ||
              token_is(l, "override") || token_is(l, "protected") ||
@@ -1325,7 +1523,12 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
     } else {
       n->a = parse_pattern(p);
     }
+    int receiver = n->a->kind == N_NAME && !strcmp(n->a->text, "this") &&
+                   !frontend_javascript_source(l->source);
     if (token_is(l, "?")) {
+      if (receiver) {
+        parse_expected(p, ",");
+      }
       n->name_start = l->token.start;
       lex_next(l);
       if (rest) {
@@ -1340,7 +1543,53 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
         constructor_this_type(n->annotation);
       }
     }
-    if (token_take(l, "=")) {
+    if (receiver && token_is(l, "=")) {
+      /* A this parameter ends after its type. Treat a default as a
+       * misplaced binding and recover up to the parameter delimiter. */
+      parse_expected(p, ",");
+      lex_next(l);
+      if (parse_keyword(l)) {
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1359: Identifier expected. '%s' is a reserved word "
+                                 "that cannot be used here.",
+                                 l->token.text);
+      } else if (l->token.kind != TOK_NAME) {
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1003: Identifier expected.");
+      }
+      if (!token_is(l, ")") && !token_is(l, ",")) {
+        token_take(l, "new");
+        if (l->token.kind == TOK_NAME) {
+          parse_name(p);
+        } else {
+          parse_expression(p, 2);
+        }
+        if (token_is(l, "(")) {
+          parse_expected(p, ",");
+          lex_next(l);
+          if (token_is(l, ")")) {
+            source_syntax_diagnostic(l->source, l->token.start,
+                                     "TS1109: Expression expected.");
+          } else {
+            parse_expression(p, 1);
+          }
+          if (token_take(l, ")") && token_is(l, ")")) {
+            parse_expected(p, ";");
+            Lexer result = *l;
+            lex_next(&result);
+            if (token_is(&result, ":")) {
+              source_syntax_diagnostic(l->source, result.token.start,
+                                       "TS1128: Declaration or statement expected.");
+              lex_next(&result);
+              if (result.token.kind == TOK_NAME) {
+                source_syntax_diagnostic(l->source, result.token.start,
+                                         "TS1434: Unexpected keyword or identifier.");
+              }
+            }
+          }
+        }
+      }
+    } else if (token_take(l, "=")) {
       if (n->flags & F_OPTIONAL) {
         source_diagnostic(
             l->source, n->start,
@@ -1362,6 +1611,26 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
     parse_append(&head, &tail, n);
     if (!token_is(l, ")")) {
       size_t comma = l->token.start;
+      if (!frontend_javascript_source(l->source) && token_is(l, "=>")) {
+        /* The parameter list is still open. Recover a misplaced arrow as
+         * a list separator and synchronize at the next closing delimiter. */
+        parse_expected(p, ",");
+        lex_next(l);
+        while (l->token.kind != TOK_END && !token_is(l, ")")) {
+          if (token_is(l, ";")) {
+            parse_expected(p, ",");
+            lex_next(l);
+            break;
+          }
+          if (!token_take(l, ",")) {
+            parse_expression(p, 2);
+          }
+        }
+        if (!token_take(l, ")")) {
+          source_syntax_error(l->source, l->token.start, "TS1005: ')' expected.");
+        }
+        break;
+      }
       if (!frontend_javascript_source(l->source) && token_is(l, "{")) {
         source_syntax_diagnostic(l->source, comma, "TS1005: ',' expected.");
         p->syntax_error = 1;

@@ -21,6 +21,42 @@ typedef double f64;
 static u8 *memory;
 static u32 pages, page_limit;
 
+/* The ZX C99 heap stores little-endian integer words. Keep aligned accesses
+ * on the word path and assemble unaligned values without pointer punning. */
+static u16 load16(u32 at) {
+  return (u16)(memory[at] | ((u16)memory[at + 1] << 8));
+}
+
+static void store16(u32 at, u16 value) {
+  memory[at] = (u8)value;
+  memory[at + 1] = (u8)(value >> 8);
+}
+
+static u32 load32(u32 at) {
+  if (!(at & 3)) {
+    return ((u32 *)memory)[at >> 2];
+  }
+  return (u32)load16(at) | ((u32)load16(at + 2) << 16);
+}
+
+static void store32(u32 at, u32 value) {
+  if (!(at & 3)) {
+    ((u32 *)memory)[at >> 2] = value;
+    return;
+  }
+  store16(at, (u16)value);
+  store16(at + 2, (u16)(value >> 16));
+}
+
+static u64 load64(u32 at) {
+  return (u64)load32(at) | ((u64)load32(at + 4) << 32);
+}
+
+static void store64(u32 at, u64 value) {
+  store32(at, (u32)value);
+  store32(at + 4, (u32)(value >> 32));
+}
+
 static u32 grow(u32 count) {
   u32 previous = pages;
   if (!count) {

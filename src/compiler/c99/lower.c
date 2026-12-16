@@ -51,7 +51,6 @@ enum {
   HELPER_MEMCPY,
   HELPER_MEMMOVE,
   HELPER_MEMSET,
-  HELPER_FLOAT_ROUND,
   HELPER_STRLEN,
   HELPER_STRCMP,
   HELPER_STRNCMP,
@@ -73,14 +72,12 @@ enum {
 };
 
 static const char *const helper_names[HELPER_COUNT] = {
-    "__c_block_new",      "__c_byte_at",       "__c_set_byte",
-    "__c_memcpy",         "__c_memmove",       "__c_memset",
-    "__c_float_round",    "__c_strlen",        "__c_strcmp",
-    "__c_strncmp",        "__c_assert_fail",   "__c_malloc",
-    "__c_calloc",         "__c_realloc",       "__c_free",
-    "__c_heap_block",     "__c_heap_failure",  "__c_value_bind",
-    "__c_value_callback", "__c_value_partial", "__c_value_forward",
-    "__c_string_copy",    "__c_copy_words",    "__c_copy_words_body"};
+    "__c_block_new",   "__c_byte_at",        "__c_set_byte",       "__c_memcpy",
+    "__c_memmove",     "__c_memset",         "__c_strlen",         "__c_strcmp",
+    "__c_strncmp",     "__c_assert_fail",    "__c_malloc",         "__c_calloc",
+    "__c_realloc",     "__c_free",           "__c_heap_block",     "__c_heap_failure",
+    "__c_value_bind",  "__c_value_callback", "__c_value_partial",  "__c_value_forward",
+    "__c_string_copy", "__c_copy_words",     "__c_copy_words_body"};
 
 typedef struct {
   uint32_t *data;
@@ -396,9 +393,8 @@ static uint32_t narrow(Emit *e, uint32_t v, CType *to) {
 }
 
 static uint32_t float_round(Emit *e, uint32_t v) {
-  uint32_t helper = TEMP(e, GLOBAL_GET, (uint32_t)e->m->module->index,
-                         SLOT_HELPERS + HELPER_FLOAT_ROUND);
-  return TEMP(e, CALL, helper, v);
+  uint32_t fround = TEMP(e, BUILTIN, ZX_BUILTIN_FROUND);
+  return TEMP(e, CALL, fround, v);
 }
 
 /* Wide values carry two unsigned words. Integer operations use only exact
@@ -3967,100 +3963,6 @@ static void emit_assert_fail(Helper *h) {
   EMIT(&h->e, THROW, message);
 }
 
-/* __c_float_round(x): exact round-to-nearest-even binary32. Scaling works on
- * the binary exponent, the integer rounding uses truncation plus the tie
- * rule, and overflow maps to the signed infinity of x. */
-static void emit_float_round(Helper *h) {
-  Emit *e = &h->e;
-  uint32_t x = h_local(h, 0);
-  uint32_t nan = TEMP(e, BINARY, BIN_NE, x, x);
-  uint32_t nan_branch = EMIT(e, BRANCH, nan, 0);
-  EMIT(e, RETURN, x);
-  patch(e, nan_branch, 1, here(e));
-  uint32_t negative = TEMP(e, BINARY, BIN_LT, x, const32(e, 0.0));
-  uint32_t negative_branch = EMIT(e, BRANCH, negative, 0);
-  uint32_t magnitude = TEMP(e, UNARY, UNARY_NEG, x);
-  uint32_t abs_done = jump(e);
-  patch(e, negative_branch, 1, here(e));
-  move(e, magnitude, x);
-  patch(e, abs_done, 0, here(e));
-  uint32_t zero = TEMP(e, BINARY, BIN_EQ, magnitude, const32(e, 0.0));
-  uint32_t zero_branch = EMIT(e, BRANCH, zero, 0);
-  EMIT(e, RETURN, x);
-  patch(e, zero_branch, 1, here(e));
-  uint32_t limit = number(e, 340282366920938463463374607431768211456.0); /* 2^128 */
-  uint32_t big = TEMP(e, BINARY, BIN_GE, magnitude, limit);
-  uint32_t big_branch = EMIT(e, BRANCH, big, 0);
-  EMIT(e, RETURN, TEMP(e, BINARY, BIN_DIV, x, const32(e, 0.0)));
-  patch(e, big_branch, 1, here(e));
-  /* Subnormals share the minimum normal exponent and a fixed 2^-149 spacing. */
-  uint32_t y = fresh(e);
-  move(e, y, magnitude);
-  uint32_t exponent = fresh(e);
-  move(e, exponent, const32(e, 0.0));
-  uint32_t high_top = here(e);
-  uint32_t high = TEMP(e, BINARY, BIN_GE, y, const32(e, 2.0));
-  uint32_t high_at = EMIT(e, BRANCH, high, 0);
-  move(e, y, TEMP(e, BINARY, BIN_DIV, y, const32(e, 2.0)));
-  move(e, exponent, TEMP(e, BINARY, BIN_ADD, exponent, const32(e, 1.0)));
-  EMIT(e, JUMP, high_top);
-  patch(e, high_at, 1, here(e));
-  uint32_t low_top = here(e);
-  uint32_t low = TEMP(e, BINARY, BIN_LT, y, const32(e, 1.0));
-  uint32_t low_at = EMIT(e, BRANCH, low, 0);
-  uint32_t normal = TEMP(e, BINARY, BIN_GT, exponent, const32(e, -126.0));
-  uint32_t min_at = EMIT(e, BRANCH, normal, 0);
-  move(e, y, TEMP(e, BINARY, BIN_MUL, y, const32(e, 2.0)));
-  move(e, exponent, TEMP(e, BINARY, BIN_SUB, exponent, const32(e, 1.0)));
-  EMIT(e, JUMP, low_top);
-  patch(e, low_at, 1, here(e));
-  patch(e, min_at, 1, here(e));
-  /* ulp = 2^(exponent - 23) through exact scaling steps. */
-  uint32_t ulp = fresh(e);
-  move(e, ulp, const32(e, 1.0));
-  uint32_t shift = TEMP(e, BINARY, BIN_ADD, exponent, const32(e, -23.0));
-  uint32_t up_top = here(e);
-  uint32_t up = TEMP(e, BINARY, BIN_GT, shift, const32(e, 0.0));
-  uint32_t up_at = EMIT(e, BRANCH, up, 0);
-  move(e, ulp, TEMP(e, BINARY, BIN_MUL, ulp, const32(e, 2.0)));
-  move(e, shift, TEMP(e, BINARY, BIN_SUB, shift, const32(e, 1.0)));
-  EMIT(e, JUMP, up_top);
-  patch(e, up_at, 1, here(e));
-  uint32_t down_top = here(e);
-  uint32_t down = TEMP(e, BINARY, BIN_LT, shift, const32(e, 0.0));
-  uint32_t down_at = EMIT(e, BRANCH, down, 0);
-  move(e, ulp, TEMP(e, BINARY, BIN_DIV, ulp, const32(e, 2.0)));
-  move(e, shift, TEMP(e, BINARY, BIN_ADD, shift, const32(e, 1.0)));
-  EMIT(e, JUMP, down_top);
-  patch(e, down_at, 1, here(e));
-  /* Round the scaled value to an integer, ties to even. */
-  uint32_t scaled = TEMP(e, BINARY, BIN_DIV, magnitude, ulp);
-  uint32_t whole = TEMP(e, BINARY, BIN_BAND, scaled, const32(e, 4294967295.0));
-  uint32_t frac = TEMP(e, BINARY, BIN_SUB, scaled, whole);
-  uint32_t over = TEMP(e, BINARY, BIN_GT, frac, const32(e, 0.5));
-  uint32_t over_branch = EMIT(e, BRANCH, over, 0);
-  move(e, whole, TEMP(e, BINARY, BIN_ADD, whole, const32(e, 1.0)));
-  uint32_t rounded_done = jump(e);
-  patch(e, over_branch, 1, here(e));
-  uint32_t tie = TEMP(e, BINARY, BIN_EQ, frac, const32(e, 0.5));
-  uint32_t tie_branch = EMIT(e, BRANCH, tie, 0);
-  move(e, whole,
-       TEMP(e, BINARY, BIN_ADD, whole,
-            TEMP(e, BINARY, BIN_BAND, whole, const32(e, 1.0))));
-  patch(e, rounded_done, 0, here(e));
-  patch(e, tie_branch, 1, here(e));
-  uint32_t rounded = TEMP(e, BINARY, BIN_MUL, whole, ulp);
-  uint32_t overflow = TEMP(e, BINARY, BIN_GE, rounded, limit);
-  uint32_t overflow_branch = EMIT(e, BRANCH, overflow, 0);
-  EMIT(e, RETURN, TEMP(e, BINARY, BIN_DIV, x, const32(e, 0.0)));
-  patch(e, overflow_branch, 1, here(e));
-  uint32_t restore = TEMP(e, BINARY, BIN_LT, x, const32(e, 0.0));
-  uint32_t restore_branch = EMIT(e, BRANCH, restore, 0);
-  EMIT(e, RETURN, TEMP(e, UNARY, UNARY_NEG, rounded));
-  patch(e, restore_branch, 1, here(e));
-  EMIT(e, RETURN, rounded);
-}
-
 static void emit_helper(CModule *m, int helper, uint32_t index) {
   Helper h;
   static const unsigned char one_object[] = {ZX_OBJECT};
@@ -4092,10 +3994,6 @@ static void emit_helper(CModule *m, int helper, uint32_t index) {
   case HELPER_MEMSET:
     helper_begin(&h, m, index, helper, 3, object_number_number);
     emit_memset(&h);
-    break;
-  case HELPER_FLOAT_ROUND:
-    helper_begin(&h, m, index, helper, 1, number_one);
-    emit_float_round(&h);
     break;
   case HELPER_STRLEN:
     helper_begin(&h, m, index, helper, 1, one_object);

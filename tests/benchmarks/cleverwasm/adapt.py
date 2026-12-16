@@ -15,7 +15,7 @@ def adapt(path, case, samples=5, warmups=3):
     if case['id'].startswith('calls/'):
         raise ValueError('Host boundary requires an equivalent external call')
     pieces = [(HERE / 'guest.h').read_text()]
-    if "_reinterpret_" in body:
+    if '_reinterpret_' in body or re.search(r'f(?:32|64)_(?:load|store)_default32\(', body):
         pieces.append((HERE / "bits.h").read_text())
     init = []
     memory = re.search(r'wasm_rt_allocate_memory\(&instance->\w+, (\d+), (\d+), 0, 65536\);', head)
@@ -53,13 +53,22 @@ def adapt(path, case, samples=5, warmups=3):
     body = re.sub(r'I(32|64)_TRUNC_([SU])_F(?:32|64)\(',lambda m:f'({m[2].lower()}{m[1]})(',body)
     def access(m):
         kind, width, op, bits, sign, address, value = m.groups()
-        typ = ('s' if sign == '_s' else 'u' if kind == 'i' else 'f') + (bits or width)
         if not memory:
             raise ValueError('Missing linear memory')
-        target = f'(*({typ} *)(memory + ({address})))'
+        # Wasm alignment is a hint. Addresses may cross any C slot boundary.
+        size = bits or width
         if op == 'store':
-            return f'{target} = {value}'
-        return f'({"u" if kind == "i" else "f"}{width}){target}'
+            if kind == 'f':
+                value = f'i{width}_reinterpret_f{width}({value})'
+            if size == '8':
+                return f'memory[{address}] = (u8){value}'
+            return f'store{size}({address}, (u{size}){value})'
+        raw = f'memory[{address}]' if size == '8' else f'load{size}({address})'
+        if kind == 'f':
+            return f'f{width}_reinterpret_i{width}({raw})'
+        if sign == '_s':
+            raw = f'(s{size}){raw}'
+        return f'(u{width}){raw}'
     body = re.sub(r'([if])(32|64)_(load|store)(8|16|32)?(_[su])?_default32\(&\w+, \(u64\)(\(\w+\)(?: \+ \d+u?)?)(?:, (\w+))?\)',access,body)
     entry = re.search(rf'/\* export: \'{re.escape(case["export"])}\' \*/\nu32 \w+\([^{{]*\) \{{.*?u32 ret = (\w+)\(instance',head,re.S)
     if not entry:

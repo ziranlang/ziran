@@ -1,9 +1,9 @@
 # ZX04 implementation and migration plan
 
-**Status — proposal, 15 December 2026.** ZX03 remains the shipping format.
-ZX04 is the working name for a possible incompatible change. The first two
-milestones can improve existing apps before we decide whether to change the
-bytes. No backend has been selected.
+**Status — implementation in progress.** ZX03 remains the shipping format.
+The [integer and view experiments](word-ranges.md) support keeping its
+encoding. The shared optimizer is underway. Native backend selection,
+Android acceptance, adaptive execution and migration remain open.
 
 ## Recommendation
 
@@ -359,12 +359,17 @@ The [first shared optimization](first-pass.md) reuses identical typed
 expressions within a basic block. The reopened ZX03 graph preserves the
 change. This experiment needs no format revision.
 
-- [ ] Trace the remaining integer normalizations from C99 lowering through
-      the byte scan. Prove input ranges before removing a conversion.
-- [ ] Measure the cost of the six mutable lookups in `ShoveyByte` separately
-      from constant materialization. Preserve mutation and callback behavior.
-- [ ] Compare existing array, pointer and byte operations with the candidate
-      view contract in milestone 2 before deciding on a new wire version.
+The [integer and view experiments](word-ranges.md) trace the C99 conversions,
+measure the six guarded Lua field reads and compare a mutable view with the
+existing representation. Keep ZX03 for these cases. No new wire obligations
+are necessary to preserve the tested semantics.
+
+- [ ] Measure the remaining generic reads in the scan. Verify an optimized
+      loop with callbacks that can change the storage or its contents.
+- [ ] Exercise verified portable startup and the first acknowledged input
+      on Android with no compiler or native artifact available.
+- [ ] Compare the current native route with direct lowering from the same
+      reopened graph before selecting a backend or deleting code.
 
 Each milestone ends with the tested revision, raw evidence, regressions,
 unsupported cases, decision and the next unresolved question. Track source

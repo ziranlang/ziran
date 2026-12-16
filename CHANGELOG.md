@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Decode authenticated SVG image records through the shared Graphics API on
+  native and web hosts. Verify the canonical architecture diagram with real
+  platform decoding and painted pixel checks in the same portable application.
+
 - Add private native menu action regression coverage for icon and label clicks,
   pointer-enter rerenders and dismissal before dispatch in portable and native builds.
 

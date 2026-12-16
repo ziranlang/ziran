@@ -1003,7 +1003,7 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     return primitive_shape(from, to, depth, path);
   }
   if (to->properties &&
-      ((primitive && to->kind == from->kind) ||
+      (((primitive || from->kind == ZX_FUNCTION) && to->kind == from->kind) ||
        ((from->kind == ZX_FUNCTION || (primitive && from->properties)) &&
         to->kind == ZX_OBJECT && !to->name))) {
     /* Functions and branded primitives must supply the required fields
@@ -1018,7 +1018,10 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
         return 0;
       }
     }
-    return 1;
+    /* Matching fields alone cannot establish call compatibility. */
+    if (to->kind != ZX_FUNCTION) {
+      return 1;
+    }
   }
   if (from->kind != to->kind) {
     return 0;

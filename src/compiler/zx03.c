@@ -97,7 +97,7 @@ typedef struct {
   const uint32_t *packs;
   size_t width;
   size_t instructions;
-  int init, lua;
+  int init, pack;
   Expression expressions[EXPRESSION_SLOTS];
   WordRanges ranges;
 } Lower;
@@ -476,7 +476,7 @@ static void analyze(Lower *l) {
 }
 
 static uint32_t parameter(const ZxFunction *fn, uint32_t k) {
-  if (fn->result == ZX_RESULT_LUA || !fn->arity) {
+  if (fn->result == ZX_RESULT_PACK || !fn->arity) {
     return V3_DYN;
   }
   switch (fn->parameters[k]) {
@@ -642,7 +642,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     l->spill[i] = NONE;
   }
   analyze(l);
-  l->next = l->lua && !l->init ? 1 : f->arity;
+  l->next = l->pack && !l->init ? 1 : f->arity;
   start_block(l, l->next);
   if (f->code[0].op == ZX_OP_LUA_DEBUG_INFO) {
     instruction(l, V3_LUA_INFO, V3_VOID, f->code[0].count, f->code[0].args);
@@ -890,7 +890,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       /* The reader projects fixed parameters into registers as ARGUMENT too.
          When linking a decoded image, reuse the immutable entry value, even
          if the corresponding mutable local has since been assigned. */
-      if (!l->lua && code == ZX_OP_ARGUMENT && a[1] < f->arity) {
+      if (!l->pack && code == ZX_OP_ARGUMENT && a[1] < f->arity) {
         uint32_t type = parameter(f, a[1]);
         v = type == V3_DYN ? a[1] : EMIT(BOX, DYN, a[1]);
         if (type == V3_F64) {
@@ -898,12 +898,12 @@ static void lower_function(Lower *l, const uint32_t *literals) {
         }
         break;
       }
-      if (l->lua && l->init) {
+      if (l->pack && l->init) {
         /* A module initializer always receives zero arguments. */
         v = code == ZX_OP_ARGUMENT ? l->nil : EMIT(INTRINSIC, DYN, ZX_OP_LUA_VALUES, 0);
         break;
       }
-      if (!l->lua) {
+      if (!l->pack) {
         zx_error(
             "ZX03 unexpected argument pack in module %u (result %u, arity %u, op %u)",
             f->module, f->result, f->arity, code);
@@ -1014,7 +1014,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
   uint32_t *packs = slots(p->function_count);
   for (uint32_t i = 0; i < p->function_count; i++) {
     const ZxFunction *fn = &p->functions[i];
-    if (fn->result == ZX_RESULT_LUA) {
+    if (fn->result == ZX_RESULT_PACK) {
       packs[i] = 1;
     }
     for (uint32_t j = 0; j < fn->length; j++) {
@@ -1122,9 +1122,9 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
   push(g, 0);
   for (uint32_t i = 0; i < p->function_count; i++) {
     const ZxFunction *fn = &p->functions[i];
-    int init = initializer(p, i), lua = init ? 0 : packs[i];
+    int init = initializer(p, i), pack = init ? 0 : packs[i];
     if (init && (fn->result == ZX_RESULT_ASYNC || fn->arity ||
-                 fn->captures != (fn->result == ZX_RESULT_LUA))) {
+                 fn->captures != (fn->result == ZX_RESULT_PACK))) {
       zx_error("ZX03 unsupported calling convention");
     }
     uint32_t j = 0;
@@ -1133,7 +1133,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
       if (init == initializer(p, j) &&
           (init ||
            ((fn->result == ZX_RESULT_ASYNC) == (other->result == ZX_RESULT_ASYNC) &&
-            packs[j] == (uint32_t)lua && other->arity == fn->arity &&
+            packs[j] == (uint32_t)pack && other->arity == fn->arity &&
             (!fn->arity || !memcmp(other->parameters, fn->parameters, fn->arity))))) {
         break;
       }
@@ -1143,16 +1143,16 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
       continue;
     }
     signatures[i] = g->words[sig_count]++;
-    if (lua == 1) {
+    if (pack == 1) {
       packed = signatures[i];
     }
-    uint32_t n = lua ? 1 : fn->arity;
+    uint32_t n = pack ? 1 : fn->arity;
     push(g, n);
     for (uint32_t k = 0; k < n; k++) {
       push(g, parameter(fn, k));
     }
     push(g, init ? V3_VOID : V3_DYN);
-    push(g, fn->result == ZX_RESULT_ASYNC ? 3 : lua);
+    push(g, fn->result == ZX_RESULT_ASYNC ? 3 : pack);
   }
   if (import_count && packed == NONE) {
     packed = g->words[sig_count]++;
@@ -1246,7 +1246,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
                    .imports = imports,
                    .init = init,
                    .packs = packs,
-                   .lua = packs[i]};
+                   .pack = packs[i]};
     lower_function(&lower, literals);
   }
   for (int set = 0; set < 2; set++) {

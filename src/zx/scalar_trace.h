@@ -875,12 +875,12 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
                                      ZxTraceNest *nest) {
   unsigned regs = f->registers;
   if (regs > ZX_TRACE_REGS || top >= tail ||
-      tail - top > (f->result == ZX_RESULT_LUA ? ZX_TRACE_LUA_SPAN : ZX_TRACE_STEPS)) {
+      tail - top > (f->result == ZX_RESULT_PACK ? ZX_TRACE_LUA_SPAN : ZX_TRACE_STEPS)) {
     return 0;
   }
   memset(t, 0, sizeof *t);
   t->slots = regs;
-  if (f->result != ZX_RESULT_LUA && !zx_trace_globals(t, program, f, top, tail)) {
+  if (f->result != ZX_RESULT_PACK && !zx_trace_globals(t, program, f, top, tail)) {
     return 0;
   }
   /* An arm which never touches a captured cell carries its input unchanged. */
@@ -981,7 +981,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       }
     }
     if ((ins->op == ZX_OP_CAPTURE_GET || ins->op == ZX_OP_CAPTURE_SET) &&
-        f->result != ZX_RESULT_LUA) {
+        f->result != ZX_RESULT_PACK) {
       int load = ins->op == ZX_OP_CAPTURE_GET;
       unsigned cell = a[load ? 1 : 0], reg = a[load ? 0 : 1];
       /* A loop can update both a module variable and an iterator's captured
@@ -1045,7 +1045,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
     }
     /* A trailing whitespace split already strips both edges. Only the last
        ASCII case conversion matters. Track one nonescaping list per pass. */
-    if (ins->op == ZX_OP_GUARDED && f->result != ZX_RESULT_LUA &&
+    if (ins->op == ZX_OP_GUARDED && f->result != ZX_RESULT_PACK &&
         (a[1] == ZX_GUARD_TEXT_CHAIN || (a[1] == ZX_GUARD_MEMBER && ins->count == 6)) &&
         ins->count >= 6 && a[3] < regs && a[ins->count - 2] < regs &&
         path[a[ins->count - 2]] >= STRING_AT &&
@@ -1082,7 +1082,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
     }
     if (ins->op == ZX_OP_GUARDED && a[1] == ZX_GUARD_MEMBER) {
       unsigned last = ins->count - 1;
-      if (f->result == ZX_RESULT_LUA || ins->count < 6 || a[3] >= regs ||
+      if (f->result == ZX_RESULT_PACK || ins->count < 6 || a[3] >= regs ||
           a[4] >= regs || a[last] >= regs || path[a[4]] < STRING_AT ||
           path[a[last]] < STRING_AT ||
           !zx_trace_member(t, program, ins, f->module, regs, live,
@@ -1137,7 +1137,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
     if (ins->op == ZX_OP_GUARDED &&
         (a[1] == ZX_GUARD_MAP_GET || a[1] == ZX_GUARD_MAP_GET_DEFAULT)) {
       int optional = a[1] == ZX_GUARD_MAP_GET_DEFAULT;
-      if (f->result == ZX_RESULT_LUA || ins->count != 6u + optional || a[3] >= regs ||
+      if (f->result == ZX_RESULT_PACK || ins->count != 6u + optional || a[3] >= regs ||
           a[4] >= regs || a[5] >= regs || path[a[4]] < STRING_AT ||
           !zx_get_name(
               program->strings[f->code[top + path[a[4]] - STRING_AT].args[1]])) {
@@ -1190,11 +1190,11 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         return 0;
       }
       unsigned object = t->alias[a[start]], name = path[a[start + 1]], key = UINT32_MAX;
-      if (f->result == ZX_RESULT_LUA && name && name <= t->binding_count &&
+      if (f->result == ZX_RESULT_PACK && name && name <= t->binding_count &&
           t->bindings[name - 1].source == ZX_TRACE_TEXT) {
         key = t->bindings[name - 1].key;
       }
-      if (f->result != ZX_RESULT_LUA && name >= STRING_AT) {
+      if (f->result != ZX_RESULT_PACK && name >= STRING_AT) {
         key = f->code[top + name - STRING_AT].args[1];
       }
       if (object < regs && key < program->string_count) {
@@ -1329,7 +1329,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       if (ins->op == ZX_OP_STRING && a[1] >= program->string_count) {
         return 0;
       }
-      if (f->result == ZX_RESULT_LUA) {
+      if (f->result == ZX_RESULT_PACK) {
         if (t->binding_count >= ZX_TRACE_BINDINGS) {
           return 0;
         }
@@ -1354,7 +1354,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       t->alias[dst] = 255;
       continue;
     case ZX_OP_LUA_CALL: {
-      if (f->result != ZX_RESULT_LUA || (ins->count != 4 && ins->count != 5) ||
+      if (f->result != ZX_RESULT_PACK || (ins->count != 4 && ins->count != 5) ||
           a[2] >= regs || !path[a[2]]) {
         return 0;
       }
@@ -1403,7 +1403,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       break;
     }
     case ZX_OP_BUILTIN:
-      if (f->result == ZX_RESULT_LUA || (a[1] != 19 && a[1] != ZX_BUILTIN_NUMBER)) {
+      if (f->result == ZX_RESULT_PACK || (a[1] != 19 && a[1] != ZX_BUILTIN_NUMBER)) {
         return 0;
       }
       path[dst] = a[1] == 19 ? TYPEOF_FN : NUMBER_FN;
@@ -1424,15 +1424,15 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         path[dst] = type ? TYPE_NUMBER : 0;
         continue;
       }
-      if (f->result == ZX_RESULT_LUA || ins->count < 3 || a[1] >= regs || !path[a[1]] ||
-          path[a[1]] > ZX_TRACE_STEPS ||
+      if (f->result == ZX_RESULT_PACK || ins->count < 3 || a[1] >= regs ||
+          !path[a[1]] || path[a[1]] > ZX_TRACE_STEPS ||
           !zx_trace_inline(t, program, f->code[top + path[a[1]] - 1].args, ins, regs)) {
         return 0;
       }
       path[dst] = 0;
       continue;
     case ZX_OP_GLOBAL_GET:
-      path[dst] = f->result == ZX_RESULT_LUA ? 0 : pc - top + 1;
+      path[dst] = f->result == ZX_RESULT_PACK ? 0 : pc - top + 1;
       if (a[1] >= program->module_count || a[2] >= program->modules[a[1]].slots) {
         return 0;
       }
@@ -1489,7 +1489,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       }
       if (a[1] <= tail && f->code[a[1] - 1].op == ZX_OP_JUMP &&
           f->code[a[1] - 1].args[0] > top && f->code[a[1] - 1].args[0] <= pc &&
-          f->result != ZX_RESULT_LUA && left >= ZX_TRACE_REGS &&
+          f->result != ZX_RESULT_PACK && left >= ZX_TRACE_REGS &&
           left < ZX_TRACE_REGS + t->count) {
         const ZxTraceStep *condition = &t->steps[left - ZX_TRACE_REGS];
         double x, y, taken;
@@ -1526,7 +1526,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       if (inner &&
           ((pc + 1 < tail && f->code[pc + 1].op == ZX_OP_JUMP &&
             f->code[pc + 1].args[0] > tail) ||
-           (f->result == ZX_RESULT_LUA && a[1] > pc + 1 &&
+           (f->result == ZX_RESULT_PACK && a[1] > pc + 1 &&
             f->code[a[1] - 1].op == ZX_OP_JUMP && f->code[a[1] - 1].args[0] > tail))) {
         exit = 1;
         pc = a[1] - 1;
@@ -1617,7 +1617,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
           break;
         }
         if (op == ZX_GUARD_APPEND) {
-          if (f->result == ZX_RESULT_LUA || t->store || t->append || ins->count != 6 ||
+          if (f->result == ZX_RESULT_PACK || t->store || t->append || ins->count != 6 ||
               a[2] >= regs || a[3] >= regs || a[4] >= regs || a[5] >= regs ||
               path[a[4]] < STRING_AT ||
               !zx_append_name(
@@ -1860,7 +1860,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
            !t->store && !t->cells && !t->field_count && !t->method_count &&
            !t->callee_count && !t->binding_count && !t->reads_array && !list_count;
   }
-  if (list_count || f->result != ZX_RESULT_LUA) {
+  if (list_count || f->result != ZX_RESULT_PACK) {
     zx_trace_prune_literals(t);
   }
   zx_trace_hoist(t);
@@ -2024,7 +2024,7 @@ static inline int zx_trace_reduction(const ZxScalarTrace *t, unsigned id) {
    Other paths must replay their final iteration to restore live temporaries. */
 static inline int zx_trace_can_commit(const ZxScalarTrace *t, const ZxFunction *f,
                                       unsigned top) {
-  if (f->result == ZX_RESULT_LUA || t->forks || t->iterator || t->cells ||
+  if (f->result == ZX_RESULT_PACK || t->forks || t->iterator || t->cells ||
       t->field_count || t->store || t->append || t->method_count || t->callee_count) {
     return 0;
   }

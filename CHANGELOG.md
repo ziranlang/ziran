@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Use ZX function signatures for argument conversion and multiple results.
+  Preserve the ZX03 encoding and leave untyped and extra arguments intact.
 - Keep declared external services distinct from missing required providers
   when running ZX images. Resolve Java module calls such as `Library.wait(id)`
   separately from instance monitor methods.

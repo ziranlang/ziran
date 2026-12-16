@@ -28,8 +28,8 @@ static int reader_empty_return(const ZxFunction *f, uint32_t pc) {
 }
 
 static int emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f) {
-  if (f->result != ZX_RESULT_LUA || f->locals || f->arity || f->length > READER_LIMIT ||
-      !f->length || !f->registers || f->registers > 48) {
+  if (f->result != ZX_RESULT_PACK || f->locals || f->arity ||
+      f->length > READER_LIMIT || !f->length || !f->registers || f->registers > 48) {
     return 0;
   }
   unsigned char path[READER_LIMIT + 1] = {0};

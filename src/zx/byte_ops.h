@@ -48,7 +48,7 @@ static inline int zx_reader_scalar(ZxRuntime *r, ZxValue *out, ZxValue fn,
                                    ZxValue input) {
   if (r->depth >= 511 || fn.type != ZX_FUNCTION ||
       fn.heap->builtin != ZX_HEAP_CLOSURE ||
-      r->program.functions[fn.heap->function].result != ZX_RESULT_LUA ||
+      r->program.functions[fn.heap->function].result != ZX_RESULT_PACK ||
       input.type != ZX_NUMBER || !(input.number >= 0 && input.number < 256) ||
       signbit(input.number) || input.number != (unsigned)input.number) {
     return 0;

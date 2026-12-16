@@ -53,7 +53,7 @@ static inline int zx_scalar_lookup(const ZxScalarResults *results, unsigned key,
    In particular no arithmetic operation can invoke a Lua metamethod. */
 static inline int zx_scalar_function(const ZxFunction *f, ZxScalarFields *fields) {
   fields->count = 0;
-  if (!f->code || f->result != ZX_RESULT_LUA || f->arity || f->locals ||
+  if (!f->code || f->result != ZX_RESULT_PACK || f->arity || f->locals ||
       f->captures > 2 || f->length < 2 || f->length > 96 || f->registers > 64) {
     return 0;
   }

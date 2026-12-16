@@ -2520,7 +2520,7 @@ static ZxValue run_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t
   if (f->native) {
     return f->native(r, fn, args, n);
   }
-  if (f->result != ZX_RESULT_LUA && ((ZxClosureHeap *)fn.heap)->scalar_cache) {
+  if (f->result != ZX_RESULT_PACK && ((ZxClosureHeap *)fn.heap)->scalar_cache) {
     ZxValue result;
     if (zx_run_pack(r, fn, args, n, ((ZxClosureHeap *)fn.heap)->scalar_cache,
                     &result)) {
@@ -2631,7 +2631,7 @@ ZxValue zx_call_sync_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
     args = request.heap->items + 1;
     n = request.heap->length - 1;
     if (fn.type != ZX_FUNCTION || fn.heap->builtin != ZX_HEAP_CLOSURE ||
-        r->program.functions[fn.heap->function].result != ZX_RESULT_LUA) {
+        r->program.functions[fn.heap->function].result != ZX_RESULT_PACK) {
       request = zx_lua_call(r, ZX_LUA_KEEP, fn, args, n);
       break;
     }

@@ -169,7 +169,7 @@ static void emit_trace_commit(FILE *out, const ZxScalarTrace *t, unsigned wide) 
    the only way to finish the row. All other exits replay the original row. */
 static int plan_trace_nest(ZxTraceNest *nest, const ZxProgram *p, const ZxFunction *f,
                            unsigned top, unsigned tail) {
-  if (f->result == ZX_RESULT_LUA || f->registers > ZX_TRACE_REGS || top >= tail ||
+  if (f->result == ZX_RESULT_PACK || f->registers > ZX_TRACE_REGS || top >= tail ||
       tail - top > ZX_TRACE_STEPS) {
     return 0;
   }

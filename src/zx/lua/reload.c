@@ -44,7 +44,7 @@ static ZxFunction *lua_body(ZxRuntime *r, ZxValue value) {
     return NULL;
   }
   ZxFunction *fn = &r->program.functions[value.heap->function];
-  return fn->result == ZX_RESULT_LUA ? fn : NULL;
+  return fn->result == ZX_RESULT_PACK ? fn : NULL;
 }
 
 static void copy_fields(ZxRuntime *r, ZxValue target, ZxValue source) {

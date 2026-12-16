@@ -337,7 +337,7 @@ static ZxValue lua_module(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   ZxValue caller = frame ? frame->closure : zx_void();
   ZxValue *environment = lua_env_cell(caller);
   if (!environment || caller.heap->builtin != ZX_HEAP_CLOSURE ||
-      r->program.functions[caller.heap->function].result != ZX_RESULT_LUA) {
+      r->program.functions[caller.heap->function].result != ZX_RESULT_PACK) {
     zx_error("'module' not called from a Lua function");
   }
   *environment = *module;

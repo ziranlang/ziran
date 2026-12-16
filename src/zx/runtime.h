@@ -243,9 +243,9 @@ enum {
   ZX_PROMISE
 };
 
-/* ZxFunction.result marks functions compiled from Lua: arguments are read
-   with ARGUMENT/VARARGS, so any argument count is accepted. */
-#define ZX_RESULT_LUA 254
+/* ZX03 convention 1 accepts an argument pack and can return multiple values.
+   Its functions read arguments with ARGUMENT/VARARGS and have no fixed arity. */
+#define ZX_RESULT_PACK 254
 /* ZxFunction.result marks async functions; every call returns a promise. */
 #define ZX_RESULT_ASYNC 253
 

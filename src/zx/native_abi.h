@@ -12,7 +12,7 @@ static const uint32_t zx_native_layout[] = {
     sizeof(void *),
     sizeof(size_t),
     ZX_BUILTIN_COUNT,
-    ZX_RESULT_LUA,
+    ZX_RESULT_PACK,
     ZX_RESULT_ASYNC,
     ZX_VOID,
     ZX_NUMBER,

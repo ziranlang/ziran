@@ -1350,7 +1350,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
       f->parameters[k] = parameter03(zx_image_word(s.types + 4 * k));
     }
     f->result = s.async       ? ZX_RESULT_ASYNC
-                : s.pack == 1 ? ZX_RESULT_LUA
+                : s.pack == 1 ? ZX_RESULT_PACK
                 : s.result    ? parameter03(s.result)
                               : ZX_VOID;
     int initializer = p->modules[f->module].init == i;
@@ -1376,7 +1376,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     capacity = d.capacity;
     if (d.environment) {
       f->captures = 1;
-      f->result = ZX_RESULT_LUA;
+      f->result = ZX_RESULT_PACK;
     }
     if (layout) {
       layout->blocks += d.blocks;

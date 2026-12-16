@@ -721,7 +721,8 @@ static inline int zx_trace_enter(ZxRuntime *r, ZxFrame *frame, unsigned function
 static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned tail) {
   const ZxFunction *fn = &r->program.functions[frame->closure.heap->function];
   if (fn->registers != frame->nregisters || fn->registers > ZX_TRACE_REGS ||
-      tail - top > (fn->result == ZX_RESULT_LUA ? ZX_TRACE_LUA_SPAN : ZX_TRACE_STEPS)) {
+      tail - top >
+          (fn->result == ZX_RESULT_PACK ? ZX_TRACE_LUA_SPAN : ZX_TRACE_STEPS)) {
     return 0;
   }
   unsigned function = frame->closure.heap->function;

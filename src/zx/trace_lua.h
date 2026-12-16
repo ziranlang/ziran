@@ -426,7 +426,7 @@ static inline int zx_trace_bindings(ZxRuntime *r, ZxFrame *frame,
     if (b->intrinsic == ZX_TRACE_PREDICATE) {
       ZxValue fn = values[i];
       if (fn.type != ZX_FUNCTION || fn.heap->builtin != ZX_HEAP_CLOSURE ||
-          r->program.functions[fn.heap->function].result != ZX_RESULT_LUA ||
+          r->program.functions[fn.heap->function].result != ZX_RESULT_PACK ||
           !zx_numeric_closure(r, fn, 0)) {
         return 0;
       }

@@ -11,7 +11,9 @@ divided by cleverWASM median time was 206.78×. A ratio of 1× means a tie.
 - Across the [previous 16 workloads](wasm-views.md), the ratio fell from
   338.09× to 286.80×. Twelve ZX04 medians fell. Four rose, including Huffman
   (+24.53%), LZ4 compression (+2.89%), memscan (+2.72%) and LZ4 decompression
-  (+0.24%). Small differences may reflect timing variation.
+  (+0.24%). Small differences may reflect timing variation. A later
+  [adapter comparison](wasm-integer.md) isolates the Huffman slowdown to
+  the package and measures the revised integer accesses.
 - The eleven non-core cases had ten incorrect results and one timeout in
   the full run. That run still has 65 valid pairs and 97 unpaired workloads.
   The new selection cannot establish a speed ratio for the whole suite.

@@ -19,10 +19,12 @@ The current adapter selects a single memory representation for each module
 at translation time. A module with floating-point loads or stores gets a
 little-endian `DataView` over one `Uint8Array`. Integer and float accesses
 share those bytes. Other modules keep C99 byte storage, accessing aligned
-words in the caller and splitting unaligned words. The module can grow
+16-bit and 32-bit values in the caller. Odd halfwords use two bytes and
+unaligned words span two adjacent slots. The module can grow
 memory without changing representations. The adapter still requires trusted
 input and does not implement general Wasm traps or NaN payload handling.
-See the [16-workload measurements](../../../plans/zx04/suites/wasm-views.md).
+See the [21-workload measurements](../../../plans/zx04/suites/wasm-core.md)
+and the [integer access comparison](../../../plans/zx04/suites/wasm-integer.md).
 
 The harness verifies the compiler and runner hashes, compares the packaged image to the compiler output and checks its ZX04 header and byte length. Each package gets a separate execution profile. The report records the image and native library hashes even when a completed build fails validation. A translated case needs at least one compiled body and zero interpreted entries. The body count covers distinct image functions entered during validation, including the C99 adapter. It excludes the native runner and the aggregate counter for dynamically loaded code. Each measured pair starts fresh processes on the same logical CPU, reversing order across four pairs. Each process times three warmups and five samples with a monotonic clock. The ZX clock uses its Linux syscall interface. The cleverWASM host calls `clock_gettime` directly. The timed intervals include call and timing overhead. They exclude translation, compilation, process startup, module instantiation, output and validation. Every warmup and every measured call must match the expected i32. A process has a 15-second budget including startup and warmups.
 

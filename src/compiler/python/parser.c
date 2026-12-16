@@ -547,6 +547,20 @@ static const char *const *library_exports(const char *module) {
                                                 "lazycache", NULL};
   static const char *const py_abc_names[] = {"ABCMeta", "get_cache_token", NULL};
   static const char *const statistics_helper_names[] = {NULL};
+  static const char *const collection_names[] = {
+      "ChainMap",   "Counter",     "OrderedDict", "UserDict",   "UserList",
+      "UserString", "defaultdict", "deque",       "namedtuple", NULL};
+  static const char *const collection_protocols[] = {
+      "Awaitable",  "Coroutine",  "AsyncIterable",  "AsyncIterator",   "AsyncGenerator",
+      "Hashable",   "Iterable",   "Iterator",       "Generator",       "Reversible",
+      "Sized",      "Container",  "Callable",       "Collection",      "Set",
+      "MutableSet", "Mapping",    "MutableMapping", "MappingView",     "KeysView",
+      "ItemsView",  "ValuesView", "Sequence",       "MutableSequence", "ByteString",
+      "Buffer",     NULL};
+  static const char *const time_names[] = {"asctime",  "ctime",    "gmtime",
+                                           "strftime", "strptime", "struct_time",
+                                           "time",     "time_ns",  NULL};
+  static const char *const strptime_names[] = {NULL};
   static const char *const core_typing_names[] = {
       "Generic",       "NoDefault",       "ParamSpec",
       "ParamSpecArgs", "ParamSpecKwargs", "TypeAliasType",
@@ -744,6 +758,18 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "_statistics")) {
     return statistics_helper_names;
+  }
+  if (!strcmp(module, "collections")) {
+    return collection_names;
+  }
+  if (!strcmp(module, "_collections_abc") || !strcmp(module, "collections.abc")) {
+    return collection_protocols;
+  }
+  if (!strcmp(module, "time")) {
+    return time_names;
+  }
+  if (!strcmp(module, "_strptime")) {
+    return strptime_names;
   }
   if (!strcmp(module, "_typing")) {
     return core_typing_names;
@@ -1475,7 +1501,7 @@ static void comp(Python *p, Tree *n, const PyConsumer *consumer) {
   int bounds =
       !generator && range_call(p, outer) ? range_arity(field(outer, "args")) : 0;
   unsigned outer_id = bounds ? ++p->serial : 0;
-  emit(p, generator ? "(function*(" : "((");
+  emit(p, generator ? "$generatorTypes.mark((function*(" : "((");
   if (bounds) {
     for (int i = 0; i < bounds; i++) {
       emit(p, "%s$%s%u", i ? "," : "", range_arg(bounds, i), outer_id);
@@ -1548,7 +1574,7 @@ static void comp(Python *p, Tree *n, const PyConsumer *consumer) {
   } else {
     expr(p, outer);
   }
-  emit(p, ")");
+  emit(p, generator ? "))" : ")");
 }
 
 static void expr(Python *p, Tree *n) {
@@ -1894,6 +1920,9 @@ static void define(Python *p, Tree *n, int method) {
      * function, including its mutable annotation dictionary. */
     emit(p, "(($fn,$annotations)=>{$fn.__annotations__=$annotations;return $fn;})(");
   }
+  if (generator && !async) {
+    emit(p, "(($gen)=>(...$params)=>$generatorTypes.mark($gen(...$params)))(");
+  }
   emit(p, "(($defaults)=>%sfunction%s(...$args){", async && generator ? "async " : "",
        generator ? "*" : "");
   if (async && !generator) {
@@ -1953,7 +1982,7 @@ static void define(Python *p, Tree *n, int method) {
   } else {
     function_defaults(p, positional, defaults, kw);
   }
-  emit(p, ")");
+  emit(p, generator && !async ? "))" : ")");
   if (annotated) {
     emit(p, ",");
     function_annotations(p, n);
@@ -2657,7 +2686,8 @@ static void module_metadata(Python *p, const char *module, const char *const *na
     }
     return;
   }
-  if (!strcmp(module, "array") || !strcmp(module, "cmath") ||
+  if (!strcmp(module, "time") || !strcmp(module, "_strptime") ||
+      !strcmp(module, "array") || !strcmp(module, "cmath") ||
       !strcmp(module, "nturl2path") || !strcmp(module, "abc") ||
       !strcmp(module, "ipaddress") || !strcmp(module, "_abc") ||
       !strcmp(module, "_py_abc") || !strcmp(module, "_statistics") ||
@@ -2665,7 +2695,9 @@ static void module_metadata(Python *p, const char *module, const char *const *na
     emit(p, "$lib_%s.__name__='%s';\n", module, module);
     return;
   }
-  emit(p, "$lib_%s.__name__='%s';$lib_%s.__all__=[", module, module, module);
+  const char *public_name =
+      !strcmp(module, "_collections_abc") ? "collections.abc" : module;
+  emit(p, "$lib_%s.__name__='%s';$lib_%s.__all__=[", module, public_name, module);
   for (size_t i = 0; names[i]; i++) {
     emit(p, "%s'%s'", i ? "," : "", names[i]);
   }
@@ -2727,6 +2759,15 @@ static void import_module(Python *p, Tree *n, unsigned id) {
       emit(p, ";");
       continue;
     }
+    /* CPython publishes _collections_abc as collections.abc. A dotted
+       import without an alias binds the package itself. */
+    if (!strcmp(module, "collections.abc")) {
+      if (!from && !asname) {
+        module = name = "collections";
+      } else {
+        module = "_collections_abc";
+      }
+    }
     const char *const *exports = library_exports(module);
     if (!strcmp(module, "dataclasses")) {
       link_library(p, "keyword", stdlib_module("keyword"), library_exports("keyword"));
@@ -2734,6 +2775,9 @@ static void import_module(Python *p, Tree *n, unsigned id) {
     const char *library = exports ? stdlib_module(module) : NULL;
     if (library) {
       link_library(p, module, library, exports);
+      if (!strcmp(module, "collections")) {
+        emit(p, "$lib__collections_abc.$attach($lib_collections);");
+      }
     }
     if (exports && !strcmp(name, "*")) {
       for (size_t i = 0; exports[i]; i++) {

@@ -138,6 +138,28 @@ as `statistics.NormalDist`. `_py_abc.ABCMeta` uses the same abstract method
 checks as `abc.ABCMeta` and keeps separate virtual subclass registrations
 and cache tokens.
 
+`collections.abc` and `_collections_abc` share the same classes. Use
+`isinstance` and `issubclass` to check collection protocols. Inheriting
+from `Sequence` supplies iteration, reverse iteration, membership, `index`
+and `count` once a class provides `__getitem__` and `__len__`. Registering
+a virtual subclass affects the checks without adding methods to that class.
+Dictionary views reflect changes to their mapping. Custom iterators can
+return themselves from `__iter__` and raise `StopIteration` in `__next__`.
+Multiple inheritance and the full set of asynchronous and set mixins remain
+unsupported.
+
+`time.gmtime()` converts timestamps to UTC for years 1 through 9999.
+`time.struct_time` exposes nine tuple elements plus `tm_zone` and
+`tm_gmtoff` as named attributes. Pass an explicit tuple to `time.strftime()`.
+`time.strptime()` and `_strptime` handle English month and weekday names,
+ISO week dates, UTC, GMT and numeric offsets. `time.ctime()` uses the host's
+local time. The wall clock has millisecond resolution, including when
+`time.time_ns()` returns a count in nanoseconds. Other locales, `sleep()`
+and monotonic clocks remain unsupported.
+
+`float()` accepts signed infinity and NaN spellings, Unicode decimal digits
+and underscores between digits. Invalid numeric strings raise `ValueError`.
+
 `fractions.Fraction` stores normalized ratios of integers. Pass a string to
 preserve a decimal value exactly. Passing a float instead captures its binary
 value. `cmath` accepts numeric objects and respects signed zero when choosing

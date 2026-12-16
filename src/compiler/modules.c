@@ -4,6 +4,7 @@
 #include "../zx/lua_ops.h"
 #include "../zx/opcodes.h"
 #include "frontend.h"
+#include "resource_mime.h"
 #include "parser.h"
 #include "c99/c99.h"
 #include "lua/lua.h"
@@ -1344,8 +1345,7 @@ imports:
       }
       int text = (n->flags & F_IMPORT_TEXT) || ends(name, ".txt");
       int stylesheet = !text && ends(name, ".css");
-      int binary = ends(name, ".png") || ends(name, ".webp") || ends(name, ".avif") ||
-                   ends(name, ".opus") || ends(name, ".wav") || ends(name, ".bin");
+      int binary = binary_resource_mime(name) != NULL;
       if (((n->flags & F_IMPORT_URL) && (!binary || text)) || (text && binary)) {
         source_error(n->source, n->start, "incompatible resource import %s", n->text);
       }

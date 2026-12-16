@@ -760,7 +760,9 @@ static const char *prepare_runner(Driver *d, int *discover, HostProviders *provi
 static ZxValue prepare_providers(Driver *d, const char *output, int discover,
                                  HostProviders providers) {
   ZxRuntime *r = d->runtime;
-  ZxValue modules = zx_array(r, NULL, 0);
+  ZxValue modules = providers.external_services.type == ZX_ARRAY
+                        ? providers.external_services
+                        : zx_array(r, NULL, 0);
   if (!providers.count) {
     free(providers.items);
     return modules;

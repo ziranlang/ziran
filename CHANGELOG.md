@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Keep declared external services distinct from missing required providers
+  when running ZX images. Resolve Java module calls such as `Library.wait(id)`
+  separately from instance monitor methods.
+- Import TrueType and OpenType fonts as binary resources for print previews.
+  Expose the Kanban command result to library callers and let audio clients
+  inspect recording state without starting the microphone.
+
 - Honor embedded app closure during a service request. Stop further broker
   calls immediately and discard pending views, callbacks and command replies.
 - Reduce repeated Lua call overhead for numeric checks involving modulo and

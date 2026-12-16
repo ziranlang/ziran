@@ -1,8 +1,9 @@
 [dependencies]
-"ziran/rpc" = "e0937ff47a3a8afad3d3cca2ba5348e1e5be078d"
-"ziran/app" = "b4f542ccfc751d65d125729194754fa6a9a84dcb"
-"ziran/process" = "9e97a0e935f672aae4218bfa3b80b65d2b03389d"
+"ziran/rpc" = "2c80be1b6fa3b969d51044f220d0f126fcbc62bf"
+"ziran/app" = "e28b9736e3771ae6f277fb12f45cda7dcf38b074"
+"ziran/process" = "333f5d3eb04f2ab828c2c5f465bb9e925bbadf76"
 [sources]
 "ziran/rpc" = "../../modules/rpc"
 "ziran/app" = "../../modules/app"
 "ziran/process" = "../../modules/process"
+"ziran/bytes" = "../../modules/bytes"

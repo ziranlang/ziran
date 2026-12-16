@@ -3,7 +3,10 @@
 ## [Unreleased]
 
 - Verify compiler headers in their owning SDK submodules when staging packages.
-  Reject changed gitlinks, edited inputs and untracked headers.
+  Reject changed gitlinks, edited inputs and untracked headers. Enforce a
+  module's declared image format during build, staging and package verification.
+  Build App Links against its exact SDK RPC peer so both packages can move
+  to ZX04 together while earlier registry revisions stay immutable.
 
 - Keep Markdown image resolver declarations consistent with pending image values
   and refresh exact peer pins. Generate example helper declarations from their

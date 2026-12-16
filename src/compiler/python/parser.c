@@ -438,6 +438,11 @@ static const char *const *library_exports(const char *module) {
                                           "update_abstractmethods",
                                           "ABC",
                                           NULL};
+  static const char *const cmath_names[] = {
+      "acos", "acosh", "asin", "asinh", "atan",    "atanh",    "cos",   "cosh",
+      "e",    "exp",   "inf",  "infj",  "isclose", "isfinite", "isinf", "isnan",
+      "log",  "log10", "nan",  "nanj",  "phase",   "pi",       "polar", "rect",
+      "sin",  "sinh",  "sqrt", "tan",   "tanh",    "tau",      NULL};
   static const char *const fractions_names[] = {"Fraction", NULL};
   static const char *const numbers_names[] = {"Number",   "Complex",  "Real",
                                               "Rational", "Integral", NULL};
@@ -543,6 +548,9 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "_abc")) {
     return abc_core_names;
+  }
+  if (!strcmp(module, "cmath")) {
+    return cmath_names;
   }
   if (!strcmp(module, "fractions")) {
     return fractions_names;
@@ -2302,8 +2310,8 @@ static void module_metadata(Python *p, const char *module, const char *const *na
     }
     return;
   }
-  if (!strcmp(module, "nturl2path") || !strcmp(module, "abc") ||
-      !strcmp(module, "_abc")) {
+  if (!strcmp(module, "cmath") || !strcmp(module, "nturl2path") ||
+      !strcmp(module, "abc") || !strcmp(module, "_abc")) {
     emit(p, "$lib_%s.__name__='%s';\n", module, module);
     return;
   }

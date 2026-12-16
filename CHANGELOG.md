@@ -140,6 +140,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Implement Python `cmath` functions, constants and numeric conversions.
+  Preserve signed zero across complex branch cuts, division and text output.
+  Exercise complex functions and exact fractions against CPython 3.13.
+
 - Add Python `fractions.Fraction` with exact rational arithmetic, numeric
   conversions, denominator limits, rounding and formatting. Honor reflected
   comparisons and numeric methods when working with Python objects.

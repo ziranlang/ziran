@@ -590,7 +590,7 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
       return v;
     }
     if (v.type == ZX_NUMBER && fabs(v.number) <= 9007199254740991.0 &&
-        trunc(v.number) == v.number) {
+        trunc(v.number) == v.number && (v.number != 0 || !signbit(v.number))) {
       zx_heap_safepoint(r);
       return zx_text(r, v);
     }

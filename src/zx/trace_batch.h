@@ -252,6 +252,67 @@ done:
   return primary->commit ? ZX_TRACE_COMMITTED : 1;
 }
 
+/* A counted Lua search reads consecutive numeric slots until a comparison
+   or cached predicate changes direction. The trace has already validated the
+   table, captures and callee. Check the range once and keep the last complete
+   iteration for ordinary execution, including its debug location and locals. */
+static int zx_trace_scan(const ZxScalarTrace *t, ZxFrame *frame, ZxValue **extra,
+                         const double *v, const ZxScalarCache *predicate) {
+  if (t->carried != 1 || t->store || t->append || t->iterator || t->row || t->commit ||
+      t->split || t->unrolled || !t->invariant || t->invariant > 2 || t->count != 8) {
+    return 0;
+  }
+  unsigned id = t->carry[0], base = ZX_TRACE_REGS + t->invariant;
+  const ZxTraceStep *s = t->steps + t->invariant;
+  const ZxTraceStep *inc = t->steps + t->count - 1;
+  if (id >= frame->nregisters || t->type[id] != ZX_NUMBER ||
+      t->steps[0].op != ZX_TRACE_TRUE || t->steps[0].left >= ZX_TRACE_REGS ||
+      t->steps[0].left == id || !v[t->steps[0].left] || s[0].op != ZX_GUARD_LE ||
+      s[0].left != id || s[0].right >= ZX_TRACE_REGS || s[0].right == id ||
+      s[1].op != ZX_TRACE_TRUE || s[1].left != base || s[2].op != ZX_TRACE_ITEM ||
+      s[2].right != id || s[2].left >= ZX_TRACE_REGS ||
+      t->type[s[2].left] != ZX_TABLE || s[3].left != base + 2 ||
+      inc->op != ZX_TRACE_PLAIN || inc->left != id || inc->right >= ZX_TRACE_REGS ||
+      inc->right == id || t->alias[id] != ZX_TRACE_REGS + t->count - 1) {
+    return 0;
+  }
+  const ZxHeap *table = zx_trace_container(frame, extra, s[2].left);
+  double first = v[id];
+  unsigned n =
+      zx_trace_scan_count(table, first, v[s->right], v[inc->right], zx_trace_limit(t));
+  if (n < 2) {
+    return 0;
+  }
+  const ZxValue *items = table->items + ((uint32_t)first - 1);
+  unsigned i = 0;
+  if (t->invariant == 2 && t->steps[1].op == ZX_TRACE_CONSTANT &&
+      (s[3].op == ZX_GUARD_EQ || s[3].op == ZX_GUARD_NE) && s[3].right == base - 1 &&
+      (s[4].op == ZX_TRACE_TRUE || s[4].op == ZX_TRACE_FALSE) &&
+      s[4].left == base + 3) {
+    double needle = zx_scalar_constant(t->steps[1].bits);
+    int equal = (s[3].op == ZX_GUARD_EQ) == (s[4].op == ZX_TRACE_TRUE);
+    while (i < n && items[i].type == ZX_NUMBER &&
+           (items[i].number == needle) == equal) {
+      ++i;
+    }
+  } else if (t->invariant == 1 && predicate && s[3].op == ZX_TRACE_PREDICATE &&
+             s[4].op == ZX_TRACE_NOT && s[4].left == base + 3 &&
+             (s[5].op == ZX_TRACE_TRUE || s[5].op == ZX_TRACE_FALSE) &&
+             s[5].left == base + 4) {
+    double truth;
+    while (i < n && items[i].type == ZX_NUMBER &&
+           zx_trace_predicate(predicate, items[i].number, &truth) &&
+           (!truth == (s[5].op == ZX_TRACE_TRUE))) {
+      ++i;
+    }
+  }
+  if (i < 2) {
+    return 0;
+  }
+  frame->registers[id].number = first + i - 1;
+  return 1;
+}
+
 static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *frame,
                         const ZxScalarTrace *other, unsigned fork, size_t slot,
                         unsigned *initial) {
@@ -359,6 +420,10 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
 #else
   int portable = 1;
 #endif
+  if (portable && fork == ZX_TRACE_STEPS && wide == ZX_TRACE_REGS &&
+      zx_trace_scan(primary, frame, extra, v, predicate)) {
+    return 1;
+  }
   if (portable && (primary->carried || destination) &&
       (primary->count <= ZX_REDUCE_STEPS || primary->unrolled)) {
     int reduced = zx_trace_columns(r, primary, other, fork, frame, extra, v, wide,

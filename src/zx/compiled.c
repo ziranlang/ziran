@@ -16,7 +16,7 @@ typedef struct {
   uint8_t misses;
 } Invocation;
 
-typedef uint32_t (*Body)(Invocation *, ZxValue *, const ZxValue *, ZxValue *);
+typedef uint32_t (*Body)(Invocation *, ZxValue *, const ZxValue *, ZxValue *, uint32_t);
 extern Body const zx_bodies[];
 extern const uint32_t zx_body_count;
 extern const char zx_image_digest[];
@@ -52,6 +52,21 @@ extern const char zx_image_digest[];
 #undef ZX_COMPILED_OPS
 #undef ZX_VALUES
 #undef ZX_COUNT
+
+/* Preserve all register writes, including aliases. Neither prefix can run
+   user code or allocate, so one collection check covers the sequence. */
+void zx_ir_field(Invocation *ctx, const uint32_t *a, uint32_t capture) {
+  ZxRuntime *r = ctx->runtime;
+  zx_heap_safepoint(r);
+  if (capture) {
+    R(a[0]) = *zx_frame_capture(&frame, a[1]);
+    a += 2;
+  }
+  R(a[0]) = S(a[1]);
+  a += 2;
+  R(a[0]) = zx_lua_fetch(r, R(a[1]), R(a[2]), a[3]);
+}
+
 #undef R
 #undef S
 #undef frame
@@ -59,7 +74,7 @@ extern const char zx_image_digest[];
 #undef argc
 
 int zx_ir_truth(Invocation *ctx, uint32_t slot) {
-  return zx_truth(*zx_frame_register(&ctx->activation, slot));
+  return zx_condition(*zx_frame_register(&ctx->activation, slot));
 }
 
 void zx_ir_poll(Invocation *ctx) {
@@ -133,7 +148,8 @@ static ZxValue enter(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
   }
   r->frame = f;
   zx_heap_safepoint(r);
-  uint32_t result = zx_bodies[id](&ctx, f->registers, args, f->locals);
+  uint32_t result = zx_bodies[id](&ctx, f->registers, args, f->locals,
+                                  argc > UINT32_MAX ? UINT32_MAX : (uint32_t)argc);
   return zx_debug_return(r, f, *zx_frame_register(f, result));
 }
 

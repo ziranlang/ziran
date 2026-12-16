@@ -66,7 +66,7 @@ static inline void zx_jit_retire(ZxRuntime *r, size_t slot) {
   if (compiler && compiler->runtime == r) {
     ZxLoopCode *code = compiler->slots + slot;
     if (code->page && munmap(code->page, ZX_JIT_BYTES)) {
-      zx_error("cannot release ZX03 loop code");
+      zx_error("cannot release ZX04 loop code");
     }
     *code = (ZxLoopCode){0};
   }

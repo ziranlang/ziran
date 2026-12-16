@@ -611,18 +611,18 @@ zx_jit_compile(ZxLoopCompiler *compiler, ZxLoopCode *code, const ZxScalarTrace *
     if ((t->append || t->store || t->row) && !compiler->output) {
       compiler->output = malloc(ZX_TRACE_BATCH * (sizeof(ZxValue *) + sizeof(double)));
       if (!compiler->output) {
-        zx_error("cannot allocate ZX03 loop output");
+        zx_error("cannot allocate ZX04 loop output");
       }
     }
     void *page = mmap(NULL, ZX_JIT_BYTES, PROT_READ | PROT_WRITE,
                       MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (page == MAP_FAILED) {
-      zx_error("cannot allocate ZX03 loop code");
+      zx_error("cannot allocate ZX04 loop code");
     }
     memcpy(page, buffer.data, buffer.used);
     if (mprotect(page, ZX_JIT_BYTES, PROT_READ | PROT_EXEC)) {
       munmap(page, ZX_JIT_BYTES);
-      zx_error("cannot make ZX03 loop code executable");
+      zx_error("cannot make ZX04 loop code executable");
     }
     compiler->compiled++;
     compiler->bytes += buffer.used - ZX_JIT_PREFIX;

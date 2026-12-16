@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Make [ZX04](plans/zx04/image.md) the default portable image for the SDK.
+  Compact instruction headers reduce download size. Rebuild ZX03 apps and
+  native packages from source. Use `--target zx04` or the default `zx` and
+  the `ZIRAN_ZX04_` prefix for JIT, training, profile and AOT cache settings.
+- Speed up read-only numeric table scans in portable and compiled execution.
+  Lower Lua tests, argument reads and adjacent field accesses in the LLVM backend.
+
 - List all registered C99 cores, direct consumers and six-language SDK examples
   in the [core directory](site/core.html). Check package roles and example
   coverage when modules change. Document [how to reuse and add modules](modules/compatibility.md).

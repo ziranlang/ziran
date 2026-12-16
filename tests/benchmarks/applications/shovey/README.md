@@ -18,23 +18,23 @@ seven) and makes `--cpu-profile` and `--campaign` opt-in. `--keep`
 retains the scratch tree under TMPDIR. Use the same filesystem for all runs
 when comparing reports. It holds both participants' isolated save folders.
 
-For the [ZX03 performance target](../../../../plans/zx03/acceptance.md), use
+For the [Shovey performance target](../../../../plans/zx03/acceptance.md), use
 seven alternating pairs. The production Ziran player's median launch-to-exit
 time must be at most half the stock LÖVE median in that same comparison.
 `validation.passed` records workload correctness. Evaluate speed separately.
 
-The default Linux player uses ZX03 ahead-of-time compilation. The explicit
-`--zx03-aot` option selects the same configuration. To measure the reference
-interpreter separately, use `--zx03 --output /tmp/shovey-interpreter.json`.
+The default Linux player uses ZX04 ahead-of-time compilation. The explicit
+`--zx04-aot` option selects the same configuration. To measure the reference
+interpreter separately, use `--zx04 --output /tmp/shovey-interpreter.json`.
 
 The production benchmark builds a
-ZX03 archive under the scratch directory. Both entries use one compiler
+ZX04 archive under the scratch directory. Both entries use one compiler
 binary, the same packaged runner, providers and assets. The wrapper changes
 function IDs and the image digest, so each image gets its own `program.so`.
 The harness records both code digests and rejects an interpreted or mixed
 execution profile.
 
-Add `--cpu-profile` to `--zx03-aot` on Linux glibc x86-64 or AArch64 with
+Add `--cpu-profile` to `--zx04-aot` on Linux glibc x86-64 or AArch64 with
 `nm` installed. Only the separate diagnostic replay requests samples. The
 launch thread requests one sample per millisecond of CPU time from loading
 through the game loop. Inspect `participants.zx.execution.cpu` for observed

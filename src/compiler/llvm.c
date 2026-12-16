@@ -98,6 +98,63 @@ static void binary(FILE *out, const ZxInstruction *op, uint32_t id, uint32_t off
   fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
 }
 
+/* Lua truth differs from ZX truth for zero and empty strings. Keep the
+   intermediate booleans in their original slots for merges and inspection.
+   A preceding boolean producer in the same basic block needs no tag check. */
+static int boolean_result(const ZxInstruction *op, uint32_t reg) {
+  const uint32_t *a = op->args;
+  return (op->op == ZX_OP_BOOLEAN || op->op == ZX_OP_LUA_COMPARE ||
+          op->op == ZX_OP_LUA_TEST ||
+          (op->op == ZX_OP_LUA_UNARY && a[1] == ZX_LUA_NOT) ||
+          (op->op == ZX_OP_UNARY && a[1] == 0) ||
+          (op->op == ZX_OP_BINARY && a[1] >= 6 && a[1] <= 11)) &&
+         a[0] == reg;
+}
+
+static void predicate(FILE *out, uint32_t i, uint32_t reg, int known, int lua) {
+  if (!known && !lua) {
+    fprintf(out,
+            "  %%t%u = call i32 @zx_ir_truth(ptr %%ctx, i32 %u)\n  %%cond%u = icmp ne "
+            "i32 %%t%u, 0\n",
+            i, reg, i, i);
+    return;
+  }
+  address(out, i, "a", reg);
+  fprintf(out,
+          "  %%p%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n  %%x%u = load "
+          "double, ptr %%p%u\n",
+          i, i, i, i);
+  if (known) {
+    fprintf(out, "  %%cond%u = fcmp une double %%x%u, 0.0\n", i, i);
+    return;
+  }
+  fprintf(out,
+          "  %%tag%u = load i32, ptr %%a%u\n  %%def%u = icmp ne i32 %%tag%u, %u\n  "
+          "%%nn%u = icmp ne i32 %%tag%u, %u\n",
+          i, i, i, i, ZX_VOID, i, i, ZX_NULL);
+  fprintf(out,
+          "  %%live%u = and i1 %%def%u, %%nn%u\n  %%bool%u = icmp eq i32 %%tag%u, %u\n "
+          " %%nz%u = fcmp une double %%x%u, 0.0\n  %%cond%u = select i1 %%bool%u, i1 "
+          "%%nz%u, i1 %%live%u\n",
+          i, i, i, i, i, ZX_BOOLEAN, i, i, i, i, i, i);
+}
+
+static void test_value(FILE *out, const ZxInstruction *op, uint32_t i, int preceding) {
+  int invert = op->op != ZX_OP_LUA_TEST;
+  uint32_t reg = op->args[invert ? 2 : 1];
+  predicate(out, i, reg, preceding && boolean_result(op - 1, reg),
+            op->op != ZX_OP_UNARY);
+  if (invert) {
+    fprintf(out, "  %%inv%u = xor i1 %%cond%u, true\n", i, i);
+  }
+  address(out, i, "d", op->args[0]);
+  fprintf(out,
+          "  %%v%u = uitofp i1 %%%s%u to double\n  %%dx%u = getelementptr %%Value, ptr "
+          "%%d%u, i32 0, i32 1\n  store i32 %u, ptr %%d%u\n  store double %%v%u, ptr "
+          "%%dx%u\n",
+          i, invert ? "inv" : "cond", i, i, i, ZX_BOOLEAN, i, i, i);
+}
+
 static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
   size_t words = 0;
   unsigned char *label = calloc((size_t)f->length + 1, 1);
@@ -141,7 +198,7 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
   }
   fprintf(out,
           "]\ndefine internal i32 @fn_zx_%u(ptr %%ctx, ptr %%regs, ptr %%args, ptr "
-          "%%locals) %s "
+          "%%locals, i32 %%argc) %s "
           "{\nentry:\n",
           id,
           f->length >= 8192 ? "noinline optnone"
@@ -160,6 +217,20 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
       fprintf(out, "L%u:\n", i);
     }
     terminated = 0;
+    /* A field read often spans three operations. Only fuse a straight-line
+       sequence. Its operand words are already adjacent in the image table. */
+    unsigned capture = op->op == ZX_OP_CAPTURE_GET;
+    if ((capture || op->op == ZX_OP_STRING) && f->length - i > 1 + capture &&
+        !label[i + 1] && !label[i + 1 + capture] && op[capture].op == ZX_OP_STRING &&
+        op[capture + 1].op == ZX_OP_LUA_INDEX) {
+      fprintf(out,
+              "  call void @zx_ir_field(ptr %%ctx, ptr getelementptr (i32, ptr "
+              "@args%u, i32 %u), i32 %u)\n",
+              id, offset, capture);
+      i += 1 + capture;
+      offset += 6 + 2 * capture;
+      continue;
+    }
     switch (op->op) {
     case ZX_OP_RETURN:
       fprintf(out, "  ret i32 %u\n", a[0]);
@@ -179,10 +250,8 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
       if (a[1] <= i) {
         fputs("  call void @zx_ir_poll(ptr %ctx)\n", out);
       }
-      fprintf(out,
-              "  %%t%u = call i32 @zx_ir_truth(ptr %%ctx, i32 %u)\n  %%cond%u = icmp "
-              "ne i32 %%t%u, 0\n  br i1 %%cond%u, label %%L%u, label %%L%u\n",
-              i, a[0], i, i, i, i + 1, a[1]);
+      predicate(out, i, a[0], i && !label[i] && boolean_result(op - 1, a[0]), 0);
+      fprintf(out, "  br i1 %%cond%u, label %%L%u, label %%L%u\n", i, i + 1, a[1]);
       terminated = 1;
       break;
     case ZX_OP_NUMBER:
@@ -201,6 +270,28 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
               tag, bits, i);
       break;
     }
+    case ZX_OP_LUA_TEST:
+    case ZX_OP_LUA_UNARY:
+    case ZX_OP_UNARY:
+      if (op->op == ZX_OP_LUA_TEST ||
+          (op->op == ZX_OP_LUA_UNARY && a[1] == ZX_LUA_NOT) ||
+          (op->op == ZX_OP_UNARY && !a[1])) {
+        test_value(out, op, i, i && !label[i]);
+      } else {
+        operation(out, op, id, offset);
+      }
+      break;
+    case ZX_OP_CLEAR:
+      if (a[0] > f->registers || a[1] > f->registers - a[0]) {
+        zx_error("bad native register range");
+      }
+      if (a[1] > 16) {
+        operation(out, op, id, offset);
+      } else if (a[1]) {
+        address(out, i, "d", a[0]);
+        fprintf(out, "  store [%u x %%Value] zeroinitializer, ptr %%d%u\n", a[1], i);
+      }
+      break;
     case ZX_OP_LUA_DEBUG_INFO:
       break;
     case ZX_OP_LOCAL_GET:
@@ -229,7 +320,19 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
     case ZX_OP_MOVE:
       if (op->op == ZX_OP_ARGUMENT) {
         if (a[1] >= f->arity) {
-          operation(out, op, id, offset);
+          address(out, i, "d", a[0]);
+          fprintf(out,
+                  "  %%has%u = icmp ugt i32 %%argc, %u\n  br i1 %%has%u, label "
+                  "%%present%u, label %%absent%u\npresent%u:\n",
+                  i, a[1], i, i, i, i);
+          fprintf(out,
+                  "  %%a%u = getelementptr %%Value, ptr %%args, i32 %u\n  %%v%u = load "
+                  "%%Value, ptr %%a%u\n  store %%Value %%v%u, ptr %%d%u\n",
+                  i, a[1], i, i, i, i);
+          fprintf(out,
+                  "  br label %%join%u\nabsent%u:\n  store %%Value zeroinitializer, "
+                  "ptr %%d%u\n  br label %%join%u\njoin%u:\n",
+                  i, i, i, i, i);
           break;
         }
         fprintf(out, "  %%a%u = getelementptr %%Value, ptr %%args, i32 %u\n", i, a[1]);
@@ -302,7 +405,8 @@ void compiler_llvm(FILE *out, const ZxProgram *p, CompilerImage image,
   if (scalar) {
     fputs("; ZIRAN_SCALAR_DATA\n", out);
   }
-  fputs("declare hidden i32 @zx_ir_truth(ptr, i32)\ndeclare hidden void "
+  fputs("declare hidden void @zx_ir_field(ptr,ptr,i32)\n"
+        "declare hidden i32 @zx_ir_truth(ptr, i32)\ndeclare hidden void "
         "@zx_ir_poll(ptr)\ndeclare hidden void @zx_ir_backedge(ptr,i32,i32)\ndeclare "
         "hidden void @zx_ir_missing_return()\n",
         out);

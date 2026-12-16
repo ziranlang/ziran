@@ -301,7 +301,7 @@ static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_
     if (providers->import_count == providers->import_capacity) {
       size_t n = providers->import_capacity ? providers->import_capacity * 2 : 16;
       if (n < providers->import_capacity || n > SIZE_MAX / sizeof(RunImport)) {
-        zx_error("too many ZX03 imports");
+        zx_error("too many ZX04 imports");
       }
       RunImport *imports = realloc(providers->imports, n * sizeof *imports);
       if (!imports) {
@@ -407,18 +407,18 @@ static void *load_aot(ZxRuntime *runtime, const char *image, const char *library
   free(layout.resource_payloads);
   void *handle = dlopen(library, RTLD_NOW | RTLD_LOCAL);
   if (!handle) {
-    zx_error("cannot open ZX03 compiled code: %s", dlerror());
+    zx_error("cannot open ZX04 compiled code: %s", dlerror());
   }
   int (*bind)(ZxRuntime *, const char *, const uint32_t *, size_t) =
       dlsym(handle, "zx_bind_aot_v2");
   if (!bind ||
       !bind(runtime, layout.digest, zx_native_layout, sizeof zx_native_layout)) {
-    zx_error("ZX03 compiled code does not match the image or runner ABI");
+    zx_error("ZX04 compiled code does not match the image or runner ABI");
   }
   memcpy(providers->aot_digest, layout.digest, sizeof providers->aot_digest);
   for (uint32_t i = 0; i < runtime->program.function_count; i++) {
     if (!runtime->program.functions[i].native) {
-      zx_error("ZX03 compiled code missing function %u", i);
+      zx_error("ZX04 compiled code missing function %u", i);
     }
   }
   return handle;
@@ -475,7 +475,7 @@ static RunProviders configured_providers(ZxRuntime *runtime, const char *configu
     free(library);
     free(name);
 #else
-    zx_error("ZX03 AOT packages require Linux");
+    zx_error("ZX04 AOT packages require Linux");
 #endif
   }
   free(base);
@@ -669,7 +669,7 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
       continue;
     } else if (!zx_has_service(r, name, item.op == ZX_OP_VALUE_SERVICE) &&
                !external_service(&providers, name.heap)) {
-      zx_error("ZX03 missing %s service %s",
+      zx_error("ZX04 missing %s service %s",
                item.op == ZX_OP_VALUE_SERVICE ? "value" : "string",
                zx_to_utf8(r, name));
     }

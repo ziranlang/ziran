@@ -25,14 +25,14 @@ static void write_training(const char *path, const ZxExecutionProfile *profile,
   zx_profile_abi(abi);
   FILE *out = fopen(path, "w");
   if (!out) {
-    zx_error("cannot create ZX03 training profile: %s", path);
+    zx_error("cannot create ZX04 training profile: %s", path);
   }
   fprintf(out, ZX_AOT_PROFILE_HEADER "\n%s\n%s\n", image, abi);
   for (uint32_t i = 0; i < profile->count; ++i) {
     fprintf(out, "%u\t%" PRIu64 "\n", i, profile->entries[i].compiled);
   }
   if (ferror(out) || fclose(out)) {
-    zx_error("cannot finish ZX03 training profile: %s", path);
+    zx_error("cannot finish ZX04 training profile: %s", path);
   }
 }
 #endif
@@ -225,38 +225,38 @@ int main(int argc, char **argv) {
 #endif
   ZxProgram *program = &runtime.program;
 #ifdef ZIRAN_POSIX_RUNNER
-  const char *jit = getenv("ZIRAN_ZX03_JIT");
+  const char *jit = getenv("ZIRAN_ZX04_JIT");
 #ifdef ZX_TRACE_X64
   ZxLoopCompiler compiler = {.runtime = &runtime};
   int report_jit = jit && !strcmp(jit, "profile");
 #endif
   if (jit && *jit && strcmp(jit, "0")) {
     if (strcmp(jit, "1") && strcmp(jit, "profile")) {
-      zx_error("ZIRAN_ZX03_JIT expects 0, 1 or profile");
+      zx_error("ZIRAN_ZX04_JIT expects 0, 1 or profile");
     }
     if (providers.aot) {
-      zx_error("the loop JIT requires direct ZX03 execution");
+      zx_error("the loop JIT requires direct ZX04 execution");
     }
 #ifdef ZX_TRACE_X64
     if (!__builtin_cpu_supports("sse4.1")) {
-      zx_error("the ZX03 loop JIT requires SSE4.1");
+      zx_error("the ZX04 loop JIT requires SSE4.1");
     }
     zx_loop_compiler = &compiler;
 #else
-    zx_error("the ZX03 loop JIT requires Linux x86-64");
+    zx_error("the ZX04 loop JIT requires Linux x86-64");
 #endif
   }
   const char *profile_path = getenv("ZIRAN_EXECUTION_PROFILE");
   ZxExecutionProfile profile = {.runtime = &runtime, .count = program->function_count};
   int collect_entries = profile_path && *profile_path;
 #ifdef __linux__
-  const char *training = getenv("ZIRAN_ZX03_TRAIN");
+  const char *training = getenv("ZIRAN_ZX04_TRAIN");
   if (training) {
     if (!*training || !providers.aot || list) {
-      zx_error("ZIRAN_ZX03_TRAIN requires a path and a running ZX03 AOT package");
+      zx_error("ZIRAN_ZX04_TRAIN requires a path and a running ZX04 AOT package");
     }
     if (collect_entries && !strcmp(training, profile_path)) {
-      zx_error("use separate paths for ZX03 training and execution profiles");
+      zx_error("use separate paths for ZX04 training and execution profiles");
     }
     collect_entries = 1;
   }
@@ -360,7 +360,7 @@ int main(int argc, char **argv) {
     free(compiler.output);
     if (report_jit) {
       fprintf(stderr,
-              "ZX03 JIT attempts=%u compiled=%u bytes=%u compile_ns=%" PRIu64
+              "ZX04 JIT attempts=%u compiled=%u bytes=%u compile_ns=%" PRIu64
               " entries=%" PRIu64 " iterations=%" PRIu64 "\n",
               compiler.attempts, compiler.compiled, compiler.bytes, compiler.compile_ns,
               compiler.entries, compiler.iterations);

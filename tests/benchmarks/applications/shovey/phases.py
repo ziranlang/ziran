@@ -102,7 +102,7 @@ def prepare(scratch, work, report):
     phase_cache.mkdir()
     try:
         shutil.copytree(original, phase_cache / 'packages' / stamp)
-        run.build_instrumented_image(tree, log, 'ZX03', compiler)
+        run.build_instrumented_image(tree, log, 'ZX04', compiler)
         run.assemble_runtime(tree, player, True, log, compiler)
     finally:
         shutil.rmtree(phase_cache)
@@ -152,16 +152,16 @@ def main():
     report = json.loads(raw)
     campaign = report['campaign_replay']
     if not campaign['runs']['zx']:
-        parser.error('The report has no ZX03 campaign samples')
+        parser.error('The report has no ZX04 campaign samples')
     expected = campaign['runs']['zx'][0]['rows_sha256']
 
     def valid_series(key):
         series = campaign['runs'][key]
         return len(series) == 7 and all(row['rows_sha256'] == expected for row in series)
 
-    if (report['validation']['passed'] is not True or report['performance']['configuration'] != 'zx03-aot'
+    if (report['validation']['passed'] is not True or report['performance']['configuration'] != 'zx04-aot'
             or len(campaign['levels']) != 176 or not all(map(valid_series, ('zx', 'love')))):
-        parser.error('Expected a validated seven-pair ZX03 AOT campaign')
+        parser.error('Expected a validated seven-pair ZX04 AOT campaign')
     scratch = options.scratch.resolve()
     if options.output.resolve().is_relative_to(scratch):
         parser.error('Keep the diagnostic outside the measured build directory')

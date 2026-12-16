@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generic entry for the full-application benchmarks.
 
-Usage: run --app shovey --platform linux [--runs N] [--output FILE] [--keep] [--zx03 | --zx03-aot] [--campaign]
+Usage: run --app shovey --platform linux [--runs N] [--output FILE] [--keep] [--zx04 | --zx04-aot] [--campaign]
 
 Forwards to the application's own harness (tests/benchmarks/applications/
 <app>/run.py), which builds the production participant from the current tree,
@@ -29,8 +29,8 @@ def main():
     parser.add_argument("--keep", action="store_true",
                         help="keep the harness scratch tree under TMPDIR")
     tier = parser.add_mutually_exclusive_group()
-    tier.add_argument("--zx03-aot", action="store_true", help="measure a packaged native ZX03 build")
-    tier.add_argument("--zx03", action="store_true", help="measure the ZX03 reference interpreter")
+    tier.add_argument("--zx04-aot", action="store_true", help="measure a packaged native ZX04 build")
+    tier.add_argument("--zx04", action="store_true", help="measure the ZX04 reference interpreter")
     parser.add_argument("--cpu-profile", action="store_true", help="sample the untimed native replay")
     parser.add_argument("--campaign", action="store_true", help="also replay all stored campaign solutions")
     options = parser.parse_args()
@@ -39,10 +39,10 @@ def main():
         command += ["--json", str(options.output)]
     if options.runs is not None:
         command += ["--runs", str(options.runs)]
-    if options.zx03:
-        command += ["--zx03"]
-    if options.zx03_aot:
-        command += ["--zx03-aot"]
+    if options.zx04:
+        command += ["--zx04"]
+    if options.zx04_aot:
+        command += ["--zx04-aot"]
     if options.cpu_profile:
         command += ["--cpu-profile"]
     if options.campaign:

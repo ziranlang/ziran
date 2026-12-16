@@ -128,6 +128,11 @@ npm run coverage:libgdx
 npm run coverage:libgdx -- --output /tmp/libgdx.json
 ```
 
+The reference runner needs a JDK, Node, Chromium and LuaJIT 2.1. Set
+`ZIRAN_LUAJIT_REFERENCE` or pass `--lua-reference /path/to/luajit` when the
+executable is outside `PATH`. LuaJIT checks ordinary Lua byte strings and nil
+arguments independently; it is a test dependency and adds no API signatures.
+
 The [coverage report](https://ziran-lang.org/coverage/libgdx) lists every measured
 signature and its Java and TypeScript results. The
 [reference runner](../tests/coverage/README.md#libgdx) verifies the pinned
@@ -142,17 +147,14 @@ published suite results. A method with
 passing probes can still have untested inputs. A row without a comparison
 stays untested. The reference JDK and JAR stay outside distributed applications.
 
-The new collection, text, color and record groups pass **3,030 of 14,986**
-signatures (20.22%) in the focused Java/TypeScript ZX run, using 5,521 expressions
-per frontend. All 30 examples for the five affected entries pass across the six
-source languages. Native, portable and Chromium verification of these groups is
-pending; these focused results do not update the published coverage score.
-
-The last all-target verified checkpoint passes **1,487 of 14,986** inventoried signatures
-(9.92%): 50 constructors, 1,027 fields and 410 methods. Of those fields, 993
-are independently compared GL token values; they do not measure graphics calls.
-All remaining signatures retain their untested status. The checkpoint runs
-2,189 expressions per frontend on every target listed above.
+The verified checkpoint passes **3,030 of 14,986** inventoried signatures
+(20.22%): 158 constructors, 1,948 fields and 924 methods. The fixed 20% target
+is 2,998 signatures. All 5,521 expressions per frontend match the pinned Java
+reference through Java and TypeScript on ZX, native, portable and Chromium.
+The remaining 11,956 signatures retain their untested status. Numeric GL tokens
+and enum constants measure values and identity, rather than graphics calls.
+All 30 examples for the five affected entries also pass across the six source
+languages. The denominator and existing case IDs remain unchanged.
 
 The suite also replays 540 ticks of Petal Catch against upstream. It compares
 positions, velocity, catches and misses at 54 checkpoints from both ZX clients.

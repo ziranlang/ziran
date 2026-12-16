@@ -1,6 +1,6 @@
 """Stateful upstream/ZX primitive-array programs, with no adapter dispatch."""
 
-TYPES = [('IntArray', 'int'), ('FloatArray', 'float'), ('ByteArray', 'byte'), ('ShortArray', 'short')]
+TYPES = [('IntArray', 'int'), ('FloatArray', 'float'), ('ByteArray', 'byte'), ('ShortArray', 'short'), ('CharArray', 'char')]
 
 
 def scenarios(name, primitive):
@@ -100,6 +100,9 @@ def scenarios(name, primitive):
         maximum = {'byte':127, 'short':32767, 'int':2147483647}[primitive]
         rows.append((f'incr(int,{primitive})', base + f'a.set(0,{p(maximum)}); a.incr(0,{p(1)}); return a.get(0);'))
         rows.append((f'mul(int,{primitive})', base + f'a.set(0,{p(maximum)}); a.mul(0,{p(maximum)}); return a.get(0);'))
+    if primitive=='char':
+        rows=[(sig.replace('equals(java.lang.Object)', 'equals(CharArray)'),body) for sig,body in rows]
+        rows.append(('incr(int,char)',base+'a.set(0,(char)65535); a.incr(0,(char)2); return a.get(0);'))
     return rows
 
 
@@ -121,10 +124,10 @@ def helpers(language):
         if language == 'java':
             out.append(f'static double arrayCase{index}() {{ {body} }}')
         else:
-            body = re.sub(r'\((?:int|float|byte|short)\)', '', body)
+            body = re.sub(r'\((?:int|float|byte|short|char)\)', '', body)
             body = re.sub(r'(?<=\d)f\b', '', body)
-            body = re.sub(r'new (?:int|float|byte|short)\[\] \{([^}]*)\}', r'[\1]', body)
-            body = re.sub(r'(?:IntArray|FloatArray|ByteArray|ShortArray|boolean|(?:int|float|byte|short)\[\]) (\w+)\s*=', r'const \1 =', body)
+            body = re.sub(r'new (?:int|float|byte|short|char)\[\] \{([^}]*)\}', r'[\1]', body)
+            body = re.sub(r'(?:IntArray|FloatArray|ByteArray|ShortArray|CharArray|boolean|(?:int|float|byte|short|char)\[\]) (\w+)\s*=', r'const \1 =', body)
             body = body.replace('catch (Exception e)', 'catch (e)')
             out.append(f'function arrayCase{index}() {{ {body} }}')
     return '\n'.join(out) + '\n'

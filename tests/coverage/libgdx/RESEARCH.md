@@ -27,9 +27,10 @@ Primitive-array adapters use the existing portable runtime's array storage,
 slice, search, reverse and overlap-safe copy operations. The adapter owns libGDX
 capacity growth, visible size/backing storage, ordered versus unordered removal,
 argument defaults and signed primitive narrowing. No external collection backend,
-Java bytecode or JVM is shipped. Long and character arrays require further work;
-their inventory rows remain unsupported. Randomization, string formatting
-and object hashing also require their own reference probes.
+Java bytecode or JVM is shipped. Long arrays, randomization and numeric-to-text formatting require further work;
+their unmeasured inventory rows remain unsupported. Boolean and UTF-16 character
+arrays extend the same storage adapter. Character construction, appending, ranges
+and searches use the portable string core and preserve Java code-unit indices.
 
 `arrays_cases.py` defines ordinary Java and TypeScript programs that mutate and
 query the real arrays. It contains no expected-value dispatcher: expected values
@@ -59,3 +60,45 @@ conversion rules. Its approximation details are upstream API semantics;
 generic trigonometry and arithmetic use portable C99 math operations. Random
 state APIs remain unsupported. Circle/ellipse positions and grid operations
 reuse the shared vector primitives and bytes' portable IEEE-754 conversions.
+
+The expanded groups were reviewed against the official
+[1.14.2 source artifact](https://repo.maven.apache.org/maven2/com/badlogicgames/gdx/gdx/1.14.2/gdx-1.14.2-sources.jar):
+`Array`, `BooleanArray`, `CharArray`, the six `ObjectMap`/`IntMap` primitive
+variants, `Color`, `Input.Keys`, `Align`, `Version`, `VertexAttribute`, model data,
+`BitmapFont.Glyph`, socket hints and the selected Scene2D style records. All are
+Apache-2.0. Reuse keeps storage, slicing, iteration, sorting, UTF-16 units and
+byte packing in the existing portable core. Java hashes, float boundaries,
+capacity rules, enum identity and copy ownership remain adapter contracts.
+The source artifact is research input only; applications ship the C99 adapter.
+
+Names-only JSON fixtures select existing inventory IDs. Expected values are
+always produced by the independently pinned JAR at run time. Collection probes
+mutate real backing storage and compare lookup/equality and iterator invalidation.
+Color probes compare actual component state, copy independence and exact packed
+values. Record probes mutate fields and distinguish shared drawables from copied
+colors and nested styles. Vertex probes compare layout keys, type sizes, aliases,
+copy offset reset and Java string hashing. Static token and enum checks compare
+values and identity, and do not establish rendering or networking support.
+
+`JavaText.java` is an ordinary Java frontend control, independent of libGDX. It
+checks UTF-16 string length/character promotion, CharSequence dispatch and overloads,
+array default values under a shadowing `Array` class, and bounds exceptions against
+the JDK. These language controls add no libGDX inventory members.
+
+Text inputs cross the existing `zxv_to_string` boundary before UTF-16 access,
+as required by the C99 module guide. Lua byte strings keep their binary meaning
+outside that boundary. `LuaBytes.lua` compares ordinary byte length, invalid
+bytes, nil arguments and table identity with LuaJIT; it adds no API members.
+The runner accepts `--lua-reference` (or `ZIRAN_LUAJIT_REFERENCE`) and records
+the LuaJIT 2.1 version and executable SHA-256. The reference used here is Debian
+`luajit=2.1.0+openresty20250117-2`, reporting `LuaJIT 2.1.1737090214`;
+its executable SHA-256 is
+`6a5696ec27a635cf2a8e97f16055bbfe221e73e20d90f1f61664406a6ce8a172`.
+This reference is a test dependency, independent of the SDK runtime.
+Style copy dispatch uses record identity, preserving Drawable aliases when a
+dynamic frontend omits trailing nullable arguments.
+
+Full runs capture the actual coverage input hashes before execution and require
+the same hashes afterward. The standalone JSON retains that capture so the
+same measured cases can populate a focused site report without rerunning or
+changing case IDs. A changed input rejects the measurement.

@@ -12,7 +12,7 @@
 
 - Add portable libGDX collections, UTF-16 text, colors and headless records
   through shared C99 modules, with 30 verified examples across six frontends.
-  The expanded API reference run is pending native, portable and web checks.
+  Pass 3,030 of 14,986 pinned APIs (20.22%) on ZX, native, portable and web.
 
 - Bound ZX04 scope-exit clearing to scratch slots that can retain values across
   branches and loops, including parallel-copy snapshots. Preserve portable image

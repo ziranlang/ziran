@@ -1,0 +1,173 @@
+"""Headless model/style state and exact copy/alias ownership from upstream Java."""
+import json
+from pathlib import Path
+import re
+
+
+def inventory():return json.loads(Path(__file__).with_name('records_inventory.json').read_text())
+def short(name):return name.rsplit('.',1)[-1].rsplit('$',1)[-1]
+
+def assigned(typ):
+    if typ=='float':return '1.123456789f','a.FIELD'
+    if typ=='int':return '-1234567','a.FIELD'
+    if typ=='boolean':return 'true','a.FIELD ? 1 : 0'
+    if typ=='java.lang.String':return '"á😀model"','a.FIELD'
+    if typ=='com.badlogic.gdx.graphics.Color':return 'new Color(0.2f,0.4f,0.6f,0.8f)','a.FIELD.toString()'
+    if typ=='com.badlogic.gdx.scenes.scene2d.utils.Drawable':return 'new BaseDrawable()','a.FIELD.getMinWidth()'
+    if typ in ['com.badlogic.gdx.math.Vector2','com.badlogic.gdx.math.Vector3']:
+        return 'new '+short(typ)+'('+('2,3' if typ.endswith('2') else '2,3,4')+')','a.FIELD.y'
+    if typ=='com.badlogic.gdx.utils.Array':return 'new Array()','a.FIELD.size'
+    if typ.endswith('Style'):return 'new '+short(typ)+'()','a.FIELD==null ? -1:7'
+    if typ.endswith('$MaterialType'):return 'MaterialType.values()[0]','a.FIELD.ordinal()'
+    if typ=='java.lang.Object':return '"value"','a.FIELD'
+    if typ.endswith('[]') and not typ.endswith('[][]'):
+        base=short(typ[:-2]);return 'new '+base+'[2]','a.FIELD.length'
+    return None
+
+
+def fixtures():
+    data=inventory()
+    for owner,fields in data['fields'].items():
+        name=short(owner);base=f'var a=new {name}(); '
+        for field,typ in fields:
+            if field not in data['declared'][owner]:continue
+            value=assigned(typ)
+            if value is None:continue  # opaque renderer/font/bones references remain unsupported
+            expr,observe=value;observe=observe.replace('FIELD',field)
+            if name=='ModelData' and field=='version':
+                yield owner,field,base+'a.version[0]=(short)7; var b=new ModelData(); return a.version[0]*10+b.version[0]+b.version.length;'
+                continue
+            if name=='ModelData' and field in ['meshes','materials','nodes','animations']:
+                yield owner,field,base+f'a.{field}.add(null); var b=new ModelData(); return a.{field}.size*10+b.{field}.size;'
+                continue
+            modify=f'a.{field}={expr}; '
+            if typ=='com.badlogic.gdx.scenes.scene2d.utils.Drawable':modify+=f'a.{field}.setMinWidth(42); '
+            if typ=='com.badlogic.gdx.utils.Array':
+                element='ModelNodeAnimation' if name=='ModelAnimation' else 'ModelTexture' if name=='ModelMaterial' else 'ModelNodeKeyframe'
+                modify+=f'a.{field}.add(new {element}()); '
+            yield owner,field,base+modify+'return '+observe+';'
+            if typ=='boolean':yield owner,field,base+f'a.{field}=false; return a.{field}?1:0;'
+        for sig in data['constructors'][owner]:
+            signature='<init>('+sig+')'
+            if not sig:
+                # Observe actual initial primitive/default object state before mutation.
+                numeric=[(f,t) for f,t in fields if t in ['int','float','boolean']]
+                if numeric:
+                    expr='+'.join('(a.'+f+'?1:0)' if t=='boolean' else 'a.'+f for f,t in numeric)
+                    yield owner,signature,base+'return '+expr+';'
+                elif name=='ModelData':yield owner,signature,base+'a.nodes.add(new ModelNode()); return a.nodes.size*10+a.meshes.size+a.version.length;'
+                elif name=='ModelAnimation':yield owner,signature,base+'a.nodeAnimations.add(new ModelNodeAnimation()); return a.nodeAnimations.size;'
+                elif any(t=='com.badlogic.gdx.graphics.Color' for _,t in fields):
+                    f=next(f for f,t in fields if t=='com.badlogic.gdx.graphics.Color')
+                    yield owner,signature,base+f'return a.{f}==null ? "null" : a.{f}.toString();'
+                else:
+                    f,t=fields[0];val=assigned(t)
+                    if val:yield owner,signature,base+f'a.{f}={val[0]}; return '+val[1].replace('FIELD',f)+';'
+                continue
+            params=sig.split(',')
+            if len(params)==1 and params[0].endswith('Style'):
+                src=short(params[0]);source=f'var original=new {src}(); '
+                srcfields=data['fields'][params[0]]
+                for f,t in srcfields:
+                    if t=='com.badlogic.gdx.graphics.Color':source+=f'original.{f}=new Color(0.2f,0.4f,0.6f,0.8f); '
+                    elif t=='com.badlogic.gdx.scenes.scene2d.utils.Drawable':source+=f'original.{f}=new BaseDrawable(); original.{f}.setMinWidth(42); '
+                    elif t=='float':source+=f'original.{f}=2.5f; '
+                    elif t.endswith('Style'):source+=f'original.{f}=new {short(t)}(); '
+                if src=='SelectBoxStyle':source+='original.listStyle=new ListStyle(); original.scrollStyle=new ScrollPaneStyle(); '
+                if src=='TextTooltipStyle':source+='original.label=new LabelStyle(); original.label.fontColor=new Color(0.2f,0.4f,0.6f,0.8f); '
+                for f,t in srcfields:
+                    if t=='com.badlogic.gdx.graphics.Color':
+                        yield owner,signature,source+f'var a=new {name}(original); original.{f}.r=0; return (a.{f}==original.{f}?10:0)+a.{f}.r;'
+                    elif t=='com.badlogic.gdx.scenes.scene2d.utils.Drawable':yield owner,signature,source+f'var a=new {name}(original); original.{f}.setMinWidth(7); return a.{f}==original.{f}?a.{f}.getMinWidth():-1;'
+                    elif t=='float':yield owner,signature,source+f'var a=new {name}(original); original.{f}=9; return a.{f};'
+                    elif t.endswith('Style'):yield owner,signature,source+f'var a=new {name}(original); return a.{f}==original.{f}?1:2;'
+                # Null copy source must fail, rather than return a default style.
+                if name!='SplitPaneStyle':yield owner,signature,f'try {{ new {name}(({src})null); return -1; }} catch(Exception e) {{ return 7; }}'
+            else:
+                arguments=[]
+                for t in params:
+                    if t=='com.badlogic.gdx.scenes.scene2d.utils.Drawable':arguments.append('new BaseDrawable()')
+                    elif t=='com.badlogic.gdx.graphics.Color':arguments.append('new Color(0.2f,0.4f,0.6f,0.8f)')
+                    elif t.endswith('Style'):arguments.append('new '+short(t)+'()')
+                    else:arguments.append('null')
+                positional=data['positional'][name].split()
+                for field,typ in fields:
+                    if field not in positional or typ.endswith('BitmapFont'):continue
+                    if typ=='com.badlogic.gdx.graphics.Color':observe=f'a.{field}.toString()'
+                    elif typ=='com.badlogic.gdx.scenes.scene2d.utils.Drawable':observe=f'a.{field}.getMinWidth()'
+                    else:observe=f'a.{field}==null ? -1:7'
+                    yield owner,signature,f'var a=new {name}('+','.join(arguments)+'); return '+observe+';'
+    owner='com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable'
+    yield owner,'<init>()','var a=new BaseDrawable(); return a.getMinWidth()+a.getMinHeight();'
+    yield owner,'<init>(com.badlogic.gdx.scenes.scene2d.utils.Drawable)','var a=new BaseDrawable(); a.setMinWidth(42); a.setName("named"); var b=new BaseDrawable(a); a.setMinWidth(7); return b.getMinWidth();'
+    for axis in ['LeftWidth','RightWidth','TopHeight','BottomHeight','MinWidth','MinHeight']:
+        for method in ['get','set']:
+            yield owner,method+axis+('()' if method=='get' else '(float)'),f'var a=new BaseDrawable(); a.set{axis}(1.123456789f); return new BaseDrawable(a).get{axis}();'
+    for method in ['getName','setName','toString']:
+        yield owner,method+('(java.lang.String)' if method=='setName' else '()'),'var a=new BaseDrawable(); a.setName("á😀"); return new BaseDrawable(a).toString();'
+    yield owner,'toString()','return new BaseDrawable().toString();'
+
+    yield from vertex_fixtures()
+
+
+def vertex_fixtures():
+    owner='com.badlogic.gdx.graphics.VertexAttribute'
+    constructors=[('4,4,"packed"','int,int,java.lang.String'),('16,2,"coords",-3','int,int,java.lang.String,int'),('32,3,5122,true,"short"','int,int,int,boolean,java.lang.String'),('128,4,5120,false,"custom",513','int,int,int,boolean,java.lang.String,int')]
+    for args,sig in constructors:
+        for field in ['usage','numComponents','type','normalized','offset','alias','unit']:
+            yield owner,'<init>('+sig+')',f'var a=new VertexAttribute({args}); return a.{field};'
+    base='var a=new VertexAttribute(16,2,"á😀",3); '
+    for field in ['usage','numComponents','type','normalized']:
+        yield owner,field,base+f'return a.copy().{field};'
+    for field,value in [('offset','32'),('alias','"other"'),('unit','-257')]:
+        yield owner,field,base+f'a.{field}={value}; return a.{field};'
+    yield owner,'copy()',base+'a.offset=32; var b=a.copy(); a.unit=7; return b.unit*100+b.offset;'
+    for usage in [0,1,2,4,16,24,256,-2147483648]:
+        for unit in [-257,-1,0,256,513]:
+            yield owner,'getKey()',f'return new VertexAttribute({usage},3,"name",{unit}).getKey();'
+    for type in [5120,5121,5122,5123,5124,5125,5126,5132,9999]:
+        yield owner,'getSizeInBytes()',f'return new VertexAttribute(32,3,{type},false,"name").getSizeInBytes();'
+    yield owner,'hashCode()',base+'return a.hashCode();'
+    for sig in [owner,'java.lang.Object']:
+        for arg in ['a.copy()','null','new VertexAttribute(16,3,"á😀",3)']:
+            cast='(Object)' if sig=='java.lang.Object' else ''
+            yield owner,'equals('+sig+')',base+f'return a.equals({cast}{arg})?1:0;'
+    for name,args,sig in [('Position','',''),('TexCoords','-3','int'),('Normal','',''),('ColorPacked','',''),('ColorUnpacked','',''),('Tangent','',''),('Binormal','',''),('BoneWeight','7','int')]:
+        for field in ['usage','numComponents','type','normalized','alias','unit']:
+            yield owner,name+'('+sig+')',f'return VertexAttribute.{name}({args}).{field};'
+
+
+def cases():
+    for index,(owner,sig,_) in enumerate(fixtures()):yield owner,sig,f'recordCase{index}()'
+
+
+def helpers(language):
+    out=[];names='|'.join(map(re.escape,[short(o) for o in inventory()['fields']]+['BaseDrawable']))
+    for i,(_,_,body) in enumerate(fixtures()):
+        if language=='java':
+            # Java permits nullable public references. Keep those declarations
+            # and fail observably if a fixture's concrete state is unexpectedly null.
+            fields={f for rows in inventory()['fields'].values() for f,t in rows if t=='com.badlogic.gdx.graphics.Color' or t=='com.badlogic.gdx.utils.Array' or t.endswith('Style')}
+            pattern=r'\b\w+(?:\.\w+)*\.(?:'+'|'.join(map(re.escape,fields))+r')(?=\.)'
+            statements=[]
+            for statement in body.split(';'):
+                guards=[]
+                for match in re.finditer(pattern,statement):
+                    ref=match.group()
+                    if ref+'==null ?' not in statement and ref not in guards:guards.append(ref)
+                statements.append(''.join('if ('+ref+'==null) return -999; ' for ref in guards)+statement)
+            body=';'.join(statements)
+            out.append(f'static Object recordCase{i}() {{ {body} }}')
+        else:
+            body=body.replace('var ','let ').replace('catch(Exception e)','catch(e)').replace('(BaseDrawable)','').replace('(Object)','')
+            body=re.sub(r'(?<=\d)f\b','',body)
+            body=re.sub(r'\((?:short|'+names+r')\)(?=null|[0-9])','',body)
+            body=re.sub(r'new [\w.$]+\[(\d+)\]',r'new Array(\1).fill(null)',body)
+            body=body.replace('new Array()', 'new GdxArray()')
+            body=re.sub(r'\blet (\w+)=',r'let \1: any=',body)
+            out.append(f'function recordCase{i}(): any {{ {body} }}')
+    return '\n'.join(out)+'\n'
+
+
+def java_imports():return ''.join('import '+o.replace('$','.')+'; ' for o in inventory()['fields'])+'import com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable; import com.badlogic.gdx.graphics.VertexAttribute; '
+def exports():return ', '.join(short(o) for o in inventory()['fields'])+', BaseDrawable, VertexAttribute'

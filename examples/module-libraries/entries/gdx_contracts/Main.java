@@ -20,7 +20,7 @@ public class Main {
                                Library.Touchable.disabled),
                 true))) {
             throw new RuntimeException("equal(Library.Touchable.valueOf(\"disabled\"), "
-                                       + "Library.Touchable.disabled)");
+                + "Library.Touchable.disabled)");
         };
         var tokens = Library.Touchable.values();
         if (!(Values.equal(Values.get(tokens, "length"), 3))) {

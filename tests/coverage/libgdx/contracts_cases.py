@@ -1,0 +1,79 @@
+"""Pinned public tokens, key encoding and real enum identity/lookup behavior.
+
+Names select fixed inventory members. Every expected value is produced by the
+upstream JAR at run time, independent of the C implementation's value tables.
+"""
+import json
+from pathlib import Path
+
+
+def inventory():
+    return json.loads(Path(__file__).with_name('contracts_inventory.json').read_text())
+
+
+def fixtures():
+    for owner, names in inventory()['enums'].items():
+        name = owner.rsplit('.', 1)[1].rsplit('$', 1)[-1]
+        first, last = names[0], names[-1]
+        yield owner, 'values()', f'{name}[] values = {name}.values(); values[0] = {name}.{last}; return {name}.values()[0] == {name}.{first} ? 1 : 0;'
+        yield owner, 'values()', f'return {name}.values().length;'
+        for value in names:
+            yield owner, 'valueOf(java.lang.String)', f'return {name}.valueOf("{value}") == {name}.{value} ? 1 : 0;'
+            yield owner, value, f'return {name}.{value}.equals({name}.valueOf("{value}")) ? 1 : 0;'
+        for value in ['""', '"unrecognized-value"', 'null']:
+            yield owner, 'valueOf(java.lang.String)', f'try {{ {name}.valueOf({value}); return -1; }} catch (Exception e) {{ return 7; }}'
+        # Inherited Enum methods are exercised, but add no inventory signatures.
+        yield owner, 'values()', f'return {name}.{first}.compareTo({name}.{last});'
+    owner = 'com.badlogic.gdx.Input$Keys'
+    for value in [-1, 256]:
+        yield owner, 'toString(int)', f'try {{ Keys.toString({value}); return -1; }} catch (Exception e) {{ return 7; }}'
+    yield owner, 'valueOf(java.lang.String)', 'try { Keys.valueOf(null); return -1; } catch (Exception e) { return 7; }'
+
+
+def cases():
+    data = inventory()
+    for owner, names in data['constants'].items():
+        name = owner.rsplit('.', 1)[1].rsplit('$', 1)[-1]
+        for field in names:
+            yield owner, field, name + '.' + field
+    for owner, names in data['enums'].items():
+        name = owner.rsplit('.', 1)[1].rsplit('$', 1)[-1]
+        for field in names:
+            yield owner, field, name + '.' + field + '.name()'
+            yield owner, field, name + '.' + field + '.ordinal()'
+    for key in range(256):
+        yield 'com.badlogic.gdx.Input$Keys', 'toString(int)', f'Keys.toString({key})'
+    for value in ['A', 'Z', 'Num 0', 'Unknown', 'L-Shift', 'F24', ':', '', 'a', 'unrecognized-value']:
+        yield 'com.badlogic.gdx.Input$Keys', 'valueOf(java.lang.String)', f'Keys.valueOf({json.dumps(value)})'
+    for index, (owner, signature, _) in enumerate(fixtures()):
+        yield owner, signature, f'contractCase{index}()'
+
+    for method in ['isLeft','isRight','isTop','isBottom','isCenterVertical','isCenterHorizontal','toString']:
+        for bits in [0,1,2,4,8,16,31,-1]:
+            yield 'com.badlogic.gdx.utils.Align',method+'(int)',f'Align.{method}({bits})'
+    for method in ['isHigher','isHigherEqual','isLower','isLowerEqual']:
+        for major,minor,rev in [(0,99,99),(1,13,99),(1,14,1),(1,14,2),(1,14,3),(1,15,0),(2,0,0),(1,14,2147483647),(1,14,-2147483648)]:
+            yield 'com.badlogic.gdx.Version',method+'(int,int,int)',f'Version.{method}({major},{minor},{rev})'
+
+
+def helpers(language):
+    import re
+    output = []
+    for index, (_, _, body) in enumerate(fixtures()):
+        if language == 'java':
+            output.append(f'static double contractCase{index}() {{ {body} }}')
+        else:
+            body = re.sub(r'\b[A-Z]\w*\[\] (\w+) =', r'const \1 =', body)
+            body = body.replace('catch (Exception e)', 'catch (e)').replace('(null)', '(null as any)')
+            output.append(f'function contractCase{index}(): number {{ {body} }}')
+    return '\n'.join(output) + '\n'
+
+
+def java_imports():
+    data = inventory()
+    return ''.join('import ' + owner.replace('$', '.') + '; ' for owner in list(data['constants']) + list(data['enums']) if not owner.endswith('.ModelTexture'))
+
+
+def exports():
+    data = inventory()
+    return ', '.join(owner.rsplit('.', 1)[1].rsplit('$', 1)[-1] for owner in list(data['constants']) + list(data['enums']) if not owner.endswith('.ModelTexture'))

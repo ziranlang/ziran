@@ -6,14 +6,22 @@ import json
 import math
 import os
 import re
+import shutil
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import urllib.request
 import arrays_cases
 import gl_cases
 import geometry_cases
 import math_cases
+import contracts_cases
+import collections_cases
+import array_extra_cases
+import color_cases
+import records_cases
+import object_array_cases
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -141,6 +149,12 @@ def cases():
     yield from gl_cases.cases()
     yield from geometry_cases.cases()
     yield from math_cases.cases()
+    yield from contracts_cases.cases()
+    yield from collections_cases.cases()
+    yield from array_extra_cases.cases()
+    yield from color_cases.cases()
+    yield from records_cases.cases()
+    yield from object_array_cases.cases()
 
 
 def vector3_cases():
@@ -200,7 +214,7 @@ def lines(*command):
 
 
 def ts_expression(expression):
-    return re.sub(r'\((?:byte|short|float|int)\)', '', re.sub(r'(?<=[0-9])f\b', '', expression))
+    return re.sub(r'\((?:byte|short|float|int|char)\)', '', re.sub(r'(?<=[0-9])f\b', '', expression))
 
 
 def target_results(directory, client, count):
@@ -217,6 +231,42 @@ def target_results(directory, client, count):
         raise RuntimeError('Browser package changed the portable image')
     results['web'] = lines('node', HERE / 'browser.ts', web, str(count))
     return results
+
+
+def frontend_checks(directory, targets, lua_reference=None):
+    """Language controls add no API inventory rows and must match the JDK."""
+    lua = HERE / 'LuaBytes.lua'
+    lua_reference = shutil.which(str(lua_reference or 'luajit'))
+    if lua_reference is None:
+        raise RuntimeError('LuaJIT reference required; set --lua-reference to its executable')
+    lua_version = subprocess.check_output([lua_reference, '-v'], stderr=subprocess.STDOUT, text=True).strip()
+    if not lua_version.startswith('LuaJIT 2.1.'):
+        raise RuntimeError(f'Expected LuaJIT 2.1 reference, received {lua_version!r}')
+    with open(lua_reference, 'rb') as executable:
+        lua_sha = hashlib.file_digest(executable, 'sha256').hexdigest()
+    lua_expected = lines(lua_reference, lua)
+    if lines(ROOT / 'ziran', 'run', lua) != lua_expected:
+        raise RuntimeError('Lua byte/nil control differs from LuaJIT')
+    cycle = HERE / 'frontend_cycle.ts'
+    if lines(ROOT / 'ziran', 'run', cycle) != ['á😀']:
+        raise RuntimeError('Recursive public union control differs')
+    invalid = subprocess.run([str(ROOT / 'ziran'), 'check', str(HERE / 'frontend_cycle_invalid.ts')], cwd=ROOT, text=True, capture_output=True, timeout=300)
+    if invalid.returncode == 0 or 'TS2456' not in invalid.stderr:
+        raise RuntimeError('Unguarded private recursive alias was not rejected')
+    if targets:
+        for name, values in target_results(directory, cycle, 1).items():
+            if values != ['á😀']:
+                raise RuntimeError(f'Recursive public union control differs on {name}')
+    source = HERE / 'JavaText.java'
+    expected = lines('java', source)
+    measured = {'Java on ZX': lines(ROOT / 'ziran', 'run', source)}
+    if targets:
+        measured.update(target_results(directory, source, len(expected)))
+    for name, values in measured.items():
+        if values != expected:
+            raise RuntimeError(f'Java frontend control differs on {name}: {values!r} != {expected!r}')
+    return dict(cases=len(expected), targets=list(measured), lua_bytes=True,
+                lua_reference=dict(version=lua_version, sha256=lua_sha), passed=True)
 
 
 def equal(actual, expected):
@@ -295,16 +345,67 @@ def suite_data(api, game):
                 results=results, replay=game)
 
 
+def client_sources(directory, probes):
+    upstream = Path(directory) / 'Reference.java'
+    client = Path(directory) / 'client.ts'
+    upstream.write_text('import com.badlogic.gdx.utils.ObjectMap; import com.badlogic.gdx.utils.ObjectIntMap; import com.badlogic.gdx.utils.ObjectFloatMap; import com.badlogic.gdx.utils.IntMap; import com.badlogic.gdx.utils.IntIntMap; import com.badlogic.gdx.utils.IntFloatMap; import com.badlogic.gdx.utils.Array; ' + contracts_cases.java_imports() + records_cases.java_imports() + 'import com.badlogic.gdx.graphics.Color; ' + 'import com.badlogic.gdx.math.MathUtils; import com.badlogic.gdx.math.Circle; import com.badlogic.gdx.math.Ellipse; import com.badlogic.gdx.math.GridPoint2; import com.badlogic.gdx.math.GridPoint3; import com.badlogic.gdx.graphics.GL20; import com.badlogic.gdx.graphics.GL30; import com.badlogic.gdx.graphics.GL31; import com.badlogic.gdx.graphics.GL32; import com.badlogic.gdx.math.Vector2; import com.badlogic.gdx.math.Vector3; import com.badlogic.gdx.math.Rectangle; import com.badlogic.gdx.utils.CharArray; import com.badlogic.gdx.utils.BooleanArray; import com.badlogic.gdx.utils.IntArray; import com.badlogic.gdx.utils.FloatArray; import com.badlogic.gdx.utils.ByteArray; import com.badlogic.gdx.utils.ShortArray; class Reference {\n' + arrays_cases.helpers('java') + geometry_cases.helpers('java') + contracts_cases.helpers('java') + collections_cases.helpers('java') + array_extra_cases.helpers('java') + color_cases.helpers('java') + records_cases.helpers('java') + object_array_cases.helpers('java') + 'public static void main(String[] args) {\n'
+                        + ''.join(f'probeBatch{i}();\n' for i in range(0, len(probes), 200)) + '}\n' + ''.join('static void probeBatch' + str(i) + '() {\n' + ''.join(f'System.out.println({expr});\n' for _, _, expr in probes[i:i+200]) + '}\n' for i in range(0, len(probes), 200)) + '}\n')
+    client.write_text('import {print} from "ziran";\n'
+                      + f'import {{Vector2, Rectangle}} from "{ROOT}/modules/gdx/gdx.c";\n'
+                      + f'import {{Vector3}} from "{ROOT}/modules/gdx/vector3.c";\n'
+                      + f'import {{IntArray, FloatArray, ByteArray, ShortArray, CharArray, BooleanArray}} from "{ROOT}/modules/gdx/arrays.c";\n'
+                      + f'import {{GL20, GL30, GL31, GL32}} from "{ROOT}/modules/gdx/gl.c";\n'
+                      + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'
+                      + f'import {{MathUtils}} from "{ROOT}/modules/gdx/math.c";\n'
+                      + f'import {{ {contracts_cases.exports().replace("ModelTexture, ", "")} }} from "{ROOT}/modules/gdx/contracts.c";\n'
+                      + f'import {{ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
+                      + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
+                      + f'import {{ {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + arrays_cases.helpers('typescript') + geometry_cases.helpers('typescript') + collections_cases.helpers('typescript') + array_extra_cases.helpers('typescript') + contracts_cases.helpers('typescript') + color_cases.helpers('typescript') + records_cases.helpers('typescript') + object_array_cases.helpers('typescript')
+                      + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
+    return upstream, client
+
+
+def additional_inputs():
+    """Actual web/byte dependencies omitted by the historical site capture."""
+    paths = {HERE.parent / 'portable.ts', ROOT / 'tools/native-env'}
+    for directory in ['src/platform/web', 'tools/web', 'modules/bytes']:
+        paths.update(path for path in (ROOT / directory).rglob('*')
+                     if path.is_file() and not any(part in {'.git', 'build', 'node_modules', '__pycache__'}
+                                                   for part in path.relative_to(ROOT).parts))
+    result = {}
+    for path in sorted(paths):
+        with path.open('rb') as source:
+            result[str(path.relative_to(ROOT))] = hashlib.file_digest(source, 'sha256').hexdigest()
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--suite', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--require-complete', action='store_true')
+    parser.add_argument('--lua-reference', type=Path, default=os.getenv('ZIRAN_LUAJIT_REFERENCE'),
+                        help='LuaJIT 2.1 executable for the independent Lua language control')
     parser.add_argument('--zx-only', dest='targets', action='store_false', help='Focused development check; omits native, portable and browser execution')
     args = parser.parse_args()
     if args.suite and not args.targets:
         parser.error('Published suite results require every execution target')
+    if args.output:
+        if args.output.resolve().is_relative_to(ROOT):
+            parser.error('--output must be outside the checkout')
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+    capture = None
+    if args.targets:
+        # Capture immediately around this real run, never after the fact.
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        from site_coverage import capture as capture_inputs
+        capture = capture_inputs('libgdx')
+        extra_inputs = additional_inputs()
+        if args.output:
+            args.output.with_suffix('.inputs.json').write_text(json.dumps(capture, indent=2) + '\n')
+            args.output.with_suffix('.extra-inputs.json').write_text(json.dumps(extra_inputs, indent=2) + '\n')
     jar = reference()
     java = ['java', '-cp', jar]
     api = {}
@@ -315,19 +416,8 @@ def main():
         api[signature.split(':')[0]] = dict(kind=kind, signature=signature, status='untested')
     probes = list(cases())
     with TemporaryDirectory() as tmp:
-        upstream = Path(tmp) / 'Reference.java'
-        client = Path(tmp) / 'client.ts'
-        upstream.write_text('import com.badlogic.gdx.math.MathUtils; import com.badlogic.gdx.math.Circle; import com.badlogic.gdx.math.Ellipse; import com.badlogic.gdx.math.GridPoint2; import com.badlogic.gdx.math.GridPoint3; import com.badlogic.gdx.graphics.GL20; import com.badlogic.gdx.graphics.GL30; import com.badlogic.gdx.graphics.GL31; import com.badlogic.gdx.graphics.GL32; import com.badlogic.gdx.math.Vector2; import com.badlogic.gdx.math.Vector3; import com.badlogic.gdx.math.Rectangle; import com.badlogic.gdx.utils.IntArray; import com.badlogic.gdx.utils.FloatArray; import com.badlogic.gdx.utils.ByteArray; import com.badlogic.gdx.utils.ShortArray; class Reference {\n' + arrays_cases.helpers('java') + geometry_cases.helpers('java') + 'public static void main(String[] args) {\n'
-                            + ''.join(f'System.out.println({expr});\n' for _, _, expr in probes) + '}}\n')
-        client.write_text('import {print} from "ziran";\n'
-                          + f'import {{Vector2, Rectangle}} from "{ROOT}/modules/gdx/gdx.c";\n'
-                          + f'import {{Vector3}} from "{ROOT}/modules/gdx/vector3.c";\n'
-                          + f'import {{IntArray, FloatArray, ByteArray, ShortArray}} from "{ROOT}/modules/gdx/arrays.c";\n'
-                          + f'import {{GL20, GL30, GL31, GL32}} from "{ROOT}/modules/gdx/gl.c";\n'
-                          + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'
-                          + f'import {{MathUtils}} from "{ROOT}/modules/gdx/math.c";\n'
-                          + arrays_cases.helpers('typescript') + geometry_cases.helpers('typescript')
-                          + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
+        frontend = frontend_checks(Path(tmp), args.targets, args.lua_reference)
+        upstream, client = client_sources(tmp, probes)
         expected = lines(*java, upstream)
         actual = lines(ROOT / 'ziran', 'run', client)
         java_client = lines(ROOT / 'ziran', 'run', upstream)
@@ -341,10 +431,10 @@ def main():
         game = replay(Path(tmp), jar)
     for index, ((name, method, expr), ref, got, java_result) in enumerate(zip(probes, expected, actual, java_client, strict=True)):
         owner = name if '.' in name else PACKAGE + name
-        for param in ['IntArray', 'FloatArray', 'ByteArray', 'ShortArray']:
-            method = method.replace(param, 'com.badlogic.gdx.utils.' + param)
+        for param in ['IntArray', 'FloatArray', 'ByteArray', 'ShortArray', 'CharArray', 'BooleanArray']:
+            method = re.sub(r'(?<![\w.$])' + param + r'\b', 'com.badlogic.gdx.utils.' + param, method)
         for param in ['Rectangle', 'Vector2', 'Vector3', 'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3']:
-            method = method.replace(param, PACKAGE + param)
+            method = re.sub(r'(?<![\w.$])' + param + r'\b', PACKAGE + param, method)
         item = api[owner + '#' + method]
         measured = {target: values[index] for target, values in targets.items()}
         passed = equal(got, ref) and equal(java_result, ref) and all(equal(value, ref) for value in measured.values())
@@ -353,16 +443,24 @@ def main():
             item['status'] = 'passing' if passed else 'failing'
     counts = Counter(entry['status'] for entry in api.values())
     report = dict(version=VERSION, sha256=SHA, scope='gdx core', packages=packages,
-                  totals=counts, replay=game, declarations=list(api.values()), rendering='unmeasured', platforms='unmeasured')
+                  totals=counts, replay=game, frontend=frontend, declarations=list(api.values()), rendering='unmeasured', platforms='unmeasured')
+    if capture is not None:
+        current = capture_inputs('libgdx')
+        before = {item['path']: item['sha256'] for item in capture['inputs']}
+        after = {item['path']: item['sha256'] for item in current['inputs']}
+        changed = sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
+        if changed:
+            raise RuntimeError(f'libGDX measurement inputs changed during execution: {changed}')
+        if additional_inputs() != extra_inputs:
+            raise RuntimeError('libGDX web/byte inputs changed during execution')
+        report['measurement_inputs'] = capture
+        report['measurement_additional_inputs'] = extra_inputs
     if args.suite:
         report = suite_data(api, game)
     if args.output:
-        if args.output.resolve().is_relative_to(ROOT):
-            parser.error('--output must be outside the checkout')
-        args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + '\n')
     if args.suite:
-        return int(bool(game['mismatches']))
+        return int(bool(game['mismatches'] or counts['failing']))
     if args.json:
         print(json.dumps(report))
     else:

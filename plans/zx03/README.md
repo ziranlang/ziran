@@ -1,8 +1,13 @@
-# ZX03 specification
+# Shared typed graph and execution
 
-ZX03 is the only portable image format for build, encode, run and package. The
-[wire format](image.md) describes typed blocks and their verifier. The compiler
-emits the supported instructions and rejects unsupported programs. The
+[ZX04](../zx04/image.md) is the current portable image format for build, encode,
+run and package. Its compiler and runtime retain the typed graph and validation
+rules introduced by the [previous ZX03 wire format](image.md), with new
+instruction framing. Current readers reject ZX03 images; rebuild them from
+source. The examples below use the current SDK and ZX04 controls.
+
+The compiler emits supported instructions and rejects unsupported programs.
+The [ZX04 migration measurements](../zx04/migration.md) and
 [performance criteria](acceptance.md) track optimization separately.
 
 Use `run` before a source file or project directory for a
@@ -38,8 +43,8 @@ Use a saved image to isolate execution from checkout and compiler startup.
 ### Opt-in loop JIT
 
 On Linux x86-64 with SSE4.1, the direct runner can compile hot numeric loops
-in memory. Use `ZIRAN_ZX03_JIT=1 ./ziran run main.py` or
-`ZIRAN_ZX03_JIT=profile build/ziran-run app.zx`. Profiling writes compilation
+in memory. Use `ZIRAN_ZX04_JIT=1 ./ziran run main.py` or
+`ZIRAN_ZX04_JIT=profile build/ziran-run app.zx`. Profiling writes compilation
 attempts, completed compilations, emitted bytes, compilation time in nanoseconds,
 native loop entries and completed iterations to standard error. Function entry
 counts still describe the enclosing functions. Leave the variable unset or
@@ -115,7 +120,7 @@ ahead. Include compilation time when reporting JIT runs.
 
 ### Image and execution support
 
-The ZX03 writer uses the shared frontend linker. It encodes reachable
+The shared image writer uses the shared frontend linker. It encodes reachable
 blocks, typed block parameters, local SSA definitions, mutable cells, resources,
 provider imports and signatures. It reopens and verifies the image before writing.
 The reader expands the graph into the shared execution IR. Inspection includes
@@ -167,7 +172,7 @@ use its `bool` result directly. The reader also accepts boolean equality,
 inequality and `not`. Lua and Python floor modulo retain their own semantics,
 including for negative operands.
 
-The verifier, interpreter, generated C and browser runners accept `i32`
+The verifier, interpreter, LLVM backend and browser runners accept `i32`
 constants, parameters, block edges and direct calls. Integer arithmetic,
 shifts, comparisons and conversions to and from `f64` follow the
 [wire rules](image.md#numeric-and-memory-rules). The runtime carries the
@@ -437,7 +442,7 @@ with the runner. Linux validates the layout before passing runtime values to
 any of these libraries. Services that exchange only UTF-8 buffers keep their
 existing interface.
 
-On Linux, packaging a linked ZX03 image preserves its exact bytes and compiles
+On Linux, packaging a linked ZX04 image preserves its exact bytes and compiles
 all linked functions into `program.so`. The generated table carries the image
 SHA-256. The packaged runner checks that digest, the binding ABI version,
 runtime layouts and function count before registering providers or
@@ -452,7 +457,7 @@ Linux reuses a verified `program.so` from the user’s private native cache for
 repeat builds with the default compiler. The key covers the emitted source and
 bindings, image and training digests, target macros, compiler, flags and runtime
 headers. The driver validates the library checksum under a per-key lock and
-publishes a separate copy. Set `ZIRAN_ZX03_AOT_CACHE=0` to measure a fresh
+publishes a separate copy. Set `ZIRAN_ZX04_AOT_CACHE=0` to measure a fresh
 compile. Custom compiler commands and include or library overrides bypass reuse.
 
 ### Attributing cost to a module
@@ -484,9 +489,9 @@ same image. Use a fresh profile path and check the training process exited
 successfully. Keep training separate from measured launches.
 
 ```sh
-ZIRAN_ZX03_TRAIN=/tmp/greetings.tsv /tmp/greetings-player/ziran-run \
+ZIRAN_ZX04_TRAIN=/tmp/greetings.tsv /tmp/greetings-player/ziran-run \
   --config /tmp/greetings-player/launch.json
-ZIRAN_ZX03_PROFILE=/tmp/greetings.tsv ./ziran package /tmp/greetings.zx \
+ZIRAN_ZX04_PROFILE=/tmp/greetings.tsv ./ziran package /tmp/greetings.zx \
   -o /tmp/greetings-guided
 /tmp/greetings-guided/ziran-run --config /tmp/greetings-guided/launch.json
 ```
@@ -531,7 +536,7 @@ TS, TSX, JavaScript     Lua     C99 apps and modules     Java subset
          \               |                |                  /
           typed lowering and explicit language operations
                               |
-                link, verify, serialize ZX03
+                link, verify, serialize ZX04
                               |
                reopen and verify the same program
                   /                         \

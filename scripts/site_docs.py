@@ -97,10 +97,12 @@ def rewrite_links(html: str, source: Path) -> str:
     return pattern.sub(replace, html)
 
 
-def render() -> list[tuple[str, str, str]]:
+def render(sources: list[Path] | None = None) -> list[tuple[str, str, str]]:
     OUT.mkdir(parents=True, exist_ok=True)
     pages = []
-    for source in [ZX04, ZX03, *sorted(DOCS.glob('*.md'))]:
+    if sources is None:
+        sources = [ZX04, ZX03, *sorted(DOCS.glob('*.md'))]
+    for source in sources:
         name = source.parent.name if source in (ZX03, ZX04) else source.stem
         text = source.read_text(encoding='utf-8')
         heading_match = re.search(r'^#\s+(.+)$', text, re.MULTILINE)

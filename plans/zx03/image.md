@@ -1,9 +1,12 @@
 # ZX03 image and instruction set
 
-ZX03 is the portable image format for Ziran programs and libraries. The
-[compiler and runtime](README.md) implement a subset of the instructions
-specified here. The verifier rejects unsupported instructions and required
-features.
+ZX03 is the previous portable image format. [ZX04](../zx04/image.md) is the
+current format; it retains the typed operations below and changes instruction
+framing. Current readers reject ZX03 images, which must be rebuilt from source.
+
+The [compiler and runtime](README.md) implement a subset of these operations.
+The verifier rejects unsupported instructions and required features. The
+encoding and reference vector below describe historical ZX03 bytes.
 
 ## Encoding
 

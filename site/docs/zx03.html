@@ -118,13 +118,20 @@
         </nav>
         <article class="article-body">
           <p>
-            ZX03 is the portable image format for Ziran programs and libraries. The
+            ZX03 is the previous portable image format. <a href="zx04.html">ZX04</a> is
+            the current format; it retains the typed operations below and changes
+            instruction framing. Current readers reject ZX03 images, which must be
+            rebuilt from source.
+          </p>
+          <p>
+            The
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx03/README.md"
               >compiler and runtime</a
             >
-            implement a subset of the instructions specified here. The verifier rejects
-            unsupported instructions and required features.
+            implement a subset of these operations. The verifier rejects unsupported
+            instructions and required features. The encoding and reference vector below
+            describe historical ZX03 bytes.
           </p>
           <h2 id="encoding">Encoding</h2>
           <p>

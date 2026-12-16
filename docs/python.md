@@ -160,6 +160,20 @@ and monotonic clocks remain unsupported.
 `float()` accepts signed infinity and NaN spellings, Unicode decimal digits
 and underscores between digits. Invalid numeric strings raise `ValueError`.
 
+`gettext.GNUTranslations(fp)` reads a binary GNU message catalog from a
+stream. Both byte orders are supported. `gettext()`, `pgettext()`,
+`ngettext()` and `npgettext()` use the catalog's character set, context and
+plural rules. `NullTranslations` returns the original messages. Load the
+catalog explicitly. System catalog discovery and global installation are
+unsupported.
+
+`sched.scheduler(timefunc, delayfunc)` accepts a clock and a delay function.
+The heap orders events by time, priority and insertion sequence. Callbacks
+can schedule or cancel events, and `run(blocking=False)` returns the delay
+until the next event. The default monotonic clock and sleep functions and
+cross-thread scheduling are unsupported. Saved built-in methods such as
+`items.append` retain their receiver when used as callbacks.
+
 `print()` writes each argument, separator and ending separately when a
 file is supplied or `contextlib.redirect_stdout()` is active. A redirected
 stream can be nested and reused. `flush=True` calls the destination's
@@ -177,8 +191,10 @@ unsupported. `bytes.join()` accepts bytes, byte arrays and memory views.
 `xmlrpc.client.dumps()` and `loads()` exchange XML-RPC calls, responses
 and faults. Feed partial messages to the parser returned by `getparser()`.
 `use_builtin_types=True` decodes binary values and dates as `bytes` and
-`datetime` objects. Whole-valued floats can serialize as integers. The
-message codec does not implement HTTP transport or remote proxies.
+`datetime` objects. `xmlrpc.client.DateTime` uses local time for numeric
+timestamps and accepts tuples with six date and time fields. Whole-valued
+floats can serialize as integers. The message codec does not implement HTTP
+transport or remote proxies.
 
 `plistlib` reads and writes XML and binary property lists. The binary format
 preserves repeated containers, cycles and `UID` values. `aware_datetime=True`

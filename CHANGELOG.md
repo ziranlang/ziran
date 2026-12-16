@@ -238,6 +238,12 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Read GNU message catalogs and evaluate plural rules with Python `gettext`.
+  Run `sched` events with an explicit clock and delay function.
+
+- Keep the receiver of saved Python built-in methods, support `list.clear()`
+  and convert XML-RPC timestamps to local time.
+
 - Parse XML incrementally with Python Expat callbacks and ElementTree.
   Read and write XML and binary property lists with `plistlib` and encode
   and decode XML-RPC messages with `xmlrpc.client`.

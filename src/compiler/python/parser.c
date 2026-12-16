@@ -733,6 +733,9 @@ static const char *const *library_exports(const char *module) {
                                             "dumps",
                                             "UID",
                                             NULL};
+  static const char *const gettext_names[] = {"GNUTranslations", "NullTranslations",
+                                              NULL};
+  static const char *const sched_names[] = {"scheduler", NULL};
   static const char *const rpc_names[] = {"client", NULL};
   static const char *const rpc_client_names[] = {
       "Error",        "Fault",       "ResponseError", "Binary",    "DateTime",
@@ -916,6 +919,12 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "plistlib")) {
     return plist_names;
+  }
+  if (!strcmp(module, "sched")) {
+    return sched_names;
+  }
+  if (!strcmp(module, "gettext")) {
+    return gettext_names;
   }
   if (!strcmp(module, "xmlrpc")) {
     return rpc_names;
@@ -1723,6 +1732,36 @@ static void comp(Python *p, Tree *n, const PyConsumer *consumer) {
   emit(p, generator ? "))" : ")");
 }
 
+/* Direct attribute calls already dispatch through $method. Only link the
+ * receiver binding code for a method that is read as a value. */
+static const char *method_receivers(const char *name) {
+  static const struct {
+    const char *name, *types;
+  } methods[] = {{"append", "list"},     {"clear", "list"},
+                 {"copy", "list"},       {"count", "list tuple"},
+                 {"extend", "list"},     {"insert", "list"},
+                 {"pop", "list"},        {"reverse", "list"},
+                 {"sort", "list"},       {"get", "dict"},
+                 {"items", "dict"},      {"keys", "dict"},
+                 {"setdefault", "dict"}, {"update", "dict"},
+                 {"values", "dict"},     {"add", "set"},
+                 {"discard", "set"},     {"hex", "bytes"},
+                 {"join", "str bytes"},  {"splitlines", "str bytes"},
+                 {"encode", "str"},      {"decode", "bytes bytearray"},
+                 {"endswith", "str"},    {"find", "str"},
+                 {"islower", "str"},     {"isupper", "str"},
+                 {"lower", "str"},       {"replace", "str"},
+                 {"split", "str"},       {"startswith", "str"},
+                 {"strip", "str"},       {"upper", "str"}};
+
+  for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+    if (!strcmp(name, methods[i].name)) {
+      return methods[i].types;
+    }
+  }
+  return NULL;
+}
+
 static void expr(Python *p, Tree *n) {
   if (!n) {
     emit(p, "null");
@@ -1814,9 +1853,18 @@ static void expr(Python *p, Tree *n) {
   } else if (is(n, "Call")) {
     call(p, n);
   } else if (is(n, "Attribute")) {
-    emit(p, p->uses_tk ? "$tkAttribute(" : "(");
-    expr(p, value);
-    emit(p, p->uses_tk ? ",\"%s\")" : ").%s", text(n, "attr"));
+    const char *attr = text(n, "attr"), *types = method_receivers(attr);
+    if (types) {
+      int codec = !strcmp(attr, "encode") || !strcmp(attr, "decode");
+      emit(p, "$readAttribute(");
+      expr(p, value);
+      emit(p, ",'%s','%s',%s%s)", attr, types, codec ? "$codecMethod" : "$method",
+           p->uses_tk ? ",$tkAttribute" : "");
+    } else {
+      emit(p, p->uses_tk ? "$tkAttribute(" : "(");
+      expr(p, value);
+      emit(p, p->uses_tk ? ",\"%s\")" : ").%s", attr);
+    }
   } else if (is(n, "Subscript")) {
     Tree *index = field(n, "slice");
     const char *id = is(value, "Name") ? text(value, "id") : "";
@@ -3283,6 +3331,7 @@ static size_t link_intrinsics(Python *p) {
                       {"$pathOps", "python-pathlib/os_path.c"},
                       {"$xmlBase64", "python-binascii/base64.c"},
                       {"$patterns", "python-pathlib/fnmatch.c"},
+                      {"$schedHeap", "python-collections/heapq.c"},
                       {"$binaryStruct", "python-struct/struct.c"},
                       {"$stats", "python-statistics/statistics.c"},
                       {"$urlparse", "python-urllib/urllib_parse.c"}};

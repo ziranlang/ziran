@@ -891,6 +891,25 @@ static const struct {
      "  }\n"
      "  return out;\n"
      "}\n"},
+    {"$readAttribute",
+     "// Save the receiver exactly once. Plain fields, user methods and module\n"
+     "// exports keep their original identity, even for names like get or join.\n"
+     "function $readAttribute(x, name, types, invoke, tk) {\n"
+     "  if (tk && x?.$tkInvoke) return tk(x, name);\n"
+     "  let kind;\n"
+     "  if (x?.$type) {\n"
+     "    if (x.$buffer && !x.$view) kind = 'bytearray';\n"
+     "  } else if (Array.isArray(x)) kind = x.$tuple ? 'tuple' : 'list';\n"
+     "  else if (x instanceof Map) kind = 'dict';\n"
+     "  else if (x instanceof Set) kind = 'set';\n"
+     "  else if (x instanceof Uint8Array) kind = 'bytes';\n"
+     "  else if (typeof x === 'string') kind = 'str';\n"
+     "  if (!kind || !types.includes(kind)) return x[name];\n"
+     "  const bound = (...args) => invoke(x, name, ...args);\n"
+     "  bound.__self__ = x;\n"
+     "  bound.__name__ = name;\n"
+     "  return bound;\n"
+     "}\n"},
     {"$method",
      "function $method(x, name, ...args) {\n"
      "  if (x != null && x.$type) return x[name](...args);\n"
@@ -953,6 +972,14 @@ static const struct {
      "\"reverse\"].includes(name)\n"
      "    )\n"
      "      throw $TypeError(\"immutable tuple\");\n"
+     "    if (name === 'clear') {\n"
+     "      if (x.$tuple) throw $errors.types.AttributeError(\"'tuple' object has no "
+     "attribute 'clear'\");\n"
+     "      if (args.length) throw $TypeError('list.clear() takes no arguments (' + "
+     "args.length + ' given)');\n"
+     "      x.length = 0;\n"
+     "      return null;\n"
+     "    }\n"
      "    if (name === \"append\") {\n"
      "      x.push(args[0]);\n"
      "      return null;\n"
@@ -1382,6 +1409,8 @@ static const struct {
     {"$lib_xml", root_xml_source},
     {"$lib__elementtree", accelerator_xml_source},
     {"$lib_plistlib", plist_xml_source},
+    {"$lib_sched", sched_source},
+    {"$lib_gettext", gettext_source},
     {"$lib_xmlrpc", xmlrpc_source},
     {"$lib_dbm", dbm_source},
     {"$lib_shelve", shelve_source},

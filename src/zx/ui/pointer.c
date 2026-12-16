@@ -509,6 +509,12 @@ void zx_ui_pointer_move(int x, int y) {
   zx_ui.pointer.x = x;
   zx_ui.pointer.y = y;
   zx_ui.pointer.valid = 1;
+  if (zx_ui.dropdown.open && !zx_ui.pointer.down) {
+    if (select_hover(&zx_ui.dropdown, zx_ui.bundle, x, y)) {
+      zx_ui_update_pointer();
+    }
+    return;
+  }
   Node *captured = pointer_capture();
   PageGesture *page = &zx_ui.page;
   if (page->active && captured && captured->swipe_threshold && captured->scroll) {

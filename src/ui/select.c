@@ -441,19 +441,41 @@ void select_paint(SelectMenu *menu, Bundle *b) {
   }
 }
 
+/* Hover and click use the same full-width rows, including the scroll offset. */
+static int option_at(const SelectMenu *menu, Bundle *b, int x, int y, int *option) {
+  if (x < menu->x || x >= menu->x + menu->w || y <= menu->y ||
+      y >= menu->y + menu->h - 1 || menu->row <= 0) {
+    return -1;
+  }
+  int index = select_focused(menu, b);
+  if (index < 0) {
+    return -1;
+  }
+  Rows rows = options(b, index);
+  int row = menu->top + (y - menu->y - 1) / menu->row;
+  if (row < 0 || row >= rows.count || !enabled(b, rows.nodes[row])) {
+    return -1;
+  }
+  *option = rows.nodes[row];
+  return row;
+}
+
+int select_hover(SelectMenu *menu, Bundle *b, int x, int y) {
+  int option;
+  int row = menu->open ? option_at(menu, b, x, y, &option) : -1;
+  if (row < 0 || row == menu->hot) {
+    return 0;
+  }
+  menu->hot = row;
+  return 1;
+}
+
 int select_click(SelectMenu *menu, Bundle *b, int x, int y, int *option) {
   if (!menu->open) {
     return 0;
   }
   if (x >= menu->x && x < menu->x + menu->w && y >= menu->y && y < menu->y + menu->h) {
-    for (int i = 0; i < b->nnode; i++) {
-      Node *n = &b->node[i];
-      if (n->select_visible && y >= n->y && y < n->y + n->h && enabled(b, i)) {
-        *option = i;
-        return 2;
-      }
-    }
-    return 1;
+    return option_at(menu, b, x, y, option) >= 0 ? 2 : 1;
   }
   menu->open = 0;
   return 1;

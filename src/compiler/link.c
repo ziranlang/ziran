@@ -4,6 +4,7 @@
 #include "packages.h"
 #include "lua/lua.h"
 #include "../zx/opcodes.h"
+#include "../zx/image.h"
 #include "../zx/lua_ops.h"
 #include "../zx/link_strings.h"
 #include <stdlib.h>
@@ -887,7 +888,7 @@ ZxProgram frontend_script_image(Arena *arena, const ZxProgram *source,
 void frontend_link(Frontend *f, int flags) {
   int external = flags & LINK_EXTERNAL_PACKAGES;
   ZxProgram *p = &f->runtime->program;
-  int library = p->entry < 0 && p->view < 0 && p->modules[p->root].export_count;
+  int library = zx_image_is_library(f->runtime);
   if (external && !library) {
     zx_error("--external-packages requires a library entry with named exports");
   }

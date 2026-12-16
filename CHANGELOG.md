@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- Use the same ZX entry and export rules when linking and running images.
+  Scripts with an unused default export slot no longer pull in unrelated
+  host services. Preserve Buffer method overrides, typed array access in
+  Lua and mixed Java `Object[]` values across library calls.
+
+- Exercise Requests against a local HTTP server through all six ZX
+  frontends and a native Python build. Share HTTP transport and system
+  certificate discovery with other Ziran modules.
+
 - Speed up Number remainder in the portable executor and guarded native loops
   for small positive sums and exact unsigned integers. Preserve negative zero,
   fractional operands and coercion behavior. See the [measurements](plans/zx04/reentry.md#remainder-and-call-costs).

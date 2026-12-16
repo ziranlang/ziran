@@ -191,8 +191,10 @@ function buildLuaDriver(
   lines.push("  end");
   lines.push("  if type(v) == 'table' then");
   lines.push("    local out = {}");
-  lines.push("    if #v > 0 then");
-  lines.push("      for i = 1, #v do out[i] = _jstr(v[i]) end");
+  // Lua exposes both ZX records and sequences as tables; only sequences have a length.
+  lines.push("    local sequence, length = pcall(function() return #v end)");
+  lines.push("    if sequence and length > 0 then");
+  lines.push("      for i = 1, length do out[i] = _jstr(v[i]) end");
   lines.push("      return '[' .. table.concat(out, ',') .. ']'");
   lines.push("    end");
   lines.push("    local keys = {}");
@@ -205,7 +207,7 @@ function buildLuaDriver(
   lines.push("      end");
   lines.push("      return '{' .. table.concat(out, ',') .. '}'");
   lines.push("    end");
-  lines.push("    return '[]'");
+  lines.push("    return sequence and '[]' or '{}'");
   lines.push("  end");
   lines.push("  return _jstr(tostring(v))");
   lines.push("end");

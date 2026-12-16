@@ -171,7 +171,7 @@ canonical encoding, bounds on counts and sizes, signatures, control flow,
 effects, imports, source maps and diagnostics. Generate shared definitions
 from `src/zx/instructions.def` where applicable. Update `src/zx/encode.h`,
 `src/zx/read03.h` and `src/zx/load.c` or their named successors together with
-the independent web reader in `src/zx/reader.ts`.
+the web host in `src/zx/reader.ts`. Its Wasm module uses the shared C verifier.
 
 Require deterministic builds, encode/decode round trips and the same accept
 or reject decision on both readers. Exercise truncated sections, overflowing
@@ -291,7 +291,7 @@ compile failures separately from ordinary guard misses.
 
 ### 6. Migrate consumers and delete superseded paths
 
-Maintain a cutover table with one row per consumer, its current image hash,
+Maintain the [consumer inventory](consumers.md) with each current image hash,
 source and lock availability, required features, replacement revision, parity
 results and remaining blocker. Include the CLI, inspector, standalone player,
 `zx2c`, package builder, embedded guests, Linux, Android, browser, other

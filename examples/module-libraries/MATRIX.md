@@ -27,7 +27,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/charts:values` | [charts/values.tsx](../../modules/charts/values.tsx) | P | P | P | P | P | P |
 | `ziran/charts:lightweight-charts` | [charts/lightweight-charts.ts](../../modules/charts/lightweight-charts.ts) | P | P | P | P | P | P |
 | `ziran/charts:candles` | [charts/candles.tsx](../../modules/charts/candles.tsx) | P | P | P | P | P | P |
-| `ziran/clipboard:clipboard` | [clipboard/clipboard.ts](../../modules/clipboard/clipboard.ts) | P | P | P | P | P | P |
+| `ziran/clipboard:clipboard` | [clipboard/api.c](../../modules/clipboard/api.c) | P | P | P | P | P | P |
 | `ziran/clipboard:timed` | [clipboard/timed.ts](../../modules/clipboard/timed.ts) | P | P | P | P | P | P |
 | `ziran/color:rgb` | [color/rgb.ts](../../modules/color/rgb.ts) | P | P | P | P | P | P |
 | `ziran/counter:counter` | [counter/counter.tsx](../../modules/counter/counter.tsx) | P | P | P | P | P | P |

@@ -73,7 +73,11 @@ CASES = {
         ('m.hasText()', True), ('m.read()', 'ZX clipboard: café'),
         ('m.beginText("Updated clipboard")', True),
         ('m.beginText(None)', 'Updated clipboard'),
+        ('paste = m.beginPaste()', None), ('paste.ok', True),
+        ('paste.kind', 'text'), ('paste.text', 'Updated clipboard'),
         ('m.write("")', True), ('m.read()', ''),
+        ('empty = m.beginPaste()', None), ('empty.ok', False), ('empty.error', 'empty'),
+        ('idle = m.pasteResult()', None), ('idle.error', 'empty'),
     ],
     'clipboard/timed': [
         (r'm.timedClipboard("{\"command\":\"write\",\"value\":\"ZX timed clipboard\",\"seconds\":1}")', '{"state":"done"}'),

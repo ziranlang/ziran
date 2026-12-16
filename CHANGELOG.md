@@ -439,6 +439,10 @@
   Compact instruction headers reduce download size. Rebuild ZX03 apps and
   native packages from source. Use `--target zx04` or the default `zx` and
   the `ZIRAN_ZX04_` prefix for JIT, training, profile and AOT cache settings.
+- Reuse validated Lua predicate results across identical consecutive numbers
+  in read-only scans. In the [176-level replay](plans/zx04/migration.md#repeated-lua-predicate-inputs),
+  median move CPU time fell 1.9% with all final boards unchanged.
+
 - Speed up read-only numeric table scans in portable and compiled execution.
   Lower Lua tests, argument reads and adjacent field accesses in the LLVM backend.
 

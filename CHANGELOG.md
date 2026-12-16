@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Cover binary HTTP execution, exact response bytes and invalid request bodies.
+  Yield polling through host timers so browser fetch callbacks can complete.
+
 - Retain immutable expressions through encoder hash collisions so separately
   compiled shared modules have the same graph across roots and import orders.
   Verify actual Markdown binary composition and independent TypeScript/C99

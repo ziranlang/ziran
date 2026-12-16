@@ -3,6 +3,7 @@
 // 304 answer, a 404 status, binary chunk reads and validation errors.
 
 import {
+  executeBinary,
   poll,
   pollBytes,
   readBytes,
@@ -11,8 +12,11 @@ import {
 } from "../../../../modules/http/text";
 import type { Result } from "../../../../modules/http/text";
 import { httpBase } from "../config.ts";
-import { check, settle } from "./harness.ts";
+import { setTimeout as delay } from "../../../../modules/process/timers-promises.c";
+import { check } from "./harness.ts";
 
+// A host timer lets fetch callbacks run between polls; awaiting a resolved
+// value alone can starve network callbacks in the browser.
 const TRANSFERS = 400000;
 
 async function drive(id: number): Promise<Result> {
@@ -23,7 +27,7 @@ async function drive(id: number): Promise<Result> {
     (result.state === "pending" || result.state === "started") &&
     turns < TRANSFERS
   ) {
-    await settle(1);
+    await delay(1);
     turns += 1;
     result = poll(id);
   }
@@ -161,7 +165,7 @@ export async function run(): Promise<void> {
     (bytesResult.state === "pending" || bytesResult.state === "started") &&
     turns < TRANSFERS
   ) {
-    await settle(1);
+    await delay(1);
     turns += 1;
     bytesResult = pollBytes(binary.id);
   }
@@ -200,5 +204,53 @@ export async function run(): Promise<void> {
     "http-invalid-url-error",
     rejected.state === "error" && rejected.error === "request",
     "invalid URL is rejected before dispatch with the request error"
+  );
+
+  // Binary execute must round trip exact raw bytes and response headers.
+  const payload = [0, 255, 254, 128, 104, 105];
+  const executed = executeBinary({
+    url: `${httpBase}/raw`,
+    method: "POST",
+    headers: [{ name: "Content-Type", value: "application/octet-stream" }],
+    body: payload,
+    timeout: 30000,
+    maxBytes: 65536
+  });
+  check(
+    "http-execute-binary-echo",
+    executed.state === "done" &&
+      executed.status === 200 &&
+      executed.bytes.length === payload.length &&
+      payload.every((byte, index) => executed.bytes[index] === byte) &&
+      executed.headers.length > 0,
+    "binary execute echoes the exact raw bytes and headers"
+  );
+
+  const bodyOnGet = executeBinary({
+    url: `${httpBase}/raw`,
+    method: "GET",
+    headers: [],
+    body: [1],
+    timeout: 30000,
+    maxBytes: 65536
+  });
+  check(
+    "http-execute-binary-method",
+    bodyOnGet.state === "error" && bodyOnGet.error === "request",
+    "GET with a byte body is rejected before dispatch"
+  );
+
+  const invalidByte = executeBinary({
+    url: `${httpBase}/raw`,
+    method: "POST",
+    headers: [],
+    body: [300],
+    timeout: 30000,
+    maxBytes: 65536
+  });
+  check(
+    "http-execute-binary-bytes",
+    invalidByte.state === "error" && invalidByte.error === "request",
+    "byte values outside 0-255 are rejected before dispatch"
   );
 }

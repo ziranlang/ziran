@@ -77,6 +77,21 @@ function route(request: IncomingMessage, response: ServerResponse): void {
     return;
   }
 
+  if (path === "/raw") {
+    const chunks: Buffer[] = [];
+
+    request.on("data", (chunk: Buffer) => chunks.push(chunk));
+    request.on("end", () => {
+      response.writeHead(200, {
+        ...CORS,
+        "Content-Type": "application/octet-stream"
+      });
+      response.end(Buffer.concat(chunks));
+    });
+
+    return;
+  }
+
   if (path === "/headers") {
     text(response, 200, String(request.headers["x-probe"] ?? ""));
 

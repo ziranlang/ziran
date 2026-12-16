@@ -17,10 +17,12 @@ int layout_node_kind(const Bundle *b, const Node *node) {
   int flex_item =
       parent && (parent->flags & STYLE_DISPLAY) &&
       (parent->display == STYLE_DISPLAY_FLEX || parent->display == STYLE_DISPLAY_GRID);
-  if (kind == ELEM_INLINE && (flex_item || ((style->flags & STYLE_DISPLAY) &&
-                                            (style->display == STYLE_DISPLAY_BLOCK ||
-                                             style->display == STYLE_DISPLAY_FLEX ||
-                                             style->display == STYLE_DISPLAY_GRID)))) {
+  if (kind == ELEM_INLINE &&
+      (flex_item ||
+       ((style->flags & STYLE_DISPLAY) && (style->display == STYLE_DISPLAY_BLOCK ||
+                                           style->display == STYLE_DISPLAY_LIST_ITEM ||
+                                           style->display == STYLE_DISPLAY_FLEX ||
+                                           style->display == STYLE_DISPLAY_GRID)))) {
     return ELEM_BLOCK;
   }
   return kind;
@@ -115,3 +117,5 @@ int layout_node_visible(Bundle *b, int idx) {
 int layout_out_of_flow(const Style *st) {
   return st->position == POSITION_ABSOLUTE || st->position == POSITION_FIXED;
 }
+
+#include "list.h"

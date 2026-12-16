@@ -1,0 +1,48 @@
+main {
+  margin: 0;
+  padding: 12px;
+  background: #111111;
+  color: #ff0000;
+  font-family: sans-serif;
+  font-size: 20px;
+}
+p {
+  margin: 0 0 16px;
+  line-height: 40px;
+}
+a {
+  color: #0088ff;
+  text-decoration: none;
+}
+.inline-box,
+.wrap-box {
+  display: inline-block;
+  width: 40px;
+  height: 24px;
+  background: #00ff00;
+}
+input {
+  display: inline-block;
+  margin: 0;
+  width: 20px;
+  height: 20px;
+  accent-color: #ffffff;
+}
+img {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+}
+#wrapping {
+  line-height: 32px;
+  color: #00ffff;
+}
+.wrap-box {
+  width: 72px;
+  background: #ff8800;
+}
+#line-height {
+  width: 160px;
+  line-height: 40px;
+  color: #ffff00;
+}

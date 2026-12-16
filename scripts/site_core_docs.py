@@ -26,7 +26,7 @@ EXAMPLES = {
     'statistics': ('samples', 'Maintain a three-sample moving average', 'Appending 9 evicts the oldest reading. The remaining values are 2, 3 and 9. Their mean rounds to 467 hundredths, or 4.67.', '2\n467'),
     'text': ('markdown_format', 'Parse Markdown into a reusable document', 'Read the heading node, then render the same document as HTML. Marked and the Markdown editor use this shared parser through their own APIs.', 'heading\n<h1>Notes</h1>\n<p>Hello <strong>world</strong>.</p>'),
     'time': ('calendar', 'Step across a leap day', 'Convert the calendar date to an ordinal before adding days. Converting back includes February 29 and then advances to March 1.', '20240229\n20240301'),
-    'ui': ('grid', 'Lay out five choices in two columns', 'The first two rows are full. The third row contains only choice 5, so a renderer can iterate over the actual cells in each row.', '3\n5'),
+    'ui': ('markdown', 'Build a grid and render a Markdown document', 'Five choices form three rows. The shared Markdown view parses a Unicode heading and a relative guide link into ordinary ZX elements; the application supplies navigation and image resolution for its document location.', '3\n5\nh1\n./guide.md'),
     'zip': ('zlib', 'Round-trip a bounded binary payload', 'Compress four bytes, then cap decompression at four bytes. The restored length and second byte show that the binary payload survived.', '4\n255'),
 }
 
@@ -109,6 +109,7 @@ NOTES = {
     'text/concat': 'Join a sequence of strings in order. Include any separators in the parts array.',
     'text/fit': 'Match candidate sizes to measured heights and choose a fit under the supplied maximum height.',
     'text/format': 'Fill one or two %d placeholders with numbers in argument order.',
+    'text/html_format': 'Parse an HTML fragment into neutral element and text nodes with attributes and children. The shared HTML tokenizer decodes character references. Parsing is inert; the caller chooses which elements, attributes and URLs to render or execute.',
     'text/markdown_format': 'Parse a document or inline text into neutral nodes with kind, source text, attributes and children. renderHtml consumes the document. Select gfm explicitly for tables, task lists and strikethrough. See the data formats guide for the relationship to Marked compatibility.',
     'text/marked': 'Parse Markdown or inline text. Use the lexer and parser separately to inspect tokens, or configure an instance with extensions.',
     'text/markdown': 'Produce display or editable lines. For incremental processing, pass the cursor to the next step.',
@@ -125,7 +126,7 @@ NOTES = {
     'ui/drag': 'Track a drag through pointer events. Connect the gesture callbacks to the draggable element.',
     'ui/press': 'Handle taps, holds and cancellation. Wire the click handler as well as pointer events for keyboard activation.',
     'ui/grid': 'Group numbered choices into rows using a positive column count. The last row may contain fewer items.',
-    'ui/markdown': 'Render a parsed Markdown line as a UI element with the supplied view properties.',
+    'ui/markdown': 'Render full CommonMark/GFM source or a parsed document as ordinary ZX elements. Resolve README-relative links and supply real image handles for dynamic native images. Raw HTML uses the shared fragment parser and inert document policy. The editor line view remains available.',
     'ui/popover': 'Position content relative to an anchor and handle dismissal through the popover props.',
     'ui/scroll-motion': 'Advance scroll position through drag, release and frame updates. Use scrollTo for a target position.',
     'ui/text-fit': 'Provide live text and size constraints. Mount the returned measurements element, then read the computed layout and style.',

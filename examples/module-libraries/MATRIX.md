@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no example authored. U is not a pass or a proven implementation defect.
 
-229 example entries / 229 manifest library entries outside the Python compatibility inventory.
+235 example entries / 235 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -59,9 +59,14 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/formula:integer` | [formula/integer.ts](../../modules/formula/integer.ts) | P | P | P | P | P | P |
 | `ziran/formula:number` | [formula/number.ts](../../modules/formula/number.ts) | P | P | P | P | P | P |
 | `ziran/formula:reference` | [formula/reference.ts](../../modules/formula/reference.ts) | P | P | P | P | P | P |
+| `ziran/gdx:vector3` | [gdx/vector3.c](../../modules/gdx/vector3.c) | P | P | P | P | P | P |
+| `ziran/gdx:arrays` | [gdx/arrays.c](../../modules/gdx/arrays.c) | P | P | P | P | P | P |
 | `ziran/gdx:gdx` | [gdx/gdx.c](../../modules/gdx/gdx.c) | P | P | P | P | P | P |
 | `ziran/gdx:audio` | [gdx/audio.c](../../modules/gdx/audio.c) | P | P | P | P | P | P |
 | `ziran/gdx:game` | [gdx/game.c](../../modules/gdx/game.c) | P | P | P | P | P | P |
+| `ziran/gdx:gl` | [gdx/gl.c](../../modules/gdx/gl.c) | P | P | P | P | P | P |
+| `ziran/gdx:geometry` | [gdx/geometry.c](../../modules/gdx/geometry.c) | P | P | P | P | P | P |
+| `ziran/gdx:math` | [gdx/math.c](../../modules/gdx/math.c) | P | P | P | P | P | P |
 | `ziran/gltf:gltf` | [gltf/gltf.ts](../../modules/gltf/gltf.ts) | P | P | P | P | P | P |
 | `ziran/gnumeric:document` | [gnumeric/document.c](../../modules/gnumeric/document.c) | P | P | P | P | P | P |
 | `ziran/gnumeric:workbook` | [gnumeric/workbook.ts](../../modules/gnumeric/workbook.ts) | P | P | P | P | P | P |
@@ -204,6 +209,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/text:markdown_format` | [text/markdown_format.c](../../modules/text/markdown_format.c) | P | P | P | P | P | P |
 | `ziran/text:markdown` | [text/markdown.c](../../modules/text/markdown.c) | P | P | P | P | P | P |
 | `ziran/text:utf8` | [text/utf8.c](../../modules/text/utf8.c) | P | P | P | P | P | P |
+| `ziran/text:html_format` | [text/html_format.c](../../modules/text/html_format.c) | P | P | P | P | P | P |
 | `ziran/theme:system` | [theme/system.ts](../../modules/theme/system.ts) | P | P | P | P | P | P |
 | `ziran/three:three` | [three/three.ts](../../modules/three/three.ts) | P | P | P | P | P | P |
 | `ziran/three:fiber` | [three/fiber.tsx](../../modules/three/fiber.tsx) | P | P | P | P | P | P |
@@ -220,7 +226,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/ui:drag` | [ui/drag.ts](../../modules/ui/drag.ts) | P | P | P | P | P | P |
 | `ziran/ui:press` | [ui/press.ts](../../modules/ui/press.ts) | P | P | P | P | P | P |
 | `ziran/ui:grid` | [ui/grid.ts](../../modules/ui/grid.ts) | P | P | P | P | P | P |
-| `ziran/ui:markdown` | [ui/markdown.tsx](../../modules/ui/markdown.tsx) | P | P | P | P | P | P |
+| `ziran/ui:markdown` | [ui/markdown.c](../../modules/ui/markdown.c) | P | P | P | P | P | P |
 | `ziran/ui:popover` | [ui/popover.tsx](../../modules/ui/popover.tsx) | P | P | P | P | P | P |
 | `ziran/ui:scroll-motion` | [ui/scroll-motion.ts](../../modules/ui/scroll-motion.ts) | P | P | P | P | P | P |
 | `ziran/ui:text-fit` | [ui/text-fit.tsx](../../modules/ui/text-fit.tsx) | P | P | P | P | P | P |
@@ -236,6 +242,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 229}; ts {'passed': 229}; js {'passed': 229}; lua {'passed': 229}; c99 {'passed': 229}; java {'passed': 229}.
+Per frontend: python {'passed': 235}; ts {'passed': 235}; js {'passed': 235}; lua {'passed': 235}; c99 {'passed': 235}; java {'passed': 235}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

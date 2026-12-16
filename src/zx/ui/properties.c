@@ -6,6 +6,8 @@
 #include "../../ui/scene3d.h"
 #include "../scene3d_values.h"
 #include <math.h>
+#include <limits.h>
+#include <errno.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
@@ -245,7 +247,53 @@ const ZxUiField *zx_ui_next_field(ZxUiFields *cursor, ZxValue props,
   return NULL;
 }
 
+/* HTML integer attributes accept a signed decimal prefix after ASCII space.
+ * Invalid or overflowing values leave the element's default intact. */
+static int list_integer(ZxValue props, const char *name, int *out) {
+  ZxValue value = zx_ui_evaluate(zx_ui_get(props, name));
+  if (value.type == ZX_NUMBER) {
+    if (!isfinite(value.number) || value.number < INT_MIN || value.number > INT_MAX) {
+      return 0;
+    }
+    *out = (int)value.number;
+    return 1;
+  }
+  if (value.type != ZX_STRING) {
+    return 0;
+  }
+  char *text = zx_ui_text_value(value);
+  char *start = text;
+  while (*start == ' ' || *start == '\t' || *start == '\n' || *start == '\r' ||
+         *start == '\f') {
+    start++;
+  }
+  char *digits = start;
+  if (*digits == '-' || *digits == '+') {
+    digits++;
+  }
+  if (*digits < '0' || *digits > '9') {
+    free(text);
+    return 0;
+  }
+  errno = 0;
+  long parsed = strtol(start, NULL, 10);
+  int valid = errno != ERANGE && parsed >= INT_MIN && parsed <= INT_MAX;
+  if (valid) {
+    *out = (int)parsed;
+  }
+  free(text);
+  return valid;
+}
+
 void zx_ui_semantics(Node *node, ZxValue props) {
+  if (node->tag == UI_TAG_ol) {
+    node->list_start_set = list_integer(props, "start", &node->list_start);
+    ZxValue reversed = zx_ui_evaluate(zx_ui_get(props, "reversed"));
+    node->list_reversed = reversed.type != ZX_VOID && reversed.type != ZX_NULL &&
+                          (reversed.type != ZX_BOOLEAN || zx_truth(reversed));
+  } else if (node->tag == UI_TAG_li) {
+    node->list_value_set = list_integer(props, "value", &node->list_value);
+  }
   /* Preserve evaluation order, including aliases that share a semantic key. */
   static const ZxUiField fields[] = {
       {"id", SEM_ID},

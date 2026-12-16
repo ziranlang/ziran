@@ -45,7 +45,9 @@ libzxguest.so    c59b37c622709d0fb86103973cbafff2035cfc98252406893eddd624d830075
 libLLVM.so       41ff6ba2dffef52687bdf7b4333af4dbb1b03c1c31b9f9a257a33c13137a817e
 ```
 
-These checks establish dependency and link compatibility. Physical ARM64
+The independent ARM64 build also produced AArch64 ELF executables for
+both modes and the compiler plugin using the API 28 NDK target. These
+checks establish dependency and link compatibility. Physical ARM64
 execution, memory protections and presentation measurements remain open.
 All Android execution measurements below came from the ARMv7 Moto.
 
@@ -258,6 +260,12 @@ after synchronous touch up with draw start no more than 4 ms before touch
 up returned. Separate screen captures check the displayed counter. These
 latencies describe a frame associated with the action, without identifying
 the pixels of every individual buffer.
+
+Run `python3 tests/benchmarks/guest/check_opens.py` to check the 240
+recorded observations. The [checker](../../tests/benchmarks/guest/check_opens.py)
+validates pairing, guest counters and presentation timing, recomputes medians
+and nearest-rank p95 values, and reports regressions above 5%. It reads the
+CSV without starting the app or issuing any input.
 
 ### First series, debug builds 13 and 14
 

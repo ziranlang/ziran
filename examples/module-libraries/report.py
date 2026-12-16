@@ -31,6 +31,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('results', type=Path, nargs='+', help='Complete runs or newer replacement cells')
     parser.add_argument('--spec', action='append', help='Include an operation group; repeat for a verified milestone')
+    parser.add_argument('--module', action='append', help='Replace only these complete six-frontend cells; retain dated historical evidence for other entries')
     args = parser.parse_args()
     groups = args.spec or [path.stem.removeprefix('specs_') for path in sorted(examples.HERE.glob('specs_*.py'))]
     operations = {}
@@ -46,8 +47,20 @@ def main():
     if set(operations) - set(known):
         raise SystemExit('Unknown spec keys: ' + repr(set(operations) - set(known)))
     cells = {}
+    retained = {}
+    if args.module:
+        if args.spec:
+            parser.error('--module retains the full matrix; do not combine with --spec')
+        previous = json.loads((examples.HERE / 'verification.json').read_text())
+        for row in previous['modules']:
+            if row['module'] not in args.module:
+                row = dict(row)
+                retained[row['module'], row['language']] = row
+        cells.update(retained)
     for path in args.results:
         for row in json.loads(path.read_text()):
+            if args.module and row['module'] not in args.module:
+                parser.error('Replacement result is outside --module: ' + row['module'])
             cells[row['module'], row['language']] = row
     expected = {(name, lang) for name in operations for lang in examples.LANGS}
     if set(cells) != expected:
@@ -55,6 +68,11 @@ def main():
     rows = []
     for key in sorted(cells):
         row = dict(cells[key])
+        if key in retained:
+            rows.append(row)
+            continue
+        if args.module:
+            row['verified_at'] = datetime.now(timezone.utc).isoformat()
         for path, sha in row.get('inputs', {}).items():
             if digest(examples.ROOT / path) != sha:
                 raise SystemExit('Input changed after verification: ' + path)
@@ -94,6 +112,11 @@ def main():
                   spec_groups=groups,
                   example_entries=len(operations), unexercised_entries=len(entries) - len(operations),
                   matrix=counts, modules=rows)
+    if args.module:
+        report['updated_at'] = report['verified_at']
+        report['verified_at'] = previous['verified_at']
+        report['refreshed_modules'] = sorted(args.module)
+        report['retained_evidence'] = 'Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update.'
     (examples.HERE / 'verification.json').write_text(json.dumps(report, indent=2) + '\n')
     lines = ['# Shared SDK example matrix', '',
              'Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no example authored. U is not a pass or a proven implementation defect.', '',

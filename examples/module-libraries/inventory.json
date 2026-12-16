@@ -14,6 +14,13 @@
     "example": true
   },
   {
+    "module": "app/links",
+    "source": "app/links.c",
+    "package": "ziran/app",
+    "entry": "links",
+    "example": true
+  },
+  {
     "module": "argon2id/derive",
     "source": "argon2id/derive.ts",
     "package": "ziran/argon2id",

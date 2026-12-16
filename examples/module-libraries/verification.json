@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 228,
+  "library_entries": 229,
   "spec_groups": [
     "adapters",
     "capture_state",
@@ -32,26 +32,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 228,
+  "example_entries": 229,
   "unexercised_entries": 0,
   "matrix": {
     "python": {
-      "passed": 228
+      "passed": 229
     },
     "ts": {
-      "passed": 228
+      "passed": 229
     },
     "js": {
-      "passed": 228
+      "passed": 229
     },
     "lua": {
-      "passed": 228
+      "passed": 229
     },
     "c99": {
-      "passed": 228
+      "passed": 229
     },
     "java": {
-      "passed": 228
+      "passed": 229
     }
   },
   "modules": [
@@ -233,6 +233,288 @@
         "identity.api",
         "is_undefined(m.installedApi(\"{\\\"id\\\":\\\"other\\\",\\\"api\\\":2}\", \"sdk.notes\"))",
         "is_undefined(m.installedApi(\"{\\\"id\\\":\\\"sdk.notes\\\",\\\"api\\\":1.5}\", \"sdk.notes\"))"
+      ]
+    },
+    {
+      "module": "app/links",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/app_links/main.c",
+      "source_sha256": "9fd347ecfd3f0b8bf0eb3698711a899acf6a3220456463e8a1eaa8722282fa41",
+      "runner_entry": "examples/module-libraries/entries/app_links/main.c",
+      "module_sha256": "26ebca18b02bf0bbd9fa38c7e590a8b2a284a6b735019f45ffcfe05aa26c6cb9",
+      "inputs": {
+        "examples/module-libraries/entries/app_links/main.c": "9fd347ecfd3f0b8bf0eb3698711a899acf6a3220456463e8a1eaa8722282fa41",
+        "examples/module-libraries/entries/app_links/binding.c": "65d835cd1eefdce4039510f559fc00affb8371fbd49fa3c78ac1dbf88685adc4",
+        "examples/module-libraries/entries/app_links/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039",
+        "modules/app/links-core.c": "f639d76bb5e9f82c70e12f05c06db0e8d39faadf0cf0ab5b402895e6d46c9aac",
+        "modules/app/links-installed.c": "5e70e62abbfc77d7284ce541fd06f29689767b78c54dca232382cd3bc6998710",
+        "modules/app/links.types.d.ts": "a1e7ff5c734d93392f9f68658031422ffeaefac5b251091d8d360ff2feabab3a",
+        "modules/app/links.ts": "6008d28ab28a5f13c060d0f896ed995b74a4c61d17dc89e4ef252e219634bb6d",
+        "modules/rpc/reply.c": "c9275defd500089cd1565c7b87c31abca89efdd48b5e214ed4715803889308ac",
+        "src/zx/json.c": "3504c95e5378da7223b9419627f908e0794d9e92b029479500047c44ae05194c"
+      },
+      "compiler_sha256": "8e0742257048bce4c86369f219bf273bb9fdedd9296cedde625508d6a371ba8a",
+      "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "verified_at": "2026-12-16T19:03:25.063641+00:00",
+      "package": "ziran/app",
+      "entry": "links",
+      "module_source": "modules/app/links.c",
+      "assertions": 11,
+      "operations": [
+        "m.installedLinksContract.name",
+        "m.linkVersion",
+        "m.linkEndpoints.links",
+        "m.validLinkName(\"notes.v1\")",
+        "m.validLinkName(\"caf\u00e9 \ud83d\ude00\")",
+        "m.roundSeconds(\"009\")",
+        "m.validLinks({\"revision\": \"caf\u00e9 \ud83d\ude00\", \"targets\": [], \"days\": []})",
+        "m.validLinks({\"revision\": \"\", \"targets\": [], \"days\": []})",
+        "change = {\"base\": \"caf\u00e9 \ud83d\ude00\", \"id\": \"edit\", \"session_id\": \"row\", \"deleted\": False, \"rounds\": [7, 8]}",
+        "wire = m.encodeLinkEdit(change)",
+        "wire",
+        "m.decodeLinkReceipt(\"{\\\"status\\\":\\\"ok\\\",\\\"data\\\":{\\\"revision\\\":\\\"caf\u00e9 \ud83d\ude00\\\"}}\").revision",
+        "m.decodeLinkRead(\"{\").status"
+      ]
+    },
+    {
+      "module": "app/links",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/app_links/Main.java",
+      "source_sha256": "8cce7ae2836129bde66bf9101e2999843c6ebd2f32e1b245841b359cff2a9dde",
+      "runner_entry": "examples/module-libraries/entries/app_links/Main.java",
+      "module_sha256": "26ebca18b02bf0bbd9fa38c7e590a8b2a284a6b735019f45ffcfe05aa26c6cb9",
+      "inputs": {
+        "examples/module-libraries/entries/app_links/Main.java": "8cce7ae2836129bde66bf9101e2999843c6ebd2f32e1b245841b359cff2a9dde",
+        "examples/module-libraries/entries/app_links/binding.c": "65d835cd1eefdce4039510f559fc00affb8371fbd49fa3c78ac1dbf88685adc4",
+        "examples/module-libraries/entries/app_links/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039",
+        "modules/app/links-core.c": "f639d76bb5e9f82c70e12f05c06db0e8d39faadf0cf0ab5b402895e6d46c9aac",
+        "modules/app/links-installed.c": "5e70e62abbfc77d7284ce541fd06f29689767b78c54dca232382cd3bc6998710",
+        "modules/app/links.types.d.ts": "a1e7ff5c734d93392f9f68658031422ffeaefac5b251091d8d360ff2feabab3a",
+        "modules/app/links.ts": "6008d28ab28a5f13c060d0f896ed995b74a4c61d17dc89e4ef252e219634bb6d",
+        "modules/rpc/reply.c": "c9275defd500089cd1565c7b87c31abca89efdd48b5e214ed4715803889308ac",
+        "src/zx/json.c": "3504c95e5378da7223b9419627f908e0794d9e92b029479500047c44ae05194c"
+      },
+      "compiler_sha256": "8e0742257048bce4c86369f219bf273bb9fdedd9296cedde625508d6a371ba8a",
+      "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "verified_at": "2026-12-16T19:03:25.064129+00:00",
+      "package": "ziran/app",
+      "entry": "links",
+      "module_source": "modules/app/links.c",
+      "assertions": 11,
+      "operations": [
+        "m.installedLinksContract.name",
+        "m.linkVersion",
+        "m.linkEndpoints.links",
+        "m.validLinkName(\"notes.v1\")",
+        "m.validLinkName(\"caf\u00e9 \ud83d\ude00\")",
+        "m.roundSeconds(\"009\")",
+        "m.validLinks({\"revision\": \"caf\u00e9 \ud83d\ude00\", \"targets\": [], \"days\": []})",
+        "m.validLinks({\"revision\": \"\", \"targets\": [], \"days\": []})",
+        "change = {\"base\": \"caf\u00e9 \ud83d\ude00\", \"id\": \"edit\", \"session_id\": \"row\", \"deleted\": False, \"rounds\": [7, 8]}",
+        "wire = m.encodeLinkEdit(change)",
+        "wire",
+        "m.decodeLinkReceipt(\"{\\\"status\\\":\\\"ok\\\",\\\"data\\\":{\\\"revision\\\":\\\"caf\u00e9 \ud83d\ude00\\\"}}\").revision",
+        "m.decodeLinkRead(\"{\").status"
+      ]
+    },
+    {
+      "module": "app/links",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/app_links/main.js",
+      "source_sha256": "1c4cd13b59faffc5e1385ae20cbff338be2640d2ed550674f834bcde7d99219a",
+      "runner_entry": "examples/module-libraries/entries/app_links/main.js",
+      "module_sha256": "26ebca18b02bf0bbd9fa38c7e590a8b2a284a6b735019f45ffcfe05aa26c6cb9",
+      "inputs": {
+        "examples/module-libraries/entries/app_links/main.js": "1c4cd13b59faffc5e1385ae20cbff338be2640d2ed550674f834bcde7d99219a",
+        "examples/module-libraries/entries/app_links/binding.c": "65d835cd1eefdce4039510f559fc00affb8371fbd49fa3c78ac1dbf88685adc4",
+        "examples/module-libraries/entries/app_links/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039",
+        "modules/app/links-core.c": "f639d76bb5e9f82c70e12f05c06db0e8d39faadf0cf0ab5b402895e6d46c9aac",
+        "modules/app/links-installed.c": "5e70e62abbfc77d7284ce541fd06f29689767b78c54dca232382cd3bc6998710",
+        "modules/app/links.types.d.ts": "a1e7ff5c734d93392f9f68658031422ffeaefac5b251091d8d360ff2feabab3a",
+        "modules/app/links.ts": "6008d28ab28a5f13c060d0f896ed995b74a4c61d17dc89e4ef252e219634bb6d",
+        "modules/rpc/reply.c": "c9275defd500089cd1565c7b87c31abca89efdd48b5e214ed4715803889308ac",
+        "src/zx/json.c": "3504c95e5378da7223b9419627f908e0794d9e92b029479500047c44ae05194c"
+      },
+      "compiler_sha256": "8e0742257048bce4c86369f219bf273bb9fdedd9296cedde625508d6a371ba8a",
+      "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "verified_at": "2026-12-16T19:03:25.064288+00:00",
+      "package": "ziran/app",
+      "entry": "links",
+      "module_source": "modules/app/links.c",
+      "assertions": 11,
+      "operations": [
+        "m.installedLinksContract.name",
+        "m.linkVersion",
+        "m.linkEndpoints.links",
+        "m.validLinkName(\"notes.v1\")",
+        "m.validLinkName(\"caf\u00e9 \ud83d\ude00\")",
+        "m.roundSeconds(\"009\")",
+        "m.validLinks({\"revision\": \"caf\u00e9 \ud83d\ude00\", \"targets\": [], \"days\": []})",
+        "m.validLinks({\"revision\": \"\", \"targets\": [], \"days\": []})",
+        "change = {\"base\": \"caf\u00e9 \ud83d\ude00\", \"id\": \"edit\", \"session_id\": \"row\", \"deleted\": False, \"rounds\": [7, 8]}",
+        "wire = m.encodeLinkEdit(change)",
+        "wire",
+        "m.decodeLinkReceipt(\"{\\\"status\\\":\\\"ok\\\",\\\"data\\\":{\\\"revision\\\":\\\"caf\u00e9 \ud83d\ude00\\\"}}\").revision",
+        "m.decodeLinkRead(\"{\").status"
+      ]
+    },
+    {
+      "module": "app/links",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/app_links/main.lua",
+      "source_sha256": "ae8c983863b51bfdaad26abcc5570437bdd5180c410212c815d9d39bc4cec22f",
+      "runner_entry": "examples/module-libraries/entries/app_links/main.lua",
+      "module_sha256": "26ebca18b02bf0bbd9fa38c7e590a8b2a284a6b735019f45ffcfe05aa26c6cb9",
+      "inputs": {
+        "examples/module-libraries/entries/app_links/main.lua": "ae8c983863b51bfdaad26abcc5570437bdd5180c410212c815d9d39bc4cec22f",
+        "examples/module-libraries/entries/app_links/binding.c": "65d835cd1eefdce4039510f559fc00affb8371fbd49fa3c78ac1dbf88685adc4",
+        "examples/module-libraries/entries/app_links/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039",
+        "modules/app/links-core.c": "f639d76bb5e9f82c70e12f05c06db0e8d39faadf0cf0ab5b402895e6d46c9aac",
+        "modules/app/links-installed.c": "5e70e62abbfc77d7284ce541fd06f29689767b78c54dca232382cd3bc6998710",
+        "modules/app/links.types.d.ts": "a1e7ff5c734d93392f9f68658031422ffeaefac5b251091d8d360ff2feabab3a",
+        "modules/app/links.ts": "6008d28ab28a5f13c060d0f896ed995b74a4c61d17dc89e4ef252e219634bb6d",
+        "modules/rpc/reply.c": "c9275defd500089cd1565c7b87c31abca89efdd48b5e214ed4715803889308ac",
+        "src/zx/json.c": "3504c95e5378da7223b9419627f908e0794d9e92b029479500047c44ae05194c"
+      },
+      "compiler_sha256": "8e0742257048bce4c86369f219bf273bb9fdedd9296cedde625508d6a371ba8a",
+      "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "verified_at": "2026-12-16T19:03:25.064540+00:00",
+      "package": "ziran/app",
+      "entry": "links",
+      "module_source": "modules/app/links.c",
+      "assertions": 11,
+      "operations": [
+        "m.installedLinksContract.name",
+        "m.linkVersion",
+        "m.linkEndpoints.links",
+        "m.validLinkName(\"notes.v1\")",
+        "m.validLinkName(\"caf\u00e9 \ud83d\ude00\")",
+        "m.roundSeconds(\"009\")",
+        "m.validLinks({\"revision\": \"caf\u00e9 \ud83d\ude00\", \"targets\": [], \"days\": []})",
+        "m.validLinks({\"revision\": \"\", \"targets\": [], \"days\": []})",
+        "change = {\"base\": \"caf\u00e9 \ud83d\ude00\", \"id\": \"edit\", \"session_id\": \"row\", \"deleted\": False, \"rounds\": [7, 8]}",
+        "wire = m.encodeLinkEdit(change)",
+        "wire",
+        "m.decodeLinkReceipt(\"{\\\"status\\\":\\\"ok\\\",\\\"data\\\":{\\\"revision\\\":\\\"caf\u00e9 \ud83d\ude00\\\"}}\").revision",
+        "m.decodeLinkRead(\"{\").status"
+      ]
+    },
+    {
+      "module": "app/links",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/app_links/main.py",
+      "source_sha256": "1944087d0f8fcee1e8953561fe636a723805055873bbeb8ed6ab9fea662805c0",
+      "runner_entry": "examples/module-libraries/entries/app_links/main.py",
+      "module_sha256": "26ebca18b02bf0bbd9fa38c7e590a8b2a284a6b735019f45ffcfe05aa26c6cb9",
+      "inputs": {
+        "examples/module-libraries/entries/app_links/main.py": "1944087d0f8fcee1e8953561fe636a723805055873bbeb8ed6ab9fea662805c0",
+        "examples/module-libraries/entries/app_links/binding.c": "65d835cd1eefdce4039510f559fc00affb8371fbd49fa3c78ac1dbf88685adc4",
+        "examples/module-libraries/entries/app_links/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039",
+        "modules/app/links-core.c": "f639d76bb5e9f82c70e12f05c06db0e8d39faadf0cf0ab5b402895e6d46c9aac",
+        "modules/app/links-installed.c": "5e70e62abbfc77d7284ce541fd06f29689767b78c54dca232382cd3bc6998710",
+        "modules/app/links.types.d.ts": "a1e7ff5c734d93392f9f68658031422ffeaefac5b251091d8d360ff2feabab3a",
+        "modules/app/links.ts": "6008d28ab28a5f13c060d0f896ed995b74a4c61d17dc89e4ef252e219634bb6d",
+        "modules/rpc/reply.c": "c9275defd500089cd1565c7b87c31abca89efdd48b5e214ed4715803889308ac",
+        "src/zx/json.c": "3504c95e5378da7223b9419627f908e0794d9e92b029479500047c44ae05194c"
+      },
+      "compiler_sha256": "8e0742257048bce4c86369f219bf273bb9fdedd9296cedde625508d6a371ba8a",
+      "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+      "prepared_fixture": {},
+      "seconds": 0.119,
+      "diagnostic": "",
+      "verified_at": "2026-12-16T19:03:25.064810+00:00",
+      "package": "ziran/app",
+      "entry": "links",
+      "module_source": "modules/app/links.c",
+      "assertions": 11,
+      "operations": [
+        "m.installedLinksContract.name",
+        "m.linkVersion",
+        "m.linkEndpoints.links",
+        "m.validLinkName(\"notes.v1\")",
+        "m.validLinkName(\"caf\u00e9 \ud83d\ude00\")",
+        "m.roundSeconds(\"009\")",
+        "m.validLinks({\"revision\": \"caf\u00e9 \ud83d\ude00\", \"targets\": [], \"days\": []})",
+        "m.validLinks({\"revision\": \"\", \"targets\": [], \"days\": []})",
+        "change = {\"base\": \"caf\u00e9 \ud83d\ude00\", \"id\": \"edit\", \"session_id\": \"row\", \"deleted\": False, \"rounds\": [7, 8]}",
+        "wire = m.encodeLinkEdit(change)",
+        "wire",
+        "m.decodeLinkReceipt(\"{\\\"status\\\":\\\"ok\\\",\\\"data\\\":{\\\"revision\\\":\\\"caf\u00e9 \ud83d\ude00\\\"}}\").revision",
+        "m.decodeLinkRead(\"{\").status"
+      ]
+    },
+    {
+      "module": "app/links",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/app_links/main.ts",
+      "source_sha256": "c6f05a75a2d6c878a52c825b288170b8a7d25a6c4e9759affdabfe95d4ecc604",
+      "runner_entry": "examples/module-libraries/entries/app_links/main.ts",
+      "module_sha256": "26ebca18b02bf0bbd9fa38c7e590a8b2a284a6b735019f45ffcfe05aa26c6cb9",
+      "inputs": {
+        "examples/module-libraries/entries/app_links/main.ts": "c6f05a75a2d6c878a52c825b288170b8a7d25a6c4e9759affdabfe95d4ecc604",
+        "examples/module-libraries/entries/app_links/binding.c": "65d835cd1eefdce4039510f559fc00affb8371fbd49fa3c78ac1dbf88685adc4",
+        "examples/module-libraries/entries/app_links/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039",
+        "modules/app/links-core.c": "f639d76bb5e9f82c70e12f05c06db0e8d39faadf0cf0ab5b402895e6d46c9aac",
+        "modules/app/links-installed.c": "5e70e62abbfc77d7284ce541fd06f29689767b78c54dca232382cd3bc6998710",
+        "modules/app/links.types.d.ts": "a1e7ff5c734d93392f9f68658031422ffeaefac5b251091d8d360ff2feabab3a",
+        "modules/app/links.ts": "6008d28ab28a5f13c060d0f896ed995b74a4c61d17dc89e4ef252e219634bb6d",
+        "modules/rpc/reply.c": "c9275defd500089cd1565c7b87c31abca89efdd48b5e214ed4715803889308ac",
+        "src/zx/json.c": "3504c95e5378da7223b9419627f908e0794d9e92b029479500047c44ae05194c"
+      },
+      "compiler_sha256": "8e0742257048bce4c86369f219bf273bb9fdedd9296cedde625508d6a371ba8a",
+      "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "verified_at": "2026-12-16T19:03:25.064935+00:00",
+      "package": "ziran/app",
+      "entry": "links",
+      "module_source": "modules/app/links.c",
+      "assertions": 11,
+      "operations": [
+        "m.installedLinksContract.name",
+        "m.linkVersion",
+        "m.linkEndpoints.links",
+        "m.validLinkName(\"notes.v1\")",
+        "m.validLinkName(\"caf\u00e9 \ud83d\ude00\")",
+        "m.roundSeconds(\"009\")",
+        "m.validLinks({\"revision\": \"caf\u00e9 \ud83d\ude00\", \"targets\": [], \"days\": []})",
+        "m.validLinks({\"revision\": \"\", \"targets\": [], \"days\": []})",
+        "change = {\"base\": \"caf\u00e9 \ud83d\ude00\", \"id\": \"edit\", \"session_id\": \"row\", \"deleted\": False, \"rounds\": [7, 8]}",
+        "wire = m.encodeLinkEdit(change)",
+        "wire",
+        "m.decodeLinkReceipt(\"{\\\"status\\\":\\\"ok\\\",\\\"data\\\":{\\\"revision\\\":\\\"caf\u00e9 \ud83d\ude00\\\"}}\").revision",
+        "m.decodeLinkRead(\"{\").status"
       ]
     },
     {
@@ -52591,5 +52873,10 @@
         "plain[5]"
       ]
     }
-  ]
+  ],
+  "updated_at": "2026-12-16T19:03:25.069243+00:00",
+  "refreshed_modules": [
+    "app/links"
+  ],
+  "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

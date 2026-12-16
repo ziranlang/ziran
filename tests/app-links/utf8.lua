@@ -1,0 +1,7 @@
+local m=require('../../modules/app/links.c')
+local r=m.decodeLinkReceipt('{"status":"ok","data":{"revision":"café 😀"}}')
+assert(r.status == 'ok')
+assert(r.revision == 'café 😀')
+assert(string.len(r.revision) == string.len('café 😀'))
+assert(m.decodeLinkReceipt('{"status":"ok","data":{"revision":"café 😀"}}' .. string.char(0)).status == 'failed')
+print('PASS UTF8 Lua JSON receipt and trailing NUL rejection')

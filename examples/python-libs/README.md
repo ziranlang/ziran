@@ -1,16 +1,20 @@
-# Shared C99 Python-compatible libraries
+# Python-compatible SDK libraries in six languages
 
-These examples call shared C99 implementations in the [SDK packages](../../modules/README.md) through
-`zxv_export`. Python, TypeScript, JavaScript, Lua, Java and C reach the same
-library code. Java uses the named binding in `java.bindings` to call `bridge.c`,
-which runs the C example. Tk requires the Linux Tcl/Tk 8.6 host.
+These runnable examples exercise all **62 Python import-table rows**, including
+aliases and submodules, plus the three builtin support entries. Together they
+reach **50 library entries in 28 SDK packages**. The inventory is extracted from
+`stdlib_module` in `src/compiler/python/parser.c` and checked against actual
+`zx-package.json` library entries. Compiler intrinsic modules without SDK library
+entries are outside this inventory.
 
-Each frontend also calls the shared `colorsys` conversions, `fnmatch` filename
-patterns, `textwrap` paragraph wrapping and `shlex` shell argument quoting. The
-`shlex` entry provides `split`, `quote` and `join`; its lexer class and source
-inclusion API are not implemented. The Python coverage fixtures compare
-their observable values and options with CPython 3.13; these examples demonstrate
-the same module entries through all six frontends.
+Each frontend executes its own imports, operations and assertions on the same
+portable C99 implementations. Java calls named bindings for individual module
+functions, constructs objects, sequences mutations and checks results in Java.
+Its C facades only reexport named module values. `values.c` supplies generic
+array, record, byte, property, equality and addition primitives; it does not run
+a demo or dispatch cases.
+
+Run a complete example from the checkout:
 
 ```sh
 ./ziran run examples/python-libs/main.py
@@ -21,5 +25,36 @@ the same module entries through all six frontends.
 ./ziran run examples/python-libs/Main.java
 ```
 
-The examples create and destroy a Tk window. For headless verification, scrub
-display credentials and run each command on a private `xvfb-run -a` display.
+Tk creates, updates and destroys real windows/widgets. Use a private display on a
+headless machine; the verification scripts scrub desktop display credentials and
+start `xvfb-run -a` for Tk. No visible desktop capture or input is needed.
+Requests uses `Request.prepare()` and status codes offline and never sends a
+request. File I/O creates, writes, seeks and reads an isolated file in the SDK's
+portable C image filesystem, which does not access host files.
+
+Every module also has six independent programs under `entries/<import>/` so one
+failure does not conceal results for later modules. Each source names its Python
+surface, package, manifest entry and C implementation. The [local matrix](MATRIX.md)
+and [hashed run evidence](verification.json) distinguish actual behavior from
+limited checks. **`tkinter.messagebox` is limited to constants**: the package's
+functions return canned replies without showing a dialog. These checks do not
+claim working message boxes. No replacement dialog implementation is supplied.
+
+To regenerate and verify:
+
+```sh
+python3 examples/python-libs/generate.py
+npm run format -- examples/python-libs
+npm run format:check -- examples/python-libs
+python3 examples/python-libs/verify.py --output /tmp/zx-python-examples
+python3 examples/python-libs/verify-main.py
+python3 examples/python-libs/report.py /tmp/zx-python-examples/results.json /tmp/zx-python-main-ID/results.json
+```
+
+Use the aggregate evidence directory printed by `verify-main.py` in the last
+command. Logs remain outside Git. `verify.py` supports repeated `--module` and
+`--language` filters, fails for missing success markers or nonzero exits, and
+records a result for each frontend. `report.py` refuses incomplete matrices or
+source files changed after verification. Edit observable operations in `cases.py`
+and rendering in `generate.py` / `aggregate.py`; new import-table or package
+entries require explicit examples rather than silently disappearing.

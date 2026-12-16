@@ -1,0 +1,457 @@
+[
+  {
+    "module": "queue",
+    "source": "python-collections/queue.c",
+    "package": "ziran/python-collections",
+    "entry": "queue",
+    "limit": null
+  },
+  {
+    "module": "_queue",
+    "source": "python-collections/simple_queue.c",
+    "package": "ziran/python-collections",
+    "entry": "simple_queue",
+    "limit": null
+  },
+  {
+    "module": "codecs",
+    "source": "python-codecs/codecs.c",
+    "package": "ziran/python-codecs",
+    "entry": "codecs",
+    "limit": null
+  },
+  {
+    "module": "_codecs",
+    "source": "python-codecs/codecs.c",
+    "package": "ziran/python-codecs",
+    "entry": "codecs",
+    "limit": null
+  },
+  {
+    "module": "encodings",
+    "source": "python-codecs/encodings.c",
+    "package": "ziran/python-codecs",
+    "entry": "encodings",
+    "limit": null
+  },
+  {
+    "module": "contextvars",
+    "source": "python-contextvars/contextvars.c",
+    "package": "ziran/python-contextvars",
+    "entry": "contextvars",
+    "limit": null
+  },
+  {
+    "module": "_contextvars",
+    "source": "python-contextvars/contextvars.c",
+    "package": "ziran/python-contextvars",
+    "entry": "contextvars",
+    "limit": null
+  },
+  {
+    "module": "io",
+    "source": "python-io/io.c",
+    "package": "ziran/python-io",
+    "entry": "io",
+    "limit": null
+  },
+  {
+    "module": "_io",
+    "source": "python-io/io.c",
+    "package": "ziran/python-io",
+    "entry": "io",
+    "limit": null
+  },
+  {
+    "module": "_pyio",
+    "source": "python-io/pyio.c",
+    "package": "ziran/python-io",
+    "entry": "pyio",
+    "limit": null
+  },
+  {
+    "module": "_stat",
+    "source": "python-pathlib/stat.c",
+    "package": "ziran/python-pathlib",
+    "entry": "stat",
+    "limit": null
+  },
+  {
+    "module": "calendar",
+    "source": "python-datetime/calendar.c",
+    "package": "ziran/python-datetime",
+    "entry": "calendar",
+    "limit": null
+  },
+  {
+    "module": "stat",
+    "source": "python-pathlib/stat.c",
+    "package": "ziran/python-pathlib",
+    "entry": "stat",
+    "limit": null
+  },
+  {
+    "module": "html",
+    "source": "python-html/html.c",
+    "package": "ziran/python-html",
+    "entry": "html",
+    "limit": null
+  },
+  {
+    "module": "keyword",
+    "source": "python-keyword/keyword.c",
+    "package": "ziran/python-keyword",
+    "entry": "keyword",
+    "limit": null
+  },
+  {
+    "module": "colorsys",
+    "source": "python-colorsys/colorsys.c",
+    "package": "ziran/python-colorsys",
+    "entry": "colorsys",
+    "limit": null
+  },
+  {
+    "module": "fnmatch",
+    "source": "python-pathlib/fnmatch.c",
+    "package": "ziran/python-pathlib",
+    "entry": "fnmatch",
+    "limit": null
+  },
+  {
+    "module": "shlex",
+    "source": "python-shlex/shlex.c",
+    "package": "ziran/python-shlex",
+    "entry": "shlex",
+    "limit": null
+  },
+  {
+    "module": "difflib",
+    "source": "python-difflib/difflib.c",
+    "package": "ziran/python-difflib",
+    "entry": "difflib",
+    "limit": null
+  },
+  {
+    "module": "_string",
+    "source": "python-string/formatter.c",
+    "package": "ziran/python-string",
+    "entry": "formatter",
+    "limit": null
+  },
+  {
+    "module": "_json",
+    "source": "python/json_strings.c",
+    "package": "ziran/python",
+    "entry": "json_strings",
+    "limit": null
+  },
+  {
+    "module": "textwrap",
+    "source": "python-string/textwrap.c",
+    "package": "ziran/python-string",
+    "entry": "textwrap",
+    "limit": null
+  },
+  {
+    "module": "genericpath",
+    "source": "python-pathlib/genericpath.c",
+    "package": "ziran/python-pathlib",
+    "entry": "genericpath",
+    "limit": null
+  },
+  {
+    "module": "_bisect",
+    "source": "python-collections/bisect.c",
+    "package": "ziran/python-collections",
+    "entry": "bisect",
+    "limit": null
+  },
+  {
+    "module": "_collections",
+    "source": "python-collections/collections.c",
+    "package": "ziran/python-collections",
+    "entry": "collections",
+    "limit": null
+  },
+  {
+    "module": "_csv",
+    "source": "python-csv/csv.c",
+    "package": "ziran/python-csv",
+    "entry": "csv",
+    "limit": null
+  },
+  {
+    "module": "_datetime",
+    "source": "python-datetime/datetime.c",
+    "package": "ziran/python-datetime",
+    "entry": "datetime",
+    "limit": null
+  },
+  {
+    "module": "_functools",
+    "source": "python-itertools/functools.c",
+    "package": "ziran/python-itertools",
+    "entry": "functools",
+    "limit": null
+  },
+  {
+    "module": "_heapq",
+    "source": "python-collections/heapq.c",
+    "package": "ziran/python-collections",
+    "entry": "heapq",
+    "limit": null
+  },
+  {
+    "module": "_operator",
+    "source": "python-itertools/operator.c",
+    "package": "ziran/python-itertools",
+    "entry": "operator",
+    "limit": null
+  },
+  {
+    "module": "_pydatetime",
+    "source": "python-datetime/datetime.c",
+    "package": "ziran/python-datetime",
+    "entry": "datetime",
+    "limit": null
+  },
+  {
+    "module": "_random",
+    "source": "python-random/random.c",
+    "package": "ziran/python-random",
+    "entry": "random",
+    "limit": null
+  },
+  {
+    "module": "_struct",
+    "source": "python-struct/struct.c",
+    "package": "ziran/python-struct",
+    "entry": "struct",
+    "limit": null
+  },
+  {
+    "module": "operator",
+    "source": "python-itertools/operator.c",
+    "package": "ziran/python-itertools",
+    "entry": "operator",
+    "limit": null
+  },
+  {
+    "module": "csv",
+    "source": "python-csv/csv.c",
+    "package": "ziran/python-csv",
+    "entry": "csv",
+    "limit": null
+  },
+  {
+    "module": "zlib",
+    "source": "python-compression/zlib.c",
+    "package": "ziran/python-compression",
+    "entry": "zlib",
+    "limit": null
+  },
+  {
+    "module": "gzip",
+    "source": "python-compression/gzip.c",
+    "package": "ziran/python-compression",
+    "entry": "gzip",
+    "limit": null
+  },
+  {
+    "module": "binascii",
+    "source": "python-binascii/binascii.c",
+    "package": "ziran/python-binascii",
+    "entry": "binascii",
+    "limit": null
+  },
+  {
+    "module": "PIL",
+    "source": "pillow/pil.c",
+    "package": "ziran/pillow",
+    "entry": "pil",
+    "limit": null
+  },
+  {
+    "module": "yaml",
+    "source": "pyyaml/yaml.c",
+    "package": "ziran/pyyaml",
+    "entry": "yaml",
+    "limit": null
+  },
+  {
+    "module": "re",
+    "source": "python-re/re.c",
+    "package": "ziran/python-re",
+    "entry": "re",
+    "limit": null
+  },
+  {
+    "module": "pathlib",
+    "source": "python-pathlib/pathlib.c",
+    "package": "ziran/python-pathlib",
+    "entry": "pathlib",
+    "limit": null
+  },
+  {
+    "module": "os.path",
+    "source": "python-pathlib/os_path.c",
+    "package": "ziran/python-pathlib",
+    "entry": "os_path",
+    "limit": null
+  },
+  {
+    "module": "posixpath",
+    "source": "python-pathlib/os_path.c",
+    "package": "ziran/python-pathlib",
+    "entry": "os_path",
+    "limit": null
+  },
+  {
+    "module": "collections",
+    "source": "python-collections/collections.c",
+    "package": "ziran/python-collections",
+    "entry": "collections",
+    "limit": null
+  },
+  {
+    "module": "heapq",
+    "source": "python-collections/heapq.c",
+    "package": "ziran/python-collections",
+    "entry": "heapq",
+    "limit": null
+  },
+  {
+    "module": "bisect",
+    "source": "python-collections/bisect.c",
+    "package": "ziran/python-collections",
+    "entry": "bisect",
+    "limit": null
+  },
+  {
+    "module": "datetime",
+    "source": "python-datetime/datetime.c",
+    "package": "ziran/python-datetime",
+    "entry": "datetime",
+    "limit": null
+  },
+  {
+    "module": "struct",
+    "source": "python-struct/struct.c",
+    "package": "ziran/python-struct",
+    "entry": "struct",
+    "limit": null
+  },
+  {
+    "module": "base64",
+    "source": "python-binascii/base64.c",
+    "package": "ziran/python-binascii",
+    "entry": "base64",
+    "limit": null
+  },
+  {
+    "module": "random",
+    "source": "python-random/random.c",
+    "package": "ziran/python-random",
+    "entry": "random",
+    "limit": null
+  },
+  {
+    "module": "statistics",
+    "source": "python-statistics/statistics.c",
+    "package": "ziran/python-statistics",
+    "entry": "statistics",
+    "limit": null
+  },
+  {
+    "module": "requests",
+    "source": "requests/requests.c",
+    "package": "ziran/requests",
+    "entry": "requests",
+    "limit": null
+  },
+  {
+    "module": "urllib.parse",
+    "source": "python-urllib/urllib_parse.c",
+    "package": "ziran/python-urllib",
+    "entry": "urllib_parse",
+    "limit": null
+  },
+  {
+    "module": "numpy",
+    "source": "numpy/numpy.c",
+    "package": "ziran/numpy",
+    "entry": "numpy",
+    "limit": null
+  },
+  {
+    "module": "numpy.linalg",
+    "source": "numpy/numpy_linalg.c",
+    "package": "ziran/numpy",
+    "entry": "numpy_linalg",
+    "limit": null
+  },
+  {
+    "module": "itertools",
+    "source": "python-itertools/itertools.c",
+    "package": "ziran/python-itertools",
+    "entry": "itertools",
+    "limit": null
+  },
+  {
+    "module": "functools",
+    "source": "python-itertools/functools.c",
+    "package": "ziran/python-itertools",
+    "entry": "functools",
+    "limit": null
+  },
+  {
+    "module": "argparse",
+    "source": "python-argparse/argparse.c",
+    "package": "ziran/python-argparse",
+    "entry": "argparse",
+    "limit": null
+  },
+  {
+    "module": "tkinter",
+    "source": "tkinter/tkinter.c",
+    "package": "ziran/tkinter",
+    "entry": "tkinter",
+    "limit": null
+  },
+  {
+    "module": "tkinter.ttk",
+    "source": "tkinter/tkinter_ttk.c",
+    "package": "ziran/tkinter",
+    "entry": "tkinter_ttk",
+    "limit": null
+  },
+  {
+    "module": "tkinter.messagebox",
+    "source": "tkinter/tkinter_messagebox.c",
+    "package": "ziran/tkinter",
+    "entry": "tkinter_messagebox",
+    "limit": "Constants only: dialog functions return canned replies in the package; real dialog behavior is blocked."
+  },
+  {
+    "module": "builtins.buffers",
+    "source": "python/buffers.c",
+    "package": "ziran/python",
+    "entry": "buffers",
+    "limit": null
+  },
+  {
+    "module": "builtins.io",
+    "source": "python/builtin_io.c",
+    "package": "ziran/python",
+    "entry": "builtin_io",
+    "limit": null
+  },
+  {
+    "module": "builtins.exceptions",
+    "source": "python/exceptions.c",
+    "package": "ziran/python",
+    "entry": "exceptions",
+    "limit": null
+  }
+]

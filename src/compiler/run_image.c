@@ -712,16 +712,19 @@ static int make_runner(Driver *d, const char *name, const char *flags) {
 }
 #endif
 
-static const char *prepare_runner(Driver *d, int *discover) {
+static const char *prepare_runner(Driver *d, int *discover, HostProviders *providers) {
   (void)discover;
 #ifdef _WIN32
   d->windows = 1;
   if (d->runtime->program.view >= 0) {
     zx_error("the Windows runner has no graphical host");
   }
+  driver_host_providers(d, providers);
   const char *name = "ziran-run.exe";
 #else
-  const char *name = d->runtime->program.view >= 0 ? "ziran-ui" : "ziran-run";
+  int needs_view = driver_host_providers(d, providers);
+  const char *name =
+      d->runtime->program.view >= 0 || needs_view ? "ziran-ui" : "ziran-run";
   /* The checkout launcher execs us after checking both binaries.
      A subprocess, an independent compiler invocation or a graphical runner
      still needs its own dependency check. */
@@ -754,9 +757,8 @@ static const char *prepare_runner(Driver *d, int *discover) {
 
 /* A package receives its own copies of the exact same providers used by run.
  * Only package paths are relative to the launch configuration. */
-static ZxValue prepare_providers(Driver *d, const char *output, int discover) {
-  HostProviders providers = {0};
-  driver_host_providers(d, &providers);
+static ZxValue prepare_providers(Driver *d, const char *output, int discover,
+                                 HostProviders providers) {
   ZxRuntime *r = d->runtime;
   ZxValue modules = zx_array(r, NULL, 0);
   if (!providers.count) {
@@ -844,8 +846,9 @@ static const char *write_launch(Driver *d, const char *directory, const char *ro
 _Noreturn void driver_run_image(Driver *d, const char *input, CompilerImage image,
                                 char **args, HostLock *package_lock) {
   int discover = 1;
-  const char *runner = prepare_runner(d, &discover);
-  ZxValue modules = prepare_providers(d, NULL, discover);
+  HostProviders providers = {0};
+  const char *runner = prepare_runner(d, &discover, &providers);
+  ZxValue modules = prepare_providers(d, NULL, discover, providers);
 
 #ifdef _WIN32
   /* The Windows child opens its own files. Keep the configuration out of
@@ -988,11 +991,12 @@ void driver_aot(Driver *d, const char *output, CompilerImage image) {
 void driver_package_host(Driver *d, const char *input, const char *output,
                          CompilerImage image) {
   int discover = 0;
-  const char *runner = prepare_runner(d, &discover);
+  HostProviders providers = {0};
+  const char *runner = prepare_runner(d, &discover, &providers);
   if (host_mkdirs(driver_path(d, output, "providers"))) {
     zx_error("cannot create package directory %s: %s", output, strerror(errno));
   }
-  ZxValue libraries = prepare_providers(d, output, discover);
+  ZxValue libraries = prepare_providers(d, output, discover, providers);
   const char *copy = driver_path(d, output, strrchr(runner, '/') + 1);
   if (host_copy(runner, copy, 0) || host_executable(copy)) {
     zx_error("cannot package runner %s: %s", runner, strerror(errno));

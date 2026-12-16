@@ -597,13 +597,13 @@ const char *driver_windows_clipboard_source(const char *initializer) {
   return NULL;
 }
 
-static void services(Driver *d, const char *target, const char *output,
-                     int append_sources, HostProviders *providers) {
+static int services(Driver *d, const char *target, const char *output,
+                    int append_sources, HostProviders *providers) {
   ZxProgram *p = &d->runtime->program;
   ZxValue names = service_names(d);
   int natives = driver_has_natives(d);
   if (!names.heap->length && !natives && strcmp(target, "android")) {
-    return;
+    return 0;
   }
   FILE *header = NULL;
   if (output) {
@@ -618,6 +618,11 @@ static void services(Driver *d, const char *target, const char *output,
           header);
   }
   int has_c_service = 0;
+  /* The model provider constructs shared scene geometry even when the caller
+   * only builds a component tree and never presents an application view. */
+  int needs_view = p->view < 0 && !strcmp(target, "native") &&
+                   compiler_uses_native(p, "three.SkinnedModel") &&
+                   !driver_native_ui_host(d, target);
   ZxValue initializers = zx_array(d->runtime, NULL, 0),
           packages = zx_array(d->runtime, NULL, 0),
           includes = zx_array(d->runtime, NULL, 0),
@@ -755,7 +760,12 @@ static void services(Driver *d, const char *target, const char *output,
     }
     if (zx_truth(get(d, descriptor, "ui")) && p->view < 0 &&
         !driver_native_ui_host(d, target)) {
-      zx_error("host service %s requires an application view", name);
+      /* A console entry or callable library may import UI components. Link
+       * the real host, but only an explicit view starts the window loop. */
+      if (strcmp(target, "native")) {
+        zx_error("host service %s requires an application view", name);
+      }
+      needs_view = 1;
     }
     if (provider.type != ZX_OBJECT) {
       zx_error("host service %s has no %s provider", name, target);
@@ -830,7 +840,7 @@ static void services(Driver *d, const char *target, const char *output,
                    zx_void(), includes, required, providers);
   }
   if (providers) {
-    return;
+    return needs_view;
   }
   fputs("static inline void zx_prepare_services(ZxRuntime *r,void "
         "*platform){(void)r;(void)platform;\n",
@@ -895,11 +905,12 @@ static void services(Driver *d, const char *target, const char *output,
       driver_package_flags(d, copy);
     }
   }
+  return needs_view;
 }
 
-void driver_services(Driver *d, const char *target, const char *output,
-                     int append_sources) {
-  services(d, target, output, append_sources, NULL);
+int driver_services(Driver *d, const char *target, const char *output,
+                    int append_sources) {
+  return services(d, target, output, append_sources, NULL);
 }
 
 int driver_standalone(Driver *d) {
@@ -908,6 +919,6 @@ int driver_standalone(Driver *d) {
          !driver_has_natives(d);
 }
 
-void driver_host_providers(Driver *d, HostProviders *providers) {
-  services(d, d->windows ? "windows" : "native", NULL, 0, providers);
+int driver_host_providers(Driver *d, HostProviders *providers) {
+  return services(d, d->windows ? "windows" : "native", NULL, 0, providers);
 }

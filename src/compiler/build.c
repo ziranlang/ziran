@@ -630,11 +630,12 @@ void driver_native(Driver *d, const char *target, const char *output,
   driver_argument(d, driver_path(d, d->root,
                                  d->windows ? "src/platform/windows/host.c"
                                             : "src/platform/posix/host.c"));
-  int ui_host = p->view < 0 && driver_native_ui_host(d, target);
-  if (p->view >= 0 || ui_host) {
+  int ui_service = driver_services(d, target, driver_path(d, scratch, "services.h"), 1);
+  int ui_host = p->view >= 0 || ui_service || driver_native_ui_host(d, target);
+  if (ui_host) {
     driver_ui_sources(d);
   }
-  if (p->view >= 0) {
+  if (p->view >= 0 || ui_service) {
     static const char *const x11[] = {
         "src/platform/x11/text.c",      "src/platform/x11/text_field.c",
         "src/platform/x11/platform.c",  "src/platform/x11/frame.c",
@@ -678,10 +679,9 @@ void driver_native(Driver *d, const char *target, const char *output,
     driver_argument(d, "-lX11");
     driver_argument(d, "-lfontconfig");
   }
-  if ((p->view >= 0 || ui_host) && !d->windows) {
+  if (ui_host && !d->windows) {
     driver_ui_libraries(d, d);
   }
-  driver_services(d, target, driver_path(d, scratch, "services.h"), 1);
   driver_search_paths(d, d, d);
   if (d->windows) {
     driver_argument(d, "-lbcrypt");

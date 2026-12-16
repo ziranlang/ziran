@@ -31,6 +31,8 @@ enum {
   MaxSlots = 1024,
   HotCalls = 8,
   HotEdges = 64,
+  /* Ignore sparse UI callbacks even in a long session. */
+  MinDispatchHits = 64,
   MaxIR = 512 * 1024
 };
 
@@ -67,6 +69,7 @@ struct ZxGuest {
   unsigned epoch;
   uint32_t candidates[16], waiting;
   Job *pending;
+  uint64_t dispatchStart;
 
   struct {
     uint32_t id;
@@ -111,19 +114,31 @@ void zx_guest_hit(ZxGuest *g, uint32_t id, int backedge) {
     ++g->portable;
   }
 #ifdef ZIRAN_GUEST_LLVM
-  if (id < g->count && !g->stopped && g->attempts < MaxBodies) {
-    Heat *h = &g->heat[id];
-    unsigned short *counter = backedge ? &h->edges : &h->calls;
-    if (*counter < UINT16_MAX) {
-      ++*counter;
-    }
-    /* Keep the cost at the next UI boundary independent of image size. */
-    if (!h->queued && !h->selected && (h->calls >= HotCalls || h->edges >= HotEdges) &&
-        g->waiting < sizeof g->candidates / sizeof *g->candidates) {
-      g->candidates[g->waiting++] = id;
-      h->queued = 1;
-    }
+  /* Keep accounting from open, but collect heat only after the first
+     successful input. Initialization and a single tap never start a job. */
+  if (!g->interacted || g->stopped || g->attempts == MaxBodies || id >= g->count) {
+    return;
   }
+  Heat *h = &g->heat[id];
+  if (h->selected) {
+    return;
+  }
+  unsigned short *counter = backedge ? &h->edges : &h->calls;
+  if (*counter < UINT16_MAX) {
+    ++*counter;
+  }
+  if (h->queued || g->waiting == sizeof g->candidates / sizeof *g->candidates) {
+    return;
+  }
+  /* Before paying for LLVM, require both a hot body and enough work
+     between two host boundaries. Reuse the entry and backedge counts so
+     that admission needs neither a timer nor per-instruction profiling. */
+  if ((h->calls < HotCalls && h->edges < HotEdges) ||
+      (!g->published && g->portable + g->edges - g->dispatchStart < MinDispatchHits)) {
+    return;
+  }
+  g->candidates[g->waiting++] = id;
+  h->queued = 1;
 #else
   (void)id;
 #endif
@@ -308,10 +323,16 @@ void zx_guest_boundary(ZxGuest *g, ZxRuntime *r, int interacted) {
   if (!g) {
     return;
   }
-  if (interacted && !g->interacted) {
-    g->interacted = 1;
-    LOG("input sha=%s portable=%" PRIu64 " compiled=%" PRIu64, g->digest, g->portable,
-        g->compiled);
+#ifdef ZIRAN_GUEST_LLVM
+  g->dispatchStart = g->portable + g->edges;
+#endif
+  if (!g->interacted) {
+    if (interacted) {
+      g->interacted = 1;
+      LOG("input sha=%s portable=%" PRIu64 " compiled=%" PRIu64, g->digest, g->portable,
+          g->compiled);
+    }
+    return;
   }
 #ifdef ZIRAN_GUEST_LLVM
   unsigned epoch = __atomic_load_n(&pressure, __ATOMIC_ACQUIRE);
@@ -321,7 +342,7 @@ void zx_guest_boundary(ZxGuest *g, ZxRuntime *r, int interacted) {
     LOG("guest compilation cancelled by memory pressure");
     return;
   }
-  if (g->stopped || !g->interacted) {
+  if (g->stopped) {
     return;
   }
   Job *job = g->pending;
@@ -354,7 +375,9 @@ void zx_guest_boundary(ZxGuest *g, ZxRuntime *r, int interacted) {
         job->elapsed, code->text);
     drop(job);
   }
-  schedule(g, r);
+  if (g->waiting) {
+    schedule(g, r);
+  }
 #else
   (void)r;
 #endif

@@ -56,16 +56,22 @@ All Android execution measurements below came from the ARMv7 Moto.
 `openPinnedEmbeddedFile` retains the existing digest, decoder, capability
 and broker checks. The child starts with `interpreted = 1`. Only a successful
 projected click, input, change, key down or pointer down opens the compilation
-gate. Initializers, identity exchange, view projection and commands can record
-heat, but cannot open the gate. The worker loads `libzxguest.so` and LLVM on
-first admission. There is no compiler load or synchronous wait during open.
+gate. The owner counts entries and backward jumps from open, and starts
+tracking hot bodies after the first successful input returns. Neither open
+nor the first input starts a compiler job. Each further protected call
+starts a new count of guest entries and backward jumps. The worker loads
+`libzxguest.so` and LLVM only on admission.
 
 At protected call boundaries the guest owner considers at most 16 queued
 candidates, ranked by observed call and backedge counts times body length.
-The thresholds are eight calls or 64 observed backward jumps. Counters cover
-the first 65,536 original functions. Later dynamic functions and async bodies
-are ineligible. Each instance admits at most four distinct bodies, with one
-worker across instances. Each snapshot holds 8–384 instructions, at most
+A body needs eight calls or 64 observed backward jumps. Until the first
+publication, it must also run at or after the 64th entry or backward jump
+within a single host dispatch. This keeps a long series of cheap taps from
+loading the compiler. It uses the existing counters without reading the
+clock on every call. Counters cover the first 65,536 original functions.
+Later dynamic functions and async bodies are ineligible. Each instance
+admits at most four distinct bodies, with one worker across instances.
+Each snapshot holds 8–384 instructions, at most
 2,048 operand words, 64 parameters and 1,024 slots each for locals and
 registers. The output stream allows 512 KiB of IR. The cumulative 1.5 s
 worker time budget gates admission and publication. A running LLVM pass can
@@ -131,17 +137,20 @@ Presentation and input latency require the separate Inner Breeze device run.
 
 `--replacement` alternates two verified images under the same installation
 ID 12 times per mode. It tries a different image with the old pin first,
-checks that the original still answers, triggers hot work and closes it.
-After reopening with the new pin, the driver keeps the old button alive
-through collection and invokes it before each of 32 new actions. Every
-response must reflect only the replacement's own counter.
+checks that the original still answers, clicks again to trigger loop work
+and closes it. After reopening with the new pin, the driver keeps the old
+button alive through collection. It invokes the stale button before each
+of 4,096 new actions on the first replacement and 32 on each subsequent one.
+Every response must reflect only the replacement's own counter. The cheap
+replacement callbacks must never initiate compilation.
 
 A separate process in each mode exercises two suspended calls. Test-only
 linker wrappers observe the child and its real entry address. A projected
-click opens the gate after 12 calls to `checkpoint`. The next invocation
-runs on a guest task and suspends inside a callback, leaving the caller's
-object and return address live during collection. In adaptive mode the test
-requires a published native body and uses `mincore` to check the mapping.
+click opens the gate. A burst of 64 `checkpoint` calls then makes this
+straight-line function eligible. Its next invocation runs on a guest
+task and suspends inside a callback. Its object and return address stay
+live during collection. The adaptive test requires a published native
+body and uses `mincore` to check the mapping.
 
 - On pressure the owner removes the entry, retaining its code. Resolving
   the promise resumes the suspended call exactly once and returns 48.
@@ -155,6 +164,10 @@ text was 260 bytes. The replacement image has SHA-256
 `276d7ed6b1a95b3c6f0bfcbbf76abdd4989fabf73c8991c0e4b52c48c84ef3e0`.
 
 ## Direct guest measurements on 16 December 2026
+
+The original measurements and installed Breeze runs below used the earlier
+admission rule. The [comparison of admission rules](#comparison-of-admission-rules)
+uses separate temporary processes.
 
 Three alternating pairs ran on each target. Each timed pass made 240 clicks
 with 12,000 iterations per click. Every save matched, including the callback
@@ -559,13 +572,85 @@ Across 18 process memory samples, PSS was 219,259 KiB before the cold
 open, 221,444 KiB after one tap and 267,860 KiB at peak.
 After the first and second closes it was 265,215 and 264,486 KiB.
 
-### Decision
+## Comparison of admission rules
 
-Keep adaptive execution opt-in. The latency and memory regressions exceed
-the 5% investigation threshold. The compute-heavy example benefits from
-compilation. There is no reliable speedup for Pacer or comparison to Wasm.
-The largest memory cost is in shared library mappings. The next question is
-whether the same LLVM backend can reduce that cost enough to justify enabling
-it for other workloads. The Moto is ARMv7 only. Physical ARM64,
-production catalog availability and channel approval remain open. The
-production catalog URL returned HTTP 404 during the development checks.
+On 16 December 2026 the Moto e6 play ran three builds of the same direct
+provider test in rotating order. Each sample used a fresh process. The
+previous adaptive build counted calls from open. The revised build starts
+tracking hot bodies after the first input and also checks the amount of
+work in the current host call. All three used the pinned Pacer image above,
+the same embedded provider and matching broker replies. The temporary
+executables and libraries were removed after verification.
+
+A temporary Pacer driver projected three initial views. Each click had to
+send the input event, save both counters and project the expected round.
+The first callback returned after 15 portable entries in every mode. No
+compiler loaded during these 120 first actions per mode. Times below are
+medians and nearest-rank p95 in milliseconds. The second row includes the
+callback and the next view projection. Neither row measures Android touch
+delivery or frame presentation.
+
+| First action | Portable | Previous adaptive | Revised adaptive |
+| --- | ---: | ---: | ---: |
+| Callback | 0.528 / 0.679 | 0.526 / 0.669 | 0.521 / 0.657 |
+| Through projected count | 0.836 / 1.110 | 0.861 / 1.041 | 0.838 / 1.074 |
+
+Relative to the previous adaptive rule, callback p95 fell 0.012 ms but
+p95 through projection rose 0.033 ms. Both revised p95 values were below
+the portable measurements. These small differences do not establish a
+consistent first-action speedup.
+
+The 41-action test ran six times per mode, with 50 ms between actions. The
+1,024-action test ran twice per mode, with 3.8 ms between actions. Active
+time sums each callback through projection and excludes deliberate pauses,
+forced collections and memory sampling. The table gives medians. Peak RSS
+comes from `VmHWM`. The 41-action test sampled PSS after actions 1, 11,
+21, 31 and 41 and again before close. The short and long runs used 83 and
+2,049 broker calls respectively.
+
+| Workload and measure | Portable | Previous adaptive | Revised adaptive |
+| --- | ---: | ---: | ---: |
+| 41 actions, active ms | 32.366 | 32.285 | 33.068 |
+| 41 actions, portable / native entries | 258 / 0 | 171 / 87 | 258 / 0 |
+| 41 actions, peak RSS KiB | 3,714 | 51,474 | 3,742 |
+| 41 actions, largest sampled PSS KiB | 1,542 | 48,079 | 1,574 |
+| 1,024 actions, active ms | 594.372 | 586.282 | 595.190 |
+| 1,024 actions, portable / native entries | 6,156 / 0 | 3,320 / 2,836 | 6,156 / 0 |
+| 1,024 actions, peak RSS KiB | 3,732 | 51,714 | 3,696 |
+| Counter, 240 actions, ms | 4,474.925 | 857.229 | 884.387 |
+| Counter, portable / native entries | 1,821 / 0 | 1,020.5 / 800.5 | 1,009 / 812 |
+| Counter, peak RSS KiB | 3,594 | 51,926 | 52,070 |
+
+Against the previous adaptive build, median peak RSS fell by 92.7% at 41
+actions and 92.9% at 1,024. Median active time rose 2.4% and 1.5%
+respectively. These are process measurements of the isolated provider.
+
+An earlier trial weighted the accumulated call count by function length.
+It avoided loading LLVM at 41 actions but compiled three bodies in the
+1,024-action test. Its peak RSS reached 51,396 KiB. With the revised rule,
+neither Pacer workload admitted a job. Both adaptive builds compiled the
+counter loop. All six runs per mode matched the five output states and
+entry totals. The revised build ran 792–1,147 of the 1,821 sustained entries
+natively. Fractional medians average the two middle samples.
+The revised counter took 80.2% less time than portable execution
+and 3.2% more time than the previous adaptive build. Compiling still carries
+the shared library cost.
+
+Linux x86-64 also passed both Pacer workloads and the counter. The six
+counter runs per mode had median times of 219.033, 60.004 and 59.819 ms
+in the same order. Replacement and suspended return checks passed on Linux
+and the Moto. Linux address and undefined behavior sanitizers also passed.
+The direct tests exclude touch handling, rendering, presentation and
+other costs of running the full Breeze host.
+
+## Decision
+
+Keep adaptive execution opt-in. The earlier app runs exceeded the 5%
+investigation threshold for input latency and memory. Direct tests now
+show that Pacer avoids the compiler load. A matched Breeze build still
+needs cold and warm presentation measurements before changing the default.
+The compute workload benefits from compilation but still pays for the
+shared libraries. There is no reliable speedup for Pacer or comparison
+to Wasm. The Moto is ARMv7 only. Physical ARM64, production catalog
+availability and channel approval remain open. The production catalog URL
+returned HTTP 404 during the development checks.

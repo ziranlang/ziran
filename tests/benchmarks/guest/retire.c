@@ -75,11 +75,13 @@ void test_suspend(ZxRuntime *parent, ZxValue button, int resume) {
   ZxValue live[] = {fn, zx_native_closure(child, one, NULL, 0), zx_void()};
   ZxRoots roots = {child->roots, live, 3};
   child->roots = &roots;
-  for (int i = 0; i < 12; ++i) {
+  zx_call(parent, button, NULL, 0);
+  /* Exercise a dense burst of straight-line calls after the gate opens. */
+  for (int i = 0; i < 64; ++i) {
     ZxValue value = zx_call(child, fn, &live[1], 1);
     assert(value.type == ZX_NUMBER && value.number == 42);
   }
-  zx_call(parent, button, NULL, 0);
+  zx_guest_boundary(guest, child, 0);
 #ifdef ZIRAN_GUEST_LLVM
   target = fn.heap->function;
   ZxFunction *body = child->program.functions + target;

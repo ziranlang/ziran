@@ -27,7 +27,7 @@ def measure(mode, result, digest):
         if i:
             before, after = log[i].split('ZXGuest input sha=')
             assert 'publish ' not in before and 'compiled=0' in after.splitlines()[0]
-        if mode == 'portable' or not i:
+        if mode == 'portable' or i <= 1:
             assert stats['attempts'] == stats['published'] == stats['compiled'] == '0'
         assert int(stats['published']) <= int(stats['attempts']) <= 4
         entries = re.findall(r'retire id=\d+ compiled=(\d+)', log[i])
@@ -73,7 +73,13 @@ def compare(args, out, adb, remote, images):
             assert re.findall(r'close sha=(\w+)', result.stderr) == list(images.values()) * 12
             assert result.stderr.count('input sha=') == 24
             if mode == 'adaptive':
-                assert re.search(r'attempts=[1-4]', result.stderr)
+                # Immediate replacement must race real hot work. Its new image
+                # only has short, infrequent callbacks and must stay portable.
+                attempts = [int(n) for n in re.findall(
+                    r'close sha=\w+ .*?attempts=(\d+)', result.stderr)]
+                assert len(attempts) == 24 and all(n <= 4 for n in attempts)
+                assert any(attempts[::2])
+                assert not any(attempts[1::2])
             print(mode, result.stdout.strip())
             probe = {'replacement.zx': images['replacement.zx']}
             result = execute(mode, out, adb, remote, probe, retirement=True)

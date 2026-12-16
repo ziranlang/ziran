@@ -431,7 +431,7 @@ static Type *present_operand(Check *c, Node *value, size_t at, Type *type) {
                       what);
   } else if (!(at < value->start && value->source->text[at] == '(') &&
              (value->kind == N_NAME || value->kind == N_GET ||
-              value->kind == N_INDEX)) {
+              (value->kind == N_INDEX && value->b->kind == N_STRING))) {
     source_diagnostic(value->source, at, "TS%u: The value is possibly %s.",
                       18046 + parts, what);
   } else {
@@ -491,6 +491,9 @@ static int property_key_operand(Type *t) {
 }
 
 static int object_operand(Type *t) {
+  if (t->syntax && t->syntax->kind == N_TYPE_PARAMETER && t->element) {
+    return object_operand(t->element);
+  }
   if (t->kind == TYPE_UNION) {
     return object_operand(t->element) && object_operand(t->result);
   }
@@ -949,12 +952,20 @@ static Type *property(Check *c, Node *n, Type *object, const char *name) {
   if (value) {
     return value;
   }
-  if (!check_without(c->frontend, object, ZX_VOID) || object->kind == TYPE_UNION) {
-    Type *nonnull = check_without(c->frontend,
-                                  check_without(c->frontend, object, ZX_VOID), ZX_NULL);
-    if (nonnull && (value = check_property(c->frontend, nonnull, name))) {
-      present_operand(c, n->a, n->start, object);
-      return value;
+  Type *bound = object->syntax && object->syntax->kind == N_TYPE_PARAMETER
+                    ? object->element
+                    : object;
+  if (bound && nullish_parts(bound)) {
+    Type *nonnull = strip_nullish(c->frontend, bound);
+    if (nonnull) {
+      value = check_property(c->frontend, nonnull, name);
+      if (!value) {
+        value = frontend_primitive_member(c->frontend, c->scope, nonnull, name);
+      }
+      if (value) {
+        present_operand(c, n->a, n->start, bound);
+        return value;
+      }
     }
   }
   if (object->kind == ZX_OBJECT && class_static_member(c, object->syntax, name)) {
@@ -1204,6 +1215,9 @@ Type *check_binding_default(Frontend *f, Scope *scope, Node *target, Node *value
 }
 
 static Type *pattern_source(Check *c, Node *n, Type *type) {
+  if (n->kind == N_OBJECT && !n->items && type->kind == TYPE_UNKNOWN && !type->syntax) {
+    source_diagnostic(n->source, n->start, "TS2571: Object is of type 'unknown'.");
+  }
   if (n->kind == N_OBJECT && !n->items &&
       (type->kind == ZX_VOID || type->kind == ZX_NULL)) {
     source_diagnostic(n->source, n->start,
@@ -1239,8 +1253,17 @@ static Type *pattern_index(Check *c, Node *part, Type *type, size_t index) {
   return item ? item : frontend_iteration_element(c->frontend, type);
 }
 
-static Type *computed_pattern_item(Check *c, Type *object, Node *key) {
+static Type *computed_pattern_item(Check *c, Type *object, Node *part) {
+  Node *key = part->c;
   Type *index = check_expression(c, key, NULL);
+  if (!frontend_property_key(index)) {
+    source_diagnostic(part->source, part->start,
+                      "TS2464: A computed property name must be of type 'string', "
+                      "'number', 'symbol', or 'any'.");
+    source_diagnostic(key->source, key->start,
+                      "TS2538: This type cannot be used as an index type.");
+    return primitive(c, TYPE_ANY);
+  }
   Type *item = check_index(c->frontend, object, index);
   if (item) {
     return item;
@@ -1248,8 +1271,24 @@ static Type *computed_pattern_item(Check *c, Type *object, Node *key) {
   if (object->kind == ZX_ARRAY && frontend_kind(index) == ZX_NUMBER) {
     return frontend_element(c->frontend, object);
   }
-  if ((object->kind == ZX_OBJECT || object->kind == ZX_ARRAY) &&
-      (index->kind == ZX_STRING || index->kind == ZX_NUMBER)) {
+  if (object->kind == TYPE_NEVER) {
+    return object;
+  }
+  if (index->kind == TYPE_ANY && object->kind != TYPE_ANY && object->kind != ZX_ARRAY &&
+      !check_index_signature(object, ZX_STRING) &&
+      !check_index_signature(object, ZX_NUMBER)) {
+    source_diagnostic(key->source, key->start,
+                      "TS2538: This type cannot be used as an index type.");
+  } else if (index->kind == TYPE_LITERAL &&
+             (index->element->kind == ZX_STRING || index->element->kind == ZX_NUMBER)) {
+    item = frontend_primitive_member(c->frontend, c->scope, object, index->name);
+    if (item) {
+      return item;
+    }
+    source_diagnostic(key->source, key->start,
+                      "TS2339: Property '%s' does not exist on this type.",
+                      index->name);
+  } else if (index->kind == ZX_STRING || index->kind == ZX_NUMBER) {
     source_diagnostic(key->source, key->start,
                       "TS2537: Type has no matching index signature for type '%s'.",
                       index->kind == ZX_STRING ? "string" : "number");
@@ -1268,6 +1307,22 @@ static int optional_target(Node *n) {
     }
   }
   return 0;
+}
+
+/* A destructuring read uses the same flow location as an ordinary access.
+ * These temporary references are only looked up, never added to the flow. */
+static Type *pattern_read(Check *c, Node *source, Node *pattern, Node *part,
+                          size_t index, Type *item) {
+  if (!source || (part->flags & F_REST) || part->c) {
+    return item;
+  }
+  Node key = {.kind = N_NUMBER, .number = index};
+  Node access = {.kind = pattern->kind == N_ARRAY ? N_INDEX : N_GET,
+                 .a = source,
+                 .b = &key,
+                 .text = part->text};
+  Type *known = check_known(c, &access);
+  return known ? known : item;
 }
 
 static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
@@ -1331,7 +1386,7 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
     } else if (n->kind == N_ARRAY) {
       item = pattern_index(c, part, t, index);
     } else if (part->c) {
-      item = computed_pattern_item(c, t, part->c);
+      item = computed_pattern_item(c, t, part);
     } else if (t->kind == TYPE_NEVER) {
       /* An empty iterable has no values from which to read a field. */
       item = t;
@@ -1341,6 +1396,7 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
     } else {
       item = property(c, part, t, part->text);
     }
+    item = pattern_read(c, value, n, part, index, item);
     if (!item) {
       item = primitive(c, TYPE_UNKNOWN);
     }
@@ -1371,7 +1427,7 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
   }
 }
 
-static void pattern(Check *c, Node *n, Type *t, int annotated) {
+static void pattern(Check *c, Node *n, Type *t, int annotated, Node *source) {
   if (n->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->symbol);
     if (s) {
@@ -1383,21 +1439,28 @@ static void pattern(Check *c, Node *n, Type *t, int annotated) {
   size_t index = 0;
   for (Node *b = n->items; b; b = b->next, index++) {
     if (b->kind != N_EMPTY) {
-      if ((b->flags & F_REST) && n->kind == N_OBJECT && t->kind != TYPE_ANY &&
-          !(t->syntax && t->syntax->kind == N_TYPE_PARAMETER && t->element &&
-            t->element->kind == TYPE_UNKNOWN) &&
-          !check_assignable(t, primitive(c, TYPE_NON_PRIMITIVE), 0)) {
-        source_error(b->source, b->start,
-                     "TS2700: Rest types may only be created from object types.");
+      int invalid_rest = (b->flags & F_REST) && n->kind == N_OBJECT &&
+                         t->kind != TYPE_ANY &&
+                         !(t->syntax && t->syntax->kind == N_TYPE_PARAMETER &&
+                           t->element && t->element->kind == TYPE_UNKNOWN) &&
+                         !check_assignable(t, primitive(c, TYPE_NON_PRIMITIVE), 0);
+      if (invalid_rest) {
+        source_diagnostic(b->source, b->a->start,
+                          "TS2700: Rest types may only be created from object types.");
       }
       if (n->kind == N_OBJECT && !(b->flags & F_REST) && !b->c) {
         check_access(c, b, t, b->text);
       }
-      Type *item = b->flags & F_REST    ? frontend_rest_type(c->frontend, t, n, index)
+      Type *item = invalid_rest         ? primitive(c, TYPE_ANY)
+                   : b->flags & F_REST  ? frontend_rest_type(c->frontend, t, n, index)
                    : n->kind == N_ARRAY ? pattern_index(c, b, t, index)
-                   : b->c               ? computed_pattern_item(c, t, b->c)
+                   : b->c               ? computed_pattern_item(c, t, b)
                                         : check_property(c->frontend, t, b->text);
-      if (!item && n->kind == N_OBJECT && t->kind != TYPE_UNKNOWN &&
+      if (!item && n->kind == N_OBJECT && !b->c && !(b->flags & F_REST)) {
+        item = frontend_primitive_member(c->frontend, c->scope, t, b->text);
+      }
+      item = pattern_read(c, source, n, b, index, item);
+      if (!item && n->kind == N_OBJECT && (t->kind != TYPE_UNKNOWN || !t->syntax) &&
           t->kind != TYPE_NEVER) {
         if (b->b && !annotated && t->kind == ZX_OBJECT) {
           item = frontend_undefined(c->frontend);
@@ -1442,9 +1505,13 @@ static void pattern(Check *c, Node *n, Type *t, int annotated) {
           continue;
         }
       }
-      pattern(c, b->a, item, annotated);
+      pattern(c, b->a, item, annotated, NULL);
     }
   }
+}
+
+void check_pattern(Check *c, Node *n, Type *t, int annotated) {
+  pattern(c, n, t, annotated, NULL);
 }
 
 /* Track paths that can still reach the end of the constructor with the
@@ -1824,7 +1891,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
     size_t index = 0;
     for (Node *p = n->items; p && index < expected->arity; p = p->next, index++) {
       if (!p->annotation && !p->b && p->a->kind == N_NAME) {
-        pattern(c, p->a, expected->parameters[index], 1);
+        check_pattern(c, p->a, expected->parameters[index], 1);
       }
     }
   }
@@ -1859,10 +1926,12 @@ static Type *function(Check *c, Node *n, Type *expected) {
       }
     }
   }
+  Check child = *c;
+  check_enter_function(&child, n);
   size_t i = 0;
   Node *first = n->items;
   if (t->receiver) {
-    pattern(c, first->a, t->receiver, 1);
+    check_pattern(&child, first->a, t->receiver, 1);
     first = first->next;
   }
   for (Node *p = first; p; p = p->next, i++) {
@@ -1904,7 +1973,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
        * to an explicitly declared type when checking the default. */
       Type *declared =
           p->annotation ? frontend_type(c->frontend, n->scope, p->annotation) : value;
-      Type *initial = check_expression(c, p->b, declared);
+      Type *initial = check_expression(&child, p->b, declared);
       require_type(p, initial, declared);
       Type *present = check_without(c->frontend, value, ZX_VOID);
       value = present ? present : initial;
@@ -1926,22 +1995,8 @@ static Type *function(Check *c, Node *n, Type *expected) {
       value = p->type;
     }
     p->type = value;
-    pattern(c, p->a, value, p->annotation != NULL);
+    check_pattern(&child, p->a, value, p->annotation != NULL);
   }
-  Check child = *c;
-  if (n->flags & F_CLASS) {
-    child.flow = NULL;
-    for (Narrow *v = c->flow; v; v = v->next) {
-      Node *name = v->expression;
-      Node *decl =
-          name->kind == N_NAME && name->symbol ? name->symbol->declaration : NULL;
-      if (decl && (decl->flags & F_CONST) && !check_known(&child, name)) {
-        check_remember(&child, name, v->type);
-        child.flow->assigned = v->assigned;
-      }
-    }
-  }
-  child.scope = n->scope;
   child.labels = NULL;
   child.result = NULL;
   /* Only arrows share the enclosing receiver. An ordinary function in a
@@ -1969,6 +2024,8 @@ static Type *function(Check *c, Node *n, Type *expected) {
           : NULL;
   child.in_loop = 0;
   child.break_target = NULL;
+  child.returns =
+      c->invocation && c->invocation->function == n ? &c->invocation->exits : NULL;
   child.in_async = !!(n->flags & F_ASYNC);
   if (child.in_async && child.expected_result &&
       child.expected_result->kind == TYPE_PROMISE) {
@@ -1986,6 +2043,9 @@ static Type *function(Check *c, Node *n, Type *expected) {
   }
   if (n->a->kind == N_BLOCK) {
     int terminal = check_statement(&child, n->a);
+    if (child.returns && !terminal) {
+      check_record_exit(&child, child.returns);
+    }
     if ((n->flags & F_GETTER) && !terminal && !child.result) {
       source_diagnostic(n->source, n->name_start,
                         "TS2378: A 'get' accessor must return a value.");
@@ -2022,6 +2082,9 @@ static Type *function(Check *c, Node *n, Type *expected) {
     if (!n->annotation) {
       t->result = value;
     }
+  }
+  if (child.returns && n->a->kind != N_BLOCK) {
+    check_record_exit(&child, child.returns);
   }
   /* Checking literal expressions retains their values for flow analysis.
    * An unconstrained function return still uses its inferred primitive;
@@ -3425,7 +3488,18 @@ static Type *call(Check *c, Node *n, Type *context) {
     } else if (n->a->kind == N_FUNCTION && !(n->flags & F_CONSTRUCT)) {
       callee = invocation_context(c, n->a, n->items);
     }
+    Invocation *outer = c->invocation;
+    Invocation invocation = {
+        .function = (n->flags & F_CONSTRUCT) ? NULL : check_invoked_function(n->a),
+        .exits = {.collect = 1, .entry = c->flow}};
+    if (invocation.function) {
+      c->invocation = &invocation;
+    }
     target = check_part(c, n->a, callee);
+    c->invocation = outer;
+    if (invocation.exits.reached) {
+      c->flow = invocation.exits.flow;
+    }
   }
   unsigned parts = n->flags & (F_OPTIONAL | F_CONSTRUCT) ? 0 : nullish_parts(target);
   if (parts) {
@@ -4040,7 +4114,7 @@ static int early_binding_access(Check *c, Node *n, Type *read) {
     return 0;
   }
   for (Scope *s = c->scope; s != symbol->scope; s = s->parent) {
-    if (!s || (s->owner && s->owner->kind == N_FUNCTION)) {
+    if (!s || s == c->execution) {
       return 0;
     }
   }
@@ -4059,6 +4133,17 @@ static int early_binding_access(Check *c, Node *n, Type *read) {
     n->flags |= F_UNASSIGNED_READ;
   }
   return 1;
+}
+
+/* A variable of type void may be read without an initializer. In a union
+ * only an explicit undefined constituent makes that value available. */
+static int permits_unassigned(Type *type, Type *undefined) {
+  if (type->kind == TYPE_UNION) {
+    return permits_unassigned(type->element, undefined) ||
+           permits_unassigned(type->result, undefined);
+  }
+  return type->kind == ZX_VOID ? type->name && !strcmp(type->name, "undefined")
+                               : check_assignable(undefined, type, 0);
 }
 
 static Type *check_var_read(Check *c, Node *n, Type *type) {
@@ -4095,7 +4180,11 @@ static Type *check_var_read(Check *c, Node *n, Type *type) {
     return type;
   }
   for (Scope *scope = c->scope; scope != symbol->scope; scope = scope->parent) {
-    if (!scope || (scope->owner && scope->owner->kind == N_FUNCTION)) {
+    if (!scope || scope == c->execution) {
+      if (scope && decl->kind == N_BIND && decl->end && !decl->b && decl->annotation &&
+          check_unwritten_local(c, symbol)) {
+        break;
+      }
       if (decl->kind == N_BIND && !decl->annotation && !decl->b &&
           decl->a->kind == N_NAME && !frontend_javascript_source(n->source)) {
         source_diagnostic(
@@ -4121,7 +4210,8 @@ static Type *check_var_read(Check *c, Node *n, Type *type) {
   int early =
       decl->kind == N_BIND && decl->a->kind == N_NAME && (decl->b || decl->annotation);
   if ((iteration && type->kind != TYPE_ANY && type->kind != ZX_VOID) ||
-      (early && !check_assignable(frontend_undefined(c->frontend), type, 0))) {
+      (early && type->kind != ZX_VOID &&
+       !permits_unassigned(type, frontend_undefined(c->frontend)))) {
     source_diagnostic(n->source, n->start,
                       "TS2454: variable %s is used before being assigned", n->text);
     n->flags |= F_UNASSIGNED_READ;
@@ -4436,6 +4526,12 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       Type *declared =
           check_var_read(c, n, frontend_symbol_type(c->frontend, n->symbol));
       t = array_read(c, n, t, declared);
+    } else if (n->kind == N_GET || n->kind == N_INDEX) {
+      /* A known member type does not bypass the read of its receiver. */
+      check_part(c, n->a, NULL);
+      if (n->kind == N_INDEX) {
+        check_expression(c, n->b, NULL);
+      }
     }
     n->type = t;
     c->scope = previous;
@@ -4803,6 +4899,10 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     }
     if (object->kind == TYPE_ANY) {
       Type *declared = declared_read(c, n->a, object);
+      if (declared->kind == TYPE_UNION && n->a->kind == N_NAME &&
+          (n->a->flags & F_UNASSIGNED_READ)) {
+        object = declared;
+      }
       Type *field = check_property(c->frontend, declared, n->text);
       if (field && field->kind == ZX_ARRAY) {
         t = field;
@@ -4831,6 +4931,24 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       break;
     }
     int optional = (n->flags & F_OPTIONAL) != 0;
+    /* A nullable generic receiver must be checked against its constraint.
+     * Keep non-null generic pairs symbolic so the read still has type T[K]. */
+    if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER && object->element &&
+        nullish_parts(object->element)) {
+      Type *bound = object->element;
+      if (!optional) {
+        present_operand(c, n->a, n->start, bound);
+      }
+      Type *present = strip_nullish(c->frontend, bound);
+      if (!present) {
+        t = primitive(c, TYPE_ANY);
+        break;
+      }
+      Type *refined = primitive(c, object->kind);
+      *refined = *object;
+      refined->element = present;
+      object = refined;
+    }
     if (optional) {
       object = strip_nullish(c->frontend, object);
     }
@@ -5694,7 +5812,15 @@ void check_iteration(Check *c, Node *n) {
       target->symbol->declaration != n->a->items) {
     require_type(target, value, frontend_symbol_type(c->frontend, target->symbol));
   } else {
-    pattern(c, target, value, 0);
+    check_pattern(c, target, value, 0);
+  }
+  /* The parser reports multiple declarations in a loop head. Each binding
+   * still takes its type from the iterable and checks its own key reads. */
+  for (Node *extra = n->a->items->next; extra; extra = extra->next) {
+    if (extra->b) {
+      check_expression(c, extra->b, NULL);
+    }
+    check_pattern(c, extra->a, value, 0);
   }
   if (n->a->flags & F_VAR) {
     // The loop may execute zero times. Its body always has an element.
@@ -5885,7 +6011,7 @@ void check_binding(Check *c, Node *n) {
   if (!declared && !n->b && n->a->kind != N_NAME &&
       (n->a->kind == N_ARRAY || n->a->kind == N_OBJECT)) {
     frontend_implicit_bindings(n->a);
-    pattern(c, n->a, primitive(c, TYPE_ANY), 0);
+    check_pattern(c, n->a, primitive(c, TYPE_ANY), 0);
     return;
   }
   /* A fresh Symbol() acquires the identity of the const declaration.
@@ -6007,7 +6133,7 @@ void check_binding(Check *c, Node *n) {
   if (!declared && !n->b && n->a->kind == N_NAME && !(n->flags & F_AMBIENT)) {
     // An unannotated let can take different types over its lifetime. Reads
     // see undefined until an assignment supplies its current value.
-    pattern(c, n->a, primitive(c, TYPE_UNKNOWN), 0);
+    check_pattern(c, n->a, primitive(c, TYPE_UNKNOWN), 0);
     check_remember(c, n->a, frontend_undefined(c->frontend));
     return;
   }
@@ -6017,7 +6143,8 @@ void check_binding(Check *c, Node *n) {
     value = binding_source(c->frontend, c->scope, n->a, n->b,
                            (n->flags & F_CONST) ? value : widen(value), 0);
   }
-  pattern(c, n->a, declared ? declared : value, declared != NULL);
+  pattern(c, n->a, declared ? declared : value, declared != NULL,
+          declared ? NULL : n->b);
   if (n->b && (n->flags & F_VAR) && n->a->kind == N_NAME) {
     check_assign(c, n->a, declared ? declared : value);
   }

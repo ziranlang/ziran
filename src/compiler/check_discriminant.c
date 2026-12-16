@@ -7,6 +7,9 @@ static int possible(Type *field, Type *literal, int equal) {
   if (!field) {
     return !equal;
   }
+  if (field->kind == TYPE_NEVER) {
+    return 0;
+  }
   if (field->kind == TYPE_UNION) {
     return possible(field->element, literal, equal) ||
            possible(field->result, literal, equal);
@@ -45,7 +48,7 @@ static Type *select_tag(Frontend *f, Type *type, const char *name, Type *literal
     return check_union(f, select_tag(f, type->element, name, literal, equal),
                        select_tag(f, type->result, name, literal, equal));
   }
-  if (!name && type->kind == ZX_BOOLEAN && literal->kind == TYPE_LITERAL &&
+  if (!name && type->kind == ZX_BOOLEAN && literal && literal->kind == TYPE_LITERAL &&
       literal->element->kind == ZX_BOOLEAN) {
     return equal
                ? literal
@@ -53,6 +56,14 @@ static Type *select_tag(Frontend *f, Type *type, const char *name, Type *literal
                                   ZX_BOOLEAN);
   }
   Type *field = name ? check_property(f, type, name) : type;
+  if (!literal) {
+    /* A truthiness test can rule out an object, a nullish value or a
+     * literal. Broad string and number fields still admit both outcomes. */
+    return field && field->kind != TYPE_NEVER &&
+                   frontend_logical_left(f, field, equal ? "||" : "&&")
+               ? type
+               : NULL;
+  }
   return possible(field, literal, equal) ? type : NULL;
 }
 
@@ -62,7 +73,8 @@ Type *check_object_context(Check *c, Node *object, Type *context) {
   for (Node *p = object->items; context && context->kind == TYPE_UNION && p;
        p = p->next) {
     if ((p->flags & F_SPREAD) || p->b || !p->text || !p->a ||
-        (p->a->kind != N_STRING && p->a->kind != N_BOOL && p->a->kind != N_NUMBER) ||
+        (p->a->kind != N_STRING && p->a->kind != N_BOOL && p->a->kind != N_NUMBER &&
+         p->a->kind != N_NULL && p->a->kind != N_UNDEFINED) ||
         !check_property(c->frontend, context, p->text)) {
       continue;
     }
@@ -75,11 +87,7 @@ Type *check_object_context(Check *c, Node *object, Type *context) {
   return context;
 }
 
-void check_discriminant(Check *c, Node *value, Type *literal, int equal) {
-  if (!literal || (literal->kind != TYPE_LITERAL && literal->kind != ZX_NULL &&
-                   literal->kind != ZX_VOID)) {
-    return;
-  }
+static void narrow_tag(Check *c, Node *value, Type *literal, int equal) {
   const char *name = NULL;
   Node *object = value;
   if (value->kind == N_GET) {
@@ -100,9 +108,36 @@ void check_discriminant(Check *c, Node *value, Type *literal, int equal) {
   if (!before) {
     before = frontend_infer(c->frontend, c->scope, object);
   }
+  if (!literal && (!name || !check_property(c->frontend, before, name) ||
+                   (before->kind != TYPE_UNION &&
+                    !(before->syntax && before->syntax->kind == N_TYPE_PARAMETER)))) {
+    return;
+  }
   Type *selected = select_tag(c->frontend, before, name, literal, equal);
-  if (!selected && !equal) {
+  if (literal && !selected && !equal) {
+    /* Intersecting a union with a single tag can leave only one viable
+     * alternative. Its tag is constant, so it no longer discriminates. */
+    if (name && before->kind == TYPE_UNION) {
+      Type *tag = check_property(c->frontend, before, name);
+      if (tag && tag->kind == TYPE_LITERAL) {
+        return;
+      }
+    }
     selected = frontend_primitive(c->frontend, TYPE_NEVER);
   }
   check_remember(c, object, selected);
+  if (selected && !name && equal && literal && literal->kind != ZX_VOID) {
+    c->flow->assigned = 1;
+  }
+}
+
+void check_truthy_tag(Check *c, Node *value, int truth) {
+  narrow_tag(c, value, NULL, truth);
+}
+
+void check_discriminant(Check *c, Node *value, Type *literal, int equal) {
+  if (literal && (literal->kind == TYPE_LITERAL || literal->kind == ZX_NULL ||
+                  literal->kind == ZX_VOID)) {
+    narrow_tag(c, value, literal, equal);
+  }
 }

@@ -78,6 +78,7 @@ void check_join_assignments(Check *c, Narrow *base, Check *first, Narrow *entry,
     if (!other) {
       check_remember(c, name, v->type);
       c->flow->assigned = v->assigned;
+      c->flow->written = v->written;
     } else {
       Type *alternate = check_known(other, name);
       if (alternate) {
@@ -89,15 +90,15 @@ void check_join_assignments(Check *c, Narrow *base, Check *first, Narrow *entry,
                            : check_union(c->frontend, v->type, alternate);
         check_remember(c, name, joined);
         c->flow->assigned = v->assigned && check_assigned(other, name);
+        c->flow->written = v->written;
       }
     }
   }
 }
 
-/* A break reaches the loop continuation without passing through the
- * condition again. Join its flow with earlier exits from this loop only. */
-static void record_break(Check *c) {
-  BreakTarget *target = c->break_target;
+/* Merge paths reaching the same loop break or immediate function return.
+ * A throw does not reach either continuation. */
+void check_record_exit(Check *c, BreakTarget *target) {
   if (target->collect && target->reached) {
     Check joined = *c, previous = *c;
     joined.flow = target->entry;
@@ -288,6 +289,9 @@ int check_statement(Check *c, Node *n) {
                           "assignable to the instance type of the class.");
       }
     }
+    if (c->returns && !c->unreachable) {
+      check_record_exit(c, c->returns);
+    }
     c->result = check_union(c->frontend, c->result, returned);
     terminal = 1;
     break;
@@ -311,6 +315,7 @@ int check_statement(Check *c, Node *n) {
       // An implicit else can narrow a binding just as a write in the body can.
       Narrow *base = c->flow;
       check_join_assignments(c, base, &yes, base, &no);
+      check_join_writes(c, base, &yes, &no);
       /* An array may acquire its first element only in the else arm. */
       join_array_writes(c, &no, base);
     }
@@ -440,6 +445,17 @@ int check_statement(Check *c, Node *n) {
   case N_TRY: {
     Check body = *c, catch_branch = *c, finish = *c;
     int caught = check_statement(&body, n->a);
+    if (n->b && (n->b->kind == N_OBJECT || n->b->kind == N_ARRAY)) {
+      /* The thrown value is unknown before destructuring. An explicit any
+       * permits dynamic reads. An invalid annotation was diagnosed at parse time. */
+      Node *annotation = n->b->annotation;
+      int unknown =
+          !annotation || (annotation->text && !strcmp(annotation->text, "unknown"));
+      catch_branch.scope = n->b->scope;
+      check_pattern(&catch_branch, n->b,
+                    frontend_primitive(c->frontend, unknown ? TYPE_UNKNOWN : TYPE_ANY),
+                    1);
+    }
     int handled = n->c ? check_statement(&catch_branch, n->c) : 0;
     if (n->d) {
       finally_locals(&finish, c->flow, &body);
@@ -482,7 +498,7 @@ int check_statement(Check *c, Node *n) {
       }
     } else if (n->kind == N_BREAK && c->break_target) {
       if (!c->unreachable) {
-        record_break(c);
+        check_record_exit(c, c->break_target);
       }
     } else if (!c->in_loop) {
       source_diagnostic(n->source, n->start,
@@ -559,6 +575,7 @@ void frontend_check(Frontend *f, SourceModule *module) {
   }
   /* Resolve forward references on demand. Eagerly walking the reverse
    * symbol list can report errors from later declarations before earlier ones. */
+  check_prepare_flow(&check, module->tree);
   f->checking = 1;
   check_statement(&check, module->tree);
   f->checking = 0;

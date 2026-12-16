@@ -8,7 +8,8 @@ struct Narrow {
   Node *expression;
   Type *type;
   Narrow *next;
-  int assigned;
+  int assigned, written;
+  Scope *execution;
 };
 
 struct CheckLabel {
@@ -23,18 +24,27 @@ typedef struct {
 } BreakTarget;
 
 typedef struct {
+  Node *function;
+  BreakTarget exits;
+} Invocation;
+
+typedef struct {
   Frontend *frontend;
   Scope *scope;
   Narrow *flow;
+  Scope *execution; /* Outermost scope of this synchronous execution. */
+  Invocation *invocation;
+  struct FlowWrite *writes;
   Node *array_target; /* Receiver of a write or length access. */
   Type *result, *expected_result, *yield_context, *context_only;
   int in_loop, in_async, const_context, unreachable;
   int in_member_name, external_module, implicit_this;
-  BreakTarget *break_target;
+  BreakTarget *break_target, *returns;
   CheckLabel *labels;
 } Check;
 
 Type *check_expression(Check *, Node *, Type *);
+void check_pattern(Check *, Node *, Type *, int);
 Type *check_binding_default(Frontend *, Scope *, Node *, Node *, Type *);
 void check_statement_condition(Check *, Node *, Node *);
 void check_callable_condition(Node *, Type *);
@@ -42,6 +52,8 @@ int check_optional_descent(Node *);
 int check_equality_overlap(Type *, Type *);
 int check_tracks_assignment(const Node *);
 void check_join_assignments(Check *, Narrow *, Check *, Narrow *, Check *);
+void check_record_exit(Check *, BreakTarget *);
+void check_join_writes(Check *, Narrow *, Check *, Check *);
 void check_join_flow(Check *, Check *, Check *);
 int check_statement(Check *, Node *);
 int check_disjoint_weak_type(Type *, Type *);
@@ -58,8 +70,13 @@ int check_derives_from(Node *, Node *);
 int check_assignable(Type *, Type *, unsigned);
 int check_implementation(Type *, Type *);
 Type *check_without(Frontend *, Type *, int);
+int check_unwritten_local(Check *, Symbol *);
+void check_prepare_flow(Check *, Node *);
+Node *check_invoked_function(Node *);
+void check_enter_function(Check *, Node *);
 void check_narrow(Check *, Node *, int);
 void check_assertion(Check *, Node *);
+void check_truthy_tag(Check *, Node *, int);
 void check_discriminant(Check *, Node *, Type *, int);
 Type *check_object_context(Check *, Node *, Type *);
 Type *check_object_spread(Check *, Node *object, Node *entry, Type *result,

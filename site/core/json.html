@@ -11,7 +11,9 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -105,21 +107,66 @@
           >
         </div>
       </header>
-      <section class="connections">
-        <div>
-          <h2>Used by 1 package</h2>
-          <div class="tags"><a href="/core#package-mesh">mesh</a></div>
-        </div>
-        <div>
-          <h2>Direct dependencies</h2>
-          <div class="tags"><a href="/core/text">text</a></div>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Update one setting and preserve the others</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { mergeObject } from &quot;../../modules/json/json.ts&quot;;
+
+export function main() {
+  const saved = { theme: &quot;dark&quot;, size: 12 };
+  const updated = mergeObject(saved, { size: 16 });
+  print(updated.theme);
+  print(updated.size);
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/json.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/json.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>dark
+16</code></pre>
+            <p>
+              Merge the new font size into saved preferences. The returned object still
+              has the original theme.
+            </p>
+          </div>
         </div>
       </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>json/json</code>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-json" open>
+          <summary>
+            <code>json/json</code><span>isObject, copyObject, mergeObject</span>
+          </summary>
+          <p>
+            Test an unknown value before copying or merging object fields. Fields absent
+            from a patch remain in the merged object.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">isObject: (value: unknown) =&gt; value is Record&lt;string, unknown&gt;
+copyObject: (value: Record&lt;string, unknown&gt;) =&gt; Record&lt;string, unknown&gt;
+mergeObject: (before: Record&lt;string, unknown&gt;, patch: Record&lt;string, unknown&gt;) =&gt; Record&lt;string, unknown&gt;</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/json/src/commit/99871cebe581a97581f9dde983f0edf521926bb0/json.ts"
+              >Source · json.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_json/main.c"
               >C99</a
@@ -145,10 +192,34 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>json/members</code>
+        </details>
+        <details class="entry" id="api-members">
+          <summary>
+            <code>json/members</code><span>objectMembers, memberText</span>
+          </summary>
+          <p>
+            Read ordered object members while preserving duplicate names and original
+            value text. Invalid objects return undefined.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">objectMembers: (text: string) =&gt; JsonMember[] | undefined
+memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export interface JsonMember {
+  name: string;
+  text: string;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/json/src/commit/99871cebe581a97581f9dde983f0edf521926bb0/members.ts"
+              >Source · members.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_members/main.c"
               >C99</a
@@ -174,10 +245,24 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>json/patch</code>
+        </details>
+        <details class="entry" id="api-patch">
+          <summary><code>json/patch</code><span>mergePatch</span></summary>
+          <p>
+            Apply a JSON Merge Patch. A null member removes a field, nested objects
+            merge recursively and arrays replace their previous value.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">mergePatch: (before: unknown, patch: unknown) =&gt; unknown</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/json/src/commit/99871cebe581a97581f9dde983f0edf521926bb0/patch.ts"
+              >Source · patch.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_patch/main.c"
               >C99</a
@@ -203,13 +288,22 @@
               >Java</a
             >
           </div>
+        </details>
+      </section>
+      <section class="connections">
+        <div>
+          <h2>Used by 1 package</h2>
+          <div class="tags"><a href="https://git.waozi.xyz/ziran/mesh">mesh</a></div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags"><a href="/core/text">text</a></div>
         </div>
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags"><a href="/coverage/json">json</a></div>
       </section>
-      <p class="muted">No client benchmark recorded for this module.</p>
     </main>
     <footer>
       <a href="/coverage">Compatibility coverage</a

@@ -14,7 +14,9 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -108,21 +110,91 @@
           >
         </div>
       </header>
-      <section class="connections">
-        <div>
-          <h2>Used by 1 package</h2>
-          <div class="tags"><a href="/core#package-three">three</a></div>
-        </div>
-        <div>
-          <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Count nodes in a glTF document</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { inspect } from &quot;../../modules/gltf/gltf.ts&quot;;
+import { encodeUtf8 } from &quot;../../modules/text/utf8&quot;;
+
+export function main() {
+  const json = &#x27;{&quot;asset&quot;:{&quot;version&quot;:&quot;2.0&quot;},&quot;nodes&quot;:[{&quot;name&quot;:&quot;Root&quot;}]}&#x27;;
+  const model = inspect(encodeUtf8(json));
+  if (model.ok) {
+    print(model.nodes);
+  } else {
+    print(model.error);
+  }
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/gltf.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/gltf.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>1</code></pre>
+            <p>
+              Encode the JSON as UTF-8 bytes before inspecting it. Check ok before
+              reading the node count or the error message.
+            </p>
+          </div>
         </div>
       </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>gltf/gltf</code>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-gltf" open>
+          <summary><code>gltf/gltf</code><span>inspect</span></summary>
+          <p>
+            Inspect glTF 2.0 or VRM bytes for scene and resource counts. On success,
+            vrm.version is −1 for plain glTF. On failure, read error.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">inspect: (bytes: number[]) =&gt; ModelSummary</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export interface VrmSummary {
+  /** 0 for VRM 0.x, 1 for VRM 1.0, -1 for a plain glTF model. */
+  version: number;
+  /** Node index per humanoid bone name (&quot;hips&quot;, &quot;leftUpperArm&quot;, ...). */
+  bones: Record&lt;string, number&gt;;
+  title: string;
+  author: string;
+  license: string;
+  blinkTargets: number;
+}
+
+export type ModelSummary =
+  | { ok: false; error: string }
+  | {
+      ok: true;
+      meshes: number;
+      nodes: number;
+      skins: number;
+      joints: number;
+      materials: number;
+      images: number;
+      vrm: VrmSummary;
+    };</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/gltf/src/commit/6945b0e77b00438928b0c46aa88e3f7d458ac73c/gltf.ts"
+              >Source · gltf.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/gltf_gltf/main.c"
               >C99</a
@@ -148,13 +220,22 @@
               >Java</a
             >
           </div>
+        </details>
+      </section>
+      <section class="connections">
+        <div>
+          <h2>Used by 1 package</h2>
+          <div class="tags"><a href="https://git.waozi.xyz/ziran/three">three</a></div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags">No other SDK module required.</div>
         </div>
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags"><a href="/coverage">All compatibility reports</a></div>
       </section>
-      <p class="muted">No client benchmark recorded for this module.</p>
     </main>
     <footer>
       <a href="/coverage">Compatibility coverage</a

@@ -14,7 +14,9 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -108,147 +110,61 @@
           >
         </div>
       </header>
-      <section class="connections">
-        <div>
-          <h2>Used by 8 packages</h2>
-          <div class="tags">
-            <a href="/core#package-charts">charts</a>
-            <a href="/core#package-counter">counter</a>
-            <a href="/core#package-gdx">gdx</a> <a href="/core#package-icons">icons</a>
-            <a href="/core#package-mui">mui</a> <a href="/core#package-react">react</a>
-            <a href="/core#package-terminal">terminal</a>
-            <a href="/core#package-three">three</a>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Lay out five choices in two columns</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { gridRows } from &quot;../../modules/ui/grid.ts&quot;;
+
+export function main() {
+  const rows = gridRows([1, 2, 3, 4, 5], 2);
+  print(rows.length);
+  print(rows[2][0]);
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/ui.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
           </div>
-        </div>
-        <div>
-          <h2>Direct dependencies</h2>
-          <div class="tags">
-            <a href="/core#package-scroll">scroll</a> <a href="/core/text">text</a>
-            <a href="/core/time">time</a>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/ui.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>3
+5</code></pre>
+            <p>
+              The first two rows are full. The third row contains only choice 5, so a
+              renderer can iterate over the actual cells in each row.
+            </p>
           </div>
         </div>
       </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>ui/animation</code>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-grid" open>
+          <summary><code>ui/grid</code><span>gridRows</span></summary>
+          <p>
+            Group numbered choices into rows using a positive column count. The last row
+            may contain fewer items.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">gridRows: (items: number[], columns: number) =&gt; number[][]</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/grid.ts"
+              >Source · grid.ts ↗</a
+            >
+          </p>
           <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_animation/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_animation/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_animation/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_animation/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_animation/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_animation/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>ui/dialog</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_dialog/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_dialog/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_dialog/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_dialog/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_dialog/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_dialog/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>ui/drag</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_drag/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_drag/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_drag/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_drag/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_drag/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_drag/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>ui/press</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_press/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_press/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_press/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_press/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_press/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_press/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>ui/grid</code>
-          <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_grid/main.c"
               >C99</a
@@ -274,10 +190,279 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>ui/markdown</code>
+        </details>
+        <details class="entry" id="api-animation">
+          <summary><code>ui/animation</code><span>animationClock</span></summary>
+          <p>
+            Feed frame timestamps to the animation clock and read elapsed time from the
+            returned object.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">animationClock: () =&gt; { elapsed: () =&gt; number; frame: (time: number) =&gt; void; }</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/animation.ts"
+              >Source · animation.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_animation/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_animation/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_animation/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_animation/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_animation/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_animation/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-dialog">
+          <summary>
+            <code>ui/dialog</code><span>Dialog, DialogBody, DialogActions</span>
+          </summary>
+          <p>
+            Compose a dialog with a body and a separate action area. Pass child elements
+            through the component props.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">Dialog: (props: DialogProps) =&gt; Element
+DialogBody: (props: { children?: unknown; }) =&gt; Element
+DialogActions: (props: { children?: unknown; }) =&gt; Element</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Element } from &quot;ziran&quot;;
+
+interface DialogProps {
+  id: string;
+  open: () =&gt; boolean;
+  label: () =&gt; string;
+  width: () =&gt; number;
+  onCancel: () =&gt; void;
+  closeLabel?: () =&gt; string;
+  children?: unknown;
+  scrollable?: boolean;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/dialog.tsx"
+              >Source · dialog.tsx ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_dialog/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_dialog/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_dialog/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_dialog/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_dialog/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_dialog/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-drag">
+          <summary><code>ui/drag</code><span>dragGesture</span></summary>
+          <p>
+            Track a drag through pointer events. Connect the gesture callbacks to the
+            draggable element.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">dragGesture: (options: DragOptions) =&gt; DragGesture</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Signal } from &quot;ziran&quot;;
+
+import type { PointerEvent, ClickEvent } from &quot;ziran&quot;;
+
+export interface DragPoint {
+  x: number;
+  y: number;
+}
+
+interface DragOptions {
+  // Dedicated handles can drag immediately. Content drags wait for a long press.
+  handle?: boolean;
+  tap: (id: string) =&gt; void;
+  move: (id: string, point: DragPoint) =&gt; void;
+  drop: (id: string, point: DragPoint) =&gt; void;
+  edge?: () =&gt; { top: number; bottom: number };
+  scrollBy?: (pixels: number) =&gt; boolean;
+}
+
+interface DragGesture {
+  active: Signal&lt;string&gt;;
+  moving: Signal&lt;boolean&gt;;
+  point: Signal&lt;DragPoint&gt;;
+  start: (id: string, event: PointerEvent) =&gt; void;
+  move: (event: PointerEvent) =&gt; false | void;
+  release: (event: PointerEvent) =&gt; void;
+  cancel: () =&gt; void;
+  click: (id: string, event: ClickEvent) =&gt; void;
+  frame: (time: number) =&gt; boolean;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/drag.ts"
+              >Source · drag.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_drag/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_drag/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_drag/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_drag/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_drag/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_drag/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-press">
+          <summary><code>ui/press</code><span>pressGesture</span></summary>
+          <p>
+            Handle taps, holds and cancellation. Wire the click handler as well as
+            pointer events for keyboard activation.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">pressGesture: (options: PressOptions) =&gt; PressGesture</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Signal, PointerEvent, ClickEvent } from &quot;ziran&quot;;
+
+interface PressOptions {
+  scrollBy?: (pixels: number) =&gt; boolean;
+  tap: (id: string) =&gt; void;
+  hold: (id: string) =&gt; void;
+}
+
+interface PressGesture {
+  active: Signal&lt;string&gt;;
+  start: (id: string, event: PointerEvent, allowHold?: boolean) =&gt; void;
+  move: (event: PointerEvent) =&gt; false | void;
+  release: (event: PointerEvent) =&gt; void;
+  cancel: () =&gt; void;
+  click: (id: string, event: ClickEvent) =&gt; void;
+  frame: (time: number) =&gt; boolean;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/press.ts"
+              >Source · press.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_press/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_press/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_press/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_press/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_press/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_press/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-markdown">
+          <summary><code>ui/markdown</code><span>MarkdownLineView</span></summary>
+          <p>
+            Render a parsed Markdown line as a UI element with the supplied view
+            properties.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">MarkdownLineView: (props: MarkdownLineViewProps) =&gt; Element</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Element } from &quot;ziran&quot;;
+
+import type { MarkdownLine, MarkdownSpan } from &quot;../text/markdown&quot;;
+
+interface MarkdownLineViewProps {
+  line: MarkdownLine;
+  literal?: boolean;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/markdown.tsx"
+              >Source · markdown.tsx ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_markdown/main.c"
               >C99</a
@@ -303,10 +488,42 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>ui/popover</code>
+        </details>
+        <details class="entry" id="api-popover">
+          <summary><code>ui/popover</code><span>Popover</span></summary>
+          <p>
+            Position content relative to an anchor and handle dismissal through the
+            popover props.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">Popover: (props: PopoverProps) =&gt; Element</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Element } from &quot;ziran&quot;;
+
+export type PopoverPlacement = &quot;bottom-start&quot; | &quot;bottom-end&quot; | &quot;top-start&quot; | &quot;top-end&quot;;
+
+export interface PopoverProps {
+  id: string;
+  anchor?: string;
+  position?: () =&gt; { x: number; y: number };
+  open: () =&gt; boolean;
+  onClose: () =&gt; void;
+  placement?: PopoverPlacement;
+  width?: number | (() =&gt; number);
+  className?: string;
+  children?: unknown;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/popover.tsx"
+              >Source · popover.tsx ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_popover/main.c"
               >C99</a
@@ -332,10 +549,47 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>ui/scroll-motion</code>
+        </details>
+        <details class="entry" id="api-scroll-motion">
+          <summary>
+            <code>ui/scroll-motion</code
+            ><span
+              >scrollMotion, scrollTo, scrollGlide, scrollBegin, scrollDrag,
+              scrollRelease, scrollFrame</span
+            >
+          </summary>
+          <p>
+            Advance scroll position through drag, release and frame updates. Use
+            scrollTo for a target position.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">scrollMotion: () =&gt; ScrollMotion
+scrollTo: (state: ScrollMotion, offset: number, maximum: number) =&gt; void
+scrollGlide: (state: ScrollMotion, delta: number, maximum: number) =&gt; void
+scrollBegin: (state: ScrollMotion, maximum: number) =&gt; void
+scrollDrag: (state: ScrollMotion, offset: number, maximum: number) =&gt; void
+scrollRelease: (state: ScrollMotion) =&gt; void
+scrollFrame: (state: ScrollMotion, time: number, maximum: number) =&gt; boolean</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export interface ScrollMotion {
+  offset: number;
+  target: number;
+  velocity: number;
+  phase: &quot;idle&quot; | &quot;glide&quot; | &quot;drag&quot; | &quot;release&quot; | &quot;fling&quot;;
+  sampledAt: number;
+  sampledOffset: number;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/scroll-motion.ts"
+              >Source · scroll-motion.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_scroll_motion/main.c"
               >C99</a
@@ -361,10 +615,36 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>ui/text-fit</code>
+        </details>
+        <details class="entry" id="api-text-fit">
+          <summary><code>ui/text-fit</code><span>fitText</span></summary>
+          <p>
+            Provide live text and size constraints. Mount the returned measurements
+            element, then read the computed layout and style.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">fitText: (id: string, text: () =&gt; string, width: () =&gt; number, maximum: () =&gt; number, largest: number, smallest: number, fontSize?: (size: number) =&gt; string) =&gt; FittedText</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Element } from &quot;ziran&quot;;
+
+import type { TextFit } from &quot;../text/fit&quot;;
+
+interface FittedText {
+  measurements: Element;
+  layout: () =&gt; TextFit;
+  style: () =&gt; string;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/text-fit.tsx"
+              >Source · text-fit.tsx ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_text_fit/main.c"
               >C99</a
@@ -390,10 +670,28 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>ui/text-width</code>
+        </details>
+        <details class="entry" id="api-text-width">
+          <summary><code>ui/text-width</code><span>measureTextWidth</span></summary>
+          <p>
+            Mount the measurements element and read width after layout. The text
+            callback supplies the current content.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">measureTextWidth: (id: string, text: () =&gt; string) =&gt; { measurements: Element; width: () =&gt; number; }</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Element } from &quot;ziran&quot;;</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/text-width.tsx"
+              >Source · text-width.tsx ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_text_width/main.c"
               >C99</a
@@ -419,10 +717,45 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>ui/time-picker-state</code>
+        </details>
+        <details class="entry" id="api-time-picker-state">
+          <summary>
+            <code>ui/time-picker-state</code><span>timePickerState</span>
+          </summary>
+          <p>
+            Create the interaction state for a time picker and coordinate the selected
+            value with its controls.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">timePickerState: () =&gt; TimePickerState</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { ScrollMotion } from &quot;./scroll-motion&quot;;
+
+export interface TimePickerState {
+  open: boolean;
+  column: number;
+  scroll: ScrollMotion[];
+  anchor: number;
+  pressY: number;
+  pressOffset: number;
+  pressColumn: number;
+  pressRow: number;
+  pressed: boolean;
+  dragged: boolean;
+  bar: boolean;
+  grab: number;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/time-picker-state.ts"
+              >Source · time-picker-state.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_time_picker_state/main.c"
               >C99</a
@@ -448,10 +781,45 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>ui/time-picker</code>
+        </details>
+        <details class="entry" id="api-time-picker">
+          <summary><code>ui/time-picker</code><span>TimePicker</span></summary>
+          <p>
+            Render a time picker using the supplied selection and interaction state.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">TimePicker: (props: TimePickerProps) =&gt; Element</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Element } from &quot;ziran&quot;;
+
+import type { TimePickerState } from &quot;./time-picker-state&quot;;
+
+interface TimePickerProps {
+  id: string;
+  label: () =&gt; string;
+  value: () =&gt; number;
+  onChange: (value: number) =&gt; void;
+  state: () =&gt; TimePickerState;
+  now: () =&gt; number;
+  nowLabel?: () =&gt; string;
+  doneLabel?: () =&gt; string;
+  clearLabel?: () =&gt; string;
+  hourLabel: () =&gt; string;
+  minuteLabel: () =&gt; string;
+  placeholder?: () =&gt; string;
+  disabled?: () =&gt; boolean;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/time-picker.tsx"
+              >Source · time-picker.tsx ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_time_picker/main.c"
               >C99</a
@@ -477,10 +845,38 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>ui/tooltip</code>
+        </details>
+        <details class="entry" id="api-tooltip">
+          <summary><code>ui/tooltip</code><span>Tooltip</span></summary>
+          <p>
+            Attach a tooltip to its target and supply the content through the component
+            properties.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">Tooltip: (props: TooltipProps) =&gt; Element</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Element } from &quot;ziran&quot;;
+
+interface TooltipProps {
+  id: string;
+  anchor: string;
+  within: string;
+  open: () =&gt; boolean;
+  text: () =&gt; string;
+  point: () =&gt; { x: number; y: number };
+  onClose: () =&gt; void;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/tooltip.tsx"
+              >Source · tooltip.tsx ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_tooltip/main.c"
               >C99</a
@@ -506,10 +902,57 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>ui/virtual-list</code>
+        </details>
+        <details class="entry" id="api-virtual-list">
+          <summary>
+            <code>ui/virtual-list</code><span>rowWindow, VirtualList</span>
+          </summary>
+          <p>
+            Calculate the visible row window or render a virtual list. Memoized rows
+            need a stable item identity and a snapshot of all rendering inputs.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">rowWindow: (count: number, rowHeight: number, top: number, height: number, overscan?: number) =&gt; RowWindow
+VirtualList: (props: ListProps) =&gt; Element</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Element } from &quot;ziran&quot;;
+
+export interface RowWindow {
+  first: number;
+  end: number;
+  before: number;
+  after: number;
+}
+
+export interface RowMemo {
+  /** Stable object identity reuses the row factory in desktop and browser ZX. */
+  item: (index: number) =&gt; unknown;
+  /** Include every render input and return the previous object only while the
+   * row is current. This reuses the factory and permits native subtree reuse.
+   * Return undefined for rows with live state or effects. */
+  snapshot?: (index: number, previous: unknown) =&gt; unknown;
+}
+
+interface ListProps {
+  id: string;
+  count: () =&gt; number;
+  rowHeight: number | (() =&gt; number[]);
+  rowKey?: (index: number) =&gt; string;
+  retain?: () =&gt; number[];
+  rowMemo?: RowMemo;
+  render: (index: number) =&gt; Element;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/virtual-list.tsx"
+              >Source · virtual-list.tsx ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_virtual_list/main.c"
               >C99</a
@@ -535,10 +978,63 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>ui/rich-editor</code>
+        </details>
+        <details class="entry" id="api-rich-editor">
+          <summary>
+            <code>ui/rich-editor</code
+            ><span
+              >richEditorCommand, RichEditor, richEditorState, richEditorHistory</span
+            >
+          </summary>
+          <p>
+            Create editor state, issue editing commands and inspect undo and redo
+            availability before updating the controls.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">richEditorCommand: (state: RichEditorState, command: RichEditorCommand, markdown?: string) =&gt; boolean
+RichEditor: (props: RichEditorProps) =&gt; Element
+richEditorState: () =&gt; RichEditorState
+richEditorHistory: (state: RichEditorState) =&gt; { canUndo: boolean; canRedo: boolean; }</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Element } from &quot;ziran&quot;;
+
+import type { MarkdownLine } from &quot;../text/markdown&quot;;
+
+export interface RichEditorState {
+  readonly editor: true;
+}
+
+export type RichEditorCommand =
+  &quot;undo&quot; | &quot;redo&quot; | &quot;insert&quot; | &quot;insertBlock&quot; | &quot;replaceAll&quot;;
+
+export interface RichEditorProps {
+  state?: () =&gt; RichEditorState;
+  id: string;
+  value: () =&gt; string;
+  onInput: (markdown: string) =&gt; void;
+  label: string;
+  singleLine?: boolean;
+  toolbar?: boolean;
+  revealMarkdown?: boolean;
+  /** Allow a native editor to paint ordinary typing before the next layout. */
+  deferNativeLayout?: boolean;
+  fill?: boolean;
+  readOnly?: boolean;
+  renderBlock?: (markdown: string, index: number) =&gt; Element | undefined;
+  placeholder?: string;
+  onSubmit?: () =&gt; void;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/e9eee9ec44af8d298c6d26be3b6278e239be7a22/rich-editor.tsx"
+              >Source · rich-editor.tsx ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_rich_editor/main.c"
               >C99</a
@@ -564,6 +1060,27 @@
               >Java</a
             >
           </div>
+        </details>
+      </section>
+      <section class="connections">
+        <div>
+          <h2>Used by 8 packages</h2>
+          <div class="tags">
+            <a href="https://git.waozi.xyz/ziran/charts">charts</a>
+            <a href="https://git.waozi.xyz/ziran/counter">counter</a>
+            <a href="/coverage/libgdx">gdx</a>
+            <a href="https://git.waozi.xyz/ziran/icons">icons</a>
+            <a href="/coverage/mui">mui</a> <a href="/coverage/react">react</a>
+            <a href="/coverage/xterm">terminal</a>
+            <a href="https://git.waozi.xyz/ziran/three">three</a>
+          </div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags">
+            <a href="https://git.waozi.xyz/ziran/scroll">scroll</a>
+            <a href="/core/text">text</a> <a href="/core/time">time</a>
+          </div>
         </div>
       </section>
       <section class="notes">
@@ -573,7 +1090,6 @@
           <a href="/coverage/react">react</a> <a href="/coverage/xterm">xterm</a>
         </div>
       </section>
-      <p class="muted">No client benchmark recorded for this module.</p>
     </main>
     <footer>
       <a href="/coverage">Compatibility coverage</a

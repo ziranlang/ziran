@@ -14,7 +14,9 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -109,24 +111,84 @@
           >
         </div>
       </header>
-      <section class="connections">
-        <div>
-          <h2>Used by 2 packages</h2>
-          <div class="tags">
-            <a href="/core#package-clipboard">clipboard</a>
-            <a href="/core#package-desktop">desktop</a>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Read the current virtual directory</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { namespaceRequest } from &quot;../../modules/namespace/namespace.ts&quot;;
+
+export function main() {
+  const result = namespaceRequest({ op: &quot;pwd&quot; });
+  if (result.ok) {
+    print(result.cwd);
+  } else {
+    print(result.message);
+  }
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/namespace.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">ZX_NAMESPACE_ROOT=&quot;$PWD&quot; ./ziran run examples/core/namespace.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>/</code></pre>
+            <p>
+              This example only reads the current directory. The command sets the SDK
+              directory as the namespace root. The path is relative to the virtual
+              filesystem, so its root appears as a single slash.
+            </p>
           </div>
         </div>
-        <div>
-          <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
-        </div>
       </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>namespace/namespace</code>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-namespace" open>
+          <summary>
+            <code>namespace/namespace</code><span>namespaceRequest</span>
+          </summary>
+          <p>
+            Send a tagged operation to the virtual filesystem. Paths resolve inside the
+            configured namespace. Check ok before reading cwd, entries or text.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">namespaceRequest: (request: NamespaceRequest) =&gt; NamespaceResult</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export type NamespaceRequest =
+  | { op: &quot;pwd&quot; }
+  | { op: &quot;list&quot;; path?: string }
+  | { op: &quot;cd&quot; | &quot;read&quot; | &quot;mkdir&quot; | &quot;remove&quot;; path: string }
+  | { op: &quot;write&quot;; path: string; text: string; append?: boolean };
+
+export type NamespaceEntry = {
+  name: string;
+  kind: &quot;file&quot; | &quot;directory&quot; | &quot;other&quot;;
+  size: number;
+};
+
+export type NamespaceResult =
+  | { ok: true; cwd?: string; entries?: NamespaceEntry[]; text?: string }
+  | { ok: false; error: string; message: string };</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/namespace/src/commit/5b38b86423f4eb5bc0acfa6c27f6bf87d91ea7f0/namespace.ts"
+              >Source · namespace.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_namespace/main.c"
               >C99</a
@@ -152,10 +214,56 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>namespace/directory</code>
+        </details>
+        <details class="entry" id="api-directory">
+          <summary>
+            <code>namespace/directory</code
+            ><span
+              >openDirectory, tickDirectory, refreshDirectory, closeDirectory,
+              sortFiles</span
+            >
+          </summary>
+          <p>
+            Open a directory and tick it to advance loading or watch events. Refresh
+            after changes and close the directory when finished.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">openDirectory: (path: string, options: DirectoryOptions) =&gt; Directory
+tickDirectory: (directory: Directory, milliseconds: number) =&gt; boolean
+refreshDirectory: (directory: Directory) =&gt; void
+closeDirectory: (directory: Directory) =&gt; void
+sortFiles: (entries: FileEntry[], options: DirectoryOptions) =&gt; FileEntry[]</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { FileEntry } from &quot;./filesystem&quot;;
+
+export type DirectoryOptions = {
+  hidden?: boolean;
+  sort?: &quot;name&quot; | &quot;size&quot; | &quot;modified&quot; | &quot;type&quot;;
+  reverse?: boolean;
+  watch?: boolean;
+};
+
+export type Directory = {
+  path: string;
+  generation: number;
+  version: number;
+  entries: FileEntry[];
+  loading: boolean;
+  error: string;
+  watchError: string;
+  closed: boolean;
+};</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/namespace/src/commit/5b38b86423f4eb5bc0acfa6c27f6bf87d91ea7f0/directory.ts"
+              >Source · directory.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_directory/main.c"
               >C99</a
@@ -181,10 +289,70 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>namespace/operations</code>
+        </details>
+        <details class="entry" id="api-operations">
+          <summary>
+            <code>namespace/operations</code
+            ><span>startFileJob, stepFileJob, cancelFileJob, reverseFileJob</span>
+          </summary>
+          <p>
+            Start a file job, step it incrementally and inspect the per-path outcomes.
+            Use the job controls for cancellation or reversal.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">startFileJob: (tasks: FileTask[]) =&gt; FileJob
+stepFileJob: (job: FileJob, steps: number) =&gt; FileJob
+cancelFileJob: (job: FileJob) =&gt; FileJob
+reverseFileJob: (job: FileJob) =&gt; FileJob</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export type FileTask = {
+  action:
+    | &quot;copy&quot;
+    | &quot;move&quot;
+    | &quot;rename&quot;
+    | &quot;link&quot;
+    | &quot;create&quot;
+    | &quot;mkdir&quot;
+    | &quot;trash&quot;
+    | &quot;restore&quot;
+    | &quot;delete&quot;
+    | &quot;purge&quot;;
+  path: string;
+  destination?: string;
+  expected?: string;
+};
+
+export type FileOutcome = {
+  path: string;
+  ok: boolean;
+  destination?: string;
+  error?: string;
+  message?: string;
+  committed: number;
+};
+
+export type FileJob = {
+  id: number;
+  status: &quot;running&quot; | &quot;done&quot; | &quot;cancelled&quot; | &quot;partial&quot; | &quot;failed&quot;;
+  bytes: number;
+  committed: number;
+  completed: number;
+  failed: number;
+  total: number;
+  results: FileOutcome[];
+  inverse: FileTask[];
+};</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/namespace/src/commit/5b38b86423f4eb5bc0acfa6c27f6bf87d91ea7f0/operations.ts"
+              >Source · operations.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_operations/main.c"
               >C99</a
@@ -210,10 +378,94 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>namespace/filesystem</code>
+        </details>
+        <details class="entry" id="api-filesystem">
+          <summary><code>namespace/filesystem</code><span>filesystem</span></summary>
+          <p>
+            Dispatch filesystem actions by name. Keep returned handles for subsequent
+            reads or writes and close them when finished.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">filesystem: (request: FileRequest) =&gt; FileResult</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export interface FileEntry {
+  name: string;
+  kind: &quot;file&quot; | &quot;directory&quot; | &quot;other&quot;;
+  link: boolean;
+  id: string;
+  revision: string;
+  size: number;
+  modified: number;
+  mode: number;
+}
+
+export type FileRequest =
+  | { action: &quot;trashPath&quot; | &quot;capabilities&quot; }
+  | {
+      action:
+        | &quot;resolve&quot;
+        | &quot;list&quot;
+        | &quot;stat&quot;
+        | &quot;watch&quot;
+        | &quot;openRead&quot;
+        | &quot;openWrite&quot;
+        | &quot;mkdir&quot;
+        | &quot;create&quot;
+        | &quot;unlink&quot;
+        | &quot;trash&quot;
+        | &quot;trashInfo&quot;
+        | &quot;restore&quot;
+        | &quot;forget&quot;
+        | &quot;text&quot;;
+      path: string;
+      expected?: string;
+    }
+  | {
+      action: &quot;rename&quot; | &quot;link&quot; | &quot;copyLink&quot;;
+      path: string;
+      destination: string;
+      expected?: string;
+    }
+  | { action: &quot;next&quot; | &quot;close&quot; | &quot;poll&quot;; handle: number }
+  | { action: &quot;read&quot;; handle: number; limit?: number }
+  | { action: &quot;write&quot;; handle: number; bytes: number[] }
+  | { action: &quot;transfer&quot;; handle: number; target: number }
+  | { action: &quot;finish&quot;; handle: number; source?: number };
+
+export type FileResult =
+  | { ok: false; error: string; message: string }
+  | {
+      ok: true;
+      entry?: FileEntry;
+      path?: string;
+      text?: string;
+      warning?: string;
+      version?: number;
+      watch?: boolean;
+      trash?: boolean;
+      pageSize?: number;
+      chunkSize?: number;
+      entries?: FileEntry[];
+      cursor?: number;
+      handle?: number;
+      count?: number;
+      id?: string;
+      bytes?: number[];
+      changed?: boolean;
+      detached?: boolean;
+      overflow?: boolean;
+    };</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/namespace/src/commit/5b38b86423f4eb5bc0acfa6c27f6bf87d91ea7f0/filesystem.ts"
+              >Source · filesystem.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_filesystem/main.c"
               >C99</a
@@ -239,13 +491,25 @@
               >Java</a
             >
           </div>
+        </details>
+      </section>
+      <section class="connections">
+        <div>
+          <h2>Used by 2 packages</h2>
+          <div class="tags">
+            <a href="https://git.waozi.xyz/ziran/clipboard">clipboard</a>
+            <a href="https://git.waozi.xyz/ziran/desktop">desktop</a>
+          </div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags">No other SDK module required.</div>
         </div>
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags"><a href="/coverage">All compatibility reports</a></div>
       </section>
-      <p class="muted">No client benchmark recorded for this module.</p>
     </main>
     <footer>
       <a href="/coverage">Compatibility coverage</a

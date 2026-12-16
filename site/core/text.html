@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="URI resolution, UTF-8, regular expressions and string building"
+      content="Text helpers for trimming, formatting, UTF-8, regular expressions and Markdown."
     />
     <link rel="canonical" href="https://ziran-lang.org/core/text" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
@@ -14,7 +14,9 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -96,10 +98,13 @@
         <div>
           <a href="/core">← Core modules</a>
           <h1>text</h1>
-          <p>URI resolution, UTF-8, regular expressions and string building</p>
+          <p>
+            Text helpers for trimming, formatting, UTF-8, regular expressions and
+            Markdown.
+          </p>
         </div>
         <div class="source">
-          <p class="eyebrow">Text processing</p>
+          <p class="eyebrow">Benchmark · Text processing</p>
           <a
             href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/uri.h"
             >uri.h ↗</a
@@ -109,9 +114,489 @@
           >
         </div>
       </header>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Measure storage and display width</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { byteLength, displayWidth } from &quot;../../modules/text/utf8&quot;;
+
+export function main() {
+  const label = &quot;界&quot;;
+  print(byteLength(label));
+  print(displayWidth(label, false));
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/text.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/text.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>3
+2</code></pre>
+            <p>
+              The character 界 takes three bytes in UTF-8 and occupies two display
+              cells. Use byte counts for buffers and cell counts for aligned text.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-utf8" open>
+          <summary>
+            <code>text/utf8</code
+            ><span>byteLength, encodeUtf8, decodeUtf8, cellWidth, displayWidth</span>
+          </summary>
+          <p>
+            Convert between strings and UTF-8 byte arrays. Decoding can return
+            undefined. For cell widths, choose whether ambiguous characters count as
+            wide.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">byteLength: (text: string) =&gt; number
+encodeUtf8: (text: string) =&gt; number[]
+decodeUtf8: (bytes: number[]) =&gt; string | undefined
+cellWidth: (codepoint: number, ambiguousWide?: boolean) =&gt; number
+displayWidth: (text: string, ambiguousWide?: boolean) =&gt; number</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/utf8.c"
+              >Source · utf8.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-ascii">
+          <summary>
+            <code>text/ascii</code><span>trim, equalIgnoringCase, integer</span>
+          </summary>
+          <p>Trim text, compare strings ignoring ASCII case or parse an integer.</p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">trim: (text: string) =&gt; string
+equalIgnoringCase: (a: string, b: string) =&gt; boolean
+integer: (text: string) =&gt; number</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/ascii.c"
+              >Source · ascii.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-concat">
+          <summary><code>text/concat</code><span>concat</span></summary>
+          <p>
+            Join a sequence of strings in order. Include any separators in the parts
+            array.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">concat: (parts: string[]) =&gt; string</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/concat.c"
+              >Source · concat.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-fit">
+          <summary><code>text/fit</code><span>chooseTextFit</span></summary>
+          <p>
+            Match candidate sizes to measured heights and choose a fit under the
+            supplied maximum height.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">chooseTextFit: (sizes: number[], heights: number[], maximum: number) =&gt; TextFit</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export interface TextFit {
+  size: number;
+  height: number;
+  naturalHeight: number;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/fit.c"
+              >Source · fit.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-format">
+          <summary><code>text/format</code><span>filled</span></summary>
+          <p>Fill one or two %d placeholders with numbers in argument order.</p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">filled: (template: string, first: number, second?: number) =&gt; string</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/format.c"
+              >Source · format.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-marked">
+          <summary>
+            <code>text/marked</code
+            ><span
+              >Marked, marked, parse, parseInline, lexer, parser, defaults, getDefaults,
+              use, setOptions, options, walkTokens, Lexer, Parser, Tokenizer, Renderer,
+              TextRenderer, Hooks, createDocument, member</span
+            >
+          </summary>
+          <p>
+            Parse Markdown or inline text. Use the lexer and parser separately to
+            inspect tokens, or configure an instance with extensions.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">Marked: new (...options: MarkedExtension[]) =&gt; Marked
+marked: MarkedFunction
+parse: MarkedFunction
+parseInline: (src: string, options?: MarkedOptions) =&gt; any
+lexer: (src: string, options?: MarkedOptions) =&gt; TokensList
+parser: (tokens: Token[], options?: MarkedOptions) =&gt; string
+defaults: MarkedOptions
+getDefaults: () =&gt; MarkedOptions
+use: (...packs: MarkedExtension[]) =&gt; MarkedFunction
+setOptions: (options: MarkedOptions) =&gt; MarkedFunction
+options: (options: MarkedOptions) =&gt; MarkedFunction
+walkTokens: (tokens: Token[], callback: (token: Token) =&gt; any) =&gt; any[]
+Lexer: { new (options?: MarkedOptions): any; lex: (src: string, options?: MarkedOptions) =&gt; TokensList; lexInline: (src: string, options?: MarkedOptions) =&gt; Token[]; rules: any; }
+Parser: { new (options?: MarkedOptions): any; parse: (tokens: Token[], options?: MarkedOptions) =&gt; string; parseInline: (tokens: Token[], options?: MarkedOptions) =&gt; string; }
+Tokenizer: new (options?: MarkedOptions) =&gt; any
+Renderer: new (options?: MarkedOptions) =&gt; any
+TextRenderer: new () =&gt; any
+Hooks: { new (options?: MarkedOptions): any; passThroughHooks: Set&lt;string&gt;; passThroughHooksRespectAsync: Set&lt;string&gt;; }
+createDocument: () =&gt; MarkedDocument
+member: (fn: unknown, name: string) =&gt; any</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">interface TokenData {
+  type: string;
+  raw: string;
+  text?: string;
+  [key: string]: any;
+}
+
+export interface Token extends TokenData {
+  tokens?: TokenData[];
+}
+
+export interface MarkedOptions {
+  async?: boolean;
+  breaks?: boolean;
+  gfm?: boolean;
+  pedantic?: boolean;
+  silent?: boolean;
+  renderer?: any;
+  tokenizer?: any;
+  hooks?: any;
+  extensions?: any[];
+  walkTokens?: (token: Token) =&gt; any;
+}
+
+export type MarkedExtension = MarkedOptions;
+
+export type Links = Record&lt;string, { href: string; title?: string }&gt;;
+
+export type TokensList = Token[] &amp; { links: Links };
+
+export interface Marked {
+  defaults: MarkedOptions;
+  parse(src: string, options?: MarkedOptions): any;
+  parseInline(src: string, options?: MarkedOptions): any;
+  use(...options: MarkedExtension[]): Marked;
+  setOptions(options: MarkedOptions): Marked;
+  options(options: MarkedOptions): Marked;
+  lexer(src: string, options?: MarkedOptions): TokensList;
+  parser(tokens: Token[], options?: MarkedOptions): string;
+  walkTokens(tokens: Token[], callback: (token: Token) =&gt; any): any[];
+  [key: string]: any;
+}
+
+export interface MarkedDocument {
+  parse(src: string, options?: MarkedOptions): any;
+  parseInline(src: string, options?: MarkedOptions): any;
+  stats(): { blocks: number; reused: number };
+}
+
+export interface MarkedFunction {
+  (src: string, options?: MarkedOptions): any;
+  [key: string]: any;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/marked.c"
+              >Source · marked.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-markdown">
+          <summary>
+            <code>text/markdown</code
+            ><span>markdownLines, editableMarkdownLines, markdownNext</span>
+          </summary>
+          <p>
+            Produce display or editable lines. For incremental processing, pass the
+            cursor to the next step.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">markdownLines: (text: string) =&gt; MarkdownLine[]
+editableMarkdownLines: (text: string) =&gt; MarkdownLine[]
+markdownNext: (text: string, cursor?: MarkdownCursor) =&gt; MarkdownStep</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">type SpanStyle =
+  &quot;plain&quot; | &quot;strong&quot; | &quot;emphasis&quot; | &quot;code&quot; | &quot;link&quot; | &quot;strike&quot; | &quot;strong-emphasis&quot;;
+
+export type MarkdownSpan = { text: string; style: SpanStyle; image?: boolean };
+
+export type MarkdownLine = {
+  // Source between LF separators, including a CR in CRLF input.
+  text: string;
+  kind:
+    | &quot;paragraph&quot;
+    | &quot;heading&quot;
+    | &quot;quote&quot;
+    | &quot;bullet&quot;
+    | &quot;ordered&quot;
+    | &quot;code&quot;
+    | &quot;rule&quot;
+    | &quot;blank&quot;;
+  level: number; // Heading depth, or zero.
+  marker: string; // Block syntax omitted from the preview spans.
+  spans: MarkdownSpan[];
+  // Editor-only UTF-16 offsets. Each group contains the source start,
+  // content bounds and source end of a matched pair of inline markers.
+  syntax?: number[];
+  contentStart?: number;
+  contentEnd?: number;
+};
+
+export type MarkdownCursor = {
+  offset: number;
+  fence: string;
+  width: number;
+  indent: number;
+};
+
+type MarkdownStep = { line: MarkdownLine; next: MarkdownCursor | undefined };</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/markdown.c"
+              >Source · markdown.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+      </section>
       <div class="panels">
         <section>
           <h2>Correctness</h2>
+          <p>URI resolution, UTF-8, regular expressions and string building</p>
           <h3><span class="check">✓</span> Direct native C99 check</h3>
           <p>
             Checked URI component boundaries and resolved a path containing both parent
@@ -205,228 +690,23 @@ https://example.org/a/p/15?q=a#b
         <div>
           <h2>Used by 16 packages</h2>
           <div class="tags">
-            <a href="/core/csv">csv</a> <a href="/core#package-files">files</a>
+            <a href="/core/csv">csv</a>
+            <a href="https://git.waozi.xyz/ziran/files">files</a>
             <a href="/core/http">http</a> <a href="/core/i18n">i18n</a>
-            <a href="/core/json">json</a> <a href="/core#package-mesh">mesh</a>
-            <a href="/core#package-mui">mui</a>
-            <a href="/core#package-python-re">python-re</a>
-            <a href="/core#package-python-string">python-string</a>
-            <a href="/core#package-python-urllib">python-urllib</a>
-            <a href="/core#package-requests">requests</a>
-            <a href="/core#package-storage">storage</a>
-            <a href="/core#package-terminal">terminal</a> <a href="/core/time">time</a>
+            <a href="/core/json">json</a>
+            <a href="https://git.waozi.xyz/ziran/mesh">mesh</a>
+            <a href="/coverage/mui">mui</a> <a href="/coverage/re">python-re</a>
+            <a href="https://git.waozi.xyz/ziran/python-string">python-string</a>
+            <a href="/coverage/requests">python-urllib</a>
+            <a href="/coverage/requests">requests</a>
+            <a href="https://git.waozi.xyz/ziran/storage">storage</a>
+            <a href="/coverage/xterm">terminal</a> <a href="/core/time">time</a>
             <a href="/core/ui">ui</a> <a href="/core/zip">zip</a>
           </div>
         </div>
         <div>
           <h2>Direct dependencies</h2>
           <div class="tags">No other SDK module required.</div>
-        </div>
-      </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>text/ascii</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>text/concat</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>text/fit</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>text/format</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>text/marked</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>text/markdown</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>text/utf8</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/Main.java"
-              >Java</a
-            >
-          </div>
         </div>
       </section>
       <section class="notes">

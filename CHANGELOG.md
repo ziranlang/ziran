@@ -15,9 +15,9 @@
 - Speed up read-only numeric table scans in portable and compiled execution.
   Lower Lua tests, argument reads and adjacent field accesses in the LLVM backend.
 
-- List all registered C99 cores, direct consumers and six-language SDK examples
-  in the [core directory](site/core.html). Check package roles and example
-  coverage when modules change. Document [how to reuse and add modules](modules/compatibility.md).
+- Add a [core directory](site/core.html) with runnable examples, expected output,
+  API signatures and six-language source links for every core. Check package roles
+  and example coverage. Document [how to reuse and add modules](modules/compatibility.md).
 
 - Stop TypeScript type-argument lookahead at enclosing expression delimiters,
   so comparisons before callbacks with escaped regular expressions compile.

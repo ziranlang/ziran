@@ -11,7 +11,9 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -105,21 +107,77 @@
           >
         </div>
       </header>
-      <section class="connections">
-        <div>
-          <h2>Used by 1 package</h2>
-          <div class="tags"><a href="/core#package-mesh">mesh</a></div>
-        </div>
-        <div>
-          <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Read a revision and handle malformed input</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { revisionReply } from &quot;../../modules/rpc/reply.ts&quot;;
+
+export function main() {
+  const response = revisionReply(&#x27;{&quot;status&quot;:&quot;ok&quot;,&quot;data&quot;:{&quot;revision&quot;:&quot;r2&quot;}}&#x27;);
+  if (response.status === &quot;ok&quot;) {
+    print(response.revision);
+  }
+  print(revisionReply(&quot;not json&quot;).status);
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/rpc.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/rpc.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>r2
+failed</code></pre>
+            <p>
+              Check the reply status before using its revision. The second call shows
+              the status returned for invalid JSON.
+            </p>
+          </div>
         </div>
       </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>rpc/reply</code>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-reply" open>
+          <summary>
+            <code>rpc/reply</code><span>replyStatus, reply, revisionReply</span>
+          </summary>
+          <p>
+            Decode a JSON reply and check status before using data. Use revisionReply to
+            extract a revision. Malformed input reports failed.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">replyStatus: (value: unknown) =&gt; Status
+reply: (text: string | undefined) =&gt; Reply
+revisionReply: (text: string | undefined) =&gt; { status: Status; revision: string; }</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export type Status =
+  &quot;failed&quot; | &quot;ok&quot; | &quot;missing&quot; | &quot;unavailable&quot; | &quot;conflict&quot; | &quot;invalid&quot;;
+
+export interface Reply {
+  status: Status;
+  data: unknown;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/rpc/src/commit/e0937ff47a3a8afad3d3cca2ba5348e1e5be078d/reply.ts"
+              >Source · reply.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/rpc_reply/main.c"
               >C99</a
@@ -145,13 +203,22 @@
               >Java</a
             >
           </div>
+        </details>
+      </section>
+      <section class="connections">
+        <div>
+          <h2>Used by 1 package</h2>
+          <div class="tags"><a href="https://git.waozi.xyz/ziran/mesh">mesh</a></div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags">No other SDK module required.</div>
         </div>
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags"><a href="/coverage">All compatibility reports</a></div>
       </section>
-      <p class="muted">No client benchmark recorded for this module.</p>
     </main>
     <footer>
       <a href="/coverage">Compatibility coverage</a

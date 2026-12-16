@@ -4,14 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="Matrix products, LU factorization, QR and SVD" />
+    <meta
+      name="description"
+      content="Small number helpers such as absolute value and sign."
+    />
     <link rel="canonical" href="https://ziran-lang.org/core/math" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
     <title>math · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -93,10 +98,10 @@
         <div>
           <a href="/core">← Core modules</a>
           <h1>math</h1>
-          <p>Matrix products, LU factorization, QR and SVD</p>
+          <p>Small number helpers such as absolute value and sign.</p>
         </div>
         <div class="source">
-          <p class="eyebrow">Linear algebra</p>
+          <p class="eyebrow">Benchmark · Linear algebra</p>
           <a
             href="https://git.waozi.xyz/ziran/math/src/commit/739b9837dbefa7031235d99fc18692e4fe9711d8/ziran_linalg.h"
             >ziran_linalg.h ↗</a
@@ -106,9 +111,113 @@
           >
         </div>
       </header>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Reduce a screen size to an aspect ratio</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { gcd } from &quot;../../modules/math/math.ts&quot;;
+
+export function main() {
+  const width = 1920;
+  const height = 1080;
+  const divisor = gcd(width, height);
+  print(width / divisor);
+  print(height / divisor);
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/math.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/math.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>16
+9</code></pre>
+            <p>
+              Divide both dimensions by their greatest common divisor, 120. The
+              resulting width and height give a 16∶9 ratio.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-math" open>
+          <summary>
+            <code>math/math</code
+            ><span
+              >twice, abs, sign, min, max, clamp, pow, gcd, lcm, isqrt, div_ceil, lerp,
+              half</span
+            >
+          </summary>
+          <p>
+            Work with integers, bounds and ratios. isqrt floors the root and returns
+            zero for negative inputs. div_ceil returns zero for a zero divisor. lerp
+            uses a percentage from 0 to 100.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">twice: (value: number) =&gt; number
+abs: (value: number) =&gt; number
+sign: (value: number) =&gt; number
+min: (a: number, b: number) =&gt; number
+max: (a: number, b: number) =&gt; number
+clamp: (value: number, low: number, high: number) =&gt; number
+pow: (base: number, exponent: number) =&gt; number
+gcd: (a: number, b: number) =&gt; number
+lcm: (a: number, b: number) =&gt; number
+isqrt: (value: number) =&gt; number
+div_ceil: (a: number, b: number) =&gt; number
+lerp: (a: number, b: number, t: number) =&gt; number
+half: (value: number) =&gt; number</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/math/src/commit/739b9837dbefa7031235d99fc18692e4fe9711d8/math.ts"
+              >Source · math.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+      </section>
       <div class="panels">
         <section>
           <h2>Correctness</h2>
+          <p>Matrix products, LU factorization, QR and SVD</p>
           <h3><span class="check">✓</span> Direct native C99 check</h3>
           <p>
             Checked determinants and solved 65 two-by-two systems with pivoted LU within
@@ -202,45 +311,13 @@
         <div>
           <h2>Used by 3 packages</h2>
           <div class="tags">
-            <a href="/core#package-gdx">gdx</a> <a href="/core#package-love">love</a>
-            <a href="/core#package-numpy">numpy</a>
+            <a href="/coverage/libgdx">gdx</a> <a href="/coverage/love">love</a>
+            <a href="/coverage/numpy">numpy</a>
           </div>
         </div>
         <div>
           <h2>Direct dependencies</h2>
           <div class="tags">No other SDK module required.</div>
-        </div>
-      </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>math/math</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/Main.java"
-              >Java</a
-            >
-          </div>
         </div>
       </section>
       <section class="notes">

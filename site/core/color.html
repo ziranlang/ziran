@@ -4,14 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="RGB, HSV, HLS and YIQ conversion" />
+    <meta
+      name="description"
+      content="Make CSS colors from red, green and blue values."
+    />
     <link rel="canonical" href="https://ziran-lang.org/core/color" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
     <title>color · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -93,10 +98,10 @@
         <div>
           <a href="/core">← Core modules</a>
           <h1>color</h1>
-          <p>RGB, HSV, HLS and YIQ conversion</p>
+          <p>Make CSS colors from red, green and blue values.</p>
         </div>
         <div class="source">
-          <p class="eyebrow">Color conversion</p>
+          <p class="eyebrow">Benchmark · Color conversion</p>
           <a
             href="https://git.waozi.xyz/ziran/color/src/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78/ziran_color.h"
             >ziran_color.h ↗</a
@@ -106,9 +111,90 @@
           >
         </div>
       </header>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Build a CSS accent color</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { rgb } from &quot;../../modules/color/rgb.ts&quot;;
+
+export function main() {
+  const accent = rgb(255, 0, 128);
+  print(accent);
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/color.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/color.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>#ff0080</code></pre>
+            <p>
+              Pass red, green and blue channels in that order. Each channel occupies two
+              digits of the returned hex color.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-rgb" open>
+          <summary><code>color/rgb</code><span>rgb</span></summary>
+          <p>
+            Convert three channel values from 0 through 255 to a six-digit color string
+            with a leading #.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">rgb: (red: number, green: number, blue: number) =&gt; string</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/color/src/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78/rgb.ts"
+              >Source · rgb.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+      </section>
       <div class="panels">
         <section>
           <h2>Correctness</h2>
+          <p>RGB, HSV, HLS and YIQ conversion</p>
           <h3><span class="check">✓</span> Direct native C99 check</h3>
           <p>
             Round-tripped 1,000 RGB samples through three color spaces within 10⁻¹² per
@@ -200,45 +286,13 @@
         <div>
           <h2>Used by 2 packages</h2>
           <div class="tags">
-            <a href="/core#package-mui">mui</a>
-            <a href="/core#package-python-colorsys">python-colorsys</a>
+            <a href="/coverage/mui">mui</a>
+            <a href="https://git.waozi.xyz/ziran/python-colorsys">python-colorsys</a>
           </div>
         </div>
         <div>
           <h2>Direct dependencies</h2>
           <div class="tags">No other SDK module required.</div>
-        </div>
-      </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>color/rgb</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/Main.java"
-              >Java</a
-            >
-          </div>
         </div>
       </section>
       <section class="notes">

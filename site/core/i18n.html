@@ -14,7 +14,9 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -108,21 +110,65 @@
           >
         </div>
       </header>
-      <section class="connections">
-        <div>
-          <h2>Used by 1 package</h2>
-          <div class="tags"><a href="/core#package-mui">mui</a></div>
-        </div>
-        <div>
-          <h2>Direct dependencies</h2>
-          <div class="tags"><a href="/core/text">text</a></div>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Switch languages with one translation key</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { createI18n } from &quot;../../modules/i18n/i18n.ts&quot;;
+
+export function main() {
+  const translate = createI18n([&quot;hello|Hello\n&quot;, &quot;hello|Hola\n&quot;]);
+  print(translate(0, &quot;hello&quot;));
+  print(translate(1, &quot;hello&quot;));
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/i18n.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/i18n.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>Hello
+Hola</code></pre>
+            <p>
+              Each catalog holds one key and value per line, separated by a pipe. The
+              language index selects the catalog at call time.
+            </p>
+          </div>
         </div>
       </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>i18n/i18n</code>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-i18n" open>
+          <summary><code>i18n/i18n</code><span>createI18n</span></summary>
+          <p>
+            Build a translation function from ordered catalogs. The function reads the
+            array on each call, so replacing a catalog updates later translations.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">createI18n: (catalogs: string[]) =&gt; Translate</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">type Translate = (language: number, key: string) =&gt; string;</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/i18n/src/commit/4bc42d95a3faed10b317fb406c8d1b54cabf4005/i18n.ts"
+              >Source · i18n.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_i18n/main.c"
               >C99</a
@@ -148,10 +194,32 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>i18n/languages</code>
+        </details>
+        <details class="entry" id="api-languages">
+          <summary>
+            <code>i18n/languages</code
+            ><span
+              >systemLanguage, languageCodes, languageNames, languageDirections</span
+            >
+          </summary>
+          <p>
+            Use matching indices to pair language codes with names and writing
+            directions. Query systemLanguage for the host selection.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">systemLanguage: () =&gt; string
+languageCodes: string[]
+languageNames: string[]
+languageDirections: (&quot;ltr&quot; | &quot;rtl&quot;)[]</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/i18n/src/commit/4bc42d95a3faed10b317fb406c8d1b54cabf4005/languages.ts"
+              >Source · languages.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_languages/main.c"
               >C99</a
@@ -177,13 +245,22 @@
               >Java</a
             >
           </div>
+        </details>
+      </section>
+      <section class="connections">
+        <div>
+          <h2>Used by 1 package</h2>
+          <div class="tags"><a href="/coverage/mui">mui</a></div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags"><a href="/core/text">text</a></div>
         </div>
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags"><a href="/coverage/mui">mui</a></div>
       </section>
-      <p class="muted">No client benchmark recorded for this module.</p>
     </main>
     <footer>
       <a href="/coverage">Compatibility coverage</a

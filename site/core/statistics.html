@@ -4,14 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="Covariance, density kernels and MT19937" />
+    <meta
+      name="description"
+      content="Sample statistics, covariance, density kernels and MT19937."
+    />
     <link rel="canonical" href="https://ziran-lang.org/core/statistics" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
     <title>statistics · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -93,10 +98,10 @@
         <div>
           <a href="/core">← Core modules</a>
           <h1>statistics</h1>
-          <p>Covariance, density kernels and MT19937</p>
+          <p>Sample statistics, covariance, density kernels and MT19937.</p>
         </div>
         <div class="source">
-          <p class="eyebrow">Statistical methods</p>
+          <p class="eyebrow">Benchmark · Statistical methods</p>
           <a
             href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/moments.h"
             >moments.h ↗</a
@@ -106,9 +111,98 @@
           >
         </div>
       </header>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Maintain a three-sample moving average</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { appendSample, average100 } from &quot;../../modules/statistics/samples.ts&quot;;
+
+export function main() {
+  const samples = [1, 2, 3];
+  appendSample(samples, 9, 3);
+  print(samples[0]);
+  print(average100(samples));
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/statistics.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/statistics.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>2
+467</code></pre>
+            <p>
+              Appending 9 evicts the oldest reading. The remaining values are 2, 3 and
+              9. Their mean rounds to 467 hundredths, or 4.67.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-samples" open>
+          <summary>
+            <code>statistics/samples</code
+            ><span>average100, appendSample, circularCut</span>
+          </summary>
+          <p>
+            Append a reading in place with a fixed history limit. Average values in
+            integer hundredths or find the longest empty arc in a periodic series.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">average100: (values: number[]) =&gt; number
+appendSample: (values: number[], value: number, limit: number) =&gt; void
+circularCut: (values: number[], period: number) =&gt; number</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/samples.ts"
+              >Source · samples.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+      </section>
       <div class="panels">
         <section>
           <h2>Correctness</h2>
+          <p>Covariance, density kernels and MT19937</p>
           <h3><span class="check">✓</span> Direct native C99 check</h3>
           <p>
             Checked a symmetric correlation matrix with perfect negative correlation and
@@ -203,46 +297,16 @@
         <div>
           <h2>Used by 3 packages</h2>
           <div class="tags">
-            <a href="/core#package-numpy">numpy</a>
-            <a href="/core#package-python-random">python-random</a>
-            <a href="/core#package-python-statistics">python-statistics</a>
+            <a href="/coverage/numpy">numpy</a>
+            <a href="/coverage/random">python-random</a>
+            <a href="https://git.waozi.xyz/ziran/python-statistics"
+              >python-statistics</a
+            >
           </div>
         </div>
         <div>
           <h2>Direct dependencies</h2>
           <div class="tags">No other SDK module required.</div>
-        </div>
-      </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>statistics/samples</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/Main.java"
-              >Java</a
-            >
-          </div>
         </div>
       </section>
       <section class="notes">

@@ -14,7 +14,9 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -109,21 +111,64 @@
           >
         </div>
       </header>
-      <section class="connections">
-        <div>
-          <h2>Used by 0 packages</h2>
-          <div class="tags">No direct SDK consumers.</div>
-        </div>
-        <div>
-          <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Sort labels without rearranging the original data</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { orderedIndices } from &quot;../../modules/records/order.ts&quot;;
+
+export function main() {
+  const names = [&quot;beta&quot;, &quot;alpha&quot;, &quot;alpha&quot;];
+  const order = orderedIndices(names);
+  print(order[0]);
+  print(order[1]);
+  print(names[0]);
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/records.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/records.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>1
+2
+beta</code></pre>
+            <p>
+              The two alpha labels retain their original order at indices 1 and 2. The
+              first item in the input remains beta.
+            </p>
+          </div>
         </div>
       </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>records/order</code>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-order" open>
+          <summary><code>records/order</code><span>orderedIndices</span></summary>
+          <p>
+            Get a stable lexicographic ordering as zero-based indices. Apply the same
+            indices to parallel arrays without modifying the keys.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">orderedIndices: (keys: string[]) =&gt; number[]</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/records/src/commit/1c0aed08a06a06afec537bb1ce077c8273b7e01d/order.ts"
+              >Source · order.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_order/main.c"
               >C99</a
@@ -149,10 +194,31 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>records/records</code>
+        </details>
+        <details class="entry" id="api-records">
+          <summary>
+            <code>records/records</code
+            ><span>unsignedInteger, recordGet, recordSet, metaGet, metaSet</span>
+          </summary>
+          <p>
+            Read and update day-count records and comma-separated numeric metadata. Keep
+            the updated string returned by each setter.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">unsignedInteger: (text: string) =&gt; number
+recordGet: (records: string, day: number) =&gt; number
+recordSet: (records: string, day: number, value: number) =&gt; string
+metaGet: (meta: string, index: number) =&gt; number
+metaSet: (meta: string, index: number, value: number) =&gt; string</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/records/src/commit/1c0aed08a06a06afec537bb1ce077c8273b7e01d/records.ts"
+              >Source · records.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_records/main.c"
               >C99</a
@@ -178,13 +244,22 @@
               >Java</a
             >
           </div>
+        </details>
+      </section>
+      <section class="connections">
+        <div>
+          <h2>Used by 0 packages</h2>
+          <div class="tags">No SDK packages import this module directly.</div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags">No other SDK module required.</div>
         </div>
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags"><a href="/coverage">All compatibility reports</a></div>
       </section>
-      <p class="muted">No client benchmark recorded for this module.</p>
     </main>
     <footer>
       <a href="/coverage">Compatibility coverage</a

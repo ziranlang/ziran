@@ -4,14 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="MD5, SHA-1, SHA-2 and HMAC" />
+    <meta
+      name="description"
+      content="Hashing, HMAC, key derivation and ChaCha20-Poly1305 encryption."
+    />
     <link rel="canonical" href="https://ziran-lang.org/core/crypto" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
     <title>crypto · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -93,10 +98,10 @@
         <div>
           <a href="/core">← Core modules</a>
           <h1>crypto</h1>
-          <p>MD5, SHA-1, SHA-2 and HMAC</p>
+          <p>Hashing, HMAC, key derivation and ChaCha20-Poly1305 encryption.</p>
         </div>
         <div class="source">
-          <p class="eyebrow">Hashing</p>
+          <p class="eyebrow">Benchmark · Hashing</p>
           <a
             href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/sha512.h"
             >sha512.h ↗</a
@@ -106,9 +111,656 @@
           >
         </div>
       </header>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Hash a short message</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { sha256 } from &quot;../../modules/crypto/sha256.ts&quot;;
+
+export function main() {
+  const digest = sha256(&quot;abc&quot;);
+  print(digest);
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/crypto.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/crypto.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre
+              class="result"
+            ><code>ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad</code></pre>
+            <p>
+              Hash the three letters abc and compare the complete hexadecimal digest.
+              Use digestSha256 for a byte array.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-sha256" open>
+          <summary><code>crypto/sha256</code><span>digestSha256, sha256</span></summary>
+          <p>
+            Hash text to a hexadecimal string or hash bytes to a 32-byte digest. Check
+            the byte result before indexing it.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">digestSha256: (bytes: number[]) =&gt; number[] | undefined
+sha256: (text: string) =&gt; string</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/sha256.ts"
+              >Source · sha256.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha256/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha256/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha256/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha256/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha256/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha256/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-blake2b">
+          <summary><code>crypto/blake2b</code><span>blake2b</span></summary>
+          <p>
+            Compute a BLAKE2b digest with a requested size in bytes. Supply a key for
+            keyed hashing.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">blake2b: (input: number[], size: number, key?: number[]) =&gt; number[] | undefined</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/blake2b.ts"
+              >Source · blake2b.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_blake2b/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_blake2b/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_blake2b/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_blake2b/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_blake2b/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_blake2b/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-chacha20-poly1305">
+          <summary>
+            <code>crypto/chacha20-poly1305</code><span>seal, open</span>
+          </summary>
+          <p>
+            Seal a message with a unique nonce per key. The final 16 bytes are the
+            authentication tag. Opening requires matching associated data.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">seal: (key: number[], nonce: number[], plain: number[], aad: number[]) =&gt; number[] | undefined
+open: (key: number[], nonce: number[], sealed: number[], aad: number[]) =&gt; number[] | undefined</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/chacha20-poly1305.ts"
+              >Source · chacha20-poly1305.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20_poly1305/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20_poly1305/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20_poly1305/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20_poly1305/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20_poly1305/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20_poly1305/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-chacha20">
+          <summary>
+            <code>crypto/chacha20</code><span>chacha20Block, chacha20, hchacha20</span>
+          </summary>
+          <p>
+            Generate a block, transform a byte array with a block counter, or derive an
+            HChaCha20 subkey. The stream transform alone does not authenticate messages.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">chacha20Block: (key: number[], nonce: number[], counter: number) =&gt; number[] | undefined
+chacha20: (key: number[], nonce: number[], counter: number, input: number[]) =&gt; number[] | undefined
+hchacha20: (key: number[], nonce: number[]) =&gt; number[] | undefined</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/chacha20.ts"
+              >Source · chacha20.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-hkdf">
+          <summary><code>crypto/hkdf</code><span>hkdfSha256</span></summary>
+          <p>
+            Derive the requested number of bytes from input key material, salt and
+            context using HKDF-SHA256.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">hkdfSha256: (inputKey: number[], salt: number[], info: number[], length: number) =&gt; number[] | undefined</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/hkdf.ts"
+              >Source · hkdf.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hkdf/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hkdf/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hkdf/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hkdf/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hkdf/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hkdf/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-hmac">
+          <summary>
+            <code>crypto/hmac</code><span>hmacSha1, hmacSha256, hmacSha512</span>
+          </summary>
+          <p>
+            Pass key bytes first and message bytes second to compute a keyed message
+            digest.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">hmacSha1: (key: number[], message: number[]) =&gt; number[] | undefined
+hmacSha256: (key: number[], message: number[]) =&gt; number[] | undefined
+hmacSha512: (key: number[], message: number[]) =&gt; number[] | undefined</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/hmac.ts"
+              >Source · hmac.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hmac/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hmac/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hmac/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hmac/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hmac/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hmac/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-pbkdf2">
+          <summary><code>crypto/pbkdf2</code><span>start, poll, cancel</span></summary>
+          <p>
+            Start a password derivation job and keep the returned ID. Poll until done or
+            cancel a job you no longer need. Only the done state carries derived bytes.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">start: (password: number[], salt: number[], iterations: number, length: number) =&gt; Result
+poll: (id: number) =&gt; Result
+cancel: (id: number) =&gt; Result</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export type Result =
+  | { state: &quot;started&quot;; id: number }
+  | { state: &quot;pending&quot; }
+  | { state: &quot;done&quot;; bytes: number[] }
+  | { state: &quot;cancelled&quot; }
+  | { state: &quot;error&quot;; error: string };</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/pbkdf2.ts"
+              >Source · pbkdf2.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_pbkdf2/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_pbkdf2/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_pbkdf2/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_pbkdf2/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_pbkdf2/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_pbkdf2/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-node">
+          <summary>
+            <code>crypto/node</code><span>randomBytes, randomUUID, createHash</span>
+          </summary>
+          <p>
+            Create a hash, feed it successive chunks with update and finish with digest.
+            The same entry provides random bytes and UUIDs.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">randomBytes: (size: number) =&gt; Buffer
+randomUUID: () =&gt; string
+createHash: (algorithm: string) =&gt; Hash</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Buffer, BufferEncoding } from &quot;../bytes/buffer&quot;;
+
+export interface Hash {
+  update(data: string | Uint8Array, inputEncoding?: BufferEncoding): Hash;
+  digest: {
+    (): Buffer;
+    (encoding: BufferEncoding): string;
+  };
+}
+
+interface Crypto {
+  randomBytes(size: number): Buffer;
+  randomUUID(): string;
+  createHash(algorithm: string): Hash;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/node.ts"
+              >Source · node.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_node/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_node/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_node/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_node/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_node/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_node/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-openssl">
+          <summary><code>crypto/openssl</code><span>openSslDecrypt</span></summary>
+          <p>
+            Decrypt an OpenSSL-format message with its passphrase and iteration count.
+            Check for undefined before using the plaintext.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">openSslDecrypt: (text: string, passphrase: string, iterations: number) =&gt; string | undefined</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/openssl.ts"
+              >Source · openssl.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_openssl/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_openssl/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_openssl/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_openssl/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_openssl/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_openssl/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-poly1305">
+          <summary><code>crypto/poly1305</code><span>poly1305</span></summary>
+          <p>
+            Authenticate a message with a one-time key. Use a fresh key for each
+            message.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">poly1305: (key: number[], message: number[]) =&gt; number[] | undefined</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/poly1305.ts"
+              >Source · poly1305.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_poly1305/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_poly1305/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_poly1305/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_poly1305/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_poly1305/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_poly1305/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-sha1">
+          <summary><code>crypto/sha1</code><span>digestSha1</span></summary>
+          <p>
+            Compute the SHA-1 digest of input bytes for compatibility with existing
+            formats.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">digestSha1: (input: number[]) =&gt; number[] | undefined</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/sha1.ts"
+              >Source · sha1.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha1/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha1/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha1/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha1/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha1/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha1/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-sha512">
+          <summary><code>crypto/sha512</code><span>digestSha512</span></summary>
+          <p>
+            Hash input bytes to a 64-byte SHA-512 digest. Check for undefined before
+            reading it.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">digestSha512: (input: number[]) =&gt; number[] | undefined</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/sha512.ts"
+              >Source · sha512.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha512/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha512/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha512/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha512/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha512/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha512/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-xchacha20-poly1305">
+          <summary>
+            <code>crypto/xchacha20-poly1305</code><span>seal, open</span>
+          </summary>
+          <p>
+            Use a fresh 24-byte nonce for each message. The sealed output includes the
+            16-byte tag. Check the open result before using the plaintext.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">seal: (key: number[], nonce: number[], plain: number[], aad: number[]) =&gt; number[] | undefined
+open: (key: number[], nonce: number[], sealed: number[], aad: number[]) =&gt; number[] | undefined</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/xchacha20-poly1305.ts"
+              >Source · xchacha20-poly1305.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_xchacha20_poly1305/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_xchacha20_poly1305/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_xchacha20_poly1305/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_xchacha20_poly1305/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_xchacha20_poly1305/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_xchacha20_poly1305/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+      </section>
       <div class="panels">
         <section>
           <h2>Correctness</h2>
+          <p>MD5, SHA-1, SHA-2 and HMAC</p>
           <h3><span class="check">✓</span> Direct native C99 check</h3>
           <p>
             Compared all 64 bytes of SHA-512 for “abc” with Python hashlib. This is a
@@ -203,395 +855,16 @@
         <div>
           <h2>Used by 5 packages</h2>
           <div class="tags">
-            <a href="/core#package-argon2id">argon2id</a>
-            <a href="/core#package-love">love</a> <a href="/core#package-mesh">mesh</a>
-            <a href="/core#package-python-random">python-random</a>
-            <a href="/core#package-raylib">raylib</a>
+            <a href="https://git.waozi.xyz/ziran/argon2id">argon2id</a>
+            <a href="/coverage/love">love</a>
+            <a href="https://git.waozi.xyz/ziran/mesh">mesh</a>
+            <a href="/coverage/random">python-random</a>
+            <a href="/coverage/raylib">raylib</a>
           </div>
         </div>
         <div>
           <h2>Direct dependencies</h2>
           <div class="tags"><a href="/core/bytes">bytes</a></div>
-        </div>
-      </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>crypto/blake2b</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_blake2b/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_blake2b/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_blake2b/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_blake2b/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_blake2b/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_blake2b/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>crypto/chacha20-poly1305</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20_poly1305/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20_poly1305/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20_poly1305/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20_poly1305/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20_poly1305/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20_poly1305/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>crypto/chacha20</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_chacha20/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>crypto/hkdf</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hkdf/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hkdf/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hkdf/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hkdf/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hkdf/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hkdf/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>crypto/hmac</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hmac/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hmac/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hmac/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hmac/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hmac/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_hmac/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>crypto/pbkdf2</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_pbkdf2/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_pbkdf2/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_pbkdf2/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_pbkdf2/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_pbkdf2/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_pbkdf2/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>crypto/node</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_node/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_node/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_node/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_node/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_node/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_node/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>crypto/openssl</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_openssl/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_openssl/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_openssl/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_openssl/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_openssl/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_openssl/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>crypto/poly1305</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_poly1305/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_poly1305/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_poly1305/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_poly1305/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_poly1305/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_poly1305/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>crypto/sha1</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha1/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha1/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha1/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha1/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha1/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha1/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>crypto/sha256</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha256/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha256/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha256/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha256/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha256/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha256/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>crypto/sha512</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha512/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha512/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha512/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha512/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha512/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_sha512/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>crypto/xchacha20-poly1305</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_xchacha20_poly1305/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_xchacha20_poly1305/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_xchacha20_poly1305/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_xchacha20_poly1305/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_xchacha20_poly1305/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/crypto_xchacha20_poly1305/Main.java"
-              >Java</a
-            >
-          </div>
         </div>
       </section>
       <section class="notes">

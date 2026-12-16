@@ -14,7 +14,9 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -109,79 +111,79 @@
           >
         </div>
       </header>
-      <section class="connections">
-        <div>
-          <h2>Used by 0 packages</h2>
-          <div class="tags">No direct SDK consumers.</div>
-        </div>
-        <div>
-          <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Move a spreadsheet formula</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { relocate } from &quot;../../modules/formula/reference.ts&quot;;
+
+export function main() {
+  const price = &quot;=A1*$B$2&quot;;
+  print(relocate(price, 2, 1));
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/formula.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/formula.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>=B3*$B$2</code></pre>
+            <p>
+              Move the formula two rows down and one column right. A1 moves to B3. The
+              dollar signs keep the tax rate in B2 fixed.
+            </p>
+          </div>
         </div>
       </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>formula/integer</code>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-reference" open>
+          <summary>
+            <code>formula/reference</code
+            ><span>findReference, relocate, sheetPrefix, columnName</span>
+          </summary>
+          <p>
+            Find references using UTF-16 offsets and zero-based row and column numbers.
+            Relocation preserves absolute references and emits #REF! for cells outside
+            the sheet.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">findReference: (text: string, from: number, sheetNames: string[]) =&gt; CellReference | null
+relocate: (text: string, rows: number, columns: number) =&gt; string
+sheetPrefix: (name: string) =&gt; string
+columnName: (column: number) =&gt; string</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export interface CellReference {
+  start: number;
+  end: number;
+  // -1 without a sheet prefix, -2 when the prefix names no listed sheet.
+  sheet: number;
+  firstRow: number;
+  firstColumn: number;
+  lastRow: number;
+  lastColumn: number;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/formula/src/commit/60c632c863c3f6d0f96a7ba4806cdbd3dffd4911/reference.ts"
+              >Source · reference.ts ↗</a
+            >
+          </p>
           <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>formula/number</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/Main.java"
-              >Java</a
-            >
-          </div>
-        </div>
-        <div class="example">
-          <code>formula/reference</code>
-          <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/main.c"
               >C99</a
@@ -207,13 +209,105 @@
               >Java</a
             >
           </div>
+        </details>
+        <details class="entry" id="api-integer">
+          <summary><code>formula/integer</code><span>evaluate</span></summary>
+          <p>
+            Evaluate a bounded integer expression with named values. Check ok before
+            using the numeric result.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">evaluate: (text: string, values: Record&lt;string, number&gt;, limit: number) =&gt; { ok: boolean; value: number; }</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/formula/src/commit/60c632c863c3f6d0f96a7ba4806cdbd3dffd4911/integer.ts"
+              >Source · integer.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-number">
+          <summary><code>formula/number</code><span>numberText</span></summary>
+          <p>Format a spreadsheet cell number with fifteen significant digits.</p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">numberText: (value: number) =&gt; string</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/formula/src/commit/60c632c863c3f6d0f96a7ba4806cdbd3dffd4911/number.ts"
+              >Source · number.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+      </section>
+      <section class="connections">
+        <div>
+          <h2>Used by 0 packages</h2>
+          <div class="tags">No SDK packages import this module directly.</div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags">No other SDK module required.</div>
         </div>
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags"><a href="/coverage">All compatibility reports</a></div>
       </section>
-      <p class="muted">No client benchmark recorded for this module.</p>
     </main>
     <footer>
       <a href="/coverage">Compatibility coverage</a

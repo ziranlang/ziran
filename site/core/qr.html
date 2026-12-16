@@ -14,7 +14,9 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -111,50 +113,73 @@
           >
         </div>
       </header>
-      <section class="connections">
-        <div>
-          <h2>Used by 0 packages</h2>
-          <div class="tags">No direct SDK consumers.</div>
-        </div>
-        <div>
-          <h2>Direct dependencies</h2>
-          <div class="tags"><a href="/core#package-host">host</a></div>
-        </div>
-      </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>qr/qr</code>
-          <div class="tags">
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Size a QR code before drawing it</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { encode } from &quot;../../modules/qr/encode.ts&quot;;
+
+export function main() {
+  const code = encode(&quot;ZX shared SDK&quot;, &quot;M&quot;);
+  if (code.ok) {
+    print(code.size);
+    print(code.modules.length);
+  } else {
+    print(code.error);
+  }
+}</code></pre>
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_qr/main.c"
-              >C99</a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/qr.ts"
+              >Open source ↗</a
             >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_qr/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_qr/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_qr/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_qr/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_qr/Main.java"
-              >Java</a
-            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/qr.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>21
+441</code></pre>
+            <p>
+              Use medium error correction. The result contains a square 21 modules wide
+              and 441 cells. Check ok before reading the grid.
+            </p>
           </div>
         </div>
-        <div class="example">
-          <code>qr/encode</code>
+      </section>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-encode" open>
+          <summary><code>qr/encode</code><span>encode</span></summary>
+          <p>
+            Encode text with an optional error-correction level. A successful result
+            gives the side length and a flat array of cells.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">encode: (text: string, ecc?: ErrorCorrection) =&gt; Encoded | Failure</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export type ErrorCorrection = &quot;L&quot; | &quot;M&quot; | &quot;Q&quot; | &quot;H&quot;;
+
+export type Encoded = { ok: true; size: number; modules: number[] };
+
+export type Failure = { ok: false; error: string };</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/qr/src/commit/fb71179fcd21f0b5f1b2fa58db0b272274874701/encode.ts"
+              >Source · encode.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_encode/main.c"
               >C99</a
@@ -180,10 +205,76 @@
               >Java</a
             >
           </div>
-        </div>
-        <div class="example">
-          <code>qr/frame</code>
+        </details>
+        <details class="entry" id="api-qr">
+          <summary><code>qr/qr</code><span>decodeFile, request</span></summary>
+          <p>
+            Read QR data from PNG or JPEG, or read a UTF-8 text file. Supply a byte
+            limit to decodeFile. The file read opens no dialog.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">decodeFile: (path: string, maxBytes: number) =&gt; Decoded
+request: (message: string) =&gt; string | undefined</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export type Decoded = { ok: true; text: string } | { ok: false; error: string };</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/qr/src/commit/fb71179fcd21f0b5f1b2fa58db0b272274874701/qr.ts"
+              >Source · qr.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_qr/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_qr/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_qr/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_qr/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_qr/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_qr/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-frame">
+          <summary><code>qr/frame</code><span>decodeImage</span></summary>
+          <p>
+            Decode a live image handle. Multiple symbols are joined with newlines. The
+            caller retains ownership of the image.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">decodeImage: (image: { __ziranImage: number; }) =&gt; Decoded</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Decoded } from &quot;./qr&quot;;</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/qr/src/commit/fb71179fcd21f0b5f1b2fa58db0b272274874701/frame.ts"
+              >Source · frame.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/qr_frame/main.c"
               >C99</a
@@ -209,13 +300,22 @@
               >Java</a
             >
           </div>
+        </details>
+      </section>
+      <section class="connections">
+        <div>
+          <h2>Used by 0 packages</h2>
+          <div class="tags">No SDK packages import this module directly.</div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags"><a href="https://git.waozi.xyz/ziran/host">host</a></div>
         </div>
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags"><a href="/coverage">All compatibility reports</a></div>
       </section>
-      <p class="muted">No client benchmark recorded for this module.</p>
     </main>
     <footer>
       <a href="/coverage">Compatibility coverage</a

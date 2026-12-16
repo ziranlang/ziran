@@ -4,14 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="CSV and TSV parsing, quoting and formatting" />
+    <meta
+      name="description"
+      content="Delimited text (CSV and TSV) parsing and formatting."
+    />
     <link rel="canonical" href="https://ziran-lang.org/core/csv" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
     <title>csv · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -93,10 +98,10 @@
         <div>
           <a href="/core">← Core modules</a>
           <h1>csv</h1>
-          <p>CSV and TSV parsing, quoting and formatting</p>
+          <p>Delimited text (CSV and TSV) parsing and formatting.</p>
         </div>
         <div class="source">
-          <p class="eyebrow">Delimited text</p>
+          <p class="eyebrow">Benchmark · Delimited text</p>
           <a
             href="https://git.waozi.xyz/ziran/csv/src/commit/0f05b6d6e735982ed8a0e1c4acd56759d1974c7b/csv.c"
             >csv.c ↗</a
@@ -106,9 +111,94 @@
           >
         </div>
       </header>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Change the delimiter without splitting a city name</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { parse, format } from &quot;../../modules/csv/csv.ts&quot;;
+
+export function main() {
+  const rows = parse(&#x27;city,region\n&quot;Lima, Peru&quot;,PE&#x27;, &quot;,&quot;);
+  print(rows[1][0]);
+  print(format(rows, &quot;|&quot;));
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/csv.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/csv.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>Lima, Peru
+city|region
+Lima, Peru|PE</code></pre>
+            <p>
+              The parser keeps the quoted comma inside one field. Formatting the rows
+              with a pipe leaves that comma intact.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-csv" open>
+          <summary><code>csv/csv</code><span>parse, format</span></summary>
+          <p>
+            Parse delimited text into rows, including quoted delimiters, line breaks and
+            doubled quotes. Formatting joins rows with LF and quotes fields as needed.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">parse: (text: string, delimiter: string) =&gt; string[][]
+format: (rows: string[][], delimiter: string) =&gt; string</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/csv/src/commit/0f05b6d6e735982ed8a0e1c4acd56759d1974c7b/csv.ts"
+              >Source · csv.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+      </section>
       <div class="panels">
         <section>
           <h2>Correctness</h2>
+          <p>CSV and TSV parsing, quoting and formatting</p>
           <h3><span class="check">✓</span> Direct C99 on ZX check</h3>
           <p>
             Called the C parser directly in ZX and verified quoted commas, doubled
@@ -201,43 +291,13 @@
       <section class="connections">
         <div>
           <h2>Used by 1 package</h2>
-          <div class="tags"><a href="/core#package-python-csv">python-csv</a></div>
+          <div class="tags">
+            <a href="https://git.waozi.xyz/ziran/python-csv">python-csv</a>
+          </div>
         </div>
         <div>
           <h2>Direct dependencies</h2>
           <div class="tags"><a href="/core/text">text</a></div>
-        </div>
-      </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>csv/csv</code>
-          <div class="tags">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/Main.java"
-              >Java</a
-            >
-          </div>
         </div>
       </section>
       <section class="notes">

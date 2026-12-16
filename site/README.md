@@ -24,7 +24,11 @@ first paint. The site theme and exported Material UI theme are independent.
   `assets/syntax.js` and loads them on pages with code samples.
 - `/core` lists all shared C99 modules in [the catalog](../modules/catalog.json). Filter by a direct consumer with
   `/core?consumer=numpy` or inspect a report such as `/core/math`. Run
-  `npm run site:core` to render dependencies and frontend examples from the SDK.
+  `npm run site:core` to render dependencies, examples and the API reference from
+  the module revisions staged in the main SDK. Run `npm run site:core -- --check-examples`
+  to compare the [worked examples](../examples/core/) with their published output.
+  The HTTP example fetches the live core directory. The other examples run offline.
+  Keep package-level browsing on `/coverage`.
   Dated benchmarks come from `assets/core-results.json`. Follow the [measurement guide](../tests/benchmarks/core/README.md)
   before refreshing that file.
 - `/coverage` compares the saved local measurements. Each report in

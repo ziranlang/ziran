@@ -11,7 +11,9 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=bf171ffaa8b5" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -105,27 +107,125 @@
           >
         </div>
       </header>
-      <section class="connections">
-        <div>
-          <h2>Used by 2 packages</h2>
-          <div class="tags">
-            <a href="/core#package-mesh">mesh</a>
-            <a href="/core#package-requests">requests</a>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Fetch the core directory over HTTPS</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { start, poll } from &quot;../../modules/http/text.ts&quot;;
+import { sleep } from &quot;../../modules/process/process.ts&quot;;
+
+export function main() {
+  const request = start({
+    url: &quot;https://ziran-lang.org/core&quot;,
+    method: &quot;GET&quot;,
+    headers: [],
+    body: &quot;&quot;,
+    timeout: 10000,
+    maxBytes: 524288
+  });
+  if (request.state !== &quot;started&quot;) {
+    print(request.state);
+    return;
+  }
+  let response = poll(request.id);
+  while (response.state === &quot;pending&quot;) {
+    sleep(10);
+    response = poll(request.id);
+  }
+  if (response.state === &quot;done&quot;) {
+    print(response.status);
+  } else {
+    print(response.state);
+  }
+}</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/http.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
           </div>
-        </div>
-        <div>
-          <h2>Direct dependencies</h2>
-          <div class="tags">
-            <a href="/core/bytes">bytes</a> <a href="/core#package-host">host</a>
-            <a href="/core/text">text</a>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/http.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>200</code></pre>
+            <p>
+              This command needs internet access. It polls every 10 milliseconds until
+              the transfer ends, then prints the HTTP status. In a UI, poll once per
+              frame to keep the interface responsive.
+            </p>
           </div>
         </div>
       </section>
-      <section class="notes">
-        <h2>Examples in six languages</h2>
-        <div class="example">
-          <code>http/text</code>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-text" open>
+          <summary>
+            <code>http/text</code
+            ><span>start, poll, cancel, startBytes, pollBytes, readBytes</span>
+          </summary>
+          <p>
+            Start a text transfer with a timeout in milliseconds and a response limit in
+            bytes. Poll the ID until done or error. Check the HTTP status even on done.
+            For binary GETs, pollBytes reports the length, then readBytes returns chunks
+            until last. Cancel releases an outstanding ID.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">start: (request: Request) =&gt; Result
+poll: (id: number) =&gt; Result
+cancel: (id: number) =&gt; Result
+startBytes: (request: BinaryRequest) =&gt; BinaryResult
+pollBytes: (id: number) =&gt; BinaryResult
+readBytes: (id: number) =&gt; BinaryResult</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export interface Header {
+  name: string;
+  value: string;
+}
+
+export interface BinaryRequest {
+  url: string;
+  headers: Header[];
+  timeout: number;
+  maxBytes: number;
+}
+
+export interface Request extends BinaryRequest {
+  method: &quot;GET&quot; | &quot;POST&quot; | &quot;PUT&quot; | &quot;PATCH&quot; | &quot;DELETE&quot; | &quot;HEAD&quot; | &quot;OPTIONS&quot;;
+  body: string;
+}
+
+type TransferResult =
+  | { state: &quot;started&quot;; id: number }
+  | { state: &quot;pending&quot; }
+  | { state: &quot;cancelled&quot; }
+  | { state: &quot;error&quot;; error: string };
+
+export type Result =
+  | TransferResult
+  | { state: &quot;done&quot;; status: number; body: string; etag: string; headers: Header[] };
+
+export type BinaryResult =
+  | TransferResult
+  | { state: &quot;bytes&quot;; status: number; length: number }
+  | { state: &quot;chunk&quot;; bytes: number[]; last: boolean };</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/http/src/commit/36593e08d39bc46ccc8ef6fbe8d313be71bef371/text.ts"
+              >Source · text.ts ↗</a
+            >
+          </p>
           <div class="tags">
+            Examples
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_text/main.c"
               >C99</a
@@ -151,13 +251,29 @@
               >Java</a
             >
           </div>
+        </details>
+      </section>
+      <section class="connections">
+        <div>
+          <h2>Used by 2 packages</h2>
+          <div class="tags">
+            <a href="https://git.waozi.xyz/ziran/mesh">mesh</a>
+            <a href="/coverage/requests">requests</a>
+          </div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags">
+            <a href="/core/bytes">bytes</a>
+            <a href="https://git.waozi.xyz/ziran/host">host</a>
+            <a href="/core/text">text</a>
+          </div>
         </div>
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags"><a href="/coverage/requests">requests</a></div>
       </section>
-      <p class="muted">No client benchmark recorded for this module.</p>
     </main>
     <footer>
       <a href="/coverage">Compatibility coverage</a

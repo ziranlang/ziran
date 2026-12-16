@@ -14,12 +14,12 @@ from reference import extract
 HERE = Path(__file__).resolve().parent
 
 
-def clipboard_png():
+def clipboard_png(pixels=(1, 73, 159, 97, 249, 5, 129, 253)):
     def chunk(kind, data):
         return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
 
     header = struct.pack('>IIBBBBB', 2, 1, 8, 6, 0, 0, 0)
-    row = bytes([0, 1, 73, 159, 97, 249, 5, 129, 253])
+    row = bytes([0, *pixels])
     return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) +
             chunk(b'IDAT', zlib.compress(row)) + chunk(b'IEND', b''))
 
@@ -70,7 +70,7 @@ def compare(directory):
     extract(directory)
     source = HERE / 'x11.c'
     upstream, zx, native = (directory / name for name in ('upstream', 'window.zx', 'native'))
-    subprocess.run(['cc', '-std=c99', '-O2', '-I', directory, source,
+    subprocess.run(['cc', '-std=c99', '-O2', '-DRAYLIB_REFERENCE', '-I', directory, source,
                     directory / 'libraylib.a', '-lX11', '-lm', '-ldl', '-pthread',
                     '-o', upstream], check=True)
     subprocess.run(['./ziran', 'build', source, '--target', 'zx', '-o', zx], check=True)

@@ -134,6 +134,9 @@ try {
   const address = server.address();
   assert.ok(address && typeof address === "object");
   const origin = `http://127.0.0.1:${address.port}`;
+  if (names.has("denied")) {
+    await page.context().grantPermissions([], { origin });
+  }
   if (clipboard) {
     await page
       .context()
@@ -177,7 +180,44 @@ try {
   const navigation = names.has("OpenURL")
     ? page.context().waitForEvent("page", { timeout: 15000 })
     : undefined;
+  if (names.has("denied")) {
+    assert.equal(
+      await page.evaluate(
+        async () =>
+          (
+            await navigator.permissions.query({
+              name: "clipboard-read" as PermissionName
+            })
+          ).state
+      ),
+      "denied"
+    );
+  }
+  if (names.has("GetClipboardImage")) {
+    await page.evaluate(async () => {
+      const node = document.createElement("canvas");
+      node.width = 2;
+      node.height = 1;
+      const rgba = new Uint8ClampedArray([1, 73, 159, 255, 255, 0, 255, 128]);
+      node.getContext("2d")!.putImageData(new ImageData(rgba, 2, 1), 0, 0);
+      const blob = await new Promise<Blob>((resolve, reject) =>
+        node.toBlob(
+          (value) => (value ? resolve(value) : reject(Error("PNG encode failed"))),
+          "image/png"
+        )
+      );
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    });
+  }
   release();
+  if (names.has("EnableEventWaiting")) {
+    await page.waitForFunction(() => document.title === "Await B", undefined, {
+      timeout: 15000
+    });
+    await page.evaluate(() => navigator.clipboard.writeText("External ▲ 😀\nline two"));
+    await page.waitForTimeout(400);
+    await page.keyboard.down("b");
+  }
   // Offscreen graphics run synchronously during page load and may take minutes.
   const timeout = stem === "graphics" ? 540000 : 60000;
   await page.waitForLoadState("load", { timeout });

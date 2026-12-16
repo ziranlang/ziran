@@ -251,6 +251,55 @@ static int label(int key) {
   return name && *name ? (unsigned char)name[0] : 0;
 }
 
+// The driver owns the PNG until the window requests a delayed key. It then
+// replaces the selection with UTF-8 text before waking the application.
+static void transfers(void) {
+  Image first = GetClipboardImage();
+  Image second = GetClipboardImage();
+  if (!IsImageValid(first) || !IsImageValid(second) || first.data == second.data) {
+    abort();
+  }
+  Color a = GetImageColor(first, 0, 0);
+  UnloadImage(first);
+  Color b = GetImageColor(second, 1, 0);
+  printf("GetClipboardImage %d %d %d %d %d %d %d %d %d %d\n", second.width,
+         second.height, a.r, a.g, a.b, a.a, b.r, b.g, b.b, b.a);
+  UnloadImage(second);
+  PollInputEvents();
+  EnableEventWaiting();
+  SetWindowTitle("Await B");
+  double longest = 0;
+  for (int i = 0; i < 64 && !IsKeyPressed(KEY_B); ++i) {
+    BeginDrawing();
+    double start = GetTime();
+    EndDrawing();
+    double elapsed = GetTime() - start;
+    if (elapsed > longest) {
+      longest = elapsed;
+    }
+  }
+  int pressed = IsKeyPressed(KEY_B);
+  printf("EnableEventWaiting %d %d\n", pressed, longest >= .15);
+  DisableEventWaiting();
+  for (int i = 0; i < 8; ++i) {
+    BeginDrawing();
+    EndDrawing();
+  }
+  printf("DisableEventWaiting %d %d\n", IsKeyDown(KEY_B), IsKeyPressed(KEY_B));
+  const char *text = GetClipboardText();
+  int received = text && strcmp(text, "External ▲ 😀\nline two") == 0;
+  SetClipboardText("Replacement");
+  text = GetClipboardText();
+  int replaced = text && strcmp(text, "Replacement") == 0;
+  printf("GetClipboardText %d %d\n", received, replaced);
+#ifdef RAYLIB_REFERENCE
+  if (!received || !replaced || !pressed || longest < .15 || !IsKeyDown(KEY_B) ||
+      IsKeyPressed(KEY_B)) {
+    abort();
+  }
+#endif
+}
+
 int main(void) {
   SetTraceLogLevel(LOG_NONE);
   int beforeInit = SetGamepadMappings("");
@@ -375,6 +424,7 @@ int main(void) {
   XCloseDisplay(display);
 #endif
   mappings(beforeInit);
+  transfers();
   CloseWindow();
   InitWindow(96, 64, "Key test");
   if (!IsWindowReady()) {

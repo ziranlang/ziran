@@ -176,6 +176,14 @@ order, clamping, ignored requests and stop events. This cannot establish
 physical vibration or a browser actuator result. The pinned Linux binary uses
 GLFW, so this check stays outside the compatibility score.
 
+For `GetClipboardImage`, seed the clipboard with a two-pixel PNG. Read twice,
+release the first copy and inspect both RGBA samples, including partial alpha.
+Replace the clipboard with external UTF-8 text while the application waits for
+B. Require a frame to wait at least 150 ms and observe the press. After
+`DisableEventWaiting`, run eight frames without more input and check that B is
+held but no longer newly pressed. Chromium uses a Playwright keyboard event.
+Check `GetClipboardText` both before and after replacing the external text.
+
 For `SetClipboardText`, `xclip` reads the private X11 clipboard while the
 application still owns the selection. Chromium uses a separate context with
 clipboard read and write permissions. Compare the bytes read back, including
@@ -188,14 +196,23 @@ HTTP server and check the loaded page title. No external site is contacted.
 Window cases report `browser` alongside ZX and native. The runner records hashes
 of the window provider, image and packaged web files.
 
-Run `python3 tests/coverage/raylib/x11.py` from the SDK root to check five
-Linux-only behaviors outside the cross-platform score. The script uses the
+Run `python3 tests/coverage/raylib/x11.py` from the SDK root for additional
+Linux checks outside the cross-platform score. The script uses the
 same verified release, `xclip` and `xdotool` on private Xvfb displays. It
 checks the X11 window ID across resize and presentation, two independently
 owned clipboard images including alpha, and external and replaced UTF-8 text.
 A delayed key press wakes a waiting frame. After disabling event waiting,
 eight more frames must finish without additional input. The reference, ZX
 and native programs must all pass. The two Ziran runs use the same ZX image.
+They also check that the borrowed ID is cleared on close and Xvfb supplies
+neither a physical output size nor a mode clock.
+
+Run `node tests/coverage/raylib/suspension.ts` to check nested synchronous
+calls to a separate Blob reader in the interpreter and compiled web runtime.
+Check cancellation, rejection, cleanup, ordinary promise identity and call counts.
+Run `python3 tests/coverage/raylib/supplement.py` for the unscored rendering,
+trace callback and browser permission checks. This needs the same release and
+browser dependencies as the main suite and no connected gamepad.
 
 `managed.c` and `borderless.c` use `xfwm4`, `xprop` and `dbus-run-session` on
 private 480 × 320 Xvfb displays. Check mapping and flags after minimization,
@@ -227,16 +244,18 @@ the resource registries before and after release, including attachments.
 A call without a measured result earns no credit.
 
 The 619 declarations include functions without equivalent observations on all
-runners. In addition to the five X11 cases and vibration above, the following
-remain unscored.
+runners. The X11 window handle and vibration checks above remain unscored,
+as do the following APIs.
 
 - `GetMonitorPhysicalWidth`, `GetMonitorPhysicalHeight` and `GetMonitorRefreshRate`
-  have no matching browser metadata. On a 480 × 320 Xvfb screen, XRandR reported
-  127 × 85 mm while the pinned GLFW backend returned 127 × 84 mm. A virtual
-  screen reporting zero Hz cannot establish a physical refresh rate.
+  have no matching browser metadata. Verify zero values and a null native
+  handle separately in Chromium. The X11 provider reads output data directly.
+  Xvfb's estimated monitor rectangle cannot establish physical measurements.
 - `UnloadVrStereoConfig` only logs that it is unimplemented in raylib 6.2.
-  `ImageDrawTextPro` has an empty body in that release. Neither provides a
-  resource release or a rendered result to compare.
+  Check the filtered and delivered callback without claiming resource release.
+- `ImageDrawTextPro` has an empty body in that release. Compare the Ziran
+  extension against independently positioned upstream `ImageTextEx` and
+  `ImageDrawImageEx` results for straight, rotated and clipped text.
 
 To regenerate the inventory after updating the pinned release, use
 `python3 tests/coverage/raylib/reference.py /tmp/raylib-reference --refresh`.

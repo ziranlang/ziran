@@ -63,9 +63,18 @@ mv "$HOME/page" "$HOME/done"
 ''')
     launcher.chmod(0o700)
     env = dict(os.environ, HOME=str(home), BROWSER=str(launcher))
-    with subprocess.Popen(program, env=env) as app:
+    from x11 import clipboard_png, selection
+    # Choose exact RGBA values that survive premultiplied browser transfers.
+    png = clipboard_png((1, 73, 159, 255, 255, 0, 255, 128))
+    with selection('image/png', png), subprocess.Popen(program, env=env) as app:
         try:
-            window = xdo('search', '--sync', '--onlyvisible', '--name', '^Await escape$')
+            waiting = xdo('search', '--sync', '--onlyvisible', '--name', '^Await B$')
+            xdo('windowfocus', '--sync', waiting)
+            with selection('UTF8_STRING', 'External ▲ 😀\nline two'.encode()):
+                time.sleep(.4)
+                xdo('keydown', 'b')
+                window = xdo('search', '--sync', '--onlyvisible', '--name', '^Await escape$')
+            xdo('keyup', 'b')
             clipboard = subprocess.check_output(
                 ['xclip', '-selection', 'clipboard', '-out', '-target', 'UTF8_STRING'], timeout=4)
             if not clipboard:
@@ -116,5 +125,5 @@ if __name__ == '__main__':
         </busconfig>''')
         sys.exit(subprocess.call(['xvfb-run', '-a', 'dbus-run-session', '--config-file', config,
             '--', sys.executable, '-c',
-            'import runpy, sys; sys.exit(runpy.run_path(sys.argv[1])["drive"](sys.argv[2:]))',
+            'import os, runpy, sys; sys.path.insert(0, os.path.dirname(sys.argv[1])); sys.exit(runpy.run_path(sys.argv[1])["drive"](sys.argv[2:]))',
             str(Path(__file__).resolve()), *sys.argv[1:]], env=env))

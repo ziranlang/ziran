@@ -314,6 +314,19 @@ export function settle(value: unknown): Promise<unknown> {
 
 type Execution = Generator<ZxPromise, any, Settlement>;
 
+// Only the versioned provider entry point can create a suspension. An ordinary
+// promise returned by a service remains a value, even inside synchronous code.
+const pauses = new WeakSet<object>();
+class HostPause {
+  readonly wait: ZxPromise;
+  readonly frame?: Execution;
+  constructor(wait: ZxPromise, frame?: Execution) {
+    pauses.add(this);
+    this.wait = wait;
+    this.frame = frame;
+  }
+}
+
 interface Task {
   context: typeof asyncContext;
   frame: Execution;
@@ -1995,7 +2008,48 @@ export class Runtime {
   }
 
   execute(id, captures, args) {
-    return this.step(this.executeFrame(id, captures, args, false)).value;
+    return this.runHostFrame(this.executeFrame(id, captures, args, false));
+  }
+
+  suspendHostV1(operation: Promise<unknown>, signal: AbortSignal) {
+    const wait = new this.promises.ZxPromise((resolve, reject) => {
+      const cancel = () => reject(signal.reason);
+      if (signal.aborted) {
+        cancel();
+      } else {
+        signal.addEventListener("abort", cancel, { once: true });
+      }
+      operation
+        .then(resolve, reject)
+        .finally(() => signal.removeEventListener("abort", cancel));
+    });
+    return new HostPause(wait);
+  }
+
+  // Keep the already stepped frame, including its registers and program counter.
+  // Only the outermost caller needs a scheduler job. No call is replayed.
+  runHostFrame(frame: Execution) {
+    const step = this.step(frame);
+    return step.done ? step.value : new HostPause(step.value, frame);
+  }
+
+  hostPaused(value: unknown): value is HostPause {
+    return pauses.has(value as object);
+  }
+
+  *resumeHost(pause: HostPause): Execution {
+    const input = yield pause.wait;
+    if (!pause.frame) {
+      if (!input.ok) {
+        throw input.value;
+      }
+      return this.normalizeArray(input.value);
+    }
+    let next = this.step(pause.frame, input);
+    while (!next.done) {
+      next = this.step(pause.frame, yield next.value);
+    }
+    return next.value;
   }
 
   private step(frame: Execution, result?: Settlement) {
@@ -2077,8 +2131,8 @@ export class Runtime {
     this.onAsyncProgress?.();
   };
 
-  // Compiled functions cannot suspend. Async frames use the same completion
-  // records but delegate to the generator so an await can pause the handler.
+  // Images without value services can run synchronous handlers directly.
+  // Resumable callers delegate to tryBlock so cleanup can also suspend.
   runTry(body: Function, catcher: Function, finisher: Function) {
     return this.tryBlock(body, catcher, finisher, false).next().value;
   }
@@ -2128,7 +2182,8 @@ export class Runtime {
   private *callTryThunk(fn: Function, args: any[], suspend: boolean): Execution {
     const frame = suspend && weakMapGet.call(this.thunks, fn);
     if (!frame) {
-      return fn(...args);
+      const value = fn(...args);
+      return this.hostPaused(value) ? yield* this.resumeHost(value) : value;
     }
     const execution = frame(args, suspend);
     let step = this.step(execution);
@@ -2328,12 +2383,16 @@ export class Runtime {
           break;
         case OP.RETURN:
           return read(a[1]);
-        case OP.GUARDED:
+        case OP.GUARDED: {
+          const value = this.guarded(a[2], read(a[3]), operands(read, a, 4));
           write(
             a[1],
-            this.normalizeArray(this.guarded(a[2], read(a[3]), operands(read, a, 4)))
+            this.normalizeArray(
+              this.hostPaused(value) ? yield* this.resumeHost(value) : value
+            )
           );
           break;
+        }
         case OP.DIRECT:
         case OP.CALL:
         case OP.CALL_SPREAD: {
@@ -2351,6 +2410,9 @@ export class Runtime {
             result = callee(read(a[3]));
           } else {
             result = callee(...operands(read, a, 3));
+          }
+          if (this.hostPaused(result)) {
+            result = yield* this.resumeHost(result);
           }
           if (this.onSignal && callee.builtin === 1) {
             this.onSignal(fn, result);
@@ -2387,14 +2449,15 @@ export class Runtime {
         case OP.METHOD:
         case OP.METHOD_SPREAD: {
           const values = op === OP.METHOD ? operands : spreadArguments;
+          const value = this.invokeMethod(
+            read(a[2]),
+            this.program.strings[a[3]],
+            values(read, a, 4)
+          );
           write(
             a[1],
             this.normalizeArray(
-              this.invokeMethod(
-                read(a[2]),
-                this.program.strings[a[3]],
-                values(read, a, 4)
-              )
+              this.hostPaused(value) ? yield* this.resumeHost(value) : value
             )
           );
           break;
@@ -2489,8 +2552,16 @@ export class Runtime {
       return;
     }
     this.initialized = true;
-    for (const m of this.program.modules) {
-      this.closure(m.init)();
+    return this.initializeFrom(0);
+  }
+  private initializeFrom(index: number): void | Promise<void> {
+    for (; index < this.program.modules.length; index++) {
+      const value = this.closure(this.program.modules[index].init)();
+      if (this.hostPaused(value)) {
+        return settle(this.schedule(this.resumeHost(value))).then(() =>
+          this.initializeFrom(index + 1)
+        );
+      }
     }
     if (
       (typeof __ZIRAN_INCLUDE_NUMERIC__ === "undefined" || __ZIRAN_INCLUDE_NUMERIC__) &&
@@ -2522,7 +2593,10 @@ export class Runtime {
     return this.globals[i][e.slot];
   }
   start() {
-    this.initialize();
+    const pending = this.initialize();
+    return pending ? pending.then(() => this.startEntry()) : this.startEntry();
+  }
+  private startEntry() {
     const root = this.globals[this.program.root];
     if (this.program.entry >= 0) {
       this.root = root[this.program.entry]();
@@ -2531,6 +2605,9 @@ export class Runtime {
       if (typeof this.root === "function") {
         this.root = this.root();
       }
+    }
+    if (this.hostPaused(this.root)) {
+      this.root = this.schedule(this.resumeHost(this.root));
     }
     if (isZxPromise(this.root)) {
       const pending = this.root;

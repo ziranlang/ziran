@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Move the stable links v1 protocol into the public app module: portable C99
+  registry, scoped provider services, receipt polling/replay, generic installed
+  discovery and explicit-view session edits. Preserve legacy ABI names and wire
+  bytes. Decode UTF-8 Lua byte strings before scanning shared JSON text.
+  Declare the existing Material button title property in its typed interface.
+
 - Add linked NumPy nested iterators through existing C99 cursors and scalar views.
   Verify 696 NumPy and 307 Requests comparisons across all seven required paths.
   Keep the public inventories and remaining compatibility gaps visible.

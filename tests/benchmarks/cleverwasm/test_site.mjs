@@ -128,16 +128,19 @@ try {
   assert.deepEqual(await page.locator("#progress-runs strong").allTextContents(), [
     "254.56× → 92.25×",
     "338.09× → 286.80×",
-    "176.06× → 164.04×"
+    "176.06× → 164.04×",
+    "655.39× → 399.64×"
   ]);
   for (const [key, pairs, gap] of [
     ["core-only", 10, "92.25"],
     ["shared", 16, "286.80"],
     ["integer", 10, "164.04"],
     ["core", 21, "206.78"],
-    ["views", 16, "338.09"]
+    ["views", 16, "338.09"],
+    ["polybench", 3, "674.45"],
+    ["float-calls", 6, "399.64"]
   ]) {
-    const controlled = ["core-only", "shared", "integer"].includes(key);
+    const controlled = ["core-only", "shared", "integer", "float-calls"].includes(key);
     if (controlled) {
       await page.locator(`#progress-runs a[href*="report=${key}"]`).click();
     } else {
@@ -157,6 +160,24 @@ try {
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       key
     );
+    if (["polybench", "float-calls"].includes(key)) {
+      const run = JSON.parse(readFileSync(join(site, followups), "utf8"))[key];
+      const rows =
+        run.workloads ??
+        run.cases.map((r) => ({
+          zx: r.ms.after.map((ms) => ({ ms })),
+          clever: r.ms.clever.map((ms) => ({ ms }))
+        }));
+      await page.selectOption("#metric", "p95");
+      const values = ratios(rows, "p95");
+      const expected = Math.exp(
+        values.reduce((s, n) => s + Math.log(n), 0) / values.length
+      );
+      await row
+        .filter({ hasText: `cleverWASM ${expected.toFixed(2)}× faster` })
+        .waitFor();
+      await page.selectOption("#metric", "median");
+    }
   }
   await page.selectOption("#platform", "android");
   await page.getByText(/Not supported on Android/).waitFor();
@@ -236,7 +257,17 @@ try {
     [
       (runs) => (runs.integer.cases[0].after.interpreted = 1),
       "Missing fully compiled ZX04 profile"
-    ]
+    ],
+    [
+      (runs) => runs["float-calls"].cases.pop(),
+      "Invalid float-calls measurement batch"
+    ],
+    [(runs) => (runs["float-calls"].cases[0].args = [999]), "Mismatched input"],
+    [
+      (runs) => (runs["float-calls"].cases[0].before.interpreted = 1),
+      "Missing fully compiled ZX04 profile"
+    ],
+    [(runs) => runs.polybench.workloads.pop(), "Invalid polybench measurement batch"]
   ]) {
     const invalid = JSON.parse(readFileSync(join(site, followups), "utf8"));
     change(invalid);

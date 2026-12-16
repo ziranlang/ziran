@@ -15,7 +15,7 @@ def build():
     if baseline['ziran']['format'] != 'ZX04' or len(baseline['workloads']) != 162:
         raise ValueError('Expected the complete ZX04 Linux report')
     reports = {'full_sha256': hashlib.sha256(full).hexdigest()}
-    for key in ('views', 'core', 'integer'):
+    for key in ('views', 'core', 'integer', 'polybench', 'float-calls'):
         entry = index['wasm-' + key]
         raw = (ROOT / entry['report']).read_bytes()
         if hashlib.sha256(raw).hexdigest() != entry['sha256']:

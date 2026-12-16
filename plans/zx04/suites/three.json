@@ -1,0 +1,920 @@
+{
+  "measured": "2026-12-16T13:50:25.989Z",
+  "pairs": 4,
+  "warmups": 2,
+  "samples": 5,
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "system": "Linux 7.2.12+deb13-amd64 x64",
+  "chromium": "156.0.8078.114",
+  "viewport": {
+    "width": 800,
+    "height": 640
+  },
+  "ziran": {
+    "base": "ec2961cecad9916fbc6e831ea70d7c752bb76e24",
+    "modified": true
+  },
+  "module": {
+    "base": "ff04ce1ff18da6abdb8cf612434a62ccbd1cd8ad",
+    "modified": false
+  },
+  "runtimes": {
+    "react": "19.3.1",
+    "reactDOM": "19.3.1",
+    "three": "0.180.0",
+    "fiber": "9.8.2",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0",
+    "node": "v22.23.5"
+  },
+  "bundles": [
+    {
+      "app": "animated",
+      "title": "Animated scene",
+      "sha256": "ad224d785789907b161d09e8a7aef96aa63c4eb55134638dd1d8f6cd50c34dd8",
+      "zx": [
+        {
+          "file": "zx.html",
+          "bytes": 603,
+          "gzip": 396,
+          "sha256": "79533cb1e56882df13608b3b632e2e9055c6c8681153d219fc7a5b7cafe5ae44"
+        },
+        {
+          "file": "zx.js",
+          "bytes": 522175,
+          "gzip": 162813,
+          "sha256": "b5de02c897a0ddb02a05edc7bf2b8f26be2e65e9a8ac5f6bdc1889b5eaab9cbe"
+        },
+        {
+          "file": "zx-web.zx",
+          "bytes": 317392,
+          "gzip": 67832,
+          "sha256": "59a506bf9e4aa88d96e29426a7c6cfc2c8de9d65090f2a306a5cbeadd56f04ce"
+        },
+        {
+          "file": "zx.wasm",
+          "bytes": 1235903,
+          "gzip": 493107,
+          "sha256": "6f12a96f9c7558d20391916edf06511b60aad79f91f24f33fa585b1c7d5e2a95"
+        },
+        {
+          "file": "zx-native-module.mjs",
+          "bytes": 108492,
+          "gzip": 28278,
+          "sha256": "c9768610e6c47a1d836cb1a94a85eb98e4ba1bd299adf6fa10e6e7cd7086c262"
+        }
+      ],
+      "react": [
+        {
+          "file": "react.html",
+          "bytes": 218,
+          "gzip": 174,
+          "sha256": "ccd42c82dcda670f413134066d6a12970a20a530d587820636e7392de9161e0c"
+        },
+        {
+          "file": "react.js",
+          "bytes": 1106800,
+          "gzip": 307540,
+          "sha256": "96e0d1acf9004ccf8c8651a21bd4d1468ba6ce953ff62789d79fbeaafd26ed37"
+        }
+      ]
+    },
+    {
+      "app": "lit-scene",
+      "title": "Lit scene",
+      "sha256": "0461f414c895433d3202d0085c9094a5a9bd14fe5bf8f9abc7484ae25630e9e9",
+      "zx": [
+        {
+          "file": "zx.html",
+          "bytes": 603,
+          "gzip": 398,
+          "sha256": "4b3bbda24871ebd79640855cd009229097c83f92dce8d3a315c927c3d8127853"
+        },
+        {
+          "file": "zx.js",
+          "bytes": 1810142,
+          "gzip": 468262,
+          "sha256": "de639037ade972b98c16b92753f7785e150bdcdd090234dfcf8072630e1c7416"
+        },
+        {
+          "file": "zx-web.zx",
+          "bytes": 11303012,
+          "gzip": 981778,
+          "sha256": "1a065c3f9c0b4c66e8522a951f38106502d0290df238b1473ac8179c2fa659c2"
+        },
+        {
+          "file": "zx.wasm",
+          "bytes": 1235903,
+          "gzip": 493107,
+          "sha256": "6f12a96f9c7558d20391916edf06511b60aad79f91f24f33fa585b1c7d5e2a95"
+        },
+        {
+          "file": "zx-native-module.mjs",
+          "bytes": 108492,
+          "gzip": 28278,
+          "sha256": "c9768610e6c47a1d836cb1a94a85eb98e4ba1bd299adf6fa10e6e7cd7086c262"
+        }
+      ],
+      "react": [
+        {
+          "file": "react.html",
+          "bytes": 218,
+          "gzip": 174,
+          "sha256": "ccd42c82dcda670f413134066d6a12970a20a530d587820636e7392de9161e0c"
+        },
+        {
+          "file": "react.js",
+          "bytes": 1107547,
+          "gzip": 307740,
+          "sha256": "b821cfee7babba7c317c070837f9b41831117c24dbd55af3872ecdba6b5f042e"
+        }
+      ]
+    }
+  ],
+  "workloads": [
+    {
+      "app": "animated",
+      "group": "Startup",
+      "name": "Load animated",
+      "work": "Navigation start to the first rendered frame",
+      "react": [
+        {
+          "ms": [
+            369.7,
+            418.7,
+            396.5,
+            463.8,
+            378
+          ]
+        },
+        {
+          "ms": [
+            395,
+            379.2,
+            354.8,
+            385.7,
+            344.3
+          ]
+        },
+        {
+          "ms": [
+            507.5,
+            434,
+            419.8,
+            421.1,
+            416.8
+          ]
+        },
+        {
+          "ms": [
+            368.6,
+            390.8,
+            434.8,
+            401.2,
+            421.5
+          ]
+        }
+      ],
+      "zx": [
+        {
+          "ms": [
+            280.4,
+            385.6,
+            342.6,
+            259.8,
+            305
+          ]
+        },
+        {
+          "ms": [
+            309.7,
+            302.8,
+            391.1,
+            255.3,
+            281.8
+          ]
+        },
+        {
+          "ms": [
+            443.7,
+            451.5,
+            366.3,
+            356,
+            357.4
+          ]
+        },
+        {
+          "ms": [
+            323.3,
+            258.6,
+            301.9,
+            308.9,
+            305.3
+          ]
+        }
+      ]
+    },
+    {
+      "app": "animated",
+      "group": "Animated scene",
+      "name": "Click the box",
+      "work": "Raycast the rotating box and switch its material color",
+      "react": [
+        {
+          "ms": [
+            1.1,
+            0.8,
+            0.8,
+            1,
+            1.2
+          ]
+        },
+        {
+          "ms": [
+            2.6,
+            1,
+            0.7,
+            0.8,
+            0.9
+          ]
+        },
+        {
+          "ms": [
+            0.9,
+            1.7,
+            1.6,
+            1.1,
+            1.1
+          ]
+        },
+        {
+          "ms": [
+            0.8,
+            1.1,
+            1.5,
+            1.1,
+            1
+          ]
+        }
+      ],
+      "zx": [
+        {
+          "ms": [
+            3.1,
+            6.5,
+            3,
+            4.2,
+            2.7
+          ]
+        },
+        {
+          "ms": [
+            3,
+            4.4,
+            4.1,
+            2.7,
+            2.6
+          ]
+        },
+        {
+          "ms": [
+            4.8,
+            2.9,
+            3.4,
+            3.5,
+            3.3
+          ]
+        },
+        {
+          "ms": [
+            2.9,
+            3.3,
+            3,
+            3,
+            3.3
+          ]
+        }
+      ]
+    },
+    {
+      "app": "animated",
+      "group": "Frames",
+      "name": "Animate animated",
+      "work": "Delivered frame interval over frames 16-90",
+      "react": [
+        {
+          "ms": [
+            16.6676,
+            16.5703,
+            16.6595,
+            16.6622,
+            16.7622
+          ]
+        },
+        {
+          "ms": [
+            16.6878,
+            16.6405,
+            16.5905,
+            16.7108,
+            16.7514
+          ]
+        },
+        {
+          "ms": [
+            16.7257,
+            16.7149,
+            16.6622,
+            16.6108,
+            16.7743
+          ]
+        },
+        {
+          "ms": [
+            16.6392,
+            16.6419,
+            16.7014,
+            16.7216,
+            16.6581
+          ]
+        }
+      ],
+      "zx": [
+        {
+          "ms": [
+            3.6268,
+            4.0873,
+            4.1437,
+            3.6944,
+            4.0507
+          ]
+        },
+        {
+          "ms": [
+            4.7239,
+            4.2972,
+            5.193,
+            4.1493,
+            3.5831
+          ]
+        },
+        {
+          "ms": [
+            4.6197,
+            4.693,
+            3.5423,
+            4.4704,
+            4.238
+          ]
+        },
+        {
+          "ms": [
+            3.2,
+            3.7789,
+            3.8127,
+            3.1338,
+            3.2113
+          ]
+        }
+      ]
+    },
+    {
+      "app": "lit-scene",
+      "group": "Startup",
+      "name": "Load lit-scene",
+      "work": "Navigation start to the first rendered frame",
+      "react": [
+        {
+          "ms": [
+            360.1,
+            409.7,
+            392,
+            403.2,
+            420.5
+          ]
+        },
+        {
+          "ms": [
+            686.1,
+            1029.6,
+            516.7,
+            675.8,
+            451.1
+          ]
+        },
+        {
+          "ms": [
+            696.5,
+            448.2,
+            454.9,
+            492,
+            499.4
+          ]
+        },
+        {
+          "ms": [
+            350.8,
+            373,
+            359,
+            403.5,
+            353.5
+          ]
+        }
+      ],
+      "zx": [
+        {
+          "ms": [
+            694,
+            724.2,
+            741.4,
+            800.8,
+            717.5
+          ]
+        },
+        {
+          "ms": [
+            2407.9,
+            1479.5,
+            1065.8,
+            1246.9,
+            1142.6
+          ]
+        },
+        {
+          "ms": [
+            1018.4,
+            904.5,
+            966.4,
+            884.7,
+            843
+          ]
+        },
+        {
+          "ms": [
+            673.7,
+            614,
+            659.5,
+            800.9,
+            658.9
+          ]
+        }
+      ]
+    },
+    {
+      "app": "lit-scene",
+      "group": "Lit scene",
+      "name": "Click the sphere",
+      "work": "Raycast the lit sphere and count the click",
+      "react": [
+        {
+          "ms": [
+            1.4,
+            1.4,
+            1.6,
+            2.6,
+            1.2
+          ]
+        },
+        {
+          "ms": [
+            2.2,
+            7.7,
+            1.9,
+            6.1,
+            1.9
+          ]
+        },
+        {
+          "ms": [
+            2.2,
+            2.2,
+            2.2,
+            4.1,
+            2.2
+          ]
+        },
+        {
+          "ms": [
+            1.2,
+            1.4,
+            1.5,
+            1.2,
+            1.5
+          ]
+        }
+      ],
+      "zx": [
+        {
+          "ms": [
+            2.7,
+            2.9,
+            3.3,
+            3.1,
+            3.1
+          ]
+        },
+        {
+          "ms": [
+            6.7,
+            5.2,
+            4.8,
+            5,
+            4.3
+          ]
+        },
+        {
+          "ms": [
+            4.1,
+            3.4,
+            3.3,
+            4.4,
+            4
+          ]
+        },
+        {
+          "ms": [
+            2.8,
+            2.8,
+            2.8,
+            2.9,
+            2.8
+          ]
+        }
+      ]
+    },
+    {
+      "app": "lit-scene",
+      "group": "Lit scene",
+      "name": "Click the cylinder",
+      "work": "Raycast the lit cylinder and count the click",
+      "react": [
+        {
+          "ms": [
+            0.9,
+            0.9,
+            1,
+            1.2,
+            0.6
+          ]
+        },
+        {
+          "ms": [
+            1.7,
+            2.2,
+            1.7,
+            2.3,
+            1.5
+          ]
+        },
+        {
+          "ms": [
+            0.9,
+            1.3,
+            1.4,
+            1.2,
+            1.2
+          ]
+        },
+        {
+          "ms": [
+            1,
+            0.7,
+            0.9,
+            0.9,
+            0.8
+          ]
+        }
+      ],
+      "zx": [
+        {
+          "ms": [
+            3,
+            3.5,
+            3.2,
+            3.8,
+            4.7
+          ]
+        },
+        {
+          "ms": [
+            10.2,
+            4.7,
+            7.3,
+            4.7,
+            5.7
+          ]
+        },
+        {
+          "ms": [
+            4.4,
+            4,
+            4.3,
+            7.5,
+            5.4
+          ]
+        },
+        {
+          "ms": [
+            3.1,
+            3.3,
+            3.3,
+            4,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "app": "lit-scene",
+      "group": "Frames",
+      "name": "Animate lit-scene",
+      "work": "Delivered frame interval over frames 16-90",
+      "react": [
+        {
+          "ms": [
+            16.6054,
+            16.6324,
+            16.6365,
+            16.6432,
+            16.6162
+          ]
+        },
+        {
+          "ms": [
+            32.0459,
+            39.7459,
+            18.3676,
+            21.3459,
+            16.6162
+          ]
+        },
+        {
+          "ms": [
+            16.8149,
+            16.8784,
+            16.8905,
+            16.8622,
+            16.5945
+          ]
+        },
+        {
+          "ms": [
+            16.6622,
+            16.6514,
+            16.6703,
+            16.7108,
+            16.6176
+          ]
+        }
+      ],
+      "zx": [
+        {
+          "ms": [
+            3.0507,
+            3.8056,
+            3.3324,
+            3.0394,
+            4.0845
+          ]
+        },
+        {
+          "ms": [
+            9.7563,
+            5.8211,
+            4.0155,
+            4.6606,
+            4.5817
+          ]
+        },
+        {
+          "ms": [
+            4.1225,
+            3.6268,
+            3.6056,
+            4.338,
+            3.6507
+          ]
+        },
+        {
+          "ms": [
+            3.0324,
+            3.1549,
+            3.007,
+            3.2155,
+            2.8268
+          ]
+        }
+      ]
+    }
+  ],
+  "parity": {
+    "animated": {
+      "state": true,
+      "reactCanvas": {
+        "width": 640,
+        "height": 360
+      },
+      "zxCanvas": {
+        "width": 640,
+        "height": 360
+      },
+      "pixels": {
+        "pixels": 230400,
+        "meanDiff": 0.06976128472222222,
+        "maxDiff": 51,
+        "within": 0.9977604166666667
+      },
+      "tolerance": 8,
+      "pass": true
+    },
+    "lit-scene": {
+      "state": true,
+      "reactCanvas": {
+        "width": 640,
+        "height": 360
+      },
+      "zxCanvas": {
+        "width": 640,
+        "height": 360
+      },
+      "pixels": {
+        "pixels": 230400,
+        "meanDiff": 0.14091145833333332,
+        "maxDiff": 61,
+        "within": 0.9972439236111111
+      },
+      "tolerance": 8,
+      "pass": true
+    }
+  },
+  "summary": [
+    {
+      "group": "Startup",
+      "name": "Load animated",
+      "work": "Navigation start to the first rendered frame",
+      "react": {
+        "n": 20,
+        "median": 398.85,
+        "p95": 463.8,
+        "min": 344.3,
+        "max": 507.5,
+        "mean": 405.09000000000003,
+        "stdev": 37.21628541378089
+      },
+      "zx": {
+        "n": 20,
+        "median": 309.29999999999995,
+        "p95": 443.7,
+        "min": 255.3,
+        "max": 451.5,
+        "mean": 329.35,
+        "stdev": 55.437122039297826
+      },
+      "reactToZx": 1.2895247332686715
+    },
+    {
+      "group": "Animated scene",
+      "name": "Click the box",
+      "work": "Raycast the rotating box and switch its material color",
+      "react": {
+        "n": 20,
+        "median": 1.05,
+        "p95": 1.7,
+        "min": 0.7,
+        "max": 2.6,
+        "mean": 1.1400000000000001,
+        "stdev": 0.4259107887809371
+      },
+      "zx": {
+        "n": 20,
+        "median": 3.2,
+        "p95": 4.8,
+        "min": 2.6,
+        "max": 6.5,
+        "mean": 3.4849999999999994,
+        "stdev": 0.9067938023608234
+      },
+      "reactToZx": 0.328125
+    },
+    {
+      "group": "Frames",
+      "name": "Animate animated",
+      "work": "Delivered frame interval over frames 16-90",
+      "react": {
+        "n": 20,
+        "median": 16.6649,
+        "p95": 16.7622,
+        "min": 16.5703,
+        "max": 16.7743,
+        "mean": 16.677645000000002,
+        "stdev": 0.054008170446701934
+      },
+      "zx": {
+        "n": 20,
+        "median": 4.069,
+        "p95": 4.7239,
+        "min": 3.1338,
+        "max": 5.193,
+        "mean": 4.012474999999999,
+        "stdev": 0.5449819206863655
+      },
+      "reactToZx": 4.0955763086753505
+    },
+    {
+      "group": "Startup",
+      "name": "Load lit-scene",
+      "work": "Navigation start to the first rendered frame",
+      "react": {
+        "n": 20,
+        "median": 434.35,
+        "p95": 696.5,
+        "min": 350.8,
+        "max": 1029.6,
+        "mean": 488.78000000000003,
+        "stdev": 163.35344073511277
+      },
+      "zx": {
+        "n": 20,
+        "median": 821.95,
+        "p95": 1479.5,
+        "min": 614,
+        "max": 2407.9,
+        "mean": 952.2299999999999,
+        "stdev": 399.0036667751313
+      },
+      "reactToZx": 0.5284384694932782
+    },
+    {
+      "group": "Lit scene",
+      "name": "Click the sphere",
+      "work": "Raycast the lit sphere and count the click",
+      "react": {
+        "n": 20,
+        "median": 1.9,
+        "p95": 6.1,
+        "min": 1.2,
+        "max": 7.7,
+        "mean": 2.3850000000000002,
+        "stdev": 1.658093785043536
+      },
+      "zx": {
+        "n": 20,
+        "median": 3.3,
+        "p95": 5.2,
+        "min": 2.7,
+        "max": 6.7,
+        "mean": 3.7199999999999998,
+        "stdev": 1.0462313319720453
+      },
+      "reactToZx": 0.5757575757575758
+    },
+    {
+      "group": "Lit scene",
+      "name": "Click the cylinder",
+      "work": "Raycast the lit cylinder and count the click",
+      "react": {
+        "n": 20,
+        "median": 1.1,
+        "p95": 2.2,
+        "min": 0.6,
+        "max": 2.3,
+        "mean": 1.2149999999999999,
+        "stdev": 0.4552746423863293
+      },
+      "zx": {
+        "n": 20,
+        "median": 4.15,
+        "p95": 7.5,
+        "min": 3,
+        "max": 10.2,
+        "mean": 4.655,
+        "stdev": 1.7928957024880168
+      },
+      "reactToZx": 0.26506024096385544
+    },
+    {
+      "group": "Frames",
+      "name": "Animate lit-scene",
+      "work": "Delivered frame interval over frames 16-90",
+      "react": {
+        "n": 20,
+        "median": 16.666249999999998,
+        "p95": 32.0459,
+        "min": 16.5945,
+        "max": 39.7459,
+        "mean": 18.9304,
+        "stdev": 5.880675583978426
+      },
+      "zx": {
+        "n": 20,
+        "median": 3.63875,
+        "p95": 5.8211,
+        "min": 2.8268,
+        "max": 9.7563,
+        "mean": 4.0363999999999995,
+        "stdev": 1.4948054893530462
+      },
+      "reactToZx": 4.580212985228443
+    }
+  ]
+}

@@ -416,9 +416,6 @@ async function run(tmp: string) {
         );
       }
     }
-    if (smoke) {
-      return;
-    }
     const parityResults: Record<App, ParityResult> = {};
     for (const { name, manifest } of apps) {
       const slots = parity.get(name);
@@ -451,6 +448,12 @@ async function run(tmp: string) {
       console.log(
         `Parity · ${name} · state ${state ? "OK" : "FAIL"} · canvas ${sized ? "OK" : "FAIL"} · pixels ${(100 * pixels.within).toFixed(2)}% within ${manifest.pixelTolerance} (max ${pixels.maxDiff}) · ${result.pass ? "OK" : "FAIL"}`
       );
+      if (!result.pass) {
+        throw Error(`parity check failed for ${name}`);
+      }
+    }
+    if (smoke) {
+      return;
     }
     const summary = workloads.map((w) => {
       const collect = (runtime: Runtime) => w[runtime].flatMap((b) => b.ms);

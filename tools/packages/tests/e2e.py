@@ -44,6 +44,7 @@ import zxpm as zxpm_module  # noqa: E402
 BYTES_MANIFEST = {
     "format": 1,
     "name": "ziran/bytes",
+    "imageFormat": "ZX04",
     "description": "Generic bytes module for the package fixture.",
     "entries": {"array": {"source": "array.ts", "kind": "library"}},
 }
@@ -379,15 +380,38 @@ def run_fixture(workspace, registry):
     check("dirty sources" in stderr, "persist the dirty peer rejection in staging")
     check(registry.latest("ziran", "text") is None, "a dirty peer must never move latest")
 
+    # A package revision cannot silently change its promised binary format.
+    descriptor = os.path.join(bytes_root, "zx-package.json")
+    for tag, diagnostic in (("ZX4", "imageFormat requires"), ("ZX02", "requires imageFormat ZX02")):
+        write_text(descriptor, json.dumps(dict(BYTES_MANIFEST, imageFormat=tag)) + "\n")
+        _, stderr = zxpm("build", "--root", bytes_root, "--ziran", ZIRAN, expect_fail=True)
+        check(diagnostic in stderr, "reject malformed or incompatible imageFormat: " + stderr)
+    write_text(descriptor, json.dumps(BYTES_MANIFEST, indent=2) + "\n")
+
     # Real builds with the current checkout's ./ziran.
     zxpm("build", "--root", bytes_root, "--ziran", ZIRAN)
     zxpm("build", "--root", text_root, "--ziran", ZIRAN)
     zxpm("build", "--root", meshy_root, "--ziran", ZIRAN)
 
+    # A valid hash alone cannot make a mismatched format promise true.
+    directory = os.path.join(bytes_root, "build", "packages", bytes_commit)
+    path = os.path.join(directory, "manifest.json")
+    with open(path, encoding="utf-8") as handle:
+        staged_text = handle.read()
+    write_text(path, json.dumps(dict(json.loads(staged_text), imageFormat="ZX02")))
+    _, stderr = zxpm("verify", "--staged", directory, "--ziran", ZIRAN, expect_fail=True)
+    check("requires imageFormat ZX02" in stderr, "verify the staged image's real tag")
+    _, stderr = zxpm("publish", "--root", bytes_root, expect_fail=True)
+    check("staged imageFormat differs" in stderr, "check the committed package tag before upload")
+    check(not registry.generic, "invalid stages must not upload any files")
+    write_text(path, staged_text)
+
     # Publishing uploads every file, verifies them, then moves the pointer.
     zxpm("publish", "--root", bytes_root)
     zxpm("publish", "--root", text_root)
     zxpm("publish", "--root", meshy_root)
+    check(json.loads(registry.latest("ziran", "bytes"))["imageFormat"] == "ZX04",
+          "preserve imageFormat in the immutable manifest")
     manifest_one = registry.latest("ziran", "text")
     check(manifest_one is not None, "publish must write the latest pointer")
     published = json.loads(manifest_one.decode("utf-8"))

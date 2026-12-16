@@ -238,6 +238,17 @@ def toolchain_info(ziran_path):
     return info
 
 
+def check_image_format(package, path):
+    """Bind an explicitly versioned package to the image bytes it promises."""
+    if "imageFormat" not in package:
+        return
+    with open(path, "rb") as handle:
+        tag = handle.read(4)
+    if tag.decode("ascii", "replace") != package["imageFormat"]:
+        raise CommandError("%s requires imageFormat %s, got %r for %s" % (
+            package["name"], package["imageFormat"], tag, os.path.basename(path)))
+
+
 def inspect_image(ziran_path, image_path):
     output = run([ziran_path, "inspect", image_path])
     try:
@@ -385,6 +396,7 @@ def command_build(options):
     for key, spec in sorted(package.get("entries", {}).items()):
         image = os.path.join(output, key + ".zx")
         run([ziran_path, "build", spec["source"], "-o", image], cwd=root)
+        check_image_format(package, image)
         api = inspect_image(ziran_path, image)
         if not has_runtime_code(api):
             raise CommandError(
@@ -430,6 +442,8 @@ def command_build(options):
         "dependencies": dependencies,
         "entries": entries,
     }
+    if "imageFormat" in package:
+        publication["imageFormat"] = package["imageFormat"]
     if host_files:
         hosts = package.get("hosts", {})
         publication["hosts"] = {
@@ -539,10 +553,15 @@ def load_staged_publication(root, directory):
         )
     if repository_dirty(root):
         raise CommandError("package tree is dirty; publish needs a clean commit")
+    package = pkg_manifest.load_package(root)
+    if publication.get("imageFormat") != package.get("imageFormat"):
+        raise CommandError("staged imageFormat differs from zx-package.json; rebuild")
     for filename, expected in artifact_hashes(publication).items():
         path = os.path.join(directory, filename)
         if not os.path.isfile(path) or pkg_manifest.sha256_file(path) != expected:
             raise CommandError("staged artifact differs from its manifest: %s" % path)
+    for record in publication.get("entries", {}).values():
+        check_image_format(package, os.path.join(directory, record["file"]))
     return data, publication
 
 
@@ -799,6 +818,7 @@ def validate_artifacts(publication, name, ziran_path, files):
                 " the package file was truncated or tampered with"
                 % (name, record["file"], record["sha256"], digest)
             )
+        check_image_format(publication, files[record["file"]])
         if record.get("interface"):
             digest = pkg_manifest.sha256_file(files[record["interface"]])
             if digest != record["interface_sha256"]:
@@ -1071,7 +1091,9 @@ def command_verify(options):
         raise CommandError("%s does not match its manifest" % directory)
     ziran_path = find_ziran(options.ziran, directory)
     for key, record in sorted(publication.get("entries", {}).items()):
-        api = inspect_image(ziran_path, os.path.join(directory, record["file"]))
+        image_path = os.path.join(directory, record["file"])
+        check_image_format(publication, image_path)
+        api = inspect_image(ziran_path, image_path)
         if api != record["api"]:
             raise CommandError("entry %s API differs from the manifest" % key)
     print("verified %s@%s in %s" % (publication["name"], publication["commit"][:12], directory))

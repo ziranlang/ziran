@@ -37,6 +37,12 @@ Each module repository root carries a `zx-package.json`:
   must produce at least one runtime function, so types-only files such as
   `types.ts` cannot be entries. Provider `web.ts` files named by
   `service.json` are host files, never entries.
+- `imageFormat` optionally pins every public image to an exact four-byte ZX
+  tag, such as `"ZX04"`. The build records it in the publication manifest and
+  checks it against each image. Staging and download verification enforce the
+  same tag. When moving a published module to a new image format, commit the
+  new tag and update its consumers' exact peer pins. Older revisions keep
+  their original images and manifests.
 - `dependencies` are peer packages: `"latest"` or a pinned full commit.
 - `hosts` packs provider material: with `service`, `service.json` plus
   every file it references (native/Android sources, Java files, the web

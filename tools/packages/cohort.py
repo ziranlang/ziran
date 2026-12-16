@@ -379,7 +379,7 @@ def closure_summary(existing_data, staged_data):
         staged = pkg_registry.Registry.parse_manifest(staged_data)
     except (ValueError, pkg_registry.RegistryError):
         return 'content differs'
-    keys = ('format', 'name', 'commit', 'dirty', 'toolchain', 'dependencies',
+    keys = ('format', 'imageFormat', 'name', 'commit', 'dirty', 'toolchain', 'dependencies',
             'entries', 'hosts', 'assets', 'bundle')
     differing = [key for key in keys if existing.get(key) != staged.get(key)]
     return 'differing: ' + (', '.join(differing) if differing else 'unknown fields')

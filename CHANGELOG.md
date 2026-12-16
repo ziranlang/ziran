@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve Python built-in iterator type names and stable class identity across
+  list, tuple, string, byte, dictionary, set and range iterators. Keep generator
+  and custom iterator identity.
+
 - Preserve Python `JSONDecodeError` message, document and Unicode position fields
   for direct construction and invalid `json.loads` input. Share the C99 error
   helper with compatibility adapters.

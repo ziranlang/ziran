@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Reuse numeric and boolean results of Lua byte classifiers that call one
+  verified helper. Check live bindings and captured values on every lookup.
+  The [176-level replay](plans/zx04/suites/scalar-calls.md) used 9.5% less CPU
+  time for moves across ten alternating pairs.
+
 - Start pinned ZX04 guests portably and allow standard Android ARMv7 debug
   hosts to opt into [adaptive execution](plans/zx04/adaptive-guest.md). After
   input, compile hot bodies with the shared LLVM backend, publish between

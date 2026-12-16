@@ -84,13 +84,16 @@ static int satisfies_constraint(Type *value, Type *bound) {
   return check_assignable(value, bound, 0);
 }
 
-static void verify_constraint(Node *param, Node *arg, Type *value, Type *bound) {
-  if (!satisfies_constraint(value, bound) &&
-      !check_missing_properties(arg, value, bound)) {
+static int verify_constraint(Node *param, Node *arg, Type *value, Type *bound) {
+  if (satisfies_constraint(value, bound)) {
+    return 1;
+  }
+  if (!check_missing_properties(arg, value, bound)) {
     source_diagnostic(arg->source, arg->start,
                       "TS2344: Type argument violates the constraint on '%s'.",
                       param->text);
   }
+  return 0;
 }
 
 static void finish_expansion(Frontend *f, GenericExpansion *current) {
@@ -127,15 +130,29 @@ void frontend_declare_type_parameters(Frontend *f, Scope *scope, Node *n) {
   finish_expansion(f, &bounds);
 }
 
+typedef enum {
+  TYPE_USE,
+  CALL_ARGUMENTS,
+  PROBE_ARGUMENTS,
+  SHARED_ARGUMENTS
+} ArgumentCheck;
+
 /* Bind the complete argument list before evaluating constraints. A bound
  * can refer to the parameter itself or to a later parameter in the list. */
-static void check_type_arguments(Frontend *f, Scope *scope, Node *params, Node *args) {
+static int check_type_arguments(Frontend *f, Scope *scope, Node *params, Node *args,
+                                ArgumentCheck mode) {
   for (; params && args; params = params->next, args = args->next) {
     if (!params->annotation) {
       continue;
     }
     Type *bound = frontend_type(f, scope, copy_type_syntax(f, params->annotation));
     Type *value = frontend_find(scope, params->text, 1)->type;
+    if (mode == PROBE_ARGUMENTS) {
+      if (!satisfies_constraint(value, bound)) {
+        return 0;
+      }
+      continue;
+    }
     GenericExpansion *outer = f->expansions;
     if (outer && (outer->previous || !outer->declaration)) {
       while (outer->previous) {
@@ -144,10 +161,13 @@ static void check_type_arguments(Frontend *f, Scope *scope, Node *params, Node *
       PendingConstraint *pending = source_alloc(&f->arena, sizeof *pending);
       *pending = (PendingConstraint){outer->pending, params, args, value, bound};
       outer->pending = pending;
-    } else {
-      verify_constraint(params, args, value, bound);
+    } else if (!verify_constraint(params, args, value, bound) &&
+               mode == CALL_ARGUMENTS) {
+      /* A call reports the first failed bound before comparing values. */
+      return 0;
     }
   }
+  return 1;
 }
 
 static int check_type_arity(Node *decl, Node *use, Node *args) {
@@ -163,6 +183,9 @@ static int check_type_arity(Node *decl, Node *use, Node *args) {
   }
   if (count >= required && count <= total) {
     return 1;
+  }
+  if (!use) {
+    return 0;
   }
   if (use->kind == N_CALL) {
     source_diagnostic(args->source, args->start,
@@ -452,7 +475,7 @@ static Type *instantiate_alias(Frontend *f, Scope *scope, Symbol *s, Node *use) 
     result->scope = local;
   }
   current.result = result;
-  check_type_arguments(f, local, decl->type_parameters, use->items);
+  check_type_arguments(f, local, decl->type_parameters, use->items, TYPE_USE);
   for (DeferredApplication *edge = current.deferred; edge; edge = edge->next) {
     if (direct_alias(result, edge->type)) {
       source_error(decl->source, decl->start, "TS2456: circular type alias %s",
@@ -585,6 +608,79 @@ static Type *tuple_middle(Frontend *f, Type *value, Node *rest, size_t prefix) {
   return frontend_type(f, NULL, tuple);
 }
 
+static int bare_parameter(Node *type, const char *name) {
+  return type && type->kind == N_TYPE_NAME && !type->items && !strcmp(type->text, name);
+}
+
+/* Matching the known constituent of an intersection leaves only the other
+ * constituent to infer. Anonymous structural compatibility alone is not
+ * identity: an object literal can supply additional properties. */
+static int same_constituent(Type *a, Type *b) {
+  if (!a || !b || a->kind != b->kind) {
+    return 0;
+  }
+  if (a->kind == ZX_ARRAY && !a->syntax && !b->syntax && !a->properties &&
+      !b->properties && a->readonly_array == b->readonly_array &&
+      a->numeric_view == b->numeric_view) {
+    return identical_argument(a->element, b->element, NULL);
+  }
+  return a->kind == ZX_OBJECT && identical_argument(a, b, NULL);
+}
+
+/* Context-dependent functions do not fix a type variable ahead of an
+ * independent argument. A conditional is dependent if either arm is. */
+static int needs_callback_context(Node *arg) {
+  if (arg->kind == N_CONDITIONAL) {
+    return needs_callback_context(arg->b) || needs_callback_context(arg->c);
+  }
+  if (arg->kind == N_FUNCTION && !arg->type_parameters) {
+    for (Node *p = arg->items; p; p = p->next) {
+      if (!p->annotation && !p->b) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
+static int signature_variable(Type *fn, Type *candidate) {
+  if (fn->kind != ZX_FUNCTION || !fn->syntax || !candidate || !candidate->syntax) {
+    return 0;
+  }
+  for (Node *p = fn->syntax->type_parameters; p; p = p->next) {
+    if (p == candidate->syntax) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* A returned callback parameter has the type supplied by its context.
+ * The binding must already have an independent candidate in this call.
+ * Unresolved inputs and a callback's own binders are not outer candidates. */
+static Type *callback_result(Scope *local, Node *pattern, Type *fn) {
+  Type *result = fn->result;
+  if (!result || result->kind != TYPE_UNKNOWN ||
+      (result->syntax && !signature_variable(fn, result))) {
+    return result;
+  }
+  size_t i = 0;
+  for (Node *p = pattern->items; p && i < fn->arity; p = p->next, i++) {
+    if (fn->parameters[i] != result) {
+      continue;
+    }
+    Node *input = p->annotation;
+    if (input && input->kind == N_TYPE_NAME && !input->items && local) {
+      Symbol *fixed = frontend_find(local, input->text, 1);
+      if (fixed && fixed->scope == local) {
+        return fixed->type;
+      }
+    }
+    return NULL;
+  }
+  return signature_variable(fn, result) ? NULL : result;
+}
+
 static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
                                  const char *param, Type *value,
                                  const InferencePath *path) {
@@ -595,6 +691,23 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
     return value;
   }
   if (pattern->kind == N_TYPE_INTERSECTION) {
+    Node *fixed = bare_parameter(pattern->a, param)   ? pattern->b
+                  : bare_parameter(pattern->b, param) ? pattern->a
+                                                      : NULL;
+    if (fixed && fixed->type) {
+      if (same_constituent(fixed->type, value)) {
+        return NULL;
+      }
+      Node *source = value->syntax;
+      if (source && source->kind == N_TYPE_INTERSECTION) {
+        if (same_constituent(fixed->type, source->a->type)) {
+          return source->b->type;
+        }
+        if (same_constituent(fixed->type, source->b->type)) {
+          return source->a->type;
+        }
+      }
+    }
     /* An argument must satisfy every constituent, so each one can supply
      * candidates. Check the combined parameter after instantiation. */
     Type *candidate = infer_argument_path(f, scope, pattern->a, param, value, path);
@@ -748,8 +861,23 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
       }
       for (Symbol *actual = value->properties; actual; actual = actual->next) {
         if (field->text && !strcmp(field->text, actual->name)) {
-          Type *candidate = infer_argument_path(f, scope, field->annotation, param,
-                                                actual->type, path);
+          Node *member = field->annotation;
+          Type *source = actual->type;
+          if (member && member->kind == N_TYPE_FUNCTION &&
+              source->kind == ZX_FUNCTION && value->syntax &&
+              value->syntax->kind == N_OBJECT) {
+            for (Node *entry = value->syntax->items; entry; entry = entry->next) {
+              if (entry->text && !strcmp(entry->text, field->text) && entry->a &&
+                  entry->a->kind == N_FUNCTION && needs_callback_context(entry->a)) {
+                /* Inputs of a contextually typed method cannot fix a variable
+                 * ahead of a sibling method that produces it. */
+                source = callback_result(scope, member, source);
+                member = member->a;
+                break;
+              }
+            }
+          }
+          Type *candidate = infer_argument_path(f, scope, member, param, source, path);
           if (candidate) {
             return candidate;
           }
@@ -1671,8 +1799,17 @@ static Type *call_rest(Frontend *f, Scope *scope, Node *call, size_t prefix,
     item = item->next;
     prefix--;
   }
-  Type *args = argument_tuple(f, scope, call, item);
-  return args ? rest_alternative(rest, args) : NULL;
+  Type *args = item && !item->next && (item->flags & F_SPREAD)
+                   ? frontend_infer(f, scope, item->a)
+                   : argument_tuple(f, scope, call, item);
+  Type *selected = args ? rest_alternative(rest, args) : NULL;
+  if (!selected && !prefix && !item && call->kind == N_CALL && f->checking) {
+    /* No argument node exists for the ordinary argument comparison. */
+    source_diagnostic(
+        call->source, call->start,
+        "TS2345: Empty argument list is not assignable to the rest parameter.");
+  }
+  return selected;
 }
 
 /* Const parameters infer a finite tuple from an array literal or a list
@@ -1735,8 +1872,7 @@ static Type *direct_candidates(Frontend *f, Scope *scope, Node *formal, Node *ar
   Type keys = {0};
   for (; formal && arg; formal = formal->next, arg = arg->next) {
     Node *pattern = formal->annotation;
-    if (!pattern || pattern->kind != N_TYPE_NAME || pattern->items ||
-        strcmp(pattern->text, param->text) || (arg->flags & F_SPREAD)) {
+    if (!first && (!bare_parameter(pattern, param->text) || (arg->flags & F_SPREAD))) {
       continue;
     }
     Type *item = first ? first : inference_value(f, scope, arg);
@@ -1749,8 +1885,11 @@ static Type *direct_candidates(Frontend *f, Scope *scope, Node *formal, Node *ar
     } else if (arg->kind == N_OBJECT && item->kind == ZX_OBJECT) {
       complete_literal(f, &keys, item);
       objects = frontend_union(f, objects, item);
-    } else if (!value || (!check_assignable(item, value, 0) &&
-                          check_assignable(value, item, 0))) {
+    } else if (!value ||
+               (value->kind == TYPE_LITERAL && value->result &&
+                item->kind == frontend_kind(value)) ||
+               (!check_assignable(item, value, 0) &&
+                check_assignable(value, item, 0))) {
       value = item;
     }
   }
@@ -1766,6 +1905,67 @@ static Type *direct_candidates(Frontend *f, Scope *scope, Node *formal, Node *ar
     value = objects;
   }
   return check_union(f, value, nullish);
+}
+
+/* Explicit callback input types are contravariant candidates. Prefer a
+ * narrower input when a value candidate would make the callback unsafe.
+ * A generic callback's own binder cannot escape into the outer call. */
+static Type *callback_input(Frontend *f, Scope *scope, Node *formal, Node *arg,
+                            const char *param, Type *value) {
+  Type *input = NULL;
+  for (; formal && arg; formal = formal->next, arg = arg->next) {
+    Node *pattern = formal->annotation;
+    if (!pattern || pattern->kind != N_TYPE_FUNCTION || (arg->flags & F_SPREAD) ||
+        (arg->kind != N_FUNCTION && needs_callback_context(arg))) {
+      continue;
+    }
+    Node *actual = arg->kind == N_FUNCTION ? arg->items : NULL;
+    size_t index = 0;
+    for (Node *p = pattern->items; p; p = p->next, index++) {
+      Node *input_node = actual;
+      if (actual) {
+        actual = actual->next;
+      }
+      if ((p->flags & F_REST) || !bare_parameter(p->annotation, param) ||
+          (input_node && ((!input_node->annotation && !input_node->b) ||
+                          (index && (input_node->flags & F_REST))))) {
+        continue;
+      }
+      Type *fn = frontend_infer(f, scope, arg);
+      if (fn->kind != ZX_FUNCTION || fn->next || index >= fn->arity) {
+        continue;
+      }
+      Type *candidate = fn->parameters[index];
+      if (!signature_variable(fn, candidate) && candidate->kind != TYPE_ANY &&
+          (!input || check_assignable(candidate, input, 0))) {
+        input = candidate;
+      }
+    }
+  }
+  return input && (!value || !check_assignable(value, input, 0)) ? input : value;
+}
+
+/* An unannotated parameter initialized with a class has both static and
+ * instance members. Use the declaration's resolved type parameter identities. */
+static Type *infer_default_members(Frontend *f, Type *pattern, Type *value,
+                                   Node *param) {
+  if (pattern->kind == TYPE_UNION) {
+    Type *candidate = infer_default_members(f, pattern->element, value, param);
+    return candidate ? candidate
+                     : infer_default_members(f, pattern->result, value, param);
+  }
+  for (Symbol *p = pattern->properties; p; p = p->next) {
+    if (p->type && p->type->syntax == param) {
+      Type *candidate = check_property(f, value, p->name);
+      if (candidate) {
+        return candidate;
+      }
+    }
+  }
+  if (pattern->constructor && value->constructor && pattern->result && value->result) {
+    return infer_default_members(f, pattern->result, value->result, param);
+  }
+  return NULL;
 }
 
 /* A generic union has a common type argument list only when all of the
@@ -1790,7 +1990,21 @@ static int compatible_binders(Type *a, Type *b) {
 }
 
 static Type *instantiate_signature(Frontend *, Scope *, Node *, Type *, Type *, Type *,
-                                   int);
+                                   ArgumentCheck);
+
+static int explicit_arity(Type *signature, Node *args) {
+  Node *decl = signature->syntax;
+  return decl && (decl->kind == N_FUNCTION || decl->kind == N_TYPE_FUNCTION) &&
+         decl->type_parameters && check_type_arity(decl, NULL, args);
+}
+
+Type *frontend_explicit_candidate(Frontend *f, Scope *scope, Node *call,
+                                  Type *signature) {
+  if (!explicit_arity(signature, call->a->annotation)) {
+    return NULL;
+  }
+  return instantiate_signature(f, scope, call, signature, NULL, NULL, PROBE_ARGUMENTS);
+}
 
 Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
                                 Type *context) {
@@ -1799,13 +2013,15 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
       compatible_binders(fn->element, fn->result)) {
     /* Infer in each declaration's own scope before intersecting the
      * required value parameters and joining the possible results. */
-    Type *a = instantiate_signature(f, scope, call, fn->element, context, NULL, 1);
+    Type *a = instantiate_signature(f, scope, call, fn->element, context, NULL,
+                                    CALL_ARGUMENTS);
     if (a->kind != ZX_FUNCTION) {
       return a;
     }
     /* The shared explicit argument list has already been checked against
      * these constraints under the first declaration's parameter names. */
-    Type *b = instantiate_signature(f, scope, call, fn->result, context, NULL, 0);
+    Type *b = instantiate_signature(f, scope, call, fn->result, context, NULL,
+                                    SHARED_ARGUMENTS);
     return b->kind == ZX_FUNCTION ? combine_signatures(f, a, b) : b;
   }
   Type *failure_result = NULL;
@@ -1826,22 +2042,55 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
                    : 1;
       spread |= !!(arg->flags & F_SPREAD);
     }
-    Type *by_arity = NULL, *selected = NULL;
+    Type *by_arity = NULL, *selected = NULL, *invalid = NULL;
+    Node *explicit_args = call->a->annotation;
     size_t closest = 0;
     for (Type *signature = fn; signature && !selected; signature = signature->next) {
       size_t distance = count < signature->required ? signature->required - count
                         : !signature->rest && count > signature->arity
                             ? count - signature->arity
                             : 0;
+      Type *candidate = signature;
+      if (explicit_args) {
+        if (!explicit_arity(signature, explicit_args)) {
+          continue;
+        }
+        /* Compare against the substituted parameter list. A failed bound
+         * disqualifies this overload without diagnosing a speculative call. */
+        if (!distance) {
+          candidate = frontend_explicit_candidate(f, scope, call, signature);
+          if (!candidate) {
+            invalid = signature;
+            continue;
+          }
+        }
+      }
       if (!by_arity || !distance || distance < closest) {
         by_arity = signature;
         closest = distance;
       }
-      if (!distance && (spread || overload_accepts(f, scope, call, signature))) {
-        selected = signature;
+      if (!distance && (spread || overload_accepts(f, scope, call, candidate))) {
+        selected = candidate;
       }
     }
-    if (!selected && by_arity && !closest && !call->a->annotation) {
+    if (!selected && invalid && (!by_arity || closest)) {
+      by_arity = invalid;
+    }
+    if (!selected && !by_arity && explicit_args) {
+      size_t total = 0;
+      for (Type *part = fn; part; part = part->next) {
+        size_t arity = 0;
+        for (Node *p = part->syntax ? part->syntax->type_parameters : NULL; p;
+             p = p->next) {
+          arity++;
+        }
+        if (arity > total) {
+          total = arity;
+          by_arity = part;
+        }
+      }
+    }
+    if (!selected && by_arity && !closest && !invalid) {
       /* The last applicable arity locates the argument error, but its return
        * type alone cannot describe the failed call. Intersect the overload
        * results, or instantiate the first candidate for a generic set. */
@@ -1857,12 +2106,14 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
         generic |= part->syntax && part->syntax->type_parameters;
       }
       if (first && first != by_arity) {
-        if (generic) {
+        if (generic &&
+            (!explicit_args || !first->syntax || !first->syntax->type_parameters ||
+             check_type_arity(first->syntax, NULL, explicit_args))) {
           Type isolated = *first;
           isolated.next = NULL;
           failure_result =
               frontend_instantiate_call(f, scope, call, &isolated, context)->result;
-        } else {
+        } else if (!generic) {
           failure_result = first->result;
           for (Type *part = first->next; part; part = part->next) {
             if (count >= part->required && (part->rest || count <= part->arity)) {
@@ -1917,12 +2168,13 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
     }
     return fn;
   }
-  return instantiate_signature(f, scope, call, fn, context, failure_result, 1);
+  return instantiate_signature(f, scope, call, fn, context, failure_result,
+                               CALL_ARGUMENTS);
 }
 
 static Type *instantiate_signature(Frontend *f, Scope *scope, Node *call, Type *fn,
                                    Type *context, Type *failure_result,
-                                   int check_bounds) {
+                                   ArgumentCheck mode) {
   Node *decl = fn->syntax;
   Scope *local = frontend_scope(f, decl->scope, decl);
   Type *receiver = frontend_call_receiver(f, scope, call);
@@ -1939,6 +2191,7 @@ static Type *instantiate_signature(Frontend *f, Scope *scope, Node *call, Type *
       value = frontend_type(f, scope, argument);
       argument = argument->next;
     } else if (!call->a->annotation) {
+      Type *deferred = NULL;
       Node *actual = call->items;
       Node *first = fn->receiver ? decl->items->next : decl->items;
       for (Node *p = first; p; p = p->next, actual = actual->next) {
@@ -1981,8 +2234,51 @@ static Type *instantiate_signature(Frontend *f, Scope *scope, Node *call, Type *
         if (!actual) {
           break;
         }
-        value = infer_argument(f, decl->scope, p->annotation, param->text,
-                               inference_value(f, scope, actual));
+        Type *source = inference_value(f, scope, actual);
+        if (p->annotation && p->annotation->kind == N_TYPE_FUNCTION &&
+            needs_callback_context(actual)) {
+          int depends = 0;
+          for (Node *input = p->annotation->items; input; input = input->next) {
+            depends |= bare_parameter(input->annotation, param->text);
+          }
+          if (!depends) {
+            Type *candidate =
+                source->kind == ZX_FUNCTION
+                    ? infer_argument(f, local, p->annotation->a, param->text,
+                                     callback_result(local, p->annotation, source))
+                    : infer_argument(f, local, p->annotation, param->text, source);
+            if (candidate && (!deferred || candidate->kind == ZX_NULL ||
+                              candidate->kind == ZX_VOID || deferred->kind == ZX_NULL ||
+                              deferred->kind == ZX_VOID)) {
+              deferred = check_union(f, deferred, candidate);
+            }
+          }
+          continue;
+        }
+        value = p->annotation
+                    ? infer_argument(f, local, p->annotation, param->text, source)
+                : p->b && p->type ? infer_default_members(f, p->type, source, param)
+                                  : NULL;
+        if (source->kind == ZX_FUNCTION && !source->next && source->syntax &&
+            source->syntax->type_parameters && p->annotation &&
+            p->annotation->kind == N_TYPE_FUNCTION &&
+            bare_parameter(p->annotation->a, param->text)) {
+          /* A generic callback returns a type in its own scope. Instantiate
+           * the entire result, including unions of arrays and nested objects,
+           * with the input types already determined by the enclosing call. */
+          if (signature_variable(source, value)) {
+            value = callback_result(local, p->annotation, source);
+          } else if (p->annotation->type && source->syntax->kind == N_TYPE_FUNCTION) {
+            Type *target = instantiate_inferred_result(f, local, p->annotation->type);
+            value = align_signature(f, source, target)->result;
+          }
+          if (value && value->kind != ZX_NULL && value->kind != ZX_VOID) {
+            deferred = value;
+            continue;
+          }
+        } else if (signature_variable(source, value)) {
+          value = NULL;
+        }
         /* A nested generic call with no argument candidates can still be
          * inferred from the enclosing call's result. A declared unknown
          * property, by contrast, is a real inference candidate. */
@@ -2000,14 +2296,20 @@ static Type *instantiate_signature(Frontend *f, Scope *scope, Node *call, Type *
             break;
           }
         }
-        if (value && p->annotation && p->annotation->kind == N_TYPE_NAME &&
-            !p->annotation->items && !strcmp(p->annotation->text, param->text) &&
+        if (value && p->annotation &&
+            (bare_parameter(p->annotation, param->text) ||
+             p->annotation->kind == N_TYPE_OBJECT ||
+             p->annotation->kind == N_TYPE_FUNCTION) &&
             !(actual->flags & F_SPREAD) && p->next && actual->next) {
           value = direct_candidates(f, scope, p, actual, param, value);
         }
         if (value) {
           break;
         }
+      }
+      value = callback_input(f, scope, first, call->items, param->text, value);
+      if (!value) {
+        value = deferred;
       }
       if (!value && fn->receiver && receiver) {
         value = infer_argument(f, decl->scope, decl->items->annotation, param->text,
@@ -2035,8 +2337,10 @@ static Type *instantiate_signature(Frontend *f, Scope *scope, Node *call, Type *
     bind_type_argument(f, local, param, value);
   }
   if (call->a->annotation) {
-    if (check_bounds) {
-      check_type_arguments(f, local, decl->type_parameters, call->a->annotation);
+    if (mode != SHARED_ARGUMENTS &&
+        !check_type_arguments(f, local, decl->type_parameters, call->a->annotation,
+                              mode)) {
+      return mode == PROBE_ARGUMENTS ? NULL : frontend_primitive(f, TYPE_ANY);
     }
   } else {
     /* Infer all arguments before checking self and forward references in
@@ -2072,7 +2376,7 @@ static Type *instantiate_signature(Frontend *f, Scope *scope, Node *call, Type *
     }
     t->parameters[index] =
         p->annotation ? frontend_type(f, local, copy_type_syntax(f, p->annotation))
-                      : fn->parameters[index];
+                      : instantiate_inferred_result(f, local, fn->parameters[index]);
     if ((p->flags & F_REST) && t->parameters[index]->kind == TYPE_UNION &&
         frontend_kind(t->parameters[index]) == ZX_ARRAY) {
       Type *selected = call_rest(f, scope, call, index, t->parameters[index]);
@@ -2087,7 +2391,7 @@ static Type *instantiate_signature(Frontend *f, Scope *scope, Node *call, Type *
         break;
       }
       t->parameters[index] = rest->element;
-    } else if (p->flags & F_OPTIONAL) {
+    } else if ((p->flags & F_OPTIONAL) && p->annotation) {
       t->parameters[index] =
           frontend_union(f, t->parameters[index], frontend_undefined(f));
     }

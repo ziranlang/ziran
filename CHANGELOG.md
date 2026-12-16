@@ -185,6 +185,11 @@
   In a [four-program check](plans/zx04/suites/wide-arguments.md), warm medians fell
   29.5% for 128-bit division and 14.6% for 256-bit arithmetic.
 
+- Record first calls, warm calls, process times and ZX04 build stages for the
+  [same 65 paired workloads](plans/zx04/suites/cleverwasm-returns.md). The geometric
+  mean of warm median ratios was 211.93×, compared with 238.06× previously.
+  cleverWASM remained faster on every warm comparison.
+
 - Keep the two words of a 64-bit C99 result in registers across small static
   helper calls. In a [four-program comparison](plans/zx04/suites/wide-returns.md),
   xxHash64's median time fell 15.4% and its image grew by 7,520 bytes.

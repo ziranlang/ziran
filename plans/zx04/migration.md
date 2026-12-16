@@ -1,9 +1,11 @@
 # ZX04 migration measurements
 
-The [14:16 UTC batch](suites/shovey.md) measured a 1.705× rendered speedup.
-Move processing took 244.679 ms in ZX04 and 53.616 ms in LÖVE. The
-[call trace](suites/shovey.md#calls-in-the-saved-image) explains which calls
-remain dynamic after compilation.
+The [15:22 UTC Shovey batch](suites/shovey-scalar.md) measured a 1.976×
+rendered speedup. ZX04 missed 2× by 8.218 ms. The unrendered replay still
+favors LÖVE. Moves took 121.059 ms on ZX04 and 33.508 ms on LÖVE. The
+[isolated classifier comparison](suites/scalar-calls.md) and the
+[14:16 UTC batch](suites/shovey.md) separate the controlled CPU measurement
+from the earlier end-to-end results.
 
 ## Suite coverage
 

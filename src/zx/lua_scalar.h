@@ -1,15 +1,17 @@
 #ifndef ZIRAN_ZX_LUA_SCALAR_H
 #define ZIRAN_ZX_LUA_SCALAR_H
 
+#include "closure.h"
+#include "heap.h"
 #include "lua_ops.h"
 #include "opcodes.h"
 #include "runtime.h"
 #include <string.h>
 
 /* Small classifiers and decoders frequently see the same byte. Only cache
-   leaf functions whose numeric inputs are all checked before reuse.
+   functions whose inputs and optional leaf call are checked before reuse.
    Each entry contains a number or a boolean, never a GC reference. */
-enum { ZX_SCALAR_SLOTS = 32 };
+enum { ZX_SCALAR_SLOTS = 32, ZX_SCALAR_FIELDS = 12 };
 
 /* Each byte has its own predicate result. Zero means unseen, one means
    false and two means true. Numbers share slots and use key + 1 as the
@@ -21,13 +23,17 @@ typedef struct {
 } ZxScalarResults;
 
 typedef struct {
-  uint32_t count, names[8];
+  uint32_t count, names[ZX_SCALAR_FIELDS];
+  uint32_t callee; /* String index plus one, or zero for a leaf. */
+  unsigned char returns_number, needs_number;
 } ZxScalarFields;
 
 typedef struct {
   ZxScalarFields fields;
-  double numbers[8];
-  size_t hints[8];
+  uint32_t function;
+  size_t callee_hint;
+  double numbers[ZX_SCALAR_FIELDS];
+  size_t hints[ZX_SCALAR_FIELDS];
   ZxScalarResults results;
 } ZxScalarCache;
 
@@ -51,8 +57,9 @@ static inline int zx_scalar_lookup(const ZxScalarResults *results, unsigned key,
 /* Forward-only control flow lets us intersect the definitely numeric registers
    at every join in one pass. The other possible values are nil and booleans.
    In particular no arithmetic operation can invoke a Lua metamethod. */
-static inline int zx_scalar_function(const ZxFunction *f, ZxScalarFields *fields) {
-  fields->count = 0;
+static inline int zx_scalar_analyze(const ZxFunction *f, ZxScalarFields *fields,
+                                    int numeric_call) {
+  *fields = (ZxScalarFields){.returns_number = 1, .needs_number = numeric_call};
   if (!f->code || f->result != ZX_RESULT_PACK || f->arity || f->locals ||
       f->captures > 2 || f->length < 2 || f->length > 96 || f->registers > 64) {
     return 0;
@@ -96,12 +103,33 @@ static inline int zx_scalar_function(const ZxFunction *f, ZxScalarFields *fields
         return 0;
       }
       numbers &= ~((UINT64_C(1) << a[0]) | (UINT64_C(1) << literal[0]));
+      /* A direct field call with one numeric argument. Neither the lookup nor
+         the argument copy may be entered halfway through the sequence. */
+      if (i + 4 < f->length && ins[3].op == ZX_OP_MOVE && ins[4].op == ZX_OP_LUA_CALL) {
+        const uint32_t *move = ins[3].args, *call = ins[4].args;
+        if (fields->callee || literal[1] == UINT32_MAX || reachable[i + 3] ||
+            reachable[i + 4] || ins[4].count != 4 ||
+            (call[1] & (ZX_LUA_KEEP | ZX_LUA_RECEIVER)) || call[2] != field[0] ||
+            call[3] != move[0] || field[0] >= f->registers || move[0] >= f->registers ||
+            move[0] == field[0] || move[1] >= f->registers || move[1] == field[0] ||
+            !(numbers & (UINT64_C(1) << move[1]))) {
+          return 0;
+        }
+        fields->callee = literal[1] + 1;
+        numbers &= ~(UINT64_C(1) << field[0]);
+        numbers |= UINT64_C(1) << move[0];
+        a = call;
+        next = branch = i + 5;
+        write = 1;
+        numeric = numeric_call;
+        break;
+      }
       uint32_t k = 0;
       while (k < fields->count && fields->names[k] != literal[1]) {
         k++;
       }
       if (k == fields->count) {
-        if (k == 8) {
+        if (k == ZX_SCALAR_FIELDS) {
           return 0;
         }
         fields->names[fields->count++] = literal[1];
@@ -173,6 +201,10 @@ static inline int zx_scalar_function(const ZxFunction *f, ZxScalarFields *fields
       next = branch = a[0];
       break;
     case ZX_OP_RETURN:
+      if (a[0] >= f->registers) {
+        return 0;
+      }
+      fields->returns_number &= (numbers >> a[0]) & 1;
       continue;
     default:
       return 0;
@@ -197,39 +229,72 @@ static inline int zx_scalar_function(const ZxFunction *f, ZxScalarFields *fields
   return 1;
 }
 
+static inline int zx_scalar_function(const ZxFunction *f, ZxScalarFields *fields) {
+  /* Only require a numeric leaf result when the caller uses it as a number. */
+  return zx_scalar_analyze(f, fields, 0) ||
+         (fields->callee && zx_scalar_analyze(f, fields, 1));
+}
+
 ZxValue *zx_table_field_slot(ZxValue, ZxValue, size_t *);
 
-/* Recheck the actual numeric fields, including the sign of zero. A table
-   replacement, rehash or metatable must never leave a stale result. No
-   pointer into the Lua heap survives the call. */
+static inline ZxValue *zx_scalar_field(ZxRuntime *r, ZxValue table, uint32_t name,
+                                       size_t *hint) {
+  if (name >= r->program.string_count) {
+    return NULL;
+  }
+  ZxValue key = r->program.strings[name];
+  return key.type == ZX_STRING && key.heap->builtin == ZX_HEAP_BYTES
+             ? zx_table_field_slot(table, key, hint)
+             : NULL;
+}
+
+/* The caller owns a snapshot of both sets of fields. The leaf's own cache
+   can change independently, including when another caller populates it.
+   Keep no GC pointers and compare the precise bits, including signed zero. */
 static inline int zx_scalar_valid(ZxRuntime *r, ZxHeap *fn, ZxScalarCache *cache) {
-  if (!cache->fields.count) {
-    return 1;
-  }
-  if (!fn->length || fn->items[0].type != ZX_CELL) {
-    return 0;
-  }
-  ZxValue table = fn->items[0].heap->items[0];
-  if (table.type != ZX_TABLE) {
-    return 0;
-  }
-  for (uint32_t i = 0; i < cache->fields.count; i++) {
-    uint32_t name = cache->fields.names[i];
-    if (name >= r->program.string_count) {
+  const ZxScalarFields *fields = &cache->fields;
+  unsigned slot = 0;
+  while (fields->count || fields->callee) {
+    if (!fn->length || fn->items[0].type != ZX_CELL) {
       return 0;
     }
-    ZxValue key = r->program.strings[name];
-    if (key.type != ZX_STRING || key.heap->builtin != ZX_HEAP_BYTES) {
+    ZxValue table = fn->items[0].heap->items[0];
+    if (table.type != ZX_TABLE || fields->count > ZX_SCALAR_FIELDS - slot) {
       return 0;
     }
-    ZxValue *field = zx_table_field_slot(table, key, &cache->hints[i]);
-    if (!field || field->type != ZX_NUMBER) {
+    for (uint32_t i = 0; i < fields->count; i++, slot++) {
+      ZxValue *field = zx_scalar_field(r, table, fields->names[i], &cache->hints[slot]);
+      if (!field || field->type != ZX_NUMBER) {
+        return 0;
+      }
+      if (memcmp(&field->number, &cache->numbers[slot], sizeof(double))) {
+        memset(&cache->results, 0, sizeof cache->results);
+        cache->numbers[slot] = field->number;
+      }
+    }
+    if (!fields->callee) {
+      break;
+    }
+    /* Account for both frames even inside a byte reader. Only an actual
+       scalar leaf is eligible, so cycles and deeper calls stop here. */
+    ZxValue *target =
+        zx_scalar_field(r, table, fields->callee - 1, &cache->callee_hint);
+    if (r->depth >= 510 || !target || target->type != ZX_FUNCTION ||
+        target->heap->builtin != ZX_HEAP_CLOSURE ||
+        r->program.functions[target->heap->function].result != ZX_RESULT_PACK) {
       return 0;
     }
-    if (memcmp(&field->number, &cache->numbers[i], sizeof(double))) {
+    fn = target->heap;
+    const ZxScalarCache *leaf = ((ZxClosureHeap *)fn)->scalar_cache;
+    if (!leaf || leaf->fields.callee ||
+        (fields->needs_number && !leaf->fields.returns_number)) {
+      return 0;
+    }
+    if (cache->function != fn->function) {
       memset(&cache->results, 0, sizeof cache->results);
-      cache->numbers[i] = field->number;
+      cache->function = fn->function;
     }
+    fields = &leaf->fields;
   }
   return 1;
 }

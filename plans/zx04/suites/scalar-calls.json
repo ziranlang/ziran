@@ -1,0 +1,1050 @@
+{
+  "cpu": 31,
+  "sha256": {
+    "candidate/program.so": "ac83085ae405e33fdec21e42b6bee0dcfa4ec6061eaf77259f84da050330e015",
+    "candidate/rules.zx": "cc23231af64fd80beb50a8ad76759eb412044b779916791481ae14cec11ed956",
+    "disabled": "6e015be47f1a4cfeb322d022fe7216956beb59cb1d65d14aa8726b0b4e5ce337",
+    "enabled": "b59c8a2b8c2135bed89ce59e299dfce37e6295230b7c679c3223a2710a94b106",
+    "runner.a": "2ddeebfb5d651090db1adfd41552268a2622f96f74f4b7a2844c69345c793bb2",
+    "changed.h": "997a3f1a8e87f923f95f33315826ab00d56147ea69eeef0d432ab55f3814e057",
+    "candidate/providers/555a3f8a6d559668a7b158480b3d0cd5bec95b429c5c58ee3fe3c7388c9ed873.so": "d145b3f8e89542519264c6e6b1bb348ea8cdb12a5985583fea024c3be5b327cd"
+  },
+  "rows_sha256": "9bb4ad0d3fcc6946ea507fd7c52633dd22dff07d0ce05b20754e97364f3ea7de",
+  "warmup_pairs": 1,
+  "phases": [
+    "setup",
+    "moves",
+    "encode",
+    "output",
+    "process_cpu"
+  ],
+  "pairs": [
+    {
+      "disabled": [
+        49.183,
+        132.899,
+        54.404,
+        0.572,
+        267.71
+      ],
+      "enabled": [
+        47.275,
+        121.367,
+        53.84,
+        0.567,
+        253.604
+      ]
+    },
+    {
+      "enabled": [
+        47.444,
+        121.023,
+        52.982,
+        0.595,
+        253.207
+      ],
+      "disabled": [
+        50.19,
+        132.861,
+        55.059,
+        0.547,
+        269.055
+      ]
+    },
+    {
+      "disabled": [
+        51.754,
+        135.876,
+        56.196,
+        0.71,
+        276.676
+      ],
+      "enabled": [
+        47.945,
+        124.725,
+        56.133,
+        0.643,
+        260.251
+      ]
+    },
+    {
+      "enabled": [
+        48.278,
+        123.272,
+        54.351,
+        0.628,
+        258.661
+      ],
+      "disabled": [
+        49.909,
+        134.19,
+        54.624,
+        0.549,
+        269.342
+      ]
+    },
+    {
+      "disabled": [
+        50.674,
+        134.11,
+        55.886,
+        0.545,
+        272.221
+      ],
+      "enabled": [
+        47.881,
+        121.72,
+        54.081,
+        0.601,
+        254.234
+      ]
+    },
+    {
+      "enabled": [
+        48.369,
+        126.211,
+        55.058,
+        0.787,
+        261.794
+      ],
+      "disabled": [
+        53.557,
+        138.687,
+        57.713,
+        0.833,
+        281.671
+      ]
+    },
+    {
+      "disabled": [
+        51.692,
+        135.799,
+        55.093,
+        0.653,
+        275.321
+      ],
+      "enabled": [
+        47.92,
+        121.691,
+        53.361,
+        0.598,
+        254.069
+      ]
+    },
+    {
+      "enabled": [
+        47.439,
+        122.625,
+        53.095,
+        0.632,
+        254.463
+      ],
+      "disabled": [
+        51.798,
+        133.941,
+        54.81,
+        0.539,
+        270.971
+      ]
+    },
+    {
+      "disabled": [
+        51.9,
+        135.41,
+        54.31,
+        0.6,
+        274.921
+      ],
+      "enabled": [
+        46.933,
+        121.218,
+        52.391,
+        0.522,
+        251.311
+      ]
+    },
+    {
+      "enabled": [
+        46.028,
+        122.806,
+        53.121,
+        0.574,
+        252.927
+      ],
+      "disabled": [
+        50.311,
+        135.421,
+        55.091,
+        0.61,
+        271.427
+      ]
+    },
+    {
+      "disabled": [
+        50.814,
+        136.289,
+        55.726,
+        0.686,
+        275.083
+      ],
+      "enabled": [
+        47.491,
+        122.601,
+        54.416,
+        0.623,
+        256.512
+      ]
+    }
+  ],
+  "profiles": {
+    "disabled": {
+      "interpreted": 0,
+      "compiled": 1706300,
+      "heap": {
+        "schema": 1,
+        "allocated_objects": 151579,
+        "accounted_bytes": 34456533,
+        "peak_objects": 17581,
+        "end_objects": 2628,
+        "collections": 52,
+        "gc_ns": 8923980,
+        "longest_gc_ns": 852998
+      },
+      "functions": {
+        "0": {
+          "name": "main chunk",
+          "compiled": 1
+        },
+        "2": {
+          "name": "parse",
+          "compiled": 1
+        },
+        "3": {
+          "name": "buffer",
+          "compiled": 12065
+        },
+        "5": {
+          "name": "peek",
+          "compiled": 26998
+        },
+        "7": {
+          "name": "skipSpace",
+          "compiled": 36947
+        },
+        "9": {
+          "name": "readString",
+          "compiled": 12018
+        },
+        "10": {
+          "name": "readContainer",
+          "compiled": 732
+        },
+        "11": {
+          "name": "anonymous",
+          "compiled": 12011
+        },
+        "14": {
+          "name": "json.decode",
+          "compiled": 1
+        },
+        "17": {
+          "name": "main chunk",
+          "compiled": 1
+        },
+        "18": {
+          "name": "ResetGame",
+          "compiled": 352
+        },
+        "21": {
+          "name": "Multiply32",
+          "compiled": 4112
+        },
+        "22": {
+          "name": "rules.ShoveyNeighbor",
+          "compiled": 69366
+        },
+        "23": {
+          "name": "rules.ShoveyBallColor",
+          "compiled": 515
+        },
+        "24": {
+          "name": "rules.ShoveyPitColor",
+          "compiled": 1369
+        },
+        "25": {
+          "name": "rules.ShoveyPaintColor",
+          "compiled": 172
+        },
+        "26": {
+          "name": "rules.ShoveyBallForColor",
+          "compiled": 6
+        },
+        "27": {
+          "name": "rules.ShoveyColorBlock",
+          "compiled": 96
+        },
+        "28": {
+          "name": "rules.ShoveyColorRest",
+          "compiled": 18
+        },
+        "29": {
+          "name": "rules.ShoveyGoalBlock",
+          "compiled": 2681
+        },
+        "30": {
+          "name": "rules.ShoveyColorGoal",
+          "compiled": 55227
+        },
+        "31": {
+          "name": "rules.ShoveyGoalDone",
+          "compiled": 83
+        },
+        "32": {
+          "name": "rules.ShoveyCellKind",
+          "compiled": 84480
+        },
+        "33": {
+          "name": "rules.ShoveyHome",
+          "compiled": 68
+        },
+        "34": {
+          "name": "rules.ShoveyMaterialFloor",
+          "compiled": 68
+        },
+        "35": {
+          "name": "rules.ShoveyDecorFloor",
+          "compiled": 3635
+        },
+        "36": {
+          "name": "rules.ShoveyBlockingDecoration",
+          "compiled": 95193
+        },
+        "37": {
+          "name": "rules.ShoveySolidDecor",
+          "compiled": 524
+        },
+        "38": {
+          "name": "rules.ShoveyMirror",
+          "compiled": 78
+        },
+        "39": {
+          "name": "rules.ShoveyLaserEmitter",
+          "compiled": 23
+        },
+        "40": {
+          "name": "rules.ShoveyShooter",
+          "compiled": 113
+        },
+        "41": {
+          "name": "rules.ShoveyDrop",
+          "compiled": 80
+        },
+        "42": {
+          "name": "rules.ShoveyMossColor",
+          "compiled": 1212
+        },
+        "43": {
+          "name": "rules.ShoveyButtonColor",
+          "compiled": 268
+        },
+        "46": {
+          "name": "rules.ShoveyGateStartsOpen",
+          "compiled": 64
+        },
+        "47": {
+          "name": "rules.ShoveyGateColor",
+          "compiled": 5198
+        },
+        "48": {
+          "name": "rules.ShoveyLeverColor",
+          "compiled": 80369
+        },
+        "49": {
+          "name": "rules.ShoveyLever",
+          "compiled": 48840
+        },
+        "50": {
+          "name": "rules.ShoveyLeverActive",
+          "compiled": 8
+        },
+        "51": {
+          "name": "rules.ShoveyClosedDoor",
+          "compiled": 80
+        },
+        "52": {
+          "name": "rules.ShoveyOpenDoor",
+          "compiled": 77
+        },
+        "53": {
+          "name": "rules.ShoveyFish",
+          "compiled": 126
+        },
+        "54": {
+          "name": "rules.ShoveyAnimal",
+          "compiled": 280943
+        },
+        "55": {
+          "name": "rules.ShoveyArrow",
+          "compiled": 143
+        },
+        "56": {
+          "name": "rules.ShoveyColorPortal",
+          "compiled": 80
+        },
+        "57": {
+          "name": "rules.ShoveyCrate",
+          "compiled": 96
+        },
+        "58": {
+          "name": "rules.ShoveyMovable",
+          "compiled": 90434
+        },
+        "60": {
+          "name": "rules.ShoveyDigit",
+          "compiled": 16
+        },
+        "61": {
+          "name": "rules.ShoveyByte",
+          "compiled": 253440
+        },
+        "62": {
+          "name": "rules.ShoveyTerrain",
+          "compiled": 84480
+        },
+        "63": {
+          "name": "rules.ShoveyTile",
+          "compiled": 84480
+        },
+        "64": {
+          "name": "rules.ShoveyDecoration",
+          "compiled": 84480
+        },
+        "65": {
+          "name": "rules.ShoveyCosmeticTile",
+          "compiled": 84480
+        },
+        "67": {
+          "name": "rules.ShoveyLoadData",
+          "compiled": 352
+        },
+        "69": {
+          "name": "rules.ShoveyDoorOpen",
+          "compiled": 240
+        },
+        "70": {
+          "name": "rules.ShoveyLeversActive",
+          "compiled": 161
+        },
+        "71": {
+          "name": "rules.ShoveyToggleLevers",
+          "compiled": 33
+        },
+        "72": {
+          "name": "rules.ShoveyGateOpen",
+          "compiled": 158
+        },
+        "73": {
+          "name": "rules.ShoveyRemaining",
+          "compiled": 224
+        },
+        "74": {
+          "name": "rules.ShoveyLaserReflect",
+          "compiled": 20
+        },
+        "75": {
+          "name": "rules.ShoveyBeamStops",
+          "compiled": 178
+        },
+        "76": {
+          "name": "rules.ShoveyBeamStep",
+          "compiled": 210
+        },
+        "77": {
+          "name": "rules.ShoveyLaserLit",
+          "compiled": 8
+        },
+        "79": {
+          "name": "rules.ShoveyShooterPhase",
+          "compiled": 410
+        },
+        "80": {
+          "name": "rules.ShoveyEnemyShotStops",
+          "compiled": 986
+        },
+        "81": {
+          "name": "rules.ShoveyShootersStep",
+          "compiled": 26699
+        },
+        "82": {
+          "name": "rules.ShoveyFloorAllows",
+          "compiled": 33222
+        },
+        "83": {
+          "name": "rules.ShoveyCanEnter",
+          "compiled": 6296
+        },
+        "84": {
+          "name": "rules.ShoveyPush",
+          "compiled": 6306
+        },
+        "85": {
+          "name": "rules.ShoveyShadowAdvance",
+          "compiled": 26800
+        },
+        "86": {
+          "name": "rules.ShoveySensor",
+          "compiled": 80
+        },
+        "87": {
+          "name": "rules.ShoveyStep",
+          "compiled": 26985
+        },
+        "88": {
+          "name": "rules.ShoveyMove",
+          "compiled": 25251
+        },
+        "90": {
+          "name": "rules.ShoveyShotStops",
+          "compiled": 237
+        },
+        "91": {
+          "name": "rules.ShoveyFire",
+          "compiled": 26
+        },
+        "94": {
+          "name": "rules.ShoveyAnimalMix",
+          "compiled": 2056
+        },
+        "96": {
+          "name": "rules.ShoveyAnimalsTick",
+          "compiled": 515
+        },
+        "97": {
+          "name": "rules.ShoveyTick",
+          "compiled": 515
+        },
+        "98": {
+          "name": "rules.ShoveyBlocksTick",
+          "compiled": 515
+        },
+        "99": {
+          "name": "rules.ShoveyAnimalStep",
+          "compiled": 1028
+        },
+        "100": {
+          "name": "main chunk",
+          "compiled": 1
+        },
+        "101": {
+          "name": "rowsText",
+          "compiled": 528
+        },
+        "102": {
+          "name": "levels.LevelData",
+          "compiled": 176
+        },
+        "103": {
+          "name": "levels.ReadCampaign",
+          "compiled": 1
+        },
+        "104": {
+          "name": "levels.ShoveyLevelData",
+          "compiled": 528
+        },
+        "105": {
+          "name": "levels.ShoveyLevelSolution",
+          "compiled": 176
+        },
+        "106": {
+          "name": "main chunk",
+          "compiled": 1
+        },
+        "107": {
+          "name": "fixture.read",
+          "compiled": 1
+        },
+        "108": {
+          "name": "fixture.campaign",
+          "compiled": 1
+        },
+        "111": {
+          "name": "main chunk",
+          "compiled": 1
+        },
+        "113": {
+          "name": "engine.ShoveyFinaleLevel",
+          "compiled": 352
+        },
+        "116": {
+          "name": "engine.ShoveyLoad",
+          "compiled": 352
+        },
+        "117": {
+          "name": "originalBoard",
+          "compiled": 176
+        },
+        "118": {
+          "name": "cellData",
+          "compiled": 176
+        },
+        "119": {
+          "name": "engine.ShoveySave",
+          "compiled": 176
+        },
+        "121": {
+          "name": "main chunk",
+          "compiled": 1
+        },
+        "122": {
+          "name": "replay.action",
+          "compiled": 25792
+        },
+        "126": {
+          "name": "replay.verifyCampaign",
+          "compiled": 1
+        },
+        "127": {
+          "name": "main chunk",
+          "compiled": 1
+        }
+      }
+    },
+    "enabled": {
+      "interpreted": 0,
+      "compiled": 1184066,
+      "heap": {
+        "schema": 1,
+        "allocated_objects": 151579,
+        "accounted_bytes": 34464093,
+        "peak_objects": 17581,
+        "end_objects": 2628,
+        "collections": 52,
+        "gc_ns": 5541653,
+        "longest_gc_ns": 471059
+      },
+      "functions": {
+        "0": {
+          "name": "main chunk",
+          "compiled": 1
+        },
+        "2": {
+          "name": "parse",
+          "compiled": 1
+        },
+        "3": {
+          "name": "buffer",
+          "compiled": 12065
+        },
+        "5": {
+          "name": "peek",
+          "compiled": 26998
+        },
+        "7": {
+          "name": "skipSpace",
+          "compiled": 36947
+        },
+        "9": {
+          "name": "readString",
+          "compiled": 12018
+        },
+        "10": {
+          "name": "readContainer",
+          "compiled": 732
+        },
+        "11": {
+          "name": "anonymous",
+          "compiled": 12011
+        },
+        "14": {
+          "name": "json.decode",
+          "compiled": 1
+        },
+        "17": {
+          "name": "main chunk",
+          "compiled": 1
+        },
+        "18": {
+          "name": "ResetGame",
+          "compiled": 352
+        },
+        "21": {
+          "name": "Multiply32",
+          "compiled": 4112
+        },
+        "22": {
+          "name": "rules.ShoveyNeighbor",
+          "compiled": 69366
+        },
+        "23": {
+          "name": "rules.ShoveyBallColor",
+          "compiled": 515
+        },
+        "24": {
+          "name": "rules.ShoveyPitColor",
+          "compiled": 1369
+        },
+        "25": {
+          "name": "rules.ShoveyPaintColor",
+          "compiled": 172
+        },
+        "26": {
+          "name": "rules.ShoveyBallForColor",
+          "compiled": 6
+        },
+        "27": {
+          "name": "rules.ShoveyColorBlock",
+          "compiled": 96
+        },
+        "28": {
+          "name": "rules.ShoveyColorRest",
+          "compiled": 18
+        },
+        "29": {
+          "name": "rules.ShoveyGoalBlock",
+          "compiled": 108
+        },
+        "30": {
+          "name": "rules.ShoveyColorGoal",
+          "compiled": 108
+        },
+        "31": {
+          "name": "rules.ShoveyGoalDone",
+          "compiled": 83
+        },
+        "32": {
+          "name": "rules.ShoveyCellKind",
+          "compiled": 84480
+        },
+        "33": {
+          "name": "rules.ShoveyHome",
+          "compiled": 68
+        },
+        "34": {
+          "name": "rules.ShoveyMaterialFloor",
+          "compiled": 68
+        },
+        "35": {
+          "name": "rules.ShoveyDecorFloor",
+          "compiled": 53
+        },
+        "36": {
+          "name": "rules.ShoveyBlockingDecoration",
+          "compiled": 34
+        },
+        "37": {
+          "name": "rules.ShoveySolidDecor",
+          "compiled": 12
+        },
+        "38": {
+          "name": "rules.ShoveyMirror",
+          "compiled": 78
+        },
+        "39": {
+          "name": "rules.ShoveyLaserEmitter",
+          "compiled": 23
+        },
+        "40": {
+          "name": "rules.ShoveyShooter",
+          "compiled": 113
+        },
+        "41": {
+          "name": "rules.ShoveyDrop",
+          "compiled": 80
+        },
+        "42": {
+          "name": "rules.ShoveyMossColor",
+          "compiled": 1212
+        },
+        "43": {
+          "name": "rules.ShoveyButtonColor",
+          "compiled": 268
+        },
+        "46": {
+          "name": "rules.ShoveyGateStartsOpen",
+          "compiled": 64
+        },
+        "47": {
+          "name": "rules.ShoveyGateColor",
+          "compiled": 5198
+        },
+        "48": {
+          "name": "rules.ShoveyLeverColor",
+          "compiled": 80369
+        },
+        "49": {
+          "name": "rules.ShoveyLever",
+          "compiled": 48840
+        },
+        "50": {
+          "name": "rules.ShoveyLeverActive",
+          "compiled": 8
+        },
+        "51": {
+          "name": "rules.ShoveyClosedDoor",
+          "compiled": 80
+        },
+        "52": {
+          "name": "rules.ShoveyOpenDoor",
+          "compiled": 77
+        },
+        "53": {
+          "name": "rules.ShoveyFish",
+          "compiled": 126
+        },
+        "54": {
+          "name": "rules.ShoveyAnimal",
+          "compiled": 99
+        },
+        "55": {
+          "name": "rules.ShoveyArrow",
+          "compiled": 143
+        },
+        "56": {
+          "name": "rules.ShoveyColorPortal",
+          "compiled": 80
+        },
+        "57": {
+          "name": "rules.ShoveyCrate",
+          "compiled": 96
+        },
+        "58": {
+          "name": "rules.ShoveyMovable",
+          "compiled": 90434
+        },
+        "60": {
+          "name": "rules.ShoveyDigit",
+          "compiled": 16
+        },
+        "61": {
+          "name": "rules.ShoveyByte",
+          "compiled": 253440
+        },
+        "62": {
+          "name": "rules.ShoveyTerrain",
+          "compiled": 84480
+        },
+        "63": {
+          "name": "rules.ShoveyTile",
+          "compiled": 84480
+        },
+        "64": {
+          "name": "rules.ShoveyDecoration",
+          "compiled": 84480
+        },
+        "65": {
+          "name": "rules.ShoveyCosmeticTile",
+          "compiled": 35
+        },
+        "67": {
+          "name": "rules.ShoveyLoadData",
+          "compiled": 352
+        },
+        "69": {
+          "name": "rules.ShoveyDoorOpen",
+          "compiled": 240
+        },
+        "70": {
+          "name": "rules.ShoveyLeversActive",
+          "compiled": 161
+        },
+        "71": {
+          "name": "rules.ShoveyToggleLevers",
+          "compiled": 33
+        },
+        "72": {
+          "name": "rules.ShoveyGateOpen",
+          "compiled": 158
+        },
+        "73": {
+          "name": "rules.ShoveyRemaining",
+          "compiled": 224
+        },
+        "74": {
+          "name": "rules.ShoveyLaserReflect",
+          "compiled": 20
+        },
+        "75": {
+          "name": "rules.ShoveyBeamStops",
+          "compiled": 178
+        },
+        "76": {
+          "name": "rules.ShoveyBeamStep",
+          "compiled": 210
+        },
+        "77": {
+          "name": "rules.ShoveyLaserLit",
+          "compiled": 8
+        },
+        "79": {
+          "name": "rules.ShoveyShooterPhase",
+          "compiled": 410
+        },
+        "80": {
+          "name": "rules.ShoveyEnemyShotStops",
+          "compiled": 986
+        },
+        "81": {
+          "name": "rules.ShoveyShootersStep",
+          "compiled": 26699
+        },
+        "82": {
+          "name": "rules.ShoveyFloorAllows",
+          "compiled": 33222
+        },
+        "83": {
+          "name": "rules.ShoveyCanEnter",
+          "compiled": 6296
+        },
+        "84": {
+          "name": "rules.ShoveyPush",
+          "compiled": 6306
+        },
+        "85": {
+          "name": "rules.ShoveyShadowAdvance",
+          "compiled": 26800
+        },
+        "86": {
+          "name": "rules.ShoveySensor",
+          "compiled": 80
+        },
+        "87": {
+          "name": "rules.ShoveyStep",
+          "compiled": 26985
+        },
+        "88": {
+          "name": "rules.ShoveyMove",
+          "compiled": 25251
+        },
+        "90": {
+          "name": "rules.ShoveyShotStops",
+          "compiled": 237
+        },
+        "91": {
+          "name": "rules.ShoveyFire",
+          "compiled": 26
+        },
+        "94": {
+          "name": "rules.ShoveyAnimalMix",
+          "compiled": 2056
+        },
+        "96": {
+          "name": "rules.ShoveyAnimalsTick",
+          "compiled": 515
+        },
+        "97": {
+          "name": "rules.ShoveyTick",
+          "compiled": 515
+        },
+        "98": {
+          "name": "rules.ShoveyBlocksTick",
+          "compiled": 515
+        },
+        "99": {
+          "name": "rules.ShoveyAnimalStep",
+          "compiled": 1028
+        },
+        "100": {
+          "name": "main chunk",
+          "compiled": 1
+        },
+        "101": {
+          "name": "rowsText",
+          "compiled": 528
+        },
+        "102": {
+          "name": "levels.LevelData",
+          "compiled": 176
+        },
+        "103": {
+          "name": "levels.ReadCampaign",
+          "compiled": 1
+        },
+        "104": {
+          "name": "levels.ShoveyLevelData",
+          "compiled": 528
+        },
+        "105": {
+          "name": "levels.ShoveyLevelSolution",
+          "compiled": 176
+        },
+        "106": {
+          "name": "main chunk",
+          "compiled": 1
+        },
+        "107": {
+          "name": "fixture.read",
+          "compiled": 1
+        },
+        "108": {
+          "name": "fixture.campaign",
+          "compiled": 1
+        },
+        "111": {
+          "name": "main chunk",
+          "compiled": 1
+        },
+        "113": {
+          "name": "engine.ShoveyFinaleLevel",
+          "compiled": 352
+        },
+        "116": {
+          "name": "engine.ShoveyLoad",
+          "compiled": 352
+        },
+        "117": {
+          "name": "originalBoard",
+          "compiled": 176
+        },
+        "118": {
+          "name": "cellData",
+          "compiled": 176
+        },
+        "119": {
+          "name": "engine.ShoveySave",
+          "compiled": 176
+        },
+        "121": {
+          "name": "main chunk",
+          "compiled": 1
+        },
+        "122": {
+          "name": "replay.action",
+          "compiled": 25792
+        },
+        "126": {
+          "name": "replay.verifyCampaign",
+          "compiled": 1
+        },
+        "127": {
+          "name": "main chunk",
+          "compiled": 1
+        }
+      }
+    }
+  },
+  "median_ms": {
+    "disabled": [
+      51.253,
+      135.4155,
+      55.092,
+      0.605,
+      273.571
+    ],
+    "enabled": [
+      47.686,
+      122.613,
+      53.721000000000004,
+      0.612,
+      254.3485
+    ]
+  },
+  "faster_pairs": [
+    10,
+    10,
+    10,
+    6,
+    10
+  ],
+  "unit": "ms",
+  "scope": "Isolated rules replay, 176 levels. Same image, provider, native library and host archive. Only closure cache eligibility changes. First pair is warmup. Profiles are separate."
+}

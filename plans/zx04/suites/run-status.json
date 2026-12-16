@@ -146,6 +146,13 @@
       "report": "plans/zx04/suites/typed-guarded.json",
       "sha256": "f0dfe193fa8870df1be7678f7d6e5da8ddedb31dc2c433d63ec65d5165ef0697",
       "comparisons": 9
+    },
+    "scalar-calls": {
+      "report": "plans/zx04/suites/scalar-calls.json",
+      "sha256": "b937861edc9a2690bb05fee625ece24a8b38a8278105322e539c7f004bc67c95",
+      "measured_pairs": 10,
+      "warmup_pairs": 1,
+      "levels": 176
     }
   },
   "open": {

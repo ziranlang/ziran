@@ -5125,10 +5125,10 @@
         }
       ],
       "scope": "Compare valid and invalid imports with the pinned checker. Recheck consumers using declarations emitted with each ZX image.",
-      "measured": "2026-12-15T23:48:25.344552+00:00",
-      "base": "9de4faba2f4968bed9c29988ea7bf5fea211fdc2",
+      "measured": "2026-12-16T00:17:20.197749+00:00",
+      "base": "52d84f5dd7e97d9f5189986774e0d6ea8fa88afb",
       "inputs": {
-        "compiler": "b2d45c6b6bae50a583d964d1fb4f60be56c5879418cad9b74e63b62b06bd47e3",
+        "compiler": "882da0d45a7b61d31e2447bf98322a1b18c7b7e2b50c985d6ccfba0e6ec924e0",
         "reference": "4f2de678286401759b3fb4475bafe35b8f32b4b3a07d92642bbf37eadc9b34a4",
         "runner": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "adapter": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -5141,7 +5141,7 @@
         "archive": "be1332d444bf5fcd8ed78f36ceefa2885ef0fba104af0bfe083e15336830b07b"
       },
       "comparison": {
-        "previous": "2026-12-15T23:30:59.629354+00:00",
+        "previous": "2026-12-15T23:48:25.344552+00:00",
         "compared": 16,
         "regressed": [],
         "recovered": [],
@@ -7382,14 +7382,13 @@
         },
         {
           "id": "tests/cases/conformance/types/rest/objectRestReadonly.ts",
-          "status": "fail",
-          "detail": "Expected TS2790 case.ts:18:8 · observed TS2304 case.ts:10:12",
+          "status": "pass",
+          "detail": "Matched TS2790 case.ts:18:8",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2790 case.ts:18:8",
-          "observed": "TS2304 case.ts:10:12",
-          "difference": "first-code"
+          "observed": "TS2790 case.ts:18:8"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript6/ComputedPropertyNames/parserComputedPropertyName30.ts",
@@ -7746,14 +7745,13 @@
         },
         {
           "id": "tests/cases/conformance/expressions/objectLiterals/objectLiteralGettersAndSetters.ts",
-          "status": "fail",
-          "detail": "Expected TS2322 case.ts:20:35, TS7032 case.ts:32:21, TS7006 case.ts:32:23, TS2322 case.ts:37:37, TS2322 case.ts:38:44, TS2322 case.ts:40:35 · observed TS2322 case.ts:20:35, TS7032 case.ts:32:21, TS7006 case.ts:32:23, TS2322 case.ts:37:37, TS2322 case.ts:38:44, TS2322 case.ts:40:35, TS7006 case.ts:45:23, TS7006 case.ts:52:23",
+          "status": "pass",
+          "detail": "Matched TS2322 case.ts:20:35, TS7032 case.ts:32:21, TS7006 case.ts:32:23, TS2322 case.ts:37:37, TS2322 case.ts:38:44, TS2322 case.ts:40:35",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2322 case.ts:20:35, TS7032 case.ts:32:21, TS7006 case.ts:32:23, TS2322 case.ts:37:37, TS2322 case.ts:38:44, TS2322 case.ts:40:35",
-          "observed": "TS2322 case.ts:20:35, TS7032 case.ts:32:21, TS7006 case.ts:32:23, TS2322 case.ts:37:37, TS2322 case.ts:38:44, TS2322 case.ts:40:35, TS7006 case.ts:45:23, TS7006 case.ts:52:23",
-          "difference": "full-list"
+          "observed": "TS2322 case.ts:20:35, TS7032 case.ts:32:21, TS7006 case.ts:32:23, TS2322 case.ts:37:37, TS2322 case.ts:38:44, TS2322 case.ts:40:35"
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck23.ts",
@@ -8613,14 +8611,13 @@
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypingWithObjectMembers5.ts",
-          "status": "fail",
-          "detail": "Expected TS2420 case.ts:17:11, TS2564 case.ts:18:9, TS2420 case.ts:25:11, TS2420 case.ts:33:11, TS2559 case.ts:44:11, TS2564 case.ts:45:9, TS2559 case.ts:52:11, TS2559 case.ts:60:11 · observed TS2420 case.ts:17:11, TS2564 case.ts:18:9, TS2420 case.ts:25:11, TS2420 case.ts:33:11, TS2564 case.ts:45:9",
+          "status": "pass",
+          "detail": "Matched TS2420 case.ts:17:11, TS2564 case.ts:18:9, TS2420 case.ts:25:11, TS2420 case.ts:33:11, TS2559 case.ts:44:11, TS2564 case.ts:45:9, TS2559 case.ts:52:11, TS2559 case.ts:60:11",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2420 case.ts:17:11, TS2564 case.ts:18:9, TS2420 case.ts:25:11, TS2420 case.ts:33:11, TS2559 case.ts:44:11, TS2564 case.ts:45:9, TS2559 case.ts:52:11, TS2559 case.ts:60:11",
-          "observed": "TS2420 case.ts:17:11, TS2564 case.ts:18:9, TS2420 case.ts:25:11, TS2420 case.ts:33:11, TS2564 case.ts:45:9",
-          "difference": "full-list"
+          "observed": "TS2420 case.ts:17:11, TS2564 case.ts:18:9, TS2420 case.ts:25:11, TS2420 case.ts:33:11, TS2559 case.ts:44:11, TS2564 case.ts:45:9, TS2559 case.ts:52:11, TS2559 case.ts:60:11"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/apparentType/apparentTypeSubtyping.ts",
@@ -8786,12 +8783,12 @@
         {
           "id": "tests/cases/conformance/types/intersection/intersectionReductionStrict.ts",
           "status": "fail",
-          "detail": "Expected TS2339 case.ts:41:4, TS2322 case.ts:72:1, TS2322 case.ts:73:1 · observed TS2322 case.ts:44:5, TS2304 case.ts:50:11, TS2536 case.ts:58:72, TS2322 case.ts:100:92",
+          "detail": "Expected TS2339 case.ts:41:4, TS2322 case.ts:72:1, TS2322 case.ts:73:1 · observed TS2322 case.ts:44:5, TS2536 case.ts:58:72, TS2322 case.ts:100:92",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS2339 case.ts:41:4, TS2322 case.ts:72:1, TS2322 case.ts:73:1",
-          "observed": "TS2322 case.ts:44:5, TS2304 case.ts:50:11, TS2536 case.ts:58:72, TS2322 case.ts:100:92",
+          "observed": "TS2322 case.ts:44:5, TS2536 case.ts:58:72, TS2322 case.ts:100:92",
           "difference": "first-code"
         },
         {
@@ -9147,14 +9144,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/RegularExpressions/parserRegularExpressionDivideAmbiguity3.ts",
-          "status": "fail",
-          "detail": "Expected TS1499 case.ts:2:16, TS2339 case.ts:2:18 · observed TS1499 case.ts:2:16",
+          "status": "pass",
+          "detail": "Matched TS1499 case.ts:2:16, TS2339 case.ts:2:18",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1499 case.ts:2:16, TS2339 case.ts:2:18",
-          "observed": "TS1499 case.ts:2:16",
-          "difference": "full-list"
+          "observed": "TS1499 case.ts:2:16, TS2339 case.ts:2:18"
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/YieldExpression1_es6.ts",
@@ -11268,12 +11264,12 @@
         {
           "id": "tests/cases/conformance/types/typeRelationships/typeInference/genericCallWithGenericSignatureArguments3.ts",
           "status": "fail",
-          "detail": "Expected TS2345 case.ts:11:37, TS2322 case.ts:12:38, TS2345 case.ts:14:14, TS2322 case.ts:15:27, TS2345 case.ts:21:14, TS2345 case.ts:31:16, TS2345 case.ts:34:16, TS2345 case.ts:35:69 · observed TS2345 case.ts:11:37, TS2322 case.ts:12:38, TS2345 case.ts:14:20, TS2322 case.ts:15:27, TS2322 case.ts:15:38, TS2322 case.ts:16:35, TS2322 case.ts:16:46, TS2322 case.ts:29:37, TS2345 case.ts:31:22, TS2345 case.ts:34:19, TS2345 case.ts:35:69",
+          "detail": "Expected TS2345 case.ts:11:37, TS2322 case.ts:12:38, TS2345 case.ts:14:14, TS2322 case.ts:15:27, TS2345 case.ts:21:14, TS2345 case.ts:31:16, TS2345 case.ts:34:16, TS2345 case.ts:35:69 · observed TS2345 case.ts:11:37, TS2322 case.ts:12:38, TS2345 case.ts:14:20, TS2322 case.ts:15:27, TS2322 case.ts:15:38, TS2322 case.ts:16:35, TS2322 case.ts:16:46, TS2345 case.ts:21:39, TS2322 case.ts:29:37, TS2345 case.ts:31:22, TS2345 case.ts:34:19, TS2345 case.ts:35:69",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS2345 case.ts:11:37, TS2322 case.ts:12:38, TS2345 case.ts:14:14, TS2322 case.ts:15:27, TS2345 case.ts:21:14, TS2345 case.ts:31:16, TS2345 case.ts:34:16, TS2345 case.ts:35:69",
-          "observed": "TS2345 case.ts:11:37, TS2322 case.ts:12:38, TS2345 case.ts:14:20, TS2322 case.ts:15:27, TS2322 case.ts:15:38, TS2322 case.ts:16:35, TS2322 case.ts:16:46, TS2322 case.ts:29:37, TS2345 case.ts:31:22, TS2345 case.ts:34:19, TS2345 case.ts:35:69",
+          "observed": "TS2345 case.ts:11:37, TS2322 case.ts:12:38, TS2345 case.ts:14:20, TS2322 case.ts:15:27, TS2322 case.ts:15:38, TS2322 case.ts:16:35, TS2322 case.ts:16:46, TS2345 case.ts:21:39, TS2322 case.ts:29:37, TS2345 case.ts:31:22, TS2345 case.ts:34:19, TS2345 case.ts:35:69",
           "difference": "full-list"
         },
         {
@@ -14778,13 +14774,13 @@
         {
           "id": "tests/cases/conformance/types/mapped/mappedTypes5.ts",
           "status": "fail",
-          "detail": "Expected TS2322 case.ts:9:9, TS2322 case.ts:11:9, TS2322 case.ts:12:9 · observed TS2304 case.ts:4:33, TS2304 case.ts:4:58, TS2304 case.ts:4:76, TS2304 case.ts:9:13, TS2304 case.ts:10:13, TS2304 case.ts:11:13, TS2304 case.ts:12:13, TS2304 case.ts:13:21, TS2304 case.ts:14:21, TS2304 case.ts:15:21, TS2304 case.ts:16:21, TS2304 case.ts:17:13, TS2304 case.ts:18:13, TS2304 case.ts:19:13, TS2304 case.ts:20:13, TS2304 case.ts:30:24, TS2304 case.ts:31:23, TS2304 case.ts:35:32, TS2304 case.ts:36:31, TS2304 case.ts:49:24, TS2304 case.ts:50:23, TS2304 case.ts:54:32, TS2304 case.ts:55:31",
+          "detail": "Expected TS2322 case.ts:9:9, TS2322 case.ts:11:9, TS2322 case.ts:12:9 · observed accept",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS2322 case.ts:9:9, TS2322 case.ts:11:9, TS2322 case.ts:12:9",
-          "observed": "TS2304 case.ts:4:33, TS2304 case.ts:4:58, TS2304 case.ts:4:76, TS2304 case.ts:9:13, TS2304 case.ts:10:13, TS2304 case.ts:11:13, TS2304 case.ts:12:13, TS2304 case.ts:13:21, TS2304 case.ts:14:21, TS2304 case.ts:15:21, TS2304 case.ts:16:21, TS2304 case.ts:17:13, TS2304 case.ts:18:13, TS2304 case.ts:19:13, TS2304 case.ts:20:13, TS2304 case.ts:30:24, TS2304 case.ts:31:23, TS2304 case.ts:35:32, TS2304 case.ts:36:31, TS2304 case.ts:49:24, TS2304 case.ts:50:23, TS2304 case.ts:54:32, TS2304 case.ts:55:31",
-          "difference": "first-code"
+          "observed": "accept",
+          "difference": "missed-rejection"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractMethodInNonAbstractClass.ts",
@@ -14808,14 +14804,13 @@
         },
         {
           "id": "tests/cases/conformance/types/union/contextualTypeWithUnionTypeCallSignatures.ts",
-          "status": "fail",
-          "detail": "Expected TS7006 case.ts:35:54, TS7006 case.ts:38:54 · observed TS7006 case.ts:35:54",
+          "status": "pass",
+          "detail": "Matched TS7006 case.ts:35:54, TS7006 case.ts:38:54",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS7006 case.ts:35:54, TS7006 case.ts:38:54",
-          "observed": "TS7006 case.ts:35:54",
-          "difference": "full-list"
+          "observed": "TS7006 case.ts:35:54, TS7006 case.ts:38:54"
         },
         {
           "id": "tests/cases/conformance/expressions/elementAccess/letIdentifierInElementAccess01.ts",
@@ -15312,14 +15307,13 @@
         },
         {
           "id": "tests/cases/conformance/types/spread/spreadTypeVariable.ts",
-          "status": "fail",
-          "detail": "Expected TS2698 case.ts:3:12, TS2698 case.ts:11:12, TS2698 case.ts:15:12 · observed TS2698 case.ts:3:12",
+          "status": "pass",
+          "detail": "Matched TS2698 case.ts:3:12, TS2698 case.ts:11:12, TS2698 case.ts:15:12",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2698 case.ts:3:12, TS2698 case.ts:11:12, TS2698 case.ts:15:12",
-          "observed": "TS2698 case.ts:3:12",
-          "difference": "full-list"
+          "observed": "TS2698 case.ts:3:12, TS2698 case.ts:11:12, TS2698 case.ts:15:12"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ErrorRecovery/Blocks/parserErrorRecovery_Block1.ts",
@@ -15525,12 +15519,12 @@
         {
           "id": "tests/cases/conformance/types/intersection/intersectionReduction.ts",
           "status": "fail",
-          "detail": "Expected TS2339 case.ts:41:4, TS2322 case.ts:83:1, TS2322 case.ts:84:1 · observed TS2322 case.ts:44:5, TS2304 case.ts:50:11, TS2536 case.ts:58:72, TS2322 case.ts:111:92",
+          "detail": "Expected TS2339 case.ts:41:4, TS2322 case.ts:83:1, TS2322 case.ts:84:1 · observed TS2322 case.ts:44:5, TS2536 case.ts:58:72, TS2322 case.ts:111:92",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS2339 case.ts:41:4, TS2322 case.ts:83:1, TS2322 case.ts:84:1",
-          "observed": "TS2322 case.ts:44:5, TS2304 case.ts:50:11, TS2536 case.ts:58:72, TS2322 case.ts:111:92",
+          "observed": "TS2322 case.ts:44:5, TS2536 case.ts:58:72, TS2322 case.ts:111:92",
           "difference": "first-code"
         },
         {
@@ -15575,14 +15569,13 @@
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/enumIsNotASubtypeOfAnythingButNumber.ts",
-          "status": "fail",
-          "detail": "Expected TS2411 case.ts:20:5, TS2411 case.ts:26:5, TS2411 case.ts:32:5, TS2411 case.ts:38:5, TS2411 case.ts:44:5, TS2411 case.ts:50:5, TS2411 case.ts:56:5, TS2564 case.ts:59:11, TS2411 case.ts:62:5, TS2564 case.ts:65:15, TS2411 case.ts:68:5, TS7006 case.ts:73:19, TS2411 case.ts:74:5, TS2411 case.ts:80:5, TS2411 case.ts:87:5, TS2411 case.ts:97:5, TS2564 case.ts:101:11, TS2411 case.ts:107:5, TS2411 case.ts:113:5, TS2411 case.ts:119:5 · observed TS2411 case.ts:20:5, TS2411 case.ts:26:5, TS2411 case.ts:32:5, TS2411 case.ts:38:5, TS2411 case.ts:44:5, TS2411 case.ts:50:5, TS2411 case.ts:56:5, TS2564 case.ts:59:11, TS2411 case.ts:62:5, TS2564 case.ts:65:15, TS2411 case.ts:68:5, TS7006 case.ts:73:19, TS2411 case.ts:74:5, TS2411 case.ts:80:5, TS2411",
+          "status": "pass",
+          "detail": "Matched TS2411 case.ts:20:5, TS2411 case.ts:26:5, TS2411 case.ts:32:5, TS2411 case.ts:38:5, TS2411 case.ts:44:5, TS2411 case.ts:50:5, TS2411 case.ts:56:5, TS2564 case.ts:59:11, TS2411 case.ts:62:5, TS2564 case.ts:65:15, TS2411 case.ts:68:5, TS7006 case.ts:73:19, TS2411 case.ts:74:5, TS2411 case.ts:80:5, TS2411 case.ts:87:5, TS2411 case.ts:97:5, TS2564 case.ts:101:11, TS2411 case.ts:107:5, TS2411 case.ts:113:5, TS2411 case.ts:119:5",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2411 case.ts:20:5, TS2411 case.ts:26:5, TS2411 case.ts:32:5, TS2411 case.ts:38:5, TS2411 case.ts:44:5, TS2411 case.ts:50:5, TS2411 case.ts:56:5, TS2564 case.ts:59:11, TS2411 case.ts:62:5, TS2564 case.ts:65:15, TS2411 case.ts:68:5, TS7006 case.ts:73:19, TS2411 case.ts:74:5, TS2411 case.ts:80:5, TS2411 case.ts:87:5, TS2411 case.ts:97:5, TS2564 case.ts:101:11, TS2411 case.ts:107:5, TS2411 case.ts:113:5, TS2411 case.ts:119:5",
-          "observed": "TS2411 case.ts:20:5, TS2411 case.ts:26:5, TS2411 case.ts:32:5, TS2411 case.ts:38:5, TS2411 case.ts:44:5, TS2411 case.ts:50:5, TS2411 case.ts:56:5, TS2564 case.ts:59:11, TS2411 case.ts:62:5, TS2564 case.ts:65:15, TS2411 case.ts:68:5, TS7006 case.ts:73:19, TS2411 case.ts:74:5, TS2411 case.ts:80:5, TS2411 case.ts:97:5, TS2564 case.ts:101:11, TS2411 case.ts:107:5, TS2411 case.ts:113:5, TS2411 case.ts:119:5",
-          "difference": "full-list"
+          "observed": "TS2411 case.ts:20:5, TS2411 case.ts:26:5, TS2411 case.ts:32:5, TS2411 case.ts:38:5, TS2411 case.ts:44:5, TS2411 case.ts:50:5, TS2411 case.ts:56:5, TS2564 case.ts:59:11, TS2411 case.ts:62:5, TS2564 case.ts:65:15, TS2411 case.ts:68:5, TS7006 case.ts:73:19, TS2411 case.ts:74:5, TS2411 case.ts:80:5, TS2411 case.ts:87:5, TS2411 case.ts:97:5, TS2564 case.ts:101:11, TS2411 case.ts:107:5, TS2411 case.ts:113:5, TS2411 case.ts:119:5"
         },
         {
           "id": "tests/cases/conformance/es6/classDeclaration/superCallBeforeThisAccessing3.ts",
@@ -17668,14 +17661,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolType3.ts",
-          "status": "fail",
-          "detail": "Expected TS2704 case.ts:3:8, TS2356 case.ts:6:3, TS2356 case.ts:7:3, TS2469 case.ts:8:3, TS2469 case.ts:9:3, TS2469 case.ts:10:3, TS2469 case.ts:13:2 · observed TS2790 case.ts:3:8, TS2356 case.ts:6:3, TS2356 case.ts:7:3, TS2469 case.ts:8:3, TS2469 case.ts:9:3, TS2469 case.ts:10:3, TS2469 case.ts:13:2",
+          "status": "pass",
+          "detail": "Matched TS2704 case.ts:3:8, TS2356 case.ts:6:3, TS2356 case.ts:7:3, TS2469 case.ts:8:3, TS2469 case.ts:9:3, TS2469 case.ts:10:3, TS2469 case.ts:13:2",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2704 case.ts:3:8, TS2356 case.ts:6:3, TS2356 case.ts:7:3, TS2469 case.ts:8:3, TS2469 case.ts:9:3, TS2469 case.ts:10:3, TS2469 case.ts:13:2",
-          "observed": "TS2790 case.ts:3:8, TS2356 case.ts:6:3, TS2356 case.ts:7:3, TS2469 case.ts:8:3, TS2469 case.ts:9:3, TS2469 case.ts:10:3, TS2469 case.ts:13:2",
-          "difference": "first-code"
+          "observed": "TS2704 case.ts:3:8, TS2356 case.ts:6:3, TS2356 case.ts:7:3, TS2469 case.ts:8:3, TS2469 case.ts:9:3, TS2469 case.ts:10:3, TS2469 case.ts:13:2"
         },
         {
           "id": "tests/cases/conformance/types/tuple/contextualTypeWithTuple.ts",
@@ -18315,14 +18307,13 @@
         },
         {
           "id": "tests/cases/conformance/classes/propertyMemberDeclarations/accessibilityModifiers.ts",
-          "status": "fail",
-          "detail": "Expected TS7008 case.ts:6:20, TS7008 case.ts:11:22, TS7008 case.ts:16:19, TS1029 case.ts:24:12, TS7008 case.ts:24:20, TS1029 case.ts:25:12, TS1029 case.ts:26:12, TS1029 case.ts:27:12, TS1029 case.ts:29:12, TS7008 case.ts:29:22, TS1029 case.ts:30:12, TS1029 case.ts:31:12, TS1029 case.ts:32:12, TS1029 case.ts:34:12, TS7008 case.ts:34:19, TS1029 case.ts:35:12, TS1029 case.ts:36:12, TS1029 case.ts:37:12, TS1028 case.ts:42:13, TS7008 case.ts:42:30, TS1028 case.ts:43:12, TS1028 case.ts:44:13, TS1028 case.ts:45:12 · observed TS7008 case.ts:6:20, TS7008 case.ts:11:22, TS7008 case.ts:16:19, TS1029 case.ts:24:12, TS7008 case.ts:24:20, TS1029 case.ts:25:12, TS1029 case.ts:26:12, TS1029 case.ts:27:12, TS1029 case.ts:29:12, TS7008 case.ts:29:22, TS1029 ",
+          "status": "pass",
+          "detail": "Matched TS7008 case.ts:6:20, TS7008 case.ts:11:22, TS7008 case.ts:16:19, TS1029 case.ts:24:12, TS7008 case.ts:24:20, TS1029 case.ts:25:12, TS1029 case.ts:26:12, TS1029 case.ts:27:12, TS1029 case.ts:29:12, TS7008 case.ts:29:22, TS1029 case.ts:30:12, TS1029 case.ts:31:12, TS1029 case.ts:32:12, TS1029 case.ts:34:12, TS7008 case.ts:34:19, TS1029 case.ts:35:12, TS1029 case.ts:36:12, TS1029 case.ts:37:12, TS1028 case.ts:42:13, TS7008 case.ts:42:30, TS1028 case.ts:43:12, TS1028 case.ts:44:13, TS1028 case.ts:45:12",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS7008 case.ts:6:20, TS7008 case.ts:11:22, TS7008 case.ts:16:19, TS1029 case.ts:24:12, TS7008 case.ts:24:20, TS1029 case.ts:25:12, TS1029 case.ts:26:12, TS1029 case.ts:27:12, TS1029 case.ts:29:12, TS7008 case.ts:29:22, TS1029 case.ts:30:12, TS1029 case.ts:31:12, TS1029 case.ts:32:12, TS1029 case.ts:34:12, TS7008 case.ts:34:19, TS1029 case.ts:35:12, TS1029 case.ts:36:12, TS1029 case.ts:37:12, TS1028 case.ts:42:13, TS7008 case.ts:42:30, TS1028 case.ts:43:12, TS1028 case.ts:44:13, TS1028 case.ts:45:12",
-          "observed": "TS7008 case.ts:6:20, TS7008 case.ts:11:22, TS7008 case.ts:16:19, TS1029 case.ts:24:12, TS7008 case.ts:24:20, TS1029 case.ts:25:12, TS1029 case.ts:26:12, TS1029 case.ts:27:12, TS1029 case.ts:29:12, TS7008 case.ts:29:22, TS1029 case.ts:30:12, TS1029 case.ts:31:12, TS1029 case.ts:32:12, TS1029 case.ts:34:12, TS7008 case.ts:34:19, TS1029 case.ts:35:12, TS1029 case.ts:36:12, TS1029 case.ts:37:12, TS1028 case.ts:42:13, TS1028 case.ts:42:20, TS7008 case.ts:42:30, TS1028 case.ts:43:12, TS1028 case.ts:44:13, TS1028 case.ts:45:12",
-          "difference": "full-list"
+          "observed": "TS7008 case.ts:6:20, TS7008 case.ts:11:22, TS7008 case.ts:16:19, TS1029 case.ts:24:12, TS7008 case.ts:24:20, TS1029 case.ts:25:12, TS1029 case.ts:26:12, TS1029 case.ts:27:12, TS1029 case.ts:29:12, TS7008 case.ts:29:22, TS1029 case.ts:30:12, TS1029 case.ts:31:12, TS1029 case.ts:32:12, TS1029 case.ts:34:12, TS7008 case.ts:34:19, TS1029 case.ts:35:12, TS1029 case.ts:36:12, TS1029 case.ts:37:12, TS1028 case.ts:42:13, TS7008 case.ts:42:30, TS1028 case.ts:43:12, TS1028 case.ts:44:13, TS1028 case.ts:45:12"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/MemberFunctionDeclarations/parserMemberFunctionDeclaration3.ts",
@@ -18598,14 +18589,13 @@
         },
         {
           "id": "tests/cases/conformance/types/intersection/intersectionAsWeakTypeSource.ts",
-          "status": "fail",
-          "detail": "Expected TS2559 case.ts:9:7, TS2322 case.ts:19:7 · observed TS2322 case.ts:19:7",
+          "status": "pass",
+          "detail": "Matched TS2559 case.ts:9:7, TS2322 case.ts:19:7",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2559 case.ts:9:7, TS2322 case.ts:19:7",
-          "observed": "TS2322 case.ts:19:7",
-          "difference": "first-code"
+          "observed": "TS2559 case.ts:9:7, TS2322 case.ts:19:7"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classHeritageSpecification/derivedTypeDoesNotRequireExtendsClause.ts",
@@ -19546,7 +19536,7 @@
             "Ziran checker": "fail"
           },
           "expected": "TS18046 case.ts:53:5, TS18046 case.ts:54:5, TS18046 case.ts:55:5, TS18046 case.ts:56:5, TS18046 case.ts:57:5, TS18046 case.ts:58:5, TS18046 case.ts:59:6, TS18046 case.ts:60:6, TS18046 case.ts:66:5, TS18046 case.ts:67:5, TS18046 case.ts:68:5, TS18046 case.ts:69:9, TS2322 case.ts:113:9, TS2322 case.ts:114:9, TS2322 case.ts:115:9, TS2322 case.ts:116:9, TS2322 case.ts:123:9, TS2322 case.ts:131:5, TS2322 case.ts:132:5, TS2698 case.ts:146:29, TS2698 case.ts:147:29, TS2355 case.ts:153:17, TS2700 case.ts:159:14, TS2564 case.ts:165:5, TS2322 case.ts:173:9, TS2322 case.ts:174:9, TS2322 case.ts:184:5",
-          "observed": "TS18046 case.ts:53:5, TS18046 case.ts:54:5, TS7053 case.ts:55:5, TS2349 case.ts:56:5, TS18046 case.ts:57:5, TS18046 case.ts:58:5, TS18046 case.ts:59:6, TS18046 case.ts:60:6, TS18046 case.ts:66:5, TS7053 case.ts:67:5, TS2349 case.ts:68:5, TS2351 case.ts:69:9, TS2322 case.ts:113:9, TS2322 case.ts:114:9, TS2322 case.ts:115:9, TS2322 case.ts:116:9, TS2322 case.ts:117:9, TS2322 case.ts:123:9, TS2322 case.ts:131:5, TS2322 case.ts:132:5, TS2698 case.ts:146:29, TS2564 case.ts:165:5, TS2322 case.ts:184:5",
+          "observed": "TS18046 case.ts:53:5, TS18046 case.ts:54:5, TS7053 case.ts:55:5, TS2349 case.ts:56:5, TS18046 case.ts:57:5, TS18046 case.ts:58:5, TS18046 case.ts:59:6, TS18046 case.ts:60:6, TS18046 case.ts:66:5, TS7053 case.ts:67:5, TS2349 case.ts:68:5, TS2351 case.ts:69:9, TS2322 case.ts:113:9, TS2322 case.ts:114:9, TS2322 case.ts:115:9, TS2322 case.ts:116:9, TS2322 case.ts:117:9, TS2322 case.ts:123:9, TS2322 case.ts:131:5, TS2322 case.ts:132:5, TS2698 case.ts:146:29, TS2698 case.ts:147:29, TS2700 case.ts:159:11, TS2564 case.ts:165:5, TS2322 case.ts:184:5",
           "difference": "full-list"
         },
         {
@@ -20072,14 +20062,13 @@
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/covariantCallbacks.ts",
-          "status": "fail",
-          "detail": "Expected TS2322 case.ts:15:5, TS2322 case.ts:20:5, TS2322 case.ts:33:5, TS2322 case.ts:46:5, TS2322 case.ts:59:5, TS2322 case.ts:72:5, TS2322 case.ts:101:1, TS2322 case.ts:109:1 · observed TS2322 case.ts:15:5, TS2322 case.ts:20:5, TS2322 case.ts:33:5, TS2322 case.ts:46:5, TS2322 case.ts:59:5, TS2322 case.ts:71:5, TS2322 case.ts:72:5, TS2322 case.ts:87:1, TS2322 case.ts:95:1, TS2322 case.ts:101:1, TS2322 case.ts:102:1, TS2322 case.ts:109:1, TS2322 case.ts:110:1",
+          "status": "pass",
+          "detail": "Matched TS2322 case.ts:15:5, TS2322 case.ts:20:5, TS2322 case.ts:33:5, TS2322 case.ts:46:5, TS2322 case.ts:59:5, TS2322 case.ts:72:5, TS2322 case.ts:101:1, TS2322 case.ts:109:1",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2322 case.ts:15:5, TS2322 case.ts:20:5, TS2322 case.ts:33:5, TS2322 case.ts:46:5, TS2322 case.ts:59:5, TS2322 case.ts:72:5, TS2322 case.ts:101:1, TS2322 case.ts:109:1",
-          "observed": "TS2322 case.ts:15:5, TS2322 case.ts:20:5, TS2322 case.ts:33:5, TS2322 case.ts:46:5, TS2322 case.ts:59:5, TS2322 case.ts:71:5, TS2322 case.ts:72:5, TS2322 case.ts:87:1, TS2322 case.ts:95:1, TS2322 case.ts:101:1, TS2322 case.ts:102:1, TS2322 case.ts:109:1, TS2322 case.ts:110:1",
-          "difference": "full-list"
+          "observed": "TS2322 case.ts:15:5, TS2322 case.ts:20:5, TS2322 case.ts:33:5, TS2322 case.ts:46:5, TS2322 case.ts:59:5, TS2322 case.ts:72:5, TS2322 case.ts:101:1, TS2322 case.ts:109:1"
         },
         {
           "id": "tests/cases/conformance/internalModules/exportDeclarations/ModuleWithExportedAndNonExportedVariables.ts",
@@ -22089,14 +22078,13 @@
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/assignmentCompatWithObjectMembersOptionality2.ts",
-          "status": "fail",
-          "detail": "Expected TS2564 case.ts:6:14, TS2564 case.ts:7:30, TS2564 case.ts:8:34, TS2559 case.ts:35:5, TS2559 case.ts:36:5, TS2559 case.ts:37:5, TS2559 case.ts:38:5, TS2559 case.ts:39:5, TS2559 case.ts:40:5, TS2559 case.ts:41:5, TS2559 case.ts:42:5, TS2559 case.ts:43:5, TS2741 case.ts:76:5, TS2741 case.ts:77:5, TS2741 case.ts:78:5, TS2741 case.ts:81:5, TS2741 case.ts:82:5, TS2741 case.ts:83:5, TS2741 case.ts:86:5, TS2741 case.ts:87:5, TS2741 case.ts:88:5 · observed TS2564 case.ts:6:14, TS2564 case.ts:7:30, TS2564 case.ts:8:34, TS2741 case.ts:76:5, TS2741 case.ts:77:5, TS2741 case.ts:78:5, TS2741 case.ts:81:5, TS2741 case.ts:82:5, TS2741 case.ts:83:5, TS2741 case.ts:86:5, TS2741 case.ts:87:5, TS2741 case.ts:88:5",
+          "status": "pass",
+          "detail": "Matched TS2564 case.ts:6:14, TS2564 case.ts:7:30, TS2564 case.ts:8:34, TS2559 case.ts:35:5, TS2559 case.ts:36:5, TS2559 case.ts:37:5, TS2559 case.ts:38:5, TS2559 case.ts:39:5, TS2559 case.ts:40:5, TS2559 case.ts:41:5, TS2559 case.ts:42:5, TS2559 case.ts:43:5, TS2741 case.ts:76:5, TS2741 case.ts:77:5, TS2741 case.ts:78:5, TS2741 case.ts:81:5, TS2741 case.ts:82:5, TS2741 case.ts:83:5, TS2741 case.ts:86:5, TS2741 case.ts:87:5, TS2741 case.ts:88:5",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2564 case.ts:6:14, TS2564 case.ts:7:30, TS2564 case.ts:8:34, TS2559 case.ts:35:5, TS2559 case.ts:36:5, TS2559 case.ts:37:5, TS2559 case.ts:38:5, TS2559 case.ts:39:5, TS2559 case.ts:40:5, TS2559 case.ts:41:5, TS2559 case.ts:42:5, TS2559 case.ts:43:5, TS2741 case.ts:76:5, TS2741 case.ts:77:5, TS2741 case.ts:78:5, TS2741 case.ts:81:5, TS2741 case.ts:82:5, TS2741 case.ts:83:5, TS2741 case.ts:86:5, TS2741 case.ts:87:5, TS2741 case.ts:88:5",
-          "observed": "TS2564 case.ts:6:14, TS2564 case.ts:7:30, TS2564 case.ts:8:34, TS2741 case.ts:76:5, TS2741 case.ts:77:5, TS2741 case.ts:78:5, TS2741 case.ts:81:5, TS2741 case.ts:82:5, TS2741 case.ts:83:5, TS2741 case.ts:86:5, TS2741 case.ts:87:5, TS2741 case.ts:88:5",
-          "difference": "full-list"
+          "observed": "TS2564 case.ts:6:14, TS2564 case.ts:7:30, TS2564 case.ts:8:34, TS2559 case.ts:35:5, TS2559 case.ts:36:5, TS2559 case.ts:37:5, TS2559 case.ts:38:5, TS2559 case.ts:39:5, TS2559 case.ts:40:5, TS2559 case.ts:41:5, TS2559 case.ts:42:5, TS2559 case.ts:43:5, TS2741 case.ts:76:5, TS2741 case.ts:77:5, TS2741 case.ts:78:5, TS2741 case.ts:81:5, TS2741 case.ts:82:5, TS2741 case.ts:83:5, TS2741 case.ts:86:5, TS2741 case.ts:87:5, TS2741 case.ts:88:5"
         },
         {
           "id": "tests/cases/conformance/es2019/globalThisReadonlyProperties.ts",
@@ -22191,14 +22179,13 @@
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/enumAssignability.ts",
-          "status": "fail",
-          "detail": "Expected TS2322 case.ts:10:1, TS2322 case.ts:11:1, TS2322 case.ts:12:1, TS2322 case.ts:13:1, TS2564 case.ts:21:9, TS2322 case.ts:30:9, TS2322 case.ts:31:9, TS2322 case.ts:32:9, TS2322 case.ts:34:9, TS2322 case.ts:37:9, TS2322 case.ts:38:9, TS2322 case.ts:39:9, TS2322 case.ts:40:5, TS2322 case.ts:41:5, TS2322 case.ts:42:9, TS2322 case.ts:43:9, TS2322 case.ts:44:9, TS2322 case.ts:46:9, TS2322 case.ts:49:9, TS2322 case.ts:50:9, TS2322 case.ts:51:9, TS2322 case.ts:52:13, TS2322 case.ts:53:13 · observed TS2564 case.ts:21:9, TS2322 case.ts:30:9, TS2322 case.ts:31:9, TS2322 case.ts:32:9, TS2322 case.ts:34:9, TS2322 case.ts:37:9, TS2322 case.ts:38:9, TS2322 case.ts:39:9, TS2322 case.ts:40:5, TS2322 case.ts:41:5, TS2322 case.ts:42:9, TS2322 case.ts:",
+          "status": "pass",
+          "detail": "Matched TS2322 case.ts:10:1, TS2322 case.ts:11:1, TS2322 case.ts:12:1, TS2322 case.ts:13:1, TS2564 case.ts:21:9, TS2322 case.ts:30:9, TS2322 case.ts:31:9, TS2322 case.ts:32:9, TS2322 case.ts:34:9, TS2322 case.ts:37:9, TS2322 case.ts:38:9, TS2322 case.ts:39:9, TS2322 case.ts:40:5, TS2322 case.ts:41:5, TS2322 case.ts:42:9, TS2322 case.ts:43:9, TS2322 case.ts:44:9, TS2322 case.ts:46:9, TS2322 case.ts:49:9, TS2322 case.ts:50:9, TS2322 case.ts:51:9, TS2322 case.ts:52:13, TS2322 case.ts:53:13",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2322 case.ts:10:1, TS2322 case.ts:11:1, TS2322 case.ts:12:1, TS2322 case.ts:13:1, TS2564 case.ts:21:9, TS2322 case.ts:30:9, TS2322 case.ts:31:9, TS2322 case.ts:32:9, TS2322 case.ts:34:9, TS2322 case.ts:37:9, TS2322 case.ts:38:9, TS2322 case.ts:39:9, TS2322 case.ts:40:5, TS2322 case.ts:41:5, TS2322 case.ts:42:9, TS2322 case.ts:43:9, TS2322 case.ts:44:9, TS2322 case.ts:46:9, TS2322 case.ts:49:9, TS2322 case.ts:50:9, TS2322 case.ts:51:9, TS2322 case.ts:52:13, TS2322 case.ts:53:13",
-          "observed": "TS2564 case.ts:21:9, TS2322 case.ts:30:9, TS2322 case.ts:31:9, TS2322 case.ts:32:9, TS2322 case.ts:34:9, TS2322 case.ts:37:9, TS2322 case.ts:38:9, TS2322 case.ts:39:9, TS2322 case.ts:40:5, TS2322 case.ts:41:5, TS2322 case.ts:42:9, TS2322 case.ts:43:9, TS2322 case.ts:44:9, TS2322 case.ts:46:9, TS2322 case.ts:49:9, TS2322 case.ts:50:9, TS2322 case.ts:51:9, TS2322 case.ts:52:13, TS2322 case.ts:53:13",
-          "difference": "first-code"
+          "observed": "TS2322 case.ts:10:1, TS2322 case.ts:11:1, TS2322 case.ts:12:1, TS2322 case.ts:13:1, TS2564 case.ts:21:9, TS2322 case.ts:30:9, TS2322 case.ts:31:9, TS2322 case.ts:32:9, TS2322 case.ts:34:9, TS2322 case.ts:37:9, TS2322 case.ts:38:9, TS2322 case.ts:39:9, TS2322 case.ts:40:5, TS2322 case.ts:41:5, TS2322 case.ts:42:9, TS2322 case.ts:43:9, TS2322 case.ts:44:9, TS2322 case.ts:46:9, TS2322 case.ts:49:9, TS2322 case.ts:50:9, TS2322 case.ts:51:9, TS2322 case.ts:52:13, TS2322 case.ts:53:13"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractMethodWithImplementation.ts",
@@ -22840,17 +22827,6 @@
           },
           "expected": "TS18014 case.ts:14:18",
           "observed": "TS18014 case.ts:14:18"
-        },
-        {
-          "id": "tests/cases/conformance/es2020/localesObjectArgument.ts",
-          "status": "fail",
-          "detail": "Expected accept · observed TS2304 case.ts:12:24, TS2345 case.ts:14:20, TS2345 case.ts:15:24, TS2345 case.ts:16:24, TS2322 case.ts:17:21, TS2322 case.ts:17:27, TS2322 case.ts:18:25, TS2322 case.ts:18:31, TS2322 case.ts:19:25, TS2322 case.ts:19:31, TS2322 case.ts:21:20, TS2322 case.ts:22:21, TS2322 case.ts:22:27, TS2345 case.ts:24:23, TS2322 case.ts:25:24, TS2322 case.ts:25:30, TS2345 case.ts:27:23, TS2322 case.ts:28:24, TS2322 case.ts:28:30, TS2345 case.ts:29:23, TS2322 case.ts:30:24, TS2322 case.ts:30:30, TS2345 case.ts:31:24, TS2322 case.ts:32:25, TS2322 case.ts:32:31",
-          "backends": {
-            "Ziran checker": "fail"
-          },
-          "expected": "accept",
-          "observed": "TS2304 case.ts:12:24, TS2345 case.ts:14:20, TS2345 case.ts:15:24, TS2345 case.ts:16:24, TS2322 case.ts:17:21, TS2322 case.ts:17:27, TS2322 case.ts:18:25, TS2322 case.ts:18:31, TS2322 case.ts:19:25, TS2322 case.ts:19:31, TS2322 case.ts:21:20, TS2322 case.ts:22:21, TS2322 case.ts:22:27, TS2345 case.ts:24:23, TS2322 case.ts:25:24, TS2322 case.ts:25:30, TS2345 case.ts:27:23, TS2322 case.ts:28:24, TS2322 case.ts:28:30, TS2345 case.ts:29:23, TS2322 case.ts:30:24, TS2322 case.ts:30:30, TS2345 case.ts:31:24, TS2322 case.ts:32:25, TS2322 case.ts:32:31",
-          "difference": "extra-rejection"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/assignmentCompatWithNumericIndexer3.ts",
@@ -23966,14 +23942,13 @@
         },
         {
           "id": "tests/cases/conformance/types/spread/objectSpreadIndexSignature.ts",
-          "status": "fail",
-          "detail": "Expected TS7053 case.ts:8:1 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS7053 case.ts:8:1",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS7053 case.ts:8:1",
-          "observed": "accept",
-          "difference": "missed-rejection"
+          "observed": "TS7053 case.ts:8:1"
         },
         {
           "id": "tests/cases/conformance/classes/constructorDeclarations/superCalls/derivedClassParameterProperties.ts",
@@ -24017,14 +23992,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolType14.ts",
-          "status": "fail",
-          "detail": "Expected TS7009 case.ts:3:1 · observed TS2351 case.ts:3:5",
+          "status": "pass",
+          "detail": "Matched TS7009 case.ts:3:1",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS7009 case.ts:3:1",
-          "observed": "TS2351 case.ts:3:5",
-          "difference": "first-code"
+          "observed": "TS7009 case.ts:3:1"
         },
         {
           "id": "tests/cases/conformance/types/members/augmentedTypeAssignmentCompatIndexSignature.ts",
@@ -25882,14 +25856,13 @@
         },
         {
           "id": "tests/cases/conformance/types/primitives/enum/invalidEnumAssignments.ts",
-          "status": "fail",
-          "detail": "Expected TS2322 case.ts:15:1, TS2322 case.ts:16:1, TS2322 case.ts:17:1, TS2352 case.ts:17:5, TS2322 case.ts:18:1, TS2322 case.ts:19:1, TS2322 case.ts:22:5 · observed TS2322 case.ts:17:1, TS2352 case.ts:17:5, TS2322 case.ts:18:1, TS2322 case.ts:19:1, TS2322 case.ts:22:5",
+          "status": "pass",
+          "detail": "Matched TS2322 case.ts:15:1, TS2322 case.ts:16:1, TS2322 case.ts:17:1, TS2352 case.ts:17:5, TS2322 case.ts:18:1, TS2322 case.ts:19:1, TS2322 case.ts:22:5",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2322 case.ts:15:1, TS2322 case.ts:16:1, TS2322 case.ts:17:1, TS2352 case.ts:17:5, TS2322 case.ts:18:1, TS2322 case.ts:19:1, TS2322 case.ts:22:5",
-          "observed": "TS2322 case.ts:17:1, TS2352 case.ts:17:5, TS2322 case.ts:18:1, TS2322 case.ts:19:1, TS2322 case.ts:22:5",
-          "difference": "full-list"
+          "observed": "TS2322 case.ts:15:1, TS2322 case.ts:16:1, TS2322 case.ts:17:1, TS2352 case.ts:17:5, TS2322 case.ts:18:1, TS2322 case.ts:19:1, TS2322 case.ts:22:5"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Generics/parserGreaterThanTokenAmbiguity2.ts",
@@ -27352,14 +27325,13 @@
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/typeInference/genericCallWithGenericSignatureArguments2.ts",
-          "status": "fail",
-          "detail": "Expected TS2322 case.ts:12:9, TS2345 case.ts:12:51, TS2345 case.ts:17:21, TS2345 case.ts:18:22, TS2345 case.ts:27:23, TS2322 case.ts:39:43, TS2322 case.ts:48:9, TS2345 case.ts:52:21, TS2345 case.ts:53:22, TS2345 case.ts:62:23, TS2304 case.ts:69:51, TS2304 case.ts:69:57 · observed TS2322 case.ts:12:9, TS2345 case.ts:12:51, TS2345 case.ts:17:21, TS2345 case.ts:18:22, TS2345 case.ts:27:23, TS2322 case.ts:48:9, TS2345 case.ts:52:21, TS2345 case.ts:53:22, TS2345 case.ts:62:23, TS2304 case.ts:69:51, TS2304 case.ts:69:57",
+          "status": "pass",
+          "detail": "Matched TS2322 case.ts:12:9, TS2345 case.ts:12:51, TS2345 case.ts:17:21, TS2345 case.ts:18:22, TS2345 case.ts:27:23, TS2322 case.ts:39:43, TS2322 case.ts:48:9, TS2345 case.ts:52:21, TS2345 case.ts:53:22, TS2345 case.ts:62:23, TS2304 case.ts:69:51, TS2304 case.ts:69:57",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2322 case.ts:12:9, TS2345 case.ts:12:51, TS2345 case.ts:17:21, TS2345 case.ts:18:22, TS2345 case.ts:27:23, TS2322 case.ts:39:43, TS2322 case.ts:48:9, TS2345 case.ts:52:21, TS2345 case.ts:53:22, TS2345 case.ts:62:23, TS2304 case.ts:69:51, TS2304 case.ts:69:57",
-          "observed": "TS2322 case.ts:12:9, TS2345 case.ts:12:51, TS2345 case.ts:17:21, TS2345 case.ts:18:22, TS2345 case.ts:27:23, TS2322 case.ts:48:9, TS2345 case.ts:52:21, TS2345 case.ts:53:22, TS2345 case.ts:62:23, TS2304 case.ts:69:51, TS2304 case.ts:69:57",
-          "difference": "full-list"
+          "observed": "TS2322 case.ts:12:9, TS2345 case.ts:12:51, TS2345 case.ts:17:21, TS2345 case.ts:18:22, TS2345 case.ts:27:23, TS2322 case.ts:39:43, TS2322 case.ts:48:9, TS2345 case.ts:52:21, TS2345 case.ts:53:22, TS2345 case.ts:62:23, TS2304 case.ts:69:51, TS2304 case.ts:69:57"
         },
         {
           "id": "tests/cases/conformance/types/literal/numericLiteralTypes3.ts",
@@ -29159,14 +29131,13 @@
         },
         {
           "id": "tests/cases/conformance/controlFlow/controlFlowForStatement.ts",
-          "status": "fail",
-          "detail": "Expected TS2873 case.ts:30:14, TS2873 case.ts:30:50, TS2454 case.ts:36:19, TS2454 case.ts:37:9, TS2454 case.ts:38:20, TS2322 case.ts:39:9 · observed TS2873 case.ts:30:14, TS2873 case.ts:30:50, TS2454 case.ts:36:19, TS2454 case.ts:37:9, TS2454 case.ts:38:20, TS2322 case.ts:39:9, TS2454 case.ts:41:5",
+          "status": "pass",
+          "detail": "Matched TS2873 case.ts:30:14, TS2873 case.ts:30:50, TS2454 case.ts:36:19, TS2454 case.ts:37:9, TS2454 case.ts:38:20, TS2322 case.ts:39:9",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2873 case.ts:30:14, TS2873 case.ts:30:50, TS2454 case.ts:36:19, TS2454 case.ts:37:9, TS2454 case.ts:38:20, TS2322 case.ts:39:9",
-          "observed": "TS2873 case.ts:30:14, TS2873 case.ts:30:50, TS2454 case.ts:36:19, TS2454 case.ts:37:9, TS2454 case.ts:38:20, TS2322 case.ts:39:9, TS2454 case.ts:41:5",
-          "difference": "full-list"
+          "observed": "TS2873 case.ts:30:14, TS2873 case.ts:30:50, TS2454 case.ts:36:19, TS2454 case.ts:37:9, TS2454 case.ts:38:20, TS2322 case.ts:39:9"
         },
         {
           "id": "tests/cases/conformance/expressions/unaryOperators/decrementOperator/decrementOperatorWithAnyOtherType.ts",
@@ -29280,10 +29251,10 @@
         }
       ],
       "scope": "Files rejected by either checker in the same selection. Compare the complete ordered list of diagnostic codes, files, lines and columns. Messages are excluded.",
-      "measured": "2026-12-15T23:48:25.344552+00:00",
-      "base": "9de4faba2f4968bed9c29988ea7bf5fea211fdc2",
+      "measured": "2026-12-16T00:17:20.197749+00:00",
+      "base": "52d84f5dd7e97d9f5189986774e0d6ea8fa88afb",
       "inputs": {
-        "compiler": "b2d45c6b6bae50a583d964d1fb4f60be56c5879418cad9b74e63b62b06bd47e3",
+        "compiler": "882da0d45a7b61d31e2447bf98322a1b18c7b7e2b50c985d6ccfba0e6ec924e0",
         "reference": "4f2de678286401759b3fb4475bafe35b8f32b4b3a07d92642bbf37eadc9b34a4",
         "runner": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "adapter": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -29296,21 +29267,31 @@
         "archive": "be1332d444bf5fcd8ed78f36ceefa2885ef0fba104af0bfe083e15336830b07b"
       },
       "comparison": {
-        "previous": "2026-12-15T23:30:59.629354+00:00",
-        "compared": 2393,
+        "previous": "2026-12-15T23:48:25.344552+00:00",
+        "compared": 2392,
         "regressed": [],
         "recovered": [
-          "tests/cases/conformance/classes/members/privateNames/privateNameComputedPropertyName2.ts",
-          "tests/cases/conformance/expressions/functionCalls/grammarAmbiguities.ts",
-          "tests/cases/conformance/parser/ecmascript5/parserUnicode1.ts",
-          "tests/cases/conformance/parser/ecmascript6/ComputedPropertyNames/parserComputedPropertyName33.ts",
-          "tests/cases/conformance/types/objectTypeLiteral/callSignatures/stringLiteralTypesInImplementationSignatures2.ts",
-          "tests/cases/conformance/types/rest/objectRestForOf.ts",
-          "tests/cases/conformance/types/typeParameters/typeArgumentLists/typeParameterAsTypeParameterConstraint2.ts",
-          "tests/cases/conformance/types/union/unionTypeFromArrayLiteral.ts"
+          "tests/cases/conformance/classes/propertyMemberDeclarations/accessibilityModifiers.ts",
+          "tests/cases/conformance/controlFlow/controlFlowForStatement.ts",
+          "tests/cases/conformance/es6/Symbols/symbolType14.ts",
+          "tests/cases/conformance/es6/Symbols/symbolType3.ts",
+          "tests/cases/conformance/expressions/objectLiterals/objectLiteralGettersAndSetters.ts",
+          "tests/cases/conformance/parser/ecmascript5/RegularExpressions/parserRegularExpressionDivideAmbiguity3.ts",
+          "tests/cases/conformance/types/intersection/intersectionAsWeakTypeSource.ts",
+          "tests/cases/conformance/types/primitives/enum/invalidEnumAssignments.ts",
+          "tests/cases/conformance/types/rest/objectRestReadonly.ts",
+          "tests/cases/conformance/types/spread/objectSpreadIndexSignature.ts",
+          "tests/cases/conformance/types/spread/spreadTypeVariable.ts",
+          "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/assignmentCompatWithObjectMembersOptionality2.ts",
+          "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/covariantCallbacks.ts",
+          "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/enumAssignability.ts",
+          "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/enumIsNotASubtypeOfAnythingButNumber.ts",
+          "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypingWithObjectMembers5.ts",
+          "tests/cases/conformance/types/typeRelationships/typeInference/genericCallWithGenericSignatureArguments2.ts",
+          "tests/cases/conformance/types/union/contextualTypeWithUnionTypeCallSignatures.ts"
         ],
         "added": 0,
-        "removed": 0
+        "removed": 1
       }
     },
     {
@@ -49634,13 +49615,13 @@
         },
         {
           "id": "tests/cases/conformance/types/rest/objectRestReadonly.ts",
-          "status": "fail",
-          "detail": "Expected TS2790 · observed TS2304",
+          "status": "pass",
+          "detail": "Matched TS2790",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2790",
-          "observed": "TS2304"
+          "observed": "TS2790"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript6/ComputedPropertyNames/parserComputedPropertyName30.ts",
@@ -59445,12 +59426,12 @@
         {
           "id": "tests/cases/conformance/types/mapped/mappedTypes5.ts",
           "status": "fail",
-          "detail": "Expected TS2322 · observed TS2304",
+          "detail": "Expected TS2322 · observed accept",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS2322",
-          "observed": "TS2304"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractMethodInNonAbstractClass.ts",
@@ -63264,13 +63245,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolType3.ts",
-          "status": "fail",
-          "detail": "Expected TS2704 · observed TS2790",
+          "status": "pass",
+          "detail": "Matched TS2704",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2704",
-          "observed": "TS2790"
+          "observed": "TS2704"
         },
         {
           "id": "tests/cases/conformance/types/tuple/contextualTypeWithTuple.ts",
@@ -64524,13 +64505,13 @@
         },
         {
           "id": "tests/cases/conformance/types/intersection/intersectionAsWeakTypeSource.ts",
-          "status": "fail",
-          "detail": "Expected TS2559 · observed TS2322",
+          "status": "pass",
+          "detail": "Matched TS2559",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2559",
-          "observed": "TS2322"
+          "observed": "TS2559"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classHeritageSpecification/derivedTypeDoesNotRequireExtendsClause.ts",
@@ -69194,13 +69175,13 @@
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/enumAssignability.ts",
-          "status": "fail",
-          "detail": "Expected TS2322 · observed TS2564",
+          "status": "pass",
+          "detail": "Matched TS2322",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2322",
-          "observed": "TS2564"
+          "observed": "TS2322"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractMethodWithImplementation.ts",
@@ -70084,13 +70065,13 @@
         },
         {
           "id": "tests/cases/conformance/es2020/localesObjectArgument.ts",
-          "status": "fail",
-          "detail": "Expected accept · observed TS2304",
+          "status": "pass",
+          "detail": "Matched accept",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "accept",
-          "observed": "TS2304"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/assignmentCompatWithNumericIndexer3.ts",
@@ -71494,13 +71475,13 @@
         },
         {
           "id": "tests/cases/conformance/types/spread/objectSpreadIndexSignature.ts",
-          "status": "fail",
-          "detail": "Expected TS7053 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS7053",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS7053",
-          "observed": "accept"
+          "observed": "TS7053"
         },
         {
           "id": "tests/cases/conformance/classes/constructorDeclarations/superCalls/derivedClassParameterProperties.ts",
@@ -71584,13 +71565,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolType14.ts",
-          "status": "fail",
-          "detail": "Expected TS7009 · observed TS2351",
+          "status": "pass",
+          "detail": "Matched TS7009",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS7009",
-          "observed": "TS2351"
+          "observed": "TS7009"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/IndexMemberDeclarations/parserIndexMemberDeclaration1.ts",
@@ -78564,10 +78545,10 @@
         }
       ],
       "scope": "3,195 of 3,195 eligible standalone files in strict ESNext mode. Compare acceptance or first diagnostic code against TypeScript 7.0.2. This selection includes the smaller conformance sample at seed 262.",
-      "measured": "2026-12-15T23:48:25.344552+00:00",
-      "base": "9de4faba2f4968bed9c29988ea7bf5fea211fdc2",
+      "measured": "2026-12-16T00:17:20.197749+00:00",
+      "base": "52d84f5dd7e97d9f5189986774e0d6ea8fa88afb",
       "inputs": {
-        "compiler": "b2d45c6b6bae50a583d964d1fb4f60be56c5879418cad9b74e63b62b06bd47e3",
+        "compiler": "882da0d45a7b61d31e2447bf98322a1b18c7b7e2b50c985d6ccfba0e6ec924e0",
         "reference": "4f2de678286401759b3fb4475bafe35b8f32b4b3a07d92642bbf37eadc9b34a4",
         "runner": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "adapter": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -78580,10 +78561,18 @@
         "archive": "be1332d444bf5fcd8ed78f36ceefa2885ef0fba104af0bfe083e15336830b07b"
       },
       "comparison": {
-        "previous": "2026-12-15T23:30:59.629354+00:00",
+        "previous": "2026-12-15T23:48:25.344552+00:00",
         "compared": 3195,
         "regressed": [],
-        "recovered": [],
+        "recovered": [
+          "tests/cases/conformance/es2020/localesObjectArgument.ts",
+          "tests/cases/conformance/es6/Symbols/symbolType14.ts",
+          "tests/cases/conformance/es6/Symbols/symbolType3.ts",
+          "tests/cases/conformance/types/intersection/intersectionAsWeakTypeSource.ts",
+          "tests/cases/conformance/types/rest/objectRestReadonly.ts",
+          "tests/cases/conformance/types/spread/objectSpreadIndexSignature.ts",
+          "tests/cases/conformance/types/typeRelationships/assignmentCompatibility/enumAssignability.ts"
+        ],
         "added": 0,
         "removed": 0
       }

@@ -16,7 +16,11 @@ ROOT = Path(__file__).resolve().parents[3]
 ZX04 = ROOT / 'plans/zx04/suites/cleverwasm.json'
 
 
-def medians(row, *, zx04=False):
+def duration(value):
+    return type(value) in (int, float) and math.isfinite(value) and value > 0
+
+
+def medians(row, *, zx04=False, phases=False):
     build = row['build']
     failed = 'error' in build
     if failed:
@@ -31,6 +35,11 @@ def medians(row, *, zx04=False):
                 raise ValueError('Missing artifact digest: ' + row['id'])
         if type(build.get('compiled_bodies')) is not int or build['compiled_bodies'] <= 0:
             raise ValueError('Missing guest body count: ' + row['id'])
+    if phases and not failed:
+        stages = build.get('phases_ms')
+        if (not isinstance(stages, dict) or set(stages) != {'translate', 'compile', 'package'}
+                or not all(map(duration, stages.values()))):
+            raise ValueError('Invalid build phases: ' + row['id'])
     result = {}
     for side in (['clever'] if failed else ['zx', 'clever']):
         if len(row[side]) != 4:
@@ -40,9 +49,14 @@ def medians(row, *, zx04=False):
             if 'error' in batch:
                 continue
             values = batch['ms']
-            if len(values) != 5 or not all(type(v) in (int, float) and math.isfinite(v) and v > 0
-                                           for v in values):
+            if len(values) != 5 or not all(map(duration, values)):
                 raise ValueError('Invalid samples: ' + row['id'])
+            if phases:
+                warmup = batch.get('warmup_ms')
+                elapsed = batch.get('process_ms')
+                if (not isinstance(warmup, list) or len(warmup) != 3 or not all(map(duration, warmup))
+                        or not duration(elapsed) or elapsed < sum(values) + sum(warmup)):
+                    raise ValueError('Invalid process timing: ' + row['id'])
             samples.extend(values)
         if len(samples) == 20:
             result[side] = median(samples)
@@ -63,7 +77,7 @@ def score(rows):
                 zx_over_clever=geometric_mean(ratios) if ratios else None)
 
 
-def recheck(row, previous, captured, measured):
+def recheck(row, previous, captured, measured, phases):
     # No samples from the original report may fill a missing attempt.
     name = row['id']
     original = previous['build']
@@ -80,7 +94,7 @@ def recheck(row, previous, captured, measured):
         for key in ('source_sha256', 'profile_sha256'):
             if not re.fullmatch('[0-9a-f]{64}', row['build'].get(key, '')):
                 raise ValueError(f'Missing {key}: {name}')
-    return medians(row, zx04=True)
+    return medians(row, zx04=True, phases=phases)
 
 
 def compare(old, new, *, baseline=BASE):
@@ -98,6 +112,11 @@ def compare(old, new, *, baseline=BASE):
             if json.dumps(row[key]) != json.dumps(current[name][key]):
                 raise ValueError(f'Changed {key}: {name}')
     refresh = baseline != BASE
+    # Earlier reports saved only the five warm samples. Require complete phase
+    # records throughout a run as soon as any workload reports them.
+    phases = any('phases_ms' in row['build'] or any(
+        'warmup_ms' in batch or 'process_ms' in batch
+        for side in ('zx', 'clever') for batch in row[side]) for row in current.values())
     before = {k: medians(v, zx04=refresh) for k, v in previous.items()}
     if refresh:
         if (old['ziran'].get('format') != 'ZX04' or new['schema'] != 2
@@ -105,7 +124,7 @@ def compare(old, new, *, baseline=BASE):
             raise ValueError('Changed ZX04 baseline or workload order')
         captured = datetime.fromisoformat(new['ziran']['captured'])
         measured = datetime.fromisoformat(new['measured'])
-        after = {k: recheck(v, previous[k], captured, measured) for k, v in current.items()}
+        after = {k: recheck(v, previous[k], captured, measured, phases) for k, v in current.items()}
         unavailable = Counter(v['unavailable'] for v in current.values() if 'unavailable' in v)
         totals = score(after)
         if (new['attempted'] != len(current) - unavailable.total()
@@ -113,7 +132,7 @@ def compare(old, new, *, baseline=BASE):
                 or any(totals[k] != new[k] for k in ('matched', 'unpaired'))):
             raise ValueError('Inconsistent coverage counts')
     else:
-        after = {k: medians(v, zx04=True) for k, v in current.items()}
+        after = {k: medians(v, zx04=True, phases=phases) for k, v in current.items()}
     # Keep the original cohort fixed even if different workloads finished this time.
     fixed = {k: after[k] for k in before if before[k]}
     expected = 65 if refresh else 60

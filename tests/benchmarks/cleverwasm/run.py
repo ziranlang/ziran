@@ -10,6 +10,7 @@ import platform
 import statistics
 import struct
 import subprocess
+from time import monotonic_ns
 
 from build import digest
 
@@ -27,7 +28,9 @@ def checkpoint(path, data):
 
 def sample(command, expected, env):
     try:
+        start = monotonic_ns()
         proc = subprocess.run(command, env=env, timeout=TIMEOUT, capture_output=True)
+        elapsed = monotonic_ns() - start
     except subprocess.TimeoutExpired:
         return {'error': f'Exceeded {TIMEOUT} s per process'}
     if proc.returncode:
@@ -47,7 +50,9 @@ def sample(command, expected, env):
                 raise ValueError
     except (KeyError, TypeError, ValueError):
         return {'error': 'Invalid sample data'}
-    return {'ms': [r['ns'] / 1e6 for r in calls[WARMUPS:]]}
+    # The first export is cold within this process. Keep all warmups out of the score.
+    return {'warmup_ms': [r['ns'] / 1e6 for r in calls[:WARMUPS]],
+            'ms': [r['ns'] / 1e6 for r in calls[WARMUPS:]], 'process_ms': elapsed / 1e6}
 
 
 def profile(runner, app, expected, env):

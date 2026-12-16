@@ -170,6 +170,13 @@
   Add explicit RFC 4180 CSV operations and separate measured format, library API
   and native workbook coverage.
 
+- Retain checked warmups, process duration and ZX04 build stages in Linux
+  comparisons with cleverWASM. Validate these timings separately from the five
+  warm calls per process used for the score.
+
+- Align the exact dependency revisions in 38 module manifests with the SDK’s
+  pinned module commits.
+
 - Keep the two words of a 64-bit C99 result in registers across small static
   helper calls. In a [four-program comparison](plans/zx04/suites/wide-returns.md),
   xxHash64's median time fell 15.4% and its image grew by 7,520 bytes.

@@ -9,6 +9,7 @@ import shutil
 import struct
 import subprocess
 import sys
+from time import monotonic_ns
 
 from adapt import adapt
 
@@ -52,20 +53,28 @@ def package(work, case, directory):
     compiler = work / 'ziran-compile'
     stage = 'wasm2c'
     try:
+        start = monotonic_ns()
         subprocess.run(['wasm2c', '-n', 'guest', work / case['wasm'], '-o', c],
                        timeout=45, check=True, capture_output=True)
         stage = 'adapter'
         source = directory / 'bench.c'
         source.write_text(adapt(c, case))
+        translated = monotonic_ns()
         stage = 'ZX04 build'
         compile_zx([compiler, 'build', source, '--target', 'zx', '-o', image], 45)
+        compiled = monotonic_ns()
         with image.open('rb') as stream:
             header = stream.read(16)
         if header != struct.pack('<4sIII', b'ZX04', 4, image.stat().st_size, 0):
             raise ValueError('Unexpected image format')
         stage = 'AOT package'
+        packaging = monotonic_ns()
         compile_zx([compiler, 'package', image, '-o', directory / 'app'], 300)
-        return {'image_bytes': image.stat().st_size}
+        packaged = monotonic_ns()
+        return {'image_bytes': image.stat().st_size,
+                'phases_ms': {'translate': (translated - start) / 1e6,
+                              'compile': (compiled - translated) / 1e6,
+                              'package': (packaged - packaging) / 1e6}}
     except ValueError as error:
         return {'error': str(error)}
     except subprocess.CalledProcessError as error:

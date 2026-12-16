@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Refresh TypeScript inventory coverage to 2,141 passing cases: 1,313
+  programs on ZX, portable JavaScript and native execution, plus 704 checker
+  contracts and 124 matching rejections. Preserve all 2,126 previous results
+  and the same 1,966-feature inventory.
+
 - Add a [core directory](site/core.html) with direct C99 checks and Linux
   and browser client results for nine shared modules. Link their consumers
   to compatibility reports and check cycles, adapter dependencies, copied

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Support `%f` and `%F` in portable C narrow and wide output. Mixed formats
+  such as `%.0f of %d` now include the entire message and its correct length.
+
 - Lower numeric binary32 rounding directly in LLVM and expose shared DataView
   buffers to C99. Record [16 paired memory workloads](plans/zx04/suites/wasm-views.md)
   against cleverWASM, including three ZX04 regressions.

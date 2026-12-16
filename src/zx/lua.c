@@ -6,7 +6,7 @@
 #include <string.h>
 
 /* Lua semantics on ZX values. Lua strings hold one byte per unit and carry the
-   ZX_HEAP_BYTES mark; TypeScript strings hold UTF-16 units. ASCII text is the
+   ZX_HEAP_BYTES mark; ZX text strings hold UTF-16 units. ASCII text is the
    same in both forms, and each side converts the other lazily. */
 
 /* Strings */
@@ -374,7 +374,7 @@ static int is_lua_function(ZxRuntime *r, ZxValue fn) {
          r->program.functions[fn.heap->function].result == ZX_RESULT_LUA;
 }
 
-/* TypeScript parameters typed as arrays or records receive a copy of a Lua
+/* ZX parameters typed as arrays or records receive a copy of a Lua
    table: its sequence 1..#t as a zero-based array, or its string keys. */
 static ZxValue table_array(ZxRuntime *r, ZxValue table) {
   size_t length = zx_table_length(table);
@@ -496,12 +496,29 @@ static ZxValue call_first(ZxRuntime *r, ZxValue fn, ZxValue a, ZxValue b) {
 
 /* Indexing */
 
-static ZxValue sequence_item(ZxValue array, ZxValue key) {
+/* Arrays and numeric views from any module use one-based indices here.
+   Ask the storage owner for the current element count on every access, so
+   slices, zero-length views and resized buffers retain their ZX semantics. */
+int zx_lua_sequence_length(ZxValue value, size_t *length) {
+  if (value.type == ZX_ARRAY && !zx_lua_is_pack(value)) {
+    *length = value.heap->length;
+    return 1;
+  }
+  if (value.type == ZX_USERDATA) {
+    int kind = -1;
+    zx_numeric_elements(value, &kind, length);
+    return kind >= 0;
+  }
+  return 0;
+}
+
+static ZxValue sequence_item(ZxRuntime *r, ZxValue array, ZxValue key, size_t length) {
   if (key.type != ZX_NUMBER || floor(key.number) != key.number || key.number < 1 ||
-      key.number > (double)array.heap->length) {
+      key.number > (double)length) {
     return zx_void();
   }
-  return array.heap->items[(size_t)key.number - 1];
+  return array.type == ZX_ARRAY ? array.heap->items[(size_t)key.number - 1]
+                                : zx_get(r, array, zx_number(key.number - 1));
 }
 
 ZxValue zx_lua_index(ZxRuntime *r, ZxValue object, ZxValue key) {
@@ -511,6 +528,7 @@ ZxValue zx_lua_index(ZxRuntime *r, ZxValue object, ZxValue key) {
 ZxValue zx_lua_index_named(ZxRuntime *r, ZxValue object, ZxValue key, uint32_t name) {
   for (int loop = 0; loop < 100; loop++) {
     ZxValue handler;
+    size_t length;
     if (object.type == ZX_TABLE) {
       ZxValue value = zx_table_get(object, key_of(r, key));
       if (value.type != ZX_VOID) {
@@ -529,8 +547,8 @@ ZxValue zx_lua_index_named(ZxRuntime *r, ZxValue object, ZxValue key, uint32_t n
         return zx_void();
       }
       return zx_get(r, object, zx_lua_text(r, key));
-    } else if (object.type == ZX_ARRAY && !zx_lua_is_pack(object)) {
-      return sequence_item(object, key);
+    } else if (zx_lua_sequence_length(object, &length)) {
+      return sequence_item(r, object, key, length);
     } else if (object.type == ZX_USERDATA && object.heap->items[0].type == ZX_OBJECT) {
       if (key.type != ZX_STRING) {
         return zx_void();
@@ -556,6 +574,7 @@ void zx_lua_set_index(ZxRuntime *r, ZxValue object, ZxValue key, ZxValue value) 
   uint32_t name = UINT32_MAX;
   for (int loop = 0; loop < 100; loop++) {
     ZxValue handler;
+    size_t length;
     if (object.type == ZX_TABLE) {
       key = key_of(r, key);
       ZxValue metatable = zx_table_metatable(object);
@@ -570,13 +589,14 @@ void zx_lua_set_index(ZxRuntime *r, ZxValue object, ZxValue key, ZxValue value) 
       }
     } else if (object.type == ZX_OBJECT) {
       if (key.type != ZX_STRING) {
-        zx_error("attempt to use a %s key on a TypeScript object", zx_type_name(key));
+        zx_error("attempt to use a %s key on a ZX record", zx_type_name(key));
       }
       zx_set(r, object, zx_lua_text(r, key), value);
       return;
-    } else if (object.type == ZX_ARRAY && !zx_lua_is_pack(object)) {
-      if (key.type != ZX_NUMBER || floor(key.number) != key.number || key.number < 1) {
-        zx_error("TypeScript arrays take positive integer keys");
+    } else if (zx_lua_sequence_length(object, &length)) {
+      if (key.type != ZX_NUMBER || !isfinite(key.number) ||
+          floor(key.number) != key.number || key.number < 1) {
+        zx_error("ZX arrays take positive integer keys");
       }
       zx_set(r, object, zx_number(key.number - 1), value);
       return;
@@ -681,8 +701,9 @@ ZxValue zx_lua_unary(ZxRuntime *r, unsigned op, ZxValue a) {
     if (a.type == ZX_TABLE) {
       return zx_number((double)zx_table_length(a));
     }
-    if (a.type == ZX_ARRAY && !zx_lua_is_pack(a)) {
-      return zx_number((double)a.heap->length);
+    size_t length;
+    if (zx_lua_sequence_length(a, &length)) {
+      return zx_number((double)length);
     }
     ZxValue handler = zx_lua_metamethod(r, a, "__len");
     if (handler.type != ZX_VOID) {

@@ -11,6 +11,9 @@ class MissingKey(KeyError):
 class Finished(StopIteration):
     pass
 
+class Exit(SystemExit):
+    pass
+
 class Custom(Exception):
     def __init__(self, message):
         self.detail = message.upper()
@@ -39,4 +42,5 @@ except AttributeError as e:
     print(type(e).__name__, str(e))
 
 print(Finished(42).value)
+print(Exit().code, Exit(7).code, Exit(1, 2).code)
 print(Custom('detail').detail)

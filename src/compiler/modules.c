@@ -648,8 +648,12 @@ static int binary_resource_equal(const ZxResource *a, const ZxResource *b) {
          !memcmp(a->bytes, b->bytes, a->length);
 }
 
-static void binary_conflict(SourceModule *m) {
-  source_error(&m->source, 0, "conflicting compiled copies of a shared module");
+static void binary_conflict(Frontend *f, SourceModule *m, uint32_t module,
+                            const char *detail) {
+  ZxProgram *p = &f->runtime->program;
+  char *name = zx_to_utf8(f->runtime, p->strings[p->modules[module].id]);
+  source_error(&m->source, 0, "conflicting compiled copies of a shared module: %s (%s)",
+               name, detail);
 }
 
 static void binary_module(Frontend *f, SourceModule *m) {
@@ -710,7 +714,7 @@ static void binary_module(Frontend *f, SourceModule *m) {
         }
       }
       if (index == fb) {
-        binary_conflict(m);
+        binary_conflict(f, m, modules[module], "missing function");
       }
     } else {
       index = p->function_count++;
@@ -724,7 +728,7 @@ static void binary_module(Frontend *f, SourceModule *m) {
     value.globals = NULL;
     if (modules[i] < mb && (old->slots != value.slots || old->init != value.init ||
                             old->export_count != value.export_count)) {
-      binary_conflict(m);
+      binary_conflict(f, m, modules[i], "module layout");
     }
     if (modules[i] < mb) {
       uint32_t before = 0, incoming = 0;
@@ -735,7 +739,7 @@ static void binary_module(Frontend *f, SourceModule *m) {
         incoming += q->functions[j].module == i;
       }
       if (before != incoming) {
-        binary_conflict(m);
+        binary_conflict(f, m, modules[i], "function count");
       }
     }
     value.exports =
@@ -751,7 +755,7 @@ static void binary_module(Frontend *f, SourceModule *m) {
                               old->exports[j].signature != value.exports[j].signature ||
                               old->exports[j].slot != value.exports[j].slot ||
                               old->exports[j].type != value.exports[j].type)) {
-        binary_conflict(m);
+        binary_conflict(f, m, modules[i], "export layout");
       }
     }
     if (modules[i] < mb) {
@@ -806,21 +810,21 @@ static void binary_module(Frontend *f, SourceModule *m) {
           old->captures != value.captures || old->locals != value.locals ||
           old->registers != value.registers || old->length != value.length ||
           memcmp(old->parameters, value.parameters, value.arity)) {
-        binary_conflict(m);
+        binary_conflict(f, m, value.module, "function metadata");
       }
       for (uint32_t j = 0; j < value.length; j++) {
         ZxInstruction *a = &old->code[j], *b = &value.code[j];
         if (a->op != b->op || a->count != b->count) {
-          binary_conflict(m);
+          binary_conflict(f, m, value.module, "instruction shape");
         }
         if (a->op == ZX_OP_RESOURCE) {
           if (a->args[0] != b->args[0] ||
               !binary_resource_equal(&p->resources[a->args[1]],
                                      &q->resources[b->args[1] - rb])) {
-            binary_conflict(m);
+            binary_conflict(f, m, value.module, "resource contents");
           }
         } else if (memcmp(a->args, b->args, a->count * sizeof *a->args)) {
-          binary_conflict(m);
+          binary_conflict(f, m, value.module, "instruction operands");
         }
         free(b->args);
       }

@@ -25,7 +25,7 @@ Run a complete example from the checkout:
 ./ziran run examples/python-libs/Main.java
 ```
 
-Tk creates, updates and destroys real windows/widgets. Use a private display on a
+Independent non-Tk examples import only their required SDK entries; they do not pull Tk into command or browser images. Tk creates, updates and destroys real windows/widgets. Use a private display on a
 headless machine; the verification scripts scrub desktop display credentials and
 start `xvfb-run -a` for Tk. No visible desktop capture or input is needed.
 Requests uses `Request.prepare()` and status codes offline and never sends a
@@ -47,12 +47,11 @@ python3 examples/python-libs/generate.py
 npm run format -- examples/python-libs
 npm run format:check -- examples/python-libs
 python3 examples/python-libs/verify.py --output /tmp/zx-python-examples
-python3 examples/python-libs/verify-main.py
-python3 examples/python-libs/report.py /tmp/zx-python-examples/results.json /tmp/zx-python-main-ID/results.json
+python3 examples/python-libs/verify-main.py --output /tmp/zx-python-main
+python3 examples/python-libs/report.py /tmp/zx-python-examples/results.json /tmp/zx-python-main/results.json
 ```
 
-Use the aggregate evidence directory printed by `verify-main.py` in the last
-command. Logs remain outside Git. `verify.py` supports repeated `--module` and
+Logs remain outside Git. `verify.py` supports repeated `--module` and
 `--language` filters, fails for missing success markers or nonzero exits, and
 records a result for each frontend. `report.py` refuses incomplete matrices or
 source files changed after verification. Edit observable operations in `cases.py`

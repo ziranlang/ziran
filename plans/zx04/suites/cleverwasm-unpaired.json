@@ -1,0 +1,56 @@
+{
+  "scope": "Correctness recovery only; no new paired performance claim. Original 65-pair timing cohort and 97 unpaired timing rows remain unchanged.",
+  "compiler_sha256": "dfd403d3e8dd490368fc914a761be147ddfe8c094ccaf8fcca30fe3cf6102dfb",
+  "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+  "source_snapshot_sha256": "42c8f03ed4be0379fe3b1b6944ec2cbfc0f9d9d87f2bec3c872a34b94c02ae24",
+  "sdk_sha256": "802b3c3eda293681e6143cbd917cc248e323afa66e0817fab086c520c61230ab",
+  "harness_sha256": {
+    "adapt.py": "97f7f3c4015cc761e5204c5d3256a0be0532fbd8636b7e7d005305638582226b",
+    "bits.h": "e9084394dfc449e06d23afec8116ceed0c746932ebf795eac6611bb5ccb4b0d0",
+    "build.py": "a36543dd072fcf2e8302345d53c4a4cfaa1f59da7a1de8e50f21f63676dfb925",
+    "compare.py": "9b820b57112ad77bf3bc3590cf07c8e0fcf3c000d25e0b497c5a0c7b0a93492f",
+    "guest.h": "27bc2eff1a879a3df94f1055fd5364906c201029b64a8e7557e99bed7ec6a59d",
+    "host.c": "4518038eb904d6e9c2e815455ba4f6eb50064c1daf2308be4d717feec7f04726",
+    "host.sh": "6ddcd6c28be7784ce2bdcf035e76e7967c774dfed9a7fb13328041dd4b981656",
+    "indirect.py": "4acbdc624bca8e828b237b30ab16350461c785c65a1ff7cd5ed0f27473ed2107",
+    "prepare.sh": "ff24733a1f28baf6ac9809cdf8d3c51c252e21bc4874ae21635375c032d39935",
+    "run.py": "6f5d298610bc90cbe8ca51079d743103ef158d5c72ba4757cb9a6e8b8a6efc40",
+    "test_indirect.py": "e1e15b6bc9111f77e5f6d6b53bc244b88ae77a8775d4b0f2b528f5a34067aba2"
+  },
+  "baseline_sha256": "016d098ad57eeff6f7668fb63d49241f98c2b18c2c661fbda7afae30f9fd1cc3",
+  "results": [
+    {
+      "index": 17,
+      "id": "compression/lz4-compress-text",
+      "upstream": {
+        "name": "lz4",
+        "version": "1.10.0",
+        "repository": "https://github.com/lz4/lz4",
+        "license": "BSD-2-Clause"
+      },
+      "wasm_sha256": "5350cbb12b5717375f99b379629efbe76bf124f8962b4c7729f30ec2bc7b31d6",
+      "previous_error": "Expected 11300133, received 561825290",
+      "expected_i32": 11300133,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 241684,
+      "source_sha256": "2cb6e8d9e02f3e7d257b742c6453826a4a6f2f719a1cde28ffce418d21623bbb",
+      "image_sha256": "194c2a795827765de4c607313866ad26cedec6b6e6cd5ead642c6dc515516455",
+      "aot_sha256": "a2dd8d47c456074da1c07b79bbe6fb5fe139215d3b60776624df67dd0dfcbddd",
+      "execution_profile_sha256": "65184ba11f9a35ef898840b3217477d057345c5cf1e113d99b8f7d318e088f0b",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 2374606,
+        "compiled_bodies": 27
+      },
+      "started": 1797451285.5113142,
+      "finished": 1797451287.8731766
+    }
+  ],
+  "limitations": [
+    "Single correctness process, not a timing comparison.",
+    "No precise change attribution: this uses the frozen shared C99/compiler improvements from the 65-input wide comparison.",
+    "The other original unpaired inputs have no result in this checkpoint.",
+    "Interrupted original builds 72 and 74 retain their unknown outcomes and were not replayed."
+  ]
+}

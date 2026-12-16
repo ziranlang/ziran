@@ -306,13 +306,13 @@ export async function cui(
   scratch: string,
   env: NodeJS.ProcessEnv
 ) {
-  const bindings = fs.readFileSync(path.join(root, "modules/cui/cui.ts"), "utf8");
+  const bindings = fs.readFileSync(path.join(root, "modules/cui/cui.c"), "utf8");
   assert.equal(
     createHash("sha256").update(bindings).digest("hex"),
     reference.sources[0].sha256
   );
   assert.deepEqual(
-    [...bindings.matchAll(/^export const (\w+):/gm)].map((match) => match[1]).sort(),
+    [...bindings.matchAll(/zxv_export\(\s*"(\w+)"/g)].map((match) => match[1]).sort(),
     reference.features.map((feature) => feature.id).sort()
   );
   const dir = fs.mkdtempSync(path.join(scratch, "cui-"));

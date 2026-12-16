@@ -4,6 +4,20 @@ The inventory remains 118 public names, including the selected `urllib.parse`
 surface. Exercising a name is not proof that all its arguments, states, nested
 names or transport options work. No ABI compatibility is claimed.
 
+## Source license metadata correction
+
+The Requests inventory previously applied its Apache-2.0 label to both
+Requests and `urllib.parse`. The pinned CPython 3.13.5
+[`LICENSE`](https://github.com/python/cpython/blob/v3.13.5/LICENSE) and
+[`Lib/urllib/parse.py`](https://github.com/python/cpython/blob/v3.13.5/Lib/urllib/parse.py)
+identify the Python source under the Python Software Foundation License
+Version 2. A per-module license override in the existing inventory generator
+corrects this metadata. Managed regeneration
+`4ed1085853bda7f1e4d8541cc1df31403bc5` proves that only the
+`urllib.parse` license field changes: all **118** feature records, exclusions,
+versions, source URLs and source digests remain identical. This adds no passing
+behavior and imports no implementation source.
+
 ## Final Python helper and peer closure recheck
 
 The parent-owned Python argument/header separation and exception/iterator

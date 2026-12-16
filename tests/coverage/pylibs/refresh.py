@@ -54,6 +54,7 @@ SUITES = {
         "classes": ["Request", "PreparedRequest", "Response", "Session"],
         "doc": "https://requests.readthedocs.io/en/latest/api/",
         "license": "Apache-2.0",
+        "licenses": {"urllib.parse": "Python Software Foundation License Version 2"},
     },
     "numpy": {
         "modules": ["numpy", "numpy.linalg"],
@@ -127,7 +128,7 @@ def source_info(mod_name: str, spec: dict) -> dict:
         "version": str(version),
         "url": url,
         "sha256": digest,
-        "license": spec["license"],
+        "license": spec.get("licenses", {}).get(mod_name, spec["license"]),
     }
 
 

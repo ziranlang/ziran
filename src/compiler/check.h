@@ -28,6 +28,11 @@ typedef struct {
   BreakTarget exits;
 } Invocation;
 
+typedef struct FunctionMember {
+  Node *function, *target, *value;
+  struct FunctionMember *next;
+} FunctionMember;
+
 typedef struct {
   Frontend *frontend;
   Scope *scope;
@@ -35,6 +40,7 @@ typedef struct {
   Scope *execution; /* Outermost scope of this synchronous execution. */
   Invocation *invocation;
   struct FlowWrite *writes;
+  FunctionMember *function_members;
   Node *array_target; /* Receiver of a write or length access. */
   Type *result, *expected_result, *yield_context, *context_only;
   int in_loop, in_async, const_context, unreachable;

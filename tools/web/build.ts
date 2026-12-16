@@ -3,13 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import {
-  ASYNC_RESULT,
-  decode,
-  hasMountedService,
-  OP,
-  type ZxProgram
-} from "../../src/zx/format.ts";
+import { decode, hasMountedService, OP, type ZxProgram } from "../../src/zx/format.ts";
+import { useCExecutor, webBindings } from "../../src/platform/web/execution.ts";
 import { readerSetup } from "../../src/zx/reader.ts";
 import { compileBundle } from "../../src/platform/web/compile.ts";
 import { buildCService } from "./c-service.ts";
@@ -46,20 +41,17 @@ export async function buildWeb(
   directories,
   linked: NativeBuild,
   inputs?: PreviewInputs,
-  image: Uint8Array = fs.readFileSync(path.join(output, "app.zx"))
+  image: Uint8Array = fs.readFileSync(path.join(output, "app.zx")),
+  bindings = webBindings(program)
 ) {
   const runner = process.env.ZIRAN_WEB_RUNNER === "1";
   const mode = process.env.ZIRAN_WEB_PREVIEW;
   const preview = !runner && (mode === "1" || mode === "prepare");
-  const cExecutor = linked.features?.includes("c-executor") ?? false;
-  if (
-    cExecutor &&
-    program.functions.some(
-      (fn) => fn.result === ASYNC_RESULT || fn.code.some((op) => op[0] === OP.AWAIT)
-    )
-  ) {
-    throw Error("async functions are unavailable in the WebAssembly C executor");
-  }
+  const cExecutor = useCExecutor(
+    program,
+    bindings,
+    linked.features?.includes("c-executor")
+  );
   const unbound = new Set<string>();
   const selected = webServices(program, directories, cExecutor, unbound);
   const nativeServices = selected.filter((s) => s.native);
@@ -82,7 +74,7 @@ export async function buildWeb(
   fs.mkdirSync(output, { recursive: true });
   const providers = new Set(hosted.map((s) => s.artifact));
   const hasC = hosted.some((s) => s.c);
-  const hasNatives = natives.initializers.length > 0;
+  const hasNatives = cExecutor || natives.initializers.length > 0;
   const nativeAudio =
     !cExecutor && hasNatives && hosted.some((s) => s.name === "audio");
   const hasLiveProvider = hasMountedService(program);
@@ -329,7 +321,8 @@ export async function compileWeb(
   }
   const services: Record<string, string | null> = JSON.parse(directories);
   const image = fs.readFileSync(path.join(staging, "app.zx"));
-  const program = decode(image);
+  const bindings = webBindings();
+  const program = decode(image, bindings);
   if (
     process.env.ZIRAN_WEB_RUNNER !== "1" &&
     (await publishSite(program, staging, output))
@@ -342,7 +335,8 @@ export async function compileWeb(
     services,
     JSON.parse(natives),
     inputs,
-    image
+    image,
+    bindings
   );
   if (inputs && !hasC) {
     for (const directory of Object.values(services)) {

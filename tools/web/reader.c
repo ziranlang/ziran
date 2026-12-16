@@ -1,6 +1,7 @@
 /* One private Wasm instance per graph. Expose views of verified data to JS,
  * without writing a second image or copying resource and instruction bytes. */
 #include "zx/heap.h"
+#include "zx/image.h"
 #include <stdlib.h>
 
 __attribute__((import_module("zx"), import_name("error"))) void
@@ -23,7 +24,7 @@ const uint32_t *read_graph(const unsigned char *bytes, size_t size) {
   ZxRuntime runtime = {0};
   zx_load(&runtime, bytes, size);
   const ZxProgram *p = &runtime.program;
-  uint64_t count = 7 + 2ull * p->string_count + 4ull * p->module_count +
+  uint64_t count = 8 + 2ull * p->string_count + 4ull * p->module_count +
                    10ull * p->function_count + 4ull * p->resource_count;
   for (uint32_t i = 0; i < p->module_count; i++) {
     count += 4ull * p->modules[i].export_count;
@@ -80,5 +81,6 @@ const uint32_t *read_graph(const unsigned char *bytes, size_t size) {
     *at++ = (uintptr_t)r->bytes;
     *at++ = r->length;
   }
+  *at++ = zx_image_is_library(&runtime);
   return views;
 }

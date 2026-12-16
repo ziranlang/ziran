@@ -20,6 +20,9 @@ typedef struct {
 
 struct ZxRuntime;
 
+/* Classify a verified image without initializing any guest code. */
+int zx_image_is_library(const struct ZxRuntime *);
+
 /* Called for native, service and builtin references during validation. The
  * host may record requirements here and bind them after loading succeeds. */
 typedef struct {

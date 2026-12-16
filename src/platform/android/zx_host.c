@@ -27,6 +27,7 @@
 #include "svg.h"
 #ifdef ZIRAN_ANDROID_RUNNER
 #include "zx/launch.h"
+#include "zx/image.h"
 #include "zx/json.h"
 #endif
 
@@ -583,10 +584,7 @@ Java_com_ziran_app_RunnerActivity_nativeExports(JNIEnv *env, jobject self) {
     return NULL;
   }
   const ZxModule *root = &machine.program.modules[machine.program.root];
-  size_t count = machine.program.entry < 0 &&
-                         machine.program.functions[root->init].result != ZX_RESULT_LUA
-                     ? root->export_count
-                     : 0;
+  size_t count = zx_image_is_library(&machine) ? root->export_count : 0;
   jobjectArray result = (*env)->NewObjectArray(
       env, (jsize)count, (*env)->FindClass(env, "java/lang/String"), NULL);
   for (size_t i = 0; i < count; i++) {
@@ -2245,8 +2243,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
                              image->sx, image->sy, image->sw, image->sh,
                              image->x + (image->frame_x - roundf(image->frame_x)),
                              image->y + (image->frame_y - roundf(image->frame_y)),
-                             image->w, image->h, image->tinted,
-                             (jint)image->tint, image->radius, (jboolean)image->paged);
+                             image->w, image->h, image->tinted, (jint)image->tint,
+                             image->radius, (jboolean)image->paged);
       if ((*env)->ExceptionCheck(env)) {
         return;
       }

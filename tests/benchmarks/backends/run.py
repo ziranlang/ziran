@@ -119,6 +119,31 @@ def original_controls(work, expected, runs):
     return results
 
 
+def retirement(command, expected, tier):
+    """Request removal in the callback while a return address is still live."""
+    calls = int(expected.splitlines()[0])
+    # Promotion starts at i=128. The first y=0,1,2 are i=155,156,157.
+    # The recursive child of i=157 is the next compiled entry.
+    cases = {'callback_throw': 28, 'visitor_throw': 29, 'before_reentry': 30,
+             'inside_reentry': 31, 'shutdown': tier['promoted']}
+    fields = ('cold', 'misses', 'promoted', 'callbacks', 'deferred', 'subsequent',
+              'released_before_exit', 'live_at_shutdown')
+    results = {}
+    for name, ordinal in cases.items():
+        env = dict(os.environ, ZX_PROBE_PROFILE='1', ZX_PROBE_RETIRE=str(ordinal))
+        _, log = measure(command, expected, env)
+        rows = [list(map(int, line.split('\t')[1:])) for line in log.splitlines()
+                if line.startswith('retire\t')]
+        final = name == 'shutdown'
+        misses = tier['misses'] if final else 0
+        after = calls - tier['cold'] - misses - ordinal
+        if rows != [[tier['cold'], misses, ordinal, ordinal, int(name == 'before_reentry'),
+                     after, int(not final), int(final)]]:
+            raise ValueError(f'{name} retirement mismatch: {log}')
+        results[name] = dict(zip(fields, rows[0]))
+    return results
+
+
 def characterize(work, report):
     """Keep collector measurements and tier-transition stress out of timings."""
     package = work / 'control'
@@ -144,6 +169,7 @@ def characterize(work, report):
                     raise ValueError(f'adaptive stress mismatch: {log}')
                 samples.append(tier[0][3])
             data['compile_samples_ns'] = samples
+            data['retirement'] = retirement(command, expected, data['tier'])
 
 
 def benchmark(work, args):

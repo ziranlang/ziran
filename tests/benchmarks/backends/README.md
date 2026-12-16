@@ -73,6 +73,16 @@ module calls, mutations, object identity, throws and recursive visits. Run
 30 additional adaptive processes with forced collection to check the same
 tier counts and measure compilation pauses. Separate heap runs use normal GC.
 
+Five separate profile processes request retirement inside a live callback.
+The request removes the entry from dispatch immediately. A recursive call
+uses the portable body while the old visitor finishes. The next dispatch
+checks the runtime frame chain before freeing executable memory. This also
+handles nonlocal returns from the callback or visitor. A final-call request
+leaves cleanup to the library destructor. The harness checks the exact split
+between compiled and portable visits, deferred releases and shutdown cleanup
+as well as all outputs. This assumes one synchronous runtime thread and no
+suspended frames. It does not establish safe retirement for asynchronous code.
+
 The runner sees a native wrapper even when that wrapper calls `zx_interpret`.
 Read `tier.cold` and `tier.misses` for the actual portable visits and
 `tier.promoted` for JIT visits. `effects` counts only visits handled by the
@@ -83,7 +93,7 @@ shared library and the compiler's working memory.
 
 The C adapter passes fixed-width words to the private Rust library. It owns
 the input records through compilation and retains the returned JIT handle
-until shutdown. Steps use five `uint32_t` fields documented in `lower.py`.
+until retirement or shutdown. Steps use five `uint32_t` fields documented in `lower.py`.
 Scalar calls take two doubles and return a double. Callers get a function
 pointer checked against the live closure's ID, signature and capture count.
 Only pure scalar targets are allowed. A module binding is reread at each
@@ -97,7 +107,7 @@ bodies and all catch handlers remain generated C. Direct lowering of captured
 bodies, block arguments, suspension and arbitrary host calls remains open.
 The adaptive experiment requires one runtime and one eligible visitor of at
 most 128 steps. JIT kernels are limited to 4 KiB of emitted machine code.
-Compilation is synchronous and the handle lives through process shutdown.
+Compilation is synchronous. Normal timing runs retain the handle until shutdown.
 There is no code cache or change to SDK defaults.
 
 `arm.c` and `effects-arm.c` use freestanding callers under QEMU to check

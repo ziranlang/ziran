@@ -191,12 +191,21 @@ static int substituted_parameter(Type *method, size_t index) {
 
 static int signature_assignable(Type *from, Type *to, unsigned depth,
                                 const TypePair *path) {
+  if (to->constructor ? !from->constructor
+                      : from->constructor && !from->callable_constructor) {
+    return 0;
+  }
   if (from->constructor && to->constructor && from->abstract_constructor &&
       !to->abstract_constructor) {
     return 0;
   }
+  /* A source that ignores its receiver can be called on any object.
+   * Method receivers, like other method parameters, are bivariant. */
   if (to->receiver && from->receiver &&
-      !assignable(to->receiver, from->receiver, depth + 1, path)) {
+      (from->receiver->kind != ZX_VOID || from->receiver->name) &&
+      !assignable(to->receiver, from->receiver, depth + 1, path) &&
+      !(to->method_signature &&
+        assignable(from->receiver, to->receiver, depth + 1, path))) {
     return 0;
   }
   /* Only a trailing run of void parameters may be omitted. An explicit
@@ -768,18 +777,30 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   if (to->kind == TYPE_UNION && to->syntax && to->syntax->kind == N_TYPE_KEYOF) {
     if (from == to || from->kind == TYPE_ANY ||
         (from->syntax && from->syntax->kind == N_TYPE_KEYOF &&
-         from->syntax->a->type == to->syntax->a->type)) {
+         frontend_key_subset(from->syntax->a->type, to->syntax->a->type))) {
       return 1;
     }
     return depth < 64 && from->syntax && from->syntax->kind == N_TYPE_PARAMETER &&
            assignable(from->element, to, depth + 1, path);
   }
+  /* A symbolic intersection still requires both operands. Its unknown
+   * representation only describes the lack of known concrete members. */
+  if (to->kind == TYPE_UNKNOWN && to->syntax &&
+      to->syntax->kind == N_TYPE_INTERSECTION) {
+    return from == to ||
+           (depth < 64 && assignable(from, to->syntax->a->type, depth + 1, path) &&
+            assignable(from, to->syntax->b->type, depth + 1, path));
+  }
   if (from == to || to->kind == TYPE_UNKNOWN || to->kind == TYPE_ANY ||
       from->kind == TYPE_ANY) {
     return 1;
   }
+  if (to->conditional && from->conditional != to->conditional) {
+    return 0;
+  }
   if (to->kind == TYPE_INDEXED) {
-    return from->kind == TYPE_INDEXED && from->element == to->element && depth < 64 &&
+    return from->kind == TYPE_INDEXED && depth < 64 &&
+           assignable(from->element, to->element, depth + 1, path) &&
            assignable(from->result, to->result, depth + 1, path);
   }
   /* An expression of type void can discard its value. Only an explicit
@@ -1167,6 +1188,13 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
         return 0;
       }
     }
+    if (to->syntax && (to->syntax->flags & F_MAPPED) &&
+        to->syntax->kind == N_PROPERTY && to->syntax->a && to->syntax->a->type &&
+        to->syntax->a->type->syntax &&
+        to->syntax->a->type->syntax->kind == N_TYPE_PARAMETER &&
+        from->syntax != to->syntax) {
+      return 0;
+    }
     for (Symbol *p = to->properties; p; p = p->next) {
       Symbol *q = from->properties;
       for (; q; q = q->next) {
@@ -1198,9 +1226,7 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
       }
       Type text = {.kind = ZX_STRING};
       Type method = {.kind = ZX_FUNCTION, .result = &text};
-      Type *value = q                              ? q->type
-                    : !strcmp(p->name, "toString") ? &method
-                                                   : from->element;
+      Type *value = q ? q->type : !strcmp(p->name, "toString") ? &method : NULL;
       if (!value) {
         if (!p->optional) {
           return 0;

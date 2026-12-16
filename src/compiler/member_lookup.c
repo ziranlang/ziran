@@ -202,10 +202,20 @@ Type *check_context_property(Frontend *f, Type *t, const char *name) {
     return check_union(f, check_context_property(f, t->element, name),
                        check_context_property(f, t->result, name));
   }
+  if (t && t->syntax && t->syntax->kind == N_PROPERTY &&
+      (t->syntax->flags & F_MAPPED) && t->syntax->type && t->syntax->a &&
+      t->syntax->a->kind == N_TYPE_KEYOF && !t->properties) {
+    return t->syntax->type;
+  }
   return check_property(f, t, name);
 }
 
 Type *check_index(Frontend *f, Type *object, Type *key) {
+  if (key->syntax && key->syntax->kind == N_TYPE_KEYOF &&
+      (object->kind == TYPE_UNION ||
+       (object->syntax && object->syntax->kind == N_TYPE_INTERSECTION))) {
+    return frontend_indexed(f, object, key);
+  }
   if (object->syntax &&
       (object->syntax->kind == N_TYPE_PARAMETER ||
        (object->syntax->kind == N_TYPE_NAME &&

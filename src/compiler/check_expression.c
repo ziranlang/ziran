@@ -218,7 +218,7 @@ void require_type(Node *node, Type *value, Type *expected) {
 static int excess_field(Type *context, Type *field) {
   /* A number or symbol signature only covers its own domain. The lookup
    * already matched numeric keys against any applicable number index. */
-  return !field && context && context->kind == ZX_OBJECT &&
+  return !field && context && !context->conditional && context->kind == ZX_OBJECT &&
          (context->properties || context->number_index || context->symbol_index) &&
          !context->element && !context->library_name;
 }
@@ -247,9 +247,46 @@ static Node arrow_result(Node *fn) {
   return body;
 }
 
+/* A type variable local to one overload cannot escape into the contextual
+ * signature of a non-generic implementation. */
+static Type *overload_context_type(Check *c, Type *signature, Type *value) {
+  if (value && value->syntax && value->syntax->kind == N_TYPE_PARAMETER &&
+      signature->syntax) {
+    for (Node *p = signature->syntax->type_parameters; p; p = p->next) {
+      if (p == value->syntax) {
+        return p->annotation ? value->element : primitive(c, TYPE_ANY);
+      }
+    }
+  }
+  return value;
+}
+
 static Type *contextual_function(Check *c, Type *expected) {
   expected = check_without(c->frontend, check_without(c->frontend, expected, ZX_VOID),
                            ZX_NULL);
+  if (expected && expected->kind == ZX_FUNCTION && expected->next && expected->syntax &&
+      expected->syntax->kind == N_TYPE_FUNCTION && expected->syntax->type_parameters) {
+    Type *combined = primitive(c, ZX_FUNCTION);
+    *combined = *expected;
+    combined->next = NULL;
+    combined->parameters =
+        source_alloc(&c->frontend->arena, (expected->arity + 1) * sizeof(Type *));
+    combined->result = NULL;
+    for (Type *sig = expected; sig; sig = sig->next) {
+      if (sig->arity != expected->arity || sig->rest != expected->rest ||
+          sig->required != expected->required) {
+        return expected;
+      }
+      for (size_t i = 0; i < sig->arity; i++) {
+        combined->parameters[i] =
+            check_union(c->frontend, combined->parameters[i],
+                        overload_context_type(c, sig, sig->parameters[i]));
+      }
+      combined->result = check_union(c->frontend, combined->result,
+                                     overload_context_type(c, sig, sig->result));
+    }
+    return combined;
+  }
   /* A union with a single callable alternative still supplies a signature. */
   if (expected && expected->kind == TYPE_UNION &&
       ((expected->element->kind == ZX_FUNCTION) !=
@@ -1148,10 +1185,44 @@ static Type *writable_member(Check *c, Node *member, Type *current) {
     return NULL;
   }
   if (member->kind == N_GET) {
+    if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER && object->element &&
+        object->element->kind == ZX_OBJECT && object->element->element &&
+        !check_declared_member(object->element, member->text)) {
+      source_diagnostic(member->source, member->name_start,
+                        "TS2339: Property '%s' is not declared on the generic type.",
+                        member->text);
+      return NULL;
+    }
     return check_property(c->frontend, object, member->text);
   } else if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER) {
     /* A generic constraint is not a writable index signature. */
     Type *key = check_expression(c, member->b, NULL);
+    Type *bound = object->element;
+    if (bound && bound->kind == ZX_OBJECT && bound->element) {
+      Node *decl = member->b->symbol ? member->b->symbol->declaration : NULL;
+      Node *annotation = decl ? decl->annotation : NULL;
+      if ((annotation && annotation->kind == N_TYPE_KEYOF &&
+           annotation->a->type == object) ||
+          (key->syntax && (key->syntax->kind == N_TYPE_KEYOF ||
+                           key->syntax->kind == N_TYPE_PARAMETER))) {
+        Type *slot = primitive(c, TYPE_INDEXED);
+        slot->element = object;
+        slot->result = key;
+        return slot;
+      }
+      if (key->kind == ZX_STRING || key->kind == ZX_NUMBER || key->kind == TYPE_UNION) {
+        source_diagnostic(member->source, member->start,
+                          "TS2862: A generic type can only be indexed for reading.");
+        return NULL;
+      }
+    }
+    if (bound && bound->properties) {
+      Type *keys =
+          key->syntax && key->syntax->kind == N_TYPE_PARAMETER ? key->element : key;
+      if (keys && keys->kind == TYPE_UNION) {
+        return frontend_write_index(c->frontend, bound, keys);
+      }
+    }
     return check_index(c->frontend, object, key);
   } else if (object->syntax && object->syntax->kind == N_TYPE_TUPLE) {
     return current;
@@ -1167,7 +1238,7 @@ static Type *writable_member(Check *c, Node *member, Type *current) {
       return symbol;
     }
     Type *key = check_expression(c, member->b, NULL);
-    Type *indexed = check_index(c->frontend, object, key);
+    Type *indexed = frontend_write_index(c->frontend, object, key);
     return indexed ? indexed : current;
   } else if (object->element) {
     return frontend_kind(object) == ZX_ARRAY ? frontend_element(c->frontend, object)
@@ -2049,7 +2120,22 @@ static Type *function(Check *c, Node *n, Type *expected) {
   check_enter_function(&child, n);
   size_t i = 0;
   Node *first = n->items;
+  int implicit_receiver = 0;
   if (t->receiver) {
+    if (t->implicit_receiver && expected && expected->kind == ZX_FUNCTION &&
+        expected->receiver && !expected->implicit_receiver) {
+      t->receiver = first->type = expected->receiver;
+    } else if (!first->annotation) {
+      if (expected && expected != t && expected->kind == ZX_FUNCTION &&
+          expected->receiver && !expected->implicit_receiver) {
+        t->receiver = first->type = expected->receiver;
+      } else if (t->implicit_receiver) {
+        implicit_receiver = 1;
+      } else {
+        source_diagnostic(first->source, first->start,
+                          "TS7006: Parameter 'this' implicitly has an 'any' type.");
+      }
+    }
     check_pattern(&child, first->a, t->receiver, 1);
     first = first->next;
   }
@@ -2136,17 +2222,23 @@ static Type *function(Check *c, Node *n, Type *expected) {
    * class initializer cannot implicitly capture the class's this binding. */
   if (!(n->flags & F_ARROW)) {
     child.implicit_this =
-        (n->flags & F_ORDINARY_FUNCTION) && !t->receiver &&
-        !(expected && expected->kind == ZX_FUNCTION && expected->receiver);
+        (n->flags & F_ORDINARY_FUNCTION) &&
+        (implicit_receiver ||
+         (!t->receiver &&
+          !(expected && expected->kind == ZX_FUNCTION && expected->receiver)));
   }
+  Type *yielded = NULL;
   if ((n->flags & F_GENERATOR) && expected && expected->kind == ZX_FUNCTION &&
       expected->result && expected->result->name &&
       (!strcmp(expected->result->name, "Iterable") ||
        !strcmp(expected->result->name, "Iterator") ||
        !strcmp(expected->result->name, "Generator"))) {
     child.yield_context = expected->result;
+    child.yielded =
+        n->annotation && (n->annotation->flags & F_GENERATOR) ? &yielded : NULL;
   } else if (!n->text || strcmp(n->text, "#resume")) {
     child.yield_context = NULL;
+    child.yielded = NULL;
   }
   /* A generic callback is checked in its own parameter scope. Its inferred
    * result is compared with the contextual signature after instantiation. */
@@ -2176,6 +2268,12 @@ static Type *function(Check *c, Node *n, Type *expected) {
   }
   if (n->a->kind == N_BLOCK) {
     int terminal = check_statement(&child, n->a);
+    if (yielded && t->result && t->result->name &&
+        !strcmp(t->result->name, "Generator")) {
+      /* Compare the inferred generator at its binding, after all direct and
+       * delegated yields have contributed their actual element types. */
+      t->result->result = yielded;
+    }
     if (child.returns && !terminal) {
       check_record_exit(&child, child.returns);
     }
@@ -2210,6 +2308,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
       value = frontend_awaited(c->frontend, value);
     }
     if (child.expected_result && child.expected_result->kind != ZX_VOID &&
+        child.expected_result != child.context_only &&
         (n->annotation || inferred_arrow(n))) {
       Node body = arrow_result(n);
       require_type(&body, value, child.expected_result);
@@ -2679,7 +2778,13 @@ static Type *promise_call(Check *c, Node *n, int id, Type *expected) {
                 : expected && expected->kind == TYPE_PROMISE ? expected->element
                                                              : NULL;
     }
+    Type *prior = c->context_only;
+    if (id == ZX_BUILTIN_PROMISE_RESOLVE && !context && expected && expected == prior &&
+        expected->kind == TYPE_UNION && expected->result->kind == TYPE_PROMISE) {
+      context = c->context_only = expected->result->element;
+    }
     Type *value = check_expression(c, arg, context);
+    c->context_only = prior;
     if (id == ZX_BUILTIN_PROMISE_RESOLVE) {
       if (value->kind == TYPE_PROMISE) {
         value = value->element;
@@ -2779,7 +2884,7 @@ static Type *check_part(Check *c, Node *n, Type *expected);
 
 /* A fulfilled handler replaces the original value, a rejected handler
  * adds a possible recovery value, and finally preserves the original one. */
-static Type *promise_reaction(Check *c, Node *n, Type *receiver) {
+static Type *promise_reaction(Check *c, Node *n, Type *receiver, Type *context) {
   Frontend *f = c->frontend;
   const char *method = n->a->text;
   int then = !strcmp(method, "then"), cleanup = !strcmp(method, "finally");
@@ -2793,8 +2898,17 @@ static Type *promise_reaction(Check *c, Node *n, Type *receiver) {
       fn->parameters = source_alloc(&f->arena, sizeof *fn->parameters);
       fn->parameters[0] = fulfilled ? receiver->element : primitive(c, TYPE_ANY);
     }
-    fn->result = primitive(c, TYPE_UNKNOWN);
+    /* The outer Promise supplies a return inference hint. A handler can
+     * infer a different result, which is checked at the enclosing assignment. */
+    Type *prior = c->context_only;
+    Type *unknown = primitive(c, TYPE_UNKNOWN);
+    fn->result = unknown;
+    if (!cleanup && context && context->kind == TYPE_PROMISE) {
+      fn->result = c->context_only = check_union(f, context->element, context);
+    }
     Type *handler = check_expression(c, arg, fn);
+    c->context_only = prior;
+    fn->result = unknown;
     Type *present = strip_nullish(f, handler);
     if (!present) {
       continue;
@@ -3399,6 +3513,19 @@ static Type *call(Check *c, Node *n, Type *context) {
         source_diagnostic(n->source, n->name_start,
                           "TS2464: invalid computed property key");
       }
+      if (id == ZX_BUILTIN_OBJECT_ASSIGN && !index) {
+        /* The one-to-three-source overloads accept any non-nullish target.
+         * The variadic signature requires a non-primitive object. */
+        int generic = count >= 2 && count <= 4;
+        Node empty = {.kind = N_TYPE_OBJECT};
+        Type bound = {.kind = generic ? ZX_OBJECT : TYPE_NON_PRIMITIVE,
+                      .syntax = generic ? &empty : NULL};
+        if (!check_assignable(value, &bound, 0)) {
+          source_diagnostic(a->source, a->start,
+                            generic ? "TS2769: No overload matches this call."
+                                    : "TS2345: expected an object target");
+        }
+      }
       if (id == ZX_BUILTIN_STRING_RAW && !index && value->kind != TYPE_ANY) {
         Type *raw = check_property(f, value, "raw");
         if (!raw || !check_property(f, raw, "length")) {
@@ -3521,7 +3648,7 @@ static Type *call(Check *c, Node *n, Type *context) {
         (!strcmp(method, "then") || !strcmp(method, "catch") ||
          !strcmp(method, "finally")) &&
         argument_count(n->items) <= (!strcmp(method, "then") ? 2u : 1u)) {
-      return promise_reaction(c, n, receiver);
+      return promise_reaction(c, n, receiver, context);
     }
     if (frontend_stack_type(receiver) >= 0 &&
         (!strcmp(method, "use") || !strcmp(method, "adopt"))) {
@@ -3734,6 +3861,29 @@ static Type *call(Check *c, Node *n, Type *context) {
   if (context && check_optional_descent(n)) {
     context = check_without(f, context, ZX_VOID);
   }
+  /* Generic inference runs before the argument walk. An uninitialized
+   * variable without a declared type reads as undefined in its own execution.
+   * Only consult bare names here, leaving expressions and writes in order. */
+  if (!n->a->annotation && target->kind == ZX_FUNCTION &&
+      (target->next || (target->syntax && target->syntax->type_parameters))) {
+    for (Node *arg = n->items; arg; arg = arg->next) {
+      Symbol *symbol = arg->kind == N_NAME ? arg->symbol : NULL;
+      Node *decl = symbol ? symbol->declaration : NULL;
+      if (!decl || decl->kind != N_BIND || decl->b || decl->annotation ||
+          !check_tracks_assignment(decl) || check_assigned(c, arg)) {
+        continue;
+      }
+      for (Scope *scope = c->scope; scope; scope = scope->parent) {
+        if (scope == symbol->scope) {
+          check_expression(c, arg, NULL);
+          break;
+        }
+        if (scope == c->execution) {
+          break;
+        }
+      }
+    }
+  }
   Type *fn = frontend_instantiate_call(f, c->scope, n, target, context);
   if (n->a->kind == N_GET && n->a->a->type) {
     Type *overload = frontend_atomic_overload(f, c->scope, n, n->a->a->type);
@@ -3813,6 +3963,7 @@ static Type *call(Check *c, Node *n, Type *context) {
   }
   size_t count = argument_count(n->items);
   size_t overload_candidates = 0;
+  Type *candidate = NULL;
   size_t minimum_required = count + 1, maximum_arity = 0;
   if (target->kind == ZX_FUNCTION && target->next) {
     Type *signature = target;
@@ -3831,6 +3982,7 @@ static Type *call(Check *c, Node *n, Type *context) {
           (signature->rest || count <= signature->arity) &&
           (!n->a->annotation ||
            frontend_explicit_candidate(f, c->scope, n, signature))) {
+        candidate = signature;
         overload_candidates++;
       }
     }
@@ -3934,6 +4086,8 @@ static Type *call(Check *c, Node *n, Type *context) {
       invalid_arguments = 1;
     }
   }
+  Type *implementation = NULL;
+  Node *inferred = NULL;
   size_t i = 0;
   for (Node *a = n->items; a; a = a->next) {
     Type *expected = i < fn->arity ? fn->parameters[i]
@@ -3973,19 +4127,55 @@ static Type *call(Check *c, Node *n, Type *context) {
      * independent expression errors. Only the first incompatible argument
      * is compared against the signature. */
     Type *prior = c->context_only;
-    Type *target = callback_context(c, a, expected);
+    /* A signature with too few parameters cannot contextually type a
+     * callback. Its implicit parameters and its arity fail independently. */
+    int excess_callback = a->kind == N_FUNCTION && expected &&
+                          expected->kind == ZX_FUNCTION && !expected->next &&
+                          !expected->rest &&
+                          frontend_infer(f, a->scope, a)->required > expected->arity;
+    Type *hint = excess_callback ? NULL : callback_context(c, a, expected);
     if (invalid_arguments && a->kind == N_FUNCTION && !a->annotation) {
-      target = parameter_context(c, target);
+      /* Inference has already typed inline callback parameters. A closed
+       * alias can skip inference and first receive context during recovery. */
+      Node *param = inferred;
+      for (size_t slot = 1; param && slot < i; slot++) {
+        param = param->next;
+      }
+      if (implementation && implementation->arity &&
+          (i <= implementation->arity || implementation->rest) &&
+          !(param && param->annotation && param->annotation->kind == N_TYPE_FUNCTION)) {
+        size_t slot = i <= implementation->arity ? i - 1 : implementation->arity - 1;
+        hint = implementation->parameters[slot];
+      }
+      hint = parameter_context(c, hint);
     }
     if (invalid_arguments && a->kind == N_OBJECT) {
-      c->context_only = target;
+      c->context_only = hint;
     }
-    Type *value = check_expression(c, a, target);
+    Type *value = check_expression(c, a, hint);
     c->context_only = prior;
     /* Report one incompatibility per call. A more specific error inside a
      * contextual object or array already identifies the offending value. */
     if (!invalid_arguments && expected && !check_assignable(value, expected, 0)) {
-      if (before == f->arena.diagnostic_count ||
+      /* After a single overload fails, TypeScript also checks whether its
+       * implementation accepts the call. That can contextually type later
+       * arguments, but the private signature is never selected. */
+      if (overload_candidates == 1 && target->syntax &&
+          target->syntax->kind == N_FUNCTION && target->syntax->c &&
+          expanded >= target->required && (expanded <= target->arity || target->rest)) {
+        implementation = n->a->annotation
+                             ? frontend_explicit_candidate(f, c->scope, n, target)
+                             : target;
+        if (!n->a->annotation && candidate->syntax &&
+            candidate->syntax->type_parameters &&
+            (a->kind == N_FUNCTION || a->kind == N_CONDITIONAL)) {
+          inferred = candidate->syntax->items;
+          if (inferred && candidate->receiver) {
+            inferred = inferred->next;
+          }
+        }
+      }
+      if (excess_callback || before == f->arena.diagnostic_count ||
           (a->kind != N_OBJECT && a->kind != N_ARRAY && a->kind != N_FUNCTION)) {
         if (overload_candidates <= 1 && check_missing_properties(a, value, expected)) {
           invalid_arguments = 1;
@@ -4310,6 +4500,18 @@ static int invalid_typeof_test(Node *operand, Node *literal) {
          strcmp(s, "symbol") && strcmp(s, "bigint");
 }
 
+/* Inference can omit a self-read in a condition or an initializer's
+ * discarded operand. Retain its cycle when the binding is finalized. */
+static Type *circular_initializer(Check *c, Symbol *symbol) {
+  Node *decl = symbol->declaration;
+  source_diagnostic(decl->source, decl->a->start,
+                    "TS7022: %s is referenced in its own initializer and needs a type",
+                    symbol->name);
+  symbol->type = primitive(c, TYPE_ANY);
+  symbol->type->syntax = decl;
+  return symbol->type;
+}
+
 /* A lexical binding is unavailable until its initializer finishes, even
  * for a plain write. A var binding is visible but may still lack a value.
  * Crossing a function boundary defers the access. */
@@ -4336,9 +4538,7 @@ static int early_binding_access(Check *c, Node *n, Type *read) {
                       n->text);
   }
   if (self && !decl->annotation && decl->b->kind != N_CAST) {
-    source_diagnostic(
-        decl->source, decl->a->start,
-        "TS7022: %s is referenced in its own initializer and needs a type", n->text);
+    circular_initializer(c, symbol);
   } else if (read && !check_assignable(frontend_undefined(c->frontend), read, 0)) {
     source_diagnostic(n->source, n->start,
                       "TS2454: variable %s is used before being assigned", n->text);
@@ -4571,6 +4771,14 @@ static void add_computed_property(Check *c, Type *t, Type *key, Type *value,
  * types so that a?.required.value and a?.optional.value stay distinct. */
 Type *check_expression(Check *c, Node *n, Type *expected) {
   Type *t = check_part(c, n, expected);
+  /* Reading an index signature normally exposes its concrete constraint.
+   * When checking against a dependent slot, preserve the identity of a
+   * matching receiver and key, including after a prior rejected write. */
+  if (expected && expected->kind == TYPE_INDEXED && n && n->kind == N_INDEX &&
+      n->a->type == expected->element && n->b->type == expected->result &&
+      t->kind != TYPE_NEVER && t->kind != TYPE_ANY) {
+    t = expected;
+  }
   if (n && (n->kind == N_GET || n->kind == N_INDEX || n->kind == N_CALL) &&
       check_optional_descent(n)) {
     t = check_union(c->frontend, t, frontend_undefined(c->frontend));
@@ -4729,6 +4937,74 @@ static int tuple_alternatives(Type *t) {
     return tuple_alternatives(t->element) && tuple_alternatives(t->result);
   }
   return t->kind == ZX_ARRAY && t->syntax && t->syntax->kind == N_TYPE_TUPLE;
+}
+
+/* A direct assignment extends a local function. Its public property type
+ * includes all writes, while flow records the last write on this path. */
+static Symbol *function_member(Check *c, Type *object, const char *name) {
+  if (object->kind != ZX_FUNCTION || object->constructor) {
+    return NULL;
+  }
+  Symbol *field = object->properties;
+  while (field && strcmp(field->name, name)) {
+    field = field->next;
+  }
+  if (field && field->declaration && field->declaration->kind == N_GET) {
+    return field;
+  }
+  Type *type = NULL;
+  Node *declaration = NULL;
+  for (FunctionMember *m = c->function_members; m; m = m->next) {
+    if (m->function->type != object || strcmp(m->target->text, name)) {
+      continue;
+    }
+    if (m->target->kind == N_NAME) {
+      type = frontend_symbol_type(c->frontend, m->target->symbol);
+      declaration = m->value;
+      break;
+    }
+    if (!field) {
+      Type *value = frontend_infer(c->frontend, m->target->scope, m->value);
+      type = check_union(c->frontend, type, widen(value));
+      declaration = m->target;
+    }
+  }
+  if (!declaration) {
+    return NULL;
+  }
+  if (!field) {
+    if (check_property(c->frontend, object, name)) {
+      return NULL;
+    }
+    field = source_alloc(&c->frontend->arena, sizeof *field);
+    field->name = name;
+    field->next = object->properties;
+    object->properties = field;
+  }
+  field->type = type;
+  field->declaration = declaration;
+  return field;
+}
+
+static void check_function_member_read(Check *c, Node *access, Type *object) {
+  Symbol *field = function_member(c, object, access->text);
+  if (!field || field->declaration->kind != N_GET || access->a->kind != N_NAME ||
+      !access->a->symbol || access->a->symbol != field->declaration->a->symbol ||
+      c->unreachable || check_assigned(c, access) ||
+      permits_unassigned(field->type, frontend_undefined(c->frontend))) {
+    return;
+  }
+  for (Scope *scope = c->scope; scope; scope = scope->parent) {
+    if (scope == access->a->symbol->scope) {
+      source_diagnostic(access->source, access->name_start,
+                        "TS2565: Property '%s' is used before being assigned.",
+                        access->text);
+      break;
+    }
+    if (scope == c->execution) {
+      break;
+    }
+  }
 }
 
 /* Spread elements can contribute zero or many positions. Compare the
@@ -5111,6 +5387,15 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           !strcmp(context->name, "WebIDL")) {
         target = context;
       }
+      if (context && context->kind == ZX_OBJECT && context->receiver &&
+          p->a->kind == N_FUNCTION && !(p->a->flags & F_ARROW) && target &&
+          target->kind == ZX_FUNCTION) {
+        Type *method = primitive(c, ZX_FUNCTION);
+        *method = *target;
+        method->receiver = context->receiver;
+        method->implicit_receiver = 0;
+        target = method;
+      }
       if (context_only && p->a->kind == N_FUNCTION) {
         target = parameter_context(c, strip_nullish(c->frontend, target));
       }
@@ -5158,6 +5443,28 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     break;
   }
   case N_GET: {
+    /* A namespace's exported variables are available inside its body
+     * before the synthesized export object has been constructed. */
+    Node *owner =
+        n->a->kind == N_NAME && n->a->symbol ? n->a->symbol->declaration : NULL;
+    if (owner && (owner->flags & F_NAMESPACE) && owner->kind == N_BIND && owner->b &&
+        owner->b->kind == N_CALL) {
+      Node *factory = owner->b->a;
+      Symbol *local = frontend_find(c->scope, n->text, 0);
+      Node *decl = local ? local->declaration : NULL;
+      if (decl && decl->kind == N_BIND && (decl->flags & F_EXPORT) &&
+          (local->scope->owner == factory || local->scope->owner == factory->a)) {
+        Scope *scope = c->scope;
+        while (scope && scope != local->scope && scope != c->execution) {
+          scope = scope->parent;
+        }
+        t = scope == local->scope && !decl->annotation && decl->b &&
+                    n->start >= decl->b->start && n->start < decl->end
+                ? circular_initializer(c, local)
+                : frontend_symbol_type(c->frontend, local);
+        break;
+      }
+    }
     if (n->flags & F_PRIVATE) {
       Type *receiver = check_part(c, n->a, NULL);
       if (receiver->kind == TYPE_UNKNOWN) {
@@ -5227,6 +5534,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     if (optional) {
       object = strip_nullish(c->frontend, object);
     }
+    check_function_member_read(c, n, object);
     t = property(c, n, object, n->text);
     break;
   }
@@ -5393,6 +5701,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
                  !check_index_signature(object, ZX_STRING)) {
         source_diagnostic(n->source, n->b->start,
                           "TS7015: index expression is not of type number");
+      } else if (!t && key->syntax && key->syntax->kind == N_TYPE_KEYOF) {
+        source_diagnostic(n->source, n->start,
+                          "TS2536: Type cannot be used to index this object.");
       } else if (!t && object->syntax && object->syntax->kind == N_OBJECT &&
                  key->kind == TYPE_LITERAL && key->element->kind == ZX_NUMBER) {
         source_diagnostic(n->source, n->start,
@@ -5459,6 +5770,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     }
     if (n->flags & F_GENERATOR) {
       context = target->kind == TYPE_ANY ? c->yield_context : target;
+      if (c->yielded && n->a->kind == N_ARRAY) {
+        context = NULL;
+      }
     } else if (strcmp(n->text, "satisfies")) {
       context = (n->flags & F_ASSERTS) && n->a->kind == N_FUNCTION
                     ? parameter_context(c, target)
@@ -5488,6 +5802,8 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
                           n->flags & F_ASYNC
                               ? "TS2504: yield* requires an async iterable."
                               : "TS2488: yield* requires an iterable.");
+      } else if (c->yielded) {
+        *c->yielded = check_union(c->frontend, *c->yielded, item);
       } else if (context && context->kind != ZX_ARRAY && context->result) {
         require_type(n->a, item, context->result);
       }
@@ -5561,14 +5877,28 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
                            decl->source == n->source;
       if (empty_object || local_function) {
         Type *object = check_expression(c, n->a->a, NULL);
-        if ((object->kind == ZX_OBJECT ||
-             (local_function && object->kind == ZX_FUNCTION)) &&
+        Symbol *member = local_function ? function_member(c, object, n->a->text) : NULL;
+        if (member && member->declaration->kind == N_BIND &&
+            (member->declaration->flags & F_CONST)) {
+          source_diagnostic(n->source, n->a->name_start,
+                            "TS2540: Cannot assign to a read-only property.");
+          n->a->type = member->type;
+          t = check_expression(c, n->b, member->type);
+          break;
+        }
+        if (member && member->declaration->kind == N_GET) {
+          Type *value = check_expression(c, n->b, NULL);
+          n->a->type = member->type;
+          check_assign(c, n->a, widen(value));
+          t = value;
+          break;
+        }
+        if (object->kind == ZX_OBJECT &&
             !check_property(c->frontend, object, n->a->text)) {
           Type *value = check_expression(c, n->b, NULL);
           Symbol *field = source_alloc(&c->frontend->arena, sizeof *field);
           field->name = n->a->text;
           field->type = widen(value);
-          field->declaration = local_function ? n->a : NULL;
           field->next = object->properties;
           object->properties = field;
           n->a->type = field->type;
@@ -5647,6 +5977,12 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         }
       }
       if ((n->flags & F_GENERATOR) && c->yield_context && c->yield_context->result) {
+        if (c->yielded) {
+          t = check_expression(c, n->b, c->yield_context->result);
+          *c->yielded = check_union(c->frontend, *c->yielded, t);
+          check_assign(c, n->a, t);
+          break;
+        }
         a = c->yield_context->result;
       }
       if (!strncmp(op, "??", 2) || !strncmp(op, "&&", 2) || !strncmp(op, "||", 2)) {
@@ -5693,7 +6029,20 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         a = n->annotation->type;
       }
       Node *empty = write_var ? check_evolving_literal(n->a) : NULL;
-      t = check_expression(c, n->b, empty ? NULL : a);
+      Type *context = empty ? NULL : a;
+      if (context && context->kind == ZX_FUNCTION && n->b->kind == N_FUNCTION &&
+          (n->b->flags & F_ORDINARY_FUNCTION) &&
+          (!context->receiver || context->implicit_receiver) &&
+          (n->a->kind == N_GET || n->a->kind == N_INDEX) && n->a->a->kind == N_GET &&
+          !strcmp(n->a->a->text, "prototype") && n->a->a->type &&
+          n->a->a->type->syntax && (n->a->a->type->syntax->flags & F_CLASS)) {
+        /* A function installed on a class prototype receives the instance. */
+        context = primitive(c, ZX_FUNCTION);
+        *context = *a;
+        context->receiver = n->a->a->type;
+        context->implicit_receiver = 0;
+      }
+      t = check_expression(c, n->b, context);
       if (write_index &&
           (n->a->b->kind == N_NUMBER ||
            (n->a->b->type && frontend_kind(n->a->b->type) == ZX_NUMBER))) {
@@ -5721,7 +6070,17 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         if (location == n->a && n->start < location->start) {
           span.start = n->start;
         }
-        require_initializer(c, &span, n->b, value, a);
+        /* A receiver-dependent field can hold only the current subtype,
+         * even when the declared class happens to have the same shape. */
+        if (a && a->kind == ZX_OBJECT && a->syntax && (a->syntax->flags & F_CLASS) &&
+            value->kind != TYPE_ANY && value->kind != TYPE_NEVER &&
+            !frontend_javascript_source(n->source) && check_receiver_value(n->a) &&
+            !check_receiver_value(n->b)) {
+          source_diagnostic(span.source, span.start,
+                            "TS2322: Value is not assignable to type 'this'.");
+        } else {
+          require_initializer(c, &span, n->b, value, a);
+        }
       }
       /* A successful write of a function to an optional callback establishes
          its declared signature. Keep the same type as the already-defined
@@ -5734,8 +6093,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       }
       /* An invalid write does not change the binding's declared type. In
        * particular, assigning U to T must not make the next read of T a U. */
-      Type *known = a && ((a->syntax && a->syntax->kind == N_TYPE_PARAMETER) ||
-                          !check_assignable(t, a, 0))
+      Type *known = a && ((a->syntax && (a->syntax->kind == N_TYPE_PARAMETER ||
+                                         a->syntax->kind == N_TYPE_KEYOF)) ||
+                          a->kind == TYPE_INDEXED || !check_assignable(t, a, 0))
                         ? a
                         : t;
       if (a && (a->kind == ZX_OBJECT || a->kind == ZX_ARRAY || a->kind == ZX_FUNCTION ||
@@ -5752,6 +6112,12 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       }
       if (empty && t->kind == ZX_ARRAY) {
         known = n->b->kind == N_ARRAY && !n->b->items ? array_flow(c, empty, NULL) : t;
+      }
+      if (a && a->kind == TYPE_INDEXED && n->a->kind == N_INDEX &&
+          !check_assignable(t, a, 0)) {
+        /* A rejected write through T[K] does not remove the readable
+         * constraint of the property on the next access. */
+        known = read;
       }
       /* A write through an unassigned receiver cannot establish a known
        * property value for subsequent reads of that receiver. */
@@ -6123,6 +6489,12 @@ void check_iteration(Check *c, Node *n) {
   int kind = frontend_kind(source);
   Type *value = primitive(c, ZX_STRING);
   if (n->kind == N_FOR_IN) {
+    if (source->syntax && source->syntax->kind == N_TYPE_PARAMETER) {
+      /* for-in produces the string component of keyof T. */
+      value->syntax = source_node(n->source, N_TYPE_KEYOF, n->start);
+      value->syntax->a = source_node(n->source, N_TYPE_NAME, n->b->start);
+      value->syntax->a->type = source;
+    }
     if (!(source->syntax && source->syntax->kind == N_TYPE_PARAMETER) &&
         source->kind != TYPE_ANY && source->kind != TYPE_NON_PRIMITIVE &&
         kind != ZX_OBJECT && kind != ZX_ARRAY && kind != ZX_FUNCTION) {
@@ -6445,7 +6817,8 @@ static void check_redeclaration(Check *c, Node *n, Type *previous, Type *next) {
    * shape, or yield any while recovering an invalid initializer. Explicit
    * types, class alternatives and array elements retain their identity. */
   int exact = (first->annotation && n->annotation) ||
-              (previous->kind == TYPE_ANY && (first->annotation || !first->b)) ||
+              (previous->kind == TYPE_ANY &&
+               (first->annotation || !first->b || previous->syntax == first)) ||
               (next->kind == TYPE_ANY && (n->annotation || !n->b)) ||
               (previous->kind == ZX_ARRAY && next->kind == ZX_ARRAY) ||
               (previous->kind == ZX_OBJECT && previous->syntax &&
@@ -6598,6 +6971,10 @@ void check_binding(Check *c, Node *n) {
         outer->type = declared ? declared : widen(value);
       }
       return;
+    }
+    if (s->declaration == n && s->type && s->type->kind == TYPE_ANY &&
+        s->type->syntax == n) {
+      value = s->type;
     }
     if (s->declaration != n) {
       /* A class/var collision is a duplicate identifier, not a pair of

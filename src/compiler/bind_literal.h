@@ -172,6 +172,11 @@ static int bind_literal_call(Frontend *f, SourceModule *m, Scope *scope, Node *c
     bind_node(f, m, scope, fn);
   } else {
     /* Function creates a global function, never a closure over the caller. */
+    /* The body keeps its script source. Diagnostics about the function value
+     * belong to the expression which constructed it in the enclosing file. */
+    fn->source = call->source;
+    fn->start = call->start;
+    fn->end = call->end;
     fn->next = call->next;
     *call = *fn;
     bind_node(f, m, f->builtins, call);

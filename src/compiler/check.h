@@ -43,6 +43,7 @@ typedef struct {
   FunctionMember *function_members;
   Node *array_target; /* Receiver of a write or length access. */
   Type *result, *expected_result, *yield_context, *context_only;
+  Type **yielded; /* Shared with the lowered resume function. */
   int in_loop, in_async, const_context, unreachable;
   int in_member_name, external_module, implicit_this;
   BreakTarget *break_target, *returns;
@@ -74,6 +75,7 @@ int check_index_signature(Type *, int);
 int check_declared_member(Type *, const char *);
 Type *check_index(Frontend *, Type *, Type *);
 int check_same_class(Node *, Node *);
+int check_receiver_value(Node *);
 int check_derives_from(Node *, Node *);
 int check_assignable(Type *, Type *, unsigned);
 int check_implementation(Type *, Type *);

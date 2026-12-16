@@ -231,6 +231,13 @@ static Type *utility_type(Frontend *f, Scope *scope, Node *use) {
   if (!strcmp(name, "Extract") || !strcmp(name, "Exclude") ||
       !strcmp(name, "NonNullable") || !strcmp(name, "ReturnType")) {
     Type *result = utility_select(f, use, base, keys);
+    if (result && base->syntax && base->syntax->kind == N_TYPE_KEYOF &&
+        !strcmp(name, "Extract") && keys && keys->kind == ZX_STRING &&
+        result->kind == ZX_STRING) {
+      Type *filtered = frontend_primitive(f, ZX_STRING);
+      filtered->syntax = base->syntax;
+      return filtered;
+    }
     return result ? result : frontend_primitive(f, TYPE_NEVER);
   }
   return utility_members(f, use, base, keys);

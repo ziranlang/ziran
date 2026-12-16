@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve TypeScript key constraints across generic reads and writes, infer
+  mapped callbacks and generator results, and check overloaded functions,
+  class receivers and circular declarations at their source locations.
+
 - Refresh Python coverage to 588 passing ZX and native cases, including 428
   portable JavaScript cases. Add array, abstract-class, complex-number and
   fraction checks; preserve all 549 previous results and the pinned inventory.
@@ -193,6 +197,12 @@
 
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
+
+- Compile Python dataclasses and class patterns, including keyword-only fields,
+  frozen instances and positional matching. Support generic classes and functions,
+  lazy type aliases, and runtime inspection through `typing` and `types`.
+  Add `enum.Enum` lookup, iteration, aliases and automatic values. Format
+  nested containers and records with `pprint`.
 
 - Add Python `array` storage for all 14 pinned type codes, including Unicode,
   signed and unsigned 64-bit values, byte swapping and binary streams. Keep

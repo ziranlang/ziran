@@ -276,7 +276,8 @@ int check_statement(Check *c, Node *n) {
       check_generator_return(c->frontend, fn, returned, expected);
     } else if (expected && function && (constructor || function->owner->annotation) &&
                expected->kind != ZX_VOID && !(constructor && !n->a) &&
-               before == c->frontend->arena.diagnostic_count &&
+               (before == c->frontend->arena.diagnostic_count ||
+                (n->a && n->a->kind == N_BINARY)) &&
                !check_assignable(returned, expected, 0)) {
       if (n->a && n->a->kind == N_CONDITIONAL && !c->in_async) {
         require_type(n->a->b, n->a->b->type, expected);

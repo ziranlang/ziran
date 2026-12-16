@@ -1,8 +1,7 @@
-/* The control binder verifies the exact image digest and local ABI before we
- * install any benchmark entry. Keep non-candidate functions in the C group. */
-#define zx_bind_aot_v2 zx_bind_control
-#include "bindings.c"
-#undef zx_bind_aot_v2
+/* Use the current LLVM bodies and fixed binder for non-candidate functions. */
+#include "zx/heap.h"
+#include "zx/native_abi.h"
+extern int zx_bind_control(ZxRuntime *, const char *, const uint32_t *, size_t);
 #include "zx/numeric_views.h"
 #include <stdio.h>
 #include <stdlib.h>

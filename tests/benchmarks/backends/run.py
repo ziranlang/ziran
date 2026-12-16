@@ -198,21 +198,18 @@ def benchmark(work, args):
     if not args.effects and any(k.binding is not None for k in kernels):
         raise ValueError('private call survived in the saved numeric graph')
     package = work / 'control'
-    cc = work / 'capture-cc'
-    cc.write_text('''#!/bin/sh
-set -eu
-for arg do
-  case "$arg" in */bindings.c|*/functions-*.c) cp "$arg" "$(dirname "$0")/";; esac
-done
-exec clang-19 "$@"
-''')
-    cc.chmod(0o700)
+    ir = work / 'program.ll'
+    run('./ziran', 'emit-native', image, '-o', ir)
     start = time.perf_counter_ns()
-    run('./ziran', 'package', image, '-o', package, env=dict(os.environ, CC=str(cc)))
+    run('./ziran', 'package', image, '-o', package)
     package_ms = (time.perf_counter_ns() - start) / 1e6
     config = json.loads((package / 'launch.json').read_text())
-    if digest(package / config['image']) != info['sha256'] or info['sha256'] not in (work / 'bindings.c').read_text():
+    if digest(package / config['image']) != info['sha256'] or info['sha256'] not in ir.read_text():
         raise ValueError('package or binding digest mismatch')
+    control = work / 'control-runtime.o'
+    run('clang-19', '-std=gnu11', '-O2', '-fPIC', '-fvisibility=hidden',
+        '-DZIRAN_AOT', '-Dzx_bind_aot_v2=zx_bind_control', '-I', ROOT / 'src',
+        '-c', ROOT / 'src/zx/compiled.c', '-o', control)
     runner = package / 'ziran-run'
     commands = {'control': [runner, '--config', package / 'launch.json']}
     report = dict(image=info['sha256'], runner=digest(runner), total=len(graph['functions']),
@@ -233,8 +230,8 @@ exec clang-19 "$@"
             extra.append('-DPROBE_ADAPTIVE')
         codegen = (time.perf_counter_ns() - start) / 1e6
         output = package / f'{engine}.so'
-        run('clang-19', '-std=gnu11', '-O1', '-fPIC', '-fvisibility=hidden', '-shared',
-            '-I', ROOT / 'src', '-I', work, HERE / 'adapter.c', *sorted(work.glob('functions-*.c')),
+        run('clang-19', '-std=gnu11', '-O2', '-Wno-override-module', '-fPIC', '-fvisibility=hidden', '-shared',
+            '-I', ROOT / 'src', '-I', work, HERE / 'adapter.c', control, ir,
             *extra, '-lm', '-o', output)
         launch = package / f'{engine}.json'
         launch.write_text(json.dumps(dict(config, aot=output.name)))

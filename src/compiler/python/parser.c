@@ -424,6 +424,83 @@ static const char *const *library_exports(const char *module) {
                                               "softkwlist", NULL};
   static const char *const textwrap_names[] = {
       "TextWrapper", "wrap", "fill", "dedent", "indent", "shorten", NULL};
+  /* CPython 3.13 token numbers follow the public names in order from
+   * ENDMARKER through N_TOKENS. NT_OFFSET begins the parser range. */
+  static const char *const token_names[] = {"tok_name",
+                                            "ISTERMINAL",
+                                            "ISNONTERMINAL",
+                                            "ISEOF",
+                                            "EXACT_TOKEN_TYPES",
+                                            "ENDMARKER",
+                                            "NAME",
+                                            "NUMBER",
+                                            "STRING",
+                                            "NEWLINE",
+                                            "INDENT",
+                                            "DEDENT",
+                                            "LPAR",
+                                            "RPAR",
+                                            "LSQB",
+                                            "RSQB",
+                                            "COLON",
+                                            "COMMA",
+                                            "SEMI",
+                                            "PLUS",
+                                            "MINUS",
+                                            "STAR",
+                                            "SLASH",
+                                            "VBAR",
+                                            "AMPER",
+                                            "LESS",
+                                            "GREATER",
+                                            "EQUAL",
+                                            "DOT",
+                                            "PERCENT",
+                                            "LBRACE",
+                                            "RBRACE",
+                                            "EQEQUAL",
+                                            "NOTEQUAL",
+                                            "LESSEQUAL",
+                                            "GREATEREQUAL",
+                                            "TILDE",
+                                            "CIRCUMFLEX",
+                                            "LEFTSHIFT",
+                                            "RIGHTSHIFT",
+                                            "DOUBLESTAR",
+                                            "PLUSEQUAL",
+                                            "MINEQUAL",
+                                            "STAREQUAL",
+                                            "SLASHEQUAL",
+                                            "PERCENTEQUAL",
+                                            "AMPEREQUAL",
+                                            "VBAREQUAL",
+                                            "CIRCUMFLEXEQUAL",
+                                            "LEFTSHIFTEQUAL",
+                                            "RIGHTSHIFTEQUAL",
+                                            "DOUBLESTAREQUAL",
+                                            "DOUBLESLASH",
+                                            "DOUBLESLASHEQUAL",
+                                            "AT",
+                                            "ATEQUAL",
+                                            "RARROW",
+                                            "ELLIPSIS",
+                                            "COLONEQUAL",
+                                            "EXCLAMATION",
+                                            "OP",
+                                            "TYPE_IGNORE",
+                                            "TYPE_COMMENT",
+                                            "SOFT_KEYWORD",
+                                            "FSTRING_START",
+                                            "FSTRING_MIDDLE",
+                                            "FSTRING_END",
+                                            "COMMENT",
+                                            "NL",
+                                            "ERRORTOKEN",
+                                            "ENCODING",
+                                            "N_TOKENS",
+                                            "NT_OFFSET",
+                                            NULL};
+  static const char *const nturl2path_names[] = {"url2pathname", "pathname2url", NULL};
   static const char *const quopri_names[] = {"encode", "decode", "encodestring",
                                              "decodestring", NULL};
   static const char *const reprlib_names[] = {"Repr", "repr", "recursive_repr", NULL};
@@ -446,6 +523,12 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "textwrap")) {
     return textwrap_names;
+  }
+  if (!strcmp(module, "token")) {
+    return token_names;
+  }
+  if (!strcmp(module, "nturl2path")) {
+    return nturl2path_names;
   }
   if (!strcmp(module, "quopri")) {
     return quopri_names;
@@ -2048,12 +2131,90 @@ static const char *local_module_suffix(Python *p, const char *module) {
   return !host_stat(candidate, 1, &info) && info.kind == HOST_FILE ? ".c" : ".py";
 }
 
+static void token_constants(Python *p, const char *const *names) {
+  /* The order of exact operators is observable when iterating the dict. */
+  static const struct {
+    const char *op, *name;
+  } exact[] = {
+      {"!", "EXCLAMATION"},
+      {"!=", "NOTEQUAL"},
+      {"%", "PERCENT"},
+      {"%=", "PERCENTEQUAL"},
+      {"&", "AMPER"},
+      {"&=", "AMPEREQUAL"},
+      {"(", "LPAR"},
+      {")", "RPAR"},
+      {"*", "STAR"},
+      {"**", "DOUBLESTAR"},
+      {"**=", "DOUBLESTAREQUAL"},
+      {"*=", "STAREQUAL"},
+      {"+", "PLUS"},
+      {"+=", "PLUSEQUAL"},
+      {",", "COMMA"},
+      {"-", "MINUS"},
+      {"-=", "MINEQUAL"},
+      {"->", "RARROW"},
+      {".", "DOT"},
+      {"...", "ELLIPSIS"},
+      {"/", "SLASH"},
+      {"//", "DOUBLESLASH"},
+      {"//=", "DOUBLESLASHEQUAL"},
+      {"/=", "SLASHEQUAL"},
+      {":", "COLON"},
+      {":=", "COLONEQUAL"},
+      {";", "SEMI"},
+      {"<", "LESS"},
+      {"<<", "LEFTSHIFT"},
+      {"<<=", "LEFTSHIFTEQUAL"},
+      {"<=", "LESSEQUAL"},
+      {"=", "EQUAL"},
+      {"==", "EQEQUAL"},
+      {">", "GREATER"},
+      {">=", "GREATEREQUAL"},
+      {">>", "RIGHTSHIFT"},
+      {">>=", "RIGHTSHIFTEQUAL"},
+      {"@", "AT"},
+      {"@=", "ATEQUAL"},
+      {"[", "LSQB"},
+      {"]", "RSQB"},
+      {"^", "CIRCUMFLEX"},
+      {"^=", "CIRCUMFLEXEQUAL"},
+      {"{", "LBRACE"},
+      {"|", "VBAR"},
+      {"|=", "VBAREQUAL"},
+      {"}", "RBRACE"},
+      {"~", "TILDE"},
+  };
+
+  int number = 0;
+  while (*names && strcmp(*names, "ENDMARKER")) {
+    names++;
+  }
+  for (; *names; names++, number++) {
+    int code = !strcmp(*names, "NT_OFFSET") ? 256 : number;
+    emit(p, "$lib_token.%s=%d;$lib_token.tok_name.set(%d,'%s');\n", *names, code, code,
+         *names);
+  }
+  for (size_t i = 0; i < sizeof exact / sizeof *exact; i++) {
+    emit(p, "$lib_token.EXACT_TOKEN_TYPES.set('%s',$lib_token.%s);\n", exact[i].op,
+         exact[i].name);
+  }
+}
+
 static void module_metadata(Python *p, const char *module, const char *const *names) {
+  /* nturl2path exports its public names implicitly. */
+  if (!strcmp(module, "nturl2path")) {
+    emit(p, "$lib_nturl2path.__name__='nturl2path';\n");
+    return;
+  }
   emit(p, "$lib_%s.__name__='%s';$lib_%s.__all__=[", module, module, module);
   for (size_t i = 0; names[i]; i++) {
     emit(p, "%s'%s'", i ? "," : "", names[i]);
   }
   emit(p, "];\n");
+  if (!strcmp(module, "token")) {
+    token_constants(p, names);
+  }
 }
 
 /* Keep a single Python namespace per linked C library. All import forms
@@ -2413,10 +2574,11 @@ static size_t link_intrinsics(Python *p) {
   /* Link only the C99 libraries used by this image and its selected templates. */
   static const struct {
     const char *reference, *file;
-  } dependencies[] = {{"$buffers.", "buffers.c"},
-                      {"$builtin_io.", "builtin_io.c"},
-                      {"$errors.", "exceptions.c"},
-                      {"$json_strings.", "json_strings.c"}};
+  } dependencies[] = {{"$buffers.", "python/buffers.c"},
+                      {"$builtin_io.", "python/builtin_io.c"},
+                      {"$errors.", "python/exceptions.c"},
+                      {"$json_strings.", "python/json_strings.c"},
+                      {"$urlparse.", "python-urllib/urllib_parse.c"}};
 
   for (size_t d = 0; d < sizeof dependencies / sizeof *dependencies; d++) {
     const char *ref = dependencies[d].reference;
@@ -2432,8 +2594,8 @@ static size_t link_intrinsics(Python *p) {
     if (!root || !*root) {
       source_error(p->source, 0, "Python library imports require ZIRAN_ROOT");
     }
-    emit(p, "import * as %.*s from '%s/modules/python/%s';\n", (int)strlen(ref) - 1,
-         ref, root, dependencies[d].file);
+    emit(p, "import * as %.*s from '%s/modules/%s';\n", (int)strlen(ref) - 1, ref, root,
+         dependencies[d].file);
   }
   for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
     if (used[i]) {

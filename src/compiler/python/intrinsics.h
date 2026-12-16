@@ -128,6 +128,8 @@ static const struct {
     {"$typeOr", union_source},
     {"$typeLabel", type_label_source},
     {"$contextMethods", context_methods_source},
+    {"$lib_token", token_source},
+    {"$lib_nturl2path", nturl2path_source},
     {"$lib_quopri", quopri_source},
     {"$lib_reprlib", reprlib_source},
     {"$lib_getopt", getopt_source},

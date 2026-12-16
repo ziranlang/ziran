@@ -97,6 +97,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Expose Python 3.13 `token` constants, operator mappings and predicates.
+  Convert Windows paths and file URLs with `nturl2path`, preserving drive
+  letters, UNC paths, escaped separators and invalid path errors.
+
 - Track TypeScript assignments across loop exits, infer paired accessors
   and generic spreads, and check weak types, callback variance, enum keys
   and readonly projections. Accept locale objects and readonly locale lists

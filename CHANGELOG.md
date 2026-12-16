@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Check ZX04 integer operations, mutable views, callbacks and an embedded guest
+  against independent outputs. Compare native lowering on fixed images and
+  record per-module execution counts in the [typed report](plans/zx04/suites/typed.md).
+
 - Show which input files changed when a coverage run stops while preparing
   the compiler and runtimes.
 

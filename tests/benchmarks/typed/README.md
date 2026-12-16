@@ -1,0 +1,46 @@
+# ZX04 typed execution checks
+
+Run from the SDK root on little-endian Linux x86-64 with the web build tools,
+Clang 19, Node 22, Python 3.11+ and the pinned npm dependencies. Each SDK
+argument names a directory containing `ziran-compile` and `ziran-run`. Use a
+fresh external folder per preparation and preserve it for measurement. Prepare
+the control before editing the shared AOT helpers. Packaging compiles the
+checkout's `src/zx/compiled.c` and resolves host providers from the checkout.
+
+```sh
+python3 -B tests/benchmarks/typed/run.py prepare "$before" "$work/control"
+python3 -B tests/benchmarks/typed/run.py prepare "$after" "$work/candidate"
+flock "$lock" python3 -B tests/benchmarks/typed/run.py measure \
+  "$work/control" "$work/candidate" "$work/comparison.json"
+```
+
+For a backend-only change, append `--images "$work/control"` to the second
+prepare command. This regenerates only the native program libraries. The
+runner, images, native providers, web workers and reference outputs must match
+the control. Use `--aot-root PATH` with `--images` to point to the matching
+SDK helper sources if the live checkout has moved on. For a frontend change,
+compare the same source files and inspect the resulting image hashes and
+integer instructions. The report includes artifact hashes and call counts by
+module for each mode.
+
+- The C99 probe checks signed and unsigned conversions, shifts, wraparound,
+  the first and last words and writes through overlapping byte and word
+  pointers. Clang supplies the reference for the app and its Lua caller.
+- Node supplies independent output for the JavaScript conversion and mutable
+  view probes and the [numeric and callback fixtures](../backends/README.md).
+  The callback reference uses Node's Buffer for hex encoding. The ZX fixtures
+  call the actual C99 bytes module. Web verification runs the saved images in
+  Node, including the production Lua C/Wasm provider for the Lua consumer.
+- The Linux host opens a separately staged TSX and C99 guest through
+  `openPinnedEmbeddedFile`. The two replies include an unsigned scan checked
+  in Python and a C99 checksum checked by Clang. The guest has no native
+  library. The host is checked both portably and with AOT. Host counters
+  describe only the host. The guest measurement uses the same portable host,
+  runner and providers for both images and an empty executable search path.
+  It does not measure Android or adaptive compilation.
+
+Each timing includes a fresh process, loading, execution, output capture and
+exit. Nine pairs alternate order on one CPU. Every output must match. Profiles
+and web checks are separate. Ratios above one mean the candidate took longer.
+Identical artifacts are a control for variation. These process timings are
+separate from the warm export calls in [cleverWASM](../cleverwasm/README.md).

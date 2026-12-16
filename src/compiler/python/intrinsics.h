@@ -1409,6 +1409,7 @@ static const struct {
     {"$lib_xml", root_xml_source},
     {"$lib__elementtree", accelerator_xml_source},
     {"$lib_plistlib", plist_xml_source},
+    {"$lib_wsgiref", wsgi_source},
     {"$lib_sched", sched_source},
     {"$lib_gettext", gettext_source},
     {"$lib_xmlrpc", xmlrpc_source},

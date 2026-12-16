@@ -188,6 +188,13 @@ accepts text and UTF-8 bytes. It does not resolve external resources.
 DTD subsets, full XPath, canonicalization and other XML encodings remain
 unsupported. `bytes.join()` accepts bytes, byte arrays and memory views.
 
+`wsgiref.util` builds request URIs from WSGI environment dictionaries,
+shifts path segments into `SCRIPT_NAME` and wraps file streams for iteration.
+`wsgiref.headers.Headers` keeps duplicate response headers in order and
+shares updates with the original list. `bytes(headers)` encodes the fields
+as Latin-1 with CRLF line endings. Server and handler classes remain
+unsupported.
+
 `xmlrpc.client.dumps()` and `loads()` exchange XML-RPC calls, responses
 and faults. Feed partial messages to the parser returned by `getparser()`.
 `use_builtin_types=True` decodes binary values and dates as `bytes` and

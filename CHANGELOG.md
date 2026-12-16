@@ -242,6 +242,9 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Build and traverse WSGI request URIs, iterate file streams and preserve
+  duplicate response headers with Python `wsgiref`.
+
 - Read GNU message catalogs and evaluate plural rules with Python `gettext`.
   Run `sched` events with an explicit clock and delay function.
 

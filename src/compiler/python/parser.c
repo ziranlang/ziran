@@ -735,6 +735,11 @@ static const char *const *library_exports(const char *module) {
                                             NULL};
   static const char *const gettext_names[] = {"GNUTranslations", "NullTranslations",
                                               NULL};
+  static const char *const wsgi_names[] = {"util", "headers", NULL};
+  static const char *const wsgi_util_names[] = {
+      "FileWrapper",     "guess_scheme",           "application_uri", "request_uri",
+      "shift_path_info", "setup_testing_defaults", "is_hop_by_hop",   NULL};
+  static const char *const wsgi_header_names[] = {"Headers", NULL};
   static const char *const sched_names[] = {"scheduler", NULL};
   static const char *const rpc_names[] = {"client", NULL};
   static const char *const rpc_client_names[] = {
@@ -919,6 +924,15 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "plistlib")) {
     return plist_names;
+  }
+  if (!strcmp(module, "wsgiref")) {
+    return wsgi_names;
+  }
+  if (!strcmp(module, "wsgiref.util")) {
+    return wsgi_util_names;
+  }
+  if (!strcmp(module, "wsgiref.headers")) {
+    return wsgi_header_names;
   }
   if (!strcmp(module, "sched")) {
     return sched_names;

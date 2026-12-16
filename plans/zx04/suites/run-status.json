@@ -342,10 +342,23 @@
       "matched": 65,
       "unpaired": 97,
       "unknown": 2
+    },
+    "cleverwasm-expanded": {
+      "report": "plans/zx04/suites/cleverwasm-expanded.json",
+      "summary": "plans/zx04/suites/cleverwasm-expanded.md",
+      "sha256": "dc5f74be3a741831fd9a9b2e60db48cd89f88cadd34af76d7a5f0bbecb67e036",
+      "measured": "2026-12-16T22:48:58+00:00",
+      "cases": 162,
+      "attempted": 76,
+      "matched": 76,
+      "unpaired": 86,
+      "unknown": 2,
+      "fixed": 65,
+      "added": 11
     }
   },
   "open": {
-    "cleverwasm": "The fixed 65 took 211.93 times as long as cleverWASM on the geometric mean of warm medians. All 65 lost. Another 95 inputs have no timing in this batch and two interrupted builds remain unknown. Separate correctness checks and smaller timing runs do not count toward this score.",
+    "cleverwasm": "The fixed 65 took 211.93 times as long as cleverWASM on the geometric mean of warm medians. All 65 lost. Another 95 inputs have no timing in this batch and two interrupted builds remain unknown. Separate correctness checks and smaller timing runs do not count toward this score. A separate 76-input comparison retains those 65 rows and adds eleven new pairs.",
     "shovey": "Compare multiple batches for the rendered 2x goal. Move processing remains slower than L\u00d6VE."
   },
   "previous_attempts": {

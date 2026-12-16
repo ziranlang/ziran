@@ -221,6 +221,39 @@ try {
       .allTextContents(),
     ["254.56× → 92.25×", "338.09× → 286.80×", "176.06× → 164.04×", "655.39× → 399.64×"]
   );
+  const extra = JSON.parse(readFileSync(join(site, followups), "utf8")).additional;
+  const archive = JSON.parse(
+    readFileSync(resolve(site, "../plans/zx04/suites/cleverwasm-expanded.json"), "utf8")
+  );
+  const changed = archive.workloads.filter(
+    (row, i) => JSON.stringify(row) !== JSON.stringify(workloads[i])
+  );
+  assert.deepEqual(extra.workloads, changed);
+  assert.equal(changed.length, 11);
+  assert.ok(
+    changed.every(
+      (row) => workloads.find((r) => r.id === row.id)?.unavailable === "not_remeasured"
+    )
+  );
+  await page.locator('#clever-progress a[href*="report=additional"]').click();
+  await page
+    .locator("#group-results tr")
+    .first()
+    .filter({ hasText: "11/11" })
+    .waitFor();
+  assert.equal(await page.inputValue("#report"), "additional");
+  assert.equal(await page.getAttribute("#raw", "href"), followups);
+  assert.equal(await count(), 11);
+  for (const metric of ["p95", "median"]) {
+    await page.selectOption("#metric", metric);
+    const gap = geometricMean(ratios(changed, metric));
+    assert.ok(Math.abs(Number(await meanCard.getAttribute("data-ratio")) - gap) < 1e-8);
+    assert.equal(await page.locator("#workload-chart .workload-point").count(), 11);
+    assert.equal(
+      await page.locator('#progress-runs [data-report="full"] strong').textContent(),
+      `${metric === "p95" ? "525.24" : "509.43"}× → ${geometricMean(ratios(workloads, metric)).toFixed(2)}×`
+    );
+  }
   await page.selectOption("#report", "baseline");
   await page
     .locator("#group-results tr")
@@ -354,6 +387,16 @@ try {
   }
   for (const [change, reason] of [
     [(runs) => (runs.full_sha256 = ""), "different Linux report"],
+    [(runs) => runs.additional.workloads.pop(), "Invalid additional measurement batch"],
+    [
+      (runs) => (runs.additional.workloads[0] = workloads[0]),
+      "Invalid additional measurement"
+    ],
+    [(runs) => (runs.additional.ziran.runner = ""), "Invalid additional measurement"],
+    [
+      (runs) => (runs.additional.workloads[1].build.interpreted = 1),
+      "Missing fully compiled ZX04 profile"
+    ],
     [(runs) => runs.views.workloads.pop(), "Invalid views measurement batch"],
     [(runs) => (runs.core.workloads[0].sha256 = ""), "Mismatched input"],
     [(runs) => (runs.integer.cases[0].before.aot_sha256 = ""), "Mismatched control"],

@@ -992,6 +992,7 @@ function cleverReports(full, runs, digest) {
     baseline
   };
   for (const [key, count] of [
+    ["additional", 11],
     ["views", 16],
     ["core", 21],
     ["integer", 10],
@@ -1026,6 +1027,18 @@ function cleverReports(full, runs, digest) {
         JSON.stringify(row.args) !== JSON.stringify(source.args)
       ) {
         throw new Error(`Mismatched input for ${row.id}`);
+      }
+      if (
+        key === "additional" &&
+        (source.unavailable !== "not_remeasured" ||
+          run.ziran?.compiler !== full.ziran.compiler ||
+          run.ziran?.runner !== full.ziran.runner ||
+          run.ziran?.sdk_sha256 !== full.ziran.sdk_sha256 ||
+          run.timeout !== full.timeout ||
+          !Number.isFinite(Date.parse(row.measured)) ||
+          !/^[a-f0-9]{64}$/.test(row.build.profile_sha256))
+      ) {
+        throw new Error(`Invalid additional measurement for ${row.id}`);
       }
       const result = {
         ...row,
@@ -1103,7 +1116,7 @@ function showProgress(reports, tail) {
       element("strong", `${ratio(before)}× → ${ratio(after)}×`),
       element(
         "small",
-        `ZX04 time improved on ${after.filter((row, index) => row.times.zx < before[index].times.zx).length} of ${matched.length}; fixed matched cohort`
+        `ZX04 time improved on ${after.filter((row, index) => row.times.zx < before[index].times.zx).length} of ${matched.length} fixed inputs`
       )
     );
     links.append(link);
@@ -1137,7 +1150,7 @@ function showProgress(reports, tail) {
     links.append(link);
   }
   byId("progress-note").textContent =
-    `ZX04 time ÷ cleverWASM time, geometric mean of ${tail ? "p95 times" : "medians"}. Lower is better; parity is 1×. The current campaign compares the fixed matched cohort with the historical baseline. Other cards are separate historical experiments. Core and memory compare earlier runs with the same inputs in the 21-case run. Integer and float access compare two adapters in each run. Select a comparison to see individual results.`;
+    `ZX04 time ÷ cleverWASM time, geometric mean of ${tail ? "p95 times" : "medians"}. Lower is better. Parity is 1×. The first card compares the 65 fixed inputs with their original measurements. The other cards show separate earlier experiments. Core and memory compare earlier runs with the same inputs in the 21-case run. Integer and float access compare two adapters in each run. Select a comparison to see individual results.`;
   byId("clever-progress").hidden = false;
 }
 

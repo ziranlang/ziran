@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=d89a5495a85c" />
     <link rel="stylesheet" href="assets/benchmarks.css?v=4ea426535aef" />
-    <script defer src="assets/benchmarks.js?v=d8034bd3b6d7"></script>
+    <script defer src="assets/benchmarks.js?v=619fc153e6a3"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -122,7 +122,8 @@
         >
         <label id="report-label" hidden
           >Measurement<select id="report">
-            <option value="full">Current campaign · 162</option>
+            <option value="full">Fixed comparison · 65 of 162</option>
+            <option value="additional">Additional pairs · 11</option>
             <option value="baseline">Historical baseline · 162</option>
             <option value="integer">Integer access · 10</option>
             <option value="float-calls">Float access · 6</option>
@@ -194,12 +195,51 @@
           <div id="progress-runs"></div>
           <p class="muted" id="progress-note"></p>
           <p class="muted">
-            Eleven workloads that failed in the full run passed in the
-            <a href="?platform=linux&amp;compare=cleverwasm&amp;report=core#comparison-title">21-workload follow-up</a>.
-            In a separate
-            <a href="https://git.waozi.xyz/ziran/ziran/src/commit/fb2b3085eef14295ccbb64f5720cec9bbcfa2ef9/plans/zx04/suites/word-loops.md"
+            The
+            <a
+              href="?platform=linux&amp;compare=cleverwasm&amp;report=additional#comparison-title"
+              >11 additional pairs</a
+            >
+            bring coverage to 76 of 162 workloads. Their timings stay separate from the
+            fixed 65. Of the 86 still unpaired, 84 have no timing in this run and two
+            builds were interrupted. The
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/commit/ede7efedb36b20904ecf0f127720ba34ac0c0842/plans/zx04/suites/cleverwasm-unpaired.md"
+              >21 checksum checks</a
+            >
+            include these eleven and ten more inputs checked for correctness only.
+          </p>
+          <p class="muted">
+            On the fixed 65, ZX04 warm medians rose on 5 inputs and fell on 60 since the
+            preceding run. See the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/suites/cleverwasm-returns.md"
+              >regressions and build times</a
+            >
+            and the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/suites/cleverwasm-expanded.md"
+              >newly paired results</a
+            >.
+          </p>
+          <p class="muted">
+            The earlier
+            <a
+              href="?platform=linux&amp;compare=cleverwasm&amp;report=core#comparison-title"
+              >21-workload timing run</a
+            >
+            covered ten core workloads and eleven previous misses. A separate
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/commit/fb2b3085eef14295ccbb64f5720cec9bbcfa2ef9/plans/zx04/suites/word-loops.md"
               >three-loop compiler test</a
-            >, removing redundant integer conversions cut ZX04 time by 3.8%.
+            >
+            measured a 3.8% reduction in ZX04 time. A later
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/suites/wide-arguments.md"
+              >test of private C99 calls</a
+            >
+            reduced warm medians for 128-bit division and 256-bit arithmetic by 29.5%
+            and 14.6%. The 65 and 11 comparisons use the preceding compiler.
           </p>
         </section>
         <section aria-labelledby="results-title" id="results" hidden>
@@ -736,15 +776,17 @@
             <p>
               cleverWASM runs the Wasm module with its x86-64 JIT. ZX04 runs the same
               input translated through WABT and compiled ahead of time. The charts
-              measure warm calls only.
+              measure warm calls only. The fixed and additional downloads also include
+              the first export after loading, the time from launch through exit for
+              eight calls and the separate ZX04 preparation stages.
             </p>
             <p>
-              Each comparison uses four rounds on one CPU. The integer and float experiments
-              rotates both ZX04 packages and cleverWASM. Other runs alternate the two
-              engines. Each process makes three warmup calls and five timed calls. Every
-              call must return the expected value. We compare only complete pairs with
-              fully compiled execution on both sides. Expand an unpaired workload to see
-              the reason.
+              Each comparison uses four rounds on one CPU. The integer and float
+              experiments rotate both ZX04 packages and cleverWASM. Other runs alternate
+              the two engines. Each process makes three warmup calls and five timed
+              calls. Every call must return the expected value. We compare only complete
+              pairs with fully compiled execution on both sides. Expand an unpaired
+              workload to see the reason.
             </p>
             <p>
               <a
@@ -989,7 +1031,7 @@
             <pre><code class="language-sh">work="${XDG_CACHE_HOME:-$HOME/.cache}/ziran/cleverwasm/$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$work"
 sh tests/benchmarks/cleverwasm/prepare.sh "$work"
-python3 -B tests/benchmarks/cleverwasm/run.py "$work" --output site/assets/cleverwasm-benchmarks-linux.json</code></pre>
+python3 -B tests/benchmarks/cleverwasm/run.py "$work" --output "$work/report.json"</code></pre>
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/cleverwasm"
               >Benchmark source and setup</a

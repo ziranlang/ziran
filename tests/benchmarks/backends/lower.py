@@ -20,7 +20,7 @@ class Kernel:
 
 
 def lower(index, fn, sig):
-    """Only accept closed numeric kernels. No pointers survive a call into ZX."""
+    """Keep heap values in a ZX frame. No borrowed pointer survives a call into ZX."""
     require(not fn['captures'] and sig['convention'] == 0 and sig['result'] in ('dyn', 'f64'),
             'captures, convention or return')
     params = sig['parameters']
@@ -37,6 +37,12 @@ def lower(index, fn, sig):
         require(kind == 0 and len(globals_used) == 1, 'multiple call sources')
         kind = 1
         binding = globals_used.pop()
+    # A single allocation dominates its uses in the verified graph. No
+    # loop can replace the frame slot while an earlier reference is live.
+    arrays = [i for i in ops if i.get('intrinsic') == 'ARRAY']
+    if arrays:
+        require(kind == 1 and binding is None and len(arrays) == 1, 'allocation shape')
+        kind = 3
     steps = []
     values = {}
     cells = set()
@@ -44,6 +50,7 @@ def lower(index, fn, sig):
     # Step fields are (opcode, destination, lhs, rhs, extra). Most opcodes
     # follow ops03.h. 0 opens a block, 2 reads an ABI parameter, 37 invokes
     # the guarded scalar target, and 41 is a checked unsigned byte read.
+    # 42-45 call the frame's allocation, callback, read and throw helpers.
     def emit(op, dst=0, a=0, b=0, c=0):
         steps.append((op, dst, a, b, c))
 
@@ -58,7 +65,7 @@ def lower(index, fn, sig):
                 key = p['id']
                 values[key] = (p['type'], key)
                 if p['type'] == 'f64':
-                    emit(2, key, key + int(binding is not None or kind == 2))
+                    emit(2, key, key + (4 if kind == 3 else int(binding is not None or kind == 2)))
         # Only initialized local numeric cells are admissible. A back edge
         # may not invalidate any incoming definition assumed by this block.
         initialized = set(incoming.get(number, ()))
@@ -107,6 +114,20 @@ def lower(index, fn, sig):
             elif i.get('intrinsic') == 'UNARY' and args[1] == 0:
                 emit(29, dst, read(args[2], 'bool'))
                 result = 'bool'
+            elif i.get('intrinsic') == 'ARRAY' and kind == 3 and len(args) == 3:
+                emit(42, dst, read(args[1]), read(args[2]))
+                result = 'root'
+            elif i.get('intrinsic') == 'CALL' and kind == 3 and len(args) == 4:
+                read(args[1], 'fn')
+                read(args[2], 'root')
+                emit(43, dst, read(args[3]))
+            elif i.get('intrinsic') == 'GET' and kind == 3 and len(args) == 3:
+                read(args[1], 'root')
+                emit(44, dst, read(args[2]))
+            elif op == 'throw' and kind == 3 and len(args) == 1:
+                read(args[0], 'root')
+                emit(45)
+                continue
             elif i.get('intrinsic') == 'CALL' and kind == 1 and len(args) == 4:
                 read(args[1], 'fn')
                 emit(37, dst, read(args[2]), read(args[3]))
@@ -117,6 +138,7 @@ def lower(index, fn, sig):
                 targets = [edge['target'] for edge in i['edges']]
                 for target in targets:
                     require(target != 0, 'entry back edge')
+                    require(kind != 3 or target > number, 'loop with allocation')
                     if target <= number:
                         require(target in incoming and incoming[target] <= initialized,
                                 'cell invalidated on back edge')
@@ -144,7 +166,8 @@ ARITHMETIC = {12: 'fadd', 13: 'fsub', 14: 'fmul', 19: 'fdiv'}
 
 def llvm(kernel):
     params = ['double %p0, double %p1', 'ptr %p0, double %p1, double %p2',
-              'ptr %p0, i64 %p1, double %p2, ptr %p3'][kernel.kind]
+              'ptr %p0, i64 %p1, double %p2, ptr %p3',
+              'ptr %p0, ptr %p1, ptr %p2, ptr %p3, ptr %p4, double %p5, double %p6'][kernel.kind]
     lines = [f'define double @kernel_{kernel.index}({params}) {{']
     emit = lines.append
     v = {}
@@ -179,6 +202,14 @@ def llvm(kernel):
                 expr = f'load double, ptr %cell{a}'
             elif op == 37:
                 expr = f'call double %p0(double {v[a]}, double {v[b]})'
+            elif 42 <= op <= 45:
+                x = v[a] if op != 45 else '0.0'
+                y = v[b] if op == 42 else '0.0'
+                expr = f'call double %p{op - 41}(ptr %p0, double {x}, double {y})'
+                if op == 45:
+                    emit(f'  {expr}')
+                    emit('  unreachable')
+                    continue
             elif op == 41:
                 emit(f'  %i{d} = call i64 @llvm.fptoui.sat.i64.f64(double {v[a]})')
                 emit(f'  %back{d} = uitofp i64 %i{d} to double')
@@ -203,7 +234,8 @@ def llvm(kernel):
 def typed_c(kernel):
     """Isolate shared narrowing from instruction selection with a C99 control."""
     params = ['double p0, double p1', 'double (*p0)(double, double), double p1, double p2',
-              'const unsigned char *p0, size_t p1, double p2, unsigned char *p3'][kernel.kind]
+              'const unsigned char *p0, size_t p1, double p2, unsigned char *p3',
+              'void *p0, Effect *p1, Effect *p2, Effect *p3, Effect *p4, double p5, double p6'][kernel.kind]
     lines = [f'double kernel_{kernel.index}({params}) {{']
     emit = lines.append
     binary = {12: '+', 13: '-', 14: '*', 19: '/'}
@@ -232,6 +264,12 @@ def typed_c(kernel):
             emit(f'  cell{a} = v{b};')
         elif op == 37:
             emit(f'  double v{d} = p0(v{a}, v{b});')
+        elif 42 <= op <= 45:
+            x = f'v{a}' if op != 45 else '0.0'
+            y = f'v{b}' if op == 42 else '0.0'
+            emit(f'  double v{d} = p{op - 41}(p0, {x}, {y});')
+            if op == 45:
+                emit('  __builtin_unreachable();')
         elif op == 41:
             emit(f'  if (!(v{a} >= 0 && v{a} < 0x1p64)) goto fail;')
             emit(f'  size_t i{d} = (size_t)v{a};')

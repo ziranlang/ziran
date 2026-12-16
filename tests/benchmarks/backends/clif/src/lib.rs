@@ -32,7 +32,7 @@ pub struct Step {
     c: u32,
 }
 
-fn define(module: &mut impl Module, id: u32, kind: u32, steps: &[Step]) -> Result<FuncId> {
+fn define(module: &mut impl Module, id: u32, kind: u32, steps: &[Step]) -> Result<(FuncId, usize)> {
     let mut ctx = module.make_context();
     let ptr_type = module.target_config().pointer_type();
     if ptr_type != I64 {
@@ -43,6 +43,7 @@ fn define(module: &mut impl Module, id: u32, kind: u32, steps: &[Step]) -> Resul
         0 => &[F64, F64],
         1 => &[I64, F64, F64],
         2 => &[I64, I64, F64, I64],
+        3 => &[I64, I64, I64, I64, I64, F64, F64],
         _ => return Err("unknown kernel signature".into()),
     };
     sig.params.extend(params.iter().copied().map(AbiParam::new));
@@ -57,7 +58,9 @@ fn define(module: &mut impl Module, id: u32, kind: u32, steps: &[Step]) -> Resul
     call_sig.returns.push(AbiParam::new(F64));
     let mut fctx = FunctionBuilderContext::new();
     let mut f = FunctionBuilder::new(&mut ctx.func, &mut fctx);
-    let scalar = f.import_signature(call_sig);
+    let scalar = f.import_signature(call_sig.clone());
+    call_sig.params.insert(0, AbiParam::new(I64));
+    let effect = f.import_signature(call_sig);
     let blocks: Vec<_> = steps
         .iter()
         .filter(|s| s.op == 0)
@@ -117,6 +120,20 @@ fn define(module: &mut impl Module, id: u32, kind: u32, steps: &[Step]) -> Resul
                     .call_indirect(scalar, p[0], &[values[&a], values[&b]]);
                 f.inst_results(call)[0]
             }
+            42..=45 if kind == 3 => {
+                let zero = f.ins().f64const(0.0);
+                let x = if op == 45 { zero } else { values[&a] };
+                let y = if op == 42 { values[&b] } else { zero };
+                let call = f
+                    .ins()
+                    .call_indirect(effect, p[(op - 41) as usize], &[p[0], x, y]);
+                if op == 45 {
+                    f.ins()
+                        .trap(cranelift_codegen::ir::TrapCode::unwrap_user(1));
+                    continue;
+                }
+                f.inst_results(call)[0]
+            }
             41 if kind == 2 => {
                 // Saturation is defined even for NaN. Require an exact round trip
                 // and a live bound before doing any pointer arithmetic.
@@ -159,7 +176,17 @@ fn define(module: &mut impl Module, id: u32, kind: u32, steps: &[Step]) -> Resul
     f.seal_all_blocks();
     f.finalize();
     module.define_function(fid, &mut ctx)?;
-    Ok(fid)
+    let bytes = ctx
+        .compiled_code()
+        .ok_or("missing compiled code")?
+        .code_buffer()
+        .len();
+    Ok((fid, bytes))
+}
+
+pub struct Code {
+    module: JITModule,
+    bytes: usize,
 }
 
 fn compile(
@@ -168,7 +195,7 @@ fn compile(
     steps: &[Step],
     target: Option<(&str, &str)>,
     entry: &mut *const u8,
-) -> Result<*mut JITModule> {
+) -> Result<*mut Code> {
     let mut settings = settings::builder();
     settings.set("opt_level", "speed")?;
     settings.set("use_colocated_libcalls", "false")?;
@@ -187,10 +214,14 @@ fn compile(
     } else {
         let isa = isa::lookup(Triple::host())?.finish(settings::Flags::new(settings))?;
         let mut module = JITModule::new(JITBuilder::with_isa(isa, default_libcall_names()));
-        let fid = define(&mut module, id, kind, steps)?;
+        let (fid, bytes) = define(&mut module, id, kind, steps)?;
+        if bytes > 4096 {
+            unsafe { module.free_memory() };
+            return Err("kernel exceeds the 4 KiB machine code budget".into());
+        }
         module.finalize_definitions()?;
         *entry = module.get_finalized_function(fid);
-        Ok(Box::into_raw(Box::new(module)))
+        Ok(Box::into_raw(Box::new(Code { module, bytes })))
     }
 }
 
@@ -206,7 +237,7 @@ pub unsafe extern "C" fn probe_compile(
     triple: *const c_char,
     path: *const c_char,
     entry: *mut *const u8,
-    handle: *mut *mut JITModule,
+    handle: *mut *mut Code,
 ) -> i32 {
     if steps.is_null()
         || count == 0
@@ -216,7 +247,7 @@ pub unsafe extern "C" fn probe_compile(
     {
         return 0;
     }
-    let result = std::panic::catch_unwind(|| -> Result<*mut JITModule> {
+    let result = std::panic::catch_unwind(|| -> Result<*mut Code> {
         let target = if triple.is_null() {
             None
         } else {
@@ -247,10 +278,17 @@ pub unsafe extern "C" fn probe_compile(
 }
 
 /// # Safety
+/// The handle must be live and owned by the calling adapter.
+#[no_mangle]
+pub unsafe extern "C" fn probe_bytes(handle: *const Code) -> usize {
+    (*handle).bytes
+}
+
+/// # Safety
 /// After the last call, pass the handle returned by probe_compile exactly once.
 #[no_mangle]
-pub unsafe extern "C" fn probe_release(handle: *mut JITModule) {
+pub unsafe extern "C" fn probe_release(handle: *mut Code) {
     if !handle.is_null() {
-        Box::from_raw(handle).free_memory();
+        Box::from_raw(handle).module.free_memory();
     }
 }

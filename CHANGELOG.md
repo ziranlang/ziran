@@ -13,8 +13,8 @@
 
 - Keep Python JSON errors independent of unrelated buffer and iteration helpers.
   Preserve diagnostic and hook results across portable, native and browser runs.
-  The time workload allocation budget remains open: 7,751 objects against a
-  6,117-object baseline and unchanged 20% allowance.
+  With the dense array fill fix, all nine existing core budgets pass; the time
+  workload uses 6,200 objects against the 6,117-object baseline.
 
 - Preserve Python exception causes, implicit context, reraising and the active
   exception across handlers, context managers and finally blocks. Verify against

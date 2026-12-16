@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Immutable distribution capabilities" />
+    <title>Immutable distribution capabilities — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/distribution" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
+    <meta property="og:type" content="article" />
+    <meta
+      property="og:title"
+      content="Immutable distribution capabilities — Ziran docs"
+    />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html" aria-current="page">Docs</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1 id="immutable-distribution-capabilities">
+          Immutable distribution capabilities
+        </h1>
+        <p>Immutable distribution capabilities</p>
+      </div>
+      <div class="article-grid">
+        <article class="article-body">
+          <p>
+            Build an application with <code>ZIRAN_DISTRIBUTION=direct</code>,
+            <code>fdroid</code>, <code>gplay</code>, or <code>unknown</code>. Missing
+            identity becomes <code>unknown</code>; invalid identities fail the build.
+            <code>ZIRAN_WALT_PAY=1</code> enables the local
+            <code>waltPay</code> capability only for <code>direct</code>. Its default is
+            <code>0</code>. Neither F-Droid nor Play accepts that capability, even when
+            the build environment requests it. Android maps <code>standard</code> to
+            <code>direct</code> and checks that supplied images match the package
+            identity and capability.
+          </p>
+          <p>
+            Every linked application carries one resource with MIME
+            <code>application/vnd.ziran.distribution+json</code>. Libraries do not
+            choose distribution. The portable native service
+            <code>service("distribution")("state")</code> returns:
+          </p>
+          <pre><code class="language-json">{&quot;version&quot;:1,&quot;edition&quot;:&quot;direct&quot;,&quot;waltPay&quot;:false}
+</code></pre>
+          <p>
+            The service reads the loaded image, never the runtime environment or issuer.
+            Old images report <code>unknown</code> with no capability; duplicate
+            descriptors return undefined. Other operations return undefined. Linux,
+            Android and Windows use the Host provider; the WebZX C host uses the same
+            C99 descriptor reader.
+          </p>
+          <h2 id="package-omission">Package omission</h2>
+          <p>
+            Keep a connector and all its resources/imports behind a separate package
+            entry:
+          </p>
+          <pre><code class="language-json">{
+  &quot;entries&quot;: {
+    &quot;wallet-funding&quot;: {
+      &quot;source&quot;: &quot;profile/walt-funding.tsx&quot;,
+      &quot;capability&quot;: &quot;waltPay&quot;,
+      &quot;excludedSource&quot;: &quot;profile/wallet-funding-disabled.tsx&quot;
+    },
+    &quot;wallet-funding-disabled&quot;: {
+      &quot;source&quot;: &quot;profile/wallet-funding-disabled.tsx&quot;
+    }
+  }
+}
+</code></pre>
+          <p>
+            Both entries must expose the same interface. The excluded component is inert
+            and imports no connector code, provider, branding, handoff or assets.
+            Consumers import the named package entry, never its enabled source path.
+            Resolution chooses the excluded entry <strong>before loading</strong> module
+            code. This is deliberate package omission, independent of runtime UI gates.
+            Publication requires the disabled source to have its own public entry and
+            writes <code>excludedFile</code> referencing that entry's image. Source and
+            binary lock records retain the capability fields. Missing excluded fields
+            fail resolution. An unknown capability is unavailable.
+          </p>
+          <p>
+            This policy does not attest arbitrary third-party HTTP clients. Applications
+            must also validate an authenticated issuer capability before fetching
+            provider capabilities, creating an order or opening a handoff. Merchant
+            credentials, approved product/payer and actual service eligibility remain
+            independent server activation requirements. Do not enable a merchant based
+            on build identity.
+          </p>
+          <h2 id="validation">Validation</h2>
+          <p>
+            <code>python3 tools/packages/tests/distribution.py</code> builds real ZX04
+            applications, inspects decoded graphs and executes the native service for
+            unknown, F-Droid, Play, direct-off and direct-on builds. It changes runtime
+            environment variables to prove identity remains unchanged, rejects invalid
+            build flags, and checks installed source, binary and self-package entry
+            omission. It also stages real public entry images and checks that
+            publication and binary lock metadata retain the exclusion.
+            <code>ZIRAN_DISTRIBUTION_TEST_WEB=1</code> additionally builds a WebZX host
+            for browser verification. It does not publish, test payment, activate a
+            merchant, or verify a released APK or device installation.
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
+          ><a href="../index.html#support">Support</a
+          ><a href="../showcase.html">Showcase</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
+</html>

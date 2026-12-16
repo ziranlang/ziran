@@ -109,20 +109,20 @@
       </header>
       <section id="example">
         <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Find a trailing comma before updating settings</h2>
+        <h2>Read settings and preserve an exact numeric identifier</h2>
         <div class="walkthrough">
           <div>
             <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { validate } from &quot;../../modules/json/diagnostics.c&quot;;
+import { read } from &quot;../../modules/json/reader.c&quot;;
 import { isObject, mergeObject } from &quot;../../modules/json/json.ts&quot;;
 
 function update(text: string) {
-  const check = validate(text);
+  const check = read(text);
   if (!check.ok) {
     print(check.code, check.offset);
     return;
   }
-  const patch: unknown = JSON.parse(text);
+  const patch: unknown = check.value;
   if (!isObject(patch)) {
     print(&quot;Expected a settings object&quot;);
     return;
@@ -135,6 +135,12 @@ function update(text: string) {
 export function main() {
   update(&#x27;{&quot;size&quot;:16,}&#x27;);
   update(&#x27;{&quot;size&quot;:16}&#x27;);
+  const exact = read(&#x27;{&quot;id&quot;:123456789012345678901}&#x27;, {
+    onNumber: (text) =&gt; text
+  });
+  if (exact.ok) {
+    print(exact.value.id);
+  }
 }</code></pre>
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/json.ts"
@@ -147,11 +153,13 @@ export function main() {
             <pre><code class="language-bash">./ziran run examples/core/json.ts</code></pre>
             <h3>Expected output</h3>
             <pre class="result"><code>trailing-object-comma 10
-dark 16</code></pre>
+dark 16
+123456789012345678901</code></pre>
             <p>
-              The first update stops at the comma at offset 10. The corrected JSON
-              passes validation. Check that the parsed value is an object before merging
-              it, so the new font size keeps the saved theme.
+              The first update stops at the comma at offset 10. Check ok and the value
+              type before merging the corrected JSON. The new font size keeps the saved
+              theme. A number callback retains the identifier as its original text,
+              before double rounding.
             </p>
           </div>
         </div>
@@ -162,49 +170,63 @@ dark 16</code></pre>
           TypeScript signatures for the shared SDK. Open an entry for its types, source
           and examples in six languages.
         </p>
-        <details class="entry" id="api-diagnostics" open>
-          <summary><code>json/diagnostics</code><span>validate</span></summary>
+        <details class="entry" id="api-reader" open>
+          <summary><code>json/reader</code><span>read</span></summary>
           <p>
-            Call validate(text) to check a JSON string without building a value. If ok
-            is true, code is “ok” and offset is the length of the input. Otherwise code
-            identifies the syntax error and offset gives its zero-based position in
-            UTF-16 code units. For example, “colon” marks a missing colon after a key.
-            The scanner reports “depth” when more than 512 nonempty arrays or objects
-            are nested. Passing a non-string throws an error.
+            Read text into values and check ok before using value. Grammar failures
+            return code and a UTF-16 offset; non-string input throws. Defaults accept
+            strict JSON, use double numbers and keep the last duplicate object field.
+            onNumber receives the original spelling and an integer-grammar flag.
+            onObject receives ordered [name, value] pairs, including duplicates.
+            Callbacks replace those values, run before any later syntax failure and
+            propagate thrown values. allowControls admits raw string controls; literals
+            adds exact spellings converted by onLiteral, or returned as text. The
+            bounded stack permits 512 pending nonempty containers. These options do not
+            relax validate or objectMembers.
           </p>
           <pre
             class="signatures"
-          ><code class="language-typescript">validate: (text: string) =&gt; { ok: boolean; code: string; offset: number; }</code></pre>
+          ><code class="language-typescript">read: (text: string, options?: ReadOptions) =&gt; { ok: boolean; code: string; offset: number; value: any; }</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export interface ReadOptions {
+  allowControls?: boolean;
+  onNumber?: (text: string, integer: boolean) =&gt; any;
+  onObject?: (pairs: [string, any][]) =&gt; any;
+  literals?: string[];
+  onLiteral?: (text: string) =&gt; any;
+}</code></pre>
+          </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/json/src/commit/b13b2919c9a0645554e8f6e471e3a269e445db0f/diagnostics.c"
-              >Source · diagnostics.c ↗</a
+              href="https://git.waozi.xyz/ziran/json/src/commit/47061932003c4c738975a19b07af4163e0b97e26/reader.c"
+              >Source · reader.c ↗</a
             >
           </p>
           <div class="tags">
             Examples
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.c"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.c"
               >C99</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.ts"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.ts"
               >TypeScript</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.js"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.js"
               >JavaScript</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.lua"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.lua"
               >Lua</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.py"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.py"
               >Python</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/Main.java"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/Main.java"
               >Java</a
             >
           </div>
@@ -224,7 +246,7 @@ copyObject: (value: Record&lt;string, unknown&gt;) =&gt; Record&lt;string, unkno
 mergeObject: (before: Record&lt;string, unknown&gt;, patch: Record&lt;string, unknown&gt;) =&gt; Record&lt;string, unknown&gt;</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/json/src/commit/b13b2919c9a0645554e8f6e471e3a269e445db0f/json.ts"
+              href="https://git.waozi.xyz/ziran/json/src/commit/47061932003c4c738975a19b07af4163e0b97e26/json.ts"
               >Source · json.ts ↗</a
             >
           </p>
@@ -277,7 +299,7 @@ memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/json/src/commit/b13b2919c9a0645554e8f6e471e3a269e445db0f/members.ts"
+              href="https://git.waozi.xyz/ziran/json/src/commit/47061932003c4c738975a19b07af4163e0b97e26/members.ts"
               >Source · members.ts ↗</a
             >
           </p>
@@ -320,7 +342,7 @@ memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code
           ><code class="language-typescript">mergePatch: (before: unknown, patch: unknown) =&gt; unknown</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/json/src/commit/b13b2919c9a0645554e8f6e471e3a269e445db0f/patch.ts"
+              href="https://git.waozi.xyz/ziran/json/src/commit/47061932003c4c738975a19b07af4163e0b97e26/patch.ts"
               >Source · patch.ts ↗</a
             >
           </p>
@@ -352,12 +374,60 @@ memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code
             >
           </div>
         </details>
+        <details class="entry" id="api-diagnostics">
+          <summary><code>json/diagnostics</code><span>validate</span></summary>
+          <p>
+            Call validate(text) to check a JSON string without building a value. If ok
+            is true, code is “ok” and offset is the length of the input. Otherwise code
+            identifies the syntax error and offset gives its zero-based position in
+            UTF-16 code units. For example, “colon” marks a missing colon after a key.
+            The scanner reports “depth” when more than 512 nonempty arrays or objects
+            are nested. Passing a non-string throws an error.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">validate: (text: string) =&gt; { ok: boolean; code: string; offset: number; }</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/json/src/commit/47061932003c4c738975a19b07af4163e0b97e26/diagnostics.c"
+              >Source · diagnostics.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
       </section>
       <section class="connections">
         <div>
-          <h2>Used by 2 packages</h2>
+          <h2>Used by 3 packages</h2>
           <div class="tags">
             <a href="https://git.waozi.xyz/ziran/mesh">mesh</a>
+            <a href="/coverage/python">python</a>
             <a href="/coverage/requests">requests</a>
           </div>
         </div>
@@ -369,7 +439,8 @@ memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags">
-          <a href="/coverage/json">json</a> <a href="/coverage/requests">requests</a>
+          <a href="/coverage/json">json</a> <a href="/coverage/python">python</a>
+          <a href="/coverage/requests">requests</a>
         </div>
       </section>
     </main>

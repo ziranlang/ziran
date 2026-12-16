@@ -103,11 +103,11 @@
         <div class="source">
           <p class="eyebrow">Benchmark · Delimited text</p>
           <a
-            href="https://git.waozi.xyz/ziran/csv/src/commit/0f05b6d6e735982ed8a0e1c4acd56759d1974c7b/csv.c"
+            href="https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/csv.c"
             >csv.c ↗</a
           ><a
-            href="https://git.waozi.xyz/ziran/csv/commit/0f05b6d6e735982ed8a0e1c4acd56759d1974c7b"
-            >Revision 0f05b6d6e</a
+            href="https://git.waozi.xyz/ziran/csv/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173"
+            >Revision be678ad1d</a
           >
         </div>
       </header>
@@ -151,18 +151,24 @@ Lima, Peru|PE</code></pre>
           and examples in six languages.
         </p>
         <details class="entry" id="api-csv" open>
-          <summary><code>csv/csv</code><span>parse, format</span></summary>
+          <summary>
+            <code>csv/csv</code><span>parse, format, parseRfc4180, formatRfc4180</span>
+          </summary>
           <p>
             Parse delimited text into rows, including quoted delimiters, line breaks and
-            doubled quotes. Formatting joins rows with LF and quotes fields as needed.
+            doubled quotes. Formatting joins rows with LF. Select parseRfc4180 and
+            formatRfc4180 for the explicit ASCII grammar, equal record widths and CRLF
+            output; invalid profile input throws.
           </p>
           <pre
             class="signatures"
           ><code class="language-typescript">parse: (text: string, delimiter: string) =&gt; string[][]
-format: (rows: string[][], delimiter: string) =&gt; string</code></pre>
+format: (rows: string[][], delimiter: string) =&gt; string
+parseRfc4180: (text: string) =&gt; string[][]
+formatRfc4180: (rows: string[][]) =&gt; string</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/csv/src/commit/fd18c5b1416d38ffc68465996fae97be0bb5ec2a/csv.ts"
+              href="https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/csv.ts"
               >Source · csv.ts ↗</a
             >
           </p>
@@ -302,7 +308,7 @@ format: (rows: string[][], delimiter: string) =&gt; string</code></pre>
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
-        <div class="tags"><a href="/coverage">All compatibility reports</a></div>
+        <div class="tags"><a href="/coverage/csv">csv</a></div>
       </section>
       <section class="notes">
         <h2>Benchmark environment</h2>
@@ -311,6 +317,11 @@ format: (rows: string[][], delimiter: string) =&gt; string</code></pre>
           <a
             href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
             >Method</a
+          >
+          ·
+          <a
+            href="https://git.waozi.xyz/ziran/csv/commit/0f05b6d6e735982ed8a0e1c4acd56759d1974c7b"
+            >Measured revision 0f05b6d6e</a
           >
         </p>
         <details>

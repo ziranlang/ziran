@@ -184,7 +184,6 @@
   <url><loc>https://ziran-lang.org/coverage/raygui</loc></url>
   <url><loc>https://ziran-lang.org/coverage/direct2d</loc></url>
   <url><loc>https://ziran-lang.org/coverage/cui</loc></url>
-  <url><loc>https://ziran-lang.org/coverage/marked</loc></url>
   <url><loc>https://ziran-lang.org/coverage/xterm</loc></url>
   <url><loc>https://ziran-lang.org/coverage/tkinter</loc></url>
   <url><loc>https://ziran-lang.org/coverage/re</loc></url>
@@ -201,6 +200,12 @@
   <url><loc>https://ziran-lang.org/coverage/css</loc></url>
   <url><loc>https://ziran-lang.org/coverage/json</loc></url>
   <url><loc>https://ziran-lang.org/coverage/xml</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/commonmark</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/gfm</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/csv</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/tsv</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/workbook</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/marked</loc></url>
   <url><loc>https://ziran-lang.org/coverage/android</loc></url>
   <url><loc>https://ziran-lang.org/coverage/linux</loc></url>
   <url><loc>https://ziran-lang.org/coverage/behavior</loc></url>
@@ -235,6 +240,8 @@
   <url><loc>https://ziran-lang.org/docs/architecture</loc></url>
   <url><loc>https://ziran-lang.org/docs/c99</loc></url>
   <url><loc>https://ziran-lang.org/docs/compiler-cache</loc></url>
+  <url><loc>https://ziran-lang.org/docs/data-formats</loc></url>
+  <url><loc>https://ziran-lang.org/docs/distribution</loc></url>
   <url><loc>https://ziran-lang.org/docs/embedding</loc></url>
   <url><loc>https://ziran-lang.org/docs/java</loc></url>
   <url><loc>https://ziran-lang.org/docs/libgdx</loc></url>

@@ -106,26 +106,26 @@
         <div class="source">
           <p class="eyebrow">Benchmark · Text processing</p>
           <a
-            href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/uri.h"
-            >uri.h ↗</a
+            href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/markdown_format.c"
+            >markdown_format.c ↗</a
           ><a
-            href="https://git.waozi.xyz/ziran/text/commit/ad2bdac38d257953978297380171943163a2c418"
-            >Revision ad2bdac38</a
+            href="https://git.waozi.xyz/ziran/text/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276"
+            >Revision b6f77bdd9</a
           >
         </div>
       </header>
       <section id="example">
         <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Measure storage and display width</h2>
+        <h2>Parse Markdown into a reusable document</h2>
         <div class="walkthrough">
           <div>
             <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { byteLength, displayWidth } from &quot;../../modules/text/utf8&quot;;
+import { parseDocument, renderHtml } from &quot;../../modules/text/markdown_format&quot;;
 
 export function main() {
-  const label = &quot;界&quot;;
-  print(byteLength(label));
-  print(displayWidth(label, false));
+  const document = parseDocument(&quot;# Notes\n\nHello **world**.&quot;);
+  print(document.children[0].kind);
+  print(renderHtml(document).trim());
 }</code></pre>
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/text.ts"
@@ -137,11 +137,12 @@ export function main() {
             <h3>Run from the SDK root</h3>
             <pre><code class="language-bash">./ziran run examples/core/text.ts</code></pre>
             <h3>Expected output</h3>
-            <pre class="result"><code>3
-2</code></pre>
+            <pre class="result"><code>heading
+&lt;h1&gt;Notes&lt;/h1&gt;
+&lt;p&gt;Hello &lt;strong&gt;world&lt;/strong&gt;.&lt;/p&gt;</code></pre>
             <p>
-              The character 界 takes three bytes in UTF-8 and occupies two display
-              cells. Use byte counts for buffers and cell counts for aligned text.
+              Read the heading node, then render the same document as HTML. Marked and
+              the Markdown editor use this shared parser through their own APIs.
             </p>
           </div>
         </div>
@@ -152,54 +153,74 @@ export function main() {
           TypeScript signatures for the shared SDK. Open an entry for its types, source
           and examples in six languages.
         </p>
-        <details class="entry" id="api-utf8" open>
+        <details class="entry" id="api-markdown_format" open>
           <summary>
-            <code>text/utf8</code
-            ><span>byteLength, encodeUtf8, decodeUtf8, cellWidth, displayWidth</span>
+            <code>text/markdown_format</code
+            ><span>parseDocument, parseInline, renderHtml</span>
           </summary>
           <p>
-            byteLength counts the bytes written by encodeUtf8. For example, café takes
-            five bytes and four display cells. Lua strings are read as UTF-8. decodeUtf8
-            returns undefined for malformed sequences or invalid byte values. Set
-            ambiguousWide to count ambiguous characters as two cells.
+            Parse a document or inline text into neutral nodes with kind, source text,
+            attributes and children. renderHtml consumes the document. Select gfm
+            explicitly for tables, task lists and strikethrough. See the data formats
+            guide for the relationship to Marked compatibility.
           </p>
           <pre
             class="signatures"
-          ><code class="language-typescript">byteLength: (text: string) =&gt; number
-encodeUtf8: (text: string) =&gt; number[]
-decodeUtf8: (bytes: number[]) =&gt; string | undefined
-cellWidth: (codepoint: number, ambiguousWide?: boolean) =&gt; number
-displayWidth: (text: string, ambiguousWide?: boolean) =&gt; number</code></pre>
+          ><code class="language-typescript">parseDocument: (source: string, options?: MarkdownOptions) =&gt; MarkdownDocument
+parseInline: (source: string, options?: MarkdownOptions) =&gt; MarkdownNode[]
+renderHtml: (document: MarkdownDocument, options?: MarkdownOptions) =&gt; string</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export interface MarkdownOptions {
+  gfm?: boolean;
+  breaks?: boolean;
+  pedantic?: boolean;
+}
+
+export interface MarkdownNode {
+  kind: string;
+  source?: string;
+  text?: string;
+  attributes?: Record&lt;string, any&gt;;
+  children: MarkdownNode[];
+}
+
+export interface MarkdownDocument {
+  children: MarkdownNode[];
+  references: Record&lt;string, { href: string; title?: string }&gt;;
+  options: MarkdownOptions;
+}</code></pre>
+          </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/utf8.c"
-              >Source · utf8.c ↗</a
+              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/markdown_format.c"
+              >Source · markdown_format.c ↗</a
             >
           </p>
           <div class="tags">
             Examples
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.c"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.c"
               >C99</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.ts"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.ts"
               >TypeScript</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.js"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.js"
               >JavaScript</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.lua"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.lua"
               >Lua</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.py"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.py"
               >Python</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/Main.java"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/Main.java"
               >Java</a
             >
           </div>
@@ -216,7 +237,7 @@ equalIgnoringCase: (a: string, b: string) =&gt; boolean
 integer: (text: string) =&gt; number</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/ascii.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/ascii.c"
               >Source · ascii.c ↗</a
             >
           </p>
@@ -259,7 +280,7 @@ integer: (text: string) =&gt; number</code></pre>
           ><code class="language-typescript">concat: (parts: string[]) =&gt; string</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/concat.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/concat.c"
               >Source · concat.c ↗</a
             >
           </p>
@@ -310,7 +331,7 @@ integer: (text: string) =&gt; number</code></pre>
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/fit.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/fit.c"
               >Source · fit.c ↗</a
             >
           </p>
@@ -350,7 +371,7 @@ integer: (text: string) =&gt; number</code></pre>
           ><code class="language-typescript">filled: (template: string, first: number, second?: number) =&gt; string</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/format.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/format.c"
               >Source · format.c ↗</a
             >
           </p>
@@ -475,7 +496,7 @@ export interface MarkedFunction {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/marked.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/marked.c"
               >Source · marked.c ↗</a
             >
           </p>
@@ -561,7 +582,7 @@ type MarkdownStep = { line: MarkdownLine; next: MarkdownCursor | undefined };</c
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/markdown.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/markdown.c"
               >Source · markdown.c ↗</a
             >
           </p>
@@ -589,6 +610,58 @@ type MarkdownStep = { line: MarkdownLine; next: MarkdownCursor | undefined };</c
             >
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-utf8">
+          <summary>
+            <code>text/utf8</code
+            ><span>byteLength, encodeUtf8, decodeUtf8, cellWidth, displayWidth</span>
+          </summary>
+          <p>
+            byteLength counts the bytes written by encodeUtf8. For example, café takes
+            five bytes and four display cells. Lua strings are read as UTF-8. decodeUtf8
+            returns undefined for malformed sequences or invalid byte values. Set
+            ambiguousWide to count ambiguous characters as two cells.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">byteLength: (text: string) =&gt; number
+encodeUtf8: (text: string) =&gt; number[]
+decodeUtf8: (bytes: number[]) =&gt; string | undefined
+cellWidth: (codepoint: number, ambiguousWide?: boolean) =&gt; number
+displayWidth: (text: string, ambiguousWide?: boolean) =&gt; number</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/utf8.c"
+              >Source · utf8.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/Main.java"
               >Java</a
             >
           </div>
@@ -713,6 +786,7 @@ https://example.org/a/p/15?q=a#b
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags">
+          <a href="/coverage/commonmark">commonmark</a> <a href="/coverage/csv">csv</a>
           <a href="/coverage/json">json</a> <a href="/coverage/mui">mui</a>
           <a href="/coverage/re">re</a> <a href="/coverage/requests">requests</a>
           <a href="/coverage/xterm">xterm</a>
@@ -725,6 +799,11 @@ https://example.org/a/p/15?q=a#b
           <a
             href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
             >Method</a
+          >
+          ·
+          <a
+            href="https://git.waozi.xyz/ziran/text/commit/ad2bdac38d257953978297380171943163a2c418"
+            >Measured revision ad2bdac38</a
           >
         </p>
         <details>

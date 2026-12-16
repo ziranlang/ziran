@@ -161,7 +161,7 @@ def overview(data, graph, manifests):
     <p>Benchmarks from {data['measured'][:10]} UTC · <a href="{BENCH}">Measurement method and source</a></p></section>''')
 
 
-def detail(name, data, graph, manifest, docs):
+def detail(name, data, graph, manifest, docs, revision):
     users = graph['consumers']
     reports = sorted({REPORTS[u] for u in users + [name] if u in REPORTS})
     related = ' '.join(f'<a href="/coverage/{key}">{key}</a>' for key in reports)
@@ -181,7 +181,7 @@ def detail(name, data, graph, manifest, docs):
     row = data['cases'][name]
     topic, scope, direct, client, workload = BENCHMARKS[name]
     intro = manifest['description']
-    revision = data['revisions'][name]
+    measured_revision = data['revisions'][name]
     source = f'{GIT}{name}/src/commit/{revision}/{file}'
     reference = f'CPython {data["python"]}' + (f' + NumPy {data["numpy"]}' if name == 'math' else '')
     check = 'direct-csv.c' if name == 'csv' else 'direct.c'
@@ -208,7 +208,7 @@ def detail(name, data, graph, manifest, docs):
     <small>Memory covers the whole client process. ZX object counts come from a separate profiling run.</small></section></div>
     {connections}
     <section class="notes"><h2>Benchmark environment</h2>
-    <p>{data['measured'][:10]} UTC · Linux {data['machine']} · {escape(data['cpu'])} · <a href="{BENCH}">Method</a></p>
+    <p>{data['measured'][:10]} UTC · Linux {data['machine']} · {escape(data['cpu'])} · <a href="{BENCH}">Method</a> · <a href="{GIT}{name}/commit/{measured_revision}">Measured revision {measured_revision[:9]}</a></p>
     <details><summary>ZX image SHA-256</summary><code>{row['image_sha256']}</code></details></section>''')
 
 
@@ -240,7 +240,7 @@ def render():
     pages = [overview(data, graph, manifests)]
     for name in CORE:
         docs = reference(name, manifests[name], examples[name], api, pins[name])
-        pages.append(detail(name, data, graph[name], manifests[name], docs))
+        pages.append(detail(name, data, graph[name], manifests[name], docs, pins[name]))
     sitemap = SITE / 'sitemap.xml'
     xml = re.sub(r'  <url><loc>https://ziran-lang.org/core(?:/[^<]+)?</loc></url>\n', '', sitemap.read_text())
     marker = '  <url><loc>https://ziran-lang.org/modules</loc></url>\n'

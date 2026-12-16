@@ -1295,6 +1295,10 @@ static const struct {
     {"$lib_array", array_source},
     {"$lib_cmath", cmath_source},
     {"$lib_fractions", fractions_source},
+    {"$decimalModule", decimal_source},
+    {"$lib__decimal", "const $lib__decimal=$decimalModule(false);\n"},
+    {"$lib_decimal", "const $lib_decimal={...$lib__decimal};\n"},
+    {"$lib__pydecimal", "const $lib__pydecimal=$decimalModule(true);\n"},
     {"$mathReal",
      "function $mathReal(x) {\n"
      "  if (x != null && x.__float__) return x.__float__();\n"
@@ -1317,6 +1321,18 @@ static const struct {
      "  sqrt: (x) => Math.sqrt(x),\n"
      "  ceil: (x) => x != null && x.__ceil__ ? x.__ceil__() : Math.ceil(x),\n"
      "  floor: (x) => x != null && x.__floor__ ? x.__floor__() : Math.floor(x),\n"
+     "  trunc: (x) => {\n"
+     "    if (x != null && x.__trunc__) return x.__trunc__();\n"
+     "    if (typeof x === 'bigint') return x;\n"
+     "    if (typeof x === 'boolean') return Number(x);\n"
+     "    if (typeof x !== 'number') throw $TypeError(\"type \" + "
+     "$pythonType(x).__name__ + \" doesn't define __trunc__ method\");\n"
+     "    if (Number.isNaN(x)) throw $ValueError('cannot convert float NaN to "
+     "integer');\n"
+     "    if (!Number.isFinite(x)) throw $errors.types.OverflowError('cannot convert "
+     "float infinity to integer');\n"
+     "    return Math.trunc(x) || 0;\n"
+     "  },\n"
      "  sin: (x) => Math.sin(x),\n"
      "  cos: (x) => Math.cos(x),\n"
      "  log: (x) => Math.log(x),\n"

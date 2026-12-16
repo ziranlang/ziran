@@ -617,6 +617,31 @@ static const char *const *library_exports(const char *module) {
       "asdict",       "astuple", "make_dataclass", "replace",
       "is_dataclass", NULL};
   static const char *const array_names[] = {"array", "ArrayType", "typecodes", NULL};
+  static const char *const decimal_names[] = {"Decimal",
+                                              "Context",
+                                              "DecimalTuple",
+                                              "getcontext",
+                                              "setcontext",
+                                              "localcontext",
+                                              "DecimalException",
+                                              "InvalidOperation",
+                                              "DivisionByZero",
+                                              "Inexact",
+                                              "Rounded",
+                                              "Subnormal",
+                                              "Overflow",
+                                              "Underflow",
+                                              "Clamped",
+                                              "FloatOperation",
+                                              "ROUND_CEILING",
+                                              "ROUND_FLOOR",
+                                              "ROUND_DOWN",
+                                              "ROUND_UP",
+                                              "ROUND_HALF_UP",
+                                              "ROUND_HALF_DOWN",
+                                              "ROUND_HALF_EVEN",
+                                              "ROUND_05UP",
+                                              NULL};
   static const char *const fractions_names[] = {"Fraction", NULL};
   static const char *const numbers_names[] = {"Number",   "Complex",  "Real",
                                               "Rational", "Integral", NULL};
@@ -788,6 +813,10 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "cmath")) {
     return cmath_names;
+  }
+  if (!strcmp(module, "decimal") || !strcmp(module, "_decimal") ||
+      !strcmp(module, "_pydecimal")) {
+    return decimal_names;
   }
   if (!strcmp(module, "fractions")) {
     return fractions_names;
@@ -2686,7 +2715,8 @@ static void module_metadata(Python *p, const char *module, const char *const *na
     }
     return;
   }
-  if (!strcmp(module, "time") || !strcmp(module, "_strptime") ||
+  if (!strcmp(module, "decimal") || !strcmp(module, "_decimal") ||
+      !strcmp(module, "time") || !strcmp(module, "_strptime") ||
       !strcmp(module, "array") || !strcmp(module, "cmath") ||
       !strcmp(module, "nturl2path") || !strcmp(module, "abc") ||
       !strcmp(module, "ipaddress") || !strcmp(module, "_abc") ||

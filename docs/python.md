@@ -160,6 +160,25 @@ and monotonic clocks remain unsupported.
 `float()` accepts signed infinity and NaN spellings, Unicode decimal digits
 and underscores between digits. Invalid numeric strings raise `ValueError`.
 
+`decimal.Decimal` keeps an integer coefficient, a sign and a decimal exponent.
+Use strings when trailing zeros matter. `Decimal.from_float()` preserves
+the exact binary value. `Fraction(value)` and `Fraction.from_decimal(value)`
+convert a finite decimal to an exact ratio. `math.trunc()` honors `__trunc__`.
+
+```python
+from decimal import Decimal, ROUND_HALF_UP, localcontext
+
+with localcontext(prec=8, rounding=ROUND_HALF_UP):
+    total = Decimal('2.25') * Decimal('1.10')
+    print(total.quantize(Decimal('0.01')))  # 2.48
+```
+
+`decimal` and `_decimal` share a context. `_pydecimal` has its own context.
+Nested `localcontext()` blocks restore precision, rounding, flags and traps
+on exit. Contexts are module-local. Isolation between concurrent tasks,
+non-integral powers, transcendental functions, the full set of signal
+subclasses and locale-aware formatting remain unsupported.
+
 `fractions.Fraction` stores normalized ratios of integers. Pass a string to
 preserve a decimal value exactly. Passing a float instead captures its binary
 value. `cmath` accepts numeric objects and respects signed zero when choosing

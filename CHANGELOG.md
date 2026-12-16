@@ -238,6 +238,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Preserve decimal coefficients and trailing zeros in Python arithmetic.
+  Support local precision, rounding modes, signal flags and exact conversions
+  between decimal values and fractions.
+
 - Add Python collection protocols, sequence and mapping mixins, and live
   dictionary views. Support custom iterators and preserve their identity.
   Convert UTC timestamps, format time tuples and parse dates with numeric

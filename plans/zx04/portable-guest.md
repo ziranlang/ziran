@@ -103,3 +103,34 @@ pinned.zx          1d7b44893ef424b32ae3df80a33567dc2d50dfe8ae4ed3baf8c695bf72dd4
 plain.apk          fc8834975a1fb9f96e8ba5e94309f00c3598b564d29b50d99e18044a6bef30ef
 pinned.apk         d6e75b1beb94109b8bcf3f835be0d5405993e7b5f30ba070ff627c14d3a4fab5
 ```
+
+## Inner Breeze integration gates (2026-12-16 review)
+
+The provider checks above establish digest-bound loading, identity validation
+and bounded broker access for a portable guest. They do not establish the
+end-to-end behavior of Inner Breeze's downloaded-guest flow. The current SDK
+uses ZX04 images; the [distribution descriptor](../../docs/distribution.md)
+travels with an image and records its distribution and optional capabilities.
+These image checks do not authenticate a publisher's catalog or establish
+application download, update or revocation policy.
+
+Keep the integration milestone open until a report records all of these
+checks against named current host and guest revisions:
+
+- Authenticate the exact publisher catalog bytes, then verify image length,
+  SHA-256 and application identity before exposing a guest or granting calls.
+- Reject invalid signatures, altered or truncated images, reserved IDs and
+  revoked guests. Record the broker operations allowed and declined.
+- Interrupt a download without replacing the previously verified guest,
+  reopen offline according to the host's policy and exercise revocation.
+- Measure the first presented frame and an acknowledged input on the actual
+  host, with clock definitions, raw observations and artifact hashes.
+- Verify current package resolution and the production catalog separately
+  from a development build. An earlier URL or image-format failure does not
+  establish the current service or registry state.
+
+No saved raw receipt accompanies the previously uncommitted Inner Breeze
+timing draft. Its sequential 1–5 ms values, completion assertion and device
+observations are not accepted as measurements here. The earlier provider
+measurements above retain their stated limits; this review adds no timing,
+installation, publication or production-service result.

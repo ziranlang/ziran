@@ -189,6 +189,11 @@
   In a [four-program check](plans/zx04/suites/wide-arguments.md), warm medians fell
   29.5% for 128-bit division and 14.6% for 256-bit arithmetic.
 
+- Add eleven validated pairs to a [separate 76-input comparison](plans/zx04/suites/cleverwasm-expanded.md).
+  The original 65 measurements and their score are unchanged. For the eleven
+  added workloads alone, the geometric mean of warm median ratios was
+  225.21×. The site shows these pairs separately.
+
 - Record first calls, warm calls, process times and ZX04 build stages for the
   [same 65 paired workloads](plans/zx04/suites/cleverwasm-returns.md). The geometric
   mean of warm median ratios was 211.93×, compared with 238.06× previously.

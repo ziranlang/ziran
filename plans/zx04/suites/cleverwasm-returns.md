@@ -113,3 +113,6 @@ contribute to the 65 ratios above.
 The [21 checksum recoveries](https://git.waozi.xyz/ziran/ziran/src/commit/ede7efedb36b20904ecf0f127720ba34ac0c0842/plans/zx04/suites/cleverwasm-unpaired.md) used separate validation runs.
 Their timings were discarded. These are distinct from the 21-workload
 core and memory timing experiment.
+
+The [expanded comparison](cleverwasm-expanded.md) adds eleven verified
+pairs and leaves all 65 measurements above unchanged.

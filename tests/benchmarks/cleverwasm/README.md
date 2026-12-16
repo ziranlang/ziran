@@ -45,6 +45,7 @@ The schema 2 file records all 162 identities. Each attempt has a `measured` time
 python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 plans/zx04/suites/cleverwasm-recheck.json
 python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 plans/zx04/suites/cleverwasm-wide.json
 python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 site/assets/cleverwasm-benchmarks-linux.json
+python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 plans/zx04/suites/cleverwasm-expanded.json
 ```
 
 The latest report keeps the three checked `warmup_ms` separately from the
@@ -59,6 +60,14 @@ first calls or four process times per engine before dividing. Aggregate the
 65 ratios with equal weight using their geometric mean.
 
 The validator checks the baseline digest, workload order, experiment settings, profiles and coverage totals. `common_before` and `common_after` describe the matched intersection. `lost` and `gained` identify changes in coverage. The site generator checks the report pins in `plans/zx04/suites/run-status.json` before combining the baseline and earlier follow-ups.
+
+The [expanded report](../../../plans/zx04/suites/cleverwasm-expanded.md) adds
+indices 17, 18, 19, 20, 21, 22, 25, 34, 37, 38 and 45 using the same frozen
+binaries. Its `extension.fixed_sha256` pins the original 65-input file. Only
+those eleven newly paired rows differ. Compare `common_after` with the
+fixed measurements. Use `gained` to identify the additional eleven for their
+own score. The website shows these rows separately. The combined coverage
+is 76 of 162, and unpaired inputs stay outside both ratios.
 
 ## Compare with the original 60
 

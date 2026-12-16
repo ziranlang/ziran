@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Preserve Python exception causes, implicit context, reraising and the active
+  exception across handlers, context managers and finally blocks. Verify against
+  CPython, including `sys.exception()` and `sys.exit()`. Keep iterator class
+  identity without loading bytearray buffers for ordinary iteration.
+
 - Cover binary HTTP execution, exact response bytes and invalid request bodies.
   Yield polling through host timers so browser fetch callbacks can complete.
 

@@ -1496,7 +1496,7 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
       }
       return;
     }
-    if (!strcmp(n->text, "this") && frontend_javascript(m)) {
+    if (!strcmp(n->text, "this")) {
       // Arrows retain the nearest ordinary function's hidden receiver.
       for (Scope *owner = scope; owner; owner = owner->parent) {
         if (n->symbol && owner == n->symbol->scope) {
@@ -1504,6 +1504,12 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
         }
         Node *fn = owner->owner;
         if (fn && fn->kind == N_FUNCTION && !(fn->flags & F_ARROW)) {
+          /* A typed ordinary function can receive its this type from its
+           * context. Keep the implicit parameter distinct from source text. */
+          if (!frontend_javascript(m) &&
+              (!(fn->flags & F_ORDINARY_FUNCTION) || (fn->flags & F_NEW_TARGET))) {
+            break;
+          }
           if (fn->flags & F_NEW_TARGET) {
             source_error(n->source, n->start, "cannot combine this and new.target");
           }
@@ -1511,8 +1517,12 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
           param->scope = owner;
           param->a = source_node(n->source, N_NAME, n->start);
           param->a->text = "this";
-          param->annotation = source_node(n->source, N_TYPE_NAME, n->start);
-          param->annotation->text = "any";
+          if (frontend_javascript(m)) {
+            param->annotation = source_node(n->source, N_TYPE_NAME, n->start);
+            param->annotation->text = "any";
+          } else {
+            param->start = fn->start;
+          }
           param->next = fn->items;
           fn->items = param;
           pattern(f, m, owner, param->a, param, 0);
@@ -1522,7 +1532,7 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
       }
       // ES modules have no top-level receiver. For a website the host
       // distinguishes module scripts from classic scripts at link time.
-      if (!n->symbol && !m->script) {
+      if (!n->symbol && !m->script && frontend_javascript(m)) {
         n->kind = N_UNDEFINED;
         return;
       }

@@ -54,6 +54,14 @@ with tempfile.TemporaryDirectory(prefix='ziran-distribution-') as directory:
         assert lines[0] == ('WALT_CONNECTOR_SENTINEL' if enabled else 'excluded'), output
         assert json.loads(lines[1]) == dict(version=1, edition=edition, waltPay=enabled), output
         print(edition, requested, 'image omission + immutable native service passed')
+    # Native compilation must link the Host service registry once, even when
+    # both the native descriptor and service collection require that registry.
+    native = root / 'main-native'
+    run('build', 'main.ts', '--target', 'native', '-o', str(native), env=env, cwd=root)
+    lines = subprocess.check_output([str(native)], cwd=root, env=env, text=True).strip().splitlines()
+    assert lines[0] == 'WALT_CONNECTOR_SENTINEL', lines
+    assert json.loads(lines[1]) == dict(version=1, edition='direct', waltPay=True), lines
+    print('Native Host registry links once and preserves distribution state')
     # Missing edition and invalid build flags fail closed.
     env = dict(os.environ, ZIRAN_WALT_PAY='0')
     env.pop('ZIRAN_DISTRIBUTION', None)

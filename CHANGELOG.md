@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Reuse primitive Number values in shared numeric-view conversions. Six frozen
+  numerical workloads improve 6.4% in warm calls; linked TSX/C99 improves
+  10.4% from launch to exit, and adaptive guest warm actions improve 3.8%.
+  Preserve live DataView lookup, conversion effects and buffer checks. See
+  `plans/zx04/suites/numeric-conversion.md` for matched evidence and limits.
+
 - Reuse scalar runtime operations and Lua string indices across dynamic compiles.
   Preserve rollback and binary-load invalidation; cover repeated compilation,
   retained closures and failed parses in the runtime regression suite.

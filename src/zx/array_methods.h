@@ -701,6 +701,16 @@ static ZxValue array_range_method(ZxRuntime *r, ZxValue obj, ZxValue name,
     if (start == 0 && end == length && fill_new_sparse_array(r, obj, length, value)) {
       return obj;
     }
+    /* Bounds conversion can change length, descriptors or prototypes. Check
+     * the live array afterward before filling ordinary writable dense slots. */
+    if (obj.type == ZX_ARRAY && !obj.heap->data && !obj.heap->builtin &&
+        !obj.heap->array_prototype && obj.heap->length == length &&
+        plain_array_chain(r)) {
+      for (size_t i = start; i < end; i++) {
+        obj.heap->items[i] = value;
+      }
+      return obj;
+    }
     for (size_t i = start; i < end; i++) {
       zx_set(r, obj, zx_number(i), value);
     }

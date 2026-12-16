@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Fill ordinary dense array slots directly after checking live bounds,
+  descriptors and prototypes. Preserve coercion and setter effects, frozen
+  arrays and partial failures. Verify Node comparisons in three execution paths
+  and pass all nine existing core output, work and timing budgets.
+
 - Keep Python JSON errors independent of unrelated buffer and iteration helpers.
   Preserve diagnostic and hook results across portable, native and browser runs.
   The time workload allocation budget remains open: 7,751 objects against a

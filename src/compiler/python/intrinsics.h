@@ -929,14 +929,30 @@ static const struct {
      "function $bindMethod(fn, receiver) {\n"
      "  const bound = (...args) => fn(receiver, ...args);\n"
      "  if (fn.__annotations__) bound.__annotations__ = fn.__annotations__;\n"
+     "  if (fn.__isabstractmethod__) bound.__isabstractmethod__ = true;\n"
      "  return bound;\n"
      "}\n"},
-    {"$bindMembers",
-     "function $bindMembers(cls) {\n"
-     "  for (const key of Object.keys(cls.$members)) {\n"
-     "    const member = cls.$members[key];\n"
-     "    cls[key] = member.bind ? $bindMethod(member.value, cls) : member.value;\n"
-     "  }\n"
+    {"$bindMembers", "function $bindMembers(cls) {\n"
+                     "  for (const key of Object.keys(cls.$members)) {\n"
+                     "    const member = cls.$members[key];\n"
+                     "    const v = member.value;\n"
+                     "    const value = member.bind || (v && v.$descriptor === "
+                     "'class') ? $bindMethod(v, cls) : v;\n"
+                     "    if (key === 'name' || key === 'length')\n"
+                     "      Object.defineProperty(cls, key, {value, writable:true, "
+                     "configurable:true, enumerable:true});\n"
+                     "    else cls[key] = value;\n"
+                     "  }\n"
+                     "}\n"},
+    {"$bindInstance",
+     "function $bindInstance(fn, self, key) {\n"
+     "  if (fn && fn.$descriptor === 'property') {\n"
+     "    if (self.$type[key] === fn) Object.defineProperty(self, key, "
+     "{configurable:true, get:$bindMethod(fn, self)});\n"
+     "  } else if (fn && (fn.$descriptor === 'static' || fn.$descriptor === 'class')) "
+     "{\n"
+     "    self[key] = self.$type[key];\n"
+     "  } else self[key] = typeof fn === 'function' ? $bindMethod(fn, self) : fn;\n"
      "}\n"},
     {"$baseObject", "function $baseObject() { return { $type: $baseObject }; }\n"
                     "$baseObject.$setup = (self) => {};\n"
@@ -952,6 +968,7 @@ static const struct {
      "be a class or tuple of classes\");\n"
      "  if (target === $baseObject || (cls === $bool && target === $int)) return "
      "true;\n"
+     "  if (target.$abcCheck) return target.$abcCheck(cls);\n"
      "  if (cls.kind && target.kind) return $errors.matches(cls, target);\n"
      "  for (let base = cls; base != null; base = base.__base__) if (base === target) "
      "return true;\n"
@@ -982,6 +999,16 @@ static const struct {
                     "$errors.matches(v,t)) return true;\n"
                     "  return $issubclass($pythonType(v), t);\n"
                     "}\n"},
+    {"$lib_abc", abc_source},
+    {"$lib__abc", "const $lib__abc = {\n"
+                  "  get_cache_token:$lib_abc.get_cache_token,\n"
+                  "  _abc_register:$lib_abc.ABCMeta.register,\n"
+                  "  _abc_subclasscheck:$lib_abc.ABCMeta.__subclasscheck__,\n"
+                  "  _abc_instancecheck:$lib_abc.ABCMeta.__instancecheck__,\n"
+                  "  _reset_registry:cls=>cls._abc_registry_clear(),\n"
+                  "  _reset_caches:cls=>cls._abc_caches_clear()\n"
+                  "};\n"},
+    {"$lib_numbers", numbers_source},
     {"$math", "const $math = {\n"
               "  pi: Math.PI,\n"
               "  e: Math.E,\n"

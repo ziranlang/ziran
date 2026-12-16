@@ -428,6 +428,18 @@ static const int errno_values[] = {
 /* Use the same ordered __all__ for lexical bindings, import execution and
  * module introspection. A module may also expose names outside __all__. */
 static const char *const *library_exports(const char *module) {
+  static const char *const abc_core_names[] = {"get_cache_token", NULL};
+  static const char *const abc_names[] = {"abstractmethod",
+                                          "abstractclassmethod",
+                                          "abstractstaticmethod",
+                                          "abstractproperty",
+                                          "get_cache_token",
+                                          "ABCMeta",
+                                          "update_abstractmethods",
+                                          "ABC",
+                                          NULL};
+  static const char *const numbers_names[] = {"Number",   "Complex",  "Real",
+                                              "Rational", "Integral", NULL};
   static const char *const colorsys_names[] = {"rgb_to_yiq", "yiq_to_rgb", "rgb_to_hls",
                                                "hls_to_rgb", "rgb_to_hsv", "hsv_to_rgb",
                                                NULL};
@@ -525,6 +537,15 @@ static const char *const *library_exports(const char *module) {
   static const char *const copyreg_names[] = {
       "pickle",           "constructor",           "add_extension",
       "remove_extension", "clear_extension_cache", NULL};
+  if (!strcmp(module, "abc")) {
+    return abc_names;
+  }
+  if (!strcmp(module, "_abc")) {
+    return abc_core_names;
+  }
+  if (!strcmp(module, "numbers")) {
+    return numbers_names;
+  }
   if (!strcmp(module, "colorsys")) {
     return colorsys_names;
   }
@@ -1771,17 +1792,31 @@ static void loop_statement(Python *p, Tree *n, unsigned id) {
 static void class_def(Python *p, Tree *n) {
   const char *name = text(n, "name");
   Tree *base = field(n, "bases");
-  if (more(base) || field(n, "keywords") || field(n, "decorator_list")) {
+  Tree *option = field(n, "keywords");
+  Tree *decorators = field(n, "decorator_list");
+  if (more(base) || more(option) ||
+      (option && strcmp(text(option, "arg"), "metaclass"))) {
     unsupported(p, n, "class options");
   }
+  /* Evaluate decorator expressions in source order. Apply them inside out
+   * after the metaclass has seen the complete class namespace. The setup
+   * closure retains the actual class even if a decorator replaces its name. */
+  for (Tree *dec = decorators; dec; dec = more(dec)) {
+    emit(p, "const $decorator%zu=", dec->offset);
+    expr(p, dec);
+    emit(p, ";");
+  }
   emit(p,
-       "$v_%s=function(...$args){const "
-       "$self={$type:$v_%s};$v_%s.$setup($self);if($self.__init__)$self.__init__(...$"
+       "const "
+       "$cls%zu=$v_%s=function(...$args){if($cls%zu.$checkAbstract)$cls%zu.$"
+       "checkAbstract();const "
+       "$self={$type:$cls%zu};$cls%zu.$setup($self);if($self.__init__)$self.__init__(.."
+       ".$"
        "args);return "
        "$self;};$v_%s.$setup=function($self){",
-       name, name, name, name);
+       n->offset, name, n->offset, n->offset, n->offset, n->offset, name);
   if (base) {
-    emit(p, "$v_%s.__base__.$setup($self);$self.$super%zu={...$self};", name,
+    emit(p, "$cls%zu.__base__.$setup($self);$self.$super%zu={...$self};", n->offset,
          n->offset);
   }
   for (Tree *v = field(n, "body"); v; v = more(v)) {
@@ -1801,24 +1836,26 @@ static void class_def(Python *p, Tree *n) {
           }
         }
         emit(p,
-             "Object.defineProperty($self,'%s',{configurable:true,get:$bindMethod($"
+             "if($self.$type.%s && "
+             "$self.$type.%s.$property){Object.defineProperty($self,'%s',{configurable:"
+             "true,get:$bindMethod($"
              "method%zu,$self),set:",
-             key, v->offset);
+             key, key, key, v->offset);
         if (setter) {
           emit(p, "$bindMethod($method%zu,$self)", setter->offset);
         } else {
           emit(p,
                "()=>{throw $errors.types.AttributeError('property has no setter');}");
         }
-        emit(p, "});");
+        emit(p, "});}else{$self.%s=$self.$type.%s;}", key, key);
         continue;
       }
-      emit(p, "$self.%s=", text(v, "name"));
       if (binding != INSTANCE_METHOD) {
-        emit(p, "$self.$type.%s;", text(v, "name"));
+        emit(p, "$self.%s=$self.$type.%s;", text(v, "name"), text(v, "name"));
         continue;
       }
-      emit(p, "$bindMethod($method%zu,$self);", v->offset);
+      emit(p, "$bindInstance($cls%zu.$members.%s.value,$self,'%s');", n->offset,
+           text(v, "name"), text(v, "name"));
     } else if (is(v, "AnnAssign") && is(field(v, "target"), "Name")) {
       if (field(v, "value")) {
         const char *key = text(field(v, "target"), "id");
@@ -1861,8 +1898,16 @@ static void class_def(Python *p, Tree *n) {
         if (binding == INSTANCE_METHOD) {
           emit(p, "$v_%s.$members.%s={bind:false,value:$method%zu};", name, key,
                v->offset);
-        } else if (base) {
-          emit(p, "delete $v_%s.$members.%s;", name, key);
+        } else if (binding == PROPERTY_GET) {
+          emit(p,
+               "$v_%s.$members.%s={bind:false,value:{$property:true,fget:$method%zu,__"
+               "isabstractmethod__:!!$method%zu.__isabstractmethod__}};",
+               name, key, v->offset, v->offset);
+        } else {
+          emit(p,
+               "$v_%s.$members.%s.value.fset=$method%zu;if($method%zu.__"
+               "isabstractmethod__)$v_%s.$members.%s.value.__isabstractmethod__=true;",
+               name, key, v->offset, v->offset, name, key);
         }
         continue;
       }
@@ -1889,6 +1934,30 @@ static void class_def(Python *p, Tree *n) {
     }
   }
   emit(p, "$bindMembers($v_%s);", name);
+  if (option) {
+    emit(p, "const $meta%zu=", n->offset);
+    expr(p, field(option, "value"));
+    emit(p,
+         ";if($meta%zu.$initialize)$meta%zu.$initialize($v_%s);else "
+         "if($meta%zu!==$pythonType)throw $TypeError('unsupported Python metaclass');",
+         n->offset, n->offset, name, n->offset);
+  } else if (base) {
+    emit(p,
+         "if($v_%s.__base__.$type && "
+         "$v_%s.__base__.$type.$initialize)$v_%s.__base__.$type.$initialize($v_%s);",
+         name, name, name, name);
+  }
+  if (decorators) {
+    emit(p, "$v_%s=", name);
+    for (Tree *dec = decorators; dec; dec = more(dec)) {
+      emit(p, "$decorator%zu(", dec->offset);
+    }
+    emit(p, "$v_%s", name);
+    for (Tree *dec = decorators; dec; dec = more(dec)) {
+      emit(p, ")");
+    }
+    emit(p, ";");
+  }
 }
 
 static void with_statement(Python *p, Tree *n, Tree *item) {
@@ -2229,8 +2298,9 @@ static void module_metadata(Python *p, const char *module, const char *const *na
     }
     return;
   }
-  if (!strcmp(module, "nturl2path")) {
-    emit(p, "$lib_nturl2path.__name__='nturl2path';\n");
+  if (!strcmp(module, "nturl2path") || !strcmp(module, "abc") ||
+      !strcmp(module, "_abc")) {
+    emit(p, "$lib_%s.__name__='%s';\n", module, module);
     return;
   }
   emit(p, "$lib_%s.__name__='%s';$lib_%s.__all__=[", module, module, module);

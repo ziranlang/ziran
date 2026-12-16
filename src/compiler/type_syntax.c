@@ -616,6 +616,8 @@ static Node *type_atom(Parser *p) {
   }
   if (token_take(l, "typeof")) {
     n->kind = N_TYPE_QUERY;
+    /* Keep the keyword position for diagnostics on the whole return type. */
+    n->name_start = n->start;
     n->start = l->token.start;
     if (l->token.kind != TOK_NAME) {
       source_syntax_diagnostic(l->source, l->token.start,

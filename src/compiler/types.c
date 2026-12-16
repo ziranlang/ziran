@@ -1457,6 +1457,11 @@ static int covers_members(Type *base, Type *other) {
   return 1;
 }
 
+static int decoratable_type(Type *t) {
+  return t->kind == ZX_FUNCTION || t->kind == ZX_ARRAY || t->kind == ZX_STRING ||
+         t->kind == ZX_NUMBER || t->kind == ZX_BOOLEAN;
+}
+
 static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
   if (depth > 64) {
     return frontend_primitive(f, TYPE_NEVER);
@@ -1524,15 +1529,12 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
            : right->kind == TYPE_NEVER ? left
                                        : frontend_union(f, left, right);
   }
-  /* Branded primitives and decorated arrays retain their runtime kind
-   * and acquire the additional named members of the object constituent. */
-  if (a->kind == ZX_OBJECT && (b->kind == ZX_ARRAY || b->kind == ZX_STRING ||
-                               b->kind == ZX_NUMBER || b->kind == ZX_BOOLEAN)) {
+  /* Preserve the runtime kind, including call signatures and overloads,
+   * when the other operand adds named properties. */
+  if (a->kind == ZX_OBJECT && decoratable_type(b)) {
     return intersect_types(f, b, a, depth + 1);
   }
-  int decorated =
-      b->kind == ZX_OBJECT && (a->kind == ZX_ARRAY || a->kind == ZX_STRING ||
-                               a->kind == ZX_NUMBER || a->kind == ZX_BOOLEAN);
+  int decorated = b->kind == ZX_OBJECT && decoratable_type(a);
   if (!decorated) {
     if (check_assignable(a, b, 0) && covers_members(a, b)) {
       return a;

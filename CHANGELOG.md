@@ -12,6 +12,10 @@
   input, compile hot bodies with the shared LLVM backend, publish between
   calls and cancel outstanding work on close or memory pressure.
 
+- Preserve call signatures and named properties together in TypeScript
+  intersections. Check both when assigning functions with metadata, including
+  NumPy functions imported from C99.
+
 - Match Requests multipart preparation, status aliases, session header removal,
   live response properties and binary bodies through shared HTTP and bytes
   primitives. Record 219 passing comparisons across six ZX frontends and Python

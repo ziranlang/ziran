@@ -22,7 +22,7 @@ typedef struct Name {
   const char *name, *type;
   int is_static;
   const char *parameter, *overload, *thrown;
-  struct Name *functional, *members, *parameters;
+  struct Name *functional, *members, *parameters, *arguments;
   const char *base;
   int constructors, is_interface, is_final, is_record, is_method;
   struct Name *arities;
@@ -1446,6 +1446,15 @@ static Name *functional_method(Java *j, const char *target) {
   Name *method = source_alloc(j->l.source->arena, sizeof *method);
   *method = *descriptor->functional;
   method->parameter = substitute(j, descriptor, target, method->parameter);
+  Name **tail = &method->arguments;
+  for (Name *arg = descriptor->functional->arguments; arg; arg = arg->next) {
+    Name *copy = source_alloc(j->l.source->arena, sizeof *copy);
+    *copy = *arg;
+    copy->type = substitute(j, descriptor, target, arg->type);
+    copy->next = NULL;
+    *tail = copy;
+    tail = &copy->next;
+  }
   method->type = substitute(j, descriptor, target, method->type);
   method->thrown = substitute(j, descriptor, target, method->thrown);
   return method;
@@ -1585,13 +1594,17 @@ static void expression(Java *j, const char *target) {
   Lexer look = j->l;
   int parenthesized = token_take(&look, "(");
   if (parenthesized) {
-    if (look.token.kind == TOK_NAME) {
-      lex_next(&look);
-      if (look.token.kind == TOK_NAME) {
-        lex_next(&look);
+    unsigned depth = 1;
+    while (depth && look.token.kind != TOK_END) {
+      if (token_is(&look, "(")) {
+        depth++;
       }
+      if (token_is(&look, ")")) {
+        depth--;
+      }
+      lex_next(&look);
     }
-    parenthesized = token_take(&look, ")") && token_is(&look, "->");
+    parenthesized = !depth && token_is(&look, "->");
   }
   if (target && j->l.token.kind == TOK_NAME && after(j, ":")) {
     Name *method = functional_method(j, target);
@@ -1645,30 +1658,49 @@ static void expression(Java *j, const char *target) {
     if (parenthesized) {
       expect(j, "(");
     }
-    const char *parameter = NULL;
-    if (!token_is(&j->l, ")")) {
-      parameter = identifier(j);
-      if (j->l.token.kind == TOK_NAME) {
-        parameter = identifier(j);
-      }
-      if (!method->parameter) {
-        error(j, "lambda parameter count mismatch");
-      }
-      declare(j, &j->locals, parameter, method->parameter, 0);
-    } else if (method->parameter) {
+    write_word(j, "({");
+    write_word(j, method->name);
+    write_word(j, ": (");
+    Name *argument = method->arguments;
+    int count = 0;
+    if (!parenthesized || !token_is(&j->l, ")")) {
+      do {
+        if (!argument) {
+          error(j, "lambda parameter count mismatch");
+        }
+        Lexer look = j->l;
+        lex_next(&look);
+        const char *parameter;
+        if (j->l.token.kind == TOK_NAME &&
+            (token_is(&look, ",") || token_is(&look, ")") || token_is(&look, "->"))) {
+          parameter = identifier(j);
+        } else {
+          take(j, "final");
+          const char *declared = type(j);
+          if (strcmp(declared, argument->type)) {
+            error(j, "lambda parameter type mismatch");
+          }
+          parameter = identifier(j);
+        }
+        if (lookup(j->locals, parameter) != lookup(scope, parameter)) {
+          error(j, "duplicate lambda parameter");
+        }
+        declare(j, &j->locals, parameter, argument->type, 0);
+        if (count++) {
+          write_word(j, ",");
+        }
+        write_word(j, parameter);
+        annotation(j, argument->type);
+        argument = argument->next;
+      } while (parenthesized && take(j, ","));
+    }
+    if (argument) {
       error(j, "missing lambda parameter");
     }
     if (parenthesized) {
       expect(j, ")");
     }
     expect(j, "->");
-    write_word(j, "({");
-    write_word(j, method->name);
-    write_word(j, ": (");
-    if (parameter) {
-      write_word(j, parameter);
-      annotation(j, method->parameter);
-    }
     write_word(j, ")");
     if (token_is(&j->l, "{")) {
       annotation(j, method->type);
@@ -2113,6 +2145,32 @@ static void block(Java *j) {
   block_with_parameters(j, NULL);
 }
 
+/* Keep each functional parameter in declaration order for lambda inference. */
+static Name *functional_parameters(Java scan) {
+  scan.normalized = NULL;
+  scan.buffer = NULL;
+  scan.capacity = scan.length = 0;
+  Name *head = NULL, **tail = &head;
+  if (!take(&scan, "(") || token_is(&scan.l, ")")) {
+    return NULL;
+  }
+  do {
+    take(&scan, "final");
+    const char *kind = type(&scan);
+    if (take(&scan, "...")) {
+      kind = format(&scan, "%s[]", kind);
+    }
+    const char *key = identifier(&scan);
+    Name *arg = source_alloc(scan.l.source->arena, sizeof *arg);
+    arg->name = key;
+    arg->type = kind;
+    *tail = arg;
+    tail = &arg->next;
+  } while (take(&scan, ","));
+  expect(&scan, ")");
+  return head;
+}
+
 static const char *single_parameter(Java scan) {
   scan.normalized = NULL;
   scan.buffer = NULL;
@@ -2275,6 +2333,9 @@ static void class_names(Java *j) {
       Name *method = j->members;
       method->is_method = token_is(&scan.l, "(");
       method->parameter = single_parameter(scan);
+      if (j->descriptor->is_interface && method->is_method) {
+        method->arguments = functional_parameters(scan);
+      }
       method->is_final = scan.is_final;
       if (previous) {
         for (Name *p = previous; p; p = lookup(p->next, name)) {

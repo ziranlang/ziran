@@ -260,8 +260,10 @@ build/catch
               Its constraints differ from Java capture conversion and inference.
               Single-argument overloads can select exact parameter types, reference
               supertypes or boxing conversions. Calls can pass trailing arguments to a
-              varargs method. Zero- and one-parameter lambdas and method references can
-              target an earlier single-method interface in the same file.
+              varargs method. Lambdas with zero or more parameters can target an earlier
+              single-method interface in the same file. Parameter types come from the
+              interface, and explicitly typed parameters must match. Zero- and
+              one-parameter method references can target those interfaces.
               <code>Integer</code> supports boxing and unboxing. Wrapper caching and
               full overload resolution remain unsupported.
             </li>

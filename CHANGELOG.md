@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Accelerate large shared SHA-256 updates on x86 processors with SHA instructions.
+  Verify boundary lengths and incremental updates against independent digests.
+
 - Record the correctness-only recheck of 40 formerly incorrect cleverWASM cases:
   34 validated outputs and six packaging timeouts. Keep the full corpus open.
 

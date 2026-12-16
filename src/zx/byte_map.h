@@ -57,7 +57,7 @@ static inline int zx_byte_map(ZxRuntime *r, ZxValue fn, unsigned first, unsigned
       break;
     }
     if (op->op == ZX_OP_UNDEFINED) {
-      /* The ZX03 entry block materializes nil for empty locals. It is
+      /* The ZX04 entry block materializes nil for empty locals. It is
          never a numeric constant, even if the slot previously held one. */
       sources[a[0]] = UINT32_MAX;
     } else if (op->op == ZX_OP_ARGUMENT && a[1] < first + count) {

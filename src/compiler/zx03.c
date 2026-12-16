@@ -2,6 +2,7 @@
  * Branches split blocks. Short-lived temporaries cross edges as explicit
  * arguments. Within a block moves are SSA aliases, never copies. */
 #include "../zx/encode.h"
+#include "../zx/image.h"
 #include "../zx/ops03.h"
 #include "../zx/lua_ops.h"
 #include "word_range.h"
@@ -17,7 +18,7 @@ typedef struct {
 
 static uint32_t *reserve(Graph *g, size_t count) {
   if (count > UINT32_MAX / 4 - g->size) {
-    zx_error("ZX03 image too large");
+    zx_error("ZX04 image too large");
   }
   size_t end = g->size + count;
   if (end > g->capacity) {
@@ -126,9 +127,11 @@ static int reusable(uint32_t op, uint32_t type) {
 static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
                             const uint32_t *words) {
   Graph *g = l->out;
-  if (n > UINT32_MAX / 4 - 3) {
-    zx_error("ZX03 instruction too large");
+  if (op > UINT8_MAX || type > UINT8_MAX || n > UINT32_MAX / 4 - 2) {
+    zx_error("ZX04 instruction too large");
   }
+  uint32_t header = zx_instruction_header(op, type, (uint32_t)n);
+  size_t prefix = 1 + (n >= UINT16_MAX);
   if (reusable(op, type)) {
     uint32_t hash = op * 31u + type;
     for (size_t i = 0; i < n; i++) {
@@ -139,8 +142,8 @@ static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
        block's instruction count dominate here without a control-flow proof. */
     if (entry->offset > l->instructions) {
       const uint32_t *prev = g->words + entry->offset;
-      if (prev[0] == op && prev[1] == type && prev[2] == n &&
-          !memcmp(prev + 3, words, n * sizeof *words)) {
+      if (prev[0] == header && (prefix == 1 || prev[1] == n) &&
+          !memcmp(prev + prefix, words, n * sizeof *words)) {
         return entry->value;
       }
     }
@@ -160,12 +163,13 @@ static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
     }
   }
   g->words[l->instructions]++;
-  uint32_t *out = reserve(g, n + 3);
-  out[0] = op;
-  out[1] = type;
-  out[2] = (uint32_t)n;
+  uint32_t *out = reserve(g, n + prefix);
+  out[0] = header;
+  if (prefix == 2) {
+    out[1] = (uint32_t)n;
+  }
   if (n) {
-    memcpy(out + 3, words, n * sizeof *words);
+    memcpy(out + prefix, words, n * sizeof *words);
   }
   return type ? l->next++ : NONE;
 }
@@ -176,7 +180,7 @@ static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
 
 static uint32_t read_value(Lower *l, uint32_t reg) {
   if (reg >= l->fn->registers) {
-    zx_error("ZX03 bad input register");
+    zx_error("ZX04 bad input register");
   }
   /* A Lua debug hook or a nested call can modify a named local. Its cell
    * remains authoritative even for two reads in the same basic block. */
@@ -188,7 +192,7 @@ static uint32_t read_value(Lower *l, uint32_t reg) {
   }
   if (l->value[reg] == NONE) {
     if (l->spill[reg] == NONE) {
-      zx_error("ZX03 missing incoming value");
+      zx_error("ZX04 missing incoming value");
     }
     l->value[reg] = EMIT(GET, DYN, l->spill[reg]);
   }
@@ -251,7 +255,7 @@ static void analyze(Lower *l) {
     for (int t = 0; t < n; t++) {
       uint32_t next = targets[t];
       if (next >= f->length) {
-        zx_error("ZX03 invalid branch");
+        zx_error("ZX04 invalid branch");
       }
       if (!l->blocks[next]) {
         queue[tail++] = next;
@@ -271,7 +275,7 @@ static void analyze(Lower *l) {
   }
   l->width = ((size_t)f->registers + 31) / 32;
   if (l->width > UINT32_MAX / (count + 1)) {
-    zx_error("ZX03 liveness graph too large");
+    zx_error("ZX04 liveness graph too large");
   }
   l->live = slots((count + 1) * l->width);
   uint32_t *defined = slots((count + 1) * l->width), *end = slots(count + 1);
@@ -294,7 +298,7 @@ static void analyze(Lower *l) {
     if (code == ZX_OP_LOCAL_SET || code == ZX_OP_LOCAL_NEW) {
       uint32_t slot = a[0];
       if (slot >= f->locals) {
-        zx_error("ZX03 invalid local write");
+        zx_error("ZX04 invalid local write");
       }
       if (slot < f->arity || (l->locals[slot] == 1 && block != 1)) {
         l->cell[slot] = 1;
@@ -303,7 +307,7 @@ static void analyze(Lower *l) {
     } else if (code == ZX_OP_CELL_LOCAL || code == ZX_OP_LOCAL_GET) {
       uint32_t slot = a[1];
       if (slot >= f->locals) {
-        zx_error("ZX03 invalid local read");
+        zx_error("ZX04 invalid local read");
       }
       if (code == ZX_OP_CELL_LOCAL ||
           (slot >= f->arity && l->locals[slot] != block && l->locals[slot] != 1)) {
@@ -316,7 +320,7 @@ static void analyze(Lower *l) {
   do {                                                                                 \
     uint32_t reg = (r);                                                                \
     if (reg >= f->registers)                                                           \
-      zx_error("ZX03 invalid register");                                               \
+      zx_error("ZX04 invalid register");                                               \
     if (l->uses[reg] < 2)                                                              \
       l->uses[reg]++;                                                                  \
     if (seen[reg] != block) {                                                          \
@@ -363,7 +367,7 @@ static void analyze(Lower *l) {
         break;
       case ZX_OP_CLEAR:
         if (a[0] > f->registers || a[1] > f->registers - a[0]) {
-          zx_error("ZX03 invalid clear range");
+          zx_error("ZX04 invalid clear range");
         }
         for (uint32_t j = 0; j < a[1]; j++) {
           uint32_t reg = a[0] + j;
@@ -381,13 +385,13 @@ static void analyze(Lower *l) {
           if (a[k] & 1) {
             uint32_t slot = a[k] >> 1;
             if (slot >= f->locals) {
-              zx_error("ZX03 invalid debug local");
+              zx_error("ZX04 invalid debug local");
             }
             l->cell[slot] = 1;
           } else {
             uint32_t slot = a[k] >> 1;
             if (slot >= f->registers) {
-              zx_error("ZX03 invalid debug register");
+              zx_error("ZX04 invalid debug register");
             }
             l->named[slot] = 1;
             l->spill[slot] = 0;
@@ -497,7 +501,7 @@ static uint32_t parameter(const ZxFunction *fn, uint32_t k) {
   case 255:
     return V3_DYN;
   default:
-    zx_error("ZX03 unsupported argument type %u", fn->parameters[k]);
+    zx_error("ZX04 unsupported argument type %u", fn->parameters[k]);
     return 0;
   }
 }
@@ -545,7 +549,7 @@ static void flow_edge(Lower *l, uint32_t target, int entry) {
     if (block_input(l, target, i)) {
       uint32_t id = entry ? l->nil : l->value[i];
       if (id == NONE) {
-        zx_error("ZX03 missing outgoing value");
+        zx_error("ZX04 missing outgoing value");
       }
       g->words[count]++;
       push(g, id);
@@ -557,8 +561,6 @@ static void transfer(Lower *l, uint32_t op, uint32_t cond, uint32_t first,
                      uint32_t second, int entry) {
   Graph *g = l->out;
   g->words[l->instructions]++;
-  push(g, op);
-  push(g, V3_VOID);
   size_t count = g->size;
   push(g, 0);
   if (op == V3_BRANCH) {
@@ -568,7 +570,13 @@ static void transfer(Lower *l, uint32_t op, uint32_t cond, uint32_t first,
   if (op == V3_BRANCH) {
     flow_edge(l, second, entry);
   }
-  g->words[count] = g->size - count - 1;
+  uint32_t n = (uint32_t)(g->size - count - 1);
+  if (n >= UINT16_MAX) {
+    reserve(g, 1);
+    memmove(g->words + count + 2, g->words + count + 1, n * sizeof(uint32_t));
+    g->words[count + 1] = n;
+  }
+  g->words[count] = zx_instruction_header(op, V3_VOID, n);
 }
 
 /* read_value may emit loads and relocate the output graph while assembling
@@ -618,10 +626,10 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   uint32_t inline_budget = INLINE_BUDGET;
   const ZxFunction *f = l->fn;
   if (f->locals < f->arity) {
-    zx_error("ZX03 invalid local count");
+    zx_error("ZX04 invalid local count");
   }
   if (!f->length) {
-    zx_error("ZX03 requires function bodies");
+    zx_error("ZX04 requires function bodies");
   }
   /* Every table below has function lifetime. Reserve their combined size
      once and reset only the part in use. Liveness matrices depend on the
@@ -629,7 +637,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   uint64_t words =
       (uint64_t)f->length + 7ULL * f->registers + 3ULL * f->locals + f->captures;
   if (words > UINT32_MAX / 4) {
-    zx_error("ZX03 function too large");
+    zx_error("ZX04 function too large");
   }
   Graph *scratch = &l->link->scratch;
   scratch->size = 0;
@@ -867,7 +875,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     case ZX_OP_DIRECT: {
       v = direct_call(l, a[1], op);
       if (v == NONE) {
-        zx_error("ZX03 invalid linked direct call to function %u", a[1]);
+        zx_error("ZX04 invalid linked direct call to function %u", a[1]);
       }
       break;
     }
@@ -889,7 +897,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       args[0] = a[1];
       for (uint32_t k = 2; k < op->count; k++) {
         if (l->value[a[k]] == NONE) {
-          zx_error("ZX03 missing closure cell");
+          zx_error("ZX04 missing closure cell");
         }
         args[k - 1] = l->value[a[k]];
       }
@@ -917,7 +925,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       }
       if (!l->pack) {
         zx_error(
-            "ZX03 unexpected argument pack in module %u (result %u, arity %u, op %u)",
+            "ZX04 unexpected argument pack in module %u (result %u, arity %u, op %u)",
             f->module, f->result, f->arity, code);
       }
       v = code == ZX_OP_ARGUMENT ? EMIT(ARGUMENT, DYN, 0, a[1])
@@ -949,7 +957,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     default: {
       const char *roles = zx03_roles(code);
       if (!roles) {
-        zx_error("ZX03 unsupported operation %u in module %u at instruction %u", code,
+        zx_error("ZX04 unsupported operation %u in module %u at instruction %u", code,
                  f->module, i);
       }
       int setter = zx03_setter(code);
@@ -1010,8 +1018,8 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     imports[i] = slots(p->string_count);
   }
   Graph graph = {0}, *g = &graph;
-  push(g, 0x3330585a);
-  push(g, 3);
+  push(g, zx_image_word((const unsigned char *)ZX_IMAGE_MAGIC));
+  push(g, ZX_IMAGE_VERSION);
   push(g, 0);
   push(g, 0);
   uint32_t *literals = slots(p->string_count), *signatures = slots(p->function_count);
@@ -1039,7 +1047,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     for (uint32_t j = 0; j < fn->length; j++) {
       if (!packs[i] && fn->code[j].op == ZX_OP_VARARGS) {
         if (fn->arity) {
-          zx_error("ZX03 invalid variadic function");
+          zx_error("ZX04 invalid variadic function");
         }
         packs[i] = 2;
       }
@@ -1114,7 +1122,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
         uint32_t bits = 0;
         for (size_t k = 0; k < 4 && j + k < s->length; k++) {
           if (s->text[j + k] > 255) {
-            zx_error("ZX03 invalid byte literal");
+            zx_error("ZX04 invalid byte literal");
           }
           bits |= (uint32_t)s->text[j + k] << (8 * k);
         }
@@ -1126,7 +1134,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
   for (uint32_t i = 0; i < p->resource_count; i++) {
     const ZxResource *r = &p->resources[i];
     if (r->length > UINT32_MAX) {
-      zx_error("ZX03 resource too large");
+      zx_error("ZX04 resource too large");
     }
     push(g, r->length);
     for (size_t j = 0; j < r->length; j += 4) {
@@ -1145,7 +1153,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     int init = initializer(p, i), pack = init ? 0 : packs[i];
     if (init && (fn->result == ZX_RESULT_ASYNC || fn->arity ||
                  fn->captures != (fn->result == ZX_RESULT_PACK))) {
-      zx_error("ZX03 unsupported calling convention");
+      zx_error("ZX04 unsupported calling convention");
     }
     uint32_t j = 0;
     for (; j < i; j++) {
@@ -1287,17 +1295,14 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
             push(g, V3_DYN);
           }
           push(g, 2);
-          push(g, set ? V3_GLOBAL_SET : V3_GLOBAL_GET);
-          push(g, set ? V3_VOID : V3_DYN);
-          push(g, 2 + set);
+          push(g, zx_instruction_header(set ? V3_GLOBAL_SET : V3_GLOBAL_GET,
+                                        set ? V3_VOID : V3_DYN, 2 + set));
           push(g, i);
           push(g, k);
           if (set) {
             push(g, 0);
           }
-          push(g, V3_RETURN);
-          push(g, V3_VOID);
-          push(g, !set);
+          push(g, zx_instruction_header(V3_RETURN, V3_VOID, !set));
           if (!set) {
             push(g, 0);
           }

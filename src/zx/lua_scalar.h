@@ -57,7 +57,7 @@ static inline int zx_scalar_function(const ZxFunction *f, ZxScalarFields *fields
       f->captures > 2 || f->length < 2 || f->length > 96 || f->registers > 64) {
     return 0;
   }
-  /* ZX03 reserves an undefined entry value before projecting the pack. */
+  /* ZX04 reserves an undefined entry value before projecting the pack. */
   uint32_t first = f->code[0].op == ZX_OP_LUA_DEBUG_INFO;
   if (f->code[first].op == ZX_OP_UNDEFINED) {
     first++;

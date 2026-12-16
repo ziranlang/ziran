@@ -34,7 +34,7 @@ class NodeReleaseTest(unittest.TestCase):
         public = self.key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
         self.pins = [dict(node_app_ids=[APP_ID], key_id="fixture", public_key=public.hex())]
 
-    def sign(self, data, sequence=1, revision=3):
+    def sign(self, data, sequence=1, revision=4):
         ledger = self.root / "ledger.json"
         app = dict(id=APP_ID, sequence=sequence, version=f"1.0.{sequence}")
         ledger.write_text(json.dumps(dict(zx_revision=revision, host_api=1, module_api=1,
@@ -65,7 +65,7 @@ class NodeReleaseTest(unittest.TestCase):
                     del damaged[15:]
                 else:
                     damaged[offset] ^= 1
-                with self.assertRaisesRegex(ValueError, "ZX03|executable size"):
+                with self.assertRaisesRegex(ValueError, "ZX04|executable size"):
                     self.sign(damaged)
                 with self.assertRaisesRegex(ValueError, "ZX header|module artifact"):
                     import_node_app(self.packet(value, bytes(damaged)), self.root, self.pins, APP_ID)

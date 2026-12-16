@@ -1154,7 +1154,7 @@ static uint32_t function_value(Emit *e, LuaFunction *function) {
   finish_function(&child);
   Words args = {0};
   push(e, &args, child.index);
-  /* ZX03 closure operands are cell references, not dynamic values. Keep
+  /* ZX04 closure operands are cell references, not dynamic values. Keep
      their slots disjoint from every past and future debug-visible local. */
   if (e->registers < e->peak) {
     e->registers = e->peak;

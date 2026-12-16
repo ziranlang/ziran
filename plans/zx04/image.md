@@ -1,0 +1,15 @@
+# ZX04 portable image
+
+ZX04 keeps the [typed graph, operation IDs, validation rules and table order of ZX03](../zx03/image.md). It changes instruction framing to reduce the size of downloaded programs. A decoder must reject earlier images. Rebuild from source before deploying to a ZX04 host.
+
+The first 16 bytes are ASCII `ZX04`, little-endian revision `4`, the total byte length as a little-endian u32, and a zero u32 for required features. The instruction vector in each block still begins with the instruction count. Every instruction starts with one little-endian u32.
+
+| Bits | Meaning |
+| --- | --- |
+| 0–7 | Opcode |
+| 8–15 | Result type, including zero for void |
+| 16–31 | Number of operand words, or `0xffff` for an extended count |
+
+An extended count occupies the next u32 and must be at least 65,535. Exactly that many little-endian u32 operands follow the header and any extension. Nested vectors, including branch arguments, retain their own counts. Check the entire operand span before reading or allocating it. Reject noncanonical extensions, unknown operations, unsupported types and incorrect operand signatures. Implicit SSA IDs, scope, effects and control flow are unchanged. A block needs at least 12 bytes and a function at least 32 bytes.
+
+For example, `text.const` with text pool index 7 is now `0x00010902 0x00000007`. A revision 3 reader would treat the first word as an unknown opcode. Replacing the magic and revision alone cannot convert an old program. Native code and profiles are keyed to the new image bytes.

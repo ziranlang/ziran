@@ -1,7 +1,7 @@
 # Ziran architecture
 
 All frontends share one linker. Run the program in memory or save a
-[ZX03 image](../plans/zx03/image.md) for [packaging](packaging.md).
+[ZX04 image](../plans/zx04/image.md) for [packaging](packaging.md).
 
 <img src="ziran-architecture.svg" width="540" alt="Ziran links the app and its modules into one .zx image for the ZX runner, the browser or a native build.">
 
@@ -54,8 +54,8 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
 
 ## ZX images
 
-- `ZX03` stores typed blocks, named exports, explicit imports and resources.
-  The loader accepts only ZX03 and verifies each image before execution.
+- `ZX04` stores typed blocks, named exports, explicit imports and resources.
+  The loader accepts only ZX04 and verifies each image before execution.
 - Numbers are IEEE-754 doubles; strings keep TypeScript's UTF-16 indexing.
   Argument tags and counts are checked at the runtime boundary.
 - A TypeScript library build writes `name.zx` + `name.zx.d.ts`; sources import the image

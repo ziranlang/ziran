@@ -62,7 +62,7 @@ static unsigned char parameter03(uint32_t type) {
   case V3_NULL_VALUE:
     return ZX_NULL;
   default:
-    zx_error("ZX03 unsupported parameter type %u", type);
+    zx_error("ZX04 unsupported parameter type %u", type);
   }
   return 255;
 }
@@ -98,15 +98,29 @@ typedef struct {
 static uint32_t vector03(Reader *in, uint32_t width) {
   uint32_t n = word(in);
   if (n > (in->length - in->at) / width) {
-    zx_error("ZX03 truncated vector at byte %zu", in->at - 4);
+    zx_error("ZX04 truncated vector at byte %zu", in->at - 4);
   }
   return n;
 }
 
 static void require03(Reader *in, int ok, const char *message) {
   if (!ok) {
-    zx_error("ZX03 %s at byte %zu", message, in->at);
+    zx_error("ZX04 %s at byte %zu", message, in->at);
   }
+}
+
+/* Both the forward-declaration pass and the decoder must skip exactly the
+   same number of words, even for an instruction spanning a large scope. */
+static uint32_t instruction_header(Reader *in, uint32_t *op, uint32_t *type) {
+  uint32_t header = word(in), n = header >> 16;
+  *op = header & 255;
+  *type = (header >> 8) & 255;
+  if (n == UINT16_MAX) {
+    n = word(in);
+    require03(in, n >= UINT16_MAX, "noncanonical instruction length");
+  }
+  require03(in, n <= (in->length - in->at) / 4, "truncated instruction");
+  return n;
 }
 
 static uint32_t index03(Reader *in, uint32_t limit) {
@@ -117,7 +131,7 @@ static uint32_t index03(Reader *in, uint32_t limit) {
 
 static void *grow03(void *old, uint32_t *capacity, size_t width) {
   if (*capacity >= UINT32_MAX / 2 || *capacity > SIZE_MAX / width / 2) {
-    zx_error("ZX03 graph limit exceeded");
+    zx_error("ZX04 graph limit exceeded");
   }
   *capacity = *capacity ? *capacity * 2 : 16;
   void *p = realloc(old, *capacity * width);
@@ -278,9 +292,9 @@ static void declarations03(Decode03 *d) {
       }
       d->values[id] = (Value03){.type = type, .block = b};
     }
-    uint32_t ops = vector03(&in, 12);
+    uint32_t ops = vector03(&in, 4);
     for (uint32_t i = 0; i < ops; ++i) {
-      uint32_t op = word(&in), type = word(&in), n = vector03(&in, 4);
+      uint32_t op, type, n = instruction_header(&in, &op, &type);
       if (type && id++ >= d->count) {
         if (id - 1 == d->capacity) {
           d->values = grow03(d->values, &d->capacity, sizeof *d->values);
@@ -534,8 +548,8 @@ static void transfer03(Decode03 *d, uint32_t *edge) {
 
 static void decode_op03(Decode03 *d, int last) {
   Reader *in = d->in;
-  uint32_t op = word(in), type = word(in), n = vector03(in, 4);
-  /* vector03 has checked this entire span. Lua scope records can contain
+  uint32_t op, type, n = instruction_header(in, &op, &type);
+  /* The header reader checked this entire span. Lua scope records can contain
      hundreds of local names. Decode them directly into their final word
      buffer, which input03 never grows while validating the references. */
   const unsigned char *bytes = in->data + in->at;
@@ -794,7 +808,7 @@ static void decode_op03(Decode03 *d, int last) {
         i++;
       }
       if (set || i == m->export_count) {
-        zx_error("ZX03 private global %u.%u from module %u (write=%d)", a[0], a[1],
+        zx_error("ZX04 private global %u.%u from module %u (write=%d)", a[0], a[1],
                  d->fn->module, set);
       }
     }
@@ -935,7 +949,7 @@ static void decode_op03(Decode03 *d, int last) {
     emit03(d, ZX_OP_THROW, 1)[0] = VALUE(0, DYN).slot;
     break;
   default:
-    zx_error("ZX03 unsupported opcode %u at byte %zu", op, in->at);
+    zx_error("ZX04 unsupported opcode %u at byte %zu", op, in->at);
   }
 #undef SHAPE
 #undef VALUE
@@ -1040,7 +1054,7 @@ static void blocks03(Decode03 *d) {
       arg[1] = i;
       define03(d, (Value03){.type = type, .slot = arg[0]});
     }
-    uint32_t ops = vector03(in, 12);
+    uint32_t ops = vector03(in, 4);
     require03(in, ops > 0, "empty block");
     for (uint32_t i = 0; i < ops; i++) {
       decode_op03(d, i + 1 == ops);
@@ -1054,7 +1068,7 @@ static void blocks03(Decode03 *d) {
 static void body03(Decode03 *d) {
   Reader *in = d->in;
   ZxFunction *fn = d->fn;
-  d->blocks = vector03(in, 20);
+  d->blocks = vector03(in, 12);
   require03(in, d->blocks > 0, "empty function");
   d->cfg = alloc(d->blocks, sizeof *d->cfg);
   d->body_start = in->at;
@@ -1190,7 +1204,7 @@ static void resolve_call03(Reader *in, ZxProgram *p, ZxInstruction *op,
 static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
                    const ZxImageBindings *bindings) {
   in->at = 4;
-  require03(in, word(in) == 3, "unsupported revision");
+  require03(in, word(in) == ZX_IMAGE_VERSION, "unsupported revision");
   require03(in, word(in) == in->length, "size mismatch");
   require03(in, word(in) == 0, "unsupported features");
   ZxProgram *p = &r->program;
@@ -1322,7 +1336,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
   if (layout) {
     layout->functions = in->at;
   }
-  p->function_count = vector03(in, 40);
+  p->function_count = vector03(in, 32);
   p->functions = alloc(p->function_count, sizeof *p->functions);
   Words03 operands = {0};
   /* Only the scratch storage crosses function boundaries. Every SSA record

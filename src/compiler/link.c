@@ -74,7 +74,7 @@ typedef struct {
  * the qualified class marker. Other package imports require exact signatures. */
 static int compatible_export(Frontend *f, SourceModule *target, ZxExport old,
                              ZxExport current, int same_id) {
-  /* ZX03 encodes dynamic slots. Its reader preserves the signature but
+  /* ZX04 encodes dynamic slots. Its reader preserves the signature but
    * has no static slot tag to compare with the source declaration. */
   if (old.type != UINT8_MAX && old.type != current.type) {
     return 0;
@@ -726,7 +726,7 @@ static void relocate(Arena *arena, ZxProgram *p, IndexMap modules, IndexMap func
 
 /* A C unit may need another unit's static storage before its normal turn.
    The callable body returns the published block and guards initialization.
-   ZX03 reserves () -> void module entries for the loader, so give those units
+   ZX04 reserves () -> void module entries for the loader, so give those units
    a distinct entry after static liveness and relocation have completed. */
 static void split_c_entries(Link *link, IndexMap modules) {
   ZxProgram *p = link->program;

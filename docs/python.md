@@ -455,11 +455,11 @@ ttk.Button(root, text='Advance', command=advance).pack()
 root.mainloop()
 ```
 
-Save the example as `counter.py`. Run `./ziran run counter.py` to use ZX03.
+Save the example as `counter.py`. Run `./ziran run counter.py` to use ZX04.
 
 For repeated launches, build once with `./ziran build counter.py -o build/counter.zx` and use `./ziran run build/counter.zx`. To measure packaged native code, run `./ziran package build/counter.zx -o build/counter-player` and launch `build/counter-player/ziran-run --config build/counter-player/launch.json`.
 
-The Linux Python adapter compiles to ZX03 and calls the system Tcl/Tk 8.6 libraries. Widget calls pass Tcl object arguments, including lists and Unicode text. Python callbacks execute in ZX. Programs can also use `root.tk.call` and `root.tk.eval`.
+The Linux Python adapter compiles to ZX04 and calls the system Tcl/Tk 8.6 libraries. Widget calls pass Tcl object arguments, including lists and Unicode text. Python callbacks execute in ZX. Programs can also use `root.tk.call` and `root.tk.eval`.
 
 The [Tkinter report](https://ziran-lang.org/coverage/tkinter) compares [the same Python program](../tests/coverage/tkinter/behavior.py) on CPython, the ZX interpreter and a native Linux executable. It exercises public exports of `tkinter`, `tkinter.ttk` and `tkinter.messagebox`, plus the public methods of 14 selected classes. Inherited methods run on each listed class. Dialog cases invoke real Tk buttons on a private display. The smaller cross-language examples exercise the portable C99 modules separately.
 
@@ -467,15 +467,15 @@ A passing case covers its inputs. Other Tk submodules, option combinations and p
 
 ## Compare Python core performance
 
-Build the Linux compiler and runner, then compare the [six programs](../tests/benchmarks/python) with CPython in isolated mode, direct ZX03 execution, the opt-in ZX03 loop JIT and a packaged ZX03 ahead-of-time build.
+Build the Linux compiler and runner, then compare the [six programs](../tests/benchmarks/python) with CPython in isolated mode, direct ZX04 execution, the opt-in ZX04 loop JIT and a packaged ZX04 ahead-of-time build.
 
 ```sh
 python3 tests/benchmarks/python/run.py --jit --runs 9 --output /tmp/python-benchmarks.json
 ```
 
-The [results](https://ziran-lang.org/coverage/python#python-benchmark) measure fresh processes from launch to exit. **ZX03 first** times `./ziran run file.py` with an empty compiler cache. **ZX03 repeat** runs the same command with the verified image cached. Both include launcher checks. The first run also includes compilation and linking. The **ZX03** and **ZX03 AOT** columns time prebuilt programs and exclude compilation and packaging.
+The [results](https://ziran-lang.org/coverage/python#python-benchmark) measure fresh processes from launch to exit. **ZX04 first** times `./ziran run file.py` with an empty compiler cache. **ZX04 repeat** runs the same command with the verified image cached. Both include launcher checks. The first run also includes compilation and linking. The **ZX04** and **ZX04 AOT** columns time prebuilt programs and exclude compilation and packaging.
 
-On Linux x86-64 with SSE4.1, use `ZIRAN_ZX03_JIT=1 ./ziran run file.py` to enable native compilation of hot numeric loops. Use `ZIRAN_ZX03_JIT=profile` to see compiled loops, compilation time and native iteration counts on standard error. The **ZX03 JIT first** and **ZX03 JIT repeat** columns include the same launcher and cache checks as the direct source runs. In the prebuilt table, **ZX03 JIT** opens the same saved image as **ZX03**. Every JIT measurement includes compiling loops in the fresh process. A zero native iteration count means no iterations ran through the JIT. Omit `--jit` to run the other comparisons on a Linux host without JIT support.
+On Linux x86-64 with SSE4.1, use `ZIRAN_ZX04_JIT=1 ./ziran run file.py` to enable native compilation of hot numeric loops. Use `ZIRAN_ZX04_JIT=profile` to see compiled loops, compilation time and native iteration counts on standard error. The **ZX04 JIT first** and **ZX04 JIT repeat** columns include the same launcher and cache checks as the direct source runs. In the prebuilt table, **ZX04 JIT** opens the same saved image as **ZX04**. Every JIT measurement includes compiling loops in the fresh process. A zero native iteration count means no iterations ran through the JIT. Omit `--jit` to run the other comparisons on a Linux host without JIT support.
 
 Each round rotates launch order and compares every program’s output with CPython. Separate profiling runs record compiled and interpreted calls, allocations and garbage collection. The object benchmark updates a position through two methods and reads the new coordinates through a third. Compare each workload separately. The cost of creating a window and drawing widgets appears in the Tk results below.
 
@@ -487,7 +487,7 @@ Run the [benchmark](../tests/benchmarks/tk) on Linux with CPython 3.13, Cython, 
 python3 tests/benchmarks/tk/run.py --output /tmp/tk-benchmarks.json
 ```
 
-The harness runs the same source with CPython, an executable compiled by Cython with embedded CPython, the ZX interpreter reading a saved ZX03 image, and a native package built from that same image. It creates a private X display and verifies identical widget state and RGB pixels before timing. It rotates launch order over nine repetitions per runtime. The [results](https://ziran-lang.org/coverage/python#tk-benchmark) separate time to first window, 120 button callbacks with 2,400 rectangle updates, and complete process time. Compilation is excluded.
+The harness runs the same source with CPython, an executable compiled by Cython with embedded CPython, the ZX interpreter reading a saved ZX04 image, and a native package built from that same image. It creates a private X display and verifies identical widget state and RGB pixels before timing. It rotates launch order over nine repetitions per runtime. The [results](https://ziran-lang.org/coverage/python#tk-benchmark) separate time to first window, 120 button callbacks with 2,400 rectangle updates, and complete process time. Compilation is excluded.
 
 ## Scope and limits
 

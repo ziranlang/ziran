@@ -5,9 +5,15 @@
 #include <stdint.h>
 #include <string.h>
 
-#define ZX_IMAGE_MAGIC "ZX03"
+#define ZX_IMAGE_MAGIC "ZX04"
 
-enum { ZX_IMAGE_HEADER_SIZE = 16, ZX_IMAGE_VERSION = 3 };
+enum { ZX_IMAGE_HEADER_SIZE = 16, ZX_IMAGE_VERSION = 4 };
+
+/* The common instruction fits in one word. Extended counts retain the full
+   operand range, with one canonical encoding for each size. */
+static inline uint32_t zx_instruction_header(uint32_t op, uint32_t type, uint32_t n) {
+  return op | (type << 8) | ((n < UINT16_MAX ? n : UINT16_MAX) << 16);
+}
 
 /* Optional byte positions from the validating reader. Only inspectors request
  * these tables. The caller owns all three allocated arrays. */

@@ -22,7 +22,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 # and revision are those in src/zx/image.h, while host_api comes from the app.
 RUNTIME = "kryon-app-v1"
 SIGNING_DOMAIN = "mesh-zib-release-v2"
-ZX_REVISION = 3
+ZX_REVISION = 4
 ZX_HEADER = Struct("<4sIII")
 METADATA_LIMIT = 65536
 MAX_NUMBER = 2**31 - 1
@@ -100,7 +100,7 @@ def validate_release(value, app_id, publishers):
 
 def _current_image(data, size):
     return (len(data) >= ZX_HEADER.size and
-            ZX_HEADER.unpack_from(data) == (b"ZX03", ZX_REVISION, size, 0))
+            ZX_HEADER.unpack_from(data) == (b"ZX04", ZX_REVISION, size, 0))
 
 
 def node_app_release(name, key, key_id, beta=False, *, ledger_path, bundle_directory, publishers=()):
@@ -120,7 +120,7 @@ def node_app_release(name, key, key_id, beta=False, *, ledger_path, bundle_direc
             raise ValueError(f"invalid portable executable size: {bundle}")
         data = source.read(size + 1)
     if len(data) != size or not _current_image(data, size):
-        raise ValueError(f"{bundle} is not a valid ZX03 image")
+        raise ValueError(f"{bundle} is not a valid ZX04 image")
     value = dict(app_id=app_id, sequence=component["sequence"], version=component["version"],
                  runtime=RUNTIME, host_api=component.get("host_api", ledger.get("host_api")),
                  module_api=ledger.get("module_api"), data_schema=0, key_id=key_id,
@@ -200,7 +200,7 @@ def _history(directory, value, publishers):
         except ValueError:
             continue
 
-    # Keep the newest ZX03 release per interface pair before filling to ten.
+    # Keep the newest ZX04 release per interface pair before filling to ten.
     releases.sort(key=lambda item: item["sequence"], reverse=True)
     retained = []
     groups = set()

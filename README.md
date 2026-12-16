@@ -1,7 +1,7 @@
 # Ziran
 
 Ziran compiles JavaScript, TypeScript/TSX, Lua, C99, [Python](docs/python.md)
-and a [Java subset](docs/java.md) into one portable [ZX image](plans/zx03/image.md).
+and a [Java subset](docs/java.md) into one portable [ZX image](plans/zx04/image.md).
 
 <img src="docs/ziran-architecture.svg" width="540" alt="Ziran links the app and its modules into one .zx image for the ZX runner, the browser or a native build.">
 
@@ -9,7 +9,7 @@ Run the image with `ziran run`, [package it](docs/packaging.md) for the web
 or [compile it to native code](docs/architecture.md#native-compilation) with LLVM and Clang.
 
 [ZX04 optimizations](plans/zx04/README.md), including [numeric inlining](plans/zx04/inline.md),
-apply when building from source. Existing [ZX03 images](plans/zx03/README.md) keep their instructions.
+apply when building from source. Rebuild older images, packages and caches from source for ZX04.
 See the [project vision](docs/vision.md) for the portable OS design inspired by Inferno and Limbo.
 
 ## Build and run

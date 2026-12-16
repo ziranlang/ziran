@@ -55,7 +55,7 @@ void zx_load_image(ZxRuntime *r, const unsigned char *bytes, size_t size,
     *layout = (ZxImageLayout){0};
   }
   if (!zx_image_has_magic(bytes, size)) {
-    zx_error("expected a ZX03 image, rebuild from source");
+    zx_error("expected a ZX04 image, rebuild from source");
   }
   load03(r, &in, layout, bindings);
 }

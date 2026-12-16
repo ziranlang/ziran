@@ -2,6 +2,7 @@
 #define ZIRAN_PYTHON_SYNTAX_CACHE_H
 #include "../../platform/files.h"
 #include "../../zx/sha256.h"
+#include "../../zx/image.h"
 #include "../packages.h"
 
 /* One atomic entry per source and cache kind bounds growth across edits. */
@@ -286,7 +287,7 @@ static int script_entry(PythonScript *script, PythonCacheEntry *cache, int publi
   zx_sha256_finish(hash, cache->key);
   char id[65];
   zx_sha256_hex(source->path, strlen(source->path), id);
-  cache->directory = package_path(source->arena, syntax.base, "compiler/zx03");
+  cache->directory = package_path(source->arena, syntax.base, "compiler/zx04");
   cache->path = package_path(source->arena, cache->directory, id);
   return 1;
 }
@@ -304,7 +305,7 @@ CompilerImage python_read_script(PythonScript *script) {
     return empty;
   }
   const char *end = bytes + length;
-  if (!memcmp(bytes, "PY03", 4)) {
+  if (!memcmp(bytes, "PY04", 4)) {
     bytes += 4;
     char *dir = source_text(source->arena, source->path, strlen(source->path));
     if (!host_parent(dir)) {
@@ -342,7 +343,7 @@ CompilerImage python_read_script(PythonScript *script) {
     }
     bytes++;
   }
-  if (end - bytes < 4 || memcmp(bytes, "ZX03", 4)) {
+  if (!zx_image_is_current(bytes, end - bytes)) {
     return empty;
   }
   length = end - bytes;
@@ -361,7 +362,7 @@ void python_write_script(PythonScript *script, CompilerImage image) {
     }
     size_t size = 4 + script->length + image.length;
     char *bytes = source_alloc(source->arena, size);
-    memcpy(bytes, "PY03", 4);
+    memcpy(bytes, "PY04", 4);
     memcpy(bytes + 4, script->inputs, script->length);
     memcpy(bytes + 4 + script->length, image.data, image.length);
     image.data = (unsigned char *)bytes;

@@ -10,7 +10,7 @@ typedef struct {
 
 static uint32_t graph_word(GraphReader *g) {
   if (g->end - g->at < 4) {
-    zx_error("missing ZX03 inspection record at byte %zu", g->at);
+    zx_error("missing ZX04 inspection record at byte %zu", g->at);
   }
   g->at += 4;
   return zx_image_word(g->bytes + g->at - 4);
@@ -21,7 +21,7 @@ static uint32_t graph_word(GraphReader *g) {
 static const char *graph_type(uint32_t type) {
   static const char *const names[] = {ZX03_TYPES(ZX03_NAME)};
   if (type >= sizeof names / sizeof *names || !names[type]) {
-    zx_error("unknown ZX03 inspection type %u", type);
+    zx_error("unknown ZX04 inspection type %u", type);
   }
   return names[type];
 }
@@ -29,15 +29,14 @@ static const char *graph_type(uint32_t type) {
 static const char *graph_op(uint32_t op) {
   static const char *const names[] = {ZX03_OPERATIONS(ZX03_NAME)};
   if (op >= sizeof names / sizeof *names || !names[op]) {
-    zx_error("unknown ZX03 inspection opcode %u", op);
+    zx_error("unknown ZX04 inspection opcode %u", op);
   }
   return names[op];
 }
 
 #undef ZX03_NAME
 
-static void graph_list(GraphReader *g, int types) {
-  uint32_t n = graph_word(g);
+static void graph_words(GraphReader *g, int types, uint32_t n) {
   putchar('[');
   for (uint32_t i = 0; i < n; i++) {
     uint32_t x = graph_word(g);
@@ -51,6 +50,10 @@ static void graph_list(GraphReader *g, int types) {
     }
   }
   putchar(']');
+}
+
+static void graph_list(GraphReader *g, int types) {
+  graph_words(g, types, graph_word(g));
 }
 
 static void graph_pools(Driver *d, GraphReader *g) {
@@ -70,7 +73,7 @@ static void graph_pools(Driver *d, GraphReader *g) {
       }
       uint64_t span = ((uint64_t)len * (pool ? 1 : 2) + 3) & ~UINT64_C(3);
       if (span > g->end - g->at) {
-        zx_error("invalid ZX03 inspection literal");
+        zx_error("invalid ZX04 inspection literal");
       }
       g->at += (size_t)span;
     }
@@ -122,13 +125,16 @@ static void graph_instruction(Driver *d, GraphReader *g, GraphBody *body) {
 #undef ZX_INSTRUCTION
   };
   size_t offset = g->at;
-  uint32_t op = graph_word(g), type = graph_word(g);
+  uint32_t header = graph_word(g), op = header & 255, type = (header >> 8) & 255;
+  uint32_t n = header >> 16;
+  if (n == UINT16_MAX) {
+    n = graph_word(g);
+  }
   printf("%s{\"offset\":%zu,\"opcode\":%u,\"op\":\"%s\",\"type\":\"%s\",\"operands\":",
          body->instruction ? "," : "", offset, op, graph_op(op), graph_type(type));
   GraphReader args = *g;
-  graph_list(g, 0);
+  graph_words(g, 0, n);
   args.end = g->at;
-  uint32_t n = graph_word(&args);
   uint32_t first = n ? graph_word(&args) : 0;
   if (type) {
     GraphOrigin origin = {0};

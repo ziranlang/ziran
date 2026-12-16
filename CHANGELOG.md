@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add [`zxv_new_map`](docs/c99.md) for ordered key-value pairs in portable C99.
+  Python now preserves the identity of collections and class instances
+  returned by JSON decoder hooks, including through saved methods.
+
 - Document the [ZX04 system](https://ziran-lang.org/zx) and link its wire
   reference and decoder example. Show the [cleverWASM comparison](https://ziran-lang.org/benchmarks?compare=cleverwasm)
   with the full Linux run and separately selectable, matched follow-ups.

@@ -8,7 +8,8 @@
     "files": "657080f3701982d15b972c641fa8db36c644b375",
     "http": "0dc5d87cd51ba4b236b2480051e38099c4c13eba",
     "math": "6f61ff1aa1e54b22f4adefb949b83ec6c343a2f8",
-    "text": "a1cb6e02531823ff030290934c80c97f9be887eb"
+    "text": "a1cb6e02531823ff030290934c80c97f9be887eb",
+    "zip": "e4344afce30285ba14f9c93067fe4cb1d6ce9cab"
   },
   "package_validation_job": "668759cf72d442fe8d3925aa3da10267733f",
   "module_push_job": "797c13f49b25e03872314f3a0cf246c4e635",
@@ -69,11 +70,28 @@
       "warnings": [
         "warning: Ziran toolchain sources are dirty; publish refuses this build"
       ]
+    },
+    "zip": {
+      "before": "1054a8ed815c4d36d3c597736a7a504cbdf4152c",
+      "commit": "e4344afce30285ba14f9c93067fe4cb1d6ce9cab",
+      "dependencies": {
+        "ziran/bytes": "dc01e6cc8c3a9432ac8c7681643b097240e977b7",
+        "ziran/files": "657080f3701982d15b972c641fa8db36c644b375",
+        "ziran/text": "a1cb6e02531823ff030290934c80c97f9be887eb"
+      },
+      "build_exit": 0,
+      "verify_exit": 0,
+      "manifest_sha256": "ef1db3d5386aa61a6832381778b424b78b69bd0c16f53d24017f887070990b92",
+      "warnings": [
+        "warning: Ziran toolchain sources are dirty; publish refuses this build"
+      ]
     }
   },
   "remaining": [
-    "ZIP peer alignment is committed locally and has a separate package check pending.",
     "Full shared core gate and app/device validation remain separate.",
     "Dirty toolchain warnings are retained; these artifacts were not published to the package registry."
-  ]
+  ],
+  "zip_validation_job": "86e5f648aed17f868b15d937afcae76be245",
+  "zip_push_job": "bacf1b36498faab1321165ddb9acc079e36f",
+  "zip_followup_at": "2026-12-16T19:52:50.142070+00:00"
 }

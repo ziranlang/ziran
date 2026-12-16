@@ -373,9 +373,9 @@ Cranelift modes are isolated experiments.
       accounts for all 703 entered functions across a graph of 207 modules.
       Compare it with the [two numeric callers](inline.md) before broadening
       binding analysis to executable initializers or replaceable exports.
-- [ ] Verify suspended frames, host reentry and guest shutdown before any
-      production use of adaptive entries. [Synchronous retirement](reentry.md#retiring-a-live-entry)
-      covers one runtime thread and process shutdown.
+- [x] Verify [suspended frames and guest shutdown](adaptive-guest.md#replacement-and-suspended-native-calls)
+      on Linux x86-64 and Android ARMv7, including close during broker
+      reentry. The Android memory and distribution gates remain open.
 
 Each milestone ends with the tested revision, raw evidence, regressions,
 unsupported cases, decision and the next unresolved question. Track source

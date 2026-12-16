@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "ziran/*": ["./modules/ziran/*.zx.d.ts", "./modules/ziran/*"]
+    }
+  },
+  "include": ["*.ts", "*.tsx", "../../types/**/*.d.ts"],
+  "exclude": ["modules"]
+}

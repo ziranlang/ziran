@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add TypeScript and Lua sampling-console examples for the current CUI entry.
+
 - Reuse the shared JSON reader for Requests numeric and object hooks, decoder
   options and Python JSON error fields. Verify 307 Requests comparisons and
   recheck 661 NumPy comparisons across six ZX frontends and Python native.

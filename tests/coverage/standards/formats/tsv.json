@@ -1,50 +1,123 @@
 [
   {
-    "id": "tabs",
-    "category": "Configured TSV dialect",
+    "id": "header-and-records",
+    "category": "IANA TSV selected record and field behavior",
     "operation": "parse",
-    "input": "a\tb\n",
-    "expected": [["a", "b"]]
-  },
-  {
-    "id": "quoted-tab",
-    "category": "Configured TSV dialect",
-    "operation": "parse",
-    "input": "\"a\tb\"\tc",
-    "expected": [["a\tb", "c"]]
-  },
-  {
-    "id": "doubled-quote",
-    "category": "Configured TSV dialect",
-    "operation": "parse",
-    "input": "\"a\"\"b\"\tc",
-    "expected": [["a\"b", "c"]]
-  },
-  {
-    "id": "cr-records",
-    "category": "Configured TSV dialect",
-    "operation": "parse",
-    "input": "a\tb\rc\td",
+    "input": "Name\tAge\nPaul\t23\nBessy\t5\n",
     "expected": [
-      ["a", "b"],
-      ["c", "d"]
+      [
+        "Name",
+        "Age"
+      ],
+      [
+        "Paul",
+        "23"
+      ],
+      [
+        "Bessy",
+        "5"
+      ]
     ]
   },
   {
-    "id": "generate-lf",
-    "category": "Configured TSV dialect",
-    "operation": "format",
-    "input": [
-      ["a", "b"],
-      ["c", "d"]
-    ],
-    "expected": "a\tb\nc\td"
+    "id": "spaces-in-fields",
+    "category": "IANA TSV selected record and field behavior",
+    "operation": "parse",
+    "input": "First name\tHome\nPaul Smith\tBig Farm Way\n",
+    "expected": [
+      [
+        "First name",
+        "Home"
+      ],
+      [
+        "Paul Smith",
+        "Big Farm Way"
+      ]
+    ]
   },
   {
-    "id": "quote-tab",
-    "category": "Configured TSV dialect",
+    "id": "literal-quotes",
+    "category": "IANA TSV selected record and field behavior",
+    "operation": "parse",
+    "input": "Name\tText\nPaul\t\"hello\"\n",
+    "expected": [
+      [
+        "Name",
+        "Text"
+      ],
+      [
+        "Paul",
+        "\"hello\""
+      ]
+    ]
+  },
+  {
+    "id": "doubled-quotes-are-literal",
+    "category": "IANA TSV selected record and field behavior",
+    "operation": "parse",
+    "input": "Name\tText\nPaul\t\"a\"\"b\"\n",
+    "expected": [
+      [
+        "Name",
+        "Text"
+      ],
+      [
+        "Paul",
+        "\"a\"\"b\""
+      ]
+    ]
+  },
+  {
+    "id": "quoted-tab-is-not-escape",
+    "category": "IANA TSV selected record and field behavior",
+    "operation": "reject",
+    "input": "Name\tText\nPaul\t\"a\tb\"\n",
+    "expected": "reject"
+  },
+  {
+    "id": "unequal-field-count",
+    "category": "IANA TSV selected record and field behavior",
+    "operation": "reject",
+    "input": "Name\tAge\nPaul\t23\textra\n",
+    "expected": "reject"
+  },
+  {
+    "id": "empty-field-outside-bnf",
+    "category": "IANA TSV selected record and field behavior",
+    "operation": "reject",
+    "input": "Name\tAge\nPaul\t\n",
+    "expected": "reject"
+  },
+  {
+    "id": "generate-record-lines",
+    "category": "IANA TSV selected record and field behavior",
     "operation": "format",
-    "input": [["a\tb", "c"]],
-    "expected": "\"a\tb\"\tc"
+    "input": [
+      [
+        "Name",
+        "Age"
+      ],
+      [
+        "Paul",
+        "23"
+      ]
+    ],
+    "expected": "Name\tAge\nPaul\t23\n"
+  },
+  {
+    "id": "generate-literal-quotes",
+    "category": "IANA TSV selected record and field behavior",
+    "operation": "format",
+    "input": [
+      [
+        "Name",
+        "Text"
+      ],
+      [
+        "Paul",
+        "\"hello\""
+      ]
+    ],
+    "expected": "Name\tText\nPaul\t\"hello\"\n"
   }
 ]

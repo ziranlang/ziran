@@ -106,6 +106,7 @@
         <a href="#web">Web engines</a>
         <a href="#formats">Data format conformance</a>
         <a href="#document-apis">Document API compatibility</a>
+        <a href="#implementation-formats">Format implementation compatibility</a>
         <a href="#platforms">Platform APIs</a>
         <a href="/core">Core modules →</a>
       </nav>
@@ -2367,7 +2368,7 @@
           </div>
         </article>
         <h2 class="coverage-category" id="formats">
-          Data format conformance<span aria-label="7 compatibility targets">7</span>
+          Data format conformance<span aria-label="6 compatibility targets">6</span>
         </h2>
         <article id="json-card" class="standard-card" aria-labelledby="json-card-title">
           <div class="card-heading">
@@ -2647,7 +2648,7 @@
             role="img"
             aria-labelledby="csv-diagram-title"
           >
-            <title id="csv-diagram-title">CSV · 29 passed, 0 failing, 0 untested</title>
+            <title id="csv-diagram-title">CSV · 27 passed, 0 failing, 0 untested</title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
               class="ring-pass"
@@ -2672,7 +2673,7 @@
           <ul class="chart-key" aria-label="CSV">
             <li>
               <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/csv?state=pass#csv-features">29</a></strong
+                ><a href="/coverage/csv?state=pass#csv-features">27</a></strong
               >
             </li>
             <li>
@@ -2693,13 +2694,13 @@
         </article>
         <article id="tsv-card" class="standard-card" aria-labelledby="tsv-card-title">
           <div class="card-heading">
-            <h3 id="tsv-card-title">TSV dialect</h3>
+            <h3 id="tsv-card-title">TSV</h3>
             <a
               class="card-reference"
-              href="https://git.waozi.xyz/ziran/csv"
-              title="TSV dialect reference, Configured tab delimiter"
-              aria-label="TSV dialect reference, Configured tab delimiter"
-              >Configured tab delimiter<span aria-hidden="true">↗</span></a
+              href="https://www.iana.org/assignments/media-types/text/tab-separated-values"
+              title="TSV reference, IANA TSV selected constraints"
+              aria-label="TSV reference, IANA TSV selected constraints"
+              >IANA TSV selected constraints<span aria-hidden="true">↗</span></a
             >
           </div>
           <svg
@@ -2708,16 +2709,14 @@
             role="img"
             aria-labelledby="tsv-diagram-title"
           >
-            <title id="tsv-diagram-title">
-              TSV dialect · 6 passed, 0 failing, 0 untested
-            </title>
+            <title id="tsv-diagram-title">TSV · 2 passed, 7 failing, 0 untested</title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
               class="ring-pass"
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="276.46015 276.46015"
+              stroke-dasharray="61.43559 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -2725,21 +2724,23 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
+              stroke-dasharray="215.02456 276.46015"
+              stroke-dashoffset="-61.43559"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">22.2%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
-          <ul class="chart-key" aria-label="TSV dialect">
+          <ul class="chart-key" aria-label="TSV">
             <li>
               <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/tsv?state=pass#tsv-features">6</a></strong
+                ><a href="/coverage/tsv?state=pass#tsv-features">2</a></strong
               >
             </li>
             <li>
-              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                ><a href="/coverage/tsv?state=fail#tsv-features">7</a></strong
+              >
             </li>
             <li>
               <i class="swatch untested" aria-hidden="true"></i>Untested<strong
@@ -2748,78 +2749,8 @@
             </li>
           </ul>
           <div class="card-actions">
-            <small>Configured tab delimiter</small
-            ><a class="card-link" href="/coverage/tsv" aria-label="TSV dialect details"
-              >Details</a
-            >
-          </div>
-        </article>
-        <article
-          id="workbook-card"
-          class="standard-card"
-          aria-labelledby="workbook-card-title"
-        >
-          <div class="card-heading">
-            <h3 id="workbook-card-title">Workbook formats</h3>
-            <a
-              class="card-reference"
-              href="https://git.waozi.xyz/ziran/gnumeric"
-              title="Workbook formats reference, Native import and save paths"
-              aria-label="Workbook formats reference, Native import and save paths"
-              >Native import and save paths<span aria-hidden="true">↗</span></a
-            >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="workbook-diagram-title"
-          >
-            <title id="workbook-diagram-title">
-              Workbook formats · 7 passed, 0 failing, 0 untested
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
-          </svg>
-          <ul class="chart-key" aria-label="Workbook formats">
-            <li>
-              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/workbook?state=pass#workbook-features">7</a></strong
-              >
-            </li>
-            <li>
-              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
-            </li>
-            <li>
-              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                >0</strong
-              >
-            </li>
-          </ul>
-          <div class="card-actions">
-            <small>Native import and save paths</small
-            ><a
-              class="card-link"
-              href="/coverage/workbook"
-              aria-label="Workbook formats details"
+            <small>IANA TSV selected constraints</small
+            ><a class="card-link" href="/coverage/tsv" aria-label="TSV details"
               >Details</a
             >
           </div>
@@ -2896,6 +2827,81 @@
               href="/examples/marked"
               aria-label="Marked live example"
               >Live example</a
+            >
+          </div>
+        </article>
+        <h2 class="coverage-category" id="implementation-formats">
+          Format implementation compatibility<span aria-label="1 compatibility targets"
+            >1</span
+          >
+        </h2>
+        <article
+          id="workbook-card"
+          class="standard-card"
+          aria-labelledby="workbook-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="workbook-card-title">Workbook compatibility</h3>
+            <a
+              class="card-reference"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py"
+              title="Workbook compatibility reference, Native import and save paths"
+              aria-label="Workbook compatibility reference, Native import and save paths"
+              >Native import and save paths<span aria-hidden="true">↗</span></a
+            >
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="workbook-diagram-title"
+          >
+            <title id="workbook-diagram-title">
+              Workbook compatibility · 7 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="Workbook compatibility">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/workbook?state=pass#workbook-features">7</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+          <div class="card-actions">
+            <small>Native import and save paths</small
+            ><a
+              class="card-link"
+              href="/coverage/workbook"
+              aria-label="Workbook compatibility details"
+              >Details</a
             >
           </div>
         </article>

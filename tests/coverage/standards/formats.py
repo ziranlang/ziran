@@ -24,6 +24,7 @@ import site_coverage as site
 
 HERE = Path(__file__).with_name('formats')
 RFC = 'https://www.rfc-editor.org/rfc/rfc4180.html#section-2'
+TSV = 'https://www.iana.org/assignments/media-types/text/tab-separated-values'
 GFM = 'https://github.github.com/gfm/'
 
 
@@ -36,7 +37,8 @@ def fixtures(name):
         entries = [('records', 'a,b\r\nc,d\r\n'), ('final-record', 'a,b'),
                    ('spaces', ' a , b '), ('empty-fields', 'a,,\r\n'),
                    ('quoted-comma', '"a,b",c'), ('quoted-crlf', '"a\r\nb",c'),
-                   ('doubled-quote', '"a""b",c')]
+                   ('doubled-quote', '"a""b",c'),
+                   ('quoted-cr', '"a\rb",c'), ('quoted-lf', '"a\nb",c')]
         rows = [dict(id=i, operation='parse', input=text,
                      expected=list(csv.reader(io.StringIO(text, newline=''), strict=True)))
                 for i, text in entries]
@@ -65,7 +67,8 @@ def fixtures(name):
             ('reject-zero-fields', [[]]), ('reject-tab-output', [['a\tb']]),
             ('reject-unicode-output', [['é']])]]
         rows.append(dict(id='empty-field-roundtrip', operation='roundtrip', input=[['']], expected=[['']]))
-        return [dict(category='RFC 4180 selected constraints', **r) for r in rows]
+        api_cases = {'parse-no-records', 'generate-no-records', 'reject-zero-fields', 'empty-field-roundtrip'}
+        return [dict(category='RFC 4180 selected constraints', **r) for r in rows if r['id'] not in api_cases]
     return json.loads((HERE / f'{name}.json').read_text())
 
 
@@ -107,9 +110,9 @@ def execute(name, rows, scratch, tools):
 
 
 def report(name, rows, results):
-    reference = {'csv': RFC, 'tsv': 'https://git.waozi.xyz/ziran/csv',
+    reference = {'csv': RFC, 'tsv': TSV,
                  'commonmark': 'https://spec.commonmark.org/0.31.2/', 'gfm': GFM,
-                 'workbook': 'https://git.waozi.xyz/ziran/gnumeric'}[name]
+                 'workbook': 'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py'}[name]
     states = {r['feature']: r['status'] for r in results}
     features = [dict(id=r['id'], name=r['id'], category=r['category'], url=reference,
                      status=states.get(r['id'], 'untested'),
@@ -126,7 +129,9 @@ def report(name, rows, results):
     backends = {key: dict(passed=sum(r.get('backends', {}).get(key) == 'pass' for r in results),
                           failed=sum(r.get('backends', {}).get(key) == 'fail' for r in results))
                 for key in dict.fromkeys(key for r in results for key in r.get('backends', {}))}
-    paths = [Path(__file__), *HERE.glob('*.json')]
+    paths = [Path(__file__)]
+    if name != 'csv' and name != 'commonmark':
+        paths += [HERE / f'{name}.json']
     module = ROOT / 'modules' / ('csv' if name in {'csv', 'tsv'} else 'text' if name in {'gfm', 'commonmark'} else 'gnumeric')
     paths += [p for p in module.iterdir() if p.is_file() and p.suffix in {'.c', '.h', '.ts', '.json'}]
     paths += [ROOT / 'src/compiler/c99/include/ziran_value.h']
@@ -165,7 +170,9 @@ def report(name, rows, results):
                   sha256=hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest(),
                   license='See referenced specification and repository licenses')
     suite = dict(name=name, inventory_version=source['version'], sources=[source],
-                 excluded=[], features=features, results=results, categories=categories,
+                 excluded=([dict(name='API conventions', url=RFC, count=4, reason='Empty input as zero records, zero-field array rejection and roundtrip identity are API choices; no RFC 4180 credit.')] if name == 'csv' else
+                           [dict(name='Quoted tab-delimited dialect', url=TSV, count=6, reason='Preserved in formats/tsv-dialect.json; not IANA TSV conformance.')] if name == 'tsv' else
+                           [dict(name='Format standard conformance', url=reference, reason='Seven native implementation paths with four values each; no ODF, OOXML, CSV or Gnumeric specification coverage established.')] if name == 'workbook' else []), features=features, results=results, categories=categories,
                  summary=dict(features=len(rows), tested_features=len(results),
                               untested_features=len(rows)-len(results),
                               tested_feature_percent=round(100*len(results)/len(rows), 2),

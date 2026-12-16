@@ -1,0 +1,1967 @@
+{
+  "description": "Historical measurements before authoritative-reference scope correction. Retained unchanged as evidence, not current standard conformance credit.",
+  "snapshots": {
+    "csv": {
+      "csv": {
+        "name": "csv",
+        "inventory_version": "RFC 4180 selected constraints",
+        "sources": [
+          {
+            "name": "Selected fixture inventory (canonical JSON digest)",
+            "version": "RFC 4180 selected constraints",
+            "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
+            "definitions": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "sha256": "c927725772a1d26b1ff58bad86fceb0e7af459b32207a1a63ea4d4225c71f7b7",
+            "license": "See referenced specification and repository licenses"
+          }
+        ],
+        "excluded": [],
+        "features": [
+          {
+            "id": "records",
+            "name": "records",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "records"
+            ]
+          },
+          {
+            "id": "final-record",
+            "name": "final-record",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "final-record"
+            ]
+          },
+          {
+            "id": "spaces",
+            "name": "spaces",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "spaces"
+            ]
+          },
+          {
+            "id": "empty-fields",
+            "name": "empty-fields",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "empty-fields"
+            ]
+          },
+          {
+            "id": "quoted-comma",
+            "name": "quoted-comma",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "quoted-comma"
+            ]
+          },
+          {
+            "id": "quoted-crlf",
+            "name": "quoted-crlf",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "quoted-crlf"
+            ]
+          },
+          {
+            "id": "doubled-quote",
+            "name": "doubled-quote",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "doubled-quote"
+            ]
+          },
+          {
+            "id": "unclosed-quote",
+            "name": "unclosed-quote",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "unclosed-quote"
+            ]
+          },
+          {
+            "id": "quote-in-bare-field",
+            "name": "quote-in-bare-field",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "quote-in-bare-field"
+            ]
+          },
+          {
+            "id": "text-after-quote",
+            "name": "text-after-quote",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "text-after-quote"
+            ]
+          },
+          {
+            "id": "bare-lf",
+            "name": "bare-lf",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "bare-lf"
+            ]
+          },
+          {
+            "id": "bare-cr",
+            "name": "bare-cr",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "bare-cr"
+            ]
+          },
+          {
+            "id": "unequal-fields",
+            "name": "unequal-fields",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "unequal-fields"
+            ]
+          },
+          {
+            "id": "tab-textdata",
+            "name": "tab-textdata",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "tab-textdata"
+            ]
+          },
+          {
+            "id": "non-ascii-abnf",
+            "name": "non-ascii-abnf",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "non-ascii-abnf"
+            ]
+          },
+          {
+            "id": "generate-crlf",
+            "name": "generate-crlf",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "generate-crlf"
+            ]
+          },
+          {
+            "id": "generate-escaping",
+            "name": "generate-escaping",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "generate-escaping"
+            ]
+          },
+          {
+            "id": "parse-no-records",
+            "name": "parse-no-records",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "parse-no-records"
+            ]
+          },
+          {
+            "id": "parse-empty-field",
+            "name": "parse-empty-field",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "parse-empty-field"
+            ]
+          },
+          {
+            "id": "parse-empty-records",
+            "name": "parse-empty-records",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "parse-empty-records"
+            ]
+          },
+          {
+            "id": "generate-no-records",
+            "name": "generate-no-records",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "generate-no-records"
+            ]
+          },
+          {
+            "id": "generate-empty-field",
+            "name": "generate-empty-field",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "generate-empty-field"
+            ]
+          },
+          {
+            "id": "generate-empty-records",
+            "name": "generate-empty-records",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "generate-empty-records"
+            ]
+          },
+          {
+            "id": "generate-quoted-crlf",
+            "name": "generate-quoted-crlf",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "generate-quoted-crlf"
+            ]
+          },
+          {
+            "id": "reject-ragged-output",
+            "name": "reject-ragged-output",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "reject-ragged-output"
+            ]
+          },
+          {
+            "id": "reject-zero-fields",
+            "name": "reject-zero-fields",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "reject-zero-fields"
+            ]
+          },
+          {
+            "id": "reject-tab-output",
+            "name": "reject-tab-output",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "reject-tab-output"
+            ]
+          },
+          {
+            "id": "reject-unicode-output",
+            "name": "reject-unicode-output",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "reject-unicode-output"
+            ]
+          },
+          {
+            "id": "empty-field-roundtrip",
+            "name": "empty-field-roundtrip",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "empty-field-roundtrip"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "records",
+            "feature": "records",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "final-record",
+            "feature": "final-record",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "spaces",
+            "feature": "spaces",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "empty-fields",
+            "feature": "empty-fields",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "quoted-comma",
+            "feature": "quoted-comma",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "quoted-crlf",
+            "feature": "quoted-crlf",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "doubled-quote",
+            "feature": "doubled-quote",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "unclosed-quote",
+            "feature": "unclosed-quote",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "quote-in-bare-field",
+            "feature": "quote-in-bare-field",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "text-after-quote",
+            "feature": "text-after-quote",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "bare-lf",
+            "feature": "bare-lf",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "bare-cr",
+            "feature": "bare-cr",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "unequal-fields",
+            "feature": "unequal-fields",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "tab-textdata",
+            "feature": "tab-textdata",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "non-ascii-abnf",
+            "feature": "non-ascii-abnf",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-crlf",
+            "feature": "generate-crlf",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-escaping",
+            "feature": "generate-escaping",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "parse-no-records",
+            "feature": "parse-no-records",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "parse-empty-field",
+            "feature": "parse-empty-field",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "parse-empty-records",
+            "feature": "parse-empty-records",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-no-records",
+            "feature": "generate-no-records",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-empty-field",
+            "feature": "generate-empty-field",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-empty-records",
+            "feature": "generate-empty-records",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-quoted-crlf",
+            "feature": "generate-quoted-crlf",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "reject-ragged-output",
+            "feature": "reject-ragged-output",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "reject-zero-fields",
+            "feature": "reject-zero-fields",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "reject-tab-output",
+            "feature": "reject-tab-output",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "reject-unicode-output",
+            "feature": "reject-unicode-output",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "empty-field-roundtrip",
+            "feature": "empty-field-roundtrip",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          }
+        ],
+        "categories": {
+          "RFC 4180 selected constraints": {
+            "total": 29,
+            "tested": 29,
+            "passing": 29,
+            "failing": 0,
+            "untested": 0,
+            "tested_percent": 100.0
+          }
+        },
+        "summary": {
+          "features": 29,
+          "tested_features": 29,
+          "untested_features": 0,
+          "tested_feature_percent": 100.0,
+          "cases": 29,
+          "passed": 29,
+          "failed": 0,
+          "case_pass_percent": 100.0,
+          "inventory_complete": false,
+          "backends": {
+            "typescript/zx": {
+              "passed": 29,
+              "failed": 0
+            }
+          }
+        }
+      },
+      "measurements": {
+        "csv": {
+          "commit": "9554dd02b61804b7b0505110db71345f29c08a11",
+          "inputs": [
+            {
+              "path": "modules/csv/csv.c",
+              "sha256": "79ee0ccaeca1b75033bf3890cf0e616d22bb62a27cf4bed3ea9449a643de3fd2",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.c"
+            },
+            {
+              "path": "modules/csv/csv.c.d.ts",
+              "sha256": "0bfd178f23c89c3e6e089336a28b6bd1e9ec11a264b670bf97f2a0e5e69c7768",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.c.d.ts"
+            },
+            {
+              "path": "modules/csv/csv.ts",
+              "sha256": "389611d9c19c323a782eb45c44a5f3b2b63189865cada5f6078af94bdb79b61e",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.ts"
+            },
+            {
+              "path": "modules/csv/csv_rfc4180.h",
+              "sha256": "3e04ef4a15b2070fc0d4ec90261ad0983a8908026a92e9929b746bcde65805a0",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv_rfc4180.h"
+            },
+            {
+              "path": "modules/csv/zx-package.json",
+              "sha256": "2c5721bc5e52e817d2fe6fb421e50351aa966db0b9b74301fbe41338085097cd",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/zx-package.json"
+            },
+            {
+              "path": "modules/text/rope.h",
+              "sha256": "5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/rope.h"
+            },
+            {
+              "path": "src/compiler/c99/include/ziran_value.h",
+              "sha256": "36ed6add46b324ac23dcf1285dc78d9c1407a9874001109f4d7ddd6fde2cd2c6",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "tests/coverage/standards/formats/gfm.json",
+              "sha256": "76b2d88f195a3f7c0a81c7b197c654c9d4f286f1caf6f82d3aa8c0f0b3fb6301",
+              "modified": true,
+              "tracked": false
+            },
+            {
+              "path": "tests/coverage/standards/formats/tsv.json",
+              "sha256": "0b61aca129ef9671814cc80c62819f1a14590ad2774584d10a1a7e0911143516",
+              "modified": true,
+              "tracked": false
+            },
+            {
+              "path": "tests/coverage/standards/formats/workbook.json",
+              "sha256": "e5959aee1c7376d4a9eb7f79325126e03775641ef50db25bf798c16aa87c0b7d",
+              "modified": true,
+              "tracked": false
+            },
+            {
+              "path": "tests/coverage/standards/formats.py",
+              "sha256": "a909049a9a30aecdbcce14cf251e9930b4a0c338992ba5d2e0514de32b35c58a",
+              "modified": true,
+              "tracked": false
+            }
+          ],
+          "generated_at": "2026-12-16T17:59:40.726312Z",
+          "artifacts": {
+            "compiler": "6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3",
+            "runner": "5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3"
+          },
+          "execution": "TypeScript frontend / frozen C ZX interpreter"
+        }
+      },
+      "groups": {
+        "single": {
+          "title": "with one registered case",
+          "indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ]
+        }
+      }
+    },
+    "tsv": {
+      "tsv": {
+        "name": "tsv",
+        "inventory_version": "Configured tab delimiter",
+        "sources": [
+          {
+            "name": "Selected fixture inventory (canonical JSON digest)",
+            "version": "Configured tab delimiter",
+            "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
+            "definitions": "https://git.waozi.xyz/ziran/csv",
+            "sha256": "d52b5d260fadaf4c488cf88a5670cb4f775f0f94143335739bfb7807a88be825",
+            "license": "See referenced specification and repository licenses"
+          }
+        ],
+        "excluded": [],
+        "features": [
+          {
+            "id": "tabs",
+            "name": "tabs",
+            "category": "Configured TSV dialect",
+            "url": "https://git.waozi.xyz/ziran/csv",
+            "status": "pass",
+            "cases": [
+              "tabs"
+            ]
+          },
+          {
+            "id": "quoted-tab",
+            "name": "quoted-tab",
+            "category": "Configured TSV dialect",
+            "url": "https://git.waozi.xyz/ziran/csv",
+            "status": "pass",
+            "cases": [
+              "quoted-tab"
+            ]
+          },
+          {
+            "id": "doubled-quote",
+            "name": "doubled-quote",
+            "category": "Configured TSV dialect",
+            "url": "https://git.waozi.xyz/ziran/csv",
+            "status": "pass",
+            "cases": [
+              "doubled-quote"
+            ]
+          },
+          {
+            "id": "cr-records",
+            "name": "cr-records",
+            "category": "Configured TSV dialect",
+            "url": "https://git.waozi.xyz/ziran/csv",
+            "status": "pass",
+            "cases": [
+              "cr-records"
+            ]
+          },
+          {
+            "id": "generate-lf",
+            "name": "generate-lf",
+            "category": "Configured TSV dialect",
+            "url": "https://git.waozi.xyz/ziran/csv",
+            "status": "pass",
+            "cases": [
+              "generate-lf"
+            ]
+          },
+          {
+            "id": "quote-tab",
+            "name": "quote-tab",
+            "category": "Configured TSV dialect",
+            "url": "https://git.waozi.xyz/ziran/csv",
+            "status": "pass",
+            "cases": [
+              "quote-tab"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "tabs",
+            "feature": "tabs",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "quoted-tab",
+            "feature": "quoted-tab",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "doubled-quote",
+            "feature": "doubled-quote",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "cr-records",
+            "feature": "cr-records",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-lf",
+            "feature": "generate-lf",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "quote-tab",
+            "feature": "quote-tab",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          }
+        ],
+        "categories": {
+          "Configured TSV dialect": {
+            "total": 6,
+            "tested": 6,
+            "passing": 6,
+            "failing": 0,
+            "untested": 0,
+            "tested_percent": 100.0
+          }
+        },
+        "summary": {
+          "features": 6,
+          "tested_features": 6,
+          "untested_features": 0,
+          "tested_feature_percent": 100.0,
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "case_pass_percent": 100.0,
+          "inventory_complete": false,
+          "backends": {
+            "typescript/zx": {
+              "passed": 6,
+              "failed": 0
+            }
+          }
+        }
+      },
+      "measurements": {
+        "tsv": {
+          "commit": "9554dd02b61804b7b0505110db71345f29c08a11",
+          "inputs": [
+            {
+              "path": "modules/csv/csv.c",
+              "sha256": "79ee0ccaeca1b75033bf3890cf0e616d22bb62a27cf4bed3ea9449a643de3fd2",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.c"
+            },
+            {
+              "path": "modules/csv/csv.c.d.ts",
+              "sha256": "0bfd178f23c89c3e6e089336a28b6bd1e9ec11a264b670bf97f2a0e5e69c7768",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.c.d.ts"
+            },
+            {
+              "path": "modules/csv/csv.ts",
+              "sha256": "389611d9c19c323a782eb45c44a5f3b2b63189865cada5f6078af94bdb79b61e",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.ts"
+            },
+            {
+              "path": "modules/csv/csv_rfc4180.h",
+              "sha256": "3e04ef4a15b2070fc0d4ec90261ad0983a8908026a92e9929b746bcde65805a0",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv_rfc4180.h"
+            },
+            {
+              "path": "modules/csv/zx-package.json",
+              "sha256": "2c5721bc5e52e817d2fe6fb421e50351aa966db0b9b74301fbe41338085097cd",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/zx-package.json"
+            },
+            {
+              "path": "modules/text/rope.h",
+              "sha256": "5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/rope.h"
+            },
+            {
+              "path": "src/compiler/c99/include/ziran_value.h",
+              "sha256": "36ed6add46b324ac23dcf1285dc78d9c1407a9874001109f4d7ddd6fde2cd2c6",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "tests/coverage/standards/formats/gfm.json",
+              "sha256": "76b2d88f195a3f7c0a81c7b197c654c9d4f286f1caf6f82d3aa8c0f0b3fb6301",
+              "modified": true,
+              "tracked": false
+            },
+            {
+              "path": "tests/coverage/standards/formats/tsv.json",
+              "sha256": "0b61aca129ef9671814cc80c62819f1a14590ad2774584d10a1a7e0911143516",
+              "modified": true,
+              "tracked": false
+            },
+            {
+              "path": "tests/coverage/standards/formats/workbook.json",
+              "sha256": "e5959aee1c7376d4a9eb7f79325126e03775641ef50db25bf798c16aa87c0b7d",
+              "modified": true,
+              "tracked": false
+            },
+            {
+              "path": "tests/coverage/standards/formats.py",
+              "sha256": "a909049a9a30aecdbcce14cf251e9930b4a0c338992ba5d2e0514de32b35c58a",
+              "modified": true,
+              "tracked": false
+            }
+          ],
+          "generated_at": "2026-12-16T17:59:41.773669Z",
+          "artifacts": {
+            "compiler": "6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3",
+            "runner": "5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3"
+          },
+          "execution": "TypeScript frontend / frozen C ZX interpreter"
+        }
+      },
+      "groups": {
+        "single": {
+          "title": "with one registered case",
+          "indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      }
+    },
+    "workbook": {
+      "workbook": {
+        "name": "workbook",
+        "inventory_version": "Native import and save paths",
+        "sources": [
+          {
+            "name": "Selected fixture inventory (canonical JSON digest)",
+            "version": "Native import and save paths",
+            "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
+            "definitions": "https://git.waozi.xyz/ziran/gnumeric",
+            "sha256": "15d80f43489759ef3b859dd78a12b5efbcc9f59d7bff8513a638651ba8645dbb",
+            "license": "See referenced specification and repository licenses"
+          }
+        ],
+        "excluded": [],
+        "features": [
+          {
+            "id": "csv-import",
+            "name": "csv-import",
+            "category": "Native workbook paths",
+            "url": "https://git.waozi.xyz/ziran/gnumeric",
+            "status": "pass",
+            "cases": [
+              "csv-import"
+            ]
+          },
+          {
+            "id": "csv-save",
+            "name": "csv-save",
+            "category": "Native workbook paths",
+            "url": "https://git.waozi.xyz/ziran/gnumeric",
+            "status": "pass",
+            "cases": [
+              "csv-save"
+            ]
+          },
+          {
+            "id": "ods-import",
+            "name": "ods-import",
+            "category": "Native workbook paths",
+            "url": "https://git.waozi.xyz/ziran/gnumeric",
+            "status": "pass",
+            "cases": [
+              "ods-import"
+            ]
+          },
+          {
+            "id": "ods-save",
+            "name": "ods-save",
+            "category": "Native workbook paths",
+            "url": "https://git.waozi.xyz/ziran/gnumeric",
+            "status": "pass",
+            "cases": [
+              "ods-save"
+            ]
+          },
+          {
+            "id": "xlsx-import",
+            "name": "xlsx-import",
+            "category": "Native workbook paths",
+            "url": "https://git.waozi.xyz/ziran/gnumeric",
+            "status": "pass",
+            "cases": [
+              "xlsx-import"
+            ]
+          },
+          {
+            "id": "gnumeric-import",
+            "name": "gnumeric-import",
+            "category": "Native workbook paths",
+            "url": "https://git.waozi.xyz/ziran/gnumeric",
+            "status": "pass",
+            "cases": [
+              "gnumeric-import"
+            ]
+          },
+          {
+            "id": "gnumeric-save",
+            "name": "gnumeric-save",
+            "category": "Native workbook paths",
+            "url": "https://git.waozi.xyz/ziran/gnumeric",
+            "status": "pass",
+            "cases": [
+              "gnumeric-save"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "csv-import",
+            "feature": "csv-import",
+            "status": "pass",
+            "backends": {
+              "c/native-libspreadsheet": "pass"
+            }
+          },
+          {
+            "id": "csv-save",
+            "feature": "csv-save",
+            "status": "pass",
+            "backends": {
+              "c/native-libspreadsheet": "pass"
+            }
+          },
+          {
+            "id": "ods-import",
+            "feature": "ods-import",
+            "status": "pass",
+            "backends": {
+              "c/native-libspreadsheet": "pass"
+            }
+          },
+          {
+            "id": "ods-save",
+            "feature": "ods-save",
+            "status": "pass",
+            "backends": {
+              "c/native-libspreadsheet": "pass"
+            }
+          },
+          {
+            "id": "xlsx-import",
+            "feature": "xlsx-import",
+            "status": "pass",
+            "backends": {
+              "c/native-libspreadsheet": "pass"
+            }
+          },
+          {
+            "id": "gnumeric-import",
+            "feature": "gnumeric-import",
+            "status": "pass",
+            "backends": {
+              "c/native-libspreadsheet": "pass"
+            }
+          },
+          {
+            "id": "gnumeric-save",
+            "feature": "gnumeric-save",
+            "status": "pass",
+            "backends": {
+              "c/native-libspreadsheet": "pass"
+            }
+          }
+        ],
+        "categories": {
+          "Native workbook paths": {
+            "total": 7,
+            "tested": 7,
+            "passing": 7,
+            "failing": 0,
+            "untested": 0,
+            "tested_percent": 100.0
+          }
+        },
+        "summary": {
+          "features": 7,
+          "tested_features": 7,
+          "untested_features": 0,
+          "tested_feature_percent": 100.0,
+          "cases": 7,
+          "passed": 7,
+          "failed": 0,
+          "case_pass_percent": 100.0,
+          "inventory_complete": false,
+          "backends": {
+            "c/native-libspreadsheet": {
+              "passed": 7,
+              "failed": 0
+            }
+          }
+        }
+      },
+      "measurements": {
+        "workbook": {
+          "commit": "9554dd02b61804b7b0505110db71345f29c08a11",
+          "inputs": [
+            {
+              "path": "modules/gnumeric/calculate.c",
+              "sha256": "c9d9cccbe2ef1e7074510af50efe005073fd2700fe3014fe4b4877a099359609",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/4fc1cc270e40e4f38708a7f9b16368e918fe08d7/calculate.c"
+            },
+            {
+              "path": "modules/gnumeric/calculator.c",
+              "sha256": "769db2b0c1eaeed431d2b68ca497b6c9cecf6c7c26925e2e7bd21215dedf4431",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/4fc1cc270e40e4f38708a7f9b16368e918fe08d7/calculator.c"
+            },
+            {
+              "path": "modules/gnumeric/dialogs.c",
+              "sha256": "d5eb2f84c0ceeee4db963e6602e94c7e1fde110da783018f9f2fc2d86ca0c4b5",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/4fc1cc270e40e4f38708a7f9b16368e918fe08d7/dialogs.c"
+            },
+            {
+              "path": "modules/gnumeric/document.c",
+              "sha256": "ede851540885e3e5f46b04c7ccc2bd13a5784167b5836dd3d6928dd5a37d57c5",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/4fc1cc270e40e4f38708a7f9b16368e918fe08d7/document.c"
+            },
+            {
+              "path": "modules/gnumeric/document.d.ts",
+              "sha256": "85b3a453cc8ed4044a0086bf38ffd4879827299e66432e4a4f4723bda1a3f1ee",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/4fc1cc270e40e4f38708a7f9b16368e918fe08d7/document.d.ts"
+            },
+            {
+              "path": "modules/gnumeric/gnumeric.c",
+              "sha256": "d93190fcea7815339f25bf6d3465086c333fe002ba00592fe842b56f4d4af65b",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/4fc1cc270e40e4f38708a7f9b16368e918fe08d7/gnumeric.c"
+            },
+            {
+              "path": "modules/gnumeric/native.json",
+              "sha256": "f89584182977799bfc70e2f637a397a63589e0dd411fbd9b67a0b0e76ac61933",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/4fc1cc270e40e4f38708a7f9b16368e918fe08d7/native.json"
+            },
+            {
+              "path": "modules/gnumeric/sheet_objects.h",
+              "sha256": "65c13d7f827e40ed86837ffb696c208e3d0816b399eedfc096776131ec268c53",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/4fc1cc270e40e4f38708a7f9b16368e918fe08d7/sheet_objects.h"
+            },
+            {
+              "path": "modules/gnumeric/web.c",
+              "sha256": "e31c0dbf356779fbeb57ff5ec7dc0635c8df682ffb389128dfb19833cfb1f3eb",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/4fc1cc270e40e4f38708a7f9b16368e918fe08d7/web.c"
+            },
+            {
+              "path": "modules/gnumeric/workbook.ts",
+              "sha256": "e6ad6d5dd63ac712eef1e820e43e0261f22f38c3abbd5499e12db6a8924ead19",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/4fc1cc270e40e4f38708a7f9b16368e918fe08d7/workbook.ts"
+            },
+            {
+              "path": "modules/gnumeric/zx-package.json",
+              "sha256": "b327a6318ff2e07af77eab8c88bea1b5046053f968119941f0071fbb9424f6c7",
+              "modified": false,
+              "tracked": true,
+              "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/4fc1cc270e40e4f38708a7f9b16368e918fe08d7/zx-package.json"
+            },
+            {
+              "path": "src/compiler/c99/include/ziran_value.h",
+              "sha256": "36ed6add46b324ac23dcf1285dc78d9c1407a9874001109f4d7ddd6fde2cd2c6",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "tests/coverage/standards/formats/gfm.json",
+              "sha256": "76b2d88f195a3f7c0a81c7b197c654c9d4f286f1caf6f82d3aa8c0f0b3fb6301",
+              "modified": true,
+              "tracked": false
+            },
+            {
+              "path": "tests/coverage/standards/formats/tsv.json",
+              "sha256": "0b61aca129ef9671814cc80c62819f1a14590ad2774584d10a1a7e0911143516",
+              "modified": true,
+              "tracked": false
+            },
+            {
+              "path": "tests/coverage/standards/formats/workbook.json",
+              "sha256": "e5959aee1c7376d4a9eb7f79325126e03775641ef50db25bf798c16aa87c0b7d",
+              "modified": true,
+              "tracked": false
+            },
+            {
+              "path": "tests/coverage/standards/formats.py",
+              "sha256": "a909049a9a30aecdbcce14cf251e9930b4a0c338992ba5d2e0514de32b35c58a",
+              "modified": true,
+              "tracked": false
+            },
+            {
+              "path": "src/zx/value.c",
+              "sha256": "fdf7c8d708c5c83b386e31b05998f5be1e2a649e1eea4f39dbce56668f574190",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/native.c",
+              "sha256": "71f8bd6193bf28314805dd3a0ae57596453e02bc6d6ca764163c472f67a8ab85",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/table.c",
+              "sha256": "96b781c04040819e7ed50c07e8bed1bca550d4a37ef3c5f9140112eeffeb753b",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/lua.c",
+              "sha256": "e2c463976bcc5841a34cfaaf16bae558d0390a5affda56e2ac93c4aacd8ddd78",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/protect.c",
+              "sha256": "f47099916c23d4295e2c776d87e7f1f01a8121a2e281a4946119ae2a37f3fd04",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/number.c",
+              "sha256": "66354da11f780fb8edffa7001d69a2047fb4fd030b0c9d0a23d5d08ab704f422",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/load.c",
+              "sha256": "399148fc169fd0c71e0743bb50eef14f9f0dd6c5338e8d48612b8dbe61a237a1",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/json.c",
+              "sha256": "5b8f1abe58055540f30446d600ea419694b587ff0d7a4e1750cc03e87f784061",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/resources.c",
+              "sha256": "90e133dbfbe78dd4c6c7ecc432d67a997f3add77cfa0e739531383b84378c345",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/apps.c",
+              "sha256": "a417e84aab3d4291cf69cb4b49879e0fb029d84c7691a8a4380f824de6e4b854",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/async.c",
+              "sha256": "c506df442d27f51041eb88f680ae97a1fac5308b7a2a089ad5b60c4f692af610",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/fiber.c",
+              "sha256": "36a5693b31ebf0844b7d95a41da2a3429ff5645eb42f626dd9a18f7da15d4a03",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/lua/context.c",
+              "sha256": "31ca70d27d21356f522dbf37e9f0e1883f5d547dbbb219a25704fb65cc34a3e6",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/platform/posix/host.c",
+              "sha256": "7a19e7ff49d05819e1ca0eb5635cab2053400fa1f319791c5937eebc88464bd9",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/execute.c",
+              "sha256": "ba8985fc0fec44acc1a39fde45437f5aa7ea8cec5245423cf785882f8a2b37f6",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "tests/coverage/standards/workbook.c",
+              "sha256": "8b2d03b99b766310767a8856202af5b37b6effe5cb95f11e8f46973f496e6337",
+              "modified": true,
+              "tracked": false
+            },
+            {
+              "path": "src/zx/scene3d_values.h",
+              "sha256": "40e7c3e81b58ff3a9973e544df2d7d559415f8e83c7d03dcea2f3db350f0d583",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/json.h",
+              "sha256": "b5575f25799210d5e817c55463f70889547f0c839d1e1ae3511d380d0dcfcfb3",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/ops03.h",
+              "sha256": "7613722640bbe9c67a93195c6f89b4a1bce568eeacfefcc2876a467d605df6db",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/module_import.h",
+              "sha256": "a63e52473096f6bd466705e835a86e4a77be11686e337076588e07688b49ba45",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/regexp.h",
+              "sha256": "a67f8e27ee5e7541023180c9b813b2f6beb25954ce7726a6357ab9d0adab5663",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/iterators.h",
+              "sha256": "00bcd048915388b2410aeaa57c50cabcf420b1bbdd50c4c14209bd93d49cc0f6",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/temporal.h",
+              "sha256": "46637bd00605e75a9cf56170a9657c2df1503b2dd5f5df60b02b7aa9469c85b2",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/atomic_ops.h",
+              "sha256": "215c16fe8bff19919d1ae1c656bfb0c3a0d680fc30e1b300db4369a12e5c6fbd",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/realm.h",
+              "sha256": "0e22121f60ca10f2ee8a01c2029b0b8985a16a46adc004ff8acab28ecad367e4",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/byte_loop.h",
+              "sha256": "61a48692bcda969324db06fb419ef5fe61d756e653c1f89355637b01ad8785a1",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/cpu_profile.h",
+              "sha256": "ada1562224b67ef814c847e3e37ea173f754d5f6e94faef117c944f9293a84c0",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/scalar_trace.h",
+              "sha256": "a040cd32d2a62f77314c8cb1464d89a6935c230b3c0461c126722e470483399b",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/execution_profile.h",
+              "sha256": "ff393d3a9916af2bee686d1648edebc96379b14a3ded820602b684668f3e1dc5",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/run_config.h",
+              "sha256": "a97eca438b209074662fb95f1ad8a24dcabb876d1e0a9bd905a18cdab311ba7e",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/guarded.h",
+              "sha256": "975ede149c5540b9f7f74899aa063a0d4d76d4338c32d9e366bbf85dcc99e4cc",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/i32.h",
+              "sha256": "3ab8cd037f2773a4178d4ea07fcb151ec29c7785871814f365737e37eddc38f6",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/float16.h",
+              "sha256": "ae5cf517151bf8be7ccef6b3e9d28e927c7d9e9d77ab9a40a1ff1f6b1878acb9",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/closure.h",
+              "sha256": "0a7e7a75844aeaa59d8a9f6d60450adbecb31a307d3aa888adde90bf0081f643",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/unicode_lower.h",
+              "sha256": "c559fcd910ba8e15e82d78655501173ae68d448ff9111557db535cbc2831f894",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/disposal.h",
+              "sha256": "a840affa3439d9a62aa79484a93d5c9bc66a3c68827b44fa4eac3f4f892f94fb",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/date_methods.h",
+              "sha256": "afa84ee860022a9ca4a9f4157c622141f4ff879101d8e49d9fbc292489b2a58c",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/data_view.h",
+              "sha256": "28bef3c624f8d1a96f97a602691cfcb44367041e801899521720161d40cb389d",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/trace_compiler.h",
+              "sha256": "a51a32713dbd2ee66db9f8f0ce91d8cface313b36b47243bfb3abc8c4280496e",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/array_methods.h",
+              "sha256": "5f7c9be6c98704e4261dc90fab12d479263d1d428c77759c80a62a12e3370d7f",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/temporal_duration.h",
+              "sha256": "add6827a048f3fd8b91bd07980bd369175e0165de5f28771e916a50b0f4f8819",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/properties.h",
+              "sha256": "636a9aaca2db1b4c5b41b5fd7ce0b6db23cfc367544066e44ac3349e28995518",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/packed_leaf.h",
+              "sha256": "b57d421adef36614cf0fc86b913ca44e5aaddf9c0be2d5ca180db5737532f0cf",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/byte_ops.h",
+              "sha256": "9f46ae91ede791d3ac56ae0bfea1dd8dddc0561e9243e1322126f8853a4eb63d",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/object_ops.h",
+              "sha256": "69fb19196de5fb5b808d1178c738ee28e3cfbd47b03d112a2b15e8cee6b0c1b6",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/byte_builder.h",
+              "sha256": "be3ed60a26755bdacc460162776c908bc00c03f442990fd9c30da3a025459c65",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/distribution.h",
+              "sha256": "72029874986616492d0b327936ec9b6c4b168702ebacf15bf649b69fbc3d702f",
+              "modified": true,
+              "tracked": false
+            },
+            {
+              "path": "src/zx/unicode_upper.h",
+              "sha256": "071655a0a7221f19f71b2fc9c0a99f735d17dde0e5bb3016a89105fabc097dbb",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/proxy.h",
+              "sha256": "aca39cc293726c905216d37a61aa54bb950a613d004373e53011fb3881032df5",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/loops.h",
+              "sha256": "f4da6afa270f1eab993dfb8151213a6831a435af9e398fc412a6406a93ff7956",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/errors.h",
+              "sha256": "84b4326bf00cef6bc02e86b2657633e1b5fc5d0bf8baf75922380742368e7c5d",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/encode.h",
+              "sha256": "7bd26f82de921bd13dbe5dc32119758ce667eab07b314eee9be30215a4902778",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/numeric_views.h",
+              "sha256": "3e6f165d001edbc0ecdd56ac9d562c0725470c0b13761b05d73a2ec1191c8f81",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/bigint.h",
+              "sha256": "bcacfd84f38f2c924c94b401fca3a817edc0ae820a244480bdc1758be35a23e3",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/trace_reduce.h",
+              "sha256": "dfdf795be8a85ce1107924e6afc00b85903869fbae7572cda12d034f43f2e14c",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/trace_lua.h",
+              "sha256": "dcf162ffa0399eca739ea5750245e939b9538a476646f342fce95f7c49eb368a",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/date.h",
+              "sha256": "0e594ceb2cd73d5351275c4ce18a819e52fee0d3daf0226f02ee679b9b842ae5",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/link_strings.h",
+              "sha256": "7bed56ad261efe2a1a01b9180b9327e4b7178da8f752c22dc2c577db398608df",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/row_loop.h",
+              "sha256": "7ea016a0a0bbfa4d79f9ed7cc5deed6ca5bb3f5b5e1166218f7295a4c775db4f",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/string_case.h",
+              "sha256": "b49ec0b12543842eb32250c770afc1a999e82863dd90be607f8bae2ae625c003",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/series.h",
+              "sha256": "fc25045855053cc5f2874642e214805ded069063c7ba30666b4d446c10258be9",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/styles.h",
+              "sha256": "cff1a58e48199be900efd51e33092db911ea432cc78078925d39c69df66066c8",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/launch.h",
+              "sha256": "f00ad990128d44ead144faeca77bdfd99ad165c193ee05ea70dd719a1991ab38",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/reflection.h",
+              "sha256": "ca4cc2bebeecdd668a9a1a4da1cf3c810aebbe7fe80c23541d334325988a18db",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/trace_x64.h",
+              "sha256": "c2598497832b2a7474b206ebe87cdfb9799fae9a64bd921b57a528f912b3dab8",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/sha256.h",
+              "sha256": "f3be9455d36dcde6ce517125f8f20f8010ba2f363393a1f5b6a31b1c5f77ecc1",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/typed_array.h",
+              "sha256": "e445cf87082e19b6267dc8fcd97df15507dcc56b93ee21ab4b659830ba0e845f",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/uri.h",
+              "sha256": "fdb34b32e2391960cc957cd0c4c874b0a6278846f74b924c853001544b89c4e5",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/typed_encoding.h",
+              "sha256": "6014ea89e7094b84488389b3aee3267e7ba7c7c8276b4e0dd59abfb62c80f0d6",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/string_replace.h",
+              "sha256": "ba9c83217d9997b89fec8b6c3cc9516f3db565292287165eb11ce81ad73ef608",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/block_loop.h",
+              "sha256": "685573b0190fbf1e7f812a4dd93a890d9c676e193a51d4c912d860e81f02cb53",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/runner.h",
+              "sha256": "95a491701e565433b21a85ed32dd0aa32df1de62c904a178c6dbcc150dbc8cec",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/aot_profile.h",
+              "sha256": "99a12eb83420ce1256638062c0c944d78302eeb18dd66f1ed62d073cb7796225",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/runtime.h",
+              "sha256": "b471f41f71048624be96c9ee7500a18abfaf450cbc1cc3aeff67382e5ec02527",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/math_namespace.h",
+              "sha256": "520397680a128fc0600c70f55e0f76ffafe26b8ad371f9131133d5b2f6999945",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/host_bindings.h",
+              "sha256": "8f789e819708c5d93ef026a117eaae29f7ffd9984ed85114382c363f2b6ee29f",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/record_loop.h",
+              "sha256": "934dcf8a9e0d075dea5d2bd667c78c8049a4e639c66ffe591bf64c9b48c154ca",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/shadow_realm.h",
+              "sha256": "d213512b1ff85eb1c15c96f8aaadd5e8dcc1a16af2f920712b1cca5880af92e2",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/byte_map.h",
+              "sha256": "82d3c7824f2ce675ebe66704dbc51adaa549f8faef603c8cb07155c00944ebe0",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/locale_number.h",
+              "sha256": "342a9fdca285fb04e28d9aef433301ea62967855a17600905775784e0fd8cfb5",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/trace_batch.h",
+              "sha256": "2fa2629661646d794f29f4b3094e76f8bf28a7cd7951653b7586d4258a59fe05",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/function_members.h",
+              "sha256": "33dee84df8a3b75751a7c808b0e0c05faceace4a4b4a429b99a55844c0243d5a",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/guard_ids.h",
+              "sha256": "0be62aff32bfbb72f5528db098d5cd0ce01dd3da1de3e495f011a6c7927f4e73",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/json_methods.h",
+              "sha256": "c7cb10f57c18fae61481e7d0fa58ef21b3f567ba7cfb9044600bee623c0af104",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/promise_methods.h",
+              "sha256": "9bc2c93f0d6e91299beebb8cf6ade435fe41da9ba01bffa2bf12f195188166f5",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/temporal_iso.h",
+              "sha256": "2e707e1ed02183c224302e9dcfd6eca8f91de3ba21c060edd4183fc471b494a7",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/opcodes.h",
+              "sha256": "6b6d8fcb6454f857659a10836b6fc973f287d2e8ddb9a738dba2feb52b8a123b",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/symbols.h",
+              "sha256": "e04336a73ef84b1445f6d0d6d090c1f89be4291b045e2f34943986aedd6d5a72",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/string_methods.h",
+              "sha256": "c9a487dde967a2ae72354f2bdeb41313041772f27d01a50f7754a63e33d7a149",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/frames.h",
+              "sha256": "cc34456fbf547a850d59869dcd53bb8ebf5fa86b9303ce2ec690c5e9f54b46ab",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/events.h",
+              "sha256": "09b8afd750c3df2ba7c3432e744fa0296bc5044c2e167a8c22ca308a48e0645c",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/image.h",
+              "sha256": "04abeb68003a93a570dd449a19633c40793dfe8018ebe988451a1fd5b335d975",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/small_heap.h",
+              "sha256": "1eef17ffaf5e88a5d3df7b3b1b6af121331000be00fbb81515386114e93bdad4",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/atomics.h",
+              "sha256": "a1adce4c084f164980c29cf5778bee799186c796643931ff677c24ae2a519e1c",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/module_profile.h",
+              "sha256": "3a63a233f435bb6b345932e8fe4d1a48ebfbffe7dc1683e44cad866b11b393d8",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/series_loop.h",
+              "sha256": "b3a8158a5b823ad93a60c451b1708bb481b8d00ad7162af359804b309bae5fd3",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/string_api.h",
+              "sha256": "9b4958852e58c819162c4156faeb5e5c0a5c0fb332a53d58684ff7524cbe6cc9",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/lua_ops.h",
+              "sha256": "f8fd013c02093654b100ba4d2466786d0619d6dd109fd97760bbdfe79f5b0fd9",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/read03.h",
+              "sha256": "d3ce6ae186fe9aaaa5ac571dd34ee7393b894e496528be8ff8c70d8aeff3ff37",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/guest.h",
+              "sha256": "83f9bb07924f929bd6940145827f6d438b7e1c24c0db58d06ac783c0160ebd06",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/intl_format.h",
+              "sha256": "056c01554b0bfdc5e0101ea394c83e3fa23ba3c366a76cd08c89185b2ee3efcc",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/ui.h",
+              "sha256": "c719ccfd9d521716b79a21dd48dbdf2e4747ef2dc08641cbe79adce468e88f02",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/heap.h",
+              "sha256": "23a1b0d8fb213f4372d03647094af5e04910296cd38f0504550f6c51398b0e25",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/intl.h",
+              "sha256": "dbf8420bdab282f1a2b3bb35f20ae895f47461b939ea501aabeaea7e899be3ad",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/lua_scalar.h",
+              "sha256": "997a3f1a8e87f923f95f33315826ab00d56147ea69eeef0d432ab55f3814e057",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/lua_fast.h",
+              "sha256": "ca126c849033e16dca6410bca669e47ec9291b076a1a4e9be63af53627857054",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/collections.h",
+              "sha256": "450ffb4304a7010267fdeff5fc037450262667a1d97f8eeedf20eba11e01356d",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/native_abi.h",
+              "sha256": "443bcfcbf34bfb63d4d96226b974c12658c56b80e7ec66b8036e769d6bc1903a",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/ui/builder.h",
+              "sha256": "40a086745da34c214b4bb64b97d09c7306b92a206f7904fd1142ab0b90a7efca",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/ui/internal.h",
+              "sha256": "8ec0d9b3fe3c086a076943394055c4b0ae35cfd027f5513340aad4937541791a",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/lua/process.h",
+              "sha256": "52e947c0cf46383ff8cc5bff0e29faf98803d4fe2d01c346158945a4648fe8e5",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/lua/context.h",
+              "sha256": "53e3389996638343afb5357088bf4bb11d039845160cfba9af9a34f2e2821ae7",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/lua/dump.h",
+              "sha256": "37d4fb1daaf27196c947ee5f9aad909eef98c58d118c160c083471f101c69773",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "src/zx/lua/library.h",
+              "sha256": "5a08579d52b00b6cfb281b9e25de112cbe71b9aa31db8532e95540a74bcee1c8",
+              "modified": false,
+              "tracked": true
+            },
+            {
+              "path": "tests/coverage/standards/workbook.py",
+              "sha256": "eb6b4727d1344e562aca3d1c7f78b65f535693f475bed33813f2f003a3393152",
+              "modified": true,
+              "tracked": false
+            }
+          ],
+          "generated_at": "2026-12-16T18:00:14.333717Z",
+          "artifacts": {
+            "native_probe": "e849b7e9c766124134f2606088df047c0944c528628022a175caea900ccb5e37"
+          },
+          "execution": "C host consumer of current native provider; one sheet / four cell values per path; authored import files and independent CSV/XML save readers. No ZX image or portable workbook codec measured.",
+          "dependencies": [
+            "1.12.57",
+            "1.14.53",
+            "2.84.4",
+            "2.60.0",
+            "3.24.49",
+            "2.42.12",
+            "1.56.3",
+            "1.18.4",
+            "2.84.4",
+            "2.84.4",
+            "2.84.4",
+            "2.9.14"
+          ],
+          "fixtures": {
+            "input.csv": "05e1ee04ca93d89a3f4e9f562411425a5d434bbc79fa2427ce618cbe9ae747c6",
+            "input.ods": "9605c00a0cfd426b121c34fbbb1a7f412c68a24620334fa9d40d6f06bfeeeda2",
+            "input.xlsx": "ed3da075455080e1aada58ddd101e10de06b4254e06f03b95d895fd09d3185a6",
+            "input.gnumeric": "67f0d447a66aea8bc931f2523157e8997d2268211ac95c68a4f53dae7cccd2ff"
+          }
+        }
+      },
+      "groups": {
+        "single": {
+          "title": "with one registered case",
+          "indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      }
+    }
+  }
+}

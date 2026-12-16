@@ -6,11 +6,11 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Ziran Workbook formats test results, searchable inventory, case evidence and pinned sources."
+      content="Ziran Workbook compatibility test results, searchable inventory, case evidence and pinned sources."
     />
     <link rel="canonical" href="https://ziran-lang.org/coverage/workbook" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <title>Workbook formats coverage · Ziran</title>
+    <title>Workbook compatibility coverage · Ziran</title>
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../assets/coverage.css?v=d89a5495a85c" />
@@ -129,9 +129,9 @@
         <a href="/coverage/commonmark">CommonMark</a>
         <a href="/coverage/gfm">GFM</a>
         <a href="/coverage/csv">CSV</a>
-        <a href="/coverage/tsv">TSV dialect</a>
-        <a href="/coverage/workbook" aria-current="page">Workbook formats</a>
+        <a href="/coverage/tsv">TSV</a>
         <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/workbook" aria-current="page">Workbook compatibility</a>
         <a href="/coverage/android">Android</a>
         <a href="/coverage/linux">Linux</a>
         <a href="/coverage/behavior">Behavior checks</a>
@@ -146,7 +146,7 @@
               <strong>7 / 7 inventory features exercised.</strong> 7 / 7 cases passed, 0
               failed.
             </p>
-            <nav class="report-links" aria-label="Workbook formats evidence">
+            <nav class="report-links" aria-label="Workbook compatibility evidence">
               <a href="#workbook-features">Search inventory</a>
               <a href="#workbook-failures">Inventory failures (0)</a>
               <a href="/core?consumer=gnumeric">Core modules</a>
@@ -188,8 +188,8 @@
                 <a
                   class="baseline"
                   title="Native import and save paths"
-                  href="https://git.waozi.xyz/ziran/gnumeric"
-                  aria-label="Workbook formats reference, Native import and save paths"
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py"
+                  aria-label="Workbook compatibility reference, Native import and save paths"
                   >Reference · Native import and save paths</a
                 >
               </p>
@@ -204,9 +204,9 @@
               <h2 id="workbook-card-title">Inventory</h2>
               <a
                 class="card-reference"
-                href="https://git.waozi.xyz/ziran/gnumeric"
-                title="Workbook formats reference, Native import and save paths"
-                aria-label="Workbook formats reference, Native import and save paths"
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py"
+                title="Workbook compatibility reference, Native import and save paths"
+                aria-label="Workbook compatibility reference, Native import and save paths"
                 >Native import and save paths<span aria-hidden="true">↗</span></a
               >
             </div>
@@ -261,7 +261,10 @@
         </div>
         <h2>Inventory by category</h2>
         <div class="table-wrap">
-          <table class="inventory" aria-label="Workbook formats inventory categories">
+          <table
+            class="inventory"
+            aria-label="Workbook compatibility inventory categories"
+          >
             <thead>
               <tr>
                 <th scope="col">Category</th>
@@ -294,7 +297,7 @@
         </div>
         <h3>Execution backends</h3>
         <div class="table-wrap">
-          <table aria-label="Workbook formats backend results">
+          <table aria-label="Workbook compatibility backend results">
             <thead>
               <tr>
                 <th scope="col">Backend</th>
@@ -324,7 +327,7 @@
           </ul>
         </details>
         <details id="workbook-features" class="feature-explorer" data-suite="workbook">
-          <summary>Explore all 7 Workbook formats inventory features</summary>
+          <summary>Explore all 7 Workbook compatibility inventory features</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -368,7 +371,7 @@
           <div
             class="table-wrap coverage-list"
             role="region"
-            aria-label="Workbook formats feature matrix"
+            aria-label="Workbook compatibility feature matrix"
             tabindex="0"
           >
             <table id="workbook-table" class="feature-table">
@@ -391,7 +394,7 @@
           >
         </details>
         <details>
-          <summary>Pinned Workbook formats reference sources</summary>
+          <summary>Pinned Workbook compatibility reference sources</summary>
           <ul class="evidence">
             <li>
               <a
@@ -404,14 +407,25 @@
             </li>
           </ul>
         </details>
-
+        <details>
+          <summary>Reference exclusions · 1</summary>
+          <ul>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py"
+                >Format standard conformance</a
+              >: Seven native implementation paths with four values each; no ODF, OOXML,
+              CSV or Gnumeric specification coverage established.
+            </li>
+          </ul>
+        </details>
         <p class="muted">
           Measured checkout base <code>9554dd02b61804b7b0505110db71345f29c08a11</code>.
           Local source changes, where present, are identified by exact input hashes
           below. This is a saved local measurement, not a CI result.
         </p>
         <details id="workbook-inputs">
-          <summary>Workbook formats inputs and source hashes</summary>
+          <summary>Workbook compatibility inputs and source hashes</summary>
           <ul class="evidence">
             <li>
               <a
@@ -1596,18 +1610,24 @@
               "name": "Selected fixture inventory (canonical JSON digest)",
               "version": "Native import and save paths",
               "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
-              "definitions": "https://git.waozi.xyz/ziran/gnumeric",
+              "definitions": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py",
               "sha256": "15d80f43489759ef3b859dd78a12b5efbcc9f59d7bff8513a638651ba8645dbb",
               "license": "See referenced specification and repository licenses"
             }
           ],
-          "excluded": [],
+          "excluded": [
+            {
+              "name": "Format standard conformance",
+              "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py",
+              "reason": "Seven native implementation paths with four values each; no ODF, OOXML, CSV or Gnumeric specification coverage established."
+            }
+          ],
           "features": [
             {
               "id": "csv-import",
               "name": "csv-import",
               "category": "Native workbook paths",
-              "url": "https://git.waozi.xyz/ziran/gnumeric",
+              "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py",
               "status": "pass",
               "cases": ["csv-import"]
             },
@@ -1615,7 +1635,7 @@
               "id": "csv-save",
               "name": "csv-save",
               "category": "Native workbook paths",
-              "url": "https://git.waozi.xyz/ziran/gnumeric",
+              "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py",
               "status": "pass",
               "cases": ["csv-save"]
             },
@@ -1623,7 +1643,7 @@
               "id": "ods-import",
               "name": "ods-import",
               "category": "Native workbook paths",
-              "url": "https://git.waozi.xyz/ziran/gnumeric",
+              "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py",
               "status": "pass",
               "cases": ["ods-import"]
             },
@@ -1631,7 +1651,7 @@
               "id": "ods-save",
               "name": "ods-save",
               "category": "Native workbook paths",
-              "url": "https://git.waozi.xyz/ziran/gnumeric",
+              "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py",
               "status": "pass",
               "cases": ["ods-save"]
             },
@@ -1639,7 +1659,7 @@
               "id": "xlsx-import",
               "name": "xlsx-import",
               "category": "Native workbook paths",
-              "url": "https://git.waozi.xyz/ziran/gnumeric",
+              "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py",
               "status": "pass",
               "cases": ["xlsx-import"]
             },
@@ -1647,7 +1667,7 @@
               "id": "gnumeric-import",
               "name": "gnumeric-import",
               "category": "Native workbook paths",
-              "url": "https://git.waozi.xyz/ziran/gnumeric",
+              "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py",
               "status": "pass",
               "cases": ["gnumeric-import"]
             },
@@ -1655,7 +1675,7 @@
               "id": "gnumeric-save",
               "name": "gnumeric-save",
               "category": "Native workbook paths",
-              "url": "https://git.waozi.xyz/ziran/gnumeric",
+              "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py",
               "status": "pass",
               "cases": ["gnumeric-save"]
             }

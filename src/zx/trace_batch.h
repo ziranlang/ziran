@@ -301,7 +301,14 @@ static int zx_trace_scan(const ZxScalarTrace *t, ZxFrame *frame, ZxValue **extra
     while (i < n && items[i].type == ZX_NUMBER &&
            zx_trace_predicate(predicate, items[i].number, &truth) &&
            (!truth == (s[5].op == ZX_TRACE_TRUE))) {
-      ++i;
+      /* A run of identical inputs has the same proven predicate result.
+         No callback or write can occur here. Compare exact bits so that
+         negative zero still terminates the batch. */
+      double input = items[i].number;
+      do {
+        ++i;
+      } while (i < n && items[i].type == ZX_NUMBER &&
+               !memcmp(&items[i].number, &input, sizeof input));
     }
   }
   if (i < 2) {

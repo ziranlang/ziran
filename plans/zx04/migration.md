@@ -163,3 +163,19 @@ This diagnostic uses longer batches than the published comparison. It cannot
 be used to infer a new whole-suite ratio. The portable and AOT results both
 matched Node across 4,091 output lines covering fractional operands, shift
 boundaries, integer limits, infinities, NaN, BigInts and coercion side effects.
+
+## Repeated Lua predicate inputs
+
+In the 176-level rules replay, 3,922,851 of 6,338,900 slots examined by
+counted predicate scans repeated the previous input. After a validated cache
+hit, the read-only loop can advance over identical numbers. A different bit
+pattern, including the sign of zero, requires a fresh check. Holes, uncached
+values and nonnumeric slots still end the batch.
+
+The [16 alternating pairs](migration-samples.json) under `predicate_scan`
+used the same ZX04 image and native library on CPU 31. Only the runner changed.
+After one warmup pair, median move CPU time fell from 119.073 to 116.809 ms
+(15 of 16 pairs faster). Median process CPU time fell from 243.349 to
+239.476 ms (14 of 16 faster). All 176 final boards matched in every process.
+A separate profile recorded 1,184,066 compiled entries across 99 guest bodies
+and zero interpreted entries. The rendered 2× target remains open.

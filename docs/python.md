@@ -160,6 +160,31 @@ and monotonic clocks remain unsupported.
 `float()` accepts signed infinity and NaN spellings, Unicode decimal digits
 and underscores between digits. Invalid numeric strings raise `ValueError`.
 
+`print()` writes each argument, separator and ending separately when a
+file is supplied or `contextlib.redirect_stdout()` is active. A redirected
+stream can be nested and reused. `flush=True` calls the destination's
+`flush()` method. Direct console output requires a newline ending.
+
+`xml.etree.ElementTree` builds, searches and serializes XML trees. Use
+`XMLPullParser` to read events as input arrives or `iterparse()` to read a
+file in chunks. `_elementtree` shares the same element and parser types.
+`xml.parsers.expat` and `pyexpat` expose callbacks for elements, character
+data, comments, processing instructions and namespace bindings. The parser
+accepts text and UTF-8 bytes. It does not resolve external resources.
+DTD subsets, full XPath, canonicalization and other XML encodings remain
+unsupported. `bytes.join()` accepts bytes, byte arrays and memory views.
+
+`xmlrpc.client.dumps()` and `loads()` exchange XML-RPC calls, responses
+and faults. Feed partial messages to the parser returned by `getparser()`.
+`use_builtin_types=True` decodes binary values and dates as `bytes` and
+`datetime` objects. Whole-valued floats can serialize as integers. The
+message codec does not implement HTTP transport or remote proxies.
+
+`plistlib` reads and writes XML and binary property lists. The binary format
+preserves repeated containers, cycles and `UID` values. `aware_datetime=True`
+normalizes dates to UTC. Whole-valued floats can serialize as integers.
+Property lists are buffered in memory.
+
 `uuid.UUID` converts hexadecimal strings, integers, six-field tuples and
 16-byte values. Use `bytes_le` when the first three fields use little-endian
 byte order. The four namespace constants and `SafeUUID` are available.
@@ -208,6 +233,18 @@ Use only trusted pickle input. Custom classes, global lookups, reduction
 callbacks and out-of-band buffers are unsupported. Whole-valued floats
 can serialize as integers because ZX uses a common number representation.
 Equal strings can share a memo entry even when CPython stores them separately.
+
+To create a portable database, use `dbm.dumb.open(path, 'c')`. The `r`, `w`,
+`c` and `n` flags select read-only access, updates, creation if missing and
+replacement. Keys and values are bytes. The reader accepts the Latin-1
+index entries written by `dbm.dumb`, with quoted keys and pairs of offsets
+and lengths. `dbm.whichdb()` identifies existing files. `dbm.open()` and
+`shelve.open()` can reopen a `dbm.dumb` database. Other storage engines,
+including CPython 3.13's default SQLite backend, are unsupported.
+
+Wrap a byte mapping or an open database in `shelve.Shelf` to store pickled
+values under string keys. Only open trusted shelves. With `writeback=True`,
+`sync()` and `close()` save in-place changes to cached values.
 
 `decimal.Decimal` keeps an integer coefficient, a sign and a decimal exponent.
 Use strings when trailing zeros matter. `Decimal.from_float()` preserves

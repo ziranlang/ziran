@@ -1,4 +1,5 @@
 #include "heap.h"
+#include "json.h"
 #include "lua_ops.h"
 #include <math.h>
 #include <stdio.h>
@@ -532,6 +533,26 @@ static ZxValue prototype_method(ZxRuntime *r, ZxValue self, const ZxValue *args,
 }
 
 ZxValue zx_lua_index_named(ZxRuntime *r, ZxValue object, ZxValue key, uint32_t name) {
+  /* Portable constructors may carry explicit static fields. Do not expose
+   * Function.prototype or synthesized JS members to ordinary Lua functions. */
+  if (object.type == ZX_FUNCTION && key.type == ZX_STRING &&
+      (object.heap->builtin == ZX_HEAP_NATIVE ||
+       object.heap->builtin == ZX_HEAP_CLOSURE)) {
+    ZxValue fields =
+        object.heap->builtin == ZX_HEAP_NATIVE && object.heap->function_properties
+            ? *object.heap->function_properties
+        : object.heap->data ? (ZxValue){ZX_OBJECT, .heap = object.heap->data}
+                            : zx_void();
+    ZxValue text = zx_lua_text(r, key);
+    if (fields.type == ZX_OBJECT) {
+      for (size_t i = 0; i < fields.heap->length; i++) {
+        if (zx_lua_raw_equal(fields.heap->keys[i], text) &&
+            zx_enumerable(r, fields, text)) {
+          return zx_get(r, object, text);
+        }
+      }
+    }
+  }
   for (int loop = 0; loop < 100; loop++) {
     ZxValue handler;
     size_t length;

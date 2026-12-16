@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Read explicitly exported constructor fields from Lua while preserving function
+  indexing errors and metatables. This exposes shared exception metadata.
+
 - Compile all six frontends against one verified SDK snapshot per Python library
   coverage run, including Requests and NumPy.
 

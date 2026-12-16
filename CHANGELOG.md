@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Serialize recursive public type names in their own module, independently of
+  the compilation entry. Preserve public types from C declaration sources and
+  private, imported, mutual and generic type closures across binary imports.
+  Check both build/import orders and reject incompatible shared signatures.
+
 - Share Markdown document parsing between direct callers, Marked and editor views.
   Add explicit RFC 4180 CSV operations and separate measured format, library API
   and native workbook coverage.

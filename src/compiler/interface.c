@@ -75,17 +75,22 @@ static void parameters(Text *out, Node *decl, Type **seen, size_t depth) {
 }
 
 /* Structural signatures can refer back to a private or imported named type.
- * Carry its definition privately in the entry's declaration file. */
+ * Choose names in the declaring module, independently of the build's entry.
+ * Carry private definitions in that module's declaration file when emitted. */
 static const char *recursive_name(Text *out, Type *type, Node *decl) {
   SourceModule *module = out->module;
-  if ((decl->source == &module->source && (decl->flags & F_EXPORT)) ||
-      module != out->frontend->entry) {
+  if (decl->source == &module->source && (decl->flags & F_EXPORT)) {
     return decl->text;
   }
   Scope *exports = module->type_exports;
-  for (Symbol *s = exports ? exports->symbols : NULL; s; s = s->next) {
-    if (frontend_resolve(s)->declaration == decl) {
-      return s->name;
+  Scope *scopes[] = {module->scope, exports};
+  for (size_t i = 0; i < 2; i++) {
+    for (Symbol *s = scopes[i] ? scopes[i]->symbols : NULL; s; s = s->next) {
+      /* C exports can publish types from a separate declaration source. */
+      if (s->is_type && (i || (s->declaration->flags & F_EXPORT)) &&
+          frontend_resolve(s)->declaration == decl) {
+        return s->name;
+      }
     }
   }
   Frontend *f = out->frontend;
@@ -143,9 +148,7 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     decl = decl->symbol->declaration;
   }
   int named = decl && (decl->kind == N_INTERFACE || decl->kind == N_TYPE) &&
-              !decl->type_parameters &&
-              ((decl->flags & F_EXPORT) || decl->source != &out->module->source ||
-               out->module == out->frontend->entry);
+              !decl->type_parameters;
   /* An inherited member can refer back to its declaring class or interface
    * through an array, a nullable parent or a callback. Close the cycle at
    * the named object before re-entering the anonymous member type. */

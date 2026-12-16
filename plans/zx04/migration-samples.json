@@ -415,5 +415,34 @@
         2.145
       ]
     ]
+  },
+  "memscan": {
+    "cpu": 31,
+    "warmup_calls": 3,
+    "measured_calls": 240,
+    "expected": 1830324660,
+    "sha256": {
+      "input.wasm": "38842cc5eb4b4e2d6158344e7f3cf7958048fd26bd8b1c3e8a0d8ccb0baa5eef",
+      "diag.zx": "e759cfe06b84e393a47ae7a21d9bdb8f41710e48aeaa0ae0b85f514319bf277a",
+      "app/ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920",
+      "app/program.so": "662b4f9321f8d295fa1a453620a2148c989a53636f42ad7ff5d1ffe3217a93f4",
+      "word/program.so": "50af919835ae15e428b785ebd99264907cba5273a805fc49e1f6d4e387cff686"
+    },
+    "control_medians_ns": [
+      7300968.5,
+      7161008.0,
+      7236159.0,
+      7158237.0,
+      7279928.0,
+      7184312.5
+    ],
+    "word_medians_ns": [
+      5682474.5,
+      5598164.5,
+      5712660.0,
+      5675855.0,
+      5740770.0,
+      5696199.5
+    ]
   }
 }

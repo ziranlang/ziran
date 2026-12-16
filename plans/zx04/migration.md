@@ -94,3 +94,24 @@ LLVM IR and compiler flags with the original host (`control`) and this change
 move CPU times of 299.500 and 235.756 ms (21.3% less) and process times of
 553.313 and 489.026 ms. All 176 final boards matched. This measures isolated
 game logic and leaves the rendered launch-to-exit target open.
+
+## Native word operations
+
+In a separate Linux x86-64 diagnostic using the pinned `core/memscan` input,
+148 of 434 sampled instructions landed in `zx_op_BINARY` or `zx_binary_special`.
+The ZX04 package ran the guest body 243 times with zero interpreted entries.
+AOT previously called the generic helper even when both operands of a shift,
+mask, OR or XOR were numbers. The LLVM emitter now checks the numeric tags and
+signed 64-bit conversion interval, truncates the result to 32 bits and masks
+shift counts. Dynamic coercions, BigInts, nonfinite inputs and numbers outside
+the interval retain their existing semantics.
+
+Six alternating pairs on CPU 31 used one identical ZX04 image and runner.
+Each process made three warmup calls and 240 measured calls, always returning
+1,830,324,660. The median of process medians fell from 7.210 to 5.689 ms
+(21.1% less). The native library grew from 80,728 to 88,920 bytes. The
+[process medians and hashes](migration-samples.json) are under `memscan`.
+This diagnostic uses longer batches than the published comparison. It cannot
+be used to infer a new whole-suite ratio. The portable and AOT results both
+matched Node across 4,091 output lines covering fractional operands, shift
+boundaries, integer limits, infinities, NaN, BigInts and coercion side effects.

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "tables",
+    "category": "GFM extensions",
+    "input": "| a |\n| - |\n| b |\n",
+    "expected": "<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>b</td>\n</tr>\n</tbody>\n</table>\n"
+  },
+  {
+    "id": "task-lists",
+    "category": "GFM extensions",
+    "input": "- [x] done\n",
+    "expected": "<ul>\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> done</li>\n</ul>\n"
+  },
+  {
+    "id": "strikethrough",
+    "category": "GFM extensions",
+    "input": "~~gone~~\n",
+    "expected": "<p><del>gone</del></p>\n"
+  },
+  {
+    "id": "autolinks",
+    "category": "GFM extensions",
+    "input": "www.example.com\n",
+    "expected": "<p><a href=\"http://www.example.com\">www.example.com</a></p>\n"
+  },
+  {
+    "id": "tagfilter",
+    "category": "GFM extensions",
+    "input": "<script>alert(1)</script>\n",
+    "expected": "&lt;script>alert(1)&lt;/script>\n"
+  }
+]

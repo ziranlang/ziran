@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Ziran CSV test results, searchable inventory, case evidence and pinned sources."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/csv" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>CSV coverage · Ziran</title>
+    <script src="../assets/header.js"></script>
+    <link rel="stylesheet" href="../assets/header.css" />
+    <link rel="stylesheet" href="../assets/coverage.css" />
+    <link rel="stylesheet" href="../assets/behavior.css" />
+    <script defer src="../assets/coverage.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../coverage.html" aria-current="page">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/csv" aria-current="page">CSV</a>
+        <a href="/coverage/tsv">TSV dialect</a>
+        <a href="/coverage/workbook">Workbook formats</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section id="csv" aria-labelledby="csv-title">
+        <div class="suite-overview">
+          <div>
+            <h1 id="csv-title">RFC 4180 selected constraints</h1>
+            <p>
+              <strong>29 / 29 inventory features exercised.</strong> 29 / 29 cases
+              passed, 0 failed.
+            </p>
+            <nav class="report-links" aria-label="CSV evidence">
+              <a href="#csv-features">Search inventory</a>
+              <a href="#csv-failures">Inventory failures (0)</a>
+              <a href="/core?consumer=csv">Core modules</a>
+              <a href="#csv-inputs">Source hashes</a>
+            </nav>
+
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                Selected RFC 4180 parsing and generation constraints use independent
+                fields and wire bytes. Strict syntax and CRLF generation are separate
+                from the permissive configured dialect. These cases do not certify full
+                conformance or MIME handling.
+              </p>
+              <p>TypeScript frontend / frozen C ZX interpreter</p>
+              <p class="digest">
+                Frozen compiler SHA-256
+                6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3
+              </p>
+              <p class="digest">
+                Frozen runner SHA-256
+                5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/csv?depth=single#csv-features"
+                  >29 with one registered case</a
+                >
+              </p>
+              <p>Targets · typescript/zx</p>
+              <p>Changes · No previous comparable run</p>
+
+              <p class="measurement">
+                <time datetime="2026-12-16T17:59:40.726312Z"
+                  >2026-12-16 17:59:40.726312 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="RFC 4180 selected constraints"
+                  href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+                  aria-label="CSV reference, RFC 4180 selected constraints"
+                  >Reference · RFC 4180 selected constraints</a
+                >
+              </p>
+            </details>
+          </div>
+          <article id="csv-card" class="standard-card" aria-labelledby="csv-card-title">
+            <div class="card-heading">
+              <h2 id="csv-card-title">Inventory</h2>
+              <a
+                class="card-reference"
+                href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+                title="CSV reference, RFC 4180 selected constraints"
+                aria-label="CSV reference, RFC 4180 selected constraints"
+                >RFC 4180 selected constraints<span aria-hidden="true">↗</span></a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="csv-diagram-title"
+            >
+              <title id="csv-diagram-title">
+                Inventory · 29 passed, 0 failing, 0 untested
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="276.46015 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+            </svg>
+            <ul class="chart-key" aria-label="Inventory">
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/csv?state=pass#csv-features">29</a></strong
+                >
+              </li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
+            </ul>
+          </article>
+        </div>
+        <h2>Inventory by category</h2>
+        <div class="table-wrap">
+          <table class="inventory" aria-label="CSV inventory categories">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Total</th>
+                <th scope="col">Passing</th>
+                <th scope="col">Failing</th>
+                <th scope="col">Untested</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">RFC 4180 selected constraints</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/csv?state=all&amp;category=RFC+4180+selected+constraints#csv-features"
+                    >29</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/csv?state=pass&amp;category=RFC+4180+selected+constraints#csv-features"
+                    >29</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Execution backends</h3>
+        <div class="table-wrap">
+          <table aria-label="CSV backend results">
+            <thead>
+              <tr>
+                <th scope="col">Backend</th>
+                <th scope="col">Passed</th>
+                <th scope="col">Failed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">typescript/zx</th>
+                <td>
+                  <a href="/coverage/csv?outcome=typescript%2Fzx%3Apass#csv-features"
+                    >29</a
+                  >
+                </td>
+                <td>0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details id="csv-failures" class="case-failures">
+          <summary>Observed failures · 0</summary>
+          <ul>
+            <li>None observed.</li>
+          </ul>
+        </details>
+        <details id="csv-features" class="feature-explorer" data-suite="csv">
+          <summary>Explore all 29 CSV inventory features</summary>
+          <div class="toolbar">
+            <label
+              >Find a feature<input
+                id="csv-query"
+                type="search"
+                placeholder="Feature, definition or case ID"
+            /></label>
+            <label
+              >Category<select id="csv-category">
+                <option value="all">All categories</option>
+                <option>RFC 4180 selected constraints</option>
+              </select></label
+            >
+            <label
+              >Evidence state<select id="csv-state">
+                <option value="all">All states</option>
+                <option value="pass">Passing cases</option>
+                <option value="fail">Failing cases</option>
+                <option value="untested">Untested</option>
+              </select></label
+            >
+            <label
+              >Case coverage<select id="csv-depth">
+                <option value="all">All cases</option>
+                <option value="single">With one registered case (29)</option>
+              </select></label
+            >
+            <label
+              >Case result<select id="csv-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+                <option value="typescript/zx:pass">typescript/zx · passed</option>
+              </select></label
+            >
+            <button type="button" id="csv-reset">Reset</button
+            ><output id="csv-count" aria-live="polite"></output>
+          </div>
+          <div
+            class="table-wrap coverage-list"
+            role="region"
+            aria-label="CSV feature matrix"
+            tabindex="0"
+          >
+            <table id="csv-table" class="feature-table">
+              <thead>
+                <tr>
+                  <th scope="col">Inventory feature / definition</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Evidence state / cases</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="csv-empty" hidden>No features match these filters.</p>
+          <noscript
+            ><p>
+              Enable JavaScript to search the feature matrix. The complete report is
+              embedded in this page as <code>#snapshot-data</code>.
+            </p></noscript
+          >
+        </details>
+        <details>
+          <summary>Pinned CSV reference sources</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py"
+                >Selected fixture inventory (canonical JSON digest)</a
+              ><code class="digest"
+                >SHA-256
+                c927725772a1d26b1ff58bad86fceb0e7af459b32207a1a63ea4d4225c71f7b7</code
+              >
+            </li>
+          </ul>
+        </details>
+
+        <p class="muted">
+          Measured checkout base <code>9554dd02b61804b7b0505110db71345f29c08a11</code>.
+          Local source changes, where present, are identified by exact input hashes
+          below. This is a saved local measurement, not a CI result.
+        </p>
+        <details id="csv-inputs">
+          <summary>CSV inputs and source hashes</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.c"
+                >modules/csv/csv.c</a
+              ><code class="digest"
+                >SHA-256
+                79ee0ccaeca1b75033bf3890cf0e616d22bb62a27cf4bed3ea9449a643de3fd2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.c.d.ts"
+                >modules/csv/csv.c.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                0bfd178f23c89c3e6e089336a28b6bd1e9ec11a264b670bf97f2a0e5e69c7768</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.ts"
+                >modules/csv/csv.ts</a
+              ><code class="digest"
+                >SHA-256
+                389611d9c19c323a782eb45c44a5f3b2b63189865cada5f6078af94bdb79b61e</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv_rfc4180.h"
+                >modules/csv/csv_rfc4180.h</a
+              ><code class="digest"
+                >SHA-256
+                3e04ef4a15b2070fc0d4ec90261ad0983a8908026a92e9929b746bcde65805a0</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/zx-package.json"
+                >modules/csv/zx-package.json</a
+              ><code class="digest"
+                >SHA-256
+                2c5721bc5e52e817d2fe6fb421e50351aa966db0b9b74301fbe41338085097cd</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/rope.h"
+                >modules/text/rope.h</a
+              ><code class="digest"
+                >SHA-256
+                5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/9554dd02b61804b7b0505110db71345f29c08a11/src/compiler/c99/include/ziran_value.h"
+                >src/compiler/c99/include/ziran_value.h</a
+              ><code class="digest"
+                >SHA-256
+                36ed6add46b324ac23dcf1285dc78d9c1407a9874001109f4d7ddd6fde2cd2c6</code
+              >
+            </li>
+            <li>
+              <code>tests/coverage/standards/formats/gfm.json</code> · local source
+              changes<code class="digest"
+                >SHA-256
+                76b2d88f195a3f7c0a81c7b197c654c9d4f286f1caf6f82d3aa8c0f0b3fb6301</code
+              >
+            </li>
+            <li>
+              <code>tests/coverage/standards/formats/tsv.json</code> · local source
+              changes<code class="digest"
+                >SHA-256
+                0b61aca129ef9671814cc80c62819f1a14590ad2774584d10a1a7e0911143516</code
+              >
+            </li>
+            <li>
+              <code>tests/coverage/standards/formats/workbook.json</code> · local source
+              changes<code class="digest"
+                >SHA-256
+                e5959aee1c7376d4a9eb7f79325126e03775641ef50db25bf798c16aa87c0b7d</code
+              >
+            </li>
+            <li>
+              <code>tests/coverage/standards/formats.py</code> · local source
+              changes<code class="digest"
+                >SHA-256
+                a909049a9a30aecdbcce14cf251e9930b4a0c338992ba5d2e0514de32b35c58a</code
+              >
+            </li>
+          </ul>
+        </details>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+    <script type="application/json" id="snapshot-data">
+      {
+        "csv": {
+          "name": "csv",
+          "inventory_version": "RFC 4180 selected constraints",
+          "sources": [
+            {
+              "name": "Selected fixture inventory (canonical JSON digest)",
+              "version": "RFC 4180 selected constraints",
+              "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
+              "definitions": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "sha256": "c927725772a1d26b1ff58bad86fceb0e7af459b32207a1a63ea4d4225c71f7b7",
+              "license": "See referenced specification and repository licenses"
+            }
+          ],
+          "excluded": [],
+          "features": [
+            {
+              "id": "records",
+              "name": "records",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["records"]
+            },
+            {
+              "id": "final-record",
+              "name": "final-record",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["final-record"]
+            },
+            {
+              "id": "spaces",
+              "name": "spaces",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["spaces"]
+            },
+            {
+              "id": "empty-fields",
+              "name": "empty-fields",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["empty-fields"]
+            },
+            {
+              "id": "quoted-comma",
+              "name": "quoted-comma",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["quoted-comma"]
+            },
+            {
+              "id": "quoted-crlf",
+              "name": "quoted-crlf",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["quoted-crlf"]
+            },
+            {
+              "id": "doubled-quote",
+              "name": "doubled-quote",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["doubled-quote"]
+            },
+            {
+              "id": "unclosed-quote",
+              "name": "unclosed-quote",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["unclosed-quote"]
+            },
+            {
+              "id": "quote-in-bare-field",
+              "name": "quote-in-bare-field",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["quote-in-bare-field"]
+            },
+            {
+              "id": "text-after-quote",
+              "name": "text-after-quote",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["text-after-quote"]
+            },
+            {
+              "id": "bare-lf",
+              "name": "bare-lf",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["bare-lf"]
+            },
+            {
+              "id": "bare-cr",
+              "name": "bare-cr",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["bare-cr"]
+            },
+            {
+              "id": "unequal-fields",
+              "name": "unequal-fields",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["unequal-fields"]
+            },
+            {
+              "id": "tab-textdata",
+              "name": "tab-textdata",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["tab-textdata"]
+            },
+            {
+              "id": "non-ascii-abnf",
+              "name": "non-ascii-abnf",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["non-ascii-abnf"]
+            },
+            {
+              "id": "generate-crlf",
+              "name": "generate-crlf",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["generate-crlf"]
+            },
+            {
+              "id": "generate-escaping",
+              "name": "generate-escaping",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["generate-escaping"]
+            },
+            {
+              "id": "parse-no-records",
+              "name": "parse-no-records",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["parse-no-records"]
+            },
+            {
+              "id": "parse-empty-field",
+              "name": "parse-empty-field",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["parse-empty-field"]
+            },
+            {
+              "id": "parse-empty-records",
+              "name": "parse-empty-records",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["parse-empty-records"]
+            },
+            {
+              "id": "generate-no-records",
+              "name": "generate-no-records",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["generate-no-records"]
+            },
+            {
+              "id": "generate-empty-field",
+              "name": "generate-empty-field",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["generate-empty-field"]
+            },
+            {
+              "id": "generate-empty-records",
+              "name": "generate-empty-records",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["generate-empty-records"]
+            },
+            {
+              "id": "generate-quoted-crlf",
+              "name": "generate-quoted-crlf",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["generate-quoted-crlf"]
+            },
+            {
+              "id": "reject-ragged-output",
+              "name": "reject-ragged-output",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["reject-ragged-output"]
+            },
+            {
+              "id": "reject-zero-fields",
+              "name": "reject-zero-fields",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["reject-zero-fields"]
+            },
+            {
+              "id": "reject-tab-output",
+              "name": "reject-tab-output",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["reject-tab-output"]
+            },
+            {
+              "id": "reject-unicode-output",
+              "name": "reject-unicode-output",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["reject-unicode-output"]
+            },
+            {
+              "id": "empty-field-roundtrip",
+              "name": "empty-field-roundtrip",
+              "category": "RFC 4180 selected constraints",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["empty-field-roundtrip"]
+            }
+          ],
+          "results": [
+            {
+              "id": "records",
+              "feature": "records",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "final-record",
+              "feature": "final-record",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "spaces",
+              "feature": "spaces",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "empty-fields",
+              "feature": "empty-fields",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "quoted-comma",
+              "feature": "quoted-comma",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "quoted-crlf",
+              "feature": "quoted-crlf",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "doubled-quote",
+              "feature": "doubled-quote",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "unclosed-quote",
+              "feature": "unclosed-quote",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "quote-in-bare-field",
+              "feature": "quote-in-bare-field",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "text-after-quote",
+              "feature": "text-after-quote",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "bare-lf",
+              "feature": "bare-lf",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "bare-cr",
+              "feature": "bare-cr",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "unequal-fields",
+              "feature": "unequal-fields",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "tab-textdata",
+              "feature": "tab-textdata",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "non-ascii-abnf",
+              "feature": "non-ascii-abnf",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "generate-crlf",
+              "feature": "generate-crlf",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "generate-escaping",
+              "feature": "generate-escaping",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "parse-no-records",
+              "feature": "parse-no-records",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "parse-empty-field",
+              "feature": "parse-empty-field",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "parse-empty-records",
+              "feature": "parse-empty-records",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "generate-no-records",
+              "feature": "generate-no-records",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "generate-empty-field",
+              "feature": "generate-empty-field",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "generate-empty-records",
+              "feature": "generate-empty-records",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "generate-quoted-crlf",
+              "feature": "generate-quoted-crlf",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "reject-ragged-output",
+              "feature": "reject-ragged-output",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "reject-zero-fields",
+              "feature": "reject-zero-fields",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "reject-tab-output",
+              "feature": "reject-tab-output",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "reject-unicode-output",
+              "feature": "reject-unicode-output",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "empty-field-roundtrip",
+              "feature": "empty-field-roundtrip",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            }
+          ],
+          "categories": {
+            "RFC 4180 selected constraints": {
+              "total": 29,
+              "tested": 29,
+              "passing": 29,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
+            }
+          },
+          "summary": {
+            "features": 29,
+            "tested_features": 29,
+            "untested_features": 0,
+            "tested_feature_percent": 100.0,
+            "cases": 29,
+            "passed": 29,
+            "failed": 0,
+            "case_pass_percent": 100.0,
+            "inventory_complete": false,
+            "backends": {
+              "typescript/zx": {
+                "passed": 29,
+                "failed": 0
+              }
+            }
+          }
+        },
+        "measurements": {
+          "csv": {
+            "commit": "9554dd02b61804b7b0505110db71345f29c08a11",
+            "inputs": [
+              {
+                "path": "modules/csv/csv.c",
+                "sha256": "79ee0ccaeca1b75033bf3890cf0e616d22bb62a27cf4bed3ea9449a643de3fd2",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.c"
+              },
+              {
+                "path": "modules/csv/csv.c.d.ts",
+                "sha256": "0bfd178f23c89c3e6e089336a28b6bd1e9ec11a264b670bf97f2a0e5e69c7768",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.c.d.ts"
+              },
+              {
+                "path": "modules/csv/csv.ts",
+                "sha256": "389611d9c19c323a782eb45c44a5f3b2b63189865cada5f6078af94bdb79b61e",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.ts"
+              },
+              {
+                "path": "modules/csv/csv_rfc4180.h",
+                "sha256": "3e04ef4a15b2070fc0d4ec90261ad0983a8908026a92e9929b746bcde65805a0",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv_rfc4180.h"
+              },
+              {
+                "path": "modules/csv/zx-package.json",
+                "sha256": "2c5721bc5e52e817d2fe6fb421e50351aa966db0b9b74301fbe41338085097cd",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/zx-package.json"
+              },
+              {
+                "path": "modules/text/rope.h",
+                "sha256": "5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/rope.h"
+              },
+              {
+                "path": "src/compiler/c99/include/ziran_value.h",
+                "sha256": "36ed6add46b324ac23dcf1285dc78d9c1407a9874001109f4d7ddd6fde2cd2c6",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/gfm.json",
+                "sha256": "76b2d88f195a3f7c0a81c7b197c654c9d4f286f1caf6f82d3aa8c0f0b3fb6301",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "tests/coverage/standards/formats/tsv.json",
+                "sha256": "0b61aca129ef9671814cc80c62819f1a14590ad2774584d10a1a7e0911143516",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "tests/coverage/standards/formats/workbook.json",
+                "sha256": "e5959aee1c7376d4a9eb7f79325126e03775641ef50db25bf798c16aa87c0b7d",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "tests/coverage/standards/formats.py",
+                "sha256": "a909049a9a30aecdbcce14cf251e9930b4a0c338992ba5d2e0514de32b35c58a",
+                "modified": true,
+                "tracked": false
+              }
+            ],
+            "generated_at": "2026-12-16T17:59:40.726312Z",
+            "artifacts": {
+              "compiler": "6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3",
+              "runner": "5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3"
+            },
+            "execution": "TypeScript frontend / frozen C ZX interpreter"
+          }
+        },
+        "groups": {
+          "single": {
+            "title": "with one registered case",
+            "indices": [
+              0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+              21, 22, 23, 24, 25, 26, 27, 28
+            ]
+          }
+        }
+      }
+    </script>
+  </body>
+</html>

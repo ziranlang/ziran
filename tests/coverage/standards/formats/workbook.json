@@ -1,0 +1,44 @@
+[
+  {
+    "id": "csv-import",
+    "category": "Native workbook paths",
+    "operation": "import",
+    "format": "csv"
+  },
+  {
+    "id": "csv-save",
+    "category": "Native workbook paths",
+    "operation": "save",
+    "format": "csv"
+  },
+  {
+    "id": "ods-import",
+    "category": "Native workbook paths",
+    "operation": "import",
+    "format": "ods"
+  },
+  {
+    "id": "ods-save",
+    "category": "Native workbook paths",
+    "operation": "save",
+    "format": "ods"
+  },
+  {
+    "id": "xlsx-import",
+    "category": "Native workbook paths",
+    "operation": "import",
+    "format": "xlsx"
+  },
+  {
+    "id": "gnumeric-import",
+    "category": "Native workbook paths",
+    "operation": "import",
+    "format": "gnumeric"
+  },
+  {
+    "id": "gnumeric-save",
+    "category": "Native workbook paths",
+    "operation": "save",
+    "format": "gnumeric"
+  }
+]

@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Ziran TSV dialect test results, searchable inventory, case evidence and pinned sources."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/tsv" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>TSV dialect coverage · Ziran</title>
+    <script src="../assets/header.js"></script>
+    <link rel="stylesheet" href="../assets/header.css" />
+    <link rel="stylesheet" href="../assets/coverage.css" />
+    <link rel="stylesheet" href="../assets/behavior.css" />
+    <script defer src="../assets/coverage.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../coverage.html" aria-current="page">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv" aria-current="page">TSV dialect</a>
+        <a href="/coverage/workbook">Workbook formats</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section id="tsv" aria-labelledby="tsv-title">
+        <div class="suite-overview">
+          <div>
+            <h1 id="tsv-title">Configured tab delimiter</h1>
+            <p>
+              <strong>6 / 6 inventory features exercised.</strong> 6 / 6 cases passed, 0
+              failed.
+            </p>
+            <nav class="report-links" aria-label="TSV dialect evidence">
+              <a href="#tsv-features">Search inventory</a>
+              <a href="#tsv-failures">Inventory failures (0)</a>
+
+              <a href="#tsv-inputs">Source hashes</a>
+            </nav>
+
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                Shared CSV core configured with tabs, doubled quotes and LF output. This
+                measures the Ziran dialect, not RFC 4180 or a universal TSV standard.
+              </p>
+              <p>TypeScript frontend / frozen C ZX interpreter</p>
+              <p class="digest">
+                Frozen compiler SHA-256
+                6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3
+              </p>
+              <p class="digest">
+                Frozen runner SHA-256
+                5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/tsv?depth=single#tsv-features"
+                  >6 with one registered case</a
+                >
+              </p>
+              <p>Targets · typescript/zx</p>
+              <p>Changes · No previous comparable run</p>
+
+              <p class="measurement">
+                <time datetime="2026-12-16T17:59:41.773669Z"
+                  >2026-12-16 17:59:41.773669 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="Configured tab delimiter"
+                  href="https://git.waozi.xyz/ziran/csv"
+                  aria-label="TSV dialect reference, Configured tab delimiter"
+                  >Reference · Configured tab delimiter</a
+                >
+              </p>
+            </details>
+          </div>
+          <article id="tsv-card" class="standard-card" aria-labelledby="tsv-card-title">
+            <div class="card-heading">
+              <h2 id="tsv-card-title">Inventory</h2>
+              <a
+                class="card-reference"
+                href="https://git.waozi.xyz/ziran/csv"
+                title="TSV dialect reference, Configured tab delimiter"
+                aria-label="TSV dialect reference, Configured tab delimiter"
+                >Configured tab delimiter<span aria-hidden="true">↗</span></a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="tsv-diagram-title"
+            >
+              <title id="tsv-diagram-title">
+                Inventory · 6 passed, 0 failing, 0 untested
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="276.46015 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+            </svg>
+            <ul class="chart-key" aria-label="Inventory">
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/tsv?state=pass#tsv-features">6</a></strong
+                >
+              </li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
+            </ul>
+          </article>
+        </div>
+        <h2>Inventory by category</h2>
+        <div class="table-wrap">
+          <table class="inventory" aria-label="TSV dialect inventory categories">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Total</th>
+                <th scope="col">Passing</th>
+                <th scope="col">Failing</th>
+                <th scope="col">Untested</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Configured TSV dialect</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/tsv?state=all&amp;category=Configured+TSV+dialect#tsv-features"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/tsv?state=pass&amp;category=Configured+TSV+dialect#tsv-features"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Execution backends</h3>
+        <div class="table-wrap">
+          <table aria-label="TSV dialect backend results">
+            <thead>
+              <tr>
+                <th scope="col">Backend</th>
+                <th scope="col">Passed</th>
+                <th scope="col">Failed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">typescript/zx</th>
+                <td>
+                  <a href="/coverage/tsv?outcome=typescript%2Fzx%3Apass#tsv-features"
+                    >6</a
+                  >
+                </td>
+                <td>0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details id="tsv-failures" class="case-failures">
+          <summary>Observed failures · 0</summary>
+          <ul>
+            <li>None observed.</li>
+          </ul>
+        </details>
+        <details id="tsv-features" class="feature-explorer" data-suite="tsv">
+          <summary>Explore all 6 TSV dialect inventory features</summary>
+          <div class="toolbar">
+            <label
+              >Find a feature<input
+                id="tsv-query"
+                type="search"
+                placeholder="Feature, definition or case ID"
+            /></label>
+            <label
+              >Category<select id="tsv-category">
+                <option value="all">All categories</option>
+                <option>Configured TSV dialect</option>
+              </select></label
+            >
+            <label
+              >Evidence state<select id="tsv-state">
+                <option value="all">All states</option>
+                <option value="pass">Passing cases</option>
+                <option value="fail">Failing cases</option>
+                <option value="untested">Untested</option>
+              </select></label
+            >
+            <label
+              >Case coverage<select id="tsv-depth">
+                <option value="all">All cases</option>
+                <option value="single">With one registered case (6)</option>
+              </select></label
+            >
+            <label
+              >Case result<select id="tsv-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+                <option value="typescript/zx:pass">typescript/zx · passed</option>
+              </select></label
+            >
+            <button type="button" id="tsv-reset">Reset</button
+            ><output id="tsv-count" aria-live="polite"></output>
+          </div>
+          <div
+            class="table-wrap coverage-list"
+            role="region"
+            aria-label="TSV dialect feature matrix"
+            tabindex="0"
+          >
+            <table id="tsv-table" class="feature-table">
+              <thead>
+                <tr>
+                  <th scope="col">Inventory feature / definition</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Evidence state / cases</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="tsv-empty" hidden>No features match these filters.</p>
+          <noscript
+            ><p>
+              Enable JavaScript to search the feature matrix. The complete report is
+              embedded in this page as <code>#snapshot-data</code>.
+            </p></noscript
+          >
+        </details>
+        <details>
+          <summary>Pinned TSV dialect reference sources</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py"
+                >Selected fixture inventory (canonical JSON digest)</a
+              ><code class="digest"
+                >SHA-256
+                d52b5d260fadaf4c488cf88a5670cb4f775f0f94143335739bfb7807a88be825</code
+              >
+            </li>
+          </ul>
+        </details>
+
+        <p class="muted">
+          Measured checkout base <code>9554dd02b61804b7b0505110db71345f29c08a11</code>.
+          Local source changes, where present, are identified by exact input hashes
+          below. This is a saved local measurement, not a CI result.
+        </p>
+        <details id="tsv-inputs">
+          <summary>TSV dialect inputs and source hashes</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.c"
+                >modules/csv/csv.c</a
+              ><code class="digest"
+                >SHA-256
+                79ee0ccaeca1b75033bf3890cf0e616d22bb62a27cf4bed3ea9449a643de3fd2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.c.d.ts"
+                >modules/csv/csv.c.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                0bfd178f23c89c3e6e089336a28b6bd1e9ec11a264b670bf97f2a0e5e69c7768</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.ts"
+                >modules/csv/csv.ts</a
+              ><code class="digest"
+                >SHA-256
+                389611d9c19c323a782eb45c44a5f3b2b63189865cada5f6078af94bdb79b61e</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv_rfc4180.h"
+                >modules/csv/csv_rfc4180.h</a
+              ><code class="digest"
+                >SHA-256
+                3e04ef4a15b2070fc0d4ec90261ad0983a8908026a92e9929b746bcde65805a0</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/zx-package.json"
+                >modules/csv/zx-package.json</a
+              ><code class="digest"
+                >SHA-256
+                2c5721bc5e52e817d2fe6fb421e50351aa966db0b9b74301fbe41338085097cd</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/rope.h"
+                >modules/text/rope.h</a
+              ><code class="digest"
+                >SHA-256
+                5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/9554dd02b61804b7b0505110db71345f29c08a11/src/compiler/c99/include/ziran_value.h"
+                >src/compiler/c99/include/ziran_value.h</a
+              ><code class="digest"
+                >SHA-256
+                36ed6add46b324ac23dcf1285dc78d9c1407a9874001109f4d7ddd6fde2cd2c6</code
+              >
+            </li>
+            <li>
+              <code>tests/coverage/standards/formats/gfm.json</code> · local source
+              changes<code class="digest"
+                >SHA-256
+                76b2d88f195a3f7c0a81c7b197c654c9d4f286f1caf6f82d3aa8c0f0b3fb6301</code
+              >
+            </li>
+            <li>
+              <code>tests/coverage/standards/formats/tsv.json</code> · local source
+              changes<code class="digest"
+                >SHA-256
+                0b61aca129ef9671814cc80c62819f1a14590ad2774584d10a1a7e0911143516</code
+              >
+            </li>
+            <li>
+              <code>tests/coverage/standards/formats/workbook.json</code> · local source
+              changes<code class="digest"
+                >SHA-256
+                e5959aee1c7376d4a9eb7f79325126e03775641ef50db25bf798c16aa87c0b7d</code
+              >
+            </li>
+            <li>
+              <code>tests/coverage/standards/formats.py</code> · local source
+              changes<code class="digest"
+                >SHA-256
+                a909049a9a30aecdbcce14cf251e9930b4a0c338992ba5d2e0514de32b35c58a</code
+              >
+            </li>
+          </ul>
+        </details>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+    <script type="application/json" id="snapshot-data">
+      {
+        "tsv": {
+          "name": "tsv",
+          "inventory_version": "Configured tab delimiter",
+          "sources": [
+            {
+              "name": "Selected fixture inventory (canonical JSON digest)",
+              "version": "Configured tab delimiter",
+              "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
+              "definitions": "https://git.waozi.xyz/ziran/csv",
+              "sha256": "d52b5d260fadaf4c488cf88a5670cb4f775f0f94143335739bfb7807a88be825",
+              "license": "See referenced specification and repository licenses"
+            }
+          ],
+          "excluded": [],
+          "features": [
+            {
+              "id": "tabs",
+              "name": "tabs",
+              "category": "Configured TSV dialect",
+              "url": "https://git.waozi.xyz/ziran/csv",
+              "status": "pass",
+              "cases": ["tabs"]
+            },
+            {
+              "id": "quoted-tab",
+              "name": "quoted-tab",
+              "category": "Configured TSV dialect",
+              "url": "https://git.waozi.xyz/ziran/csv",
+              "status": "pass",
+              "cases": ["quoted-tab"]
+            },
+            {
+              "id": "doubled-quote",
+              "name": "doubled-quote",
+              "category": "Configured TSV dialect",
+              "url": "https://git.waozi.xyz/ziran/csv",
+              "status": "pass",
+              "cases": ["doubled-quote"]
+            },
+            {
+              "id": "cr-records",
+              "name": "cr-records",
+              "category": "Configured TSV dialect",
+              "url": "https://git.waozi.xyz/ziran/csv",
+              "status": "pass",
+              "cases": ["cr-records"]
+            },
+            {
+              "id": "generate-lf",
+              "name": "generate-lf",
+              "category": "Configured TSV dialect",
+              "url": "https://git.waozi.xyz/ziran/csv",
+              "status": "pass",
+              "cases": ["generate-lf"]
+            },
+            {
+              "id": "quote-tab",
+              "name": "quote-tab",
+              "category": "Configured TSV dialect",
+              "url": "https://git.waozi.xyz/ziran/csv",
+              "status": "pass",
+              "cases": ["quote-tab"]
+            }
+          ],
+          "results": [
+            {
+              "id": "tabs",
+              "feature": "tabs",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "quoted-tab",
+              "feature": "quoted-tab",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "doubled-quote",
+              "feature": "doubled-quote",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "cr-records",
+              "feature": "cr-records",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "generate-lf",
+              "feature": "generate-lf",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "quote-tab",
+              "feature": "quote-tab",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            }
+          ],
+          "categories": {
+            "Configured TSV dialect": {
+              "total": 6,
+              "tested": 6,
+              "passing": 6,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
+            }
+          },
+          "summary": {
+            "features": 6,
+            "tested_features": 6,
+            "untested_features": 0,
+            "tested_feature_percent": 100.0,
+            "cases": 6,
+            "passed": 6,
+            "failed": 0,
+            "case_pass_percent": 100.0,
+            "inventory_complete": false,
+            "backends": {
+              "typescript/zx": {
+                "passed": 6,
+                "failed": 0
+              }
+            }
+          }
+        },
+        "measurements": {
+          "tsv": {
+            "commit": "9554dd02b61804b7b0505110db71345f29c08a11",
+            "inputs": [
+              {
+                "path": "modules/csv/csv.c",
+                "sha256": "79ee0ccaeca1b75033bf3890cf0e616d22bb62a27cf4bed3ea9449a643de3fd2",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.c"
+              },
+              {
+                "path": "modules/csv/csv.c.d.ts",
+                "sha256": "0bfd178f23c89c3e6e089336a28b6bd1e9ec11a264b670bf97f2a0e5e69c7768",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.c.d.ts"
+              },
+              {
+                "path": "modules/csv/csv.ts",
+                "sha256": "389611d9c19c323a782eb45c44a5f3b2b63189865cada5f6078af94bdb79b61e",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv.ts"
+              },
+              {
+                "path": "modules/csv/csv_rfc4180.h",
+                "sha256": "3e04ef4a15b2070fc0d4ec90261ad0983a8908026a92e9929b746bcde65805a0",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/csv_rfc4180.h"
+              },
+              {
+                "path": "modules/csv/zx-package.json",
+                "sha256": "2c5721bc5e52e817d2fe6fb421e50351aa966db0b9b74301fbe41338085097cd",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/45d19dece46830b3bf6137b6a846366b357efd46/zx-package.json"
+              },
+              {
+                "path": "modules/text/rope.h",
+                "sha256": "5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/rope.h"
+              },
+              {
+                "path": "src/compiler/c99/include/ziran_value.h",
+                "sha256": "36ed6add46b324ac23dcf1285dc78d9c1407a9874001109f4d7ddd6fde2cd2c6",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/gfm.json",
+                "sha256": "76b2d88f195a3f7c0a81c7b197c654c9d4f286f1caf6f82d3aa8c0f0b3fb6301",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "tests/coverage/standards/formats/tsv.json",
+                "sha256": "0b61aca129ef9671814cc80c62819f1a14590ad2774584d10a1a7e0911143516",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "tests/coverage/standards/formats/workbook.json",
+                "sha256": "e5959aee1c7376d4a9eb7f79325126e03775641ef50db25bf798c16aa87c0b7d",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "tests/coverage/standards/formats.py",
+                "sha256": "a909049a9a30aecdbcce14cf251e9930b4a0c338992ba5d2e0514de32b35c58a",
+                "modified": true,
+                "tracked": false
+              }
+            ],
+            "generated_at": "2026-12-16T17:59:41.773669Z",
+            "artifacts": {
+              "compiler": "6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3",
+              "runner": "5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3"
+            },
+            "execution": "TypeScript frontend / frozen C ZX interpreter"
+          }
+        },
+        "groups": {
+          "single": {
+            "title": "with one registered case",
+            "indices": [0, 1, 2, 3, 4, 5]
+          }
+        }
+      }
+    </script>
+  </body>
+</html>

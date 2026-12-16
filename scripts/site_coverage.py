@@ -64,6 +64,14 @@ SUITES = {
     "tkinter": ("Tkinter", "Tkinter &amp; ttk", "The inventory counts public exports of tkinter, tkinter.ttk and tkinter.messagebox in CPython 3.13.5 and public members of 14 selected classes. Inherited methods run on each listed class. The ZX interpreter and a native Linux executable run the same Python program against Tcl/Tk 8.6. Each result is compared with CPython on a private display. Dialog cases invoke real Tk buttons. Other languages run ten separate C99 probes. The score covers the listed inputs and excludes other submodules, platforms and untested option combinations."),
 }
 
+SUITES.update({
+    'commonmark': ('CommonMark', 'CommonMark 0.31.2 examples', 'Official specification examples compare the neutral Markdown core with exact specification HTML. Failures include serialization differences as well as behavior gaps; they do not all indicate different document semantics. Every example remains visible. This measures example behavior, not every prose requirement. Marked API expectations remain separate.'),
+    'gfm': ('GFM', 'GFM 0.29 extension fixtures', 'Selected independent fixtures for the five GFM extensions compare exact HTML, including serialization. This is a selected extension inventory, not the whole specification or GitHub sanitization.'),
+    'csv': ('CSV', 'RFC 4180 selected constraints', 'Selected RFC 4180 parsing and generation constraints use independent fields and wire bytes. Strict syntax and CRLF generation are separate from the permissive configured dialect. These cases do not certify full conformance or MIME handling.'),
+    'tsv': ('TSV dialect', 'Configured tab delimiter', 'Shared CSV core configured with tabs, doubled quotes and LF output. This measures the Ziran dialect, not RFC 4180 or a universal TSV standard.'),
+    'workbook': ('Workbook formats', 'Native import and save paths', 'Source-backed selected inventory of explicit libspreadsheet paths: CSV, ODS, XLSX import and Gnumeric XML. Registration earns no passing credit. XLSX output is absent. The portable document model does not establish portable ODS/XLSX support. Each row requires independent file semantics before passing; this is not a whole-specification inventory.'),
+})
+
 PY_LIB_SUITES = {
     "re", "pathlib", "collections", "datetime", "struct",
     "random", "requests", "numpy", "itertools", "argparse", "tkinter",
@@ -95,10 +103,12 @@ def python_library_examples(name):
 GROUPS = {
     'languages': ('Languages', ('c', 'java', 'typescript', 'javascript', 'lua', 'python')),
     'frameworks': ('Frameworks', ('react', 'react-native', 'react-dom', 'mui', 'love', 'libgdx')),
-    'ui': ('UI, graphics & documents', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'marked', 'xterm', 'tkinter')),
+    'ui': ('UI & graphics', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'xterm', 'tkinter')),
     'core': ('Python libraries', ('re', 'pathlib', 'collections', 'datetime', 'struct', 'itertools', 'argparse')),
     'science': ('Math, science & network', ('numpy', 'random', 'requests')),
-    'web': ('Standards & data formats', ('html', 'css', 'json', 'xml')),
+    'web': ('Web engines', ('html', 'css')),
+    'formats': ('Data format conformance', ('json', 'xml', 'commonmark', 'gfm', 'csv', 'tsv', 'workbook')),
+    'document-apis': ('Document API compatibility', ('marked',)),
     'platforms': ('Platform APIs', ('android', 'android-ndk', 'linux', 'windows')),
 }
 REPORTS = {name: SUITES[name][0] for _, names in GROUPS.values()
@@ -706,7 +716,7 @@ def card(name, suite, *, detail=False, heading=2):
     return scorecard(name, 'Inventory' if detail else label, counts,
                      reference=suite_reference(name, suite),
                      url=None if detail else f'/coverage/{name}', heading=heading,
-                     scope='' if detail else scope.get(name, ''),
+                     scope='' if detail else scope.get(name, SUITES[name][1] if name in {'commonmark', 'gfm', 'csv', 'tsv', 'workbook', 'marked'} else ''),
                      link=lambda state, text: evidence_ui.link(name, text, state=state))
 
 
@@ -1101,6 +1111,11 @@ def section(name, suite, measured):
         gallery += '<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/tkinter/behavior.py">View the Tkinter program →</a>'
     examples_drilldown = python_library_examples(name) if name in PY_LIB_SUITES else ""
     timestamp = measured["generated_at"]
+    format_execution = ''
+    if name in {'csv', 'tsv', 'commonmark', 'gfm', 'workbook'}:
+        format_execution = ('<p>' + escape(measured.get('execution', 'Inventory only; no behavior executed')) + '</p>'
+                            + ''.join(f'<p class="digest">Frozen {escape(key)} SHA-256 {escape(value)}</p>'
+                                      for key, value in measured.get('artifacts', {}).items()))
     source_link = f'<a href="#{name}-inputs">Source hashes</a>' if inputs else ''
     return f'''<section id="{name}" aria-labelledby="{name}-title">
       <div class="suite-overview">
@@ -1116,6 +1131,7 @@ def section(name, suite, measured):
           {evidence_ui.related_checks(name)}
           <details><summary>Measurement details</summary>
             <p>{description}</p>
+            {format_execution}
             {javascript_assertions(suite)}{reference_comparison(suite)}
             {evidence_ui.depth(name, suite, measured)}{evidence_ui.overview(name, suite, measured)}
             {sampling}

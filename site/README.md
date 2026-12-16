@@ -40,8 +40,14 @@ first paint. The site theme and exported Material UI theme are independent.
   metadata in `#snapshot-data`. Keep these files under version control. Each suite has
   its own measurement time, chart, searchable matrix and pinned evidence.
   A feature counts as exercised whether its cases pass or fail.
-- Group one grid of standard ring cards into Languages, Frameworks, UI/graphics/documents,
-  Python libraries, Math/science/network, Standards/data formats and Platform APIs.
+- Group one grid of standard ring cards into Languages, Frameworks, UI/graphics,
+  Python libraries, Math/science/network, Web engines, Data format conformance,
+  Document API compatibility and Platform APIs. HTML/CSS measure web engines;
+  Marked retains its pinned API expectations separately from CommonMark/GFM
+  specification fixtures. CSV's explicit RFC profile and the configured TSV
+  dialect have separate selected inventories. Workbook paths describe native
+  libspreadsheet, not portable archive codecs. See the
+  [format workflow](../tests/coverage/standards/README.md) for exact scope.
   The overview measures compatibility surfaces;
   the separate module inventory lists shared C99 implementations. Keep React,
   React Native and React DOM together. Show the pass rate and Passed, Failing and Untested counts. The

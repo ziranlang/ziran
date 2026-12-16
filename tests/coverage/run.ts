@@ -106,11 +106,13 @@ const pyLibSuites = [
   "argparse",
   "tkinter"
 ] as const;
+const formatSuites = ["commonmark", "gfm", "csv", "tsv", "workbook"];
 const suiteNames = [
   "html",
   "css",
   "json",
   "xml",
+  ...formatSuites,
   "typescript",
   "javascript",
   "lua",
@@ -131,15 +133,28 @@ const suiteNames = [
   ...pyLibSuites
 ];
 const uiSuites = ["react", "mui", "cui", "css"];
-if (![...suiteNames, "ui", "all", "publish"].includes(selected)) {
-  throw Error(`Use ${suiteNames.join(", ")}, ui, all or publish`);
+if (![...suiteNames, "formats", "ui", "all", "publish"].includes(selected)) {
+  throw Error(`Use ${suiteNames.join(", ")}, formats, ui, all or publish`);
 }
 let output: string | undefined;
+let formatInventoryOnly = false;
+let workbookSupportPrefix: string | undefined;
 let javascriptLimit = 256;
 let javascriptSeed = 262;
 for (let i = 0; i < args.length; i++) {
   if (args[i] === "--output" && args[i + 1]) {
     output = path.resolve(args[++i]);
+  } else if (
+    args[i] === "--inventory-only" &&
+    (formatSuites.includes(selected) || selected === "formats")
+  ) {
+    formatInventoryOnly = true;
+  } else if (
+    args[i] === "--support-prefix" &&
+    args[i + 1] &&
+    ["workbook", "formats"].includes(selected)
+  ) {
+    workbookSupportPrefix = path.resolve(args[++i]);
   } else if (
     selected === "javascript" &&
     ["--limit", "--seed"].includes(args[i]) &&
@@ -1160,10 +1175,35 @@ try {
   const requested =
     selected === "ui"
       ? uiSuites
-      : suiteNames.includes(selected)
-        ? [selected]
-        : suiteNames;
+      : selected === "formats"
+        ? formatSuites
+        : suiteNames.includes(selected)
+          ? [selected]
+          : suiteNames;
   for (const name of requested) {
+    if (formatSuites.includes(name)) {
+      const reportPath = path.join(scratch, `${name}.json`);
+      const nativeWorkbook = name === "workbook" && !formatInventoryOnly;
+      requireCommand(
+        "python3",
+        [
+          path.join(here, "standards", nativeWorkbook ? "workbook.py" : "formats.py"),
+          ...(!nativeWorkbook ? ["--suites", name] : []),
+          ...(formatInventoryOnly ? ["--inventory-only"] : []),
+          ...(nativeWorkbook && workbookSupportPrefix
+            ? ["--support-prefix", workbookSupportPrefix]
+            : []),
+          "--output",
+          reportPath
+        ],
+        root,
+        1200000
+      );
+      const generated = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+      const entry = nativeWorkbook ? generated : generated[name];
+      suites.push({ ...entry.suite, measurement: entry.measurement });
+      continue;
+    }
     const comparison = name === "libgdx" ? libgdx() : undefined;
     const reference = inventory(name, comparison?.inventory);
     const results = (

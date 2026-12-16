@@ -1,0 +1,1296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Ziran GFM test results, searchable inventory, case evidence and pinned sources."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/gfm" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>GFM coverage · Ziran</title>
+    <script src="../assets/header.js"></script>
+    <link rel="stylesheet" href="../assets/header.css" />
+    <link rel="stylesheet" href="../assets/coverage.css" />
+    <link rel="stylesheet" href="../assets/behavior.css" />
+    <script defer src="../assets/coverage.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../coverage.html" aria-current="page">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm" aria-current="page">GFM</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV dialect</a>
+        <a href="/coverage/workbook">Workbook formats</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section id="gfm" aria-labelledby="gfm-title">
+        <div class="suite-overview">
+          <div>
+            <h1 id="gfm-title">GFM 0.29 extension fixtures</h1>
+            <p>
+              <strong>5 / 5 inventory features exercised.</strong> 3 / 5 cases passed, 2
+              failed.
+            </p>
+            <nav class="report-links" aria-label="GFM evidence">
+              <a href="#gfm-features">Search inventory</a>
+              <a href="#gfm-failures">Inventory failures (2)</a>
+
+              <a href="#gfm-inputs">Source hashes</a>
+            </nav>
+
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                Selected independent fixtures for the five GFM extensions compare exact
+                HTML, including serialization. This is a selected extension inventory,
+                not the whole specification or GitHub sanitization.
+              </p>
+              <p>TypeScript frontend / frozen C ZX interpreter</p>
+              <p class="digest">
+                Frozen compiler SHA-256
+                6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3
+              </p>
+              <p class="digest">
+                Frozen runner SHA-256
+                5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/gfm?depth=single#gfm-features"
+                  >5 with one registered case</a
+                >
+              </p>
+              <p>Targets · typescript/zx</p>
+              <p>Changes · No previous comparable run</p>
+
+              <p class="measurement">
+                <time datetime="2026-12-16T18:01:41.729234Z"
+                  >2026-12-16 18:01:41.729234 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="GFM 0.29 extension fixtures"
+                  href="https://github.github.com/gfm/"
+                  aria-label="GFM reference, GFM 0.29 extension fixtures"
+                  >Reference · GFM 0.29 extension fixtures</a
+                >
+              </p>
+            </details>
+          </div>
+          <article id="gfm-card" class="standard-card" aria-labelledby="gfm-card-title">
+            <div class="card-heading">
+              <h2 id="gfm-card-title">Inventory</h2>
+              <a
+                class="card-reference"
+                href="https://github.github.com/gfm/"
+                title="GFM reference, GFM 0.29 extension fixtures"
+                aria-label="GFM reference, GFM 0.29 extension fixtures"
+                >GFM 0.29 extension fixtures<span aria-hidden="true">↗</span></a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="gfm-diagram-title"
+            >
+              <title id="gfm-diagram-title">
+                Inventory · 3 passed, 2 failing, 0 untested
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="165.87609 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="110.58406 276.46015"
+                stroke-dashoffset="-165.87609"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">60%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+            </svg>
+            <ul class="chart-key" aria-label="Inventory">
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/gfm?state=pass#gfm-features">3</a></strong
+                >
+              </li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                  ><a href="/coverage/gfm?state=fail#gfm-features">2</a></strong
+                >
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  >0</strong
+                >
+              </li>
+            </ul>
+          </article>
+        </div>
+        <h2>Inventory by category</h2>
+        <div class="table-wrap">
+          <table class="inventory" aria-label="GFM inventory categories">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Total</th>
+                <th scope="col">Passing</th>
+                <th scope="col">Failing</th>
+                <th scope="col">Untested</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">GFM extensions</th>
+                <td data-label="Total">
+                  <a
+                    href="/coverage/gfm?state=all&amp;category=GFM+extensions#gfm-features"
+                    >5</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a
+                    href="/coverage/gfm?state=pass&amp;category=GFM+extensions#gfm-features"
+                    >3</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/gfm?state=fail&amp;category=GFM+extensions#gfm-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Execution backends</h3>
+        <div class="table-wrap">
+          <table aria-label="GFM backend results">
+            <thead>
+              <tr>
+                <th scope="col">Backend</th>
+                <th scope="col">Passed</th>
+                <th scope="col">Failed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">typescript/zx</th>
+                <td>
+                  <a href="/coverage/gfm?outcome=typescript%2Fzx%3Apass#gfm-features"
+                    >3</a
+                  >
+                </td>
+                <td>
+                  <a href="/coverage/gfm?outcome=typescript%2Fzx%3Afail#gfm-features"
+                    >2</a
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details id="gfm-failures" class="case-failures">
+          <summary>Observed failures · 2</summary>
+          <ul>
+            <li>
+              <code>tables</code>
+              <pre>
+Expected &#x27;&lt;table&gt;\n&lt;thead&gt;\n&lt;tr&gt;\n&lt;th&gt;a&lt;/th&gt;\n&lt;/tr&gt;\n&lt;/thead&gt;\n&lt;tbody&gt;\n&lt;tr&gt;\n&lt;td&gt;b&lt;/td&gt;\n&lt;/tr&gt;\n&lt;/tbody&gt;\n&lt;/table&gt;\n&#x27;; observed &#x27;&lt;table&gt;\n&lt;thead&gt;\n&lt;tr&gt;\n&lt;th&gt;a&lt;/th&gt;\n&lt;/tr&gt;\n&lt;/thead&gt;\n&lt;tbody&gt;&lt;tr&gt;\n&lt;td&gt;b&lt;/td&gt;\n&lt;/tr&gt;\n&lt;/tbody&gt;&lt;/table&gt;\n&#x27;</pre>
+            </li>
+            <li>
+              <code>tagfilter</code>
+              <pre>
+Expected &#x27;&amp;lt;script&gt;alert(1)&amp;lt;/script&gt;\n&#x27;; observed &#x27;&lt;script&gt;alert(1)&lt;/script&gt;\n&#x27;</pre>
+            </li>
+          </ul>
+        </details>
+        <details id="gfm-features" class="feature-explorer" data-suite="gfm">
+          <summary>Explore all 5 GFM inventory features</summary>
+          <div class="toolbar">
+            <label
+              >Find a feature<input
+                id="gfm-query"
+                type="search"
+                placeholder="Feature, definition or case ID"
+            /></label>
+            <label
+              >Category<select id="gfm-category">
+                <option value="all">All categories</option>
+                <option>GFM extensions</option>
+              </select></label
+            >
+            <label
+              >Evidence state<select id="gfm-state">
+                <option value="all">All states</option>
+                <option value="pass">Passing cases</option>
+                <option value="fail">Failing cases</option>
+                <option value="untested">Untested</option>
+              </select></label
+            >
+            <label
+              >Case coverage<select id="gfm-depth">
+                <option value="all">All cases</option>
+                <option value="single">With one registered case (5)</option>
+              </select></label
+            >
+            <label
+              >Case result<select id="gfm-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+                <option value="typescript/zx:pass">typescript/zx · passed</option>
+                <option value="typescript/zx:fail">typescript/zx · failed</option>
+              </select></label
+            >
+            <button type="button" id="gfm-reset">Reset</button
+            ><output id="gfm-count" aria-live="polite"></output>
+          </div>
+          <div
+            class="table-wrap coverage-list"
+            role="region"
+            aria-label="GFM feature matrix"
+            tabindex="0"
+          >
+            <table id="gfm-table" class="feature-table">
+              <thead>
+                <tr>
+                  <th scope="col">Inventory feature / definition</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Evidence state / cases</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="gfm-empty" hidden>No features match these filters.</p>
+          <noscript
+            ><p>
+              Enable JavaScript to search the feature matrix. The complete report is
+              embedded in this page as <code>#snapshot-data</code>.
+            </p></noscript
+          >
+        </details>
+        <details>
+          <summary>Pinned GFM reference sources</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py"
+                >Selected fixture inventory (canonical JSON digest)</a
+              ><code class="digest"
+                >SHA-256
+                34a4b89a0b1770dfc2a29fe20463d7be73048cd144e92c2b50d4abc7522a72e3</code
+              >
+            </li>
+          </ul>
+        </details>
+
+        <p class="muted">
+          Measured checkout base <code>704f882a2696fcff8f3a200a7ea55bbfa47d5f26</code>.
+          Local source changes, where present, are identified by exact input hashes
+          below. This is a saved local measurement, not a CI result.
+        </p>
+        <details id="gfm-inputs">
+          <summary>GFM inputs and source hashes</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/ascii.c"
+                >modules/text/ascii.c</a
+              ><code class="digest"
+                >SHA-256
+                125a29a97efbdba3609e9a8d6f245c8bfa95723087426cd3d861afac16101444</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/ascii.d.ts"
+                >modules/text/ascii.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                9af49a96f819138ae26258dede77c0f04af7d732602b6d8a4ff96057dcd9051e</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/cells.h"
+                >modules/text/cells.h</a
+              ><code class="digest"
+                >SHA-256
+                aab8e42282bd0bb232898d4e192b03460804fb6b2488aa20c02bf721693bc9ec</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/concat.c"
+                >modules/text/concat.c</a
+              ><code class="digest"
+                >SHA-256
+                485d599bae2dd720326e9cb5754ebe5cb5bf43a448a2fb4fb2785a7b6e0a15dc</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/concat.d.ts"
+                >modules/text/concat.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                73158b2ad8e50937d3dfb87a008eba8bdc9a72524bce5a9ad7b62d5e192487a0</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/diagnostic.h"
+                >modules/text/diagnostic.h</a
+              ><code class="digest"
+                >SHA-256
+                2b112acb6e034633b2bd6cacafb0f967c9570dbb949cc96a36d5184977871d07</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/encoding.h"
+                >modules/text/encoding.h</a
+              ><code class="digest"
+                >SHA-256
+                c800a5a6308a1b92c29a39e738449425378e63146d17ad27343b470dc38ad464</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/fit.c"
+                >modules/text/fit.c</a
+              ><code class="digest"
+                >SHA-256
+                a671b4939590ba724c9babf2e7c245a5fb3f7e454b4f17a2890bfb3c2b3fdab2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/fit.d.ts"
+                >modules/text/fit.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                9869be940a8ffe90cc8143e26ddd349dbd964f17726ae4f431cda74d8af26141</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/fit.types.d.ts"
+                >modules/text/fit.types.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                accdad5bd7934eba68a6483e6dcc264c79531364dd0c6b41bf655444639521c4</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/format.c"
+                >modules/text/format.c</a
+              ><code class="digest"
+                >SHA-256
+                2497f01f5394d5a787a83d7456daaad8643388de58e68293732a4ebe623b8e93</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/format.d.ts"
+                >modules/text/format.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                186ac6f4f32a8bac1abb65a9b3bd8fb469f5c30c981ffd581898b5f67980853f</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/markdown.c"
+                >modules/text/markdown.c</a
+              ><code class="digest"
+                >SHA-256
+                3f2fdbc4039feef316feb2424de8162b40a1424536784605f6ecf7e002c502dc</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/markdown.d.ts"
+                >modules/text/markdown.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                5993adfec04df5bc1f0386a67c054dce7d3c86600040a3cd7004be4418774559</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/markdown.types.d.ts"
+                >modules/text/markdown.types.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                f67ed0930b832a933657576370c3ade5fdc06a284f0665f105be45c792187f8e</code
+              >
+            </li>
+            <li>
+              <code>modules/text/markdown_blocks.h</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                4920e55992c2fe6557ad2a922e543a0e2f4ff29e854b8341c4c23cfa114c3a33</code
+              >
+            </li>
+            <li>
+              <code>modules/text/markdown_document.h</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                75a786a0fb557f5cdfa9cec19a4adddeb172d7eda24708759285aa3976148d76</code
+              >
+            </li>
+            <li>
+              <code>modules/text/markdown_format.c</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                b5de63a4ed2f7a93673e767a6cd458360d115461e50c62fb59406a4edb7d10ca</code
+              >
+            </li>
+            <li>
+              <code>modules/text/markdown_format.d.ts</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                53c4d9061207fc97415776b8c1f1e0251f6abc91923bce95b5d2437b3f8f6bd9</code
+              >
+            </li>
+            <li>
+              <code>modules/text/markdown_format.h</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                0cf7efb776505a8fd045d8f0522651e95a630fbbebaa439c99b4cea6233f11b0</code
+              >
+            </li>
+            <li>
+              <code>modules/text/markdown_format.types.d.ts</code> · local source
+              changes<code class="digest"
+                >SHA-256
+                27edb62e421d8a71b71371b38cb39dc69f2c614537479eafb2de304178b56a70</code
+              >
+            </li>
+            <li>
+              <code>modules/text/markdown_inline.h</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                8995ebd90e70f45d315aadd4f09ff854812012690cd7d7e500c05e7572991c51</code
+              >
+            </li>
+            <li>
+              <code>modules/text/markdown_lines.c</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                023508bdf11675085008ef5113eb5014bb48998af3251bfb8b66762bde811d91</code
+              >
+            </li>
+            <li>
+              <code>modules/text/markdown_parser.h</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                de918e08859a1df8f88c40c55bab7d752cf753387198f7440b62b8bf9fdd96be</code
+              >
+            </li>
+            <li>
+              <code>modules/text/markdown_policy.h</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                d9fc197205546fa067886dd03e5ca9300b44f7f2e243cde8b4379709415f29f5</code
+              >
+            </li>
+            <li>
+              <code>modules/text/markdown_render.h</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                c9758bb4d02789475ac9e293a7807a3757b9ccfddb43322c2178b2b23f6996e1</code
+              >
+            </li>
+            <li>
+              <code>modules/text/markdown_values.h</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                13ea408b18a73df2ce9aa688ef44b0f2a22637ef6713b972a31ead845816ca1d</code
+              >
+            </li>
+            <li>
+              <code>modules/text/marked.c</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                27a9f3f8c668818af015f5a3f627e92127316bbe30f191d379111f750d345da4</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/marked.d.ts"
+                >modules/text/marked.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                d532a86c2687effefe266aff3d8b47d061e066e351fc896e2393ce98843d3191</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/marked.types.d.ts"
+                >modules/text/marked.types.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                2c543fb68e8d17c0597dbe43678b3e12bc64d0d0c1a842b25f9a61e9824a330c</code
+              >
+            </li>
+            <li>
+              <code>modules/text/marked_api.h</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                63cbc5888f3bd37a43730a71f823ee3a23cbd677ab62e550a76b45844b04b098</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/marked_document.h"
+                >modules/text/marked_document.h</a
+              ><code class="digest"
+                >SHA-256
+                55859eed40bb1a02196b7bdcfb1c76d2297ad4649331e31bf5e1bc0f5e4ee661</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/marked_rules.h"
+                >modules/text/marked_rules.h</a
+              ><code class="digest"
+                >SHA-256
+                05b5748c68b80a61f95bf0950324d7e3657b6a88edcb5bc3c267943efb22c412</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/regex.h"
+                >modules/text/regex.h</a
+              ><code class="digest"
+                >SHA-256
+                07da48b705dd25093569ef169d2eccda1e815cfb666cc5c6393d1b917edaab00</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/rope.h"
+                >modules/text/rope.h</a
+              ><code class="digest"
+                >SHA-256
+                5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/text.c"
+                >modules/text/text.c</a
+              ><code class="digest"
+                >SHA-256
+                12326da3c10ac98e38fc2e98ef508b6b716af4edb790348cdc1749c5919d6525</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/unicode.h"
+                >modules/text/unicode.h</a
+              ><code class="digest"
+                >SHA-256
+                334deb9836b66c7fbf2b3d68ba16402032409e2358f773e2c6d4543827454a11</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/uri.h"
+                >modules/text/uri.h</a
+              ><code class="digest"
+                >SHA-256
+                3c19481425fd57d13b9ef06a4d98c5f28a8af517157ca9cfee68a14a134c7198</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/utf8.c"
+                >modules/text/utf8.c</a
+              ><code class="digest"
+                >SHA-256
+                d070d06bc24d02c6f864f87e096c664145f71fd719a1f4f676edb4d17a8c321b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/utf8.d.ts"
+                >modules/text/utf8.d.ts</a
+              ><code class="digest"
+                >SHA-256
+                8c2fba815b5bb030adc7015715ea27fe841b10a01d2950a442f5e413207b14ec</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/value.h"
+                >modules/text/value.h</a
+              ><code class="digest"
+                >SHA-256
+                69ba357958102d966f36bf1d320abc73e2e56905245f28510998d7526d54bada</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/ziran_text.h"
+                >modules/text/ziran_text.h</a
+              ><code class="digest"
+                >SHA-256
+                d48b3fa560e6768fe3c0a0405ac26e8a0d99b12d098eb8a22856fb6ddbcd9730</code
+              >
+            </li>
+            <li>
+              <code>modules/text/zx-package.json</code> · local source changes<code
+                class="digest"
+                >SHA-256
+                17aebd08f05fa80cf0510b7a4cc446f79fa4d9ac3ee6159c9187822d1529580f</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/704f882a2696fcff8f3a200a7ea55bbfa47d5f26/src/compiler/c99/include/ziran_value.h"
+                >src/compiler/c99/include/ziran_value.h</a
+              ><code class="digest"
+                >SHA-256
+                36ed6add46b324ac23dcf1285dc78d9c1407a9874001109f4d7ddd6fde2cd2c6</code
+              >
+            </li>
+            <li>
+              <code>tests/coverage/standards/formats/gfm.json</code> · local source
+              changes<code class="digest"
+                >SHA-256
+                76b2d88f195a3f7c0a81c7b197c654c9d4f286f1caf6f82d3aa8c0f0b3fb6301</code
+              >
+            </li>
+            <li>
+              <code>tests/coverage/standards/formats/tsv.json</code> · local source
+              changes<code class="digest"
+                >SHA-256
+                0b61aca129ef9671814cc80c62819f1a14590ad2774584d10a1a7e0911143516</code
+              >
+            </li>
+            <li>
+              <code>tests/coverage/standards/formats/workbook.json</code> · local source
+              changes<code class="digest"
+                >SHA-256
+                e5959aee1c7376d4a9eb7f79325126e03775641ef50db25bf798c16aa87c0b7d</code
+              >
+            </li>
+            <li>
+              <code>tests/coverage/standards/formats.py</code> · local source
+              changes<code class="digest"
+                >SHA-256
+                a909049a9a30aecdbcce14cf251e9930b4a0c338992ba5d2e0514de32b35c58a</code
+              >
+            </li>
+          </ul>
+        </details>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+    <script type="application/json" id="snapshot-data">
+      {
+        "gfm": {
+          "name": "gfm",
+          "inventory_version": "GFM 0.29 extension fixtures",
+          "sources": [
+            {
+              "name": "Selected fixture inventory (canonical JSON digest)",
+              "version": "GFM 0.29 extension fixtures",
+              "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
+              "definitions": "https://github.github.com/gfm/",
+              "sha256": "34a4b89a0b1770dfc2a29fe20463d7be73048cd144e92c2b50d4abc7522a72e3",
+              "license": "See referenced specification and repository licenses"
+            }
+          ],
+          "excluded": [],
+          "features": [
+            {
+              "id": "tables",
+              "name": "tables",
+              "category": "GFM extensions",
+              "url": "https://github.github.com/gfm/",
+              "status": "fail",
+              "cases": ["tables"]
+            },
+            {
+              "id": "task-lists",
+              "name": "task-lists",
+              "category": "GFM extensions",
+              "url": "https://github.github.com/gfm/",
+              "status": "pass",
+              "cases": ["task-lists"]
+            },
+            {
+              "id": "strikethrough",
+              "name": "strikethrough",
+              "category": "GFM extensions",
+              "url": "https://github.github.com/gfm/",
+              "status": "pass",
+              "cases": ["strikethrough"]
+            },
+            {
+              "id": "autolinks",
+              "name": "autolinks",
+              "category": "GFM extensions",
+              "url": "https://github.github.com/gfm/",
+              "status": "pass",
+              "cases": ["autolinks"]
+            },
+            {
+              "id": "tagfilter",
+              "name": "tagfilter",
+              "category": "GFM extensions",
+              "url": "https://github.github.com/gfm/",
+              "status": "fail",
+              "cases": ["tagfilter"]
+            }
+          ],
+          "results": [
+            {
+              "id": "tables",
+              "feature": "tables",
+              "status": "fail",
+              "backends": {
+                "typescript/zx": "fail"
+              },
+              "detail": "Expected '\u003ctable>\\n\u003cthead>\\n\u003ctr>\\n\u003cth>a\u003c/th>\\n\u003c/tr>\\n\u003c/thead>\\n\u003ctbody>\\n\u003ctr>\\n\u003ctd>b\u003c/td>\\n\u003c/tr>\\n\u003c/tbody>\\n\u003c/table>\\n'; observed '\u003ctable>\\n\u003cthead>\\n\u003ctr>\\n\u003cth>a\u003c/th>\\n\u003c/tr>\\n\u003c/thead>\\n\u003ctbody>\u003ctr>\\n\u003ctd>b\u003c/td>\\n\u003c/tr>\\n\u003c/tbody>\u003c/table>\\n'"
+            },
+            {
+              "id": "task-lists",
+              "feature": "task-lists",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "strikethrough",
+              "feature": "strikethrough",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "autolinks",
+              "feature": "autolinks",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              }
+            },
+            {
+              "id": "tagfilter",
+              "feature": "tagfilter",
+              "status": "fail",
+              "backends": {
+                "typescript/zx": "fail"
+              },
+              "detail": "Expected '&lt;script>alert(1)&lt;/script>\\n'; observed '\u003cscript>alert(1)\u003c/script>\\n'"
+            }
+          ],
+          "categories": {
+            "GFM extensions": {
+              "total": 5,
+              "tested": 5,
+              "passing": 3,
+              "failing": 2,
+              "untested": 0,
+              "tested_percent": 100.0
+            }
+          },
+          "summary": {
+            "features": 5,
+            "tested_features": 5,
+            "untested_features": 0,
+            "tested_feature_percent": 100.0,
+            "cases": 5,
+            "passed": 3,
+            "failed": 2,
+            "case_pass_percent": 60.0,
+            "inventory_complete": false,
+            "backends": {
+              "typescript/zx": {
+                "passed": 3,
+                "failed": 2
+              }
+            }
+          }
+        },
+        "measurements": {
+          "gfm": {
+            "commit": "704f882a2696fcff8f3a200a7ea55bbfa47d5f26",
+            "inputs": [
+              {
+                "path": "modules/text/ascii.c",
+                "sha256": "125a29a97efbdba3609e9a8d6f245c8bfa95723087426cd3d861afac16101444",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/ascii.c"
+              },
+              {
+                "path": "modules/text/ascii.d.ts",
+                "sha256": "9af49a96f819138ae26258dede77c0f04af7d732602b6d8a4ff96057dcd9051e",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/ascii.d.ts"
+              },
+              {
+                "path": "modules/text/cells.h",
+                "sha256": "aab8e42282bd0bb232898d4e192b03460804fb6b2488aa20c02bf721693bc9ec",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/cells.h"
+              },
+              {
+                "path": "modules/text/concat.c",
+                "sha256": "485d599bae2dd720326e9cb5754ebe5cb5bf43a448a2fb4fb2785a7b6e0a15dc",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/concat.c"
+              },
+              {
+                "path": "modules/text/concat.d.ts",
+                "sha256": "73158b2ad8e50937d3dfb87a008eba8bdc9a72524bce5a9ad7b62d5e192487a0",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/concat.d.ts"
+              },
+              {
+                "path": "modules/text/diagnostic.h",
+                "sha256": "2b112acb6e034633b2bd6cacafb0f967c9570dbb949cc96a36d5184977871d07",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/diagnostic.h"
+              },
+              {
+                "path": "modules/text/encoding.h",
+                "sha256": "c800a5a6308a1b92c29a39e738449425378e63146d17ad27343b470dc38ad464",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/encoding.h"
+              },
+              {
+                "path": "modules/text/fit.c",
+                "sha256": "a671b4939590ba724c9babf2e7c245a5fb3f7e454b4f17a2890bfb3c2b3fdab2",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/fit.c"
+              },
+              {
+                "path": "modules/text/fit.d.ts",
+                "sha256": "9869be940a8ffe90cc8143e26ddd349dbd964f17726ae4f431cda74d8af26141",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/fit.d.ts"
+              },
+              {
+                "path": "modules/text/fit.types.d.ts",
+                "sha256": "accdad5bd7934eba68a6483e6dcc264c79531364dd0c6b41bf655444639521c4",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/fit.types.d.ts"
+              },
+              {
+                "path": "modules/text/format.c",
+                "sha256": "2497f01f5394d5a787a83d7456daaad8643388de58e68293732a4ebe623b8e93",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/format.c"
+              },
+              {
+                "path": "modules/text/format.d.ts",
+                "sha256": "186ac6f4f32a8bac1abb65a9b3bd8fb469f5c30c981ffd581898b5f67980853f",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/format.d.ts"
+              },
+              {
+                "path": "modules/text/markdown.c",
+                "sha256": "3f2fdbc4039feef316feb2424de8162b40a1424536784605f6ecf7e002c502dc",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/markdown.c"
+              },
+              {
+                "path": "modules/text/markdown.d.ts",
+                "sha256": "5993adfec04df5bc1f0386a67c054dce7d3c86600040a3cd7004be4418774559",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/markdown.d.ts"
+              },
+              {
+                "path": "modules/text/markdown.types.d.ts",
+                "sha256": "f67ed0930b832a933657576370c3ade5fdc06a284f0665f105be45c792187f8e",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/markdown.types.d.ts"
+              },
+              {
+                "path": "modules/text/markdown_blocks.h",
+                "sha256": "4920e55992c2fe6557ad2a922e543a0e2f4ff29e854b8341c4c23cfa114c3a33",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "modules/text/markdown_document.h",
+                "sha256": "75a786a0fb557f5cdfa9cec19a4adddeb172d7eda24708759285aa3976148d76",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "modules/text/markdown_format.c",
+                "sha256": "b5de63a4ed2f7a93673e767a6cd458360d115461e50c62fb59406a4edb7d10ca",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "modules/text/markdown_format.d.ts",
+                "sha256": "53c4d9061207fc97415776b8c1f1e0251f6abc91923bce95b5d2437b3f8f6bd9",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "modules/text/markdown_format.h",
+                "sha256": "0cf7efb776505a8fd045d8f0522651e95a630fbbebaa439c99b4cea6233f11b0",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "modules/text/markdown_format.types.d.ts",
+                "sha256": "27edb62e421d8a71b71371b38cb39dc69f2c614537479eafb2de304178b56a70",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "modules/text/markdown_inline.h",
+                "sha256": "8995ebd90e70f45d315aadd4f09ff854812012690cd7d7e500c05e7572991c51",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "modules/text/markdown_lines.c",
+                "sha256": "023508bdf11675085008ef5113eb5014bb48998af3251bfb8b66762bde811d91",
+                "modified": true,
+                "tracked": true
+              },
+              {
+                "path": "modules/text/markdown_parser.h",
+                "sha256": "de918e08859a1df8f88c40c55bab7d752cf753387198f7440b62b8bf9fdd96be",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "modules/text/markdown_policy.h",
+                "sha256": "d9fc197205546fa067886dd03e5ca9300b44f7f2e243cde8b4379709415f29f5",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "modules/text/markdown_render.h",
+                "sha256": "c9758bb4d02789475ac9e293a7807a3757b9ccfddb43322c2178b2b23f6996e1",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "modules/text/markdown_values.h",
+                "sha256": "13ea408b18a73df2ce9aa688ef44b0f2a22637ef6713b972a31ead845816ca1d",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "modules/text/marked.c",
+                "sha256": "27a9f3f8c668818af015f5a3f627e92127316bbe30f191d379111f750d345da4",
+                "modified": true,
+                "tracked": true
+              },
+              {
+                "path": "modules/text/marked.d.ts",
+                "sha256": "d532a86c2687effefe266aff3d8b47d061e066e351fc896e2393ce98843d3191",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/marked.d.ts"
+              },
+              {
+                "path": "modules/text/marked.types.d.ts",
+                "sha256": "2c543fb68e8d17c0597dbe43678b3e12bc64d0d0c1a842b25f9a61e9824a330c",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/marked.types.d.ts"
+              },
+              {
+                "path": "modules/text/marked_api.h",
+                "sha256": "63cbc5888f3bd37a43730a71f823ee3a23cbd677ab62e550a76b45844b04b098",
+                "modified": true,
+                "tracked": true
+              },
+              {
+                "path": "modules/text/marked_document.h",
+                "sha256": "55859eed40bb1a02196b7bdcfb1c76d2297ad4649331e31bf5e1bc0f5e4ee661",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/marked_document.h"
+              },
+              {
+                "path": "modules/text/marked_rules.h",
+                "sha256": "05b5748c68b80a61f95bf0950324d7e3657b6a88edcb5bc3c267943efb22c412",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/marked_rules.h"
+              },
+              {
+                "path": "modules/text/regex.h",
+                "sha256": "07da48b705dd25093569ef169d2eccda1e815cfb666cc5c6393d1b917edaab00",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/regex.h"
+              },
+              {
+                "path": "modules/text/rope.h",
+                "sha256": "5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/rope.h"
+              },
+              {
+                "path": "modules/text/text.c",
+                "sha256": "12326da3c10ac98e38fc2e98ef508b6b716af4edb790348cdc1749c5919d6525",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/text.c"
+              },
+              {
+                "path": "modules/text/unicode.h",
+                "sha256": "334deb9836b66c7fbf2b3d68ba16402032409e2358f773e2c6d4543827454a11",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/unicode.h"
+              },
+              {
+                "path": "modules/text/uri.h",
+                "sha256": "3c19481425fd57d13b9ef06a4d98c5f28a8af517157ca9cfee68a14a134c7198",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/uri.h"
+              },
+              {
+                "path": "modules/text/utf8.c",
+                "sha256": "d070d06bc24d02c6f864f87e096c664145f71fd719a1f4f676edb4d17a8c321b",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/utf8.c"
+              },
+              {
+                "path": "modules/text/utf8.d.ts",
+                "sha256": "8c2fba815b5bb030adc7015715ea27fe841b10a01d2950a442f5e413207b14ec",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/utf8.d.ts"
+              },
+              {
+                "path": "modules/text/value.h",
+                "sha256": "69ba357958102d966f36bf1d320abc73e2e56905245f28510998d7526d54bada",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/value.h"
+              },
+              {
+                "path": "modules/text/ziran_text.h",
+                "sha256": "d48b3fa560e6768fe3c0a0405ac26e8a0d99b12d098eb8a22856fb6ddbcd9730",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/ziran_text.h"
+              },
+              {
+                "path": "modules/text/zx-package.json",
+                "sha256": "17aebd08f05fa80cf0510b7a4cc446f79fa4d9ac3ee6159c9187822d1529580f",
+                "modified": true,
+                "tracked": true
+              },
+              {
+                "path": "src/compiler/c99/include/ziran_value.h",
+                "sha256": "36ed6add46b324ac23dcf1285dc78d9c1407a9874001109f4d7ddd6fde2cd2c6",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/gfm.json",
+                "sha256": "76b2d88f195a3f7c0a81c7b197c654c9d4f286f1caf6f82d3aa8c0f0b3fb6301",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "tests/coverage/standards/formats/tsv.json",
+                "sha256": "0b61aca129ef9671814cc80c62819f1a14590ad2774584d10a1a7e0911143516",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "tests/coverage/standards/formats/workbook.json",
+                "sha256": "e5959aee1c7376d4a9eb7f79325126e03775641ef50db25bf798c16aa87c0b7d",
+                "modified": true,
+                "tracked": false
+              },
+              {
+                "path": "tests/coverage/standards/formats.py",
+                "sha256": "a909049a9a30aecdbcce14cf251e9930b4a0c338992ba5d2e0514de32b35c58a",
+                "modified": true,
+                "tracked": false
+              }
+            ],
+            "generated_at": "2026-12-16T18:01:41.729234Z",
+            "artifacts": {
+              "compiler": "6bea015dc5f70b8b703851c11c6fe6c6fad50971d33510ce010b68f2cac34ca3",
+              "runner": "5aa733b520ffa765a1472ce846ea9fa2af80c904ab94720380b9c5661edecec3"
+            },
+            "execution": "TypeScript frontend / frozen C ZX interpreter"
+          }
+        },
+        "groups": {
+          "single": {
+            "title": "with one registered case",
+            "indices": [0, 1, 2, 3, 4]
+          }
+        }
+      }
+    </script>
+  </body>
+</html>

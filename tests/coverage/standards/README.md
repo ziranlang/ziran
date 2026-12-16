@@ -1,5 +1,103 @@
 # Data format standards
 
+## Format behavior versus API compatibility
+
+The overview separates **Data format conformance**, **Web engines** and
+**Document API compatibility**. Marked's expected HTML still comes from the
+pinned Marked package, including its differences from CommonMark. Neither its
+API counts nor its measurement time become format scores. JSON and XML retain
+their existing grammar inventories and saved measurements.
+
+`formats.py` supplies independent fixtures and inventories:
+
+- CommonMark: all 652 official 0.31.2 examples in
+  `../marked/commonmark.json`, using specification HTML directly. Original
+  attribution, CC-BY-SA-4.0 license and digest remain in the Marked inventory.
+  Exact HTML comparison includes serialization differences such as void-tag
+  spelling and whitespace. A mismatch does not always imply different document
+  semantics; the report retains expected and actual output for inspection.
+- GFM: five authored extension fixtures in `formats/gfm.json`, based on
+  [GFM 0.29-gfm](https://github.github.com/gfm/): tables, task lists,
+  strikethrough, extended autolinks and disallowed raw HTML. These are selected
+  examples, not the complete upstream corpus or GitHub sanitization. Exact
+  serialization differences remain failures; the runner does not erase them.
+- CSV: selected [RFC 4180 section 2](https://www.rfc-editor.org/rfc/rfc4180.html#section-2)
+  constraints against explicit `parseRfc4180` / `formatRfc4180` entrypoints.
+  Python's CSV parser independently supplies expected fields for valid inputs.
+  Invalid syntax and expected wire bytes come from the RFC, because Python
+  accepts bare quotes and non-CRLF line endings. This literal ABNF profile
+  checks ASCII TEXTDATA, CRLF records, equal field counts and doubled quotes.
+  The API treats empty input as no records and quotes a single empty field,
+  preserving its distinction from no records on a parse/write round trip.
+  MIME parameters, header semantics, charset negotiation and RFC 7111 fragments
+  remain outside this selected inventory. RFC 4180 is Informational.
+- TSV dialect: six independent fixtures for existing `parse` / `format` calls
+  with a tab delimiter, doubled quotes and LF output. RFC 4180 does not define
+  TSV. No universal TSV conformance is claimed.
+- Workbook: seven selected native libspreadsheet paths in
+  `formats/workbook.json`. `modules/gnumeric/gnumeric.c` explicitly imports
+  CSV, ODS, XLSX and Gnumeric XML; `book_save` writes CSV, ODS and Gnumeric XML.
+  It does not select an XLSX writer. `document.c`'s injected CSV service does
+  not demonstrate portable ODS/XLSX archive support. Each row remains
+  **Untested** until independent file-content probes execute it. Installed
+  apps and upstream format lists earn no credit.
+
+Run via `desktop_run(project=ziran)` under the shared build lock:
+
+```sh
+flock /tmp/zx04-perf.aI5Mzl3l/bench.lock npm run coverage:formats -- --output /tmp/ziran-formats.json
+```
+
+The registry includes `coverage:commonmark`, `coverage:gfm`, `coverage:csv`,
+`coverage:tsv` and `coverage:workbook`. `coverage:formats` runs all five serially,
+including the native workbook probe. Add `--inventory-only` to enumerate these
+selected scopes without behavior measurements. Native workbook runs accept
+`--support-prefix` when needed. Standalone reports can update the saved site:
+
+```sh
+flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites csv tsv commonmark gfm --output /tmp/ziran-format-site.json --site
+flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 scripts/site_coverage.py render
+```
+
+The standalone runner accepts `--suites csv tsv` for a focused run;
+`--inventory-only` creates explicitly
+untested reports without running a parser. The runner serially builds the
+current compiler and interpreter, copies them to scratch, records their
+SHA-256 hashes, and checks source/fixture hashes before and after execution.
+Compiler errors or missing observations are runner errors, never passes.
+Completed comparisons may contain failing cases. Only TypeScript callers of
+shared C99 on the C ZX interpreter are measured here. Native executables,
+portable JS/Wasm and other frontends remain unmeasured by this runner.
+Selected inventories do not enumerate every requirement of a format standard.
+Its default runs the four portable format suites. Workbook selection requires
+`--inventory-only`; actual native measurements use `workbook.py` below.
+Source entries identify the canonical fixture digest separately from the
+specification link; that digest is not a downloaded specification hash.
+
+`workbook.py` separately compiles a C host consumer against the current
+`gnumeric` provider and ZX runtime, invoking public registered native methods.
+Authored CSV, ODS, XLSX and Gnumeric files must import the expected four cell
+values. Saves to CSV, ODS and Gnumeric XML are decoded independently using
+Python CSV, ZIP and XML readers, including Gnumeric's gzip envelope. This is
+one sheet with string and number cells, commas and a literal quote. It does
+not measure formulas, styles, charts, macros, archive limits or full format
+specifications. No portable workbook codec or ZX image receives credit.
+
+```sh
+flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/workbook.py --output /tmp/ziran-workbook.json --site
+```
+
+The installed libspreadsheet runtime and importers need their matching
+development headers to build this consumer. Where `libgsf-1` and
+`libgoffice-0.10` development metadata are absent, use the extracted `.deb`
+support-prefix workflow documented in `modules/gnumeric/README.md`, then pass
+`--support-prefix /absolute/path/to/prefix`. This changes header/library search
+paths for the same native provider; it never substitutes another importer.
+The native probe hash, provider/runtime source hashes, exact generated input
+file hashes and dependency versions are retained in the saved measurement.
+
+## JSON and XML
+
 JSON and XML have their own versioned inventories, independent of language or
 library exports. Refresh them with:
 

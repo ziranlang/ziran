@@ -11,11 +11,11 @@
     <link rel="canonical" href="https://ziran-lang.org/coverage" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
     <title>Compatibility coverage · Ziran</title>
-    <script src="assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="assets/behavior.css?v=413417faa512" />
-    <script defer src="assets/coverage.js?v=2a4fad94dce2"></script>
+    <script src="assets/header.js"></script>
+    <link rel="stylesheet" href="assets/header.css" />
+    <link rel="stylesheet" href="assets/coverage.css" />
+    <link rel="stylesheet" href="assets/behavior.css" />
+    <script defer src="assets/coverage.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -100,10 +100,12 @@
       <nav class="section-nav" aria-label="Coverage categories">
         <a href="#languages">Languages</a>
         <a href="#frameworks">Frameworks</a>
-        <a href="#ui">UI, graphics & documents</a>
+        <a href="#ui">UI & graphics</a>
         <a href="#core">Python libraries</a>
         <a href="#science">Math, science & network</a>
-        <a href="#web">Standards & data formats</a>
+        <a href="#web">Web engines</a>
+        <a href="#formats">Data format conformance</a>
+        <a href="#document-apis">Document API compatibility</a>
         <a href="#platforms">Platform APIs</a>
         <a href="/core">Core modules →</a>
       </nav>
@@ -1077,7 +1079,7 @@
           </div>
         </article>
         <h2 class="coverage-category" id="ui">
-          UI, graphics & documents<span aria-label="8 compatibility targets">8</span>
+          UI & graphics<span aria-label="7 compatibility targets">7</span>
         </h2>
         <article
           id="three-card"
@@ -1420,77 +1422,6 @@
             <a class="card-details" href="/coverage/cui" aria-label="CUI details"
               >Details</a
             ><a class="card-link" href="/cui/playground" aria-label="CUI live example"
-              >Live example</a
-            >
-          </div>
-        </article>
-        <article
-          id="marked-card"
-          class="standard-card"
-          aria-labelledby="marked-card-title"
-        >
-          <div class="card-heading">
-            <h3 id="marked-card-title">Marked</h3>
-            <a
-              class="card-reference"
-              href="https://marked.js.org/using_advanced"
-              title="Marked reference, inventory 18.4.1"
-              aria-label="Marked reference, inventory 18.4.1"
-              >API · 18.4.1<span aria-hidden="true">↗</span></a
-            >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="marked-diagram-title"
-          >
-            <title id="marked-diagram-title">
-              Marked · 146 passed, 0 failing, 0 untested
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
-          </svg>
-          <ul class="chart-key" aria-label="Marked">
-            <li>
-              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/marked?state=pass#marked-features">146</a></strong
-              >
-            </li>
-            <li>
-              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
-            </li>
-            <li>
-              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                >0</strong
-              >
-            </li>
-          </ul>
-          <div class="card-actions">
-            <a class="card-details" href="/coverage/marked" aria-label="Marked details"
-              >Details</a
-            ><a
-              class="card-link"
-              href="/examples/marked"
-              aria-label="Marked live example"
               >Live example</a
             >
           </div>
@@ -2309,7 +2240,7 @@
           </div>
         </article>
         <h2 class="coverage-category" id="web">
-          Standards & data formats<span aria-label="4 compatibility targets">4</span>
+          Web engines<span aria-label="2 compatibility targets">2</span>
         </h2>
         <article id="html-card" class="standard-card" aria-labelledby="html-card-title">
           <div class="card-heading">
@@ -2435,6 +2366,9 @@
             >
           </div>
         </article>
+        <h2 class="coverage-category" id="formats">
+          Data format conformance<span aria-label="7 compatibility targets">7</span>
+        </h2>
         <article id="json-card" class="standard-card" aria-labelledby="json-card-title">
           <div class="card-heading">
             <h3 id="json-card-title">JSON</h3>
@@ -2554,6 +2488,414 @@
           <div class="card-actions">
             <a class="card-link" href="/coverage/xml" aria-label="XML details"
               >Details</a
+            >
+          </div>
+        </article>
+        <article
+          id="commonmark-card"
+          class="standard-card"
+          aria-labelledby="commonmark-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="commonmark-card-title">CommonMark</h3>
+            <a
+              class="card-reference"
+              href="https://spec.commonmark.org/0.31.2/"
+              title="CommonMark reference, CommonMark 0.31.2 examples"
+              aria-label="CommonMark reference, CommonMark 0.31.2 examples"
+              >CommonMark 0.31.2 examples<span aria-hidden="true">↗</span></a
+            >
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="commonmark-diagram-title"
+          >
+            <title id="commonmark-diagram-title">
+              CommonMark · 503 passed, 149 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="213.28138 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="63.17878 276.46015"
+              stroke-dashoffset="-213.28138"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">77.1%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="CommonMark">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/commonmark?state=pass#commonmark-features"
+                  >503</a
+                ></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                ><a href="/coverage/commonmark?state=fail#commonmark-features"
+                  >149</a
+                ></strong
+              >
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+          <div class="card-actions">
+            <small>CommonMark 0.31.2 examples</small
+            ><a
+              class="card-link"
+              href="/coverage/commonmark"
+              aria-label="CommonMark details"
+              >Details</a
+            >
+          </div>
+        </article>
+        <article id="gfm-card" class="standard-card" aria-labelledby="gfm-card-title">
+          <div class="card-heading">
+            <h3 id="gfm-card-title">GFM</h3>
+            <a
+              class="card-reference"
+              href="https://github.github.com/gfm/"
+              title="GFM reference, GFM 0.29 extension fixtures"
+              aria-label="GFM reference, GFM 0.29 extension fixtures"
+              >GFM 0.29 extension fixtures<span aria-hidden="true">↗</span></a
+            >
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="gfm-diagram-title"
+          >
+            <title id="gfm-diagram-title">GFM · 3 passed, 2 failing, 0 untested</title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="165.87609 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="110.58406 276.46015"
+              stroke-dashoffset="-165.87609"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">60%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="GFM">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/gfm?state=pass#gfm-features">3</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                ><a href="/coverage/gfm?state=fail#gfm-features">2</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+          <div class="card-actions">
+            <small>GFM 0.29 extension fixtures</small
+            ><a class="card-link" href="/coverage/gfm" aria-label="GFM details"
+              >Details</a
+            >
+          </div>
+        </article>
+        <article id="csv-card" class="standard-card" aria-labelledby="csv-card-title">
+          <div class="card-heading">
+            <h3 id="csv-card-title">CSV</h3>
+            <a
+              class="card-reference"
+              href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+              title="CSV reference, RFC 4180 selected constraints"
+              aria-label="CSV reference, RFC 4180 selected constraints"
+              >RFC 4180 selected constraints<span aria-hidden="true">↗</span></a
+            >
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="csv-diagram-title"
+          >
+            <title id="csv-diagram-title">CSV · 29 passed, 0 failing, 0 untested</title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="CSV">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/csv?state=pass#csv-features">29</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+          <div class="card-actions">
+            <small>RFC 4180 selected constraints</small
+            ><a class="card-link" href="/coverage/csv" aria-label="CSV details"
+              >Details</a
+            >
+          </div>
+        </article>
+        <article id="tsv-card" class="standard-card" aria-labelledby="tsv-card-title">
+          <div class="card-heading">
+            <h3 id="tsv-card-title">TSV dialect</h3>
+            <a
+              class="card-reference"
+              href="https://git.waozi.xyz/ziran/csv"
+              title="TSV dialect reference, Configured tab delimiter"
+              aria-label="TSV dialect reference, Configured tab delimiter"
+              >Configured tab delimiter<span aria-hidden="true">↗</span></a
+            >
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="tsv-diagram-title"
+          >
+            <title id="tsv-diagram-title">
+              TSV dialect · 6 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="TSV dialect">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/tsv?state=pass#tsv-features">6</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+          <div class="card-actions">
+            <small>Configured tab delimiter</small
+            ><a class="card-link" href="/coverage/tsv" aria-label="TSV dialect details"
+              >Details</a
+            >
+          </div>
+        </article>
+        <article
+          id="workbook-card"
+          class="standard-card"
+          aria-labelledby="workbook-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="workbook-card-title">Workbook formats</h3>
+            <a
+              class="card-reference"
+              href="https://git.waozi.xyz/ziran/gnumeric"
+              title="Workbook formats reference, Native import and save paths"
+              aria-label="Workbook formats reference, Native import and save paths"
+              >Native import and save paths<span aria-hidden="true">↗</span></a
+            >
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="workbook-diagram-title"
+          >
+            <title id="workbook-diagram-title">
+              Workbook formats · 7 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="Workbook formats">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/workbook?state=pass#workbook-features">7</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+          <div class="card-actions">
+            <small>Native import and save paths</small
+            ><a
+              class="card-link"
+              href="/coverage/workbook"
+              aria-label="Workbook formats details"
+              >Details</a
+            >
+          </div>
+        </article>
+        <h2 class="coverage-category" id="document-apis">
+          Document API compatibility<span aria-label="1 compatibility targets">1</span>
+        </h2>
+        <article
+          id="marked-card"
+          class="standard-card"
+          aria-labelledby="marked-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="marked-card-title">Marked</h3>
+            <a
+              class="card-reference"
+              href="https://marked.js.org/using_advanced"
+              title="Marked reference, inventory 18.4.1"
+              aria-label="Marked reference, inventory 18.4.1"
+              >API · 18.4.1<span aria-hidden="true">↗</span></a
+            >
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="marked-diagram-title"
+          >
+            <title id="marked-diagram-title">
+              Marked · 146 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="Marked">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/marked?state=pass#marked-features">146</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+          <div class="card-actions">
+            <small>Marked Markdown API</small
+            ><a class="card-details" href="/coverage/marked" aria-label="Marked details"
+              >Details</a
+            ><a
+              class="card-link"
+              href="/examples/marked"
+              aria-label="Marked live example"
+              >Live example</a
             >
           </div>
         </article>

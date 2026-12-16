@@ -1,0 +1,50 @@
+[
+  {
+    "id": "tabs",
+    "category": "Configured TSV dialect",
+    "operation": "parse",
+    "input": "a\tb\n",
+    "expected": [["a", "b"]]
+  },
+  {
+    "id": "quoted-tab",
+    "category": "Configured TSV dialect",
+    "operation": "parse",
+    "input": "\"a\tb\"\tc",
+    "expected": [["a\tb", "c"]]
+  },
+  {
+    "id": "doubled-quote",
+    "category": "Configured TSV dialect",
+    "operation": "parse",
+    "input": "\"a\"\"b\"\tc",
+    "expected": [["a\"b", "c"]]
+  },
+  {
+    "id": "cr-records",
+    "category": "Configured TSV dialect",
+    "operation": "parse",
+    "input": "a\tb\rc\td",
+    "expected": [
+      ["a", "b"],
+      ["c", "d"]
+    ]
+  },
+  {
+    "id": "generate-lf",
+    "category": "Configured TSV dialect",
+    "operation": "format",
+    "input": [
+      ["a", "b"],
+      ["c", "d"]
+    ],
+    "expected": "a\tb\nc\td"
+  },
+  {
+    "id": "quote-tab",
+    "category": "Configured TSV dialect",
+    "operation": "format",
+    "input": [["a\tb", "c"]],
+    "expected": "\"a\tb\"\tc"
+  }
+]

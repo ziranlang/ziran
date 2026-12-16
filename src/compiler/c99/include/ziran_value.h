@@ -100,6 +100,9 @@ zx_value __zxv_promise_with_resolvers(void);
 /* Reflect.defineProperty: a descriptor with get and set functions makes an
  * accessor. Returns whether the property was defined. */
 zx_value __zxv_define_property(zx_value object, zx_value key, zx_value descriptor);
+/* Reflect.deleteProperty: returns false for a non-configurable property.
+ * Deleting an absent property succeeds. Accessors are not invoked. */
+zx_value __zxv_delete_property(zx_value object, zx_value key);
 /* A Uint8Array of a given length, or with the bytes of an array or another
  * view. set_prototype is Reflect.setPrototypeOf. */
 zx_value __zxv_new_bytes(zx_value length_or_source);
@@ -184,6 +187,7 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_async_run __zxv_async_run
 #define zxv_promise_with_resolvers __zxv_promise_with_resolvers
 #define zxv_define_property __zxv_define_property
+#define zxv_delete_property __zxv_delete_property
 #define zxv_new_bytes __zxv_new_bytes
 #define zxv_new_data_view __zxv_new_data_view
 #define zxv_get_prototype __zxv_get_prototype

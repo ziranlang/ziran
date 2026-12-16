@@ -224,15 +224,17 @@ class FileDrops {
     if (!this.pending.length) {
       return [];
     }
-    return this.pending.splice(0).map((file) => {
-      if (this.files.size >= dropLimit) {
-        this.files.delete(this.files.keys().next().value);
-      }
-      const id = crypto.getRandomValues(new Uint32Array(4)).join("-");
-      const path = `/dropped/${id}/${file.name}`;
-      this.files.set(path, file);
-      return path;
-    });
+    return this.pending.splice(0).map((file) => this.mount(file));
+  }
+
+  mount(file: File) {
+    if (this.files.size >= dropLimit) {
+      this.files.delete(this.files.keys().next().value);
+    }
+    const id = crypto.getRandomValues(new Uint32Array(4)).join("-");
+    const path = `/dropped/${id}/${file.name}`;
+    this.files.set(path, file);
+    return path;
   }
 
   take(path: string) {
@@ -256,6 +258,9 @@ export function serviceHost(
 ) {
   const resolved = new Map<string, Function>();
   return {
+    mountFile(file: File): string {
+      return runtime().drops.mount(file);
+    },
     takeDroppedFile(path: string): File | undefined {
       return runtime().drops.take(path);
     },

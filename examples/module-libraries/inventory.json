@@ -151,7 +151,7 @@
   },
   {
     "module": "clipboard/clipboard",
-    "source": "clipboard/clipboard.ts",
+    "source": "clipboard/api.c",
     "package": "ziran/clipboard",
     "entry": "clipboard",
     "example": true

@@ -5,6 +5,7 @@ void x11_clipboard_open(Display *, Window);
 int x11_clipboard_event(const XEvent *);
 void x11_clipboard_close(void);
 const char *platform_clipboard_read_sync(void);
+const char *platform_clipboard_paste(const char **data, size_t *length, int *format);
 int platform_file_offer(const char *uris, const char *copied, int cut);
 const char *platform_file_read(int *format);
 int platform_file_drag(const char *uris);

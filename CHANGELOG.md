@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Paste PNG images through `ziran/clipboard` on X11 and in browsers. The
+  shared paste API also returns text and X11 file selections.
+
 - Preserve Lua numeric byte-view access through shared modules. Share ASCII and
   Latin-1 decoding between Requests and Python codecs through the bytes core.
 

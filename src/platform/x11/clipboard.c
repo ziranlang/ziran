@@ -24,16 +24,24 @@ static Window window, sync_window;
 
 typedef struct {
   char *text;
-  size_t length;
+  size_t length, capacity;
   int incremental;
 } ClipboardRead;
 
 static Atom clipboard, utf8, targets, property, sync_property, incremental;
-static Atom uri_list, copied_files, kde_cut, drag_selection;
+static Atom uri_list, copied_files, kde_cut, drag_selection, png;
 static char *owned, *file_uris, *file_action, *drag_uris;
 static int file_cut;
 
-enum { FILE_BYTES = 1024 * 1024, GNOME = 1, KDE = 2, URI_LIST = 4 };
+enum {
+  FILE_BYTES = 1024 * 1024,
+  PNG_BYTES = 64 * 1024 * 1024,
+  GNOME = 1,
+  KDE = 2,
+  URI_LIST = 4,
+  PNG = 8,
+  TEXT = 16
+};
 
 static unsigned long clipboard_revision;
 static ClipboardRead async_read, sync_read;
@@ -50,6 +58,7 @@ void x11_clipboard_open(Display *d, Window w) {
   XSetWindowAttributes attributes = {.event_mask = PropertyChangeMask};
   sync_window = XCreateWindow(d, w, 0, 0, 1, 1, 0, 0, InputOnly, CopyFromParent,
                               CWEventMask, &attributes);
+  png = XInternAtom(d, "image/png", False);
   uri_list = XInternAtom(d, "text/uri-list", False);
   copied_files = XInternAtom(d, "x-special/gnome-copied-files", False);
   kde_cut = XInternAtom(d, "application/x-kde-cutselection", False);
@@ -227,10 +236,10 @@ static int receive(ClipboardRead *read, Window requestor, Atom from, Atom target
   int format;
   unsigned long length, remaining;
   unsigned char *data = NULL;
-  if (XGetWindowProperty(display, requestor, from, 0,
-                         target == utf8 ? 16 * 1024 * 1024 : FILE_BYTES / 4 + 2, True,
-                         AnyPropertyType, &type, &format, &length, &remaining,
-                         &data) != Success) {
+  if (XGetWindowProperty(
+          display, requestor, from, 0,
+          target == utf8 || target == png ? 16 * 1024 * 1024 : FILE_BYTES / 4 + 2, True,
+          AnyPropertyType, &type, &format, &length, &remaining, &data) != Success) {
     return -1;
   }
   if (remaining) {
@@ -249,6 +258,12 @@ static int receive(ClipboardRead *read, Window requestor, Atom from, Atom target
     int mask = 0;
     for (unsigned long i = 0; i < length; i++) {
       Atom atom = ((Atom *)data)[i];
+      if (atom == png) {
+        mask |= PNG;
+      }
+      if (atom == utf8) {
+        mask |= TEXT;
+      }
       if (atom == copied_files) {
         mask |= GNOME;
       }
@@ -264,8 +279,10 @@ static int receive(ClipboardRead *read, Window requestor, Atom from, Atom target
     return 1;
   }
   if (type != target || format != 8 ||
-      (target != utf8 && (read->length + length > FILE_BYTES + 5 ||
-                          (length && memchr(data, 0, length))))) {
+      (target == png && length > PNG_BYTES - read->length) ||
+      (target != utf8 && target != png &&
+       (read->length + length > FILE_BYTES + 5 ||
+        (length && memchr(data, 0, length))))) {
     if (data) {
       XFree(data);
     }
@@ -275,11 +292,21 @@ static int receive(ClipboardRead *read, Window requestor, Atom from, Atom target
   if (length > SIZE_MAX - read->length - 1) {
     fail();
   }
-  char *text = realloc(read->text, read->length + length + 1);
-  if (!text) {
-    fail();
+  size_t required = read->length + length + 1;
+  if (required > read->capacity) {
+    size_t capacity = required;
+    if (target == png && read->incremental && required < PNG_BYTES / 2) {
+      capacity *= 2;
+    }
+    char *buffer = realloc(read->text, capacity);
+    if (!buffer) {
+      XFree(data);
+      return -1;
+    }
+    read->text = buffer;
+    read->capacity = capacity;
   }
-  read->text = text;
+  char *text = read->text;
   if (length) {
     memcpy(text + read->length, data, length);
   }
@@ -322,7 +349,7 @@ static int read_selection(Atom selection, Atom target, Time time) {
   XDeleteProperty(display, sync_window, sync_property);
   XConvertSelection(display, selection, target, sync_property, sync_window, time);
   XFlush(display);
-  long long deadline = monotonic_ms() + 250;
+  long long deadline = monotonic_ms() + (target == png ? 2000 : 250);
   bool done = false;
   do {
     XEvent event;
@@ -369,25 +396,7 @@ const char *platform_clipboard_read_sync(void) {
                                                                        : "";
 }
 
-const char *platform_file_read(int *format) {
-  *format = 0;
-  if (!display) {
-    *format = -1;
-    return NULL;
-  }
-  Window owner = XGetSelectionOwner(display, clipboard);
-  if (owner == None) {
-    return NULL;
-  }
-  if (owner == window) {
-    *format = 1;
-    return file_action;
-  }
-  if (!read_selection(clipboard, targets, CurrentTime)) {
-    *format = -1;
-    return NULL;
-  }
-  int offered = (int)sync_read.length;
+static const char *read_files(Window owner, int offered, int *format) {
   if (!(offered & (GNOME | URI_LIST))) {
     return NULL;
   }
@@ -410,6 +419,65 @@ const char *platform_file_read(int *format) {
   }
   *format = kind;
   return sync_read.text;
+}
+
+const char *platform_file_read(int *format) {
+  *format = 0;
+  if (!display) {
+    *format = -1;
+    return NULL;
+  }
+  Window owner = XGetSelectionOwner(display, clipboard);
+  if (owner == None) {
+    return NULL;
+  }
+  if (owner == window) {
+    *format = 1;
+    return file_action;
+  }
+  if (!read_selection(clipboard, targets, CurrentTime)) {
+    *format = -1;
+    return NULL;
+  }
+  int offered = (int)sync_read.length;
+  return read_files(owner, offered, format);
+}
+
+/* The returned bytes belong to the selection reader until the next read.
+ * Unlike text and URI lists, PNG data may contain embedded zeroes. */
+const char *platform_clipboard_paste(const char **data, size_t *length, int *format) {
+  if (!display) {
+    return "unavailable";
+  }
+  Window owner = XGetSelectionOwner(display, clipboard);
+  if (owner == None) {
+    return "empty";
+  }
+  if (owner == window) {
+    *format = 1;
+    *data = file_action ? file_action : owned;
+    return file_action ? "files" : "text";
+  }
+  if (!read_selection(clipboard, targets, CurrentTime) ||
+      XGetSelectionOwner(display, clipboard) != owner) {
+    return "unavailable";
+  }
+  int offered = (int)sync_read.length;
+  if (!(offered & PNG) && (offered & (GNOME | URI_LIST))) {
+    *data = read_files(owner, offered, format);
+    return *data ? "files" : "unavailable";
+  }
+  if (!(offered & (PNG | TEXT))) {
+    return "unsupported";
+  }
+  Atom target = offered & PNG ? png : utf8;
+  if (!read_selection(clipboard, target, CurrentTime) ||
+      XGetSelectionOwner(display, clipboard) != owner) {
+    return "unavailable";
+  }
+  *data = sync_read.text;
+  *length = sync_read.length;
+  return target == png ? "image" : "text";
 }
 
 const char *x11_drag_read(Time time) {

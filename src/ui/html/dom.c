@@ -1306,7 +1306,8 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       break;
     }
   }
-  zx_error("unsupported DOM property %s", name);
+  /* Probing an absent property on a DOM node yields undefined. */
+  return zx_void();
 }
 
 static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,

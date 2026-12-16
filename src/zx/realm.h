@@ -47,17 +47,6 @@ static ZxValue initialize_realm(ZxRuntime *r, ZxValue *snapshot) {
     }
     builtin_field(r, global, label, read_field(r, proto, "constructor"), method);
   }
-  ZxValue symbol = function_fields(r, zx_builtin(r, ZX_BUILTIN_SYMBOL), 1);
-  static const char *const keys[] = {
-      "asyncDispose", "asyncIterator", "dispose",  "hasInstance", "isConcatSpreadable",
-      "iterator",     "match",         "matchAll", "metadata",    "replace",
-      "search",       "species",       "split",    "toPrimitive", "toStringTag",
-      "unscopables"};
-  for (size_t i = 0; i < sizeof keys / sizeof *keys; i++) {
-    builtin_field(r, symbol, keys[i], well_known_key(r, keys[i]), 0);
-  }
-  builtin_field(r, symbol, "for", zx_builtin(r, ZX_BUILTIN_SYMBOL_FOR), method);
-  builtin_field(r, symbol, "keyFor", zx_builtin(r, ZX_BUILTIN_SYMBOL_KEY_FOR), method);
   builtin_field(r, function_fields(r, zx_builtin(r, ZX_BUILTIN_REGEXP), 1), "escape",
                 zx_builtin(r, ZX_BUILTIN_REGEXP_ESCAPE), method);
   ZxValue array = function_fields(r, zx_builtin(r, ZX_BUILTIN_ARRAY), 1);

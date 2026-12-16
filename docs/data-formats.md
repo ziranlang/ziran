@@ -10,7 +10,8 @@ operations into document editing, import and export.
 | Format | Shared implementation | Related callers |
 | --- | --- | --- |
 | Markdown | [Text module](../modules/text/README.md) | Marked API compatibility, Markdown display and editor views |
-| CSV and delimited text | [CSV module](../modules/csv/README.md) | Python `csv.reader`, spreadsheet import, export and clipboard cells |
+| CSV and delimited text | [CSV module](../modules/csv/README.md) | Python `csv.reader` and direct delimited-text callers |
+| Workbook files | [Gnumeric bindings](../modules/gnumeric/README.md) | Native workbook import and export, including CSV |
 | JSON | [JSON module](../modules/json/README.md) | Language and library adapters that parse or serialize JSON |
 | Compressed data | [ZIP module](../modules/zip/README.md) | Callers using its compression and checksum operations |
 

@@ -82,12 +82,12 @@ void check_join_assignments(Check *c, Narrow *base, Check *first, Narrow *entry,
     } else {
       Type *alternate = check_known(other, name);
       if (alternate) {
-        /* A primitive guard on any only narrows the matching branch.
-         * Merging back with the unrestricted path restores any. */
-        Type *joined = v->type->kind == TYPE_ANY ? v->type
-                       : alternate->kind == TYPE_ANY
-                           ? alternate
-                           : check_union(c->frontend, v->type, alternate);
+        Type *joined = check_flow_union(c->frontend, v->type, alternate);
+        Type *declared = name->symbol->type;
+        if (declared && declared->kind == TYPE_UNKNOWN && !declared->syntax &&
+            joined->kind == TYPE_UNION && check_assignable(declared, joined, 0)) {
+          joined = declared;
+        }
         check_remember(c, name, joined);
         c->flow->assigned = v->assigned && check_assigned(other, name);
         c->flow->written = v->written;
@@ -332,6 +332,7 @@ int check_statement(Check *c, Node *n) {
     Check declarations = branch, remaining = branch;
     for (Node *item = n->b->items; item; item = item->next) {
       if (item->kind == N_CASE) {
+        Check fallthrough = branch;
         branch.flow = c->flow;
         if (item->a) {
           Type *test = switch_type(&branch, item->a, subject);
@@ -340,17 +341,19 @@ int check_statement(Check *c, Node *n) {
                 item->source, item->name_start ? item->name_start : item->a->start,
                 item->end, "TS2678: case expression is not comparable to switch value");
           }
-          /* A fall-through path need not satisfy this label's condition. */
           Node match = {.kind = N_BINARY, .text = "===", .a = n->a, .b = item->a};
-          if (terminated) {
-            check_narrow(&branch, &match, 1);
-          }
+          check_narrow(&branch, &match, 1);
           check_narrow(&remaining, &match, 0);
         } else {
-          if (terminated) {
-            branch.flow = remaining.flow;
-          }
+          branch.flow = remaining.flow;
           has_default = 1;
+        }
+        /* A label admits both a direct match and any path that continued
+         * from the previous clause, including writes made on that path. */
+        if (!terminated) {
+          Check direct = branch;
+          branch.flow = c->flow;
+          check_join_flow(&branch, &direct, &fallthrough);
         }
         terminated = 0;
       } else if (item->kind != N_FUNCTION) {

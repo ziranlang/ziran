@@ -422,9 +422,11 @@ def capture(name):
         if name == "requests":
             directories += ["tools/runner", "modules/http"]
     elif name == "libgdx":
-        paths.update({"examples/gdx/Catch.java", "tools/compiler-cache.py"})
+        paths.update({"examples/gdx/Catch.java", "tools/compiler-cache.py",
+                      "tests/coverage/portable.ts", "tools/native-env"})
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/compiler", "src/zx", "src/ui/html", "src/platform/posix",
+                        "src/platform/web", "tools/web", "modules/bytes",
                         "modules/math", "modules/ui", "modules/gdx", "modules/host"]
     elif name == "love":
         # This standalone runner links the non-UI ZX runtime and LÖVE's own

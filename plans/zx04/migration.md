@@ -83,3 +83,14 @@ For reproduction, use the [Shovey harness](../../tests/benchmarks/applications/s
 with `--zx04-aot --campaign --cpu-profile --runs 7 --keep`, then run `phases.py`
 with the report and retained scratch directory. Keep both players on the same
 filesystem. Measure the rendered target independently of the rules replay.
+
+## Avoiding a redundant loop plan
+
+After a batch leaves one iteration for the compiled body, the next jump can
+skip planning once. Polling and the ordinary loop condition still run. The
+[paired replay samples](migration-samples.json) under `backedge` use the same
+LLVM IR and compiler flags with the original host (`control`) and this change
+(`alt`). Excluding the first warmup pair, seven pairs on CPU 31 gave median
+move CPU times of 299.500 and 235.756 ms (21.3% less) and process times of
+553.313 and 489.026 ms. All 176 final boards matched. This measures isolated
+game logic and leaves the rendered launch-to-exit target open.

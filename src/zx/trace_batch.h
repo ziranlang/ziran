@@ -142,8 +142,6 @@ static inline int zx_trace_update_map(const ZxScalarTrace *t, ZxHeap *map,
   return 1;
 }
 
-enum { ZX_TRACE_COMMITTED = 2 };
-
 #include "trace_reduce.h"
 
 /* Evaluate only scalar steps. Keep all changes private until an exact
@@ -249,7 +247,7 @@ done:
     state[1].number = cursor + iteration - 1;
   }
   *acc = zx_accumulator_result(r, primary->commit ? total : previous);
-  return primary->commit ? ZX_TRACE_COMMITTED : 1;
+  return primary->commit ? ZX_TRACE_COMMITTED : ZX_TRACE_REPLAY;
 }
 
 /* A counted Lua search reads consecutive numeric slots until a comparison
@@ -422,7 +420,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
 #endif
   if (portable && fork == ZX_TRACE_STEPS && wide == ZX_TRACE_REGS &&
       zx_trace_scan(primary, frame, extra, v, predicate)) {
-    return 1;
+    return ZX_TRACE_REPLAY;
   }
   if (portable && (primary->carried || destination) &&
       (primary->count <= ZX_REDUCE_STEPS || primary->unrolled)) {
@@ -505,7 +503,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
           id < frame->nregisters ? regs + id : extra[id - frame->nregisters];
       value->number = t->commit ? v[id] : previous[j];
     }
-    return t->commit ? ZX_TRACE_COMMITTED : completed > 1;
+    return t->commit ? ZX_TRACE_COMMITTED : (completed > 1 ? ZX_TRACE_REPLAY : 0);
   }
 #else
   (void)slot;
@@ -764,7 +762,7 @@ done:
     }
   }
   zx_trace_restore(undo);
-  return iteration > 1;
+  return iteration > 1 ? ZX_TRACE_REPLAY : 0;
 }
 
 static size_t zx_trace_slot(ZxRuntime *r, unsigned function, unsigned tail) {

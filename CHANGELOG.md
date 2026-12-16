@@ -35,10 +35,17 @@
   intersections. Check both when assigning functions with metadata, including
   NumPy functions imported from C99.
 
+- Match NumPy array copy choices, inferred dtypes, range construction, selected
+  callable adapters and ufunc metadata against NumPy 2.2.4. Record 581 passing
+  comparisons across six ZX frontends and Python native: 576 of the fixed 605
+  names exercised, with 29 untested. Keep lazy iteration and remaining behavior
+  visible as gaps.
+
 - Match Requests multipart preparation, status aliases, session header removal,
   live response properties and binary bodies through shared HTTP and bytes
-  primitives. Record 219 passing comparisons across six ZX frontends and Python
-  native against pinned Requests 2.32.3, retaining the 118-name inventory and
+  primitives. Share JSON grammar diagnostics and preserve Python error attributes,
+  including codepoint positions. Record 242 passing comparisons across six ZX
+  frontends and Python native against pinned Requests 2.32.3, retaining the 118-name inventory and
   documenting behavior still unverified. Compare one Python Requests image on
   Linux and Chromium interpreted JavaScript, compiled JavaScript and C/Wasm,
   including binary multipart wire bytes and caught transport errors.

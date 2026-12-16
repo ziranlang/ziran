@@ -56,6 +56,11 @@ and portable execution, including existing exception behavior, 49 integer
 outputs, 252 BLAKE2 parameter results and 33 MIME outputs. A separate current
 loop-JIT check (`d6184212cdc02ef8a6e4b7d7e7bd4dc86ebb`) matched the integer
 outputs with one compiled loop, two entries and 7,164 native iterations.
+The native follow-up `0cc1f68529adeb80287bad9bae7eecac3dd5` also passed the
+integer, BLAKE2 and MIME fixtures and all three generator/context regressions
+against CPython 3.13.5. Its loop-JIT execution again recorded one compiled
+loop, two entries and 7,164 iterations. Evidence is retained in
+`/tmp/python-int-mime-native-AvEVmU`.
 
 The complete SDK example job `3191c4fcfb05287f128deb25ffc62dd3fe7d` passed
 432 independent entry/frontend cells and all six 72-entry aggregate programs.

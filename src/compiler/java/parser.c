@@ -52,7 +52,7 @@ typedef struct {
   Name *members, *locals, *declared_types, *type_parameters;
   Reference *references;
   Name *imports, *static_imports, *patterns, *qualified;
-  int abstract, is_final, is_native, in_switch, in_constructor;
+  int abstract, is_final, is_native, in_switch, in_constructor, char_sequences;
   int synchronized, monitors, auto_closeable, threads, worker;
   Name *descriptor, *literals, *annotations;
   int class_objects, redirect, exception_types, services, finalization, in_main,
@@ -516,6 +516,7 @@ static void path(Java *j, int imported) {
     }
     if (!is_static && (!strcmp(name, "java.util.ServiceLoader") ||
                        !strcmp(name, "java.lang.ref.WeakReference") ||
+                       !strcmp(name, "java.lang.CharSequence") ||
                        !strcmp(name, "java.io.PrintStream") ||
                        !strcmp(name, "java.io.ByteArrayOutputStream"))) {
       expect(j, ";");
@@ -552,6 +553,10 @@ static const char *mapped_type(Java *j, const char *base) {
   }
   if (!strcmp(base, "String")) {
     return "string";
+  }
+  if (!strcmp(base, "CharSequence") && !lookup(j->declared_types, base)) {
+    j->char_sequences = 1;
+    return "$JavaCharSequence";
   }
   if (!strcmp(base, "Integer") && !lookup(j->declared_types, base)) {
     return "Number";
@@ -960,6 +965,13 @@ static Name *resolve_method(Java *j, Name *method, const char *argument) {
         return m;
       }
     }
+    if (!strcmp(argument, "String")) {
+      for (Name *m = method; m; m = lookup(m->next, method->name)) {
+        if (m->parameter && !strcmp(m->parameter, "CharSequence")) {
+          return m;
+        }
+      }
+    }
     for (Name *m = method; m; m = lookup(m->next, method->name)) {
       if (m->parameter && !strcmp(m->parameter, "Object")) {
         return m;
@@ -991,6 +1003,12 @@ static const char *type_test(Java *j, const char *name) {
   }
   if (!strcmp(name, "Object")) {
     return "value != null";
+  }
+  if (!strcmp(name, "CharSequence") && !lookup(j->declared_types, name)) {
+    return format(j,
+                  "typeof value === 'string' || (typeof value === 'object' && value "
+                  "!== null && %s in value)",
+                  class_marker(j, name, 0));
   }
   const char *base = source_text(j->l.source->arena, name, strcspn(name, "<"));
   return format(j, "typeof value === 'object' && value !== null && %s in value",
@@ -1040,7 +1058,8 @@ static const char *operand(Java *j) {
     const char *cast = look.token.text;
     if (look.token.kind == TOK_NAME && !lookup(j->locals, cast) &&
         (lookup(j->declared_types, cast) || !strcmp(cast, "String") ||
-         !strcmp(cast, "Object"))) {
+         !strcmp(cast, "Object") ||
+         (!strcmp(cast, "CharSequence") && !lookup(j->declared_types, cast)))) {
       lex_next(&look);
       if (token_is(&look, ")") || token_is(&look, "<")) {
         next(j);
@@ -1127,10 +1146,12 @@ static const char *operand(Java *j) {
           write_word(j, format(j, "$javaArray(%s,", class_object(j, kind)));
         }
         write_word(
-            j, "((length: number) => { if (length < 0) throw new "
-               "Error('NegativeArraySizeException'); return new Array(length).fill(");
-        write_word(j, initial(name));
-        write_word(j, "); })(");
+            j, format(j,
+                      "((length: number) => { if (length < 0) throw new "
+                      "Error('NegativeArraySizeException'); const result: %s[] = []; "
+                      "result.length = length; return result.fill(%s); })(",
+                      mapped_type(j, name),
+                      !strcmp(initial(name), "null") ? "null as any" : initial(name)));
         expression(j, "int");
         expect(j, "]");
         write_word(j, ")");
@@ -1373,6 +1394,78 @@ static const char *operand(Java *j) {
         wrap(j, primary_start, "$notify(",
              !strcmp(name, "notifyAll") ? ",true)" : ",false)");
         kind = "void";
+        continue;
+      }
+      /* Java String and CharSequence expose UTF-16 units. The shared string
+       * core supplies storage; these bounds and dispatch rules are Java's. */
+      int string = !strcmp(kind, "String") && !lookup(j->declared_types, kind);
+      int sequence = !strcmp(kind, "CharSequence") && !lookup(j->declared_types, kind);
+      if (instance && (string || sequence) && !strcmp(name, "length") && take(j, "(")) {
+        expect(j, ")");
+        if (sequence) {
+          wrap(j, primary_start,
+               "((value: $JavaCharSequence) => typeof value === 'string' ? "
+               "value.length : value.length())(",
+               ")");
+          j->char_sequences = 1;
+        } else {
+          write_word(j, ".length");
+        }
+        kind = "int";
+        continue;
+      }
+      if (instance && (string || sequence) && !strcmp(name, "charAt") && take(j, "(")) {
+        wrap(j, primary_start,
+             sequence ? "((value: $JavaCharSequence, index: number) => { "
+                        "if (typeof value !== 'string') return value.charAt(index); "
+                        "if (index < 0 || index >= value.length) throw new "
+                        "Error('StringIndexOutOfBoundsException'); "
+                        "return value.charCodeAt(index); })("
+                      : "((value: string, index: number) => { "
+                        "if (index < 0 || index >= value.length) throw new "
+                        "Error('StringIndexOutOfBoundsException'); "
+                        "return value.charCodeAt(index); })(",
+             "");
+        write_word(j, ",");
+        expression(j, "int");
+        expect(j, ")");
+        write_word(j, ")");
+        if (sequence) {
+          j->char_sequences = 1;
+        }
+        kind = "char";
+        continue;
+      }
+      if (instance && (string || sequence) && !strcmp(name, "toString") &&
+          take(j, "(")) {
+        expect(j, ")");
+        wrap(j, primary_start,
+             "((value: $JavaCharSequence) => typeof value === 'string' ? "
+             "value : value.toString())(",
+             ")");
+        j->char_sequences = 1;
+        kind = "String";
+        continue;
+      }
+      if (instance && (string || sequence) && !strcmp(name, "subSequence") &&
+          take(j, "(")) {
+        wrap(j, primary_start,
+             "((value: $JavaCharSequence, start: number, end: number): "
+             "$JavaCharSequence => { "
+             "if (typeof value !== 'string') return value.subSequence(start, end); "
+             "if (start < 0 || end < start || end > value.length) throw new "
+             "Error('StringIndexOutOfBoundsException'); "
+             "return value.substring(start, end); })(",
+             "");
+        write_word(j, ",");
+        expression(j, "int");
+        expect(j, ",");
+        write_word(j, ",");
+        expression(j, "int");
+        expect(j, ")");
+        write_word(j, ")");
+        j->char_sequences = 1;
+        kind = "CharSequence";
         continue;
       }
       Name *owner = lookup(j->declared_types, kind);
@@ -2686,7 +2779,12 @@ static void class_declaration(Java *j, Name *nested, int local, const char *anon
       if (parent && parent->permitted && !lookup(parent->permitted, j->owner)) {
         error(j, "implementor not permitted");
       }
-      write_word(j, implemented);
+      if (!strcmp(implemented, "CharSequence") && !parent) {
+        j->char_sequences = 1;
+        write_word(j, "$JavaSequence");
+      } else {
+        write_word(j, implemented);
+      }
       declare(j, &interfaces,
               source_text(j->original->arena, implemented, strcspn(implemented, "<")),
               NULL, 0);
@@ -2889,6 +2987,15 @@ Node *java_parse(Frontend *frontend, Source *source) {
     wrap(&j, 0, thread_support, "");
   } else if (j.monitors) {
     wrap(&j, 0, monitors, "");
+  }
+  if (j.char_sequences) {
+    wrap(&j, 0,
+         "export interface $JavaSequence { length(): number; charAt(index: number): "
+         "number; "
+         "subSequence(start: number, end: number): $JavaCharSequence; toString(): "
+         "string; } "
+         "export type $JavaCharSequence = string | $JavaSequence; ",
+         "");
   }
   if (j.auto_closeable) {
     wrap(&j, 0, "interface AutoCloseable { close(): void; } ", "");

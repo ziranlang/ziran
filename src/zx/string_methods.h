@@ -330,7 +330,8 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
     int localized =
         named(name, "toLocaleLowerCase") || named(name, "toLocaleUpperCase");
     *result = string_case(r, value, upper,
-                          localized && n ? case_language(args[0]) : CASE_DEFAULT);
+                          localized && n ? case_language(first_locale(r, args[0]))
+                                         : CASE_DEFAULT);
     return 1;
   }
   if (named(name, "valueOf")) {

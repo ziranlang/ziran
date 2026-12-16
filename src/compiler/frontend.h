@@ -125,6 +125,7 @@ Type *frontend_regexp(Frontend *);
 Type *frontend_buffer_options(Frontend *);
 int frontend_view_call(Node *, int *);
 Type *frontend_bigint(Frontend *);
+Type *frontend_locales_argument(Frontend *);
 Type *frontend_view_type(Frontend *, int);
 Type *frontend_backed_view(Frontend *, int, Type *);
 Type *frontend_byte_codec(Frontend *, Node *, const char *);

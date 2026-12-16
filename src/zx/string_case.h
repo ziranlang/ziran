@@ -107,9 +107,6 @@ static size_t write_case(uint16_t *out, uint32_t point, int upper) {
 enum { CASE_DEFAULT, CASE_TURKIC, CASE_LITHUANIAN };
 
 static int case_language(ZxValue locale) {
-  if (locale.type == ZX_ARRAY) {
-    locale = locale.heap->length ? locale.heap->items[0] : zx_void();
-  }
   if (locale.type == ZX_VOID) {
     return CASE_DEFAULT;
   }

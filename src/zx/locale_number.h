@@ -7,10 +7,7 @@ typedef struct {
 
 static DecimalFormat decimal_format(ZxRuntime *r, const ZxValue *args, size_t n) {
   DecimalFormat format = {",", ".", 4, 3, 0, 3, 1};
-  ZxValue locale = n ? args[0] : zx_void();
-  if (locale.type == ZX_ARRAY) {
-    locale = locale.heap->length ? locale.heap->items[0] : zx_void();
-  }
+  ZxValue locale = n ? first_locale(r, args[0]) : zx_void();
   if (locale.type == ZX_VOID) {
     locale = builtin_call(r, ZX_BUILTIN_HOST_LOCALE, NULL, 0);
   }

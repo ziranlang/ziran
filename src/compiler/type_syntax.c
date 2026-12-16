@@ -1279,6 +1279,10 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
           }
           n->flags |= F_PARAMETER_PROPERTY | F_READONLY;
         } else {
+          if (visibility > 1) {
+            *l = after;
+            continue;
+          }
           if (visibility) {
             source_diagnostic(l->source, l->token.start,
                               "TS1028: Accessibility modifier already seen.");
@@ -1291,7 +1295,7 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
                               "TS1029: '%s' modifier must precede 'readonly' modifier.",
                               l->token.text);
           }
-          visibility = 1;
+          visibility++;
           n->flags |= F_PARAMETER_PROPERTY;
           if (token_is(l, "private")) {
             n->flags |= F_PRIVATE;

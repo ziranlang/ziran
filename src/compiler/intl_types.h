@@ -9,6 +9,10 @@ static Type *intl_interface(Frontend *f, const char *name) {
   return type;
 }
 
+Type *frontend_locales_argument(Frontend *f) {
+  return intl_interface(f, "Intl.LocalesArgument");
+}
+
 /* Use the ordinary template literal matcher for the ES2023 number format
  * signatures. An arbitrary string is not a StringNumericLiteral. */
 static Type *intl_numeric_string(Frontend *f) {
@@ -29,7 +33,7 @@ static Type *intl_namespace(Frontend *f) {
   Type *ns = frontend_primitive(f, ZX_OBJECT),
        *string = frontend_primitive(f, ZX_STRING),
        *number = frontend_primitive(f, ZX_NUMBER), *strings = array(f, string);
-  Type *locales = intl_interface(f, "Intl.LocalesArgument");
+  Type *locales = frontend_locales_argument(f);
   for (size_t i = 0; i < sizeof families / sizeof *families; i++) {
     const char *family = families[i];
     char name[64];

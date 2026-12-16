@@ -91,6 +91,11 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Track TypeScript assignments across loop exits, infer paired accessors
+  and generic spreads, and check weak types, callback variance, enum keys
+  and readonly projections. Accept locale objects and readonly locale lists
+  in number, bigint, date and string operations.
+
 - Support Python `quopri` byte and stream conversions, including header
   quoting, soft line breaks and malformed escapes. Split byte strings on
   CR, LF and CRLF with optional line endings.

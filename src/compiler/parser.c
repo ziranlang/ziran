@@ -799,15 +799,26 @@ static Node *regexp_literal(Parser *p) {
   int unicode_mode = 0;
   for (; lex_identifier_part(s, i); i++) {
     const char *flag = strchr(flags, text[i]);
-    if (!flag || (used & (1u << (flag - flags)))) {
-      source_error(s, i,
-                   flag ? "TS1500: Duplicate regular expression flag."
-                        : "TS1499: Unknown regular expression flag.");
+    const char *error = NULL;
+    if (!flag) {
+      error = "TS1499: Unknown regular expression flag.";
+    } else if (used & (1u << (flag - flags))) {
+      error = "TS1500: Duplicate regular expression flag.";
+    } else {
+      used |= 1u << (flag - flags);
+      if ((text[i] == 'u' || text[i] == 'v') && ++unicode_mode > 1) {
+        error = "TS1502: Regular expression flags u and v are mutually exclusive.";
+      }
     }
-    used |= 1u << (flag - flags);
-    if ((text[i] == 'u' || text[i] == 'v') && ++unicode_mode > 1) {
-      source_error(s, i,
-                   "TS1502: Regular expression flags u and v are mutually exclusive.");
+    if (error) {
+      if (frontend_javascript_source(s)) {
+        source_error(s, i, "%s", error);
+      }
+      /* Invalid flags do not change the type or end of the literal. */
+      source_diagnostic(s, i, "%s", error);
+      while (i + 1 < s->length && ((unsigned char)text[i + 1] & 0xc0) == 0x80) {
+        i++;
+      }
     }
   }
   n->a = source_node(s, N_STRING, start);
@@ -1622,8 +1633,7 @@ static Node *primary(Parser *p) {
             break;
           }
         }
-        if (strcmp(prop->c->text, "set") ||
-            (prop->a->items && prop->a->items->annotation)) {
+        if (strcmp(prop->c->text, "set")) {
           continue;
         }
         Node *getter = n->items;
@@ -1635,14 +1645,20 @@ static Node *primary(Parser *p) {
           }
           getter = getter->next;
         }
-        if (!getter) {
+        /* An annotated setter contextually types an unannotated getter,
+         * including any function expression it returns. Either accessor
+         * can be declared first. */
+        Node *parameter = prop->a->items;
+        if (parameter && parameter->annotation) {
+          if (getter && !getter->a->annotation) {
+            getter->a->annotation = parameter->annotation;
+          }
+        } else if (!getter) {
           source_diagnostic(l->source, prop->name_start,
                             "TS7032: Setter '%s' implicitly has an 'any' type.",
                             prop->text);
-          continue;
-        }
-        if (prop->a->items) {
-          prop->a->items->annotation = getter_type(getter->a);
+        } else if (parameter) {
+          parameter->annotation = getter_type(getter->a);
         }
       }
     }

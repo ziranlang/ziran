@@ -1,6 +1,48 @@
 // Independent programs: one unsupported construct cannot hide other results.
 export const cases = [
   [
+    "generic-spread-members",
+    "syntax/ObjectLiteralExpression",
+    "function cloneFields<T>(v:T){return {...v};} function copyFields<T extends {id:number}>(v:T){return {...v};} export function main(){const obj={id:1,label:'old'};const a=cloneFields(obj);const b=copyFields(obj);a.label='a';b.label='b';print(obj.label,a.label,b.label);}",
+    "old a b"
+  ],
+  [
+    "paired-accessor-context",
+    "syntax/GetAccessor",
+    "export function main(){const a={get read(){return x=>x.length;},set read(fn:(x:string)=>number){}};const b={set read(fn:(x:string)=>number){},get read(){return x=>x.length+1;}};print(a.read('abcd'),b.read('xy'));}",
+    "4 3"
+  ],
+  [
+    "break-assignment-paths",
+    "syntax/WhileStatement",
+    "function route(flag:boolean){let label:string;while(true){if(flag){label='left';break;}label='right';break;}let suffix:string;for(;;){suffix='!';break;}return label+suffix;} export function main(){print(route(true),route(false));}",
+    "left! right!"
+  ],
+  [
+    "readonly-rest-copy",
+    "syntax/ObjectBindingPattern",
+    "type DataRecord={name:string;inner:{value:number}};export function main(){const src:Readonly<DataRecord>={name:'orig',inner:{value:2}};const {inner,...copy}=src;copy.name='copy';inner.value++;const next={...src};next.name='next';print(src.name,copy.name,next.name,next.inner.value);}",
+    "orig copy next 3"
+  ],
+  [
+    "generic-method-input",
+    "syntax/MethodSignature",
+    "type ReceiverSlot<T>={put(cb:T):void};function useSlot(slot:ReceiverSlot<(v:unknown)=>void>){const specific:ReceiverSlot<(v:string)=>void>=slot;specific.put(s=>print(s.toUpperCase()));} export function main(){useSlot({put(cb:(v:unknown)=>void){cb('ok');}});}",
+    "OK"
+  ],
+  [
+    "readonly-locale-list",
+    "syntax/TypeReference",
+    "export function main(){const locales:Readonly<string[]>=['de-DE','en-US'];const en=new Intl.Locale('en-US');print((1234).toLocaleString(en),(1234).toLocaleString(locales),new Intl.NumberFormat([en]).format(1234));const de=new Intl.Locale('de-DE');const tr=new Intl.Locale('tr');print((1234n).toLocaleString([de]),'i'.toLocaleUpperCase(tr),'I'.toLocaleLowerCase([tr]));const d=new Date(0);print(d.toLocaleDateString(en,{timeZone:'UTC'}),d.toLocaleString([de,en],{timeZone:'UTC'}));}",
+    "1,234 1.234 1,234\n1.234 İ ı\n1/1/1970 1.1.1970, 00:00:00"
+  ],
+  [
+    "enum-literal-values",
+    "syntax/EnumDeclaration",
+    "enum SwitchState{Off,On} enum LetterCode{A='x'} export function main(){const state:SwitchState=1;const first:0=SwitchState.Off;const letter:'x'=LetterCode.A;print(state,first,letter);}",
+    "1 0 x"
+  ],
+  [
     "tuple-numeric-properties",
     "syntax/ArrayLiteralExpression",
     "interface Slots {0:string;2:number;} function view(s:Slots){return s[0]+':'+s[2];} export function main(){const values:Slots=['run',true,4];const pair:[string,boolean,number]=['end',false,9];print(view(values),view(pair),view(['next',0,5]));}",
@@ -557,6 +599,85 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "disjoint-weak-intersection",
+    "syntax/IntersectionType",
+    "interface Opt{z?:boolean} declare const xy:{x:string}&{y:number};const opt:Opt=xy;",
+    "TS2559"
+  ],
+  [
+    "break-without-assignment",
+    "syntax/WhileStatement",
+    "function run(flag:boolean){let x:string;while(true){if(flag)break;x='ok';break;}return x;}",
+    "TS2454"
+  ],
+  [
+    "callback-input-direction",
+    "syntax/MethodSignature",
+    "interface EventSourceLike<T>{listen(cb:(x:T)=>void):void} declare const wide:EventSourceLike<unknown>;const narrow:EventSourceLike<string>=wide;",
+    "TS2322"
+  ],
+  [
+    "overloaded-union-context",
+    "syntax/UnionType",
+    "interface Single{(x:number):string} interface Multi{(x:number):string;(x:string,y:boolean):number} const f: Single | Multi = x=>'ok';",
+    "TS7006"
+  ],
+  [
+    "readonly-tuple-index",
+    "syntax/TupleType",
+    "const pair:Readonly<[string,number]>=['a',2];pair[0]='b';",
+    "TS2540"
+  ],
+  [
+    "readonly-optional-delete",
+    "syntax/DeleteExpression",
+    "const obj:Readonly<{a?:string}>={};delete obj.a;",
+    "TS2704"
+  ],
+  [
+    "well-known-symbol-delete",
+    "syntax/DeleteExpression",
+    "delete Symbol['iterator'];",
+    "TS2704"
+  ],
+  ["symbol-constructor", "syntax/NewExpression", "new Symbol('id');", "TS7009"],
+  [
+    "spread-index-loss",
+    "syntax/ObjectLiteralExpression",
+    "declare const a:{[k:string]:number};const copy={...a,...{name:'x'}};copy['missing'];",
+    "TS7053"
+  ],
+  [
+    "spread-primitive-constraint",
+    "syntax/ObjectLiteralExpression",
+    "function copy<T extends number|{a:string}>(x:T){return {...x};}",
+    "TS2698"
+  ],
+  [
+    "enum-distinct-declarations",
+    "syntax/EnumDeclaration",
+    "enum A{X,Y} enum B{X,Y} const a:A=B.X;",
+    "TS2322"
+  ],
+  [
+    "enum-string-origin",
+    "syntax/EnumDeclaration",
+    "enum Label{First='one'} const item:Label='one';",
+    "TS2322"
+  ],
+  [
+    "duplicate-accessibility",
+    "syntax/ClassDeclaration",
+    "class Holder{private protected field=0;}",
+    "TS1028"
+  ],
+  [
+    "regexp-invalid-flag",
+    "syntax/RegularExpressionLiteral",
+    "const re=/abc/z;",
+    "TS1499"
+  ],
   [
     "tuple-numeric-missing",
     "syntax/ArrayLiteralExpression",

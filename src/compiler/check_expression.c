@@ -123,6 +123,12 @@ static Type *primitive(Check *c, int kind) {
 /* Structural comparisons in assignments, calls and type arguments share
  * the same missing-property diagnostics. The caller handles other errors. */
 int check_missing_properties(Node *node, Type *value, Type *expected) {
+  if (check_disjoint_weak_type(value, expected)) {
+    source_diagnostic(
+        node->source, node->start,
+        "TS2559: The value has no properties in common with the target type.");
+    return 1;
+  }
   /* A structural object can be iterable without implementing the array
    * interface. The missing array members are reported together. */
   if (expected->kind == ZX_ARRAY && !expected->syntax && !expected->numeric_view &&
@@ -242,17 +248,29 @@ static Type *contextual_function(Check *c, Type *expected) {
   if (expected && expected->kind == TYPE_UNION &&
       expected->element->kind == ZX_FUNCTION && expected->result->kind == ZX_FUNCTION) {
     Type *a = expected->element, *b = expected->result;
-    int compatible = a->arity == b->arity && a->rest == b->rest;
-    for (size_t i = 0; compatible && i < a->arity; i++) {
-      compatible = check_assignable(a->parameters[i], b->parameters[i], 0) &&
-                   check_assignable(b->parameters[i], a->parameters[i], 0);
+    /* Overloads can contribute different return types, but every input
+     * position must have an unambiguous type in the entire union. */
+    Type *result = a->result;
+    for (int side = 0; side < 2; side++) {
+      for (Type *sig = side ? b : a->next; sig; sig = sig->next) {
+        if (sig->arity != a->arity || sig->rest != a->rest ||
+            sig->required != a->required) {
+          return expected;
+        }
+        for (size_t i = 0; i < a->arity; i++) {
+          if (!check_assignable(a->parameters[i], sig->parameters[i], 0) ||
+              !check_assignable(sig->parameters[i], a->parameters[i], 0)) {
+            return expected;
+          }
+        }
+        result = check_union(c->frontend, result, sig->result);
+      }
     }
-    if (compatible) {
-      Type *combined = primitive(c, ZX_FUNCTION);
-      *combined = *a;
-      combined->result = check_union(c->frontend, a->result, b->result);
-      expected = combined;
-    }
+    Type *combined = primitive(c, ZX_FUNCTION);
+    *combined = *a;
+    combined->next = NULL;
+    combined->result = result;
+    expected = combined;
   }
   return expected;
 }
@@ -1807,6 +1825,12 @@ static Type *function(Check *c, Node *n, Type *expected) {
       Type *target = frontend_type(c->frontend, n->scope, implementation);
       if (!check_assignable(n->type->result, target, 0) &&
           !check_overrides(t->result, target)) {
+        if (check_disjoint_weak_type(n->type->result, target)) {
+          source_diagnostic(
+              n->source, shape->name_start,
+              "TS2559: The class has no properties in common with its target type.");
+          continue;
+        }
         int is_class = target->syntax && (target->syntax->flags & F_CLASS);
         source_diagnostic(n->source, shape->name_start,
                           is_class
@@ -2050,9 +2074,7 @@ static Type *string_call(Check *c, Node *node, const char *name, size_t count) {
     } else if (i == 2 && !strcmp(name, "localeCompare")) {
       expected = primitive(c, ZX_OBJECT);
     } else if (kind == ZX_LOCALES) {
-      Type *locales = primitive(c, ZX_ARRAY);
-      locales->element = primitive(c, ZX_STRING);
-      expected = check_union(f, locales->element, locales);
+      expected = frontend_locales_argument(f);
     } else {
       expected = primitive(c, kind);
     }
@@ -2779,6 +2801,13 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     return escape ? text : frontend_regexp(c->frontend);
   }
+  if ((n->flags & F_CONSTRUCT) &&
+      (id == ZX_BUILTIN_BIGINT || id == ZX_BUILTIN_SYMBOL)) {
+    source_diagnostic(n->source, n->start,
+                      "TS7009: A new expression whose target lacks a construct "
+                      "signature implicitly has an 'any' type.");
+    return check_invalid_call(c, n);
+  }
   if (id >= ZX_BUILTIN_BIGINT && id <= ZX_BUILTIN_BIGINT_AS_UINT_N) {
     if ((n->flags & F_CONSTRUCT) || n->a->annotation ||
         argument_count(n->items) != (id == ZX_BUILTIN_BIGINT ? 1u : 2u)) {
@@ -3326,10 +3355,7 @@ static Type *call(Check *c, Node *n, Type *context) {
                        "TS2554: toLocaleString accepts a locale and options");
         }
         if (count) {
-          Type *list = primitive(c, ZX_ARRAY);
-          list->element = primitive(c, ZX_STRING);
-          Type *locales = check_union(f, check_union(f, list->element, list),
-                                      frontend_undefined(f));
+          Type *locales = frontend_locales_argument(f);
           require_type(n->items, check_expression(c, n->items, locales), locales);
         }
         if (count == 2) {
@@ -3864,10 +3890,30 @@ static Type *jsx(Check *c, Node *n) {
   return primitive(c, TYPE_ELEMENT);
 }
 
+/* The same well-known symbol can be read with either member syntax. */
+static int well_known_symbol_access(Node *access) {
+  if (access->kind == N_INDEX && access->b->kind == N_STRING) {
+    Node member = {.kind = N_GET, .a = access->a, .text = access->b->text};
+    return frontend_builtin(&member) == ZX_BUILTIN_WELL_KNOWN_SYMBOL;
+  }
+  return access->kind == N_GET &&
+         frontend_builtin(access) == ZX_BUILTIN_WELL_KNOWN_SYMBOL;
+}
+
 static int readonly_field(Frontend *f, Node *access, Type *object) {
   const char *key = access->kind == N_GET         ? access->text
                     : access->b->kind == N_STRING ? access->b->text
                                                   : NULL;
+  if (well_known_symbol_access(access)) {
+    return 1;
+  }
+  if (object->kind == ZX_ARRAY && object->readonly_array && object->syntax &&
+      object->syntax->kind == N_TYPE_TUPLE && access->kind == N_INDEX &&
+      access->b->kind == N_NUMBER && access->b->number >= 0 &&
+      access->b->number < object->arity &&
+      floor(access->b->number) == access->b->number) {
+    return 1;
+  }
   if (key && !strcmp(key, "disposed") && frontend_stack_type(object) >= 0) {
     return 1;
   }
@@ -4746,6 +4792,10 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
   case N_INDEX: {
     Type *object = check_part(c, n->a, NULL), *key = check_expression(c, n->b, NULL);
     object = declared_read(c, n->a, object);
+    if (well_known_symbol_access(n)) {
+      t = primitive(c, TYPE_SYMBOL);
+      break;
+    }
     if (n->b->kind == N_STRING && unknown_global(c, n->a, n->b->text)) {
       source_diagnostic(n->source, n->start,
                         "TS7053: Element implicitly has an 'any' type because this key "

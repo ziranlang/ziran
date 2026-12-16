@@ -131,10 +131,23 @@ static void put_object_property(Check *c, Type *t, Symbol *prop) {
   t->properties = prop;
 }
 
-static void copy_spread(Check *c, Type *t, Type *spread) {
-  t->number_index = check_union(c->frontend, t->number_index, spread->number_index);
-  t->symbol_index = check_union(c->frontend, t->symbol_index, spread->symbol_index);
-  t->element = check_union(c->frontend, t->element, spread->element);
+/* A fresh spread preserves an index signature. When two shapes are
+ * combined only their common index signatures survive, with the union of
+ * their value types. An explicit property group has no implicit index. */
+static Type *spread_index(Check *c, Type *left, Type *right, Node *entry, int first) {
+  if (!right || (!first && !left) ||
+      (entry->next && !(entry->next->flags & F_SPREAD))) {
+    return NULL;
+  }
+  return check_union(c->frontend, left, right);
+}
+
+static void copy_spread(Check *c, Type *t, Type *spread, Node *entry, int first) {
+  t->number_index =
+      spread_index(c, t->number_index, spread->number_index, entry, first);
+  t->symbol_index =
+      spread_index(c, t->symbol_index, spread->symbol_index, entry, first);
+  t->element = spread_index(c, t->element, spread->element, entry, first);
   for (Symbol *s = spread->properties; s; s = s->next) {
     Type *value = frontend_spread_member(c->frontend, spread, s);
     if (!value) {
@@ -160,16 +173,16 @@ static void copy_spread(Check *c, Type *t, Type *spread) {
 
 /* Preserve each possible object shape across successive spreads. Otherwise
  * a union like {a: number} | {b: string} would admit an empty object. */
-static Type *spread_product(Check *c, Type *left, Type *right, Node *at,
+static Type *spread_product(Check *c, Type *left, Type *right, Node *at, int first,
                             size_t *count) {
   if (left->kind == TYPE_UNION) {
-    Type *a = spread_product(c, left->element, right, at, count);
-    Type *b = spread_product(c, left->result, right, at, count);
+    Type *a = spread_product(c, left->element, right, at, first, count);
+    Type *b = spread_product(c, left->result, right, at, first, count);
     return check_union(c->frontend, a, b);
   }
   if (right->kind == TYPE_UNION) {
-    Type *a = spread_product(c, left, right->element, at, count);
-    Type *b = spread_product(c, left, right->result, at, count);
+    Type *a = spread_product(c, left, right->element, at, first, count);
+    Type *b = spread_product(c, left, right->result, at, first, count);
     return check_union(c->frontend, a, b);
   }
   if (++*count >= 100000) {
@@ -179,7 +192,7 @@ static Type *spread_product(Check *c, Type *left, Type *right, Node *at,
   }
   Type *out = frontend_primitive(c->frontend, ZX_OBJECT);
   *out = *left;
-  copy_spread(c, out, right);
+  copy_spread(c, out, right, at, first);
   return out;
 }
 
@@ -196,8 +209,31 @@ void check_object_property(Check *c, Type *t, Symbol *prop) {
   put_object_property(c, t, prop);
 }
 
+static int spreadable(Type *type) {
+  if (type->kind == TYPE_UNION) {
+    return spreadable(type->element) && spreadable(type->result);
+  }
+  return type->kind == TYPE_ANY || type->kind == TYPE_NON_PRIMITIVE ||
+         type->kind == ZX_FUNCTION || type->kind == ZX_ARRAY ||
+         frontend_kind(type) == ZX_OBJECT;
+}
+
 Type *check_object_spread(Check *c, Node *object, Node *entry, Type *result,
                           Type *spread) {
+  /* A type parameter contributes its constraint. An unconstrained type
+   * parameter may be spread, while a concrete primitive alternative cannot. */
+  Type *generic_copy = NULL;
+  if (spread->syntax && spread->syntax->kind == N_TYPE_PARAMETER) {
+    /* A single generic spread preserves T itself. A call can supply fields
+     * beyond the constraint, which must survive result substitution. */
+    if (object->items == entry && !entry->next) {
+      generic_copy = spread;
+    }
+    if (!spread->syntax->annotation) {
+      return generic_copy ? generic_copy : result;
+    }
+    spread = spread->element;
+  }
   if (spread->kind == TYPE_UNION) {
     Type *shape = spread_shape(c, spread);
     if (shape) {
@@ -206,17 +242,19 @@ Type *check_object_spread(Check *c, Node *object, Node *entry, Type *result,
   }
   Type *present =
       check_without(c->frontend, check_without(c->frontend, spread, ZX_NULL), ZX_VOID);
-  if (!present || (present->kind != TYPE_ANY && present->kind != TYPE_NON_PRIMITIVE &&
-                   present->kind != ZX_FUNCTION && present->kind != ZX_ARRAY &&
-                   frontend_kind(present) != ZX_OBJECT)) {
-    source_error(entry->source, entry->start,
-                 "TS2698: object spread requires an object type");
+  if (!present || !spreadable(present)) {
+    source_diagnostic(entry->source, entry->start,
+                      "TS2698: object spread requires an object type");
+    return frontend_primitive(c->frontend, TYPE_ANY);
+  }
+  if (generic_copy) {
+    return generic_copy;
   }
   check_spread_overwrites(c->frontend, object, entry, spread);
   if (spread->kind == TYPE_UNION || result->kind == TYPE_UNION) {
     size_t count = 0;
-    return spread_product(c, result, spread, entry, &count);
+    return spread_product(c, result, spread, entry, object->items == entry, &count);
   }
-  copy_spread(c, result, spread);
+  copy_spread(c, result, spread, entry, object->items == entry);
   return result;
 }

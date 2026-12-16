@@ -2,7 +2,7 @@
 """Current-tree neutral core + editor regression. Run under the shared bench lock."""
 from pathlib import Path
 import json
-import os
+import shutil
 import subprocess
 import tempfile
 
@@ -49,7 +49,15 @@ with tempfile.TemporaryDirectory(prefix="markdown-format-") as directory:
         "const binary=nativeBatch([process.argv[1]],process.argv[2],'-O0');"
         "process.stdout.write(execFileSync(binary,['0']));",
         str(out / "consumer.zx"), str(out))
-    c_source = '#include "' + os.path.relpath(ROOT / "modules/text/markdown_document.h", out) + '"\n' + r'''
+    # Exercise the shipped C99 header closure, without seeing private source
+    # files that the package manifest omitted.
+    headers = out / "include"
+    headers.mkdir()
+    package = ROOT / "modules/text"
+    manifest = json.loads((package / "zx-package.json").read_text())
+    for name in manifest["hosts"]["include"]:
+        shutil.copy2(package / name, headers / name)
+    c_source = '#include "include/markdown_document.h"\n' + r'''
 int main(void) {
   ZxMarkdownDialect dialect = {false, false, false};
   ZxMarkdownDocument document = zx_markdown_parse(zxv_string("**café 😀**"), dialect);

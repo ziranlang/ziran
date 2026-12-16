@@ -7,6 +7,9 @@
   fraction checks; preserve all 549 previous results and the pinned inventory.
   Exercise 469 of 686 tracked features and keep 217 untested.
 
+- Preserve binary strings across ZX call arguments and results, including
+  LÖVE gzip compression and decompression from every frontend.
+
 - Report the excess key in a tagged TypeScript object literal without a
   second, less precise assignment error on its enclosing declaration.
 

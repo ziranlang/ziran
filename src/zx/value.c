@@ -2506,9 +2506,9 @@ ZxValue zx_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   if (result.type == ZX_ARRAY && result.heap->builtin == ZX_HEAP_PACK) {
     result = result.heap->length ? result.heap->items[0] : zx_void();
   }
-  if (result.type == ZX_STRING && result.heap->builtin == ZX_HEAP_BYTES) {
-    result = zx_lua_text(r, result);
-  }
+  /* Byte strings are values, including when returned to a non-Lua caller.
+     Decoding here destroys arbitrary binary data before the next consumer
+     can inspect it. Text decoding belongs at an explicit text boundary. */
   return result;
 }
 

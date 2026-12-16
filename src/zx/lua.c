@@ -417,7 +417,7 @@ static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count,
   if (fn.heap->builtin == ZX_HEAP_CLOSURE && !is_lua_function(r, fn)) {
     ZxFunction *f = &r->program.functions[fn.heap->function];
     for (size_t i = 0; i < count; i++) {
-      args[i] = zx_lua_text(r, args[i]);
+      /* Preserve byte strings through portable calls, just like returns. */
       if (args[i].type == ZX_TABLE && i < f->arity) {
         if (f->parameters[i] == ZX_ARRAY) {
           args[i] = table_array(r, args[i]);

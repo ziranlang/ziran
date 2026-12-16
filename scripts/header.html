@@ -4,8 +4,15 @@
       <img src="${base}assets/logo-capybara.png" width="42" height="42" alt="" />
       <span>Ziran</span>
     </a>
-    <button type="button" class="menu-button" aria-expanded="false" aria-controls="primary-nav">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+    <button
+      type="button"
+      class="menu-button"
+      aria-expanded="false"
+      aria-controls="primary-nav"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+      </svg>
       Menu
     </button>
     <nav class="header-nav" id="primary-nav" aria-label="Primary">
@@ -15,21 +22,31 @@
       <a href="${base}ui.html">UI</a>
       <a href="${base}docs.html">Docs</a>
       <a href="${base}coverage.html">Coverage</a>
-      <a href="${base}modules.html">Modules</a>
+      <a href="${base}core.html">Core</a>
       <a href="${base}benchmarks.html">Benchmarks</a>
       <a href="${base}showcase.html">Showcase</a>
-      <a class="external" href="https://git.waozi.xyz/ziran/ziran">Gitea <span aria-hidden="true">↗</span></a>
+      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+        >Gitea <span aria-hidden="true">↗</span></a
+      >
     </nav>
     <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
       <label title="Light theme">
         <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+          />
         </svg>
       </label>
       <label title="Use system theme">
-        <input type="radio" name="site-theme" value="system" aria-label="System theme" checked />
+        <input
+          type="radio"
+          name="site-theme"
+          value="system"
+          aria-label="System theme"
+          checked
+        />
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="2.5" y="4" width="19" height="13" rx="2" />
           <path d="M12 17v3m-4 0h8" />

@@ -7,7 +7,12 @@ mkdir -p "$out"
 ./ziran build tests/benchmarks/guest/replacement.tsx -o "$out/replacement.zx"
 cc=${GUEST_CC:-clang-19}
 if [ -n "${ANDROID_LLVM:-}" ]; then
-    llvm=$ANDROID_LLVM/armeabi-v7a
+    case $("$cc" -dumpmachine) in
+        armv7*-linux-android*) abi=armeabi-v7a ;;
+        aarch64*-linux-android*) abi=arm64-v8a ;;
+        *) echo "Unsupported Android guest compiler target" >&2; exit 1 ;;
+    esac
+    llvm=$ANDROID_LLVM/$abi
     cp "$llvm"/lib/*.so "$out/"
     libs="-L$out -lLLVM"
     log=-llog

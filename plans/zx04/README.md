@@ -369,10 +369,13 @@ entry. It found no consistent advantage from adding a second code generator.
 The follow-up [LLVM migration](llvm.md) measures the cost of replacing C. The
 Cranelift modes are isolated experiments.
 
-- [ ] Measure the first presented frame and input in Inner Breeze with a
-      verified guest, including interrupted downloads and offline reopening.
-      Keep [the integration gates](portable-guest.md#inner-breeze-integration-gates-2026-12-16-review)
-      open until current host and guest receipts establish them.
+- [x] Measure [Inner Breeze on ARMv7](adaptive-guest.md#presentation-with-identical-images)
+      with the same host and downloaded Pacer bytes. In both modes, 30 cold
+      and 30 warm opens produced a presented frame and an acknowledged round.
+      Offline reopening preserved the count. Adaptive first-input p95 and peak
+      memory exceeded the 5% investigation threshold.
+- [ ] Complete the [remaining integration checks](portable-guest.md#inner-breeze-integration-gates-2026-12-16-review)
+      on physical ARM64 and establish eligibility for each distribution channel.
 - [x] Trace calls in a real multi-module app. The [saved Shovey image](suites/shovey.md#calls-in-the-saved-image)
       accounts for all 703 entered functions across a graph of 207 modules.
       Compare it with the [two numeric callers](inline.md) before broadening

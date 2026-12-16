@@ -1,12 +1,41 @@
 # ZX consumer inventory
 
-**Retain ZX03 for the measured changes.** The shared expression, word-range,
-view and Number optimizations all work after serialization. The JIT lab
-also consumes the reopened graph. None introduces a new requirement for an
-image producer or a guest. The [LLVM migration](llvm.md) replaced the standalone C translator
-and its generator. The C comparisons below record the earlier baseline.
+## Current ZX04 consumers
 
-## Which images were checked
+The SDK writes [ZX04 revision 4](image.md) by default. Rebuild earlier
+images from source. The [LLVM backend](llvm.md) consumes the reopened
+verified graph. [Migration results](migration.md) track current execution
+separately from the six historical inputs below.
+
+The [current reader inventory](consumer-images-current.json) covers all four
+tracked SDK images at `74d293336` (Explorer, Kanban, Terminal and Workbook).
+The native inspector and web reader agreed on the compared graph metadata
+and each rejected all 16 damaged or incompatible inputs. This establishes
+decoding compatibility only. Launch, installed behavior and source rebuilds
+need separate evidence.
+
+On the Moto e6 play (ARMv7, API 28), Inner Breeze loaded the signed catalog's
+Pacer image `41f9567c39c2` offline after download. The [matched Android series](adaptive-guest.md#presentation-with-identical-images)
+used the same host `c9c7d827ac29` in both modes. Each mode completed 30 cold
+and 30 warm opens with an acknowledged round and close. All first inputs
+ran portably. During [sustained use](adaptive-guest.md#sustained-interaction-with-identical-images),
+101 of 258 entries ran natively in adaptive mode. Both modes persisted 41
+rounds through the broker, including the action after resume.
+
+Keep adaptive execution opt-in. First-input p95 rose by 6.68% cold and
+10.72% warm. Peak sampled PSS rose by 20.78%. Physical ARM64 measurements,
+production delivery and channel approval remain open. See the [integration
+checks](portable-guest.md#inner-breeze-integration-gates-2026-12-16-review)
+for the scope of the development runs.
+
+## Historical ZX03 baseline
+
+At the time of this comparison, the shared expression, word-range, view
+and Number optimizations survived serialization in ZX03. The JIT lab also
+consumed that reopened graph. The following inventory and C comparisons
+preserve the original hashes and retirement evidence.
+
+### Which images were checked
 
 The [image inventory](consumer-images.json) contains full SHA-256 digests
 of the six inputs, inspector, web verifier and standalone C emitter. Four
@@ -32,9 +61,10 @@ The two hosts share the C graph verifier. This tests integration and decoding,
 with separate header handling on the web. It cannot detect a verifier defect
 shared by both builds.
 
-Both hosts rejected all 24 modified inputs before execution. Each image was
-cut to 12 bytes, given version 4, given a nonzero reserved word, and shortened
-by one byte with its total length adjusted. These checks leave internal type,
+The two ZX03 readers rejected all 24 modified inputs before execution.
+Each image was cut to 12 bytes, given a revision 4 field on its ZX03 payload,
+given a nonzero reserved word, and shortened by one byte with its total length
+adjusted. A valid ZX04 image also changes the magic and instruction framing. These checks leave internal type,
 control-flow and provider rejection tests open. No existing guest was launched
 or rewritten during this inspection.
 
@@ -42,7 +72,7 @@ Before retirement, both fixtures produced identical C from `zx2c` and
 `emit-native` in full, functions-only and stdin modes. The two commands
 shared one generator. Current `emit-native` emits LLVM IR.
 
-## Rebuilds and cached code
+### Rebuilds and cached code
 
 On Linux, a new `build` and a separate `encode` reproduced the saved bytes
 of each fixture. Both packaged programs printed the expected results. Using
@@ -58,7 +88,7 @@ by the binder. Naming a missing library also failed. All four launches exited
 with status 1 and no guest output. Rebuilding during packaging and refusing a
 broken package at launch are separate behaviors.
 
-## Consumers of the optimized numeric image
+### Consumers of the optimized numeric image
 
 The [inlining run](inline.md) produced image `08df7c2fcb26`. A MinGW x64
 build under Wine wrote the same 6,632 bytes as Linux. The first Wine harness
@@ -104,9 +134,10 @@ Cancellation and suspended frames remain open.
 
 ## Replacement gates
 
-Each row retains the current implementation. A blank image means this check
-has no measured artifact for the consumer. No replacement revision is assigned
-until the specific row has a proven substitute. The [guest digest](portable-guest.md#reproduction-data)
+An empty image cell means the original comparison had no measured artifact
+for that consumer. The Android rows also link the later ZX04 results.
+No replacement revision is assigned until the specific row has a proven
+substitute. The [guest digest](portable-guest.md#reproduction-data)
 identifies a temporary test app whose source and lock were not retained.
 
 | Consumer | Verified image or input | Evidence and remaining requirement |
@@ -118,9 +149,9 @@ identifies a temporary test app whose source and lock were not retained.
 | Linux `ziran-run` | Numeric, Effects, [Shovey](shovey.md) `8a44dce5a7bf` | Both fixtures agree across portable and packaged runs. The compiled game passed one seven-pair [Shovey gate](../zx03/acceptance.md#linux-shovey-performance-contract). Repeatability and core execution remain open. |
 | POSIX `zx-core` | `08df7c2fcb26`, `8f32d9053d9a` | Console, exported calls and error cases passed on Linux. Check other host ports. |
 | Portable `libzx.a` | `8f32d9053d9a` | Embedding, disposal and reentrant callbacks passed. Check cancellation and per-host capabilities. |
-| Embedded guest provider | `6c3337f6aab6` | [Pinned opens](portable-guest.md) passed on Linux and Android. Verify real publisher identity, offline staging, revocation and shutdown. |
+| Embedded guest provider | `6c3337f6aab6` | [Pinned opens](portable-guest.md) passed on Linux and Android. See [ZX04 on Android](adaptive-guest.md#inner-breeze-on-the-moto-e6-play) for signed staging and shutdown. |
 | Android standalone player | | Check the document picker, console, Canvas, rotation and low memory on ARM64. |
-| Inner Breeze | | Verify first presented frame and acknowledged input on the downloaded guest, including interrupted updates and cold restart. |
+| Inner Breeze | ZX04 Pacer `41f9567c39c2` | [Presentation and input](adaptive-guest.md#presentation-with-identical-images) passed on ARMv7. Check physical ARM64 and distribution separately. |
 | Windows x64 player and tools | `08df7c2fcb26` | Player and CLI output passed under Wine. Verify installed execution, imports and packaging on Windows. |
 | Web player | All six | Decoding passed. Exercise browser startup, Wasm providers, permissions and actual user interactions. |
 | Module registry | | Record resolved versions and lock digests, verify installation and initialization order, and compare exported signatures. |

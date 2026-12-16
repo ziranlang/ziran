@@ -236,7 +236,7 @@ static int member_prefix(Lexer *l, const char *word) {
 }
 
 typedef struct {
-  int flags, is_static, access, declare, exported;
+  int flags, is_static, access, declare, exported, override;
   size_t start, async_start, access_start, declare_start, abstract_start,
       readonly_start, export_start;
 } ClassModifiers;
@@ -300,6 +300,9 @@ static ClassModifiers class_modifiers(Parser *p) {
       m.flags |= !strcmp(word, "private")     ? F_PRIVATE
                  : !strcmp(word, "protected") ? F_PROTECTED
                                               : 0;
+    } else if (!frontend_javascript_source(l->source) && member_prefix(l, "override")) {
+      repeated = m.override;
+      m.override = 1;
     } else if (member_prefix(l, "export")) {
       repeated = m.exported;
       m.exported = 1;
@@ -1487,6 +1490,36 @@ static int imported_class_adapter(Parser *p, Node *base) {
   return 0;
 }
 
+static Node *class_implements_type(Parser *p) {
+  Node *name = parse_heritage_type(p);
+  Lexer *l = &p->lex;
+  if (token_is(l, "?.")) {
+    source_diagnostic(l->source, name->start,
+                      "TS2500: A class can only implement an identifier/qualified-name "
+                      "with optional type arguments.");
+    while (token_take(l, "?.") || token_take(l, ".")) {
+      parse_name(p);
+    }
+    name->kind = N_TYPE_OBJECT;
+    name->text = NULL;
+  }
+  return name;
+}
+
+static const char *class_base_name(Node *base) {
+  if (base->kind != N_GET) {
+    return base->text;
+  }
+  const char *left = class_base_name(base->a);
+  if (!left) {
+    return NULL;
+  }
+  size_t length = strlen(left) + strlen(base->text) + 2;
+  char *name = source_alloc(base->source->arena, length);
+  snprintf(name, length, "%s.%s", left, base->text);
+  return name;
+}
+
 static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                               Node **allocation) {
   Lexer *l = &p->lex;
@@ -1498,7 +1531,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   ClassDecorator *decorators = class_decorators(p, &evaluation, &last_evaluation);
   token_expect(l, "class");
   Node *name = NULL;
-  if (declaration || (l->token.kind == TOK_NAME && !token_is(l, "extends"))) {
+  if (declaration == 1 || (l->token.kind == TOK_NAME && !token_is(l, "extends"))) {
     if (p->strict || (p->static_block && token_is(l, "await"))) {
       parse_binding_name(p);
     }
@@ -1522,7 +1555,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   Node *interfaces = NULL, *last_interface = NULL;
   if (!js_class && heritage_clause(l, "implements")) {
     do {
-      parse_append(&interfaces, &last_interface, parse_heritage_type(p));
+      parse_append(&interfaces, &last_interface, class_implements_type(p));
     } while (heritage_comma(l));
     if (token_is(l, "extends")) {
       source_diagnostic(l->source, l->token.start,
@@ -1572,6 +1605,15 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       char *key = source_alloc(l->source->arena, 48);
       snprintf(key, 48, "[[Base%zu]]", factory->start);
       base = class_node(factory, N_NAME, key);
+    } else if (!js_class && !p->ambient && !token_is(l, "void")) {
+      /* The extends expression may be a factory call, optional chain or
+       * parenthesized expression. Type arguments without a following call
+       * belong to the selected constructor, not to its factory. */
+      base = parse_expression(p, 16);
+      if (base->kind == N_GET && base->name_start) {
+        base->start = base->name_start;
+      }
+      check_yield_result(p, base);
     } else if (token_take(l, "(")) {
       base = parse_expression(p, 1);
       token_expect(l, ")");
@@ -1601,7 +1643,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       (parent->annotation->c->flags & F_FORWARD_CONSTRUCTOR)) {
     parent = NULL;
   }
-  if (base && (base->kind == N_NAME || base->kind == N_GET) && token_take(l, "<")) {
+  if (base && token_take(l, "<")) {
     Node *tail = NULL;
     do {
       parse_append(&base->annotation, &tail, parse_type(p));
@@ -1671,7 +1713,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       continue;
     }
     do {
-      Node *type = parse_heritage_type(p);
+      Node *type = extends ? parse_heritage_type(p) : class_implements_type(p);
       if (keep) {
         parse_append(&interfaces, &last_interface, type);
       }
@@ -1689,6 +1731,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     shape->c = parent->annotation;
   } else if (source_base || error_base || (p->ambient && base && !null_base)) {
     shape->c = class_node(base, N_TYPE_NAME, base->text);
+    if (p->ambient && base->kind == N_GET) {
+      shape->c->text = class_base_name(base);
+      shape->c->flags |= F_CONSTRUCT;
+    }
     shape->c->items = base->annotation;
   }
   int dynamic_base = (js_class || null_base) && base;
@@ -1715,6 +1761,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   size_t constructor_start = 0;
   /* Decorate static methods, instance methods, static fields, then instance fields. */
   Node *decorations[4] = {0}, *last_decoration[4] = {0};
+  Node *invalid_super = NULL;
+  Node *decorated_accessors = NULL;
   Node *definitions = NULL, *last_definition = NULL;
   Node *overloads = NULL, *last_overload = NULL;
   int overload_static = 0;
@@ -1737,6 +1785,14 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     }
     p->home = outer_home;
     if (token_take(l, ";")) {
+      continue;
+    }
+    if (!js_class && (token_is(l, ",") || token_is(l, "]") || token_is(l, ")"))) {
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1068: Unexpected token. A constructor, method, "
+                               "accessor, or property was expected.");
+      p->syntax_error = 1;
+      lex_next(l);
       continue;
     }
     /* A declaration starts a statement in the surrounding scope. Do not
@@ -1766,8 +1822,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         }
       }
     }
-    ClassDecorator *element_decorators =
-        js_class ? class_decorators(p, &keys, &last_key) : NULL;
+    /* Member decorators are evaluated in the surrounding class context. */
+    p->derived = outer_derived;
+    ClassDecorator *element_decorators = class_decorators(p, &keys, &last_key);
+    p->derived = base != NULL;
     ClassModifiers modifiers = class_modifiers(p);
     int is_static = modifiers.is_static;
     if (is_static && token_is(l, "{")) {
@@ -1818,8 +1876,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     int automatic = member_prefix(&auto_accessor, "accessor");
     if (automatic) {
       *l = auto_accessor;
+      member->start = member_start = l->token.start;
     }
     int computed = token_is(l, "[");
+    int identifier_name = l->token.kind == TOK_NAME;
     int constructor_name = token_is(l, "constructor");
     size_t hash_at = l->token.start;
     int private_name_token = token_take(l, "#");
@@ -1884,7 +1944,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     if (token_take(l, "?")) {
       member->flags |= F_OPTIONAL;
     } else if (token_is(l, "!")) {
-      if (is_static) {
+      if (is_static || (member->flags & F_AMBIENT) || p->ambient) {
         source_diagnostic(l->source, l->token.start,
                           "TS1255: A definite assignment assertion is not permitted in "
                           "this context.");
@@ -2060,7 +2120,12 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         source_diagnostic(l->source, modifiers.start,
                           "TS1242: 'abstract' modifier cannot appear here.");
       }
-      if (element_decorators && (is_constructor || private_name_token || accessor)) {
+      if (element_decorators && is_constructor && !js_class) {
+        source_diagnostic(l->source, element_decorators->start,
+                          "TS1206: Decorators are not valid here.");
+      }
+      if (js_class && element_decorators &&
+          (is_constructor || private_name_token || accessor)) {
         source_error(l->source, member->start, "unsupported decorated class member");
       }
       if (is_constructor && is_static) {
@@ -2079,6 +2144,17 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
       method->items = is_constructor ? parse_constructor_parameters(p)
                                      : function_parameters(p, method, generator);
+      if (!js_class && token_is(l, "?")) {
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1144: '{' or ';' expected.");
+        p->syntax_error = 1;
+        lex_next(l);
+        if (token_is(l, ":")) {
+          source_syntax_diagnostic(l->source, l->token.start,
+                                   "TS1068: Unexpected token. A constructor, method, "
+                                   "accessor, or property was expected.");
+        }
+      }
       if (element) {
         element_parameters(member, method->items);
       }
@@ -2180,8 +2256,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         /* An earlier instance field can have a definite-assignment error.
          * Leave that ordering to check_class_fields. An initial abstract
          * signature must still be checked before parsing later overloads. */
-        if (!method->a && (p->ambient || is_static || (member->flags & F_AMBIENT) ||
-                           ((member->flags & F_ABSTRACT) && !shape->items))) {
+        if (!method->a && !(p->ambient && (member->flags & F_PRIVATE)) &&
+            (p->ambient || is_static || (member->flags & F_AMBIENT) ||
+             ((member->flags & F_ABSTRACT) && !shape->items))) {
           source_diagnostic(
               l->source, member->start,
               "TS7010: '%s' lacks a return-type annotation and implicitly has "
@@ -2261,6 +2338,16 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (generator) {
         generator_body(method);
       }
+      Node *replacement = NULL;
+      if (accessor && element_decorators) {
+        int phase = !is_static;
+        replacement = class_node(member, N_BIND, NULL);
+        replacement->next = decorated_accessors;
+        decorated_accessors = replacement;
+        replacement->b = apply_decorators(
+            element_decorators, member, !strcmp(accessor, "get") ? "getter" : "setter",
+            is_static, method, &decorations[phase], &last_decoration[phase]);
+      }
       if (private_name_token && accessor && !p->ambient) {
         PrivateSlot *slot = private_slot(p, member->text);
         if (slot->member && (!slot->member->c || slot->is_static != is_static ||
@@ -2284,6 +2371,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           }
         }
         class_accessor(slot->member, accessor, method);
+        if (replacement) {
+          replacement->a = slot->member->c->items;
+        }
         continue;
       }
       if (accessor) {
@@ -2302,6 +2392,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           parse_append(members, last, member);
         }
         class_accessor(member, accessor, method);
+        if (replacement) {
+          replacement->a = member->c->items;
+        }
         if (js_class && is_static) {
           class_method_receiver(method);
         }
@@ -2398,9 +2491,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             before_super = method->a->items;
             method->a->items = after;
           } else if (!java_base && !(check_receiver && !flow.called)) {
-            source_error(l->source, member->start,
-                         "expected a compatible top-level super() call in the derived "
-                         "constructor");
+            /* Finish collecting the class's declaration diagnostics before
+             * rejecting a super call we cannot lower. */
+            invalid_super = member;
           }
           /* A Java constructor without an explicit invocation calls super(). */
         }
@@ -2456,8 +2549,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
       if (token_take(l, "=")) {
         if (member->flags & (F_AMBIENT | F_DEFINITE)) {
-          source_error(
-              l->source, member->start,
+          source_diagnostic(
+              l->source, member->flags & F_AMBIENT ? l->token.start : member->start,
               member->flags & F_DEFINITE
                   ? "TS1263: An initialized property cannot have a definite assignment "
                     "assertion."
@@ -2478,16 +2571,49 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       } else if (js_class) {
         member->b = class_node(member, N_UNDEFINED, NULL);
       } else if (!member->annotation && !frontend_javascript_source(l->source)) {
-        source_diagnostic(l->source, member->start,
-                          "TS7008: Member '%s' implicitly has an 'any' type.",
-                          member->text);
+        /* Resolve implicit types after the member list is complete. An
+         * accessor may supply a type to an earlier field of the same name. */
         member->annotation = class_node(member, N_TYPE_NAME, "any");
+        member->annotation->flags |= F_OMITTED;
+        if (private_name_token) {
+          source_diagnostic(l->source, member->name_start,
+                            "TS7008: Member '%s' implicitly has an 'any' type.",
+                            member->text);
+        }
+      }
+      /* An unmatched list delimiter ends a malformed field. Preserve
+       * subsequent member starts and let the class body recover on its own. */
+      if (!js_class && (token_is(l, ",") || token_is(l, "]") || token_is(l, ")"))) {
+        if (identifier_name && !member->b && member->annotation &&
+            (member->annotation->flags & F_OMITTED)) {
+          source_syntax_diagnostic(l->source, member->name_start,
+                                   "TS1434: Unexpected keyword or identifier.");
+          p->syntax_error = 1;
+        } else {
+          parse_expected(p, ";");
+          lex_next(l);
+        }
+        continue;
       }
       if (!js_class && !index_signature && member->annotation && !member->b &&
           !l->token.line_break_before && !token_is(l, ";") && !token_is(l, "}") &&
           l->token.kind != TOK_END) {
-        source_syntax_error(l->source, l->token.start,
-                            "TS1442: Expected '=' for property initializer.");
+        if (token_is(l, "(")) {
+          source_syntax_diagnostic(
+              l->source, l->token.start,
+              "TS1441: Cannot start a function call in a type annotation.");
+          p->syntax_error = 1;
+          lex_next(l);
+          if (token_is(l, ")")) {
+            source_syntax_diagnostic(l->source, l->token.start,
+                                     "TS1068: Unexpected token. A constructor, method, "
+                                     "accessor, or property was expected.");
+          }
+          call_arguments(p, make(p, N_CALL));
+        } else {
+          source_syntax_error(l->source, l->token.start,
+                              "TS1442: Expected '=' for property initializer.");
+        }
       }
       parse_semicolon(p);
       /* An initializer can absorb the next computed key as an index and
@@ -2507,11 +2633,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       parse_append(&keys, &last_key, class_key_binding(member, outer_keys));
     }
     if (element_decorators) {
-      if (automatic || private_name_token) {
+      if (js_class && (automatic || private_name_token)) {
         source_error(l->source, member->start, "unsupported decorated class field");
       }
       if (is_method) {
         class_method_receiver(member->b);
+      } else if (!member->b) {
+        member->b = class_node(member, N_UNDEFINED, NULL);
       }
       int phase = (is_method ? 0 : 2) + !is_static;
       member->b = apply_decorators(element_decorators, member,
@@ -2559,7 +2687,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
       continue;
     }
-    if (is_method && (decorators || element_decorators)) {
+    if (js_class && is_method && (decorators || element_decorators)) {
       Node *definition = class_node(member, N_EXPR, NULL);
       definition->a = class_method_definition(member, member->b);
       class_definition_target(definition, is_static);
@@ -2598,8 +2726,32 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (member->flags & (F_PRIVATE | F_PROTECTED)) {
         member->declaring_class = shape;
       }
+      if (!js_class && member->annotation && member->annotation->kind == N_TYPE_NAME &&
+          (member->annotation->flags & F_OMITTED)) {
+        Node *owner = member;
+        for (Node *other = is_static ? statics->items : shape->items; other;
+             other = other->next) {
+          if (!strcmp(member->text, other->text) &&
+              (other->c || other->start < owner->start)) {
+            owner = other;
+            if (other->c) {
+              break;
+            }
+          }
+        }
+        if (owner == member) {
+          source_diagnostic(l->source, member->name_start,
+                            "TS7008: Member '%s' implicitly has an 'any' type.",
+                            member->text);
+        }
+      }
       pair_accessor_types(member, is_static);
     }
+  }
+  if (invalid_super) {
+    source_error(
+        l->source, invalid_super->start,
+        "expected a compatible top-level super() call in the derived constructor");
   }
   PrivateSlot *slots = p->private_slots;
   p->private_slots = outer_slots;
@@ -2633,6 +2785,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           key->next = shape->b;
           shape->b = key;
         }
+      }
+    }
+    /* Pair the original accessor signatures before installing the runtime
+     * replacements in their descriptors, in either declaration order. */
+    for (Node *r = decorated_accessors; r; r = r->next) {
+      if (r->a) {
+        r->a->a = r->b;
       }
     }
     if (!js_class && slots) {
@@ -2720,12 +2879,17 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   if (dynamic_base && !constructor && !null_base) {
     factory->items = base_parameters(factory);
   }
-  if ((js_class || null_base) && !name) {
+  if ((js_class || null_base || declaration == OPTIONAL_DECLARATION_NAME) && !name) {
     char *key = source_alloc(l->source->arena, 48);
     snprintf(key, 48, "[[Class%zu]]", factory->start);
     name = class_node(factory, N_NAME, key);
   }
   Node *decorated = NULL;
+  if (!js_class) {
+    for (int phase = 0; phase < 4; phase++) {
+      parse_append(&keys, &last_key, decorations[phase]);
+    }
+  }
   if (js_class) {
     factory->text = name->text;
     if (base && base->kind != N_NULL) {
@@ -2881,7 +3045,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     }
     target_parameter(factory, name);
   }
-  if (declaration && !adapter) {
+  if (declaration == 1 && !adapter) {
     Node *local = class_node(name, N_NAME, name->text);
     local->a = factory;
     local->next = p->local_classes;
@@ -3088,6 +3252,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     (last_key ? last_key : binding)->next = static_body;
   }
   if (inline_base) {
+    if (value_base && inline_base->kind == N_NAME) {
+      inline_base->declaring_class = shape;
+    }
     Node *init = class_binding(class_node(base, N_NAME, base->text), inline_base);
     init->next = binding;
     binding = init;
@@ -3144,15 +3311,22 @@ static Node *class_declaration_binding(Node *statement) {
 
 /* Apply a class decorator once, keeping the original constructor when the
  * decorator returns void. The checker validates replacements before lowering. */
-static Node *decorate_class(Node *statement, Node *decorator) {
+static Node *decorate_class(Node *statement, ClassDecorator *d) {
+  Node *decorator = d->at;
   Node *binding = class_declaration_binding(statement);
   Node *name = binding->items->a;
   Node *call = class_node(decorator, N_CALL, NULL);
   call->flags = F_DECORATOR;
   call->a = decorator;
   call->items = class_node(name, N_NAME, name->text);
+  if (decorator_parameters(d, name, "class", call->items) < 0) {
+    return statement;
+  }
+  Node *context = call->items->next = class_node(decorator, N_CAST, "as");
+  context->a = decorator_context(name, "class", 0);
+  context->annotation = class_node(name, N_TYPE_NAME, "ClassDecoratorContext");
   char *temp = source_alloc(name->source->arena, 48);
-  snprintf(temp, 48, "[[Decoration%zu]]", name->start);
+  snprintf(temp, 48, "[[Decoration%zu]]", d->start);
   Node *result = class_binding(class_node(name, N_NAME, temp), call);
   Node *test = result->next = class_node(name, N_IF, NULL);
   test->a = class_node(name, N_BINARY, "!==");
@@ -3168,4 +3342,25 @@ static Node *decorate_class(Node *statement, Node *decorator) {
   test->next = binding->next;
   binding->next = result;
   return statement;
+}
+
+/* Both declarations and expressions apply the innermost decorator first.
+ * The insertion point is immediately after the class's own binding. */
+static Node *decorated_class(Parser *p, ClassDecorator *list, int expression, int flags,
+                             int abstract) {
+  int optional = expression || (flags & F_DEFAULT);
+  Node *statement = parse_class(p, optional ? OPTIONAL_DECLARATION_NAME : 1, abstract);
+  Node *binding = class_declaration_binding(statement);
+  binding->flags |= flags;
+  ClassDecorator *source_order = NULL;
+  while (list) {
+    ClassDecorator *next = list->next;
+    list->next = source_order;
+    source_order = list;
+    list = next;
+  }
+  for (ClassDecorator *d = source_order; d; d = d->next) {
+    decorate_class(statement, d);
+  }
+  return expression ? scoped_expression(statement, binding->items->a->text) : statement;
 }

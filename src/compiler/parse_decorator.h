@@ -3,6 +3,7 @@
  * reverse order. TypeScript's checked decorator path stays separate. */
 typedef struct ClassDecorator {
   Node *at;
+  size_t start, expression;
   const char *function, *receiver;
   struct ClassDecorator *next;
 } ClassDecorator;
@@ -56,21 +57,31 @@ static Node *decorator_expression(Parser *p) {
 
 static ClassDecorator *class_decorators(Parser *p, Node **steps, Node **tail) {
   ClassDecorator *list = NULL;
-  while (token_take(&p->lex, "@")) {
-    Node *value = decorator_expression(p);
-    ClassDecorator *item = source_alloc(value->source->arena, sizeof *item);
-    item->at = value;
+  while (token_is(&p->lex, "@")) {
+    ClassDecorator *item = source_alloc(p->lex.source->arena, sizeof *item);
+    item->start = p->lex.token.start;
+    lex_next(&p->lex);
+    item->expression = p->lex.token.start;
+    Node *value = item->at = decorator_expression(p);
+    item->next = list;
+    list = item;
+    if (!steps) {
+      continue;
+    }
     if (value->kind == N_GET || value->kind == N_INDEX) {
       item->receiver = class_temp(value, "DecoratorReceiver");
       Node *name = class_node(value, N_NAME, item->receiver);
-      parse_append(steps, tail, class_binding(name, value->a));
-      value->a = class_node(value, N_NAME, item->receiver);
+      int super = value->a->kind == N_NAME && !strcmp(value->a->text, "super");
+      parse_append(
+          steps, tail,
+          class_binding(name, super ? class_node(value, N_NAME, "this") : value->a));
+      if (!super) {
+        value->a = class_node(value, N_NAME, item->receiver);
+      }
     }
     item->function = class_temp(value, "Decorator");
     Node *name = class_node(value, N_NAME, item->function);
     parse_append(steps, tail, class_binding(name, value));
-    item->next = list;
-    list = item;
   }
   return list;
 }
@@ -98,7 +109,72 @@ static Node *decorator_context(Node *member, const char *kind, int is_static) {
   placement->a->number = is_static;
   Node *privacy = placement->next = class_node(member, N_PROPERTY, "private");
   privacy->a = class_node(member, N_BOOL, NULL);
+  privacy->a->number = member->text[0] == '#';
   return context;
+}
+
+/* Contextual types belong to the decorator expression in the enclosing
+ * scope. Supply them before its function body is bound. */
+static const char *decorator_context_type(const char *kind) {
+  if (!strcmp(kind, "class")) {
+    return "ClassDecoratorContext";
+  }
+  if (!strcmp(kind, "getter")) {
+    return "ClassGetterDecoratorContext";
+  }
+  if (!strcmp(kind, "setter")) {
+    return "ClassSetterDecoratorContext";
+  }
+  if (!strcmp(kind, "field")) {
+    return "ClassFieldDecoratorContext";
+  }
+  if (!strcmp(kind, "accessor")) {
+    return "ClassAccessorDecoratorContext";
+  }
+  return "ClassMethodDecoratorContext";
+}
+
+static int decorator_parameters(ClassDecorator *d, Node *member, const char *kind,
+                                Node *value) {
+  if (d->at->kind != N_FUNCTION) {
+    return 0;
+  }
+  int count = 0, required = 0, rest = 0;
+  for (Node *param = d->at->items; param; param = param->next) {
+    if (param->a->kind == N_NAME && !strcmp(param->a->text, "this")) {
+      continue;
+    }
+    if (!param->annotation && !(param->flags & F_REST)) {
+      if (count == 1) {
+        param->annotation =
+            class_node(param, N_TYPE_NAME, decorator_context_type(kind));
+      } else if (!count && !strcmp(kind, "class")) {
+        param->annotation = class_node(param, N_TYPE_QUERY, member->text);
+      } else if (!count && !strcmp(kind, "field")) {
+        param->annotation = class_node(param, N_TYPE_NAME, "undefined");
+      } else if (!count && value) {
+        param->annotation = class_node(param, N_TYPE_INITIALIZER, NULL);
+        param->annotation->a = value;
+      }
+    }
+    count++;
+    if (param->flags & F_REST) {
+      rest = 1;
+    } else if (!(param->flags & F_OPTIONAL)) {
+      required = count;
+    }
+  }
+  if (!count || required > 2) {
+    const char *code = !strcmp(kind, "class")   ? "TS1238"
+                       : !strcmp(kind, "field") ? "TS1240"
+                                                : "TS1241";
+    source_diagnostic(
+        member->source, !count ? d->expression : d->start,
+        "%s: Unable to resolve signature of %s decorator when called as an expression.",
+        code, kind);
+    return -1;
+  }
+  return rest || count > 1 ? 2 : 1;
 }
 
 static Node *class_assign(Node *at, const char *target, Node *value) {
@@ -122,7 +198,7 @@ static Node *decorator_present(Node *at, const char *result) {
 static Node *apply_decorators(ClassDecorator *list, Node *member, const char *kind,
                               int is_static, Node *value, Node **steps, Node **tail) {
   int field = !strcmp(kind, "field");
-  const char *target = class_temp(member, "Decorated");
+  const char *target = class_temp(list->at, "Decorated");
   Node *binding = class_binding(class_node(member, N_NAME, target), value);
   binding->flags = 0;
   if (!field) {
@@ -133,11 +209,15 @@ static Node *apply_decorators(ClassDecorator *list, Node *member, const char *ki
     Node *at = d->at;
     Node *arg =
         field ? class_node(at, N_UNDEFINED, NULL) : class_node(at, N_NAME, target);
+    if (!frontend_javascript_source(member->source)) {
+      decorator_parameters(d, member, kind, value);
+    }
     arg->next = decorator_context(member, kind, is_static);
     Node *call;
-    if (d->receiver) {
+    if (d->receiver || !frontend_javascript_source(member->source)) {
       call = class_call(at, "Reflect", "apply", class_node(at, N_NAME, d->function));
-      Node *receiver = call->items->next = class_node(at, N_NAME, d->receiver);
+      Node *receiver = call->items->next =
+          class_node(at, d->receiver ? N_NAME : N_UNDEFINED, d->receiver);
       receiver->next = class_node(at, N_ARRAY, NULL);
       receiver->next->items = arg;
     } else {

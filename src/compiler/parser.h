@@ -30,6 +30,7 @@ typedef struct {
 
   Node *local_classes, *constructor, *home;
   Node *module_body, *synthetic_imports;
+  Node *strict_identifiers, *global_augmentations;
   struct PrivateSlot *private_slots;
   /* Early-error context: module strictness, the statement stack for
    * top-level-only declarations, single-statement bodies and static
@@ -61,6 +62,7 @@ void parse_binding_name(Parser *);
 void parse_strict_identifier(Parser *);
 const char *parse_property_name(Parser *);
 void parse_semicolon(Parser *);
+void parse_expected(Parser *, const char *);
 void parse_pair_computed_accessors(Node *getter, Node *setter);
 void parse_member_name(Parser *, Node *);
 void signature_parameters(Node *, int function_type);

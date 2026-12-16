@@ -1,6 +1,9 @@
 # Use the production runner's VM and loader in-process, without its main loop.
 include Makefile
 LUAJIT_CFLAGS ?= $(shell pkg-config --cflags luajit)
+ifeq ($(strip $(LUAJIT_CFLAGS)),)
+$(error Shovey comparison needs LuaJIT development headers: install libluajit-5.1-dev or set LUAJIT_CFLAGS)
+endif
 
 .PHONY: shovey-bridge
 shovey-bridge:

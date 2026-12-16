@@ -5728,6 +5728,8 @@ static void remember_iteration(Check *c, Node *target) {
   }
 }
 
+static void check_redeclaration(Check *, Node *, Type *, Type *);
+
 void check_iteration(Check *c, Node *n) {
   if (!n->a->items) {
     if (n->kind == N_FOR_OF && n->c) {
@@ -5772,7 +5774,8 @@ void check_iteration(Check *c, Node *n) {
   int kind = frontend_kind(source);
   Type *value = primitive(c, ZX_STRING);
   if (n->kind == N_FOR_IN) {
-    if (source->kind != TYPE_ANY && source->kind != TYPE_NON_PRIMITIVE &&
+    if (!(source->syntax && source->syntax->kind == N_TYPE_PARAMETER) &&
+        source->kind != TYPE_ANY && source->kind != TYPE_NON_PRIMITIVE &&
         kind != ZX_OBJECT && kind != ZX_ARRAY && kind != ZX_FUNCTION) {
       source_diagnostic(n->source, n->b->start,
                         "TS2407: for-in requires an object or array");
@@ -5810,7 +5813,8 @@ void check_iteration(Check *c, Node *n) {
   Node *target = n->a->items->a;
   if ((n->a->flags & F_VAR) && target->kind == N_NAME &&
       target->symbol->declaration != n->a->items) {
-    require_type(target, value, frontend_symbol_type(c->frontend, target->symbol));
+    check_redeclaration(c, n->a->items,
+                        frontend_symbol_type(c->frontend, target->symbol), value);
   } else {
     check_pattern(c, target, value, 0);
   }
@@ -5897,10 +5901,25 @@ typedef struct DeclarationMember {
   struct DeclarationMember *next;
 } DeclarationMember;
 
-static void declaration_members(Check *c, Type *type, DeclarationMember **members) {
+static int same_declaration_type(Check *, Type *, Type *, unsigned);
+
+static int declaration_template(Type *type) {
+  return type->syntax && type->syntax->kind == N_TYPE_TEMPLATE;
+}
+
+static int declaration_includes(Type *wide, Type *narrow) {
+  if (narrow->kind == TYPE_LITERAL && narrow->element->kind == wide->kind) {
+    return !declaration_template(wide) || check_assignable(narrow, wide, 0);
+  }
+  return wide->kind == ZX_STRING && !declaration_template(wide) &&
+         declaration_template(narrow);
+}
+
+static void declaration_members(Check *c, Type *type, DeclarationMember **members,
+                                unsigned depth) {
   if (type->kind == TYPE_UNION) {
-    declaration_members(c, type->element, members);
-    declaration_members(c, type->result, members);
+    declaration_members(c, type->element, members, depth);
+    declaration_members(c, type->result, members, depth);
     return;
   }
   if (type->kind == ZX_BOOLEAN) {
@@ -5908,7 +5927,7 @@ static void declaration_members(Check *c, Type *type, DeclarationMember **member
       Type *value = primitive(c, TYPE_LITERAL);
       value->element = type;
       value->name = i ? "true" : "false";
-      declaration_members(c, value, members);
+      declaration_members(c, value, members, depth);
     }
     return;
   }
@@ -5917,15 +5936,18 @@ static void declaration_members(Check *c, Type *type, DeclarationMember **member
     Type *prior = (*slot)->type;
     if (prior == type || prior->kind == TYPE_ANY ||
         (prior->kind == TYPE_UNKNOWN && !prior->syntax && type->kind != TYPE_ANY) ||
-        (prior->kind == type->kind && prior->kind <= ZX_STRING) ||
-        (type->kind == TYPE_LITERAL && type->element->kind == prior->kind) ||
+        (prior->kind == type->kind &&
+         (prior->kind <= ZX_STRING || prior->kind == ZX_NULL ||
+          prior->kind == ZX_ARRAY) &&
+         same_declaration_type(c, prior, type, depth + 1)) ||
+        declaration_includes(prior, type) ||
         (type->kind == TYPE_LITERAL && prior->kind == TYPE_LITERAL &&
          type->element->kind == prior->element->kind && type->result == prior->result &&
          !strcmp(type->name, prior->name))) {
       return;
     }
     if (type->kind == TYPE_ANY || (type->kind == TYPE_UNKNOWN && !type->syntax) ||
-        (prior->kind == TYPE_LITERAL && prior->element->kind == type->kind)) {
+        declaration_includes(type, prior)) {
       *slot = (*slot)->next;
     } else {
       slot = &(*slot)->next;
@@ -5936,19 +5958,34 @@ static void declaration_members(Check *c, Type *type, DeclarationMember **member
   *members = member;
 }
 
-static int same_declaration_type(Check *c, Type *left, Type *right) {
+static int same_declaration_type(Check *c, Type *left, Type *right, unsigned depth) {
+  if (left == right) {
+    return 1;
+  }
+  if (depth > 64) {
+    return check_assignable(left, right, 0) && check_assignable(right, left, 0);
+  }
   if (left->kind != TYPE_UNION && right->kind != TYPE_UNION) {
+    if (left->kind == TYPE_ANY || right->kind == TYPE_ANY) {
+      return left->kind == right->kind;
+    }
+    if (left->kind == ZX_ARRAY && right->kind == ZX_ARRAY && left->element &&
+        right->element && !(left->syntax && left->syntax->kind == N_TYPE_TUPLE) &&
+        !(right->syntax && right->syntax->kind == N_TYPE_TUPLE)) {
+      return left->readonly_array == right->readonly_array &&
+             same_declaration_type(c, left->element, right->element, depth + 1);
+    }
     return check_assignable(left, right, 0) && check_assignable(right, left, 0);
   }
   DeclarationMember *a = NULL, *b = NULL;
-  declaration_members(c, left, &a);
-  declaration_members(c, right, &b);
+  declaration_members(c, left, &a, depth);
+  declaration_members(c, right, &b, depth);
   for (; a; a = a->next) {
     DeclarationMember **slot = &b;
     while (*slot) {
       Type *type = (*slot)->type;
-      if (type->kind == a->type->kind && check_assignable(a->type, type, 0) &&
-          check_assignable(type, a->type, 0)) {
+      if (type->kind == a->type->kind &&
+          same_declaration_type(c, a->type, type, depth + 1)) {
         break;
       }
       slot = &(*slot)->next;
@@ -5959,6 +5996,103 @@ static int same_declaration_type(Check *c, Type *left, Type *right) {
     *slot = (*slot)->next;
   }
   return !b;
+}
+
+/* for-in infers Extract<keyof T, string> for a type parameter or the
+ * polymorphic instance receiver. Retain the operand identity when comparing
+ * declarations, even though the loop body uses its string constraint. */
+static Node *declaration_key(Node *decl) {
+  Node *loop = decl->scope ? decl->scope->owner : NULL;
+  if (loop && loop->kind == N_FOR_IN && loop->a->items == decl) {
+    Node *source = loop->b;
+    Type *type = source->type;
+    if (type && type->syntax && type->syntax->kind == N_TYPE_PARAMETER) {
+      return type->syntax;
+    }
+    if (type && type->kind == ZX_OBJECT && type->syntax &&
+        (type->syntax->flags & F_CLASS)) {
+      for (unsigned i = 0; source && source->kind == N_NAME && source->symbol && i < 64;
+           i++) {
+        Node *binding = source->symbol->declaration;
+        if (!binding || binding->kind != N_BIND || binding->annotation) {
+          break;
+        }
+        if (!strcmp(source->text, "this")) {
+          return type->syntax;
+        }
+        source = binding->b;
+      }
+    }
+  }
+  Node *name = decl->annotation;
+  if (name && name->kind == N_TYPE_NAME && !strcmp(name->text, "Extract") &&
+      name->items && name->items->kind == N_TYPE_KEYOF && name->items->next &&
+      name->items->next->type && name->items->next->type->kind == ZX_STRING) {
+    Type *operand = name->items->a->type;
+    if (operand && operand->syntax && operand->syntax->kind == N_TYPE_PARAMETER) {
+      return operand->syntax;
+    }
+  }
+  return NULL;
+}
+
+/* Nested empty arrays have no element candidates. When a sibling supplies
+ * an array type, it determines the element type of the containing literal. */
+static Type *declaration_array(Check *c, Node *expr, Type *type) {
+  if (!expr || expr->kind != N_ARRAY || type->kind != ZX_ARRAY || type->syntax) {
+    return type;
+  }
+  Type *elements = NULL;
+  int changed = 0;
+  for (Node *item = expr->items; item; item = item->next) {
+    if (!item->type || item->type->kind != ZX_ARRAY || item->flags & F_SPREAD) {
+      return type;
+    }
+    if (item->kind == N_ARRAY && !item->items && !item->b) {
+      changed = 1;
+      continue;
+    }
+    Type *value = declaration_array(c, item, item->type);
+    changed |= value != item->type;
+    elements = check_union(c->frontend, elements, value);
+  }
+  if (!changed || !elements) {
+    return type;
+  }
+  Type *array = primitive(c, ZX_ARRAY);
+  array->element = elements;
+  return array;
+}
+
+static void check_redeclaration(Check *c, Node *n, Type *previous, Type *next) {
+  Node *first = n->a->symbol->declaration;
+  if (!first->annotation) {
+    previous = declaration_array(c, first->b, previous);
+  }
+  if (!n->annotation) {
+    next = declaration_array(c, n->b, next);
+  }
+  /* Inference can join multiple anonymous expressions with the same
+   * shape, or yield any while recovering an invalid initializer. Explicit
+   * types, class alternatives and array elements retain their identity. */
+  int exact = (first->annotation && n->annotation) ||
+              (previous->kind == TYPE_ANY && (first->annotation || !first->b)) ||
+              (next->kind == TYPE_ANY && (n->annotation || !n->b)) ||
+              (previous->kind == ZX_ARRAY && next->kind == ZX_ARRAY) ||
+              (previous->kind == ZX_OBJECT && previous->syntax &&
+               (previous->syntax->flags & F_CLASS) && next->kind == TYPE_UNION) ||
+              (next->kind == ZX_OBJECT && next->syntax &&
+               (next->syntax->flags & F_CLASS) && previous->kind == TYPE_UNION);
+  int identical = exact ? same_declaration_type(c, next, previous, 0)
+                        : check_assignable(next, previous, 0) &&
+                              check_assignable(previous, next, 0);
+  if (!identical || declaration_key(first) != declaration_key(n) ||
+      (next->kind == ZX_FUNCTION && previous->kind == ZX_FUNCTION &&
+       next->arity != previous->arity)) {
+    source_diagnostic(
+        n->source, n->a->start,
+        "TS2403: subsequent variable declarations must have the same type");
+  }
 }
 
 void check_binding(Check *c, Node *n) {
@@ -6080,8 +6214,12 @@ void check_binding(Check *c, Node *n) {
       // when it repeats a parameter or an earlier initialized declaration.
       if (s->declaration == n) {
         s->type = primitive(c, TYPE_ANY);
+        return;
       }
-      return;
+      if (n->flags & F_AMBIENT) {
+        return;
+      }
+      value = primitive(c, TYPE_ANY);
     }
     /* A same-named var declares an outer variable while its initializer
      * writes to the catch parameter. They are not merged declarations. */
@@ -6101,29 +6239,7 @@ void check_binding(Check *c, Node *n) {
       }
       Type *previous = frontend_symbol_type(c->frontend, s);
       Type *next = declared ? declared : widen(value);
-      /* An explicit any and a concrete type are mutually assignable, but
-       * they do not declare the same variable type. */
-      int declared_any = (previous->kind == TYPE_ANY && s->declaration &&
-                          (s->declaration->annotation || !s->declaration->b)) ||
-                         (declared && declared->kind == TYPE_ANY);
-      /* Only explicit declarations preserve every named union constituent.
-       * Inferred values use the widened common type, so repeated object
-       * literals and alternative paths can contribute the same shape. */
-      int explicit_pair = declared && s->declaration->annotation;
-      int identical = explicit_pair ? same_declaration_type(c, next, previous)
-                                    : check_assignable(next, previous, 0) &&
-                                          check_assignable(previous, next, 0);
-      if ((declared_any &&
-           (!explicit_pair ||
-            (next->kind != TYPE_UNION && previous->kind != TYPE_UNION)) &&
-           (next->kind == TYPE_ANY) != (previous->kind == TYPE_ANY)) ||
-          (next->kind == ZX_FUNCTION && previous->kind == ZX_FUNCTION &&
-           next->arity != previous->arity) ||
-          !identical) {
-        source_diagnostic(
-            n->source, n->start,
-            "TS2403: subsequent variable declarations must have the same type");
-      }
+      check_redeclaration(c, n, previous, next);
       if (n->b && check_assignable(next, previous, 0)) {
         check_assign(c, n->a, next);
       }

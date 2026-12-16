@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Guard authoritative references and prevent implementation credit leaking into standards."""
+import gzip
 import json
 from pathlib import Path
 import re
+import tempfile
 import unittest
+import zipfile
 
 import formats
+import office
+import spreadsheet
 
 
 class FormatScope(unittest.TestCase):
@@ -58,6 +63,62 @@ class FormatScope(unittest.TestCase):
         self.assertFalse(ids & {'parse-no-records', 'generate-no-records',
                                 'reject-zero-fields', 'empty-field-roundtrip'})
         self.assertTrue({'quoted-cr', 'quoted-lf', 'quoted-crlf', 'doubled-quote'} <= ids)
+
+    def test_tabular_profiles(self):
+        for name, size in [('csv', 27), ('tsv', 9), ('gnumeric', 23), ('ods', 24), ('xlsx', 22)]:
+            with self.subTest(name=name):
+                rows = formats.fixtures(name)
+                suite, _ = formats.report(name, rows, [])
+                self.assertEqual(len({row['id'] for row in rows}), size)
+                self.assertEqual(list(suite['categories']), ['Import', 'Export'])
+                self.assertEqual(suite['summary']['untested_features'], size)
+                self.assertFalse(suite['summary']['requirement_inventory_complete'])
+                self.assertEqual(formats.site.inventory_reference(name, suite)[1], office.reference(name))
+                self.assertEqual(suite['sources'][:-1], [office.SOURCES[key] for key in office.OFFICE[name]])
+                if name in office.SPREADSHEETS:
+                    self.assertEqual(office.input_digest(name), json.loads(spreadsheet.PIN.read_text())[name])
+                    self.assertEqual(suite['categories']['Import']['total'], 11)
+                    for row in suite['features']:
+                        section, link = office.clause(name, row['id'].split('-', 1)[1])
+                        self.assertIn(section, row['name'])
+                        self.assertEqual(row['url'], link)
+
+    def test_unmeasured_export_has_no_cases(self):
+        rows = formats.fixtures('xlsx')
+        results = spreadsheet.compare(rows, {'import': office.IMPORT})
+        suite, _ = formats.report('xlsx', rows, results)
+        self.assertEqual(suite['summary']['cases'], 11)
+        self.assertEqual(suite['categories']['Export']['untested'], 11)
+        self.assertFalse(any(row['cases'] for row in suite['features'] if row['category'] == 'Export'))
+        with self.assertRaises(KeyError):
+            spreadsheet.compare(rows, {'import': {}})
+        rejected = spreadsheet.compare(rows, {'import': None})
+        self.assertEqual([r['status'] for r in rejected], ['fail'] * 11)
+
+    def test_export_readers_detect_changes(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            for name, reader in [('gnumeric', spreadsheet.gnumeric), ('ods', spreadsheet.ods)]:
+                path = Path(scratch) / name
+                office.pack(name, path)
+                rows = formats.fixtures(name)
+
+                def failures():
+                    results = spreadsheet.compare(rows, {'export': reader(path)})
+                    self.assertEqual(len(results), len(rows) - 11)
+                    return {r['id'] for r in results if r['status'] == 'fail'}
+
+                self.assertEqual(failures(), set())
+                if name == 'gnumeric':
+                    xml = gzip.decompress(path.read_bytes()).replace(b'ValueType="20"', b'ValueType="60"')
+                    path.write_bytes(gzip.compress(xml.replace(b'Bold="1"', b'Bold="0"')))
+                    self.assertEqual(failures(), {'export-boolean', 'export-bold'})
+                else:
+                    with zipfile.ZipFile(path) as source:
+                        parts = {key: source.read(key) for key in source.namelist()}
+                    with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as dest:
+                        for key, data in parts.items():
+                            dest.writestr(key, data.replace(b'[.B1]*2', b'[.B1]*3'))
+                    self.assertEqual(failures(), {'export-mimetype', 'export-formula'})
 
     def test_original_evidence_preserved(self):
         archive = json.loads((Path(__file__).parent / 'evidence/format-scope-before-20261216.json').read_text())

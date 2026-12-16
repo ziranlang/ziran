@@ -21,7 +21,9 @@
       </gnm:Styles>
       <gnm:Cols DefaultSizePts="72"/>
       <gnm:Rows DefaultSizePts="15"><gnm:RowInfo No="2" Unit="15" Hidden="1"/></gnm:Rows>
-      <gnm:Selections CursorCol="0" CursorRow="0"/>
+      <gnm:Selections CursorCol="0" CursorRow="0">
+        <gnm:Selection startCol="0" startRow="0" endCol="0" endRow="0"/>
+      </gnm:Selections>
       <gnm:Cells>
         <gnm:Cell Col="0" Row="0" ValueType="60">Café &amp; &lt;tea&gt; 😀</gnm:Cell>
         <gnm:Cell Col="1" Row="0" ValueType="40">12</gnm:Cell>
@@ -36,7 +38,9 @@
     <gnm:Sheet>
       <gnm:Name>Notes</gnm:Name><gnm:Zoom>1</gnm:Zoom><gnm:PrintInformation/>
       <gnm:Styles/><gnm:Cols DefaultSizePts="72"/><gnm:Rows DefaultSizePts="15"/>
-      <gnm:Selections CursorCol="0" CursorRow="0"/>
+      <gnm:Selections CursorCol="0" CursorRow="0">
+        <gnm:Selection startCol="0" startRow="0" endCol="0" endRow="0"/>
+      </gnm:Selections>
       <gnm:Cells><gnm:Cell Col="0" Row="0" ValueType="60">Other sheet</gnm:Cell></gnm:Cells>
     </gnm:Sheet>
   </gnm:Sheets>

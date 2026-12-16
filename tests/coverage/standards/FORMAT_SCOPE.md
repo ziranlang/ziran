@@ -1,4 +1,6 @@
-# TSV and CSV evidence scope
+# Tabular data and spreadsheet profiles
+
+## Delimited text
 
 TSV references the upstream [IANA text/tab-separated-values registration](https://www.iana.org/assignments/media-types/text/tab-separated-values).
 The selected fixtures exercise tab separators, a name line followed by records,
@@ -29,7 +31,39 @@ from the standard score. The ABNF can encode an empty record; it does not
 require an empty document to mean zero records. Header interpretation, MIME
 parameters, other charsets and a complete requirement inventory remain open.
 
-The [native spreadsheet checks](../../workbook/README.md) run separately as application regressions.
+## Spreadsheet files
+
+The inventories in [office.py](office.py) map each property to a schema line
+or specification clause. Each direction has its own denominator. Both use the
+same two-sheet example with a sparse row, escaped text, a number, a formula,
+a Boolean, two decimal places, a bold heading, a merged range and a hidden row.
+
+| Profile | Reference | Import | Export |
+| --- | --- | --- | --- |
+| Gnumeric XML | [v10 schema from Gnumeric 1.12.57](https://gitlab.gnome.org/GNOME/gnumeric/-/blob/a6dc0c3845d8d698b98c710361cd59c487285378/gnumeric.xsd) | 11 properties | 12 including the sheet name index |
+| ODS | OpenDocument 1.2 [schema](https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html), [OpenFormula](https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part2.html) and [packages](https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part3.html) | 11 properties | 13 including the MIME stream and manifest |
+| XLSX | [ECMA-376, fifth edition](https://ecma-international.org/publications-and-standards/standards/ecma-376/), Part 1 §18, Part 2 packaging and Part 4 Transitional schemas | 11 properties | 11 untested, no XLSX writer |
+
+[Source pins](formats/office-pins.json) identify the publications and their
+SHA-256 digests. [Input digests](formats/spreadsheet-inputs.json) cover the
+independent XML and package parts validated against those schemas. At run time
+we compress the Gnumeric XML and assemble the two ZIP packages, then open each
+file with the [ZX client](spreadsheet.ts). The client reads cells and styles
+through the Linux libspreadsheet provider. A formula must preserve both its
+expression and its displayed result to earn one import pass.
+
+Export starts from a new document. A [separate reader](spreadsheet.py) inspects
+typed XML values, cell positions, style references and package entries without
+reopening the output through the writer. Measurements pin the SDK client,
+compiler, interpreter, libspreadsheet and applicable plugin, plus input and
+saved files. Timestamps can change the binary export hash across runs.
+
+These percentages describe selected file properties. They do not measure
+complete schema validity of generated files, other execution targets, drawings,
+charts, all formulas, strict OOXML or the Gnumeric application API. The
+[Workbook regressions](../../workbook/README.md) run separately.
+
+## Historical evidence
 
 `evidence/format-scope-before-20261216.json` preserves all three original saved
 suite/measurement objects, including the six dialect and seven workbook path
@@ -38,6 +72,6 @@ results. Its historical scores are not current standard conformance evidence.
 Run focused checks without refreshing other saved reports:
 
 ```sh
-flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites csv tsv --output /tmp/ziran-format-scope.json --site
+flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites csv tsv gnumeric ods xlsx --output /tmp/ziran-format-scope.json --site
 python3 tests/coverage/standards/test_format_scope.py
 ```

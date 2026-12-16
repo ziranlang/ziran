@@ -18,17 +18,69 @@ import subprocess
 import sys
 import tempfile
 
+import office
+import spreadsheet
+
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import site_coverage as site
 
 HERE = Path(__file__).with_name('formats')
-RFC = 'https://www.rfc-editor.org/rfc/rfc4180.html#section-2'
-TSV = 'https://www.iana.org/assignments/media-types/text/tab-separated-values'
+RFC = office.reference('csv')
+TSV = office.reference('tsv')
+SUITES = ('csv', 'tsv', *office.SPREADSHEETS, 'commonmark', 'gfm')
 GFM = 'https://github.github.com/gfm/'
 
 
+# Labels give a reader the relevant rule even when the publisher supplies only
+# a section anchor (RFC) or a plain-text registration (IANA).
+DELIMITED = {
+    'csv': {
+        'records': 'CRLF record boundaries · §2 rule 1',
+        'final-record': 'Optional final CRLF · §2 rule 2',
+        'spaces': 'Spaces are significant · §2 rule 4',
+        'empty-fields': 'Empty unquoted fields · ABNF non-escaped',
+        'quoted-comma': 'Quoted comma · §2 rule 6',
+        'quoted-crlf': 'Quoted CRLF · §2 rule 6',
+        'doubled-quote': 'Doubled quote · §2 rule 7',
+        'quoted-cr': 'Quoted CR · ABNF escaped',
+        'quoted-lf': 'Quoted LF · ABNF escaped',
+        'unclosed-quote': 'Reject missing closing quote · ABNF escaped',
+        'quote-in-bare-field': 'Reject quote in unquoted field · §2 rule 5',
+        'text-after-quote': 'Reject text after closing quote · ABNF field',
+        'bare-lf': 'Reject lone LF between records · §2 rule 1',
+        'bare-cr': 'Reject lone CR between records · §2 rule 1',
+        'unequal-fields': 'Validate record width · §2 rule 4',
+        'tab-textdata': 'Reject tab · ABNF TEXTDATA',
+        'non-ascii-abnf': 'Reject non-ASCII input · ABNF TEXTDATA',
+        'parse-empty-field': 'Quoted empty field · ABNF escaped',
+        'parse-empty-records': 'Two empty records · ABNF file',
+        'generate-crlf': 'CRLF between records · §2 rule 1',
+        'generate-escaping': 'Quote commas and escape quotes · §2 rules 6–7',
+        'generate-empty-field': 'Encode an empty field · ABNF escaped',
+        'generate-empty-records': 'Encode two empty records · ABNF file',
+        'generate-quoted-crlf': 'Quote a field containing CRLF · §2 rule 6',
+        'reject-ragged-output': 'Validate output width · §2 rule 4',
+        'reject-tab-output': 'Reject tab in output · ABNF TEXTDATA',
+        'reject-unicode-output': 'Reject non-ASCII output · ABNF TEXTDATA',
+    },
+    'tsv': {
+        'header-and-records': 'Name line followed by records · BNF tsv',
+        'spaces-in-fields': 'Spaces in names and values · BNF name and field',
+        'literal-quotes': 'Literal quotes · BNF field',
+        'doubled-quotes-are-literal': 'Two literal quotes · BNF field',
+        'quoted-tab-is-not-escape': 'Tab inside quotes separates fields · BNF record',
+        'unequal-field-count': 'Validate constant tab count · record width',
+        'empty-field-outside-bnf': 'Reject empty fields · BNF field',
+        'generate-record-lines': 'Terminate every line · BNF nameline and record',
+        'generate-literal-quotes': 'Write quotes literally · BNF field',
+    },
+}
+
+
 def fixtures(name):
+    if name in office.SPREADSHEETS:
+        return office.inventory(name)
     if name in {'commonmark', 'gfm'}:
         from markdown_fixtures import verify_pins
         verify_pins()
@@ -74,8 +126,14 @@ def fixtures(name):
             ('reject-unicode-output', [['é']])]]
         rows.append(dict(id='empty-field-roundtrip', operation='roundtrip', input=[['']], expected=[['']]))
         api_cases = {'parse-no-records', 'generate-no-records', 'reject-zero-fields', 'empty-field-roundtrip'}
-        return [dict(category='RFC 4180 selected constraints', **r) for r in rows if r['id'] not in api_cases]
-    return json.loads((HERE / f'{name}.json').read_text())
+        rows = [r for r in rows if r['id'] not in api_cases]
+    else:
+        rows = json.loads((HERE / f'{name}.json').read_text())
+    for row in rows:
+        row['category'] = 'Export' if row['operation'].startswith('format') else 'Import'
+        row['name'] = DELIMITED[name][row['id']]
+    rows.sort(key=lambda row: row['category'] == 'Export')
+    return rows
 
 
 def execute(name, rows, scratch, tools, markdown_backends=False):
@@ -114,6 +172,11 @@ def execute(name, rows, scratch, tools, markdown_backends=False):
                  backends={'typescript/zx': 'pass' if value == r['expected'] else 'fail'},
                  **({} if value == r['expected'] else {'detail': f'Expected {r["expected"]!r}; observed {value!r}'}))
             for r, value in zip(rows, actual)]
+    if name in DELIMITED:
+        for row, value, result in zip(rows, actual, results):
+            result['detail'] = (f'Input {json.dumps(row["input"], ensure_ascii=False)}\n'
+                                f'Expected {json.dumps(row["expected"], ensure_ascii=False)}\n'
+                                f'Observed {json.dumps(value, ensure_ascii=False)}')
     if markdown and markdown_backends:
         output = scratch / f'{name}-paths.json'
         subprocess.run(['node', '--experimental-transform-types', str(Path(__file__).with_name('markdown_paths.ts')),
@@ -133,10 +196,12 @@ def execute(name, rows, scratch, tools, markdown_backends=False):
 
 
 def report(name, rows, results):
-    reference = {'csv': RFC, 'tsv': TSV,
-                 'commonmark': 'https://spec.commonmark.org/0.31.2/', 'gfm': GFM}[name]
+    reference = office.reference(name) if name in office.OFFICE else {
+        'commonmark': 'https://spec.commonmark.org/0.31.2/', 'gfm': GFM}[name]
     states = {r['feature']: r['status'] for r in results}
-    features = [dict(id=r['id'], name=r['id'], category=r['category'], url=reference,
+    if len(states) != len(results) or not states.keys() <= {r['id'] for r in rows}:
+        raise ValueError(f'{name}: duplicate or unknown observation')
+    features = [dict(id=r['id'], name=r.get('name', r['id']), category=r['category'], url=r.get('url', reference),
                      status=states.get(r['id'], 'untested'),
                      cases=[r['id']] if r['id'] in states else []) for r in rows]
     categories = {}
@@ -152,10 +217,15 @@ def report(name, rows, results):
                           failed=sum(r.get('backends', {}).get(key) == 'fail' for r in results))
                 for key in dict.fromkeys(key for r in results for key in r.get('backends', {}))}
     paths = [Path(__file__)]
-    if name != 'csv' and name != 'commonmark':
-        paths += [HERE / f'{name}.json']
-    module = ROOT / 'modules' / ('csv' if name in {'csv', 'tsv'} else 'text')
-    paths += [p for p in module.iterdir() if p.is_file() and p.suffix in {'.c', '.h', '.ts', '.json'}]
+    if name in office.OFFICE:
+        paths += [office.PINS, Path(office.__file__)]
+    if name in office.SPREADSHEETS:
+        paths += spreadsheet.inputs(name)
+    else:
+        if name in {'tsv', 'gfm'}:
+            paths += [HERE / f'{name}.json']
+        module = ROOT / 'modules' / ('csv' if name in {'csv', 'tsv'} else 'text')
+        paths += [p for p in module.iterdir() if p.is_file() and p.suffix in {'.c', '.h', '.ts', '.json'}]
     paths += [ROOT / 'src/compiler/c99/include/ziran_value.h']
     if name in {'csv', 'tsv'}:
         paths += [ROOT / 'modules/text/rope.h']
@@ -192,10 +262,14 @@ def report(name, rows, results):
             item['source_url'] = f'{metadata["origin"]}/src/commit/{metadata["commit"]}/{local}'
         inputs.append(item)
     version = {'commonmark': 'CommonMark 0.31.2 examples',
-               'gfm': 'GFM 0.29-gfm (2019-04-06), all 677 published examples'}.get(name, site.SUITES[name][1])
+               'gfm': 'GFM 0.29-gfm (2019-04-06), all 677 published examples',
+               'csv': 'RFC 4180 §2', 'tsv': 'IANA TSV registration',
+               'gnumeric': 'Gnumeric 1.12.57 · XML v10', 'ods': 'OpenDocument 1.2',
+               'xlsx': 'ECMA-376 · 5th edition'}[name]
+    inventory = 'office.py' if name in office.SPREADSHEETS else 'formats.py'
     source = dict(name=('Complete pinned official example corpus (canonical JSON digest)' if name in {'commonmark', 'gfm'} else
                         'Selected fixture inventory (canonical JSON digest)'), version=version,
-                  url='https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py', definitions=reference,
+                  url=f'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/{inventory}', definitions=reference,
                   sha256=hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest(),
                   license='See referenced specification and repository licenses')
     suite = dict(name=name, inventory_version=source['version'], sources=[source],
@@ -208,6 +282,9 @@ def report(name, rows, results):
                               case_pass_percent=round(100*passed/len(results), 2) if results else 0,
                               inventory_complete=False,
                               backends=backends))
+    if name in office.OFFICE:
+        suite['sources'] = [office.SOURCES[key] for key in office.OFFICE[name]] + [source]
+        suite['summary']['requirement_inventory_complete'] = False
     if name == 'commonmark':
         upstream = json.loads((HERE.parent.parent / 'marked/inventory.json').read_text())
         suite['sources'] += [item for item in upstream['sources'] if item['url'] == 'https://spec.commonmark.org/0.31.2/spec.json']
@@ -230,9 +307,10 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--site', action='store_true')
     parser.add_argument('--markdown-backends', action='store_true', help='Also execute Markdown on native, portable JS and Chromium')
-    parser.add_argument('--suites', nargs='+', choices=('csv', 'tsv', 'commonmark', 'gfm'),
-                        default=['csv', 'tsv', 'commonmark', 'gfm'])
+    parser.add_argument('--suites', nargs='+', choices=SUITES, default=SUITES)
     args = parser.parse_args()
+    if args.site and args.inventory_only:
+        parser.error('Inventory-only runs cannot replace published measurements')
     if args.output.resolve().is_relative_to(ROOT):
         parser.error('--output must be outside the checkout')
     reports = {}
@@ -247,14 +325,22 @@ def main():
         for name in args.suites:
             rows = fixtures(name)
             before = report(name, rows, [])[1]['inputs']
-            results = [] if args.inventory_only else execute(name, rows, scratch, tools, args.markdown_backends)
+            results, artifacts = [], {}
+            execution = 'Inventory only. No behavior executed.'
+            if not args.inventory_only:
+                if name in office.SPREADSHEETS:
+                    results, artifacts = spreadsheet.execute(name, rows, scratch, tools)
+                    execution = 'TypeScript client on the C ZX interpreter with the Linux libspreadsheet 1.12.57 provider.'
+                else:
+                    results = execute(name, rows, scratch, tools, args.markdown_backends)
+                    artifacts = {key: hashlib.sha256(value.read_bytes()).hexdigest() for key, value in tools.items()}
+                    execution = 'TypeScript frontend / frozen C ZX interpreter'
             suite, measured = report(name, rows, results)
             # A concurrent commit can update provenance without changing the
             # bytes compiled. Guard source content, retaining final provenance.
             if [(p['path'], p['sha256']) for p in before] != [(p['path'], p['sha256']) for p in measured['inputs']]:
                 raise ValueError(f'{name}: source inputs changed during execution; rerun')
-            measured['artifacts'] = {key: hashlib.sha256(value.read_bytes()).hexdigest() for key, value in tools.items()} if results else {}
-            measured['execution'] = 'TypeScript frontend / frozen C ZX interpreter' if results else 'Inventory only; no behavior executed'
+            measured.update(artifacts=artifacts, execution=execution)
             if results and name in {'commonmark', 'gfm'} and args.markdown_backends:
                 backend = json.loads((scratch / f'{name}-paths.json').read_text())
                 measured['execution'] = 'TypeScript frontend / shared C99 bodies compiled to ZX; C interpreter, emitted native, portable JavaScript and Chromium'

@@ -61,3 +61,76 @@ try:
     hasattr(descriptors, 1)
 except TypeError:
     print('attribute name type')
+
+for mutation in range(6):
+    try:
+        if mutation == 0:
+            setattr(descriptors, 'value', 7)
+        elif mutation == 1:
+            delattr(descriptors, 'value')
+        elif mutation == 2:
+            descriptors.value = 7
+        elif mutation == 3:
+            del descriptors.value
+        elif mutation == 4:
+            object.__setattr__(descriptors, 'value', 7)
+        else:
+            object.__delattr__(descriptors, 'value')
+    except AttributeError as error:
+        print(type(error).__name__, str(error))
+print('mutation did not read', descriptors.reads)
+print('property retained', descriptors.value)
+
+class InheritedDescriptors(Descriptors):
+    pass
+
+inherited = InheritedDescriptors()
+try:
+    delattr(inherited, 'value')
+except AttributeError as error:
+    print('inherited', str(error), inherited.reads)
+
+mutation_failure = TypeError('mutation failure')
+
+class MutationHooks:
+    def __setattr__(self, name, value):
+        raise mutation_failure
+
+    def __delattr__(self, name):
+        raise mutation_failure
+
+hooks = MutationHooks()
+try:
+    setattr(hooks, 'value', 7)
+except TypeError as error:
+    print('setter identity', error is mutation_failure)
+try:
+    delattr(hooks, 'value')
+except TypeError as error:
+    print('deleter identity', error is mutation_failure)
+object.__setattr__(hooks, 'ordinary', 7)
+print('object setter bypasses hook', hooks.ordinary)
+object.__delattr__(hooks, 'ordinary')
+print('object deleter bypasses hook', hasattr(hooks, 'ordinary'))
+
+class WritableProperty:
+    def __init__(self):
+        self.stored = 0
+
+    @property
+    def value(self):
+        return self.stored
+
+    @value.setter
+    def value(self, value):
+        if value < 0:
+            raise mutation_failure
+        self.stored = value
+
+writable = WritableProperty()
+setattr(writable, 'value', 7)
+print('property setter', writable.value)
+try:
+    setattr(writable, 'value', -1)
+except TypeError as error:
+    print('property setter identity', error is mutation_failure)

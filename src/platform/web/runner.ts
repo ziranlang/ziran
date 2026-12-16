@@ -108,6 +108,12 @@ export async function openImage(
         rgbaImage: wasm.rgbaImage,
         guestNative: wasm.guestNative
       });
+      // JS-executed application bodies still share immutable image metadata
+      // with native providers. Import only this resource, without duplicating
+      // the application graph in the C runtime.
+      if (!cExecutor) {
+        wasm.importResources("application/vnd.ziran.distribution+json");
+      }
     }
     const mounted = hasMountedService(program);
     if (mounted) {

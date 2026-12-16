@@ -931,5 +931,4 @@ void frontend_link(Frontend *f, int flags) {
   index_statics(&link);
   trace(&link, library && !external);
   compact(&link, library && !external);
-  frontend_pack_website(f);
 }

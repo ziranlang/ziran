@@ -102,6 +102,11 @@ def validate_package(root, package):
         if not source.endswith((".c", ".ts", ".tsx")):
             raise PackageError("entry %s source must be .c, .ts or .tsx: %s" % (key, source))
         require_file(root, source, "entry %s source" % key)
+        if "capability" in spec:
+            if spec["capability"] != "waltPay":
+                raise PackageError("unknown entry capability: %r" % spec["capability"])
+            excluded = relative_path(root, spec.get("excludedSource"), "excludedSource")
+            require_file(root, excluded, "excludedSource")
         kind = spec.get("kind", "library")
         if kind not in ("library", "app"):
             raise PackageError("entry %s kind must be library or app" % key)

@@ -22,6 +22,11 @@
   neutral grammar diagnostics, configurable literals and bounded nesting.
   Preserve reserved object keys as data. Include clients in all six frontends.
 
+- Bind distribution and optional Walt capability to portable application images.
+  Select excluded package entries before loading connector code, retain policy
+  through source/binary locks, and reject mismatched Android image reuse.
+- Allow owner-signed purchase-intent routes with bounded ASCII provider names.
+
 - Preserve Python built-in iterator type names and stable class identity across
   list, tuple, string, byte, dictionary, set and range iterators. Keep generator
   and custom iterator identity.

@@ -5,6 +5,98 @@ import * as m from "../../../../modules/mesh/authorization.ts";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  if (!(m.ownerAuthorizationRoute("/api/v1/authorization/requests") == true)) {
+    throw new Error('m.ownerAuthorizationRoute("/api/v1/authorization/requests")');
+  }
+  if (!(m.ownerAuthorizationRoute("/api/v1/authorization/cancel") == true)) {
+    throw new Error('m.ownerAuthorizationRoute("/api/v1/authorization/cancel")');
+  }
+  if (!(m.ownerAuthorizationRoute("/api/v1/authorization/revoke") == true)) {
+    throw new Error('m.ownerAuthorizationRoute("/api/v1/authorization/revoke")');
+  }
+  if (!(m.ownerAuthorizationRoute("/api/v1/telegram/account/bind") == true)) {
+    throw new Error('m.ownerAuthorizationRoute("/api/v1/telegram/account/bind")');
+  }
+  if (
+    !(m.ownerAuthorizationRoute("/api/v1/tokens/purchases/provider-1/intents") == true)
+  ) {
+    throw new Error(
+      'm.ownerAuthorizationRoute("/api/v1/tokens/purchases/provider-1/intents")'
+    );
+  }
+  if (!(m.ownerAuthorizationRoute("/api/v1/tokens/purchases/a/intents") == true)) {
+    throw new Error('m.ownerAuthorizationRoute("/api/v1/tokens/purchases/a/intents")');
+  }
+  if (
+    !(
+      m.ownerAuthorizationRoute(
+        "/api/v1/tokens/purchases/abcdefghijklmnopqrstuvwxyz012345/intents"
+      ) == true
+    )
+  ) {
+    throw new Error(
+      'm.ownerAuthorizationRoute("/api/v1/tokens/purchases/abcdefghijklmnopqrstuvwxyz012345/intents")'
+    );
+  }
+  if (
+    !(
+      m.ownerAuthorizationRoute(
+        "/api/v1/tokens/purchases/abcdefghijklmnopqrstuvwxyz0123456/intents"
+      ) == false
+    )
+  ) {
+    throw new Error(
+      'm.ownerAuthorizationRoute("/api/v1/tokens/purchases/abcdefghijklmnopqrstuvwxyz0123456/intents")'
+    );
+  }
+  if (!(m.ownerAuthorizationRoute("/api/v1/tokens/purchases//intents") == false)) {
+    throw new Error('m.ownerAuthorizationRoute("/api/v1/tokens/purchases//intents")');
+  }
+  if (
+    !(m.ownerAuthorizationRoute("/api/v1/tokens/purchases/Provider/intents") == false)
+  ) {
+    throw new Error(
+      'm.ownerAuthorizationRoute("/api/v1/tokens/purchases/Provider/intents")'
+    );
+  }
+  if (!(m.ownerAuthorizationRoute("/api/v1/tokens/purchases/a_b/intents") == false)) {
+    throw new Error(
+      'm.ownerAuthorizationRoute("/api/v1/tokens/purchases/a_b/intents")'
+    );
+  }
+  if (!(m.ownerAuthorizationRoute("/api/v1/tokens/purchases/%61/intents") == false)) {
+    throw new Error(
+      'm.ownerAuthorizationRoute("/api/v1/tokens/purchases/%61/intents")'
+    );
+  }
+  if (!(m.ownerAuthorizationRoute("/api/v1/tokens/purchases/a/intents?x=1") == false)) {
+    throw new Error(
+      'm.ownerAuthorizationRoute("/api/v1/tokens/purchases/a/intents?x=1")'
+    );
+  }
+  if (!(m.ownerAuthorizationRoute("/api/v1/tokens/purchases/a/intents/") == false)) {
+    throw new Error('m.ownerAuthorizationRoute("/api/v1/tokens/purchases/a/intents/")');
+  }
+  if (!(m.ownerAuthorizationRoute("/api/v1/tokens/purchases/../intents") == false)) {
+    throw new Error('m.ownerAuthorizationRoute("/api/v1/tokens/purchases/../intents")');
+  }
+  if (!(m.ownerAuthorizationRoute("/api/v1/tokens/purchases/a/orders") == false)) {
+    throw new Error('m.ownerAuthorizationRoute("/api/v1/tokens/purchases/a/orders")');
+  }
+  if (
+    !(
+      m.ownerAuthorizationRoute(
+        "https://example.org/api/v1/tokens/purchases/a/intents"
+      ) == false
+    )
+  ) {
+    throw new Error(
+      'm.ownerAuthorizationRoute("https://example.org/api/v1/tokens/purchases/a/intents")'
+    );
+  }
+  if (!(m.ownerAuthorizationRoute("/api/v1/tokens/purchases/é/intents") == false)) {
+    throw new Error('m.ownerAuthorizationRoute("/api/v1/tokens/purchases/é/intents")');
+  }
   if (!(m.identifier("sdk.notes", 1, 64) == true)) {
     throw new Error('m.identifier("sdk.notes", 1, 64)');
   }

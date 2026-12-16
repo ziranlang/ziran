@@ -159,6 +159,9 @@ export async function buildWeb(
     (factory ? `runtime.installCompiled(${factory});\n` : "") +
     (hasNatives
       ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
+        (!cExecutor
+          ? `natives.importResources("application/vnd.ziran.distribution+json");\n`
+          : "") +
         (cExecutor
           ? `syncServiceResources=()=>natives.syncResources(serviceResources);\n`
           : nativeAudio

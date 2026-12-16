@@ -4,6 +4,124 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(
+                Library.ownerAuthorizationRoute("/api/v1/authorization/requests"),
+                true))) {
+            throw new RuntimeException(
+                "Library.ownerAuthorizationRoute(\"/api/v1/authorization/requests\")");
+        };
+        if (!(Values.equal(
+                Library.ownerAuthorizationRoute("/api/v1/authorization/cancel"),
+                true))) {
+            throw new RuntimeException(
+                "Library.ownerAuthorizationRoute(\"/api/v1/authorization/cancel\")");
+        };
+        if (!(Values.equal(
+                Library.ownerAuthorizationRoute("/api/v1/authorization/revoke"),
+                true))) {
+            throw new RuntimeException(
+                "Library.ownerAuthorizationRoute(\"/api/v1/authorization/revoke\")");
+        };
+        if (!(Values.equal(
+                Library.ownerAuthorizationRoute("/api/v1/telegram/account/bind"),
+                true))) {
+            throw new RuntimeException(
+                "Library.ownerAuthorizationRoute(\"/api/v1/telegram/account/bind\")");
+        };
+        if (!(Values.equal(Library.ownerAuthorizationRoute(
+                               "/api/v1/tokens/purchases/provider-1/intents"),
+                true))) {
+            throw new RuntimeException(
+                ("Library.ownerAuthorizationRoute(\"/api/v1/tokens/pur"
+                    + "chases/provider-1/intents\")"));
+        };
+        if (!(Values.equal(
+                Library.ownerAuthorizationRoute("/api/v1/tokens/purchases/a/intents"),
+                true))) {
+            throw new RuntimeException("Library.ownerAuthorizationRoute(\"/api/v1/"
+                                       + "tokens/purchases/a/intents\")");
+        };
+        if (!(Values.equal(Library.ownerAuthorizationRoute(
+                               "/api/v1/tokens/purchases/"
+                               + "abcdefghijklmnopqrstuvwxyz012345/intents"),
+                true))) {
+            throw new RuntimeException(
+                ("Library.ownerAuthorizationRoute(\"/api/v1/tokens/pur"
+                    + "chases/abcdefghijklmnopqrstuvwxyz012345/intent"
+                    + "s\")"));
+        };
+        if (!(Values.equal(Library.ownerAuthorizationRoute(
+                               "/api/v1/tokens/purchases/"
+                               + "abcdefghijklmnopqrstuvwxyz0123456/intents"),
+                false))) {
+            throw new RuntimeException(
+                ("Library.ownerAuthorizationRoute(\"/api/v1/tokens/pur"
+                    + "chases/abcdefghijklmnopqrstuvwxyz0123456/inten"
+                    + "ts\")"));
+        };
+        if (!(Values.equal(
+                Library.ownerAuthorizationRoute("/api/v1/tokens/purchases//intents"),
+                false))) {
+            throw new RuntimeException("Library.ownerAuthorizationRoute(\"/api/v1/"
+                                       + "tokens/purchases//intents\")");
+        };
+        if (!(Values.equal(Library.ownerAuthorizationRoute(
+                               "/api/v1/tokens/purchases/Provider/intents"),
+                false))) {
+            throw new RuntimeException(
+                ("Library.ownerAuthorizationRoute(\"/api/v1/tokens/pur"
+                    + "chases/Provider/intents\")"));
+        };
+        if (!(Values.equal(
+                Library.ownerAuthorizationRoute("/api/v1/tokens/purchases/a_b/intents"),
+                false))) {
+            throw new RuntimeException("Library.ownerAuthorizationRoute(\"/api/v1/"
+                                       + "tokens/purchases/a_b/intents\")");
+        };
+        if (!(Values.equal(
+                Library.ownerAuthorizationRoute("/api/v1/tokens/purchases/%61/intents"),
+                false))) {
+            throw new RuntimeException("Library.ownerAuthorizationRoute(\"/api/v1/"
+                                       + "tokens/purchases/%61/intents\")");
+        };
+        if (!(Values.equal(Library.ownerAuthorizationRoute(
+                               "/api/v1/tokens/purchases/a/intents?x=1"),
+                false))) {
+            throw new RuntimeException(
+                ("Library.ownerAuthorizationRoute(\"/api/v1/tokens/pur"
+                    + "chases/a/intents?x=1\")"));
+        };
+        if (!(Values.equal(
+                Library.ownerAuthorizationRoute("/api/v1/tokens/purchases/a/intents/"),
+                false))) {
+            throw new RuntimeException("Library.ownerAuthorizationRoute(\"/api/v1/"
+                                       + "tokens/purchases/a/intents/\")");
+        };
+        if (!(Values.equal(
+                Library.ownerAuthorizationRoute("/api/v1/tokens/purchases/../intents"),
+                false))) {
+            throw new RuntimeException("Library.ownerAuthorizationRoute(\"/api/v1/"
+                                       + "tokens/purchases/../intents\")");
+        };
+        if (!(Values.equal(
+                Library.ownerAuthorizationRoute("/api/v1/tokens/purchases/a/orders"),
+                false))) {
+            throw new RuntimeException("Library.ownerAuthorizationRoute(\"/api/v1/"
+                                       + "tokens/purchases/a/orders\")");
+        };
+        if (!(Values.equal(Library.ownerAuthorizationRoute(
+                               "https://example.org/api/v1/tokens/purchases/a/intents"),
+                false))) {
+            throw new RuntimeException(
+                ("Library.ownerAuthorizationRoute(\"https://example.or"
+                    + "g/api/v1/tokens/purchases/a/intents\")"));
+        };
+        if (!(Values.equal(
+                Library.ownerAuthorizationRoute("/api/v1/tokens/purchases/é/intents"),
+                false))) {
+            throw new RuntimeException("Library.ownerAuthorizationRoute(\"/api/v1/"
+                                       + "tokens/purchases/é/intents\")");
+        };
         if (!(Values.equal(Library.identifier("sdk.notes", 1, 64), true))) {
             throw new RuntimeException("Library.identifier(\"sdk.notes\", 1, 64)");
         };

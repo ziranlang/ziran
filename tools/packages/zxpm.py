@@ -375,6 +375,19 @@ def command_build(options):
         entries[key] = record
         print("built %s -> %s" % (key, record["file"]))
 
+    # Publish an inert entry separately; excluded consumers never load the
+    # connector image or its imports/assets, even during type resolution.
+    for key, spec in sorted(package.get("entries", {}).items()):
+        if "capability" not in spec:
+            continue
+        excluded = next((record for record in entries.values()
+                         if record["source"] == spec["excludedSource"]), None)
+        if excluded is None:
+            raise CommandError("excludedSource must also be a public package entry: " + key)
+        entries[key].update(capability=spec["capability"],
+                            excludedSource=spec["excludedSource"],
+                            excludedFile=excluded["file"])
+
     host_files, asset_files = pkg_manifest.collect_files(root, package)
     staged = [record["file"] for record in entries.values()]
     staged += [record.get("interface") for record in entries.values() if record.get("interface")]
@@ -877,6 +890,8 @@ def lock_record(publication, fetched):
     }
     for key, entry in publication.get("entries", {}).items():
         locked = {"file": entry["file"], "sha256": entry["sha256"]}
+        if "capability" in entry:
+            locked.update(capability=entry["capability"], excludedFile=entry["excludedFile"])
         if entry.get("interface"):
             locked["interface"] = entry["interface"]
             locked["interface_sha256"] = entry["interface_sha256"]

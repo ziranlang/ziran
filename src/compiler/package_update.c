@@ -512,6 +512,14 @@ static ZxValue install_source(Project *p, const char *name, const char *commit) 
     }
     ZxValue entry = object(p);
     set(p, entry, "source", get(p, descriptor, "source"));
+    if (get(p, descriptor, "capability").type != ZX_VOID) {
+      set(p, entry, "capability", get(p, descriptor, "capability"));
+      const char *excluded = member(p, descriptor, "excludedSource");
+      if (get(p, files, excluded).type != ZX_STRING) {
+        zx_error("missing excludedSource for %s/%s", name, key);
+      }
+      set(p, entry, "excludedSource", get(p, descriptor, "excludedSource"));
+    }
     set(p, sources, key, entry);
   }
   ZxValue assets = get(p, manifest, "assets"), resources = object(p);
@@ -600,6 +608,10 @@ static ZxValue install_package(Project *p, const char *name, const char *commit,
     snprintf(filename, size, "%s.zx", key);
     fetch_entry(p, name, commit, directory, files, entry, "file", "sha256", filename);
     set(p, item, "file", get(p, entry, "file"));
+    if (get(p, entry, "capability").type != ZX_VOID) {
+      set(p, item, "capability", get(p, entry, "capability"));
+      set(p, item, "excludedFile", get(p, entry, "excludedFile"));
+    }
     if (get(p, entry, "interface").type != ZX_VOID) {
       snprintf(filename, size, "%s.zx.d.ts", key);
       fetch_entry(p, name, commit, directory, files, entry, "interface",

@@ -2450,15 +2450,16 @@ static void class_def(Python *p, Tree *n) {
        "$cls%zu.$construct(...$args);"
        "if($cls%zu.$checkAbstract)$cls%zu.$"
        "checkAbstract();const "
-       "$self={$type:$cls%zu};$cls%zu.$setup($self);if($self.__init__)$self.__init__(.."
+       "$self={$type:$cls%zu};$cls%zu.$setup($self,$args);if($self.__init__)$self.__"
+       "init__(.."
        ".$"
        "args);return "
-       "$self;};$v_%s.$setup=function($self){",
+       "$self;};$v_%s.$setup=function($self,$initArgs){",
        n->offset, name, n->offset, n->offset, n->offset, n->offset, n->offset,
        n->offset, name);
   if (base) {
-    emit(p, "$cls%zu.__base__.$setup($self);$self.$super%zu={...$self};", n->offset,
-         n->offset);
+    emit(p, "$cls%zu.__base__.$setup($self,$initArgs);$self.$super%zu={...$self};",
+         n->offset, n->offset);
   }
   for (Tree *v = field(n, "body"); v; v = more(v)) {
     if (function(v)) {

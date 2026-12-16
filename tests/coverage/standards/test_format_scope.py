@@ -2,6 +2,7 @@
 """Guard authoritative references and prevent implementation credit leaking into standards."""
 import json
 from pathlib import Path
+import re
 import unittest
 
 import formats
@@ -26,6 +27,14 @@ class FormatScope(unittest.TestCase):
                 for line in stream:
                     if '/coverage/workbook' in line or 'implementation-formats' in line:
                         self.fail(f'Stale Workbook target in {page.name}')
+
+    def test_published_format_digests_use_wrapping_markup(self):
+        for name in ('csv', 'tsv', 'commonmark', 'gfm'):
+            page = (formats.site.SITE / 'coverage' / f'{name}.html').read_text()
+            measured = formats.site.read_snapshot(name)['measurements'][name]
+            for key, digest in measured['artifacts'].items():
+                pattern = rf'Frozen {re.escape(key)} SHA-256\s+<code\s*>{digest}</code\s*>'
+                self.assertIsNotNone(re.search(pattern, page), f'{name}: {key} digest lacks code markup')
 
     def test_authoritative_format_references(self):
         for name, url in [('csv', formats.RFC), ('tsv', formats.TSV)]:

@@ -1,28 +1,5 @@
 #include <unistd.h>
-#include <ifaddrs.h>
-#include <net/if.h>
-#include <sys/socket.h>
-
-static int online(void) {
-  struct ifaddrs *interfaces = NULL;
-  if (getifaddrs(&interfaces)) {
-    return 0;
-  }
-  int connected = 0;
-  for (struct ifaddrs *item = interfaces; item; item = item->ifa_next) {
-    if (!item->ifa_addr || !(item->ifa_flags & IFF_UP) ||
-        (item->ifa_flags & IFF_LOOPBACK)) {
-      continue;
-    }
-    int family = item->ifa_addr->sa_family;
-    if (family == AF_INET || family == AF_INET6) {
-      connected = 1;
-      break;
-    }
-  }
-  freeifaddrs(interfaces);
-  return connected;
-}
+#include "platform/posix/network.h"
 
 static ZxValue mime_item(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)r;
@@ -39,7 +16,7 @@ static ZxValue navigator_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   char name[64];
   member_name(args[1], name);
   if (!strcmp(name, "onLine")) {
-    return zx_boolean(online());
+    return zx_boolean(zx_network_connected() > 0);
   }
   if (!strcmp(name, "hardwareConcurrency")) {
     long n = sysconf(_SC_NPROCESSORS_ONLN);

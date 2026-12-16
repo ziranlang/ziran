@@ -239,9 +239,9 @@ static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
   int species = h->builtin == ZX_BUILTIN_ARRAY || h->builtin == ZX_BUILTIN_MAP ||
                 h->builtin == ZX_BUILTIN_SET || h->builtin == ZX_BUILTIN_REGEXP ||
                 h->builtin == ZX_BUILTIN_PROMISE;
-  if (!h->data &&
-      (create || species || h->builtin == 2 || h->builtin == ZX_BUILTIN_OBJECT ||
-       h->builtin == ZX_BUILTIN_NUMBER || h->builtin == ZX_BUILTIN_DATE)) {
+  if (!h->data && (create || species || h->builtin == ZX_BUILTIN_SYMBOL ||
+                   h->builtin == 2 || h->builtin == ZX_BUILTIN_OBJECT ||
+                   h->builtin == ZX_BUILTIN_NUMBER || h->builtin == ZX_BUILTIN_DATE)) {
     ZxValue fields = zx_object(r, NULL, NULL, 0);
     /* Materialize the lazy signature once, in property creation order.
      * From here on the record is authoritative, including after deletion. */
@@ -277,6 +277,30 @@ static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
                     intrinsic_prototype(r, zx_utf8(r, "Object")), 0);
       methods = object_statics;
       count = sizeof object_statics / sizeof *object_statics;
+    } else if (h->builtin == ZX_BUILTIN_SYMBOL) {
+      static const char *const keys[] = {"asyncDispose",
+                                         "asyncIterator",
+                                         "dispose",
+                                         "hasInstance",
+                                         "isConcatSpreadable",
+                                         "iterator",
+                                         "match",
+                                         "matchAll",
+                                         "metadata",
+                                         "replace",
+                                         "search",
+                                         "species",
+                                         "split",
+                                         "toPrimitive",
+                                         "toStringTag",
+                                         "unscopables"};
+      for (size_t i = 0; i < sizeof keys / sizeof *keys; i++) {
+        builtin_field(r, fields, keys[i], well_known_key(r, keys[i]), 0);
+      }
+      builtin_field(r, fields, "for", zx_builtin(r, ZX_BUILTIN_SYMBOL_FOR),
+                    PROP_WRITE | PROP_CONFIG);
+      builtin_field(r, fields, "keyFor", zx_builtin(r, ZX_BUILTIN_SYMBOL_KEY_FOR),
+                    PROP_WRITE | PROP_CONFIG);
     } else if (h->builtin == ZX_BUILTIN_DATE) {
       builtin_field(r, fields, "prototype", intrinsic_prototype(r, zx_utf8(r, "Date")),
                     0);

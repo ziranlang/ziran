@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Share the native ZX document, symbol registry and network checks with React.
+  Resolve absent DOM properties consistently across callers and expose Linux
+  inline HTML, browser safe-area measurements and network state.
+- Handle both absent host values in Mesh sync. Decode encoded image handles
+  through the Linux bitmap provider for QR scanning.
+
 - Decode byte strings at explicit text conversions and declared text parameters,
   preserving binary call values. Support Lua calls to Promise prototype methods
   and accessor-backed host objects.

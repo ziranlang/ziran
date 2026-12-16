@@ -17,7 +17,7 @@ def inventory():
     parser = (ROOT / 'src/compiler/python/parser.c').read_text()
     table = parser.split('static const char *stdlib_module(', 1)[1].split('for (size_t i', 1)[0]
     entries = re.findall(r'\{"([^"\\]+)", "([^"\\]+)"\}', table)
-    entries.extend([('builtins.buffers', 'python/buffers.c'), ('builtins.io', 'python/builtin_io.c'), ('builtins.exceptions', 'python/exceptions.c'), ('builtins.slices', 'python/slices.c')])
+    entries.extend([('builtins.buffers', 'python/buffers.c'), ('builtins.io', 'python/builtin_io.c'), ('builtins.exceptions', 'python/exceptions.c'), ('builtins.slices', 'python/slices.c'), ('builtins.descriptors', 'python/descriptors.c')])
     result = []
     for name, source in entries:
         package = json.loads((ROOT / 'modules' / source.split('/')[0] / 'zx-package.json').read_text())
@@ -54,7 +54,7 @@ def render(node, lang):
         value = node.operand.value
         return literal(-value if isinstance(node.op, ast.USub) else value, lang)
     if isinstance(node, ast.Name):
-        return node.id
+        return 'Values.add' if lang == 'java' and node.id == 'add' else node.id
     if (isinstance(node, ast.Compare) and len(node.ops) == 1
             and isinstance(node.ops[0], (ast.Is, ast.IsNot))
             and isinstance(node.comparators[0], ast.Constant)

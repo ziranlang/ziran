@@ -589,3 +589,15 @@ assert(values.get(m71.slice(nil, nil, -1).indices(5), 0) == 4, "m71.slice(None, 
 assert(m71.slice("café 😀").stop == "café 😀", "m71.slice(\"café 😀\").stop")
 print("PASS builtins.slices -> modules/python/slices.c")
 end
+
+do
+local m72 = require("../../modules/python/descriptors.c")
+local p = m72.property(add)
+assert(p.fget(6, 7) == 13, "p.fget(6, 7)")
+local q = p.setter(add)
+assert(q.fset(7, 8) == 15, "q.fset(7, 8)")
+assert((p.fset == nil) == true, "p.fset is None")
+assert(m72.staticmethod(add).__func__(3, 4) == 7, "m72.staticmethod(add).__func__(3, 4)")
+assert(m72.classmethod(add).__func__(4, 5) == 9, "m72.classmethod(add).__func__(4, 5)")
+print("PASS builtins.descriptors -> modules/python/descriptors.c")
+end

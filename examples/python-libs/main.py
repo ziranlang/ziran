@@ -71,6 +71,7 @@ import builtins as m68
 import builtins as m69
 import builtins as m70
 import builtins as m71
+import builtins as m72
 import tkinter as tk
 def add(a, b):
     return a + b
@@ -519,6 +520,16 @@ def example_71():
     assert m71.slice("café 😀").stop == "café 😀", "m71.slice(\"café 😀\").stop"
     print("PASS builtins.slices -> modules/python/slices.c")
 
+def example_72():
+    p = m72.property(add)
+    assert p.fget(6, 7) == 13, "p.fget(6, 7)"
+    q = p.setter(add)
+    assert q.fset(7, 8) == 15, "q.fset(7, 8)"
+    assert (p.fset is None) == True, "p.fset is None"
+    assert m72.staticmethod(add).__func__(3, 4) == 7, "m72.staticmethod(add).__func__(3, 4)"
+    assert m72.classmethod(add).__func__(4, 5) == 9, "m72.classmethod(add).__func__(4, 5)"
+    print("PASS builtins.descriptors -> modules/python/descriptors.c")
+
 example_0()
 example_1()
 example_2()
@@ -591,3 +602,4 @@ example_68()
 example_69()
 example_70()
 example_71()
+example_72()

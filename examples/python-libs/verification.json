@@ -6050,6 +6050,90 @@
       "module_sha256": "a0bae34ca8b02a1f770397eea61d7de16b1ae49c583e9cbdba6706d000976d0e",
       "seconds": 0.039,
       "diagnostic": ""
+    },
+    {
+      "module": "builtins.descriptors",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_descriptors/main.py",
+      "compiler_sha256": "792974cda20c35676057fbd47dbcc53f062ddb114b7742e1bafacb9dea685e17",
+      "runner_sha256": "36e6ca004c401854d8a86ac12bbd61cdd3ed701a6796bad76c2bf5456efdd9e0",
+      "source_sha256": "816de112727b745ebdd9372e2ead9a4e7582c6169cd765516aeb3137e3629395",
+      "module_sha256": "1275d7cad6de811fce80e73b5964fcf9c4effeb44c335adf993b5bac7c92a35b",
+      "seconds": 0.122,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.descriptors",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_descriptors/main.ts",
+      "compiler_sha256": "792974cda20c35676057fbd47dbcc53f062ddb114b7742e1bafacb9dea685e17",
+      "runner_sha256": "36e6ca004c401854d8a86ac12bbd61cdd3ed701a6796bad76c2bf5456efdd9e0",
+      "source_sha256": "3f88cb91888fc22e4295bd0c030fbc89783e63d00e88998572881e8c807e30c6",
+      "module_sha256": "1275d7cad6de811fce80e73b5964fcf9c4effeb44c335adf993b5bac7c92a35b",
+      "seconds": 0.015,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.descriptors",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_descriptors/main.js",
+      "compiler_sha256": "792974cda20c35676057fbd47dbcc53f062ddb114b7742e1bafacb9dea685e17",
+      "runner_sha256": "36e6ca004c401854d8a86ac12bbd61cdd3ed701a6796bad76c2bf5456efdd9e0",
+      "source_sha256": "e72984670322b458dd4bc7c4fd85811be0a14cf4bb0cc262b7d2245e98e55460",
+      "module_sha256": "1275d7cad6de811fce80e73b5964fcf9c4effeb44c335adf993b5bac7c92a35b",
+      "seconds": 0.015,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.descriptors",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_descriptors/main.lua",
+      "compiler_sha256": "792974cda20c35676057fbd47dbcc53f062ddb114b7742e1bafacb9dea685e17",
+      "runner_sha256": "36e6ca004c401854d8a86ac12bbd61cdd3ed701a6796bad76c2bf5456efdd9e0",
+      "source_sha256": "612033fc67a8b525357625a3e21059ca09efb46a33dbb72a21fc5c6a515915f9",
+      "module_sha256": "1275d7cad6de811fce80e73b5964fcf9c4effeb44c335adf993b5bac7c92a35b",
+      "seconds": 0.122,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.descriptors",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_descriptors/main.c",
+      "compiler_sha256": "792974cda20c35676057fbd47dbcc53f062ddb114b7742e1bafacb9dea685e17",
+      "runner_sha256": "36e6ca004c401854d8a86ac12bbd61cdd3ed701a6796bad76c2bf5456efdd9e0",
+      "source_sha256": "ee5bc76342d7ebf1124f9ce34eab0d5beda3fcfd1d10c218c0238959f7874a02",
+      "module_sha256": "1275d7cad6de811fce80e73b5964fcf9c4effeb44c335adf993b5bac7c92a35b",
+      "seconds": 0.024,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.descriptors",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_descriptors/Main.java",
+      "compiler_sha256": "792974cda20c35676057fbd47dbcc53f062ddb114b7742e1bafacb9dea685e17",
+      "runner_sha256": "36e6ca004c401854d8a86ac12bbd61cdd3ed701a6796bad76c2bf5456efdd9e0",
+      "source_sha256": "64bd3da77051eb935d2a3b46938fbc1ca8d022438b57bb47e262e9b361000bb0",
+      "module_sha256": "1275d7cad6de811fce80e73b5964fcf9c4effeb44c335adf993b5bac7c92a35b",
+      "seconds": 0.026,
+      "diagnostic": ""
     }
   ],
   "aggregate": [
@@ -6112,6 +6196,13 @@
       "runner_sha256": "829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474",
       "source_sha256": "b0595362c0b941e1af22d59de662116403ebc58330efdb90cc8b8f1aa8134943",
       "verified_entries": 72
+    }
+  ],
+  "focused_checks": [
+    {
+      "module": "builtins.descriptors",
+      "verified_at": "2026-12-16T23:43:32.398236+00:00",
+      "scope": "Six independent frontend programs; prior module rows and aggregate evidence retained without rerunning."
     }
   ]
 }

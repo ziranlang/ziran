@@ -1,5 +1,8 @@
 """Observable module operations rendered into each frontend, not a demo bridge."""
 CASES = {
+    'descriptors.c': [('p = m.property(add)', None), ('p.fget(6, 7)', 13),
+        ('q = p.setter(add)', None), ('q.fset(7, 8)', 15), ('p.fset is None', True),
+        ('m.staticmethod(add).__func__(3, 4)', 7), ('m.classmethod(add).__func__(4, 5)', 9)],
     'buffers.c': [('buffer = m.bytearray([65])', None), ('buffer.append(66)', None), ('view = m.memoryview(buffer)', None), ('view.__getitem__(1)', 66), ('view.release()', None)],
     'builtin_io.c': [('stream = m.open("sdk-example.txt", "w+")', None), ('stream.write("ZX shared file example\\n")', 23), ('stream.seek(0)', 0), ('stream.read()', 'ZX shared file example\n'), ('stream.close()', None)],
     'exceptions.c': [('m.types.ValueError("example").args[0]', 'example')],

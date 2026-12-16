@@ -73,6 +73,7 @@ import * as m68 from "../../modules/python/buffers.c";
 import * as m69 from "../../modules/python/builtin_io.c";
 import * as m70 from "../../modules/python/exceptions.c";
 import * as m71 from "../../modules/python/slices.c";
+import * as m72 from "../../modules/python/descriptors.c";
 
 const add = (a: number, b: number) => a + b;
 
@@ -976,5 +977,26 @@ export function main() {
       throw new Error('m71.slice("café 😀").stop');
     }
     print("PASS builtins.slices -> modules/python/slices.c");
+  }
+
+  {
+    const p = m72.property(add);
+    if (!(p.fget(6, 7) == 13)) {
+      throw new Error("p.fget(6, 7)");
+    }
+    const q = p.setter(add);
+    if (!(q.fset(7, 8) == 15)) {
+      throw new Error("q.fset(7, 8)");
+    }
+    if (!((p.fset === null) == true)) {
+      throw new Error("p.fset is None");
+    }
+    if (!(m72.staticmethod(add).__func__(3, 4) == 7)) {
+      throw new Error("m72.staticmethod(add).__func__(3, 4)");
+    }
+    if (!(m72.classmethod(add).__func__(4, 5) == 9)) {
+      throw new Error("m72.classmethod(add).__func__(4, 5)");
+    }
+    print("PASS builtins.descriptors -> modules/python/descriptors.c");
   }
 }

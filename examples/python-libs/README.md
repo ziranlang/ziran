@@ -1,8 +1,8 @@
 # Python-compatible SDK libraries in six languages
 
-These runnable examples exercise all **67 Python import-table rows**, including
-aliases and submodules, plus the three builtin support entries. Together they
-reach **55 library entries in 28 SDK packages**. The inventory is extracted from
+These runnable examples exercise all **68 Python import-table rows**, including
+aliases and submodules, plus the five builtin support entries. Together they
+reach **58 library entries in 28 SDK packages**. The inventory is extracted from
 `stdlib_module` in `src/compiler/python/parser.c` and checked against actual
 `zx-package.json` library entries. Compiler intrinsic modules without SDK library
 entries are outside this inventory.
@@ -61,3 +61,7 @@ records a result for each frontend. `report.py` refuses incomplete matrices or
 source files changed after verification. Edit observable operations in `cases.py`
 and rendering in `generate.py` / `aggregate.py`; new import-table or package
 entries require explicit examples rather than silently disappearing.
+
+The descriptor constructor entry has a separate focused six-frontend check.
+Its rows retain their own input hashes in `verification.json`; the earlier
+aggregate results were not rerun for this addition.

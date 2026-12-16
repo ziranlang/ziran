@@ -86,4 +86,6 @@ static void zx_module_init(void) {
              zx_import("./entries/builtins_exceptions/binding.c", "Library"), "any");
   zxv_export("Module71", zx_import("./entries/builtins_slices/binding.c", "Library"),
              "any");
+  zxv_export("Module72",
+             zx_import("./entries/builtins_descriptors/binding.c", "Library"), "any");
 }

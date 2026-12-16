@@ -502,5 +502,12 @@
     "package": "ziran/python",
     "entry": "slices",
     "limit": null
+  },
+  {
+    "module": "builtins.descriptors",
+    "source": "python/descriptors.c",
+    "package": "ziran/python",
+    "entry": "descriptors",
+    "limit": null
   }
 ]

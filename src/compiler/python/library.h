@@ -14309,7 +14309,7 @@ static const char enum_source[] =
     "      if (v?.$type === member) v = v.value;\n"
     "      else if (\n"
     "        typeof v === 'function' ||\n"
-    "        v?.$property ||\n"
+    "        v?.$isProperty ||\n"
     "        (key.startsWith('_') && key.endsWith('_'))\n"
     "      )\n"
     "        continue;\n"

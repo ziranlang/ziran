@@ -69,6 +69,7 @@ import examples.Module69;
 import examples.Module7;
 import examples.Module70;
 import examples.Module71;
+import examples.Module72;
 import examples.Module8;
 import examples.Module9;
 import examples.Tk;
@@ -1028,6 +1029,30 @@ public class Main {
                 throw new RuntimeException("Module71.slice(\"café 😀\").stop");
             };
             System.out.println("PASS builtins.slices -> modules/python/slices.c");
+        }
+
+        {
+            var p = Module72.property(Values.add);
+            if (!(Values.equal(p.fget(6, 7), 13))) {
+                throw new RuntimeException("p.fget(6, 7)");
+            };
+            var q = p.setter(Values.add);
+            if (!(Values.equal(q.fset(7, 8), 15))) {
+                throw new RuntimeException("q.fset(7, 8)");
+            };
+            if (!(Values.equal(Values.equal(p.fset, null), true))) {
+                throw new RuntimeException("p.fset is None");
+            };
+            if (!(Values.equal(Module72.staticmethod(Values.add).__func__(3, 4), 7))) {
+                throw new RuntimeException(
+                    "Module72.staticmethod(Values.add).__func__(3, 4)");
+            };
+            if (!(Values.equal(Module72.classmethod(Values.add).__func__(4, 5), 9))) {
+                throw new RuntimeException(
+                    "Module72.classmethod(Values.add).__func__(4, 5)");
+            };
+            System.out.println(
+                "PASS builtins.descriptors -> modules/python/descriptors.c");
         }
     }
 }

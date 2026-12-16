@@ -12,6 +12,30 @@ public class Main {
                 "a,\"b,c\""))) {
             throw new RuntimeException("Library.format([[\"a\", \"b,c\"]], \",\")");
         };
+        var strict = Library.parseRfc4180("a,\"b,c\"\r\nd,e");
+        if (!(Values.equal(Values.get(Values.get(strict, 0), 1), "b,c"))) {
+            throw new RuntimeException("strict[0][1]");
+        };
+        if (!(Values.equal(Values.get(Values.get(strict, 1), 0), "d"))) {
+            throw new RuntimeException("strict[1][0]");
+        };
+        if (!(Values.equal(Library.formatRfc4180(Values.array(
+                               Values.array("a", "b"), Values.array("c", "d"))),
+                "a,b\r\nc,d"))) {
+            throw new RuntimeException(
+                "Library.formatRfc4180([[\"a\", \"b\"], [\"c\", \"d\"]])");
+        };
+        var empty =
+            Library.parseRfc4180(Library.formatRfc4180(Values.array(Values.array(""))));
+        if (!(Values.equal(empty.length, 1))) {
+            throw new RuntimeException("empty.length");
+        };
+        if (!(Values.equal(Values.get(Values.get(empty, 0), 0), ""))) {
+            throw new RuntimeException("empty[0][0]");
+        };
+        if (!(Values.equal(Library.parseRfc4180("").length, 0))) {
+            throw new RuntimeException("Library.parseRfc4180(\"\").length");
+        };
         System.out.println("PASS csv/csv -> modules/csv/csv.ts");
     }
 }

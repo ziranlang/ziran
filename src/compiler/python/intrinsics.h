@@ -246,7 +246,9 @@ static const struct {
                     "a=$buffers.memoryview(...args); a.$type=$memoryview; return a; }\n"
                     "$memoryview.__name__='memoryview';\n"},
     {"$bytes",
-     "function $bytes(x = []) {\n"
+     "function $bytes(x) {\n"
+     "  if (x === undefined) return new Uint8Array(0);\n"
+     "  if (x != null && x.__bytes__) return x.__bytes__();\n"
      "  if (typeof x === \"number\") return new Uint8Array(x);\n"
      "  if (typeof x === \"string\") {\n"
      "    const out = [];\n"
@@ -474,6 +476,7 @@ static const struct {
              "  else throw $TypeError(\"immutable value\");\n"
              "}\n"},
     {"$remove", "function $remove(a, i) {\n"
+                "  if (a != null && a.__delitem__) return a.__delitem__(i);\n"
                 "  if (a instanceof Map) {\n"
                 "    if (!a.delete(i)) throw $KeyError(i);\n"
                 "  } else a.splice($index(a, i), 1);\n"
@@ -518,6 +521,11 @@ static const struct {
      "  }\n"
      "  return Number.isSafeInteger(Number(value)) ? Number(value) : value;\n"
      "}\n"},
+    {"$inplace", "function $inplace(op, a, b) {\n"
+                 "  if (a != null && op === '+' && a.__iadd__) return a.__iadd__(b);\n"
+                 "  if (a != null && op === '*' && a.__imul__) return a.__imul__(b);\n"
+                 "  return $binary(op, a, b);\n"
+                 "}\n"},
     {"$binary",
      "function $binary(op, a, b) {\n"
      "  if (typeof a === \"number\" && typeof b === \"number\") {\n"
@@ -645,7 +653,8 @@ static const struct {
      "    if (typeof b === \"string\") return b.includes(a);\n"
      "    if (b != null && b.__contains__) return $bool(b.__contains__(a));\n"
      "    if (b != null && typeof b === \"object\" && !Array.isArray(b) && !(b "
-     "instanceof Uint8Array) && b[Symbol.iterator] === undefined) return "
+     "instanceof Uint8Array) && !b.__iter__ && b[Symbol.iterator] === undefined) "
+     "return "
      "Object.hasOwn(b, a);\n"
      "    for (const v of $iter(b)) if ($compare(\"==\", v, a)) return true;\n"
      "    return false;\n"
@@ -812,6 +821,12 @@ static const struct {
      "    if (name === \"copy\") return x.slice();\n"
      "  }\n"
      "  if (typeof x === \"string\") {\n"
+     "    if (name === 'islower' || name === 'isupper') {\n"
+     "      const lower = /\\p{Lowercase}/u.test(x), upper = "
+     "/\\p{Uppercase}/u.test(x);\n"
+     "      return !/\\p{Lt}/u.test(x) && (name === 'islower' ? lower && !upper : "
+     "upper && !lower);\n"
+     "    }\n"
      "    if (name === \"upper\") return x.toUpperCase();\n"
      "    if (name === \"lower\") return x.toLowerCase();\n"
      "    if (name === \"strip\") return x.trim();\n"
@@ -1037,6 +1052,7 @@ static const struct {
                   "  _reset_caches:cls=>cls._abc_caches_clear()\n"
                   "};\n"},
     {"$lib_numbers", numbers_source},
+    {"$lib_array", array_source},
     {"$lib_cmath", cmath_source},
     {"$lib_fractions", fractions_source},
     {"$math",

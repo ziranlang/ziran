@@ -94,7 +94,8 @@ typedef struct {
   const ZxFunction *fn;
   uint32_t next, nil, *value, *spill, *locals, *captures, *blocks;
   uint32_t *numbers, *cell, *local_numbers, *dirty, *named;
-  uint32_t *live, *flow, *uses;
+  uint32_t *live, *flow, *uses, *word_inputs, *edge_words;
+  unsigned char *reads;
   const uint32_t *packs;
   size_t width;
   size_t instructions;
@@ -112,17 +113,25 @@ static int reusable(uint32_t op, uint32_t type) {
   case V3_STRING:
   case V3_LITERAL:
   case V3_BOX:
+  case V3_BAND:
+  case V3_BOR:
+  case V3_XOR:
+  case V3_SHL:
+  case V3_LSHR:
+  case V3_ASHR:
   case V3_COMPARE:
     return 1;
   case V3_ADD:
   case V3_SUB:
   case V3_MUL:
   case V3_NEG:
-    return type == V3_F64;
+    return type == V3_F64 || type == V3_I32;
   default:
     return 0;
   }
 }
+
+static uint32_t lower_word(Lower *l, uint32_t selector, uint32_t left, uint32_t right);
 
 static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
                             const uint32_t *words) {
@@ -149,16 +158,26 @@ static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
     }
     *entry = (Expression){(uint32_t)g->size, l->next};
   }
-  if (type == V3_F64) {
+  if (type == V3_I32) {
+    WordFact fact = {l->next, WORD_NUMBER | WORD_UNSIGNED, UINT32_MAX, l->next + 1};
+    if (op == V3_CONST) {
+      fact.flags |= WORD_CONSTANT | (words[0] <= INT32_MAX ? WORD_SIGNED : 0);
+      fact.possible = words[0];
+    }
+    word_record(&l->ranges, fact);
+  } else if (type == V3_F64) {
     word_number(&l->ranges, l->next, op, words);
   } else if (op == V3_BOX) {
     WordFact fact = word_fact(&l->ranges, words[0]);
     fact.id = l->next;
-    l->ranges.values[l->next % WORD_SLOTS] = fact;
+    word_record(&l->ranges, fact);
+  } else if (op == V3_INTRINSIC && n == 2 && words[0] == ZX_OP_BUILTIN &&
+             words[1] == ZX_BUILTIN_IMUL) {
+    word_record(&l->ranges, (WordFact){l->next, WORD_IMUL, UINT32_MAX, 0});
   } else if (op == V3_INTRINSIC && n == 4 && words[0] == ZX_OP_BINARY &&
              words[1] >= 12 && words[1] <= 17) {
-    uint32_t value = word_binary(&l->ranges, l->next, words[1], words[2], words[3]);
-    if (value != l->next) {
+    uint32_t value = lower_word(l, words[1], words[2], words[3]);
+    if (value != NONE) {
       return value;
     }
   }
@@ -177,6 +196,55 @@ static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
 #define EMIT(op, type, ...)                                                            \
   instruction(l, V3_##op, V3_##type, sizeof((uint32_t[]){__VA_ARGS__}) / 4,            \
               (uint32_t[]){__VA_ARGS__})
+
+/* Word operations consume bit patterns. Materialize signed interpretation only
+ * for a dynamic use. Neither a Number annotation nor a truncating conversion
+ * proves a word: the latter may throw on nonfinite or out-of-range operands. */
+static int has_bits(WordFact x) {
+  return x.bits || (x.flags & WORD_CONSTANT);
+}
+
+static uint32_t word_bits(Lower *l, WordFact x) {
+  if (x.bits) {
+    return x.bits - 1;
+  }
+  if (x.flags & WORD_CONSTANT) {
+    return EMIT(CONST, I32, x.possible);
+  }
+  zx_error("ZX04 missing word proof");
+}
+
+static uint32_t box_word(Lower *l, uint32_t raw, WordFact result) {
+  uint32_t value = raw;
+  if (!(result.flags & WORD_UNSIGNED)) {
+    value = EMIT(CONVERT, F64, 3, raw);
+  }
+  result.id = EMIT(BOX, DYN, value);
+  result.bits = raw + 1;
+  word_record(&l->ranges, result);
+  return result.id;
+}
+
+static uint32_t lower_word(Lower *l, uint32_t selector, uint32_t left, uint32_t right) {
+  WordFact x = word_fact(&l->ranges, left), y = word_fact(&l->ranges, right);
+  uint32_t id = l->next;
+  WordFact result = {id, 0, UINT32_MAX, 0};
+  uint32_t alias = word_binary(x, y, selector, &result);
+  if (alias != id) {
+    return alias;
+  }
+  if (!has_bits(x) || !has_bits(y)) {
+    word_record(&l->ranges, result);
+    return NONE;
+  }
+  const uint32_t operations[] = {V3_BAND, V3_BOR, V3_XOR, V3_SHL, V3_ASHR, V3_LSHR};
+  uint32_t a = word_bits(l, x), b = word_bits(l, y);
+  uint32_t raw =
+      selector == 17 && (y.flags & WORD_CONSTANT) && !(y.possible & 31)
+          ? a
+          : instruction(l, operations[selector - 12], V3_I32, 2, (uint32_t[]){a, b});
+  return box_word(l, raw, result);
+}
 
 static uint32_t read_value(Lower *l, uint32_t reg) {
   if (reg >= l->fn->registers) {
@@ -233,10 +301,18 @@ static int ends_block(uint32_t op) {
 
 enum { FLOW_ARGUMENT = 1, FLOW_SHARED };
 
+#include "word_flow.h"
+
 /* Mark reads preceding a definition in a basic block. */
 static void analyze(Lower *l) {
   const ZxFunction *f = l->fn;
   uint32_t *seen = slots(f->registers), *queue = slots(f->length);
+  /* Count reads of each definition separately within a block. The frontend
+   * recycles temporary register numbers between statements. */
+  l->reads = calloc(f->length, 1);
+  if (!l->reads) {
+    zx_error("out of memory");
+  }
   uint32_t tail = 1;
   l->blocks[0] = 1;
   for (uint32_t i = 0; i < tail; i++) {
@@ -323,6 +399,9 @@ static void analyze(Lower *l) {
       zx_error("ZX04 invalid register");                                               \
     if (l->uses[reg] < 2)                                                              \
       l->uses[reg]++;                                                                  \
+    if (seen[reg] == block && l->reads[l->dirty[reg]] < 2) {                           \
+      l->reads[l->dirty[reg]]++;                                                       \
+    }                                                                                  \
     if (seen[reg] != block) {                                                          \
       live[reg / 32] |= 1u << (reg % 32);                                              \
       l->spill[reg] = 0;                                                               \
@@ -362,6 +441,10 @@ static void analyze(Lower *l) {
           READ(a[k]);
         }
         break;
+      case ZX_OP_I32:
+        READ(a[3]);
+        READ(a[4]);
+        break;
       case ZX_OP_MOVE:
         READ(a[1]);
         break;
@@ -372,6 +455,7 @@ static void analyze(Lower *l) {
         for (uint32_t j = 0; j < a[1]; j++) {
           uint32_t reg = a[0] + j;
           seen[reg] = block;
+          l->dirty[reg] = i;
           defs[reg / 32] |= 1u << (reg % 32);
         }
         dest = 0;
@@ -407,6 +491,7 @@ static void analyze(Lower *l) {
 #undef READ
     if (dest && op->count && a[0] < f->registers) {
       seen[a[0]] = block;
+      l->dirty[a[0]] = i;
       defs[a[0] / 32] |= 1u << (a[0] % 32);
     }
   }
@@ -473,6 +558,7 @@ static void analyze(Lower *l) {
       l->spill[i] = NONE;
     }
   }
+  word_flow(l, count, end);
   free(defined);
   free(end);
   free(seen);
@@ -532,12 +618,21 @@ static void flow_block(Lower *l, uint32_t block) {
     l->value[i] = NONE;
     if (block_input(l, block, i)) {
       g->words[count]++;
-      push(g, V3_DYN);
+      push(g, word_input(l, block, i) ? V3_I32 : V3_DYN);
       l->value[i] = l->next++;
     }
   }
   l->instructions = g->size;
   push(g, 0);
+  if (l->word_inputs) {
+    for (uint32_t i = 0; i < l->fn->registers; ++i) {
+      if (block_input(l, block, i) && word_input(l, block, i)) {
+        uint32_t raw = l->value[i];
+        l->value[i] =
+            box_word(l, raw, (WordFact){0, WORD_NUMBER | WORD_UNSIGNED, UINT32_MAX, 0});
+      }
+    }
+  }
 }
 
 static void flow_edge(Lower *l, uint32_t target, int entry) {
@@ -547,7 +642,9 @@ static void flow_edge(Lower *l, uint32_t target, int entry) {
   push(g, 0);
   for (uint32_t i = 0; i < l->fn->registers; i++) {
     if (block_input(l, target, i)) {
-      uint32_t id = entry ? l->nil : l->value[i];
+      uint32_t id = entry                      ? l->nil
+                    : word_input(l, target, i) ? l->edge_words[i]
+                                               : l->value[i];
       if (id == NONE) {
         zx_error("ZX04 missing outgoing value");
       }
@@ -559,6 +656,15 @@ static void flow_edge(Lower *l, uint32_t target, int entry) {
 
 static void transfer(Lower *l, uint32_t op, uint32_t cond, uint32_t first,
                      uint32_t second, int entry) {
+  /* Materialize constants before opening the terminator operand vector. */
+  if (l->word_inputs && !entry) {
+    for (uint32_t i = 0; i < l->fn->registers; ++i) {
+      if (l->flow[i] == FLOW_ARGUMENT &&
+          (word_input(l, first, i) || word_input(l, second, i))) {
+        l->edge_words[i] = word_bits(l, word_fact(&l->ranges, l->value[i]));
+      }
+    }
+  }
   Graph *g = l->out;
   g->words[l->instructions]++;
   size_t count = g->size;
@@ -702,6 +808,28 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     const ZxInstruction *op = &f->code[i];
     const uint32_t *a = op->args;
     uint32_t v = 0, raw = 0, code = op->op, number = 0;
+    if ((code == ZX_OP_BINARY && a[1] <= 1 && normalized_sum(l, i)) ||
+        (code == ZX_OP_CALL && op->count == 4 && !l->named[a[1]] &&
+         (word_fact(&l->ranges, l->value[a[1]]).flags & WORD_IMUL))) {
+      WordFact x = word_fact(&l->ranges,
+                             l->numbers[a[2]] ? l->numbers[a[2]] - 1 : l->value[a[2]]);
+      WordFact y = word_fact(&l->ranges,
+                             l->numbers[a[3]] ? l->numbers[a[3]] - 1 : l->value[a[3]]);
+      int mul = code == ZX_OP_CALL;
+      if (has_bits(x) && has_bits(y) &&
+          (mul || ((x.flags & (WORD_UNSIGNED | WORD_SIGNED)) &&
+                   (y.flags & (WORD_UNSIGNED | WORD_SIGNED))))) {
+        uint32_t left = word_bits(l, x), right = word_bits(l, y);
+        uint32_t kind = mul ? V3_MUL : a[1] ? V3_SUB : V3_ADD;
+        raw = instruction(l, kind, V3_I32, 2, (uint32_t[]){left, right});
+        v = box_word(l, raw,
+                     (WordFact){0, WORD_NUMBER | (mul ? WORD_SIGNED : WORD_UNSIGNED),
+                                UINT32_MAX, 0});
+        l->numbers[a[0]] = 0;
+        write_value(l, a[0], v);
+        continue;
+      }
+    }
     /* Raw IDs come from checked parameters or a local or dominating
        definition. Never infer types from source names. */
     if (((code == ZX_OP_BINARY && a[1] <= 4) ||
@@ -775,6 +903,30 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     case ZX_OP_NULL:
       v = instruction(l, V3_NULL, V3_DYN, 0, NULL);
       break;
+    case ZX_OP_I32: {
+      /* A binary dependency is decoded to register operations before linking.
+       * Restore its typed operands rather than encoding an opaque intrinsic. */
+      if (a[1] == V3_CONVERT && a[2] >= 5) {
+        if (!l->numbers[a[3]]) {
+          zx_error("ZX04 missing conversion input");
+        }
+        raw = EMIT(CONVERT, I32, a[2], l->numbers[a[3]] - 1);
+      } else {
+        uint32_t x = word_bits(l, word_fact(&l->ranges, read_value(l, a[3])));
+        if (a[1] == V3_CONVERT) {
+          raw = EMIT(CONVERT, F64, a[2], x);
+          number = raw + 1;
+          v = NONE;
+          break;
+        }
+        uint32_t y = word_bits(l, word_fact(&l->ranges, read_value(l, a[4])));
+        raw = a[1] == V3_COMPARE ? EMIT(COMPARE, BOOL, a[2], x, y)
+                                 : instruction(l, a[1], V3_I32, a[1] == V3_NEG ? 1 : 2,
+                                               (uint32_t[]){x, y});
+      }
+      v = EMIT(BOX, DYN, raw);
+      break;
+    }
     case ZX_OP_NUMBER:
       raw = EMIT(CONST, F64, a[1], a[2]);
       number = raw + 1;
@@ -977,6 +1129,10 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     l->numbers[a[0]] = number;
     write_value(l, a[0], v);
   }
+  free(l->reads);
+  free(l->word_inputs);
+  free(l->edge_words);
+  free(l->ranges.values);
   free(l->live);
 }
 

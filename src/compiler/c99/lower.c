@@ -1124,6 +1124,14 @@ static CAddress read_pointer(Emit *e, CAddress addr) {
   return (CAddress){block, TEMP(e, GET, data, next)};
 }
 
+/* Keep the allocation identity, never the backing array. A free through an
+ * alias can detach block[0], so every dereference must still fetch it. */
+static CAddress private_pointer(Emit *e, CVar *var) {
+  uint32_t module = e->m->module->index;
+  uint32_t block = TEMP(e, GLOBAL_GET, module, var->pointer_slot);
+  return (CAddress){block, TEMP(e, GLOBAL_GET, module, var->pointer_slot + 1)};
+}
+
 /* Subscripts and -> can follow a pointer stored in another object. Array
  * decay changes the expression type, so consult the declared storage to
  * distinguish an inline array from a pointer that needs to be read. */
@@ -1165,7 +1173,8 @@ static CAddress pointer_address(Emit *e, CExpr *expr) {
         return static_address(e, var);
       }
       if (var->type->kind == C_POINTER && !function_pointer(var->type)) {
-        return read_pointer(e, static_address(e, var));
+        return var->pointer_slot ? private_pointer(e, var)
+                                 : read_pointer(e, static_address(e, var));
       }
     }
   }
@@ -1638,6 +1647,9 @@ static int variable_memory(CVar *var) {
 }
 
 static uint32_t load_var(Emit *e, CVar *var) {
+  if (var->pointer_slot) {
+    return pack_address(e, private_pointer(e, var));
+  }
   if (var->storage == 1 || (var->storage == 2 && var->is_global)) {
     return load_at(e, static_address(e, var), var->type);
   }
@@ -1653,6 +1665,13 @@ static uint32_t load_var(Emit *e, CVar *var) {
 }
 
 static void store_var(Emit *e, CVar *var, uint32_t v) {
+  if (var->pointer_slot) {
+    uint32_t module = e->m->module->index;
+    uint32_t block = pointer_block(e, v), offset = pointer_offset(e, v);
+    EMIT(e, GLOBAL_SET, module, var->pointer_slot, block);
+    EMIT(e, GLOBAL_SET, module, var->pointer_slot + 1, offset);
+    return;
+  }
   if (var->storage == 1 || (var->storage == 2 && var->is_global)) {
     store_at(e, static_address(e, var), v, var->type);
     return;
@@ -4677,6 +4696,17 @@ void c99_lower(C99 *c) {
     binding->call->integer = mod->slots++;
     s->slot = (int)binding->call->integer;
   }
+  /* A private zero-initialized pointer whose own address never escapes can
+   * keep its two components in module slots. Keep the static layout intact
+   * for every addressable neighbour, including integer/pointer round trips. */
+  for (CVar *var = c->file_scope->vars; var; var = var->next) {
+    if (var->storage == 1 && var->defined && !var->init && !var->address_taken &&
+        var->type->kind == C_POINTER && !function_pointer(var->type) &&
+        !(var->type->qualifiers & C_QUAL_VOLATILE)) {
+      var->pointer_slot = mod->slots;
+      mod->slots += 2;
+    }
+  }
   /* The linker reserved the complete function table before lowering. */
   uint32_t index = function_base;
   for (int helper = 0; helper < HELPER_COUNT; helper++, index++) {
@@ -4738,6 +4768,13 @@ void c99_lower(C99 *c) {
     if (fn->defined) {
       uint32_t closure = TEMP(&e, CLOSURE, (uint32_t)fn->index);
       EMIT(&e, GLOBAL_SET, (uint32_t)m->index, (uint32_t)fn->slot, closure);
+    }
+  }
+  for (CVar *var = c->file_scope->vars; var; var = var->next) {
+    if (var->pointer_slot) {
+      uint32_t zero = const32(&e, 0);
+      EMIT(&e, GLOBAL_SET, (uint32_t)m->index, var->pointer_slot, zero);
+      EMIT(&e, GLOBAL_SET, (uint32_t)m->index, var->pointer_slot + 1, zero);
     }
   }
   move(&e, block, new_static_block(&e, mod));

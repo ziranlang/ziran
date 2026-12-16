@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve proven 32-bit operations across ZX04 block edges and when linking
+  saved modules. Keep private C99 pointer owners and offsets in module slots
+  while checking the current backing storage at each access.
+
 - Check ZX04 integer operations, mutable views, callbacks and an embedded guest
   against independent outputs. Compare native lowering on fixed images and
   record per-module execution counts in the [typed report](plans/zx04/suites/typed.md).

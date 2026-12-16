@@ -46,6 +46,14 @@ android-run:
 clean:
 	rm -rf $(BUILD_DIR) "$(PROJECT_CACHE)"
 
+# Bootstrap the shared native retention policy without the compiler archive.
+$(BUILD_DIR)/ziran-cache: tools/cache-retain.c src/compiler/cache_retention.h
+	@mkdir -p $(BUILD_DIR)
+	@set -e; output=$$(mktemp "$(@D)/.ziran-cache.XXXXXXXX"); \
+	trap 'rm -f "$$output"' EXIT; \
+	$(CC) -std=c99 -O2 -Wall -Wextra -o "$$output" tools/cache-retain.c; \
+	chmod u+x "$$output"; mv -f "$$output" "$@"
+
 .PHONY: all check android android-install android-run clean
 
 # UI-independent ZX execution and checked TypeScript frontend.

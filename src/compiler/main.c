@@ -3,6 +3,7 @@
 #include "../zx/opcodes.h"
 #include "providers.h"
 #include "checkout.h"
+#include "cache_retention.h"
 #include "python/parser.h"
 #include "packages.h"
 #include "../platform/files.h"
@@ -180,6 +181,7 @@ int ziran_main(int argc, char **argv) {
 #else
 int main(int argc, char **argv) {
 #endif
+  cache_begin();
   if (argc == 2 && !strcmp(argv[1], "--checkout-current")) {
     return checkout_current() ? 0 : 1;
   }

@@ -18,6 +18,11 @@
 - Resolve resource IDs from browser programs before web paint services use
   them. Allow web apps to preload many startup assets in a single request.
 
+- Bound disposable compiler caches to 8 GiB, trimming eligible old entries to
+  6 GiB while preserving concurrent jobs, recent entries, source trees, package
+  downloads and stable outputs. Apply a configurable cache filesystem reserve.
+  See [compiler cache retention](docs/compiler-cache.md).
+
 - Preserve type exports when TypeScript namespaces reopen and merge ambient
   namespace members with enums. Report conflicting declarations at their
   names and emit recursive private types for declaration consumers.

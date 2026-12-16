@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Verify staged ZX packages with `zxpm verify --staged DIR` before installation.
+  The verifier checks bundled files in place. `--directory` still checks the
+  extracted files of an installed package.
+
 - Register the HTTP client as seven shared C99 exports. Preserve binary request
   and response bodies on native hosts and share a portable multipart writer.
   Exercise validation from all six frontends and all seven exports on native

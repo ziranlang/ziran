@@ -1,25 +1,133 @@
 #include "three_snapshot.h"
 #include <stdint.h>
-#include <string.h>
 #include <stdlib.h>
+#include <string.h>
+
+#define CACHE_AGE 16
+
+static const char raw_mime[] = "application/x-ziran-owned-rgba";
+static const char skin_mime[] = "application/x-ziran-skin-";
+
+enum { SharedGeometry, SharedPixels };
+
+typedef struct {
+  int references, kind, resource, edge, width, height, id;
+  uint64_t key;
+  const void *source;
+  size_t length;
+  unsigned age;
+  Scene3dGeometry *geometry;
+  unsigned char *pixels;
+} Shared;
 
 typedef struct Block {
   void *data;
   struct Block *next;
 } Block;
 
+struct GpuThreeCache {
+  GpuThreeDecoder decode;
+  Shared **entries;
+  size_t count, capacity;
+  unsigned serial;
+};
+
 typedef struct {
   Scene3d scene;
   Block *blocks;
+  Shared **shared;
+  size_t shared_count, shared_capacity;
+  GpuThreeCache *cache;
   int failed;
-  GpuThreeDecoder decode;
 } Snapshot;
 
-static const char raw_mime[] = "application/x-ziran-owned-rgba";
+static int grow(void **p, size_t *cap, size_t n, size_t size) {
+  if (n <= *cap) {
+    return 1;
+  }
+  size_t c = *cap ? *cap * 2 : 16;
+  if (c < n) {
+    c = n;
+  }
+  if (c > SIZE_MAX / size) {
+    return 0;
+  }
+  void *q = realloc(*p, c * size);
+  if (!q) {
+    return 0;
+  }
+  *p = q;
+  *cap = c;
+  return 1;
+}
+
+static void shared_release(Shared *e) {
+  if (!e || __atomic_sub_fetch(&e->references, 1, __ATOMIC_ACQ_REL)) {
+    return;
+  }
+  if (e->geometry) {
+    free(e->geometry->positions);
+    free(e->geometry->normals);
+    free(e->geometry->uvs);
+    free(e->geometry->colors);
+    free(e->geometry->line_distances);
+    free(e->geometry->indices);
+    free(e->geometry);
+  }
+  free(e->pixels);
+  free(e);
+}
+
+static Shared *hold(Snapshot *s, Shared *e) {
+  if (!grow((void **)&s->shared, &s->shared_capacity, s->shared_count + 1,
+            sizeof *s->shared)) {
+    shared_release(e);
+    s->failed = 1;
+    return NULL;
+  }
+  s->shared[s->shared_count++] = e;
+  return e;
+}
+
+static Shared *cached(Snapshot *s, int kind, uint64_t key, const void *source,
+                      size_t length, int resource, int edge) {
+  GpuThreeCache *c = s->cache;
+  for (size_t i = 0; i < c->count; i++) {
+    Shared *e = c->entries[i];
+    if (e->kind == kind && e->key == key && e->source == source &&
+        e->length == length && e->resource == resource && e->edge == edge) {
+      e->age = c->serial;
+      __atomic_add_fetch(&e->references, 1, __ATOMIC_RELAXED);
+      return hold(s, e);
+    }
+  }
+  return NULL;
+}
+
+static Shared *publish(Snapshot *s, Shared *e) {
+  GpuThreeCache *c = s->cache;
+  e->age = c->serial;
+  if (grow((void **)&c->entries, &c->capacity, c->count + 1, sizeof *c->entries)) {
+    __atomic_add_fetch(&e->references, 1, __ATOMIC_RELAXED);
+    c->entries[c->count++] = e;
+  }
+  return hold(s, e);
+}
+
+static void *dup(Snapshot *s, const void *p, size_t count, size_t size) {
+  if (!count || !p) {
+    return NULL;
+  }
+  void *q = count <= SIZE_MAX / size ? malloc(count * size) : NULL;
+  if (!q) {
+    s->failed = 1;
+    return NULL;
+  }
+  return memcpy(q, p, count * size);
+}
 
 static void *own(Snapshot *s, void *p) {
   if (!p) {
-    s->failed = 1;
     return NULL;
   }
   Block *b = malloc(sizeof *b);
@@ -34,48 +142,104 @@ static void *own(Snapshot *s, void *p) {
 }
 
 static void *copy(Snapshot *s, const void *p, size_t count, size_t size) {
-  if (!count || !p) {
-    return NULL;
-  }
-  if (count > SIZE_MAX / size) {
-    s->failed = 1;
-    return NULL;
-  }
-  void *q = own(s, malloc(count * size));
-  if (q) {
-    memcpy(q, p, count * size);
-  }
-  return q;
+  return own(s, dup(s, p, count, size));
 }
 
 static const char *text(Snapshot *s, const char *p) {
   return p ? copy(s, p, strlen(p) + 1, 1) : NULL;
 }
 
-static AppImage image(Snapshot *s, AppImage src) {
-  AppImage dst = src;
-  dst.bytes = NULL;
-  dst.mime = NULL;
+static const Scene3dGeometry *geometry(Snapshot *s, const Scene3dGeometry *from) {
+  size_t n = from->vertex_count;
+  Shared *e = from->key ? cached(s, SharedGeometry, from->key, NULL, n, 0, 0) : NULL;
+  if (e || s->failed) {
+    return e ? e->geometry : NULL;
+  }
+  e = calloc(1, sizeof *e);
+  Scene3dGeometry *g = e ? malloc(sizeof *g) : NULL;
+  if (!g || n > SIZE_MAX / 3) {
+    free(e);
+    free(g);
+    s->failed = 1;
+    return NULL;
+  }
+  *e = (Shared){.references = 1, .kind = SharedGeometry, .key = from->key, .length = n};
+  *g = *from;
+  g->references = NULL;
+  g->positions = dup(s, from->positions, n * 3, sizeof(float));
+  g->normals = dup(s, from->normals, n * 3, sizeof(float));
+  g->uvs = dup(s, from->uvs, n * 2, sizeof(float));
+  g->colors = dup(s, from->colors, n * 3, sizeof(float));
+  g->line_distances = dup(s, from->line_distances, n, sizeof(float));
+  g->indices = dup(s, from->indices, from->index_count, sizeof(uint32_t));
+  e->geometry = g;
+  if (s->failed) {
+    shared_release(e);
+    return NULL;
+  }
+  e = from->key ? publish(s, e) : hold(s, e);
+  return e ? e->geometry : NULL;
+}
+
+static AppImage image(Snapshot *s, const AppImage *src) {
+  static int next_id;
+  AppImage dst = *src, loaded = *src;
   dst.svg = NULL;
   dst.scene3d = NULL;
+  dst.bytes = NULL;
+  dst.length = 0;
+  dst.mime = NULL;
   dst.load = NULL;
   dst.result = NULL;
   dst.source = NULL;
-  dst.length = 0;
-  dst.resource = 0;
   dst.paged = 0;
-  int w = 0, h = 0;
-  unsigned char *rgba = s->decode ? s->decode(&src, &w, &h) : NULL;
-  if (!rgba || w <= 0 || h <= 0 || (size_t)w > SIZE_MAX / 4 / (size_t)h) {
-    free(rgba);
-    s->failed = 1;
+  if (!app_load_image(&loaded) || !loaded.bytes) {
     return dst;
   }
-  dst.bytes = own(s, rgba);
-  dst.length = (size_t)w * h * 4;
+  if (loaded.mime && !strncmp(loaded.mime, skin_mime, sizeof skin_mime - 1)) {
+    dst.bytes = copy(s, loaded.bytes, loaded.length, 1);
+    dst.length = loaded.length;
+    dst.mime = text(s, loaded.mime);
+    return dst;
+  }
+  Shared *e = cached(s, SharedPixels, 0, loaded.bytes, loaded.length, src->resource,
+                     loaded.decode_edge);
+  if (!e && !s->failed) {
+    int w = 0, h = 0;
+    unsigned char *rgba = s->cache->decode(&loaded, &w, &h);
+    app_image_result(&loaded, rgba != NULL);
+    if (!rgba || w <= 0 || h <= 0 || (size_t)w > SIZE_MAX / 4 / (size_t)h) {
+      free(rgba);
+      s->failed |= src->resource >= 0;
+      return dst;
+    }
+    e = calloc(1, sizeof *e);
+    if (!e) {
+      free(rgba);
+      s->failed = 1;
+      return dst;
+    }
+    *e = (Shared){.references = 1,
+                  .kind = SharedPixels,
+                  .resource = src->resource,
+                  .edge = loaded.decode_edge,
+                  .width = w,
+                  .height = h,
+                  .id = __atomic_add_fetch(&next_id, 1, __ATOMIC_RELAXED),
+                  .source = loaded.bytes,
+                  .length = loaded.length,
+                  .pixels = rgba};
+    e = publish(s, e);
+  }
+  if (!e) {
+    return dst;
+  }
+  dst.bytes = e->pixels;
+  dst.length = (size_t)e->width * e->height * 4;
   dst.mime = raw_mime;
-  dst.natural_w = w;
-  dst.natural_h = h;
+  dst.resource = -e->id;
+  dst.natural_w = e->width;
+  dst.natural_h = e->height;
   dst.natural_checked = 1;
   return dst;
 }
@@ -97,6 +261,25 @@ unsigned char *gpu_three_snapshot_decode(const AppImage *im, int *w, int *h) {
   return p;
 }
 
+GpuThreeCache *gpu_three_cache_create(GpuThreeDecoder decode) {
+  GpuThreeCache *c = decode ? calloc(1, sizeof *c) : NULL;
+  if (c) {
+    c->decode = decode;
+  }
+  return c;
+}
+
+void gpu_three_cache_destroy(GpuThreeCache *c) {
+  if (!c) {
+    return;
+  }
+  for (size_t i = 0; i < c->count; i++) {
+    shared_release(c->entries[i]);
+  }
+  free(c->entries);
+  free(c);
+}
+
 void gpu_three_snapshot_destroy(Scene3d *scene) {
   if (!scene) {
     return;
@@ -109,24 +292,69 @@ void gpu_three_snapshot_destroy(Scene3d *scene) {
     free(b);
     b = next;
   }
+  for (size_t i = 0; i < s->shared_count; i++) {
+    shared_release(s->shared[i]);
+  }
+  free(s->shared);
   free(s);
 }
 
-Scene3d *gpu_three_snapshot(const Scene3d *src, GpuThreeDecoder decode) {
-  if (!src || (src->draw_count && !src->draws) || (src->light_count && !src->lights)) {
+static const Scene3dMaterial *material(Snapshot *s, const Scene3dMaterial *from) {
+  Scene3dMaterial *m = copy(s, from, 1, sizeof *m);
+  if (!m) {
+    return NULL;
+  }
+  m->vertex_shader = text(s, from->vertex_shader);
+  m->fragment_shader = text(s, from->fragment_shader);
+  if (m->has_map) {
+    m->map = image(s, &from->map);
+  } else {
+    memset(&m->map, 0, sizeof m->map);
+  }
+  if (from->uniform_count && !from->uniforms) {
+    s->failed = 1;
+    return NULL;
+  }
+  m->uniforms = copy(s, from->uniforms, from->uniform_count, sizeof(Scene3dUniform));
+  for (size_t j = 0; j < m->uniform_count && !s->failed; j++) {
+    Scene3dUniform *u = &m->uniforms[j];
+    u->name = (char *)text(s, from->uniforms[j].name);
+    if (u->type == Scene3dUniformTexture) {
+      u->image = image(s, &from->uniforms[j].image);
+    } else {
+      memset(&u->image, 0, sizeof u->image);
+    }
+  }
+  return m;
+}
+
+static void evict(GpuThreeCache *c) {
+  size_t kept = 0;
+  for (size_t i = 0; i < c->count; i++) {
+    Shared *e = c->entries[i];
+    if (c->serial - e->age > CACHE_AGE) {
+      shared_release(e);
+    } else {
+      c->entries[kept++] = e;
+    }
+  }
+  c->count = kept;
+}
+
+Scene3d *gpu_three_snapshot(GpuThreeCache *cache, const Scene3d *src) {
+  if (!cache || !src || (src->draw_count && !src->draws) ||
+      (src->light_count && !src->lights)) {
     return NULL;
   }
   Snapshot *s = calloc(1, sizeof *s);
   if (!s) {
     return NULL;
   }
+  cache->serial++;
+  s->cache = cache;
   s->scene = *src;
-  s->decode = decode;
   s->scene.draws = copy(s, src->draws, src->draw_count, sizeof(Scene3dDraw));
   s->scene.lights = copy(s, src->lights, src->light_count, sizeof(Scene3dLight));
-  if (s->failed) {
-    goto fail;
-  }
   for (size_t i = 0; i < src->draw_count && !s->failed; i++) {
     Scene3dDraw *d = &s->scene.draws[i];
     const Scene3dDraw *from = &src->draws[i];
@@ -134,77 +362,19 @@ Scene3d *gpu_three_snapshot(const Scene3d *src, GpuThreeDecoder decode) {
       s->failed = 1;
       break;
     }
-    size_t previous;
-    for (previous = 0; previous < i; previous++) {
-      if (src->draws[previous].geometry == from->geometry) {
-        break;
-      }
+    d->geometry = geometry(s, from->geometry);
+    size_t previous = 0;
+    while (previous < i && src->draws[previous].material != from->material) {
+      previous++;
     }
-    if (previous < i) {
-      d->geometry = s->scene.draws[previous].geometry;
-    } else {
-      Scene3dGeometry *g = copy(s, from->geometry, 1, sizeof *g);
-      if (!g) {
-        break;
-      }
-      d->geometry = g;
-      g->references = NULL;
-      size_t n = g->vertex_count;
-      if (n > SIZE_MAX / 3) {
-        s->failed = 1;
-        break;
-      }
-      g->positions = copy(s, g->positions, n * 3, sizeof(float));
-      g->normals = copy(s, g->normals, n * 3, sizeof(float));
-      g->uvs = copy(s, g->uvs, n * 2, sizeof(float));
-      g->colors = copy(s, g->colors, n * 3, sizeof(float));
-      g->line_distances = copy(s, g->line_distances, n, sizeof(float));
-      g->indices = copy(s, g->indices, g->index_count, sizeof(uint32_t));
-    }
-    for (previous = 0; previous < i; previous++) {
-      if (src->draws[previous].material == from->material) {
-        break;
-      }
-    }
-    if (previous < i) {
-      d->material = s->scene.draws[previous].material;
-      continue;
-    }
-    Scene3dMaterial *m = copy(s, from->material, 1, sizeof *m);
-    if (!m) {
-      break;
-    }
-    d->material = m;
-    m->vertex_shader = text(s, m->vertex_shader);
-    m->fragment_shader = text(s, m->fragment_shader);
-    if (m->has_map) {
-      m->map = image(s, m->map);
-    } else {
-      memset(&m->map, 0, sizeof m->map);
-    }
-    if (m->uniform_count && !m->uniforms) {
-      s->failed = 1;
-      break;
-    }
-    m->uniforms = copy(s, m->uniforms, m->uniform_count, sizeof(Scene3dUniform));
-    if (s->failed) {
-      break;
-    }
-    for (size_t j = 0; j < m->uniform_count; j++) {
-      Scene3dUniform *u = &m->uniforms[j];
-      u->name = (char *)text(s, u->name);
-      if (u->type == Scene3dUniformTexture) {
-        u->image = image(s, u->image);
-      } else {
-        memset(&u->image, 0, sizeof u->image);
-      }
-    }
+    d->material =
+        previous < i ? s->scene.draws[previous].material : material(s, from->material);
   }
+  evict(cache);
   if (s->failed) {
-    goto fail;
+    gpu_three_snapshot_destroy(&s->scene);
+    return NULL;
   }
+  s->cache = NULL;
   return &s->scene;
-fail:
-  gpu_three_snapshot_destroy(&s->scene);
-  return NULL;
 }

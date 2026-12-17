@@ -120,6 +120,13 @@ int main(int argc, char **argv) {
   const Bundle *b = zx_ui.bundle;
   assert(b->style[find("styled")->style_id].letter_spacing == 3);
   assert(b->style[find("styled")->style_id].word_spacing == 9);
+  assert(zx_ui_document_style(0)->box_sizing == BOX_SIZING_BORDER);
+  assert(zx_ui_document_style(1)->box_sizing == BOX_SIZING_CONTENT);
+  assert(find("box-content")->w == 124 && find("box-content")->h == 64);
+  assert(find("box-border")->w == 100 && find("box-border")->h == 40);
+  assert(find("box-inherit")->w == 100 && find("box-inherit")->h == 40);
+  assert(find("box-button")->w == 80 && find("box-button")->h == 36);
+  assert(find("box-flex")->w == 104 && find("box-flex")->h == 54);
   const Style *art_style = &b->style[find("art")->style_id];
   assert(art_style->border_collapse == 1);
   assert(art_style->background_image &&
@@ -139,6 +146,7 @@ int main(int argc, char **argv) {
   zx_ui_update();
   assert(zx_ui.bundle->style[find("styled")->style_id].letter_spacing == 0);
   assert(zx_ui.bundle->style[find("styled")->style_id].word_spacing == 0);
+  assert(zx_ui_document_style(0)->box_sizing == BOX_SIZING_CONTENT);
   (void)b;
   Node *wrap = find("wrap");
   assert(wrap->w > 0 && !(flags("wrapped") & A11Y_CHECKED));
@@ -173,6 +181,17 @@ int main(int argc, char **argv) {
   zx_ui_input_focus(-1);
   zx_ui_update();
   assert(!strcmp(select_string(find("note"), SEM_VALUE), "Draft two"));
+
+  zx_ui_activate((int)(find("send") - zx_ui.bundle->node));
+  assert(strstr(find("submits")->text, "Submits 0"));
+  assert(zx_ui_input_node() == find("email"));
+  zx_ui_input_insert("incomplete");
+  zx_ui_key(0xff0d, "");
+  assert(strstr(find("submits")->text, "Submits 0"));
+  assert(zx_ui_input_node() == find("email"));
+  zx_ui_text_selection(zx_utf8(&runtime, "test@ziran-lang.org"), 19, 19);
+  zx_ui_key(0xff0d, "");
+  assert(strstr(find("submits")->text, "Submits 1"));
 
   zx_ui_close();
   zx_dispose(&runtime);

@@ -1563,6 +1563,8 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
     style->word_spacing = from->word_spacing;
   } else if (!strcasecmp(p, "border-collapse")) {
     style->border_collapse = from->border_collapse;
+  } else if (!strcasecmp(p, "box-sizing")) {
+    style->box_sizing = from->box_sizing;
   } else if (!strcasecmp(p, "fill")) {
     style->fill = from->fill;
     style->fill_set = from->fill_set & 3;
@@ -4368,7 +4370,11 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
     style->edge_width_set = style->edge_color_set = 0;
   } else if (strcasecmp(p, "box-sizing") == 0) {
-    if (strcasecmp(v, "border-box") != 0) {
+    if (!strcasecmp(v, "border-box")) {
+      style->box_sizing = BOX_SIZING_BORDER;
+    } else if (!strcasecmp(v, "content-box")) {
+      style->box_sizing = BOX_SIZING_CONTENT;
+    } else {
       goto bad;
     }
   } else if (strcasecmp(p, "position") == 0) {

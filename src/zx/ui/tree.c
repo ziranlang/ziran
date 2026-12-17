@@ -16,6 +16,34 @@ typedef struct {
 } StyleInput;
 
 static StyleInput retained[BUNDLE_MAX_NODE];
+static CssNode html_css = {.tag = "html", .id = "", .classes = ""};
+static CssNode body_css = {.tag = "body", .id = "", .classes = ""};
+static Style html_style, body_style;
+
+const CssNode *zx_ui_css_node(int index) {
+  return &retained[index].css;
+}
+
+const Style *zx_ui_document_style(int body) {
+  return body ? &body_style : &html_style;
+}
+
+static void compute_document_styles(int link_children) {
+  Bundle *b = zx_ui.bundle;
+  html_css.parent = NULL;
+  html_css.first_child = &body_css;
+  html_css.child_elements = 1;
+  html_css.child_count = 1;
+  html_css.computed = &html_style;
+  body_css.parent = &html_css;
+  body_css.first_child =
+      link_children && b && b->nrootkids ? &retained[b->rootkids[0]].css : NULL;
+  body_css.child_elements = link_children && b ? b->nrootkids : 0;
+  body_css.child_count = link_children && b ? b->nrootkids : 0;
+  body_css.computed = &body_style;
+  css_compute(&html_css, &html_style);
+  css_compute(&body_css, &body_style);
+}
 
 /* Producers and vnodes live in one traced array, separate from event indices. */
 typedef struct {
@@ -974,8 +1002,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     zx_ui.bundle->scene.title =
         title.type == ZX_VOID ? strdup("Ziran") : zx_ui_text_value(title);
     Node root = {.arg = -1};
-    static const CssNode body = {.tag = "body", .id = "", .classes = ""};
-    build(zx_ui_get(value, "children"), &root, depth + 1, &body);
+    compute_document_styles(0);
+    build(zx_ui_get(value, "children"), &root, depth + 1, &body_css);
     if (root.text && *root.text) {
       zx_error("window text must be inside an element");
     }
@@ -1347,6 +1375,8 @@ static void clear_tree(int keep) {
   /* Font IDs in cached computed styles remain valid for the UI lifetime. */
   b->has_window = b->modal_root = b->overlay_root = 0;
   b->nnode = b->nrootkids = b->nstyle = b->nlines = 0;
+  body_css.first_child = NULL;
+  body_css.child_elements = body_css.child_count = 0;
   if (!b->nfontstacks) {
     b->nfontstacks = 1;
   }
@@ -1362,6 +1392,8 @@ void zx_ui_tree_clear(void) {
   prior_styles = NULL;
   prior_capacity = 0;
   clear_tree(0);
+  html_style = (Style){0};
+  body_style = (Style){0};
   memset(scene_bindings, 0, sizeof scene_bindings);
   memset(bindings, 0, sizeof bindings);
   binding_values = zx_void();
@@ -1637,6 +1669,7 @@ void zx_ui_tree_refresh(void) {
   zx_ui.runtime->jsx_generation++;
   if (sync_document_styles()) {
     css_cache_tree(1);
+    compute_document_styles(0);
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
       apply_style(i);
       zx_ui.bundle->style[zx_ui.bundle->node[i].style_id] = retained[i].base;
@@ -1670,10 +1703,18 @@ void zx_ui_tree_refresh(void) {
      * possible target still need inheritance and custom properties. */
     static unsigned char affected[BUNDLE_MAX_NODE];
     css_cache_tree(1);
+    body_css.first_child = b->nrootkids ? &retained[b->rootkids[0]].css : NULL;
+    body_css.child_elements = b->nrootkids;
+    body_css.child_count = b->nrootkids;
+    int root_affected = styles_before != zx_ui.stylesheet_count ||
+                        css_structural_target(&html_css) ||
+                        css_structural_target(&body_css);
+    if (root_affected) {
+      compute_document_styles(1);
+    }
     for (int i = 0; i < b->nnode; i++) {
       int parent = b->node[i].parent;
-      affected[i] = styles_before != zx_ui.stylesheet_count ||
-                    (parent >= 0 && affected[parent]) ||
+      affected[i] = root_affected || (parent >= 0 && affected[parent]) ||
                     css_structural_target(&retained[i].css);
       if (!affected[i]) {
         continue;

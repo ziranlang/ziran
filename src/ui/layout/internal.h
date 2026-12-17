@@ -18,10 +18,12 @@ typedef struct {
 /* Box sizing and element defaults. */
 int layout_node_kind(const Bundle *b, const Node *node);
 void layout_elem_defaults(int tag, int *margin, int *padding, int *size);
-int layout_limit_height(const Style *style, int height);
-int layout_limit_width(const Style *style, int width, int available);
-int layout_resolve_width(const Style *style, int available, int margins);
-int layout_resolve_height(const Style *style);
+int layout_box_edges_x(const Style *style, int default_padding, int include_border);
+int layout_box_edges_y(const Style *style, int default_padding, int include_border);
+int layout_limit_height(const Style *style, int height, int edges_y);
+int layout_limit_width(const Style *style, int width, int available, int edges_x);
+int layout_resolve_width(const Style *style, int available, int margins, int edges_x);
+int layout_resolve_height(const Style *style, int edges_y);
 int layout_node_visible(Bundle *b, int index);
 int layout_out_of_flow(const Style *style);
 int layout_sticky(const Bundle *b, int container);
@@ -89,6 +91,6 @@ int layout_input(Bundle *b, int index, const LayoutBox *box);
 int layout_button(Bundle *b, int index, const LayoutBox *box);
 int layout_image(Bundle *b, int index, const LayoutBox *box);
 void layout_image_size(Bundle *, int index, int width, int height, int available,
-                       int *image_width, int *image_height);
+                       int edges_x, int edges_y, int *image_width, int *image_height);
 
 #endif

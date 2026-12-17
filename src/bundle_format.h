@@ -142,7 +142,10 @@ enum {
   STYLE_CONTENT = 3,
   STYLE_CALC = 4,
   STYLE_CH = 5,
+  STYLE_BORDER_PX = 6,
 };
+
+enum { BOX_SIZING_CONTENT = 0, BOX_SIZING_BORDER = 1 };
 
 enum { OBJECT_FILL, OBJECT_CONTAIN, OBJECT_COVER };
 
@@ -315,6 +318,7 @@ typedef struct {
   const char *background_image;
   unsigned long fill;
   unsigned char fill_set;
+  unsigned char box_sizing;
 } Style;
 
 enum {

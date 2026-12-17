@@ -17,17 +17,21 @@ int layout_preferred_width(Bundle *b, int idx, int available, int size, int font
   if (st->html) {
     padding += css_border_width(st, 1) + css_border_width(st, 3);
   }
+  int edges_x = layout_box_edges_x(st, dp, 1);
   if (st->basis_mode == STYLE_PX ||
       (st->basis_mode == STYLE_PERCENT && !in_auto_button)) {
     int basis =
-        st->basis_mode == STYLE_PERCENT ? available * st->basis / 100 : st->basis;
-    return layout_limit_width(st, basis > padding ? basis : padding, available) +
+        (st->basis_mode == STYLE_PERCENT ? available * st->basis / 100 : st->basis) +
+        edges_x;
+    return layout_limit_width(st, basis > padding ? basis : padding, available,
+                              edges_x) +
            margins;
   }
   if (st->basis_mode != STYLE_CONTENT && (st->flags & STYLE_WIDTH) &&
       st->width_mode != STYLE_AUTO &&
       !(in_auto_button && st->width_mode == STYLE_PERCENT)) {
-    return layout_limit_width(st, layout_resolve_width(st, available, 0), available) +
+    return layout_limit_width(st, layout_resolve_width(st, available, 0, edges_x),
+                              available, edges_x) +
            margins;
   }
   size = (st->flags & STYLE_SIZE) ? st->size : (ds ? ds : size);
@@ -36,20 +40,23 @@ int layout_preferred_width(Bundle *b, int idx, int available, int size, int font
   italic = (st->flags & STYLE_ITALIC) ? st->italic : italic;
   int kind = layout_node_kind(b, n);
   if (kind == ELEM_INPUT) {
-    return layout_limit_width(st, choice_kind(n) ? 20 : 140, available) + margins;
+    return layout_limit_width(st, choice_kind(n) ? 20 : 140, available, edges_x) +
+           margins;
   }
   if (kind == ELEM_IMG) {
     if (n->child) {
-      return layout_limit_width(st, n->child->scene.w, available) + margins;
+      return layout_limit_width(st, n->child->scene.w, available, edges_x) + margins;
     }
+    int edges_y = layout_box_edges_y(st, dp, 1);
     int width, height;
-    layout_image_size(b, idx, layout_resolve_width(st, available, 0),
-                      layout_resolve_height(st), available, &width, &height);
+    layout_image_size(b, idx, layout_resolve_width(st, available, 0, edges_x),
+                      layout_resolve_height(st, edges_y), available, edges_x, edges_y,
+                      &width, &height);
     return width + margins;
   }
   int width = layout_content_width(b, n, available, size, font, weight, italic,
                                    in_auto_button || kind == ELEM_BUTTON);
-  return layout_limit_width(st, width + padding, available) + margins;
+  return layout_limit_width(st, width + padding, available, edges_x) + margins;
 }
 
 int layout_content_width(Bundle *b, const Node *n, int available, int size, int font,
@@ -158,7 +165,9 @@ static void fit_line(Bundle *b, const int *kids, int first, int last, int gap, i
     int cumulative = (int)round(distributed);
     widths[i] += cumulative - previous;
     previous = cumulative;
-    widths[i] = layout_limit_width(cs, widths[i], cw);
+    int dm, dp, ds;
+    layout_elem_defaults(b->node[kids[i]].tag, &dm, &dp, &ds);
+    widths[i] = layout_limit_width(cs, widths[i], cw, layout_box_edges_x(cs, dp, 1));
     if (widths[i] < 0) {
       widths[i] = 0;
     }
@@ -228,8 +237,12 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   }
 
   for (int i = 0; i < nk; i++) {
+    Node *child = &b->node[kids[i]];
+    Style *cs = &b->style[child->style_id];
+    int dm, dp, ds;
+    layout_elem_defaults(child->tag, &dm, &dp, &ds);
     widths[i] = layout_preferred_width(b, kids[i], cw, size, font, weight, italic, 0);
-    widths[i] = layout_limit_width(&b->style[b->node[kids[i]].style_id], widths[i], cw);
+    widths[i] = layout_limit_width(cs, widths[i], cw, layout_box_edges_x(cs, dp, 1));
     if (widths[i] < 0) {
       widths[i] = 0;
     }
@@ -263,7 +276,7 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       layout_elem_defaults(child->tag, &dm, &dp, &ds);
       int margins = (cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : dm * 2;
       cs->flags |= STYLE_WIDTH;
-      cs->width_mode = STYLE_PX;
+      cs->width_mode = STYLE_BORDER_PX;
       cs->width = widths[i] > margins ? widths[i] - margins : 0;
       layout_node(b, kids[i], bx + st->padding[3] + offsets[i - line_first[line]], cy,
                   widths[i], color, size, font, weight, italic);
@@ -285,9 +298,12 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   /* A nowrap container has one line spanning its used inner cross size.
    * Center/end alignment and stretching must use that space, including a
    * definite height or a min/max-height constraint, rather than item height. */
+  int dm, dp, ds;
+  layout_elem_defaults(n->tag, &dm, &dp, &ds);
+  int edges_y = layout_box_edges_y(st, dp, 0);
   if (!wrap) {
-    int height =
-        layout_limit_height(st, fixed_h >= 0 ? fixed_h : line_height[0] + padding);
+    int height = layout_limit_height(
+        st, fixed_h >= 0 ? fixed_h : line_height[0] + padding, edges_y);
     line_height[0] = height > padding ? height - padding : 0;
   }
 
@@ -317,11 +333,12 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
       if (self == ALIGN_STRETCH &&
           !((cs->flags & STYLE_HEIGHT) && cs->height_mode != STYLE_AUTO)) {
         cs->flags |= STYLE_HEIGHT;
-        cs->height_mode = STYLE_PX;
-        cs->height = (short)layout_limit_height(cs, height - outside);
+        cs->height_mode = STYLE_BORDER_PX;
+        cs->height = (short)layout_limit_height(cs, height - outside,
+                                                layout_box_edges_y(cs, dp, 1));
       }
       cs->flags |= STYLE_WIDTH;
-      cs->width_mode = STYLE_PX;
+      cs->width_mode = STYLE_BORDER_PX;
       cs->width = widths[i] > margins ? widths[i] - margins : 0;
       layout_clear_clips(b, kids[i]);
       marks[i] = layout_scene_mark(b);
@@ -349,7 +366,8 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
     }
     content += line_height[line];
   }
-  int height = layout_limit_height(st, fixed_h >= 0 ? fixed_h : content + padding);
+  int height =
+      layout_limit_height(st, fixed_h >= 0 ? fixed_h : content + padding, edges_y);
   int extra = height - padding - content;
   if (extra < 0) {
     extra = 0;

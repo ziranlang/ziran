@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "../tree.h"
+#include "../css/border.h"
 #include "../css/css.h"
 
 static const UiElement *element(int tag) {
@@ -40,12 +41,52 @@ void layout_elem_defaults(int tag, int *margin, int *padding, int *size) {
   *size = defaults->size;
 }
 
-int layout_limit_height(const Style *s, int height) {
-  if ((s->flags & STYLE_MAX_HEIGHT) && height > s->max_height) {
-    height = s->max_height;
+int layout_box_edges_x(const Style *st, int default_padding, int include_border) {
+  if (st->box_sizing == BOX_SIZING_BORDER) {
+    return 0;
   }
-  if ((s->flags & STYLE_MIN_HEIGHT) && height < s->min_height) {
-    height = s->min_height;
+  int left = (st->flags & STYLE_PADDING) ? (st->padding[3] > 0 ? st->padding[3] : 0)
+                                         : default_padding;
+  int right = (st->flags & STYLE_PADDING) ? (st->padding[1] > 0 ? st->padding[1] : 0)
+                                          : default_padding;
+  int has_border =
+      st->edge_width_set || st->border_css.style_set || (st->flags & STYLE_BORDER);
+  if (has_border && (include_border || !st->html)) {
+    int border = css_border_width(st, 3) + css_border_width(st, 1);
+    if (st->html && !(st->flags & STYLE_PADDING)) {
+      return border;
+    }
+    return left + right + border;
+  }
+  return left + right;
+}
+
+int layout_box_edges_y(const Style *st, int default_padding, int include_border) {
+  if (st->box_sizing == BOX_SIZING_BORDER) {
+    return 0;
+  }
+  int top = (st->flags & STYLE_PADDING) ? (st->padding[0] > 0 ? st->padding[0] : 0)
+                                        : default_padding;
+  int bottom = (st->flags & STYLE_PADDING) ? (st->padding[2] > 0 ? st->padding[2] : 0)
+                                           : default_padding;
+  int has_border =
+      st->edge_width_set || st->border_css.style_set || (st->flags & STYLE_BORDER);
+  if (has_border && (include_border || !st->html)) {
+    int border = css_border_width(st, 0) + css_border_width(st, 2);
+    if (st->html && !(st->flags & STYLE_PADDING)) {
+      return border;
+    }
+    return top + bottom + border;
+  }
+  return top + bottom;
+}
+
+int layout_limit_height(const Style *s, int height, int edges_y) {
+  if ((s->flags & STYLE_MAX_HEIGHT) && height > s->max_height + edges_y) {
+    height = s->max_height + edges_y;
+  }
+  if ((s->flags & STYLE_MIN_HEIGHT) && height < s->min_height + edges_y) {
+    height = s->min_height + edges_y;
   }
   return height;
 }
@@ -63,15 +104,17 @@ static int width_limit(const Style *st, int mode, int value, int available) {
   return value;
 }
 
-int layout_limit_width(const Style *st, int width, int available) {
+int layout_limit_width(const Style *st, int width, int available, int edges_x) {
   if (st->flags & STYLE_MAX_WIDTH) {
-    int maximum = width_limit(st, st->max_width_mode, st->max_width, available);
+    int maximum =
+        width_limit(st, st->max_width_mode, st->max_width, available) + edges_x;
     if (width > maximum) {
       width = maximum;
     }
   }
   if (st->flags & STYLE_MIN_WIDTH) {
-    int minimum = width_limit(st, st->min_width_mode, st->min_width, available);
+    int minimum =
+        width_limit(st, st->min_width_mode, st->min_width, available) + edges_x;
     if (width < minimum) {
       width = minimum;
     }
@@ -79,28 +122,33 @@ int layout_limit_width(const Style *st, int width, int available) {
   return width;
 }
 
-int layout_resolve_width(const Style *st, int avail, int margins) {
+int layout_resolve_width(const Style *st, int avail, int margins, int edges_x) {
   int width = avail - margins;
-  if ((st->flags & STYLE_WIDTH) && st->width_mode == STYLE_PX) {
+  if ((st->flags & STYLE_WIDTH) && st->width_mode == STYLE_BORDER_PX) {
     width = st->width;
+  } else if ((st->flags & STYLE_WIDTH) && st->width_mode == STYLE_PX) {
+    width = st->width + edges_x;
   } else if ((st->flags & STYLE_WIDTH) && st->width_mode == STYLE_PERCENT) {
-    width = avail * st->width / 100;
+    width = avail * st->width / 100 + edges_x;
   } else if ((st->flags & STYLE_WIDTH) && st->width_mode == STYLE_CALC &&
              st->width_expression) {
-    width = css_width_pixels(st->width_expression, avail);
+    width = css_width_pixels(st->width_expression, avail) + edges_x;
   }
-  return layout_limit_width(st, width, avail);
+  return layout_limit_width(st, width, avail, edges_x);
 }
 
-int layout_resolve_height(const Style *st) {
+int layout_resolve_height(const Style *st, int edges_y) {
   if (!(st->flags & STYLE_HEIGHT)) {
     return 0;
+  }
+  if (st->height_mode == STYLE_BORDER_PX) {
+    return st->height;
   }
   if (st->height_mode == STYLE_PERCENT) {
     return 0;
   }
   if (st->height_mode == STYLE_PX) {
-    return st->height;
+    return st->height + edges_y;
   }
   return 0;
 }

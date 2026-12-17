@@ -26,19 +26,21 @@ static void distribute(Bundle *b, const int *kids, int count, int available,
     int dm, dp, ds;
     layout_elem_defaults(n->tag, &dm, &dp, &ds);
     int padding = (s->flags & STYLE_PADDING) ? s->padding[0] + s->padding[2] : dp * 2;
-    minimum[i] = (s->flags & STYLE_MIN_HEIGHT) ? s->min_height
+    int edges_y = layout_box_edges_y(s, dp, 1);
+    minimum[i] = (s->flags & STYLE_MIN_HEIGHT) ? s->min_height + edges_y
                  : natural_minimum(s)          ? heights[i]
                                                : 0;
     if (minimum[i] < padding) {
       minimum[i] = padding;
     }
-    maximum[i] = (s->flags & STYLE_MAX_HEIGHT) ? s->max_height : INT_MAX;
+    maximum[i] = (s->flags & STYLE_MAX_HEIGHT) ? s->max_height + edges_y : INT_MAX;
     if (maximum[i] < minimum[i]) {
       maximum[i] = minimum[i];
     }
     if (definite_basis(s, basis_available)) {
-      int basis =
-          s->basis_mode == STYLE_PERCENT ? basis_available * s->basis / 100 : s->basis;
+      int basis = (s->basis_mode == STYLE_PERCENT ? basis_available * s->basis / 100
+                                                  : s->basis) +
+                  edges_y;
       heights[i] = basis < minimum[i]   ? minimum[i]
                    : basis > maximum[i] ? maximum[i]
                                         : basis;
@@ -118,8 +120,11 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
     }
   }
   flex_order_items(b, kids, count);
+  int dm, dp, ds;
+  layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int padding = st->padding[0] + st->padding[2];
-  int height = fixed_h >= 0 ? layout_limit_height(st, fixed_h) : -1;
+  int edges_y = layout_box_edges_y(st, dp, 0);
+  int height = fixed_h >= 0 ? layout_limit_height(st, fixed_h, edges_y) : -1;
   int basis_available = fixed_h >= 0 ? height - padding : -1;
   int changed = 0;
   for (int i = 0; i < count; i++) {
@@ -155,19 +160,23 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
   }
   if (fixed_h < 0) {
     for (int i = 0; i < count; i++) {
-      Style *cs = &b->style[b->node[kids[i]].style_id];
+      Node *child = &b->node[kids[i]];
+      Style *cs = &b->style[child->style_id];
       if (cs->basis_mode == STYLE_PX) {
-        int minimum = (cs->flags & STYLE_MIN_HEIGHT) ? cs->min_height
+        int dm, dp, ds;
+        layout_elem_defaults(child->tag, &dm, &dp, &ds);
+        int child_edges = layout_box_edges_y(cs, dp, 1);
+        int minimum = (cs->flags & STYLE_MIN_HEIGHT) ? cs->min_height + child_edges
                       : natural_minimum(cs)          ? heights[i]
                                                      : 0;
-        int basis = layout_limit_height(cs, cs->basis);
+        int basis = layout_limit_height(cs, cs->basis + child_edges, child_edges);
         if (basis < minimum) {
           basis = minimum;
         }
         ycur += basis - heights[i];
       }
     }
-    height = layout_limit_height(st, ycur + padding);
+    height = layout_limit_height(st, ycur + padding, edges_y);
   }
   int available = height - padding - margin_sum - (count > 1 ? gap * (count - 1) : 0);
   int sizes[BUNDLE_MAX_KIDS];
@@ -184,7 +193,7 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
     for (int i = 0; i < count; i++) {
       Style *cs = &b->style[b->node[kids[i]].style_id], saved = *cs;
       cs->flags |= STYLE_HEIGHT;
-      cs->height_mode = STYLE_PX;
+      cs->height_mode = STYLE_BORDER_PX;
       cs->height = sizes[i];
       layout_clear_clips(b, kids[i]);
       if (i) {

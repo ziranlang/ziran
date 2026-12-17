@@ -3,6 +3,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 void zx_ui_select_commit(int option) {
   int index = select_focused(&zx_ui.dropdown, zx_ui.bundle);
@@ -144,10 +145,134 @@ int zx_ui_form_button(int index) {
          ui_form_owner(zx_ui.bundle, index) >= 0;
 }
 
+static int valid_email(const char *s) {
+  const char *at = strchr(s, '@');
+  if (!at || at == s || !at[1] || strchr(at + 1, '@')) {
+    return 0;
+  }
+  for (const char *p = s; *p; p++) {
+    if ((unsigned char)*p <= ' ') {
+      return 0;
+    }
+  }
+  const char *domain = at + 1;
+  if (domain[0] == '.' || domain[strlen(domain) - 1] == '.' || strstr(domain, "..")) {
+    return 0;
+  }
+  return 1;
+}
+
+static int valid_url(const char *s) {
+  const char *colon = strchr(s, ':');
+  if (!colon || colon == s) {
+    return 0;
+  }
+  for (const char *p = s; p < colon; p++) {
+    unsigned char c = (unsigned char)*p;
+    int alpha = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    int rest = (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.';
+    if (!alpha && (p == s || !rest)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static int radio_checked(const Bundle *b, int form, const char *group) {
+  for (int i = 0; i < b->nnode; i++) {
+    const Node *n = &b->node[i];
+    if (choice_kind(n) == 2 && ui_form_owner(b, i) == form &&
+        !zx_ui_node_flag(n, SEM_DISABLED) &&
+        !strcmp(select_string(n, SEM_NAME), group) && zx_ui_node_flag(n, SEM_CHECKED)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static int form_invalid_control(int form) {
+  const Bundle *b = zx_ui.bundle;
+  for (int i = 0; i < b->nnode; i++) {
+    const Node *c = &b->node[i];
+    if (ui_form_owner(b, i) != form || zx_ui_node_flag(c, SEM_DISABLED) ||
+        range_kind(c) || ui_form_submit_button(b, i)) {
+      continue;
+    }
+    int required = zx_ui_node_flag(c, SEM_REQUIRED);
+    int choice = choice_kind(c);
+    if (choice == 1) {
+      if (required && !zx_ui_node_flag(c, SEM_CHECKED)) {
+        return i;
+      }
+      continue;
+    }
+    if (choice == 2) {
+      if (required) {
+        const char *group = select_string(c, SEM_NAME);
+        if (*group ? !radio_checked(b, form, group)
+                   : !zx_ui_node_flag(c, SEM_CHECKED)) {
+          return i;
+        }
+      }
+      continue;
+    }
+    if (!select_tag(c, "input") && !select_tag(c, "textarea") &&
+        !select_tag(c, "select")) {
+      continue;
+    }
+    const char *value = select_string(c, SEM_VALUE);
+    if (required && !*value) {
+      return i;
+    }
+    if (*value && select_tag(c, "input")) {
+      const char *type = select_string(c, SEM_TYPE);
+      if (!strcasecmp(type, "email") && !valid_email(value)) {
+        return i;
+      }
+      if (!strcasecmp(type, "url") && !valid_url(value)) {
+        return i;
+      }
+    }
+  }
+  return -1;
+}
+
+static ZxValue submit_noop(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                           size_t count) {
+  (void)r;
+  (void)self;
+  (void)args;
+  (void)count;
+  return zx_void();
+}
+
 static void submit_form(int form) {
+  int invalid = form_invalid_control(form);
+  if (invalid >= 0) {
+    const Node *c = &zx_ui.bundle->node[invalid];
+    ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, invalid, 1);
+    if (!choice_kind(c) && !select_tag(c, "select")) {
+      zx_ui_input_focus(invalid);
+    } else {
+      zx_ui_input_focus(-1);
+    }
+    zx_ui.reveal_focus = 1;
+    return;
+  }
   Node *node = &zx_ui.bundle->node[form];
   if (node->submit_event != 0xffff) {
-    zx_call(zx_ui.runtime, zx_ui.events.heap->items[node->submit_event], NULL, 0);
+    ZxValue roots[] = {zx_void(), zx_void(), zx_void(), zx_void()};
+    ZxRoots guard = {zx_ui.runtime->roots, roots, 4};
+    zx_ui.runtime->roots = &guard;
+    roots[0] = zx_native_closure(zx_ui.runtime, submit_noop, NULL, 0);
+    roots[1] = zx_utf8(zx_ui.runtime, "preventDefault");
+    roots[2] = zx_utf8(zx_ui.runtime, "stopPropagation");
+    ZxValue keys[] = {roots[1], roots[2]};
+    ZxValue values[] = {roots[0], roots[0]};
+    roots[3] = zx_object(zx_ui.runtime, keys, values, 2);
+    zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[node->submit_event],
+                  roots[3]);
+    zx_ui.runtime->roots = guard.parent;
   }
 }
 

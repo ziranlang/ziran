@@ -9,6 +9,7 @@ import subprocess
 import site_cui
 import site_frameworks
 import site_mui
+import site_ui
 from site_header import sync_header
 
 
@@ -57,4 +58,5 @@ if __name__ == "__main__":
     site_mui.build()
     site_cui.build()
     site_frameworks.build()
+    site_ui.build()
     version_assets()

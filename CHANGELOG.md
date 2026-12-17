@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Repaint only changed regions of Linux windows: the X11 host reports the EGL
+  buffer age to the shared renderer and presents with the damaged rectangle.
+
 - Run async functions, await, Promise jobs and timers in the WebAssembly C
   executor. Images that use them link the ZX scheduler on Asyncify fibers; the
   browser host drains jobs after each call into Wasm and wakes at the next

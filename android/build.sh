@@ -364,6 +364,10 @@ compile_source() {
     if [ -n "$CRYPTO_PREFIX" ]; then
         set -- "$@" "-ffile-prefix-map=$CRYPTO_PREFIX=/ziran-android-openssl"
     fi
+    # NDK tracing starts at API 23. Guard the Three host’s weak imports on API 21.
+    if [ "$source" = modules/three/android.c ]; then
+        set -- "$@" -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability
+    fi
     # Very large generated functions can take minutes in the ARM ThinLTO
     # optimizer. Development builds can compile just this unit directly.
     if [ "$source" = "$BUILD/app.ll" ] && [ "${ZIRAN_ANDROID_DEBUG_APP:-0}" = 1 ]; then
@@ -493,10 +497,16 @@ for abi in $ABIS; do
     if [ -n "$GLUE" ]; then
         compile_source "$GLUE" "$@"
     fi
+    # Keep optimized ThinLTO objects across builds; LLVM keys them by inputs
+    # and compiler options, so changed sources still rebuild normally.
+    lto_cache=$PROJECT_CACHE/thinlto/$abi
+    mkdir -p "$lto_cache"
     (
         cd "$out"
         "$TOOLCHAIN/$cc" $LTO_FLAGS $size_flags $LDFLAGS -shared -Wl,-soname,libziran.so \
             -Wl,--build-id=sha1,--gc-sections,--exclude-libs,ALL,--thinlto-jobs=2 \
+            -Wl,--thinlto-cache-dir="$lto_cache" \
+            -Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h \
             -Wl,--version-script="$BUILD/android-exports.map" \
             -o libziran.so $objects $PACKAGE_FLAGS $LIBRARY_FLAGS $PNG_FLAGS -landroid -llog -lm
     )

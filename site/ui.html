@@ -4,243 +4,2033 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <meta
-      name="description"
-      content="Ziran UI: components built in C99 with zx_ui_element, thin typed TS entries, CSS resources, and one native.json for Linux, Android and browser."
-    />
-    <title>Ziran UI — components and themes</title>
+    <meta name="description" content="Choose a UI framework for your Ziran app: live examples, code in six languages and coverage results for React, MUI, CUI, three.js and more." />
+    <title>Ziran UI frameworks</title>
     <link rel="canonical" href="https://ziran-lang.org/ui" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="styles.css?v=f747ff90f05d" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Ziran UI" />
-    <meta
-      property="og:description"
-      content="Controlled dialogs, popovers, tooltips, pickers, virtual lists, rich text and a Material theme - implemented in C, shared by every language."
-    />
-    <meta name="twitter:card" content="summary" />
-    <script defer src="site.js?v=7cdaed1913aa"></script>
-    <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
+    <script defer src="assets/gallery.js?v=5d05a1b9dc8c"></script>
+    <script defer src="assets/ui.js?v=132c9afdaa61"></script>
+  <style>
+    :root {
+      --good: #12633b;
+      --bad: #a12e32;
+      --tint: color-mix(in srgb, var(--site-accent) 9%, var(--site-surface));
+    }
+    :root[data-theme="dark"] {
+      --good: #9ee1b8;
+      --bad: #ffb1b4;
+    }
+    .ui-page {
+      width: min(1160px, calc(100% - 32px));
+    }
+    .ui-hero {
+      padding: 2.2rem 0 1.4rem;
+    }
+    .ui-hero p {
+      max-width: 46rem;
+    }
+    .ui-chooser {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      gap: 10px;
+    }
+    .ui-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      grid-template-areas: "ring text" "counts counts";
+      align-items: center;
+      gap: 0.1rem 0.7rem;
+      padding: 0.75rem 0.85rem;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      transition: border-color 120ms, background 120ms, transform 120ms;
+    }
+    .ui-card:hover {
+      border-color: var(--rust);
+      transform: translateY(-1px);
+    }
+    .ui-card[aria-selected="true"] {
+      background: var(--tint);
+      border-color: var(--accent);
+      box-shadow: 0 1px 6px color-mix(in srgb, var(--site-ink) 12%, transparent);
+    }
+    .ui-ring {
+      grid-area: ring;
+      width: 52px;
+      height: 52px;
+      overflow: visible;
+    }
+    .ui-ring circle {
+      fill: none;
+      stroke-width: 4;
+    }
+    .ring-track {
+      stroke: var(--line);
+    }
+    .ring-pass {
+      stroke: var(--good);
+    }
+    .ring-fail {
+      stroke: var(--bad);
+    }
+    .ring-value {
+      fill: var(--ink);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+    .ui-card-text {
+      display: grid;
+      gap: 0.05rem;
+      min-width: 0;
+    }
+    .ui-card-name {
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+    .ui-card-scope {
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .ui-card-counts {
+      grid-area: counts;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      margin-top: 0.45rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .ui-card-counts .swatch {
+      margin-inline-start: 0.35rem;
+    }
+    .ui-card-counts .swatch:first-child {
+      margin-inline-start: 0;
+    }
+    .swatch {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+    }
+    .swatch.pass {
+      background: var(--good);
+    }
+    .swatch.fail {
+      background: var(--bad);
+    }
+    .swatch.untested {
+      background: var(--line);
+      border: 1px solid var(--muted);
+    }
+    .ui-detail {
+      margin-top: 1.6rem;
+      padding: 1.4rem;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    .ui-detail[hidden] {
+      display: none;
+    }
+    .ui-detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 1.2rem;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 1.1rem;
+    }
+    .ui-detail-head h2 {
+      margin-bottom: 0.15rem;
+    }
+    .ui-scope {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .ui-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem 1rem;
+      font-size: 0.92rem;
+    }
+    .ui-links a:not(:hover) {
+      text-decoration: none;
+    }
+    .ui-action {
+      font-weight: 650;
+    }
+    .card-reference {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .ui-detail-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 1.05fr) minmax(300px, 1fr);
+      gap: 1.1rem;
+      align-items: start;
+    }
+    .ui-detail-grid > .ui-stage:only-child,
+    .ui-detail-grid > .code-tabs:only-child {
+      grid-column: 1 / -1;
+      max-width: 56rem;
+    }
+    .ui-stage {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .preview {
+      position: relative;
+      display: grid;
+      align-items: center;
+      min-height: 250px;
+      background: var(--surface-muted);
+    }
+    .preview span {
+      position: absolute;
+      inset: auto 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .preview iframe {
+      display: block;
+      visibility: hidden;
+      width: 100%;
+      height: 250px;
+      max-height: 30rem;
+      border: 0;
+    }
+    .preview iframe.ready {
+      visibility: visible;
+    }
+    .ui-stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.45rem 0.8rem;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .ui-stage-bar button {
+      min-height: 32px;
+      padding-inline: 0.6rem;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      font-size: 0.82rem;
+    }
+    .ui-stage-bar button:hover {
+      border-color: var(--rust);
+      color: var(--accent);
+    }
+    .code-tabs {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .code-tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.35rem 0.5rem;
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--line);
+    }
+    .code-tab-list {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 0.2rem;
+      min-width: 0;
+      scrollbar-width: none;
+    }
+    .code-tab-list::-webkit-scrollbar {
+      display: none;
+    }
+    .code-tab-list [role="tab"] {
+      flex: none;
+      min-height: 30px;
+      padding: 0.24rem 0.62rem;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .code-tab-list [role="tab"]:hover {
+      color: var(--accent);
+      background: color-mix(in srgb, var(--surface) 65%, transparent);
+    }
+    .code-tab-list [role="tab"]:focus-visible,
+    .code-tab-panels [role="tabpanel"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+    .code-tab-list [role="tab"][aria-selected="true"] {
+      background: var(--surface);
+      color: var(--accent);
+      border-color: var(--line);
+    }
+    .code-tabs-actions {
+      display: flex;
+      flex: none;
+    }
+    .code-tab-btn {
+      min-height: 30px;
+      padding: 0.24rem 0.62rem;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.8rem;
+    }
+    .code-tab-btn:hover {
+      color: var(--accent);
+      border-color: var(--rust);
+    }
+    .code-tab-panels pre {
+      margin: 0;
+      padding: 0.9rem 1rem;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      max-height: 30rem;
+      overflow-y: auto;
+    }
+    .ui-blurb {
+      margin: 0;
+      color: var(--muted);
+      max-width: 44rem;
+    }
+    .ui-about {
+      margin-top: 1.1rem;
+      border-top: 1px solid var(--line);
+      padding-top: 0.8rem;
+    }
+    .ui-about summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.88rem;
+      width: fit-content;
+    }
+    .ui-about summary:hover {
+      color: var(--accent);
+    }
+    .ui-about p {
+      margin: 0.7rem 0 0.2rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      max-width: 52rem;
+    }
+    .ui-builtin {
+      margin: 2.4rem 0 3rem;
+      padding: 1.1rem 1.4rem;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface-muted);
+    }
+    .ui-builtin h2 {
+      font-size: 1.3rem;
+    }
+    .ui-builtin p {
+      margin: 0.5rem 0 0;
+      color: var(--muted);
+      max-width: 52rem;
+    }
+    @media (max-width: 880px) {
+      .ui-detail-grid {
+        grid-template-columns: 1fr;
+      }
+      .ui-detail {
+        padding: 1rem;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <div class="site-header-inner">
-        <a class="site-brand" href="index.html" aria-label="Ziran home">
-          <img src="assets/logo-capybara.png" width="42" height="42" alt="" />
-          <span>Ziran</span>
-        </a>
-        <button
-          type="button"
-          class="menu-button"
-          aria-expanded="false"
-          aria-controls="primary-nav"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-          Menu
-        </button>
-        <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="index.html">Home</a>
-          <a href="get-started.html">Get started</a>
-          <a href="examples.html">Examples</a>
-          <a href="ui.html" aria-current="page">UI</a>
-          <a href="docs.html">Docs</a>
-          <a href="coverage.html">Coverage</a>
-          <a href="core.html">Core</a>
-          <a href="benchmarks.html">Benchmarks</a>
-          <a href="showcase.html">Showcase</a>
-          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-            >Gitea <span aria-hidden="true">↗</span></a
-          >
-        </nav>
-        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-          <label title="Light theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="light"
-              aria-label="Light theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-              />
-            </svg>
-          </label>
-          <label title="Use system theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="system"
-              aria-label="System theme"
-              checked
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2.5" y="4" width="19" height="13" rx="2" />
-              <path d="M12 17v3m-4 0h8" />
-            </svg>
-          </label>
-          <label title="Dark theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="dark"
-              aria-label="Dark theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-            </svg>
-          </label>
-        </div>
-      </div>
-    </header>
-    <main id="main" class="article-layout">
-      <div class="article-head">
+  <div class="site-header-inner">
+    <a class="site-brand" href="index.html" aria-label="Ziran home">
+      <img src="assets/logo-capybara.png" width="42" height="42" alt="" />
+      <span>Ziran</span>
+    </a>
+    <button
+      type="button"
+      class="menu-button"
+      aria-expanded="false"
+      aria-controls="primary-nav"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+      </svg>
+      Menu
+    </button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="get-started.html">Get started</a>
+      <a href="examples.html">Examples</a>
+      <a href="ui.html" aria-current="page">UI</a>
+      <a href="docs.html">Docs</a>
+      <a href="coverage.html">Coverage</a>
+      <a href="core.html">Core</a>
+      <a href="benchmarks.html">Benchmarks</a>
+      <a href="showcase.html">Showcase</a>
+      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+        >Gitea <span aria-hidden="true">↗</span></a
+      >
+    </nav>
+    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+      <label title="Light theme">
+        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+          />
+        </svg>
+      </label>
+      <label title="Use system theme">
+        <input
+          type="radio"
+          name="site-theme"
+          value="system"
+          aria-label="System theme"
+          checked
+        />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="2" />
+          <path d="M12 17v3m-4 0h8" />
+        </svg>
+      </label>
+      <label title="Dark theme">
+        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+        </svg>
+      </label>
+    </div>
+  </div>
+</header>
+    <main id="main" class="ui-page">
+      <div class="ui-hero">
         <p class="eyebrow">Ziran UI</p>
-        <h1>Components in C, <em>typed entries everywhere.</em></h1>
-        <p>
-          UI components and interaction policies live in shared modules, implemented in
-          C99. Their TS/TSX entries are thin typed interfaces over the same natives that
-          Lua programs call. Styles stay ordinary CSS resources.
-        </p>
+        <h1>Pick a <em>UI framework</em>.</h1>
+        <p>Every framework Ziran supports, live on this page and measured on
+          <a href="/coverage#ui">Coverage</a>. Each example ships in six languages.</p>
       </div>
-      <div class="article-grid">
-        <nav class="page-toc" aria-label="On this page">
-          <strong>On this page</strong><a href="#system">Component system</a
-          ><a href="#components">Components</a><a href="#mui">Material theme</a
-          ><a href="#cui">CUI</a><a href="#icons">Icons</a
-          ><a href="#source">Source and reuse</a>
-        </nav>
-        <article class="article-body">
-          <section id="system">
-            <h2>One component system</h2>
-            <p>
-              Components build ordinary elements with <code>zx_ui_element</code> (see
-              <code>src/zx/ui/builder.h</code>). The UI host supplies layout
-              measurements, focus, top layers, input and frame scheduling; the
-              compiler's <code>native.json</code> selects the implementation for Linux,
-              Android and browser WebAssembly from one source. Component logic never
-              lives in TS.
-            </p>
-          </section>
-          <section id="components">
-            <h2>Components in <code>modules/ui</code></h2>
-            <p>
-              Controlled dialogs, anchored and positioned popovers, tooltips, a clock
-              time picker, captured drag gestures, fixed-height virtual lists,
-              visible-row calculations, numbered grids and a Markdown rich editor. Pure
-              policies - <code>gridRows</code>, <code>rowWindow</code>,
-              <code>scroll-motion</code>, <code>time-picker-state</code> and the
-              animation clock - never query or initialize the UI host, so they are
-              testable on their own.
-            </p>
-            <pre><code class="language-tsx">const clock = animationClock();
-&lt;div onFrame={clock.frame}&gt;{clock.elapsed()}&lt;/div&gt;;</code></pre>
-            <p>
-              <code>VirtualList</code> renders the visible rows plus two extra rows
-              while preserving the complete document height.
-              <code>rowHeight</code> accepts a fixed height or a binding that returns
-              one height per row; <code>retain</code> keeps rows such as a focused
-              control outside the window.
-            </p>
-            <pre><code class="language-tsx">&lt;VirtualList
-    id="entries"
-    count={() =&gt; entries.value.length}
-    rowHeight={54}
-    rowKey={(index) =&gt; entries.value[index].id}
-    render={(index) =&gt; &lt;Entry value={() =&gt; entries.value[index]} /&gt;}
-/&gt;</code></pre>
-            <p>
-              <code>RichEditor</code> edits a Markdown value as styled text with the
-              host's shared text layout: bold, italic, inline code, strikeout, headings,
-              bullets, checklists and quotes, with undo and a
-              <code>singleLine</code> mode. Selection offsets stay UTF-16 code units on
-              every host.
-            </p>
-            <pre><code class="language-tsx">const editor = richEditorState();
-&lt;RichEditor id="description" label="Description" state={() =&gt; editor}
-    value={() =&gt; text.value} onInput={(markdown) =&gt; { text.value = markdown; }} /&gt;</code></pre>
-          </section>
-          <section id="mui">
-            <h2>Material theme</h2>
-            <p>
-              <a href="/mui">Browse Material UI components →</a> ·
-              <a href="/mui/theme">Edit a theme</a>
-            </p>
-            <p>
-              <code>mui</code> is an app-independent Material UI theme for browser,
-              Linux and Android: configurable palettes and typography, spacing and
-              density, selection controls, progress, accordions, keyboard tabs and
-              menus, surfaces and elevation. All default element styles are scoped under
-              <code>.mui</code> with low specificity, so app classes keep control.
-            </p>
-          </section>
-          <section id="cui">
-            <h2>CUI</h2>
-            <p>
-              <a href="/cui">Browse CUI functions →</a> ·
-              <a href="/cui/playground">Open the playground</a> ·
-              <a href="https://yappologistic.github.io/CUI/#/">CUI reference ↗</a>
-            </p>
-            <p>
-              CUI draws widgets on a surface using a software renderer written in C.
-              Create a surface once, then use the draw callback to lay out controls and
-              store their updated values. Ziran handles focus, text input and pointer
-              events. Each control has its own entry in the accessibility tree.
-            </p>
-          </section>
-          <section id="icons">
-            <h2>Icons</h2>
-            <p>
-              <code>icons</code> carries the icon sheet with stable IDs; an
-              <code>Icon</code> element renders any entry at a given size from the
-              original lossless sheet.
-            </p>
-          </section>
-          <section id="source">
-            <h2>Source and reuse</h2>
-            <p>
-              Components are modules like any other: declare them in your project's
-              <code>ziran.toml</code>, restore with <code>ziran install</code>, and
-              import the typed entry. Sources live at
-              <a href="https://git.waozi.xyz/ziran/ui">git.waozi.xyz/ziran/ui</a>,
-              <a href="https://git.waozi.xyz/ziran/mui">ziran/mui</a> and
-              <a href="https://git.waozi.xyz/ziran/icons">ziran/icons</a>, pinned into
-              the SDK under <code>modules/</code>.
-            </p>
-          </section>
-        </article>
+      <div class="ui-chooser" role="tablist" aria-label="UI frameworks">
+<button type="button" role="tab" id="ui-tab-react" class="ui-card" data-framework="react"
+  aria-selected="true" aria-controls="ui-panel-react" tabindex="0"
+  aria-label="React: 40 passed, 0 failing, 0 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="react-ring-title">
+  <title id="react-ring-title">React · 40 passed, 0 failing, 0 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">React</span>
+    <span class="ui-card-scope">React API</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>40<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
+</button>
+<button type="button" role="tab" id="ui-tab-react-dom" class="ui-card" data-framework="react-dom"
+  aria-selected="false" aria-controls="ui-panel-react-dom" tabindex="-1"
+  aria-label="React DOM: 14 passed, 0 failing, 0 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="react-dom-ring-title">
+  <title id="react-dom-ring-title">React DOM · 14 passed, 0 failing, 0 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">React DOM</span>
+    <span class="ui-card-scope">Browser DOM exports</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>14<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
+</button>
+<button type="button" role="tab" id="ui-tab-react-native" class="ui-card" data-framework="react-native"
+  aria-selected="false" aria-controls="ui-panel-react-native" tabindex="-1"
+  aria-label="React Native: 84 passed, 0 failing, 0 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="react-native-ring-title">
+  <title id="react-native-ring-title">React Native · 84 passed, 0 failing, 0 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">React Native</span>
+    <span class="ui-card-scope">Native component exports</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>84<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
+</button>
+<button type="button" role="tab" id="ui-tab-mui" class="ui-card" data-framework="mui"
+  aria-selected="false" aria-controls="ui-panel-mui" tabindex="-1"
+  aria-label="MUI: 129 passed, 0 failing, 0 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="mui-ring-title">
+  <title id="mui-ring-title">MUI · 129 passed, 0 failing, 0 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">MUI</span>
+    <span class="ui-card-scope">Material UI components</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>129<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
+</button>
+<button type="button" role="tab" id="ui-tab-cui" class="ui-card" data-framework="cui"
+  aria-selected="false" aria-controls="ui-panel-cui" tabindex="-1"
+  aria-label="CUI: 12 passed, 0 failing, 0 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="cui-ring-title">
+  <title id="cui-ring-title">CUI · 12 passed, 0 failing, 0 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">CUI</span>
+    <span class="ui-card-scope">Ziran CUI binding</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>12<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
+</button>
+<button type="button" role="tab" id="ui-tab-three" class="ui-card" data-framework="three"
+  aria-selected="false" aria-controls="ui-panel-three" tabindex="-1"
+  aria-label="Three.js: 422 passed, 0 failing, 0 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="three-ring-title">
+  <title id="three-ring-title">Three.js · 422 passed, 0 failing, 0 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">Three.js</span>
+    <span class="ui-card-scope">Three.js API</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>422<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
+</button>
+<button type="button" role="tab" id="ui-tab-love" class="ui-card" data-framework="love"
+  aria-selected="false" aria-controls="ui-panel-love" tabindex="-1"
+  aria-label="LÖVE: 1,774 passed, 0 failing, 0 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="love-ring-title">
+  <title id="love-ring-title">LÖVE · 1,774 passed, 0 failing, 0 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">LÖVE</span>
+    <span class="ui-card-scope">LÖVE API</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>1,774<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
+</button>
+<button type="button" role="tab" id="ui-tab-tkinter" class="ui-card" data-framework="tkinter"
+  aria-selected="false" aria-controls="ui-panel-tkinter" tabindex="-1"
+  aria-label="Tkinter: 2,501 passed, 0 failing, 0 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="tkinter-ring-title">
+  <title id="tkinter-ring-title">Tkinter · 2,501 passed, 0 failing, 0 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">Tkinter</span>
+    <span class="ui-card-scope">Tkinter &amp; ttk</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>2,501<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
+</button>
+<button type="button" role="tab" id="ui-tab-xterm" class="ui-card" data-framework="xterm"
+  aria-selected="false" aria-controls="ui-panel-xterm" tabindex="-1"
+  aria-label="xterm.js: 478 passed, 0 failing, 0 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="xterm-ring-title">
+  <title id="xterm-ring-title">xterm.js · 478 passed, 0 failing, 0 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">xterm.js</span>
+    <span class="ui-card-scope">xterm.js terminal API</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>478<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
+</button>
+<button type="button" role="tab" id="ui-tab-libgdx" class="ui-card" data-framework="libgdx"
+  aria-selected="false" aria-controls="ui-panel-libgdx" tabindex="-1"
+  aria-label="libGDX: 3,030 passed, 0 failing, 11,956 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="libgdx-ring-title">
+  <title id="libgdx-ring-title">libGDX · 3,030 passed, 0 failing, 11,956 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="20.22 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-20.22" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">20.2%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">libGDX</span>
+    <span class="ui-card-scope">libGDX core API</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>3,030<i class="swatch fail"></i>0<i class="swatch untested"></i>11,956</span>
+</button>
+<button type="button" role="tab" id="ui-tab-raylib" class="ui-card" data-framework="raylib"
+  aria-selected="false" aria-controls="ui-panel-raylib" tabindex="-1"
+  aria-label="raylib: 612 passed, 0 failing, 7 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="raylib-ring-title">
+  <title id="raylib-ring-title">raylib · 612 passed, 0 failing, 7 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="98.87 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-98.87" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">98.9%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">raylib</span>
+    <span class="ui-card-scope">raylib C API</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>612<i class="swatch fail"></i>0<i class="swatch untested"></i>7</span>
+</button>
+<button type="button" role="tab" id="ui-tab-raygui" class="ui-card" data-framework="raygui"
+  aria-selected="false" aria-controls="ui-panel-raygui" tabindex="-1"
+  aria-label="raygui: 61 passed, 0 failing, 0 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="raygui-ring-title">
+  <title id="raygui-ring-title">raygui · 61 passed, 0 failing, 0 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">raygui</span>
+    <span class="ui-card-scope">raygui C API</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>61<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
+</button>
+<button type="button" role="tab" id="ui-tab-direct2d" class="ui-card" data-framework="direct2d"
+  aria-selected="false" aria-controls="ui-panel-direct2d" tabindex="-1"
+  aria-label="Direct2D: 76 passed, 0 failing, 290 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="direct2d-ring-title">
+  <title id="direct2d-ring-title">Direct2D · 76 passed, 0 failing, 290 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="20.77 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-20.77" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">20.8%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">Direct2D</span>
+    <span class="ui-card-scope">Direct2D and DirectWrite C API</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>76<i class="swatch fail"></i>0<i class="swatch untested"></i>290</span>
+</button>
+<button type="button" role="tab" id="ui-tab-html" class="ui-card" data-framework="html"
+  aria-selected="false" aria-controls="ui-panel-html" tabindex="-1"
+  aria-label="HTML: 1,718 passed, 0 failing, 0 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="html-ring-title">
+  <title id="html-ring-title">HTML · 1,718 passed, 0 failing, 0 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">HTML</span>
+    <span class="ui-card-scope">HTML engine</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>1,718<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
+</button>
+<button type="button" role="tab" id="ui-tab-css" class="ui-card" data-framework="css"
+  aria-selected="false" aria-controls="ui-panel-css" tabindex="-1"
+  aria-label="CSS: 1,786 passed, 0 failing, 0 untested">
+  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="css-ring-title">
+  <title id="css-ring-title">CSS · 1,786 passed, 0 failing, 0 untested</title>
+  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
+  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
+  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
+  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
+</svg>
+  <span class="ui-card-text" aria-hidden="true">
+    <span class="ui-card-name">CSS</span>
+    <span class="ui-card-scope">CSS engine</span>
+  </span>
+  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>1,786<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
+</button>
       </div>
+<section class="ui-detail" role="tabpanel" id="ui-panel-react" aria-labelledby="ui-tab-react">
+  <div class="ui-detail-head">
+    <div>
+      <h2>React</h2>
+      <p class="ui-scope">React API</p>
+    </div>
+    <div class="ui-links"><a class="ui-action" href="/examples/react">Open the live example <span aria-hidden="true">→</span></a><a href="/coverage/react">Test results</a><a class="card-reference" href="https://react.dev/reference/react" title="reference: pinned 19.3.1">19.3.1<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <div class="ui-detail-grid"><div class="ui-stage">
+  <div class="preview" data-view="react" data-runtime="/assets/framework-runtime/react-tsx-gallery.js?v=d5a69666b75c" data-title="React">
+    <span role="status">Loading preview…</span>
+  </div>
+  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
+</div><div class="code-tabs" data-code-tabs>
+  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="React example language"><button type="button" role="tab" id="ui-code-react-tsx" aria-selected="true" aria-controls="ui-code-panel-react-tsx" tabindex="0" data-lang="tsx">TypeScript</button><button type="button" role="tab" id="ui-code-react-jsx" aria-selected="false" aria-controls="ui-code-panel-react-jsx" tabindex="-1" data-lang="jsx">JavaScript</button><button type="button" role="tab" id="ui-code-react-lua" aria-selected="false" aria-controls="ui-code-panel-react-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-react-c" aria-selected="false" aria-controls="ui-code-panel-react-c" tabindex="-1" data-lang="c">C</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
+  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-react-tsx" aria-labelledby="ui-code-react-tsx" tabindex="0"><pre><code class="language-tsx">import { createRoot, useState } from &quot;../../modules/react&quot;;
+
+function Poll() {
+  const [tea, setTea] = useState(0);
+  const [coffee, setCoffee] = useState(0);
+  const total = tea + coffee;
+  const percent = total ? Math.round((100 * tea) / total) : 50;
+  return (
+    &lt;section style=&quot;padding:32px 18px;text-align:center;background:#fff;color:#142f29;font:18px system-ui&quot;&gt;
+      &lt;h2&gt;Tea or coffee?&lt;/h2&gt;
+      &lt;div style=&quot;display:flex;height:14px;border-radius:7px;overflow:hidden;background:#c66a37;margin:24px auto;max-width:360px&quot;&gt;
+        &lt;div style={&quot;background:#148268;width:&quot; + percent + &quot;%&quot;} /&gt;
+      &lt;/div&gt;
+      &lt;button
+        style=&quot;padding:12px;margin:4px;background:#106b55;color:white;border:0;border-radius:9px;font:inherit&quot;
+        onClick={() =&gt; setTea(tea + 1)}
+      &gt;
+        Tea · {tea}
+      &lt;/button&gt;
+      &lt;button
+        style=&quot;padding:12px;margin:4px;background:#974219;color:white;border:0;border-radius:9px;font:inherit&quot;
+        onClick={() =&gt; setCoffee(coffee + 1)}
+      &gt;
+        Coffee · {coffee}
+      &lt;/button&gt;
+    &lt;/section&gt;
+  );
+}
+
+const render = createRoot(Poll);
+export default (
+  &lt;window title=&quot;Morning poll&quot; w={520} h={260}&gt;
+    {render()}
+  &lt;/window&gt;
+);</code></pre></div><div role="tabpanel" id="ui-code-panel-react-jsx" aria-labelledby="ui-code-react-jsx" tabindex="0" hidden><pre><code class="language-jsx">import { createRoot, useState } from &quot;../../modules/react&quot;;
+
+function Poll() {
+  const [tea, setTea] = useState(0);
+  const [coffee, setCoffee] = useState(0);
+  const total = tea + coffee;
+  const percent = total ? Math.round((100 * tea) / total) : 50;
+  return (
+    &lt;section style=&quot;padding:32px 18px;text-align:center;background:#fff;color:#142f29;font:18px system-ui&quot;&gt;
+      &lt;h2&gt;Tea or coffee?&lt;/h2&gt;
+      &lt;div style=&quot;display:flex;height:14px;border-radius:7px;overflow:hidden;background:#c66a37;margin:24px auto;max-width:360px&quot;&gt;
+        &lt;div style={&quot;background:#148268;width:&quot; + percent + &quot;%&quot;} /&gt;
+      &lt;/div&gt;
+      &lt;button
+        style=&quot;padding:12px;margin:4px;background:#106b55;color:white;border:0;border-radius:9px;font:inherit&quot;
+        onClick={() =&gt; setTea(tea + 1)}
+      &gt;
+        Tea · {tea}
+      &lt;/button&gt;
+      &lt;button
+        style=&quot;padding:12px;margin:4px;background:#974219;color:white;border:0;border-radius:9px;font:inherit&quot;
+        onClick={() =&gt; setCoffee(coffee + 1)}
+      &gt;
+        Coffee · {coffee}
+      &lt;/button&gt;
+    &lt;/section&gt;
+  );
+}
+
+const render = createRoot(Poll);
+export default (
+  &lt;window title=&quot;Morning poll&quot; w={520} h={260}&gt;
+    {render()}
+  &lt;/window&gt;
+);</code></pre></div><div role="tabpanel" id="ui-code-panel-react-lua" aria-labelledby="ui-code-react-lua" tabindex="0" hidden><pre><code class="language-lua">--!view
+local react = require(&quot;../../modules/react&quot;)
+local function element(tag, props, ...)
+  return react.createElement(tag, table.torecord(props), table.array(...))
+end
+
+local function vote(name, color, state)
+  return element(&quot;button&quot;, {
+    style = &quot;padding:12px;margin:4px;background:&quot; .. color .. &quot;;color:white;border:0;border-radius:9px;font:inherit&quot;,
+    onClick = function() state[2](state[1] + 1) end
+  }, name .. &quot; · &quot; .. state[1])
+end
+
+local function poll()
+  local tea = react.useState(0)
+  local coffee = react.useState(0)
+  local total = tea[1] + coffee[1]
+  local percent = total &gt; 0 and math.floor(100 * tea[1] / total + 0.5) or 50
+  return element(&quot;section&quot;, {
+    style = &quot;padding:32px 18px;text-align:center;background:#fff;color:#142f29;font:18px system-ui&quot;
+  },
+    element(&quot;h2&quot;, {}, &quot;Tea or coffee?&quot;),
+    element(&quot;div&quot;, {
+      style = &quot;display:flex;height:14px;border-radius:7px;overflow:hidden;background:#c66a37;margin:24px auto;max-width:360px&quot;
+    }, element(&quot;div&quot;, { style = &quot;background:#148268;width:&quot; .. percent .. &quot;%&quot; })),
+    vote(&quot;Tea&quot;, &quot;#106b55&quot;, tea),
+    vote(&quot;Coffee&quot;, &quot;#974219&quot;, coffee)
+  )
+end
+
+return element(&quot;window&quot;, { title = &quot;Morning poll&quot;, w = 520, h = 260 }, react.createRoot(poll))</code></pre></div><div role="tabpanel" id="ui-code-panel-react-c" aria-labelledby="ui-code-react-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;zx.h&gt;
+
+#define REACT(name) zx_import(&quot;../../modules/react&quot;, #name)
+#define element(tag, props, children)                                                  \
+  zx_call(REACT(createElement), tag, props, children)
+
+static double count(Value state) {
+  return zx_number(zx_get(state, 0));
+}
+
+static void increment(Value state) {
+  zx_call(zx_get(state, 1), count(state) + 1);
+}
+
+static Value vote(const char *name, const char *color, Value state) {
+  Value style = zx_join(&quot;padding:12px;margin:4px;background:&quot;, color,
+                        &quot;;color:white;border:0;border-radius:9px;font:inherit&quot;);
+  return element(&quot;button&quot;,
+                 zx_props(&quot;style&quot;, style, &quot;onClick&quot;, zx_bind(increment, state)),
+                 zx_list(name, &quot; · &quot;, count(state)));
+}
+
+static Value poll(void) {
+  Value tea = zx_call(REACT(useState), 0);
+  Value coffee = zx_call(REACT(useState), 0);
+  double total = count(tea) + count(coffee);
+  int percent = total ? (int)(100 * count(tea) / total + 0.5) : 50;
+  Value fill = zx_join(&quot;background:#148268;width:&quot;, percent, &quot;%&quot;);
+  Value bar = element(
+      &quot;div&quot;,
+      zx_props(&quot;style&quot;, &quot;display:flex;height:14px;border-radius:7px;overflow:hidden;&quot;
+                        &quot;background:#c66a37;margin:24px auto;max-width:360px&quot;),
+      element(&quot;div&quot;, zx_props(&quot;style&quot;, fill), zx_array()));
+  return element(
+      &quot;section&quot;,
+      zx_props(&quot;style&quot;, &quot;padding:32px 18px;text-align:center;background:#fff;&quot;
+                        &quot;color:#142f29;font:18px system-ui&quot;),
+      zx_list(element(&quot;h2&quot;, zx_object(), &quot;Tea or coffee?&quot;), bar,
+              vote(&quot;Tea&quot;, &quot;#106b55&quot;, tea), vote(&quot;Coffee&quot;, &quot;#974219&quot;, coffee)));
+}
+
+Value zx_view(void) {
+  Value root = zx_call(REACT(createRoot), poll);
+  return element(&quot;window&quot;, zx_props(&quot;title&quot;, &quot;Morning poll&quot;, &quot;w&quot;, 520, &quot;h&quot;, 260), root);
+}</code></pre></div></div>
+</div></div>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>The inventory covers stable public exports of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-react-dom" aria-labelledby="ui-tab-react-dom" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>React DOM</h2>
+      <p class="ui-scope">Browser DOM exports</p>
+    </div>
+    <div class="ui-links"><a class="ui-action" href="/examples/react">Live in the React example <span aria-hidden="true">→</span></a><a href="/coverage#ui">Test results</a><a class="card-reference" href="https://react.dev/reference/react-dom" title="reference: pinned 19.3.1">19.3.1<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <p class="ui-blurb">Renders React views to the browser DOM. The React example runs through it on the web.</p>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>Renders React views to the browser DOM. The React example runs through it on the web.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-react-native" aria-labelledby="ui-tab-react-native" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>React Native</h2>
+      <p class="ui-scope">Native component exports</p>
+    </div>
+    <div class="ui-links"><a href="/coverage#ui">Test results</a><a class="card-reference" href="https://reactnative.dev/docs/components-and-apis" title="reference: pinned 0.88.1">0.88.1<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <p class="ui-blurb">React components and APIs on native platforms, through the modules/react native bindings.</p>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>React components and APIs on native platforms, through the modules/react native bindings.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-mui" aria-labelledby="ui-tab-mui" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>MUI</h2>
+      <p class="ui-scope">Material UI components</p>
+    </div>
+    <div class="ui-links"><a class="ui-action" href="/mui#showcase">Open Material live <span aria-hidden="true">→</span></a><a href="/mui">Component pages</a><a href="/coverage/mui">Test results</a><a class="card-reference" href="https://mui.com/material-ui/all-components/" title="reference: pinned 9.6.0">9.6.0<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <div class="ui-detail-grid"><div class="ui-stage">
+  <div class="preview" data-view="Showcase" data-runtime="/assets/mui-runtime/mui-gallery.js?v=32cb6c2a97a3" data-title="MUI">
+    <span role="status">Loading preview…</span>
+  </div>
+  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
+</div><div class="code-tabs" data-code-tabs>
+  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="MUI example language"><button type="button" role="tab" id="ui-code-mui-tsx" aria-selected="true" aria-controls="ui-code-panel-mui-tsx" tabindex="0" data-lang="tsx">TypeScript</button><button type="button" role="tab" id="ui-code-mui-jsx" aria-selected="false" aria-controls="ui-code-panel-mui-jsx" tabindex="-1" data-lang="jsx">JavaScript</button><button type="button" role="tab" id="ui-code-mui-lua" aria-selected="false" aria-controls="ui-code-panel-mui-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-mui-c" aria-selected="false" aria-controls="ui-code-panel-mui-c" tabindex="-1" data-lang="c">C</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
+  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-mui-tsx" aria-labelledby="ui-code-mui-tsx" tabindex="0"><pre><code class="language-tsx">import { Button } from &quot;../../modules/mui/material&quot;;
+import { createRoot, useState } from &quot;../../modules/react&quot;;
+import &quot;./preview.css&quot;;
+
+export function ButtonVariants() {
+  const [message, setMessage] = useState(&quot;&quot;);
+  return (
+    &lt;div className=&quot;cluster&quot;&gt;
+      &lt;Button onClick={() =&gt; setMessage(&quot;Text clicked&quot;)}&gt;Text&lt;/Button&gt;
+      &lt;Button variant=&quot;contained&quot; onClick={() =&gt; setMessage(&quot;Contained clicked&quot;)}&gt;
+        Contained
+      &lt;/Button&gt;
+      &lt;Button variant=&quot;outlined&quot; onClick={() =&gt; setMessage(&quot;Outlined clicked&quot;)}&gt;
+        Outlined
+      &lt;/Button&gt;
+      &lt;output&gt;{message}&lt;/output&gt;
+    &lt;/div&gt;
+  );
+}
+
+const render = createRoot(ButtonVariants);
+export default (
+  &lt;window title=&quot;Material UI&quot; w={800} h={600} bg=&quot;#ffffff&quot;&gt;
+    &lt;main className=&quot;mui preview&quot;&gt;{render()}&lt;/main&gt;
+  &lt;/window&gt;
+);</code></pre></div><div role="tabpanel" id="ui-code-panel-mui-jsx" aria-labelledby="ui-code-mui-jsx" tabindex="0" hidden><pre><code class="language-jsx">import { Button } from &quot;../../modules/mui/material&quot;;
+import { createRoot, useState } from &quot;../../modules/react&quot;;
+import &quot;./preview.css&quot;;
+
+export function ButtonVariants() {
+  const [message, setMessage] = useState(&quot;&quot;);
+  return (
+    &lt;div className=&quot;cluster&quot;&gt;
+      &lt;Button onClick={() =&gt; setMessage(&quot;Text clicked&quot;)}&gt;Text&lt;/Button&gt;
+      &lt;Button variant=&quot;contained&quot; onClick={() =&gt; setMessage(&quot;Contained clicked&quot;)}&gt;
+        Contained
+      &lt;/Button&gt;
+      &lt;Button variant=&quot;outlined&quot; onClick={() =&gt; setMessage(&quot;Outlined clicked&quot;)}&gt;
+        Outlined
+      &lt;/Button&gt;
+      &lt;output&gt;{message}&lt;/output&gt;
+    &lt;/div&gt;
+  );
+}
+
+const render = createRoot(ButtonVariants);
+export default (
+  &lt;window title=&quot;Material UI&quot; w={800} h={600} bg=&quot;#ffffff&quot;&gt;
+    &lt;main className=&quot;mui preview&quot;&gt;{render()}&lt;/main&gt;
+  &lt;/window&gt;
+);</code></pre></div><div role="tabpanel" id="ui-code-panel-mui-lua" aria-labelledby="ui-code-mui-lua" tabindex="0" hidden><pre><code class="language-lua">--!view
+local mui = require(&quot;../../modules/mui/material&quot;)
+local react = require(&quot;../../modules/react&quot;)
+require(&quot;./preview.css&quot;)
+
+local message = &quot;&quot;
+
+local function render()
+  return react.createElement(&quot;div&quot;, table.torecord { className = &quot;cluster&quot; }, table.array(
+    mui.Button(table.torecord {
+      onClick = function()
+        message = &quot;Text clicked&quot;
+      end,
+      children = table.array(&quot;Text&quot;)
+    }),
+    mui.Button(table.torecord {
+      variant = &quot;contained&quot;,
+      onClick = function()
+        message = &quot;Contained clicked&quot;
+      end,
+      children = table.array(&quot;Contained&quot;)
+    }),
+    mui.Button(table.torecord {
+      variant = &quot;outlined&quot;,
+      onClick = function()
+        message = &quot;Outlined clicked&quot;
+      end,
+      children = table.array(&quot;Outlined&quot;)
+    }),
+    react.createElement(&quot;output&quot;, table.torecord {}, table.array(message))
+  ))
+end
+
+return react.createElement(&quot;window&quot;, table.torecord { title = &quot;Material UI&quot;, w = 800, h = 600, bg = &quot;#ffffff&quot; }, table.array(
+  react.createElement(&quot;main&quot;, table.torecord { className = &quot;mui preview&quot; }, react.createRoot(render))
+))</code></pre></div><div role="tabpanel" id="ui-code-panel-mui-c" aria-labelledby="ui-code-mui-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;zx.h&gt;
+#define mui(name, props) zx_call(zx_import(&quot;../../modules/mui/material&quot;, #name), props)
+#define react(name) zx_import(&quot;../../modules/react&quot;, #name)
+#define html(tag, props, children) zx_call(react(createElement), tag, props, children)
+
+static Value message;
+
+static void onClick(void) {
+  message = zx(&quot;Text clicked&quot;);
+}
+
+static void onClick2(void) {
+  message = zx(&quot;Contained clicked&quot;);
+}
+
+static void onClick3(void) {
+  message = zx(&quot;Outlined clicked&quot;);
+}
+
+static Value render(void) {
+  return html(
+      &quot;div&quot;, zx_props(&quot;className&quot;, &quot;cluster&quot;),
+      zx_list(mui(Button, zx_props(&quot;onClick&quot;, onClick, &quot;children&quot;, zx_list(&quot;Text&quot;))),
+              mui(Button, zx_props(&quot;variant&quot;, &quot;contained&quot;, &quot;onClick&quot;, onClick2,
+                                   &quot;children&quot;, zx_list(&quot;Contained&quot;))),
+              mui(Button, zx_props(&quot;variant&quot;, &quot;outlined&quot;, &quot;onClick&quot;, onClick3,
+                                   &quot;children&quot;, zx_list(&quot;Outlined&quot;))),
+              html(&quot;output&quot;, zx_object(), zx_list(message))));
+}
+
+Value zx_view(void) {
+  zx_load(&quot;./preview.css&quot;);
+  message = zx(&quot;&quot;);
+  Value root = zx_call(react(createRoot), render);
+  return html(&quot;window&quot;,
+              zx_props(&quot;title&quot;, &quot;Material UI&quot;, &quot;w&quot;, 800, &quot;h&quot;, 600, &quot;bg&quot;, &quot;#ffffff&quot;),
+              zx_list(html(&quot;main&quot;, zx_props(&quot;className&quot;, &quot;mui preview&quot;), root)));
+}</code></pre></div></div>
+</div></div>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>The inventory covers stable PascalCase default re-exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-cui" aria-labelledby="ui-tab-cui" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>CUI</h2>
+      <p class="ui-scope">Ziran CUI binding</p>
+    </div>
+    <div class="ui-links"><a class="ui-action" href="/cui/playground">Open the playground <span aria-hidden="true">→</span></a><a href="/cui">Function reference</a><a href="/coverage/cui">Test results</a><a class="card-reference" href="https://yappologistic.github.io/CUI/#/" title="reference: pinned 28f933b6">28f933b6<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <div class="ui-detail-grid"><div class="ui-stage">
+  <div class="preview" data-view="Wave" data-runtime="/assets/cui-runtime/cui-gallery.js?v=3d5da74da5e6" data-title="CUI">
+    <span role="status">Loading preview…</span>
+  </div>
+  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
+</div><div class="code-tabs" data-code-tabs>
+  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="CUI example language"><button type="button" role="tab" id="ui-code-cui-tsx" aria-selected="true" aria-controls="ui-code-panel-cui-tsx" tabindex="0" data-lang="tsx">TypeScript</button><button type="button" role="tab" id="ui-code-cui-jsx" aria-selected="false" aria-controls="ui-code-panel-cui-jsx" tabindex="-1" data-lang="jsx">JavaScript</button><button type="button" role="tab" id="ui-code-cui-lua" aria-selected="false" aria-controls="ui-code-panel-cui-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-cui-c" aria-selected="false" aria-controls="ui-code-panel-cui-c" tabindex="-1" data-lang="c">C</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
+  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-cui-tsx" aria-labelledby="ui-code-cui-tsx" tabindex="0"><pre><code class="language-tsx">import { column, create, lineChart, slider, view } from &quot;ziran/cui/cui&quot;;
+
+export function Wave(dark: () =&gt; boolean) {
+  const chart = create(&quot;wave&quot;);
+  let cycles = 2.5;
+  let previous = 0;
+  const samples: number[] = [];
+
+  function draw() {
+    column(chart, 16, 10, () =&gt; {
+      if (cycles !== previous) {
+        for (let i = 0; i &lt;= 120; i++) {
+          samples[i] = Math.sin((i / 120) * cycles * Math.PI * 2);
+        }
+        previous = cycles;
+      }
+      lineChart(chart, &quot;signal&quot;, &quot;Sine wave&quot;, samples, 136);
+      cycles = slider(chart, &quot;cycles&quot;, &quot;Cycles&quot;, cycles, 1, 6);
+    });
+  }
+
+  return &lt;main style=&quot;height:220px&quot;&gt;{view(chart, draw, dark)}&lt;/main&gt;;
+}
+
+const content = Wave(() =&gt; false);
+export default (
+  &lt;window title=&quot;CUI · Wave&quot; w={640} h={220} bg=&quot;#ffffff&quot;&gt;
+    {content}
+  &lt;/window&gt;
+);</code></pre></div><div role="tabpanel" id="ui-code-panel-cui-jsx" aria-labelledby="ui-code-cui-jsx" tabindex="0" hidden><pre><code class="language-jsx">import { column, create, lineChart, slider, view } from &quot;ziran/cui/cui&quot;;
+
+export function Wave(dark) {
+  const chart = create(&quot;wave&quot;);
+  let cycles = 2.5;
+  let previous = 0;
+  const samples = [];
+  function draw() {
+    column(chart, 16, 10, () =&gt; {
+      if (cycles !== previous) {
+        for (let i = 0; i &lt;= 120; i++) {
+          samples[i] = Math.sin((i / 120) * cycles * Math.PI * 2);
+        }
+        previous = cycles;
+      }
+      lineChart(chart, &quot;signal&quot;, &quot;Sine wave&quot;, samples, 136);
+      cycles = slider(chart, &quot;cycles&quot;, &quot;Cycles&quot;, cycles, 1, 6);
+    });
+  }
+  return &lt;main style=&quot;height:220px&quot;&gt;{view(chart, draw, dark)}&lt;/main&gt;;
+}
+
+const content = Wave(() =&gt; false);
+export default (
+  &lt;window title=&quot;CUI · Wave&quot; w={640} h={220} bg=&quot;#ffffff&quot;&gt;
+    {content}
+  &lt;/window&gt;
+);</code></pre></div><div role="tabpanel" id="ui-code-panel-cui-lua" aria-labelledby="ui-code-cui-lua" tabindex="0" hidden><pre><code class="language-lua">--!view
+local cui = require(&quot;ziran/cui/cui&quot;)
+
+local chart = cui.create(&quot;wave&quot;)
+local cycles = 2.5
+local previous = 0
+local samples = {}
+
+local function draw()
+  cui.column(chart, 16, 10, function()
+    if (cycles ~= previous) then
+      for i = 0, 120 do
+        samples[i + 1] = math.sin(i / 120 * cycles * math.pi * 2)
+      end
+      previous = cycles
+    end
+    cui.lineChart(chart, &quot;signal&quot;, &quot;Sine wave&quot;, samples, 136)
+    cycles = cui.slider(chart, &quot;cycles&quot;, &quot;Cycles&quot;, cycles, 1, 6)
+  end)
+end
+
+return table.torecord {
+  tag = &quot;window&quot;,
+  props = table.torecord { title = &quot;CUI · Wave&quot;, w = 640, h = 220, bg = &quot;#ffffff&quot; },
+  children = table.array(
+    table.torecord {
+      tag = &quot;main&quot;,
+      props = table.torecord { style = &quot;height:220px&quot; },
+      children = table.array(cui.view(chart, draw))
+    }
+  )
+}</code></pre></div><div role="tabpanel" id="ui-code-panel-cui-c" aria-labelledby="ui-code-cui-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;math.h&gt;
+#include &lt;zx.h&gt;
+#define cui(name, ...) zx_call(zx_import(&quot;ziran/cui/cui&quot;, #name), __VA_ARGS__)
+#define html(tagName, attributes, content)                                             \
+  zx_props(&quot;tag&quot;, tagName, &quot;props&quot;, attributes, &quot;children&quot;, content)
+
+static Value chart;
+static double cycles;
+static double previous;
+static Value samples;
+
+static void drawContent(void) {
+  if (cycles != previous) {
+    for (int i = 0; i &lt;= 120; i++) {
+      double angle = i * cycles * 6.283185307179586 / 120;
+      zx_set(samples, i, sin(angle));
+    }
+    previous = cycles;
+  }
+  cui(lineChart, chart, &quot;signal&quot;, &quot;Sine wave&quot;, samples, 136);
+  cycles = zx_number(cui(slider, chart, &quot;cycles&quot;, &quot;Cycles&quot;, cycles, 1, 6));
+}
+
+static void draw(void) {
+  cui(column, chart, 16, 10, drawContent);
+}
+
+Value zx_view(void) {
+  chart = cui(create, &quot;wave&quot;);
+  cycles = 2.5;
+  previous = 0;
+  samples = zx_array();
+  return html(&quot;window&quot;,
+              zx_props(&quot;title&quot;, &quot;CUI · Wave&quot;, &quot;w&quot;, 640, &quot;h&quot;, 220, &quot;bg&quot;, &quot;#ffffff&quot;),
+              zx_list(html(&quot;main&quot;, zx_props(&quot;style&quot;, &quot;height:220px&quot;),
+                           zx_list(cui(view, chart, draw)))));
+}</code></pre></div></div>
+</div></div>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>The inventory includes every public function in the pinned ziran/cui binding. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. It excludes unbound upstream functions and other platforms.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-three" aria-labelledby="ui-tab-three" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>Three.js</h2>
+      <p class="ui-scope">Three.js API</p>
+    </div>
+    <div class="ui-links"><a class="ui-action" href="/examples/three">Open the live example <span aria-hidden="true">→</span></a><a href="/coverage/three">Test results</a><a class="card-reference" href="https://threejs.org/docs/" title="reference: pinned 0.180.0">0.180.0<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <div class="ui-detail-grid"><div class="ui-stage">
+  <div class="preview" data-view="three" data-runtime="/assets/framework-runtime/three-tsx-gallery.js?v=a7e486a6bd1d" data-title="Three.js">
+    <span role="status">Loading preview…</span>
+  </div>
+  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
+</div><div class="code-tabs" data-code-tabs>
+  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="Three.js example language"><button type="button" role="tab" id="ui-code-three-tsx" aria-selected="true" aria-controls="ui-code-panel-three-tsx" tabindex="0" data-lang="tsx">TypeScript</button><button type="button" role="tab" id="ui-code-three-jsx" aria-selected="false" aria-controls="ui-code-panel-three-jsx" tabindex="-1" data-lang="jsx">JavaScript</button><button type="button" role="tab" id="ui-code-three-lua" aria-selected="false" aria-controls="ui-code-panel-three-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-three-c" aria-selected="false" aria-controls="ui-code-panel-three-c" tabindex="-1" data-lang="c">C</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
+  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-three-tsx" aria-labelledby="ui-code-three-tsx" tabindex="0"><pre><code class="language-tsx">import * as THREE from &quot;../../modules/three/three&quot;;
+import { Canvas } from &quot;../../modules/three/fiber&quot;;
+
+const scene = new THREE.Scene();
+const stack = new THREE.Group();
+const light = new THREE.DirectionalLight(&quot;#fff6e6&quot;, 3);
+light.position.set(3, 5, 4);
+scene.add(stack, light, new THREE.AmbientLight(&quot;#ffffff&quot;, 0.8));
+
+const colors = [&quot;#167eaa&quot;, &quot;#1fbaad&quot;, &quot;#ffae45&quot;, &quot;#ff624d&quot;];
+for (let i = 0; i &lt; colors.length; i++) {
+  const tile = new THREE.Mesh(
+    new THREE.BoxGeometry(1.8, 0.32, 1.8),
+    new THREE.MeshStandardMaterial({ color: colors[i] })
+  );
+  tile.position.y = (i - 1.5) * 0.48;
+  tile.rotation.y = i * 0.36;
+  stack.add(tile);
+}
+
+let spinning = true;
+let last = 0;
+
+function frame(now: number) {
+  if (spinning &amp;&amp; last) {
+    stack.rotation.y += (now - last) / 1000;
+  }
+  last = now;
+}
+
+export default (
+  &lt;window title=&quot;Twisted stack&quot; w={720} h={320}&gt;
+    &lt;Canvas
+      style=&quot;height:320px;display:block&quot;
+      camera={{ position: [0, 2.4, 4.5], fov: 40 }}
+      onClick={() =&gt; {
+        spinning = !spinning;
+      }}
+      onFrame={frame}
+    &gt;
+      {scene}
+    &lt;/Canvas&gt;
+  &lt;/window&gt;
+);</code></pre></div><div role="tabpanel" id="ui-code-panel-three-jsx" aria-labelledby="ui-code-three-jsx" tabindex="0" hidden><pre><code class="language-jsx">import * as THREE from &quot;../../modules/three/three&quot;;
+import { Canvas } from &quot;../../modules/three/fiber&quot;;
+
+const scene = new THREE.Scene();
+const stack = new THREE.Group();
+const light = new THREE.DirectionalLight(&quot;#fff6e6&quot;, 3);
+light.position.set(3, 5, 4);
+scene.add(stack, light, new THREE.AmbientLight(&quot;#ffffff&quot;, 0.8));
+
+const colors = [&quot;#167eaa&quot;, &quot;#1fbaad&quot;, &quot;#ffae45&quot;, &quot;#ff624d&quot;];
+for (let i = 0; i &lt; colors.length; i++) {
+  const tile = new THREE.Mesh(
+    new THREE.BoxGeometry(1.8, 0.32, 1.8),
+    new THREE.MeshStandardMaterial({ color: colors[i] })
+  );
+  tile.position.y = (i - 1.5) * 0.48;
+  tile.rotation.y = i * 0.36;
+  stack.add(tile);
+}
+
+let spinning = true;
+let last = 0;
+
+function frame(now) {
+  if (spinning &amp;&amp; last) {
+    stack.rotation.y += (now - last) / 1000;
+  }
+  last = now;
+}
+
+export default (
+  &lt;window title=&quot;Twisted stack&quot; w={720} h={320}&gt;
+    &lt;Canvas
+      style=&quot;height:320px;display:block&quot;
+      camera={{ position: [0, 2.4, 4.5], fov: 40 }}
+      onClick={() =&gt; {
+        spinning = !spinning;
+      }}
+      onFrame={frame}
+    &gt;
+      {scene}
+    &lt;/Canvas&gt;
+  &lt;/window&gt;
+);</code></pre></div><div role="tabpanel" id="ui-code-panel-three-lua" aria-labelledby="ui-code-three-lua" tabindex="0" hidden><pre><code class="language-lua">--!view
+local three = require(&quot;../../modules/three/three&quot;)
+local fiber = require(&quot;../../modules/three/fiber&quot;)
+local scene = three.Scene()
+local stack = three.Group()
+local light = three.DirectionalLight(&quot;#fff6e6&quot;, 3)
+light.position.set(3, 5, 4)
+scene.add(stack, light, three.AmbientLight(&quot;#ffffff&quot;, 0.8))
+
+local colors = { &quot;#167eaa&quot;, &quot;#1fbaad&quot;, &quot;#ffae45&quot;, &quot;#ff624d&quot; }
+for i = 0, 3 do
+  local tile = three.Mesh(
+    three.BoxGeometry(1.8, 0.32, 1.8),
+    three.MeshStandardMaterial(table.torecord { color = colors[i + 1] })
+  )
+  tile.position.y = (i - 1.5) * 0.48
+  tile.rotation.y = i * 0.36
+  stack.add(tile)
+end
+
+local spinning = true
+local last = 0
+local function frame(now)
+  if spinning and last &gt; 0 then
+    stack.rotation.y = stack.rotation.y + (now - last) / 1000
+  end
+  last = now
+end
+
+local canvas = fiber.Canvas(table.torecord {
+  style = &quot;height:320px;display:block&quot;,
+  camera = table.torecord { position = table.array(0, 2.4, 4.5), fov = 40 },
+  onClick = function() spinning = not spinning end,
+  onFrame = frame,
+  children = table.array(scene)
+})
+return table.torecord {
+  tag = &quot;window&quot;,
+  props = table.torecord { title = &quot;Twisted stack&quot;, w = 720, h = 320 },
+  children = table.array(canvas)
+}</code></pre></div><div role="tabpanel" id="ui-code-panel-three-c" aria-labelledby="ui-code-three-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;zx.h&gt;
+
+#define THREE(name) zx_import(&quot;../../modules/three/three&quot;, #name)
+
+static int spinning = 1;
+static double last, angle;
+
+static void toggle(void) {
+  spinning = !spinning;
+}
+
+static void frame(Value stack, double now) {
+  if (spinning &amp;&amp; last &gt; 0) {
+    angle += (now - last) / 1000;
+    zx_set(zx_get(stack, &quot;rotation&quot;), &quot;y&quot;, angle);
+  }
+  last = now;
+}
+
+Value zx_view(void) {
+  Value scene = zx_call(THREE(Scene));
+  Value stack = zx_call(THREE(Group));
+  Value light = zx_call(THREE(DirectionalLight), &quot;#fff6e6&quot;, 3);
+  zx_call(zx_get(zx_get(light, &quot;position&quot;), &quot;set&quot;), 3, 5, 4);
+  Value ambient = zx_call(THREE(AmbientLight), &quot;#ffffff&quot;, 0.8);
+  zx_call(zx_get(scene, &quot;add&quot;), stack, light, ambient);
+
+  const char *colors[] = {&quot;#167eaa&quot;, &quot;#1fbaad&quot;, &quot;#ffae45&quot;, &quot;#ff624d&quot;};
+  for (int i = 0; i &lt; 4; i++) {
+    Value box = zx_call(THREE(BoxGeometry), 1.8, 0.32, 1.8);
+    Value material = zx_call(THREE(MeshStandardMaterial), zx_props(&quot;color&quot;, colors[i]));
+    Value tile = zx_call(THREE(Mesh), box, material);
+    zx_set(zx_get(tile, &quot;position&quot;), &quot;y&quot;, (i - 1.5) * 0.48);
+    zx_set(zx_get(tile, &quot;rotation&quot;), &quot;y&quot;, i * 0.36);
+    zx_call(zx_get(stack, &quot;add&quot;), tile);
+  }
+
+  Value camera = zx_props(&quot;position&quot;, zx_list(0, 2.4, 4.5), &quot;fov&quot;, 40);
+  Value canvas = zx_call(zx_import(&quot;../../modules/three/fiber&quot;, &quot;Canvas&quot;),
+                         zx_props(&quot;style&quot;, &quot;height:320px;display:block&quot;, &quot;camera&quot;,
+                                  camera, &quot;onClick&quot;, toggle, &quot;onFrame&quot;,
+                                  zx_bind(frame, stack), &quot;children&quot;, zx_list(scene)));
+  return zx_props(&quot;tag&quot;, &quot;window&quot;, &quot;props&quot;,
+                  zx_props(&quot;title&quot;, &quot;Twisted stack&quot;, &quot;w&quot;, 720, &quot;h&quot;, 320), &quot;children&quot;,
+                  zx_list(canvas));
+}</code></pre></div></div>
+</div></div>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>Every named export of the pinned Three.js r180 module is in the inventory, including constants. Cases compare specific constructors, transforms, geometry and material settings with the upstream implementation. Ziran runs the C-backed API in the ZX interpreter and a compiled native executable. Passing a case describes just that operation. Pixel equivalence, add-ons and full class behavior are outside this measurement.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-love" aria-labelledby="ui-tab-love" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>LÖVE</h2>
+      <p class="ui-scope">LÖVE API</p>
+    </div>
+    <div class="ui-links"><a class="ui-action" href="/examples/love">Open the live example <span aria-hidden="true">→</span></a><a href="/coverage/love">Test results</a><a class="card-reference" href="https://love2d.org/wiki/love" title="reference: pinned 11.5 / 447486c14b7a">11.5 / 447486c14b7a<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <div class="ui-detail-grid"><div class="ui-stage">
+  <div class="preview" data-view="love" data-runtime="/assets/framework-runtime/love-ts-gallery.js?v=9f3c915fda17" data-title="LÖVE">
+    <span role="status">Loading preview…</span>
+  </div>
+  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
+</div><div class="code-tabs" data-code-tabs>
+  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="LÖVE example language"><button type="button" role="tab" id="ui-code-love-ts" aria-selected="true" aria-controls="ui-code-panel-love-ts" tabindex="0" data-lang="ts">TypeScript</button><button type="button" role="tab" id="ui-code-love-js" aria-selected="false" aria-controls="ui-code-panel-love-js" tabindex="-1" data-lang="js">JavaScript</button><button type="button" role="tab" id="ui-code-love-lua" aria-selected="false" aria-controls="ui-code-panel-love-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-love-c" aria-selected="false" aria-controls="ui-code-panel-love-c" tabindex="-1" data-lang="c">C</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
+  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-love-ts" aria-labelledby="ui-code-love-ts" tabindex="0"><pre><code class="language-ts">import { graphics, open, run, window } from &quot;../../modules/love/love&quot;;
+
+let angle = 0;
+let speed = 1;
+
+export function main() {
+  const love = open();
+  love.load = () =&gt; {
+    window.setMode(720, 360);
+    graphics.setBackgroundColor(0.05, 0.08, 0.18);
+  };
+  love.mousepressed = () =&gt; {
+    speed = -speed;
+  };
+  love.update = (dt) =&gt; {
+    angle += dt * speed;
+  };
+  love.draw = () =&gt; {
+    graphics.setColor(1, 0.75, 0.26);
+    graphics.circle(&quot;fill&quot;, 360, 180, 32);
+    for (let i = 1; i &lt;= 3; i++) {
+      const radius = 30 + i * 40;
+      const phase = (angle * 2) / i + i * 2;
+      graphics.setColor(0.2, 0.31, 0.47);
+      graphics.circle(&quot;line&quot;, 360, 180, radius);
+      graphics.setColor(0.2 * i, 0.95, 1);
+      graphics.circle(
+        &quot;fill&quot;,
+        360 + radius * Math.cos(phase),
+        180 + radius * Math.sin(phase),
+        5 + i * 3
+      );
+    }
+  };
+  run();
+}</code></pre></div><div role="tabpanel" id="ui-code-panel-love-js" aria-labelledby="ui-code-love-js" tabindex="0" hidden><pre><code class="language-js">import { graphics, open, run, window } from &quot;../../modules/love/love&quot;;
+
+let angle = 0;
+let speed = 1;
+
+export function main() {
+  const love = open();
+  love.load = () =&gt; {
+    window.setMode(720, 360);
+    graphics.setBackgroundColor(0.05, 0.08, 0.18);
+  };
+  love.mousepressed = () =&gt; {
+    speed = -speed;
+  };
+  love.update = (dt) =&gt; {
+    angle += dt * speed;
+  };
+  love.draw = () =&gt; {
+    graphics.setColor(1, 0.75, 0.26);
+    graphics.circle(&quot;fill&quot;, 360, 180, 32);
+    for (let i = 1; i &lt;= 3; i++) {
+      const radius = 30 + i * 40;
+      const phase = (angle * 2) / i + i * 2;
+      graphics.setColor(0.2, 0.31, 0.47);
+      graphics.circle(&quot;line&quot;, 360, 180, radius);
+      graphics.setColor(0.2 * i, 0.95, 1);
+      graphics.circle(
+        &quot;fill&quot;,
+        360 + radius * Math.cos(phase),
+        180 + radius * Math.sin(phase),
+        5 + i * 3
+      );
+    }
+  };
+  run();
+}</code></pre></div><div role="tabpanel" id="ui-code-panel-love-lua" aria-labelledby="ui-code-love-lua" tabindex="0" hidden><pre><code class="language-lua">local angle = 0
+local speed = 1
+
+function love.load()
+  love.window.setMode(720, 360)
+  love.graphics.setBackgroundColor(0.05, 0.08, 0.18)
+end
+
+function love.mousepressed()
+  speed = -speed
+end
+
+function love.update(dt)
+  angle = angle + dt * speed
+end
+
+function love.draw()
+  local g = love.graphics
+  g.setColor(1, 0.75, 0.26)
+  g.circle(&quot;fill&quot;, 360, 180, 32)
+  for i = 1, 3 do
+    local radius = 30 + i * 40
+    local phase = angle * 2 / i + i * 2
+    g.setColor(0.2, 0.31, 0.47)
+    g.circle(&quot;line&quot;, 360, 180, radius)
+    g.setColor(0.2 * i, 0.95, 1)
+    g.circle(&quot;fill&quot;, 360 + radius * math.cos(phase), 180 + radius * math.sin(phase), 5 + i * 3)
+  end
+end</code></pre></div><div role="tabpanel" id="ui-code-panel-love-c" aria-labelledby="ui-code-love-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;math.h&gt;
+#include &lt;zx.h&gt;
+
+#define LOVE(name) zx_import(&quot;../../modules/love/love&quot;, #name)
+#define graphics(name, ...) zx_call(zx_get(LOVE(graphics), #name), __VA_ARGS__)
+
+static double angle;
+static double speed = 1;
+
+static void load(void) {
+  zx_call(zx_get(LOVE(window), &quot;setMode&quot;), 720, 360);
+  graphics(setBackgroundColor, 0.05, 0.08, 0.18);
+}
+
+static void reverse(void) {
+  speed = -speed;
+}
+
+static void update(double dt) {
+  angle += dt * speed;
+}
+
+static void draw(void) {
+  graphics(setColor, 1, 0.75, 0.26);
+  graphics(circle, &quot;fill&quot;, 360, 180, 32);
+  for (int i = 1; i &lt;= 3; i++) {
+    double radius = 30 + i * 40;
+    double phase = angle * 2 / i + i * 2;
+    graphics(setColor, 0.2, 0.31, 0.47);
+    graphics(circle, &quot;line&quot;, 360, 180, radius);
+    graphics(setColor, 0.2 * i, 0.95, 1);
+    graphics(circle, &quot;fill&quot;, 360 + radius * cos(phase), 180 + radius * sin(phase),
+             5 + i * 3);
+  }
+}
+
+int main(void) {
+  Value love = zx_call(LOVE(open));
+  zx_set(love, &quot;load&quot;, load);
+  zx_set(love, &quot;mousepressed&quot;, reverse);
+  zx_set(love, &quot;update&quot;, update);
+  zx_set(love, &quot;draw&quot;, draw);
+  zx_call(LOVE(run));
+  return 0;
+}</code></pre></div></div>
+</div></div>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-tkinter" aria-labelledby="ui-tab-tkinter" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>Tkinter</h2>
+      <p class="ui-scope">Tkinter &amp; ttk</p>
+    </div>
+    <div class="ui-links"><a href="/coverage/tkinter">Test results</a><a class="card-reference" href="https://docs.python.org/3.13/library/tkinter.html" title="reference: pinned CPython 3.13.5">CPython 3.13.5<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <p class="ui-blurb">Desktop windows and controls from Python, through the Tkinter and ttk bindings.</p>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>The inventory counts public exports of tkinter, tkinter.ttk and tkinter.messagebox in CPython 3.13.5 and public members of 14 selected classes. Inherited methods run on each listed class. The ZX interpreter and a native Linux executable run the same Python program against Tcl/Tk 8.6. Each result is compared with CPython on a private display. Dialog cases invoke real Tk buttons. Other languages run ten separate C99 probes. The score covers the listed inputs and excludes other submodules, platforms and untested option combinations.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-xterm" aria-labelledby="ui-tab-xterm" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>xterm.js</h2>
+      <p class="ui-scope">xterm.js terminal API</p>
+    </div>
+    <div class="ui-links"><a class="ui-action" href="/examples/xterm">Open the live example <span aria-hidden="true">→</span></a><a href="/coverage/xterm">Test results</a><a class="card-reference" href="https://xtermjs.org/docs/api/terminal/classes/terminal/" title="reference: pinned 6.0.0">6.0.0<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <div class="ui-detail-grid"><div class="ui-stage">
+  <div class="preview" data-view="xterm" data-runtime="/assets/framework-runtime/xterm-tsx-gallery.js?v=35ecb7e9c7f1" data-title="xterm.js">
+    <span role="status">Loading preview…</span>
+  </div>
+  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
+</div><div class="code-tabs" data-code-tabs>
+  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="xterm.js example language"><button type="button" role="tab" id="ui-code-xterm-tsx" aria-selected="true" aria-controls="ui-code-panel-xterm-tsx" tabindex="0" data-lang="tsx">TypeScript</button><button type="button" role="tab" id="ui-code-xterm-jsx" aria-selected="false" aria-controls="ui-code-panel-xterm-jsx" tabindex="-1" data-lang="jsx">JavaScript</button><button type="button" role="tab" id="ui-code-xterm-lua" aria-selected="false" aria-controls="ui-code-panel-xterm-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-xterm-c" aria-selected="false" aria-controls="ui-code-panel-xterm-c" tabindex="-1" data-lang="c">C</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
+  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-xterm-tsx" aria-labelledby="ui-code-xterm-tsx" tabindex="0"><pre><code class="language-tsx">import { Terminal, unicode15 } from &quot;../../modules/terminal/xterm&quot;;
+
+const terminal = new Terminal({
+  allowProposedApi: true,
+  cols: 34,
+  rows: 9,
+  scrollback: 80,
+  fontSize: 14,
+  theme: { foreground: &quot;#dfebe8&quot;, background: &quot;#101e25&quot;, cursor: &quot;#78e8bb&quot; }
+});
+terminal.unicode.register(unicode15);
+terminal.unicode.activeVersion = unicode15.version;
+
+const prompt = &quot;\x1b[1;38;2;120;232;187mzx &gt; \x1b[0m&quot;;
+const button =
+  &quot;background:#25404b;color:#e3f5ef;border:0;border-radius:7px;padding:9px 14px;font:600 14px system-ui&quot;;
+
+function reset() {
+  terminal.reset();
+  terminal.writeln(&quot;\x1b[1mTerminal lab\x1b[0m&quot;);
+  terminal.writeln(&quot;Type here. Enter starts a line.&quot;);
+  terminal.write(prompt);
+}
+
+function colors() {
+  terminal.writeln(&quot;\r\n\x1b[91mRed  \x1b[92mGreen  \x1b[94mBlue  \x1b[93mGold\x1b[0m&quot;);
+  terminal.write(prompt);
+}
+
+function history() {
+  terminal.writeln(&quot;&quot;);
+  for (let i = 1; i &lt;= 18; i++) {
+    terminal.writeln(&quot;History line &quot; + i);
+  }
+  terminal.write(prompt);
+}
+
+terminal.onData((key: string) =&gt; {
+  if (key === &quot;\r&quot;) {
+    terminal.write(&quot;\r\n&quot; + prompt);
+  } else if (key === &quot;\x7f&quot; || key === &quot;\b&quot;) {
+    if (terminal.buffer.active.cursorX &gt; 5) {
+      terminal.write(&quot;\b \b&quot;);
+    }
+  } else if (key.charCodeAt(0) &gt;= 32) {
+    terminal.write(key);
+  }
+});
+reset();
+const screen = terminal.open();
+export default (
+  &lt;window title=&quot;Terminal lab&quot; w={520} h={278}&gt;
+    &lt;section style=&quot;background:#101e25;padding:16px;box-sizing:border-box;min-height:100%&quot;&gt;
+      &lt;div style=&quot;display:flex;gap:8px;margin-bottom:16px&quot;&gt;
+        &lt;button id=&quot;xterm-colors&quot; style={button} onClick={colors}&gt;
+          Colors
+        &lt;/button&gt;
+        &lt;button id=&quot;xterm-history&quot; style={button} onClick={history}&gt;
+          History
+        &lt;/button&gt;
+        &lt;button id=&quot;xterm-reset&quot; style={button} onClick={reset}&gt;
+          Reset
+        &lt;/button&gt;
+      &lt;/div&gt;
+      {screen}
+    &lt;/section&gt;
+  &lt;/window&gt;
+);</code></pre></div><div role="tabpanel" id="ui-code-panel-xterm-jsx" aria-labelledby="ui-code-xterm-jsx" tabindex="0" hidden><pre><code class="language-jsx">import { Terminal, unicode15 } from &quot;../../modules/terminal/xterm&quot;;
+
+const terminal = new Terminal({
+  allowProposedApi: true,
+  cols: 34,
+  rows: 9,
+  scrollback: 80,
+  fontSize: 14,
+  theme: { foreground: &quot;#dfebe8&quot;, background: &quot;#101e25&quot;, cursor: &quot;#78e8bb&quot; }
+});
+terminal.unicode.register(unicode15);
+terminal.unicode.activeVersion = unicode15.version;
+
+const prompt = &quot;\x1b[1;38;2;120;232;187mzx &gt; \x1b[0m&quot;;
+const button =
+  &quot;background:#25404b;color:#e3f5ef;border:0;border-radius:7px;padding:9px 14px;font:600 14px system-ui&quot;;
+
+function reset() {
+  terminal.reset();
+  terminal.writeln(&quot;\x1b[1mTerminal lab\x1b[0m&quot;);
+  terminal.writeln(&quot;Type here. Enter starts a line.&quot;);
+  terminal.write(prompt);
+}
+
+function colors() {
+  terminal.writeln(&quot;\r\n\x1b[91mRed  \x1b[92mGreen  \x1b[94mBlue  \x1b[93mGold\x1b[0m&quot;);
+  terminal.write(prompt);
+}
+
+function history() {
+  terminal.writeln(&quot;&quot;);
+  for (let i = 1; i &lt;= 18; i++) {
+    terminal.writeln(&quot;History line &quot; + i);
+  }
+  terminal.write(prompt);
+}
+
+terminal.onData((key) =&gt; {
+  if (key === &quot;\r&quot;) {
+    terminal.write(&quot;\r\n&quot; + prompt);
+  } else if (key === &quot;\x7f&quot; || key === &quot;\b&quot;) {
+    if (terminal.buffer.active.cursorX &gt; 5) {
+      terminal.write(&quot;\b \b&quot;);
+    }
+  } else if (key.charCodeAt(0) &gt;= 32) {
+    terminal.write(key);
+  }
+});
+reset();
+const screen = terminal.open();
+export default (
+  &lt;window title=&quot;Terminal lab&quot; w={520} h={278}&gt;
+    &lt;section style=&quot;background:#101e25;padding:16px;box-sizing:border-box;min-height:100%&quot;&gt;
+      &lt;div style=&quot;display:flex;gap:8px;margin-bottom:16px&quot;&gt;
+        &lt;button id=&quot;xterm-colors&quot; style={button} onClick={colors}&gt;
+          Colors
+        &lt;/button&gt;
+        &lt;button id=&quot;xterm-history&quot; style={button} onClick={history}&gt;
+          History
+        &lt;/button&gt;
+        &lt;button id=&quot;xterm-reset&quot; style={button} onClick={reset}&gt;
+          Reset
+        &lt;/button&gt;
+      &lt;/div&gt;
+      {screen}
+    &lt;/section&gt;
+  &lt;/window&gt;
+);</code></pre></div><div role="tabpanel" id="ui-code-panel-xterm-lua" aria-labelledby="ui-code-xterm-lua" tabindex="0" hidden><pre><code class="language-lua">--!view
+local xterm = require(&quot;../../modules/terminal/xterm&quot;)
+local terminal = xterm.Terminal(table.torecord({
+  allowProposedApi = true,
+  cols = 34, rows = 9, scrollback = 80, fontSize = 14,
+  theme = table.torecord({ foreground = &quot;#dfebe8&quot;, background = &quot;#101e25&quot;, cursor = &quot;#78e8bb&quot; })
+}))
+terminal.unicode.register(xterm.unicode15)
+terminal.unicode.activeVersion = xterm.unicode15.version
+
+local prompt = &quot;\x1b[1;38;2;120;232;187mzx &gt; \x1b[0m&quot;
+
+local function reset()
+  terminal.reset()
+  terminal.writeln(&quot;\x1b[1mTerminal lab\x1b[0m&quot;)
+  terminal.writeln(&quot;Type here. Enter starts a line.&quot;)
+  terminal.write(prompt)
+end
+
+local function colors()
+  terminal.writeln(&quot;\r\n\x1b[91mRed  \x1b[92mGreen  \x1b[94mBlue  \x1b[93mGold\x1b[0m&quot;)
+  terminal.write(prompt)
+end
+
+local function history()
+  terminal.writeln(&quot;&quot;)
+  for i = 1, 18 do
+    terminal.writeln(&quot;History line &quot; .. i)
+  end
+  terminal.write(prompt)
+end
+
+terminal.onData(function(key)
+  if key == &quot;\r&quot; then
+    terminal.write(&quot;\r\n&quot; .. prompt)
+  elseif key == &quot;\x7f&quot; or key == &quot;\b&quot; then
+    if terminal.buffer.active.cursorX &gt; 5 then
+      terminal.write(&quot;\b \b&quot;)
+    end
+  elseif string.byte(key) &gt;= 32 then
+    terminal.write(key)
+  end
+end)
+
+local function element(tag, props, ...)
+  return table.torecord({ tag = tag, props = table.torecord(props), children = table.array(...) })
+end
+
+local function button(id, label, click)
+  return element(&quot;button&quot;, {
+    id = id, onClick = click,
+    style = &quot;background:#25404b;color:#e3f5ef;border:0;border-radius:7px;padding:9px 14px;font:600 14px system-ui&quot;
+  }, label)
+end
+
+reset()
+return element(&quot;window&quot;, { title = &quot;Terminal lab&quot;, w = 520, h = 278 },
+  element(&quot;section&quot;, { style = &quot;background:#101e25;padding:16px;box-sizing:border-box;min-height:100%&quot; },
+    element(&quot;div&quot;, { style = &quot;display:flex;gap:8px;margin-bottom:16px&quot; },
+      button(&quot;xterm-colors&quot;, &quot;Colors&quot;, colors),
+      button(&quot;xterm-history&quot;, &quot;History&quot;, history),
+      button(&quot;xterm-reset&quot;, &quot;Reset&quot;, reset)),
+    terminal.open()))</code></pre></div><div role="tabpanel" id="ui-code-panel-xterm-c" aria-labelledby="ui-code-xterm-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;zx.h&gt;
+
+#define prompt &quot;\033[1;38;2;120;232;187mzx &gt; \033[0m&quot;
+
+static void reset(Value terminal) {
+  Value writeln = zx_get(terminal, &quot;writeln&quot;);
+  zx_call(zx_get(terminal, &quot;reset&quot;));
+  zx_call(writeln, &quot;\033[1mTerminal lab\033[0m&quot;);
+  zx_call(writeln, &quot;Type here. Enter starts a line.&quot;);
+  zx_call(zx_get(terminal, &quot;write&quot;), prompt);
+}
+
+static void colors(Value terminal) {
+  zx_call(zx_get(terminal, &quot;writeln&quot;),
+          &quot;\r\n\033[91mRed  \033[92mGreen  \033[94mBlue  \033[93mGold\033[0m&quot;);
+  zx_call(zx_get(terminal, &quot;write&quot;), prompt);
+}
+
+static void history(Value terminal) {
+  Value writeln = zx_get(terminal, &quot;writeln&quot;);
+  zx_call(writeln, &quot;&quot;);
+  for (int i = 1; i &lt;= 18; i++) {
+    zx_call(writeln, zx_join(&quot;History line &quot;, i));
+  }
+  zx_call(zx_get(terminal, &quot;write&quot;), prompt);
+}
+
+static void input(Value terminal, Value key) {
+  Value write = zx_get(terminal, &quot;write&quot;);
+  int code = (int)zx_char_code(key, 0);
+  if (code == 13) {
+    zx_call(write, &quot;\r\n&quot; prompt);
+  } else if (code == 127 || code == 8) {
+    Value active = zx_get(zx_get(terminal, &quot;buffer&quot;), &quot;active&quot;);
+    if (zx_number(zx_get(active, &quot;cursorX&quot;)) &gt; 5) {
+      zx_call(write, &quot;\b \b&quot;);
+    }
+  } else if (code &gt;= 32) {
+    zx_call(write, key);
+  }
+}
+
+static Value element(const char *name, Value props, Value children) {
+  return zx_props(&quot;tag&quot;, name, &quot;props&quot;, props, &quot;children&quot;, children);
+}
+
+static Value button(const char *id, const char *label, Value click) {
+  const char *style = &quot;background:#25404b;color:#e3f5ef;border:0;border-radius:&quot;
+                      &quot;7px;padding:9px 14px;font:600 14px system-ui&quot;;
+  return element(&quot;button&quot;, zx_props(&quot;id&quot;, id, &quot;style&quot;, style, &quot;onClick&quot;, click),
+                 zx_list(label));
+}
+
+Value zx_view(void) {
+  Value create = zx_import(&quot;../../modules/terminal/xterm&quot;, &quot;Terminal&quot;);
+  Value theme =
+      zx_props(&quot;foreground&quot;, &quot;#dfebe8&quot;, &quot;background&quot;, &quot;#101e25&quot;, &quot;cursor&quot;, &quot;#78e8bb&quot;);
+  Value terminal =
+      zx_call(create, zx_props(&quot;allowProposedApi&quot;, zx_bool(1), &quot;cols&quot;, 34, &quot;rows&quot;, 9,
+                               &quot;scrollback&quot;, 80, &quot;fontSize&quot;, 14, &quot;theme&quot;, theme));
+  Value unicode = zx_get(terminal, &quot;unicode&quot;);
+  Value provider = zx_import(&quot;../../modules/terminal/xterm&quot;, &quot;unicode15&quot;);
+  zx_method(unicode, &quot;register&quot;, provider);
+  zx_set(unicode, &quot;activeVersion&quot;, zx_get(provider, &quot;version&quot;));
+  zx_call(zx_get(terminal, &quot;onData&quot;), zx_bind(input, terminal));
+  reset(terminal);
+  Value bar =
+      element(&quot;div&quot;, zx_props(&quot;style&quot;, &quot;display:flex;gap:8px;margin-bottom:16px&quot;),
+              zx_list(button(&quot;xterm-colors&quot;, &quot;Colors&quot;, zx_bind(colors, terminal)),
+                      button(&quot;xterm-history&quot;, &quot;History&quot;, zx_bind(history, terminal)),
+                      button(&quot;xterm-reset&quot;, &quot;Reset&quot;, zx_bind(reset, terminal))));
+  Value section = element(
+      &quot;section&quot;,
+      zx_props(&quot;style&quot;,
+               &quot;background:#101e25;padding:16px;box-sizing:border-box;min-height:100%&quot;),
+      zx_list(bar, zx_call(zx_get(terminal, &quot;open&quot;))));
+  return element(&quot;window&quot;, zx_props(&quot;title&quot;, &quot;Terminal lab&quot;, &quot;w&quot;, 520, &quot;h&quot;, 278),
+                 zx_list(section));
+}</code></pre></div></div>
+</div></div>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>The inventory combines the public declarations of the pinned browser and headless packages with the VT sequences registered by xterm.js. The same C terminal engine handles C, TypeScript and Lua calls. Probes compare buffer cells, control sequences, events, options and interaction results with the upstream terminal in Node or Chromium. Reading an option back measures its value. These tests do not establish visual equivalence or compatibility with every add-on.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-libgdx" aria-labelledby="ui-tab-libgdx" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>libGDX</h2>
+      <p class="ui-scope">libGDX core API</p>
+    </div>
+    <div class="ui-links"><a href="/coverage/libgdx">Test results</a><a class="card-reference" href="https://javadoc.io/doc/com.badlogicgames.gdx/gdx/1.14.2/index.html" title="reference: pinned 1.14.2">1.14.2<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <p class="ui-blurb">Java game scenes and UI through the libGDX core module.</p>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>The inventory counts declared public classes, nested types, constructors, fields and method signatures in libGDX core. Each case compares Java and TypeScript compiled through the ZX interpreter, native, portable and Chromium paths against upstream Java. Passing cases exercise the listed inputs only. The API score excludes rendering, platform backends, Java language conformance and extensions.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-raylib" aria-labelledby="ui-tab-raylib" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>raylib</h2>
+      <p class="ui-scope">raylib C API</p>
+    </div>
+    <div class="ui-links"><a class="ui-action" href="/examples/raylib">Open the live example <span aria-hidden="true">→</span></a><a href="/coverage/raylib">Test results</a><a class="card-reference" href="https://www.raylib.com/cheatsheet/cheatsheet.html" title="reference: pinned 6.2">6.2<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <div class="ui-detail-grid"><div class="ui-stage">
+  <div class="preview" data-view="raylib" data-runtime="/assets/framework-runtime/raylib-ts-gallery.js?v=5c9ab15874ca" data-title="raylib">
+    <span role="status">Loading preview…</span>
+  </div>
+  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
+</div><div class="code-tabs" data-code-tabs>
+  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="raylib example language"><button type="button" role="tab" id="ui-code-raylib-ts" aria-selected="true" aria-controls="ui-code-panel-raylib-ts" tabindex="0" data-lang="ts">TypeScript</button><button type="button" role="tab" id="ui-code-raylib-js" aria-selected="false" aria-controls="ui-code-panel-raylib-js" tabindex="-1" data-lang="js">JavaScript</button><button type="button" role="tab" id="ui-code-raylib-lua" aria-selected="false" aria-controls="ui-code-panel-raylib-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-raylib-c" aria-selected="false" aria-controls="ui-code-panel-raylib-c" tabindex="-1" data-lang="c">C</button><button type="button" role="tab" id="ui-code-raylib-java" aria-selected="false" aria-controls="ui-code-panel-raylib-java" tabindex="-1" data-lang="java">Java</button><button type="button" role="tab" id="ui-code-raylib-py" aria-selected="false" aria-controls="ui-code-panel-raylib-py" tabindex="-1" data-lang="py">Python</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
+  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-raylib-ts" aria-labelledby="ui-code-raylib-ts" tabindex="0"><pre><code class="language-ts">import { Raylib } from &quot;../../modules/raylib/raylib.c&quot;;
+
+export function sample(step: number) {
+  return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0);
+}</code></pre></div><div role="tabpanel" id="ui-code-panel-raylib-js" aria-labelledby="ui-code-raylib-js" tabindex="0" hidden><pre><code class="language-js">import { Raylib } from &quot;../../modules/raylib/raylib.c&quot;;
+
+export function sample(step) {
+  return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0);
+}</code></pre></div><div role="tabpanel" id="ui-code-panel-raylib-lua" aria-labelledby="ui-code-raylib-lua" tabindex="0" hidden><pre><code class="language-lua">local Raylib = require(&quot;../../modules/raylib/raylib.c&quot;).Raylib
+
+return function(step)
+  return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0)
+end</code></pre></div><div role="tabpanel" id="ui-code-panel-raylib-c" aria-labelledby="ui-code-raylib-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;raylib.h&gt;
+
+double sample(double step) {
+  Color start = GetColor(0x153967ff), end = GetColor(0x64efbaff);
+  return (unsigned int)ColorToInt(ColorLerp(start, end, step / 8.0));
+}</code></pre></div><div role="tabpanel" id="ui-code-panel-raylib-java" aria-labelledby="ui-code-raylib-java" tabindex="0" hidden><pre><code class="language-java">import org.ziran.Raylib;
+
+public class Sample {
+    public static double sample(int step) {
+        return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0);
+    }
+}</code></pre></div><div role="tabpanel" id="ui-code-panel-raylib-py" aria-labelledby="ui-code-raylib-py" tabindex="0" hidden><pre><code class="language-py">from api import Raylib
+
+def sample(step):
+    return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0)</code></pre></div></div>
+</div></div>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>The inventory counts every RLAPI function in raylib 6.2. C99 programs run against the official Linux x86-64 release and the portable Ziran module. Graphics cases must agree on the ZX interpreter, portable JavaScript interpreter, packaged Chromium and native executable. Separate audio cases use the real Audio service on ZX and native, and a packaged application in private Chromium with trusted keyboard activation and the real AudioContext. Audio cases also compare final-mix callback order and removal of duplicate processors. Vector components are rounded to thousandths. Image cases compare dimensions, format and pixel checksums. Rotation compares channel totals within a rounding tolerance. Offscreen drawings compare nonempty pixel bounds, coverage, centroid and mean color with a private X11 reference. Input cases use automation events on a private 1280 × 1024 X11 display and compare keyboard labels, cursor transitions and presented pixels with packaged Chromium and Linux windows. Managed-window cases use a private 480 × 320 Xfwm display and packaged Chromium to compare maximize, minimize, restore, fullscreen and borderless behavior, including the browser fullscreen element and drawing buffer. OpenURL compares real loopback requests from isolated native Chromium launches and packaged web tabs, including the absence of a tab opener. Window cases also compare controller mappings, monitor names and UTF-8 clipboard text with independent readback. These cases do not verify physical speaker output or GPU acceleration. Each passing case covers only its listed inputs.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-raygui" aria-labelledby="ui-tab-raygui" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>raygui</h2>
+      <p class="ui-scope">raygui C API</p>
+    </div>
+    <div class="ui-links"><a class="ui-action" href="/examples/raygui">Open the live example <span aria-hidden="true">→</span></a><a href="/coverage/raygui">Test results</a><a class="card-reference" href="https://github.com/raysan5/raygui/blob/5.0/src/raygui.h" title="reference: pinned 5.0">5.0<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <div class="ui-detail-grid"><div class="ui-stage">
+  <div class="preview" data-view="raygui" data-runtime="/assets/framework-runtime/raygui-ts-gallery.js?v=a9ce897ba651" data-title="raygui">
+    <span role="status">Loading preview…</span>
+  </div>
+  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
+</div><div class="code-tabs" data-code-tabs>
+  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="raygui example language"><button type="button" role="tab" id="ui-code-raygui-ts" aria-selected="true" aria-controls="ui-code-panel-raygui-ts" tabindex="0" data-lang="ts">TypeScript</button><button type="button" role="tab" id="ui-code-raygui-js" aria-selected="false" aria-controls="ui-code-panel-raygui-js" tabindex="-1" data-lang="js">JavaScript</button><button type="button" role="tab" id="ui-code-raygui-lua" aria-selected="false" aria-controls="ui-code-panel-raygui-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-raygui-c" aria-selected="false" aria-controls="ui-code-panel-raygui-c" tabindex="-1" data-lang="c">C</button><button type="button" role="tab" id="ui-code-raygui-java" aria-selected="false" aria-controls="ui-code-panel-raygui-java" tabindex="-1" data-lang="java">Java</button><button type="button" role="tab" id="ui-code-raygui-py" aria-selected="false" aria-controls="ui-code-panel-raygui-py" tabindex="-1" data-lang="py">Python</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
+  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-raygui-ts" aria-labelledby="ui-code-raygui-ts" tabindex="0"><pre><code class="language-ts">import { Raygui } from &quot;../../modules/raylib/raygui.c&quot;;
+
+export function sample(step: number) {
+  Raygui.GuiSetStyle(0, 1, 0x315987ff);
+  Raygui.GuiSetStyle(2, 4, 0x126e73ff);
+  Raygui.GuiSetStyle(2, 7, 0x633aa6ff);
+  Raygui.GuiSetStyle(2, 10, 0x626c7aff);
+  Raygui.GuiSetState(step);
+  return Raygui.GuiGetStyle(2, 1 + 3 * Raygui.GuiGetState());
+}</code></pre></div><div role="tabpanel" id="ui-code-panel-raygui-js" aria-labelledby="ui-code-raygui-js" tabindex="0" hidden><pre><code class="language-js">import { Raygui } from &quot;../../modules/raylib/raygui.c&quot;;
+
+export function sample(step) {
+  Raygui.GuiSetStyle(0, 1, 0x315987ff);
+  Raygui.GuiSetStyle(2, 4, 0x126e73ff);
+  Raygui.GuiSetStyle(2, 7, 0x633aa6ff);
+  Raygui.GuiSetStyle(2, 10, 0x626c7aff);
+  Raygui.GuiSetState(step);
+  return Raygui.GuiGetStyle(2, 1 + 3 * Raygui.GuiGetState());
+}</code></pre></div><div role="tabpanel" id="ui-code-panel-raygui-lua" aria-labelledby="ui-code-raygui-lua" tabindex="0" hidden><pre><code class="language-lua">local Raygui = require(&quot;../../modules/raylib/raygui.c&quot;).Raygui
+
+return function(step)
+  Raygui.GuiSetStyle(0, 1, 0x315987ff)
+  Raygui.GuiSetStyle(2, 4, 0x126e73ff)
+  Raygui.GuiSetStyle(2, 7, 0x633aa6ff)
+  Raygui.GuiSetStyle(2, 10, 0x626c7aff)
+  Raygui.GuiSetState(step)
+  return Raygui.GuiGetStyle(2, 1 + 3 * Raygui.GuiGetState())
+end</code></pre></div><div role="tabpanel" id="ui-code-panel-raygui-c" aria-labelledby="ui-code-raygui-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;raygui.h&gt;
+
+double sample(double step) {
+  GuiSetStyle(0, 1, 0x315987ff);
+  GuiSetStyle(2, 4, 0x126e73ff);
+  GuiSetStyle(2, 7, 0x633aa6ff);
+  GuiSetStyle(2, 10, 0x626c7aff);
+  GuiSetState(step);
+  return GuiGetStyle(2, 1 + 3 * GuiGetState());
+}</code></pre></div><div role="tabpanel" id="ui-code-panel-raygui-java" aria-labelledby="ui-code-raygui-java" tabindex="0" hidden><pre><code class="language-java">import org.ziran.Raygui;
+
+public class Sample {
+    public static double sample(int step) {
+        Raygui.GuiSetStyle(0, 1, 0x315987ff);
+        Raygui.GuiSetStyle(2, 4, 0x126e73ff);
+        Raygui.GuiSetStyle(2, 7, 0x633aa6ff);
+        Raygui.GuiSetStyle(2, 10, 0x626c7aff);
+        Raygui.GuiSetState(step);
+        return Raygui.GuiGetStyle(2, 1 + 3 * Raygui.GuiGetState());
+    }
+}</code></pre></div><div role="tabpanel" id="ui-code-panel-raygui-py" aria-labelledby="ui-code-raygui-py" tabindex="0" hidden><pre><code class="language-py">from api import Raygui
+
+def sample(step):
+    Raygui.GuiSetStyle(0, 1, 0x315987ff)
+    Raygui.GuiSetStyle(2, 4, 0x126e73ff)
+    Raygui.GuiSetStyle(2, 7, 0x633aa6ff)
+    Raygui.GuiSetStyle(2, 10, 0x626c7aff)
+    Raygui.GuiSetState(step)
+    return Raygui.GuiGetStyle(2, 1 + 3 * Raygui.GuiGetState())</code></pre></div></div>
+</div></div>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>The inventory counts every public RAYGUIAPI function in raygui 5.0. A C99 program compares style, state, controls and offscreen rendering against the official header and raylib 6.2. The same program compiles to one ZX image and runs on the interpreter, portable JavaScript, packaged Chromium and native executable. Browser controls compare state and rendered pixels against the pinned reference. Each passing case covers its listed inputs.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-direct2d" aria-labelledby="ui-tab-direct2d" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>Direct2D</h2>
+      <p class="ui-scope">Direct2D and DirectWrite C API</p>
+    </div>
+    <div class="ui-links"><a href="/coverage/direct2d">Test results</a><a class="card-reference" href="https://learn.microsoft.com/en-us/windows/win32/direct2d/reference" title="reference: pinned 14.0.0">14.0.0<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <p class="ui-blurb">Direct2D and DirectWrite drawing on Windows through the portable module.</p>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>The inventory counts exported functions and methods declared by the Direct2D 1.0 and DirectWrite 1.0 C interfaces in the pinned MinGW-w64 headers. Inherited methods count once, under their declaring interface. One C99 program runs against the system Direct2D on Windows, whose observations are recorded and pinned by hash, and against the portable Ziran module. Each result must agree on the ZX interpreter, portable JavaScript interpreter and native executable. Geometry areas and lengths are rounded to whole units and other floating-point values to thousandths. Drawings into WIC bitmaps compare nonempty pixel bounds, coverage, centroid and mean color. These cases do not verify windows, text layout or glyph rendering. Each passing case covers only its listed inputs.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-html" aria-labelledby="ui-tab-html" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>HTML</h2>
+      <p class="ui-scope">HTML engine</p>
+    </div>
+    <div class="ui-links"><a href="/docs/ui-components">Component guide</a><a href="/coverage/html">Test results</a><a class="card-reference" href="https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/" title="reference: pinned 11 December 2026 / 1c556c5897b7">11 December 2026 / 1c556c5897b7<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <p class="ui-blurb">The native HTML engine the frameworks above render through on the web.</p>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>Cases exercise the native HTML parser, form rules, input models and web APIs. A missing browser global fails its program before dependent calls run. Ten informational sections use document parsing only, with case IDs starting with reference-fragment-. These results do not establish browser conformance.</p>
+  </details>
+</section>
+<section class="ui-detail" role="tabpanel" id="ui-panel-css" aria-labelledby="ui-tab-css" hidden>
+  <div class="ui-detail-head">
+    <div>
+      <h2>CSS</h2>
+      <p class="ui-scope">CSS engine</p>
+    </div>
+    <div class="ui-links"><a href="/docs/ui-components">Component guide</a><a href="/coverage/css">Test results</a><a class="card-reference" href="https://www.w3.org/TR/css/" title="reference: pinned Webref 8.8.2">Webref 8.8.2<span aria-hidden="true">↗</span></a></div>
+  </div>
+  <p class="ui-blurb">The CSS engine behind layouts, themes and painting on every target.</p>
+  <details class="ui-about">
+    <summary>About this measurement</summary>
+    <p>Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Paired @supports queries test valid and invalid declarations and selectors. Media queries check recognition independently of device settings. Query results do not establish rendering support.</p>
+  </details>
+</section>
+      <section class="ui-builtin">
+        <h2>Built into the engine</h2>
+        <p>Dialogs, popovers, tooltips, virtual lists, a Markdown rich editor and an icon
+          sheet live in <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/ui">modules/ui</a>
+          (<a href="/docs/ui-components">guide</a>). The Material theme ships as
+          <a href="/mui">ziran/mui</a> with a <a href="/mui/theme">theme editor</a>.</p>
+      </section>
     </main>
     <footer>
       <div class="footer-top">
-        <a class="brand" href="index.html"
-          ><img
-            class="brand-icon"
-            src="assets/logo-capybara.png"
-            alt=""
-            width="36"
-            height="36"
-          /><span>Ziran</span></a
-        >
-        <nav aria-label="Footer">
-          <a href="get-started.html">Get started</a><a href="examples.html">Examples</a
-          ><a href="ui.html">UI</a><a href="docs.html">Docs</a
-          ><a href="coverage.html">Coverage</a><a href="index.html#support">Support</a
-          ><a href="showcase.html">Showcase</a
-          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
-        </nav>
+        <a class="brand" href="index.html"><img class="brand-icon" src="assets/logo-capybara.png" alt="" width="36" height="36" /><span>Ziran</span></a>
+        <nav aria-label="Footer"><a href="get-started.html">Get started</a><a href="examples.html">Examples</a><a href="ui.html">UI</a><a href="docs.html">Docs</a><a href="coverage.html">Coverage</a><a href="index.html#support">Support</a><a href="showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav>
       </div>
-      <div class="footer-bottom">
-        <p>A language for useful software.</p>
-        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
-      </div>
+      <div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div>
     </footer>
   </body>
 </html>

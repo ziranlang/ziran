@@ -5,7 +5,16 @@ import {
   type ZxFunction,
   type ZxProgram
 } from "../../zx/format.ts";
-import { GUARD, V3 } from "../../zx/opcodes.ts";
+import { GUARD, V3, V3_TYPE } from "../../zx/opcodes.ts";
+import {
+  type Typed,
+  typedArgument,
+  typedCompare,
+  typedConst,
+  typedConvert,
+  typedUnbox,
+  typedWide
+} from "./typed.ts";
 import loadTemporal from "./temporal.cjs";
 import {
   type ZxPromise,
@@ -1897,6 +1906,32 @@ export class Runtime {
     return value >>> 0;
   }
 
+  typed(type: number, op: number, x: Typed, y: Typed) {
+    return type === V3_TYPE.I32
+      ? this.i32(op, 0, x as number, y as number)
+      : typedWide(type, op, x, y);
+  }
+
+  typedCompare(type: number, predicate: number, x: Typed, y: Typed) {
+    return typedCompare(type, predicate, x, y);
+  }
+
+  typedConvert(mode: number, from: number, to: number, x: Typed) {
+    return typedConvert(mode, from, to, x);
+  }
+
+  typedConst(type: number, low: number, high: number) {
+    return typedConst(type, low, high);
+  }
+
+  typedUnbox(type: number, value: unknown) {
+    return typedUnbox(type, value);
+  }
+
+  typedArgument(type: number, value: unknown) {
+    return typedArgument(type, value);
+  }
+
   // Store bit patterns as unsigned Numbers, as in the native runtime.
   i32(op: number, mode: number, x: number, y: number) {
     switch (op) {
@@ -2514,6 +2549,27 @@ export class Runtime {
           break;
         case OP.I32:
           write(a[1], this.i32(a[2], a[3], read(a[4]), read(a[5])));
+          break;
+        case OP.TYPED:
+          write(a[1], this.typed(a[2], a[3], read(a[4]), read(a[5])));
+          break;
+        case OP.TYPED_COMPARE:
+          write(a[1], typedCompare(a[2], a[3], read(a[4]), read(a[5])));
+          break;
+        case OP.TYPED_CONVERT:
+          write(a[1], typedConvert(a[2], a[3], a[4], read(a[5])));
+          break;
+        case OP.TYPED_CONST:
+          write(a[1], typedConst(a[2], a[3], a[4]));
+          break;
+        case OP.TYPED_SELECT:
+          write(a[1], read(a[2]) ? read(a[3]) : read(a[4]));
+          break;
+        case OP.TYPED_UNBOX:
+          write(a[1], typedUnbox(a[2], read(a[3])));
+          break;
+        case OP.TYPED_ARGUMENT:
+          write(a[1], typedArgument(a[3], args[a[2]]));
           break;
         case OP.ARGUMENT:
           write(a[1], args[a[2]]);

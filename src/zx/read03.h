@@ -54,8 +54,12 @@ static unsigned char parameter03(uint32_t type) {
   case V3_FN:
     return ZX_FUNCTION;
   case V3_I32:
+  case V3_F32:
   case V3_F64:
     return ZX_NUMBER;
+  case V3_I64:
+    /* Checked by TYPED_ARGUMENT against its internal word tag. */
+    return 255;
   case V3_ARRAY:
     return ZX_ARRAY;
   case V3_OBJECT:
@@ -92,6 +96,12 @@ typedef struct {
   uint32_t base, declared;
   size_t body_start;
   int initializer, environment, shared;
+  /* Set once a value or effect falls outside bool, integer and float. */
+  int nonscalar;
+  /* Result type of each emitted instruction, and the first instruction
+     emitted for the operation being decoded. */
+  unsigned char *result_types;
+  uint32_t op_start;
   struct Dom03 *dom;
   Block03 *cfg;
 } Decode03;
@@ -146,7 +156,12 @@ static uint32_t *emit03(Decode03 *d, uint32_t op, uint32_t n) {
   ZxFunction *f = d->fn;
   if (f->length == d->code_capacity) {
     f->code = grow03(f->code, &d->code_capacity, sizeof *f->code);
+    d->result_types = realloc(d->result_types, d->code_capacity);
+    if (!d->result_types) {
+      zx_error("out of memory");
+    }
   }
+  d->result_types[f->length] = 0;
   Words03 *pool = d->operands;
   size_t limit = SIZE_MAX / sizeof(uint32_t);
   require03(d->in, n <= limit - d->used, "operand limit");
@@ -259,20 +274,25 @@ static Dom03 *dominators03(Decode03 *d, uint32_t *stack) {
   return dom;
 }
 
-static void move03(Decode03 *d, uint32_t to, uint32_t from);
+static void move03(Decode03 *d, uint32_t to, uint32_t from, uint32_t type);
 
 static void define03(Decode03 *d, Value03 v) {
   if (d->count == d->capacity) {
     d->values = grow03(d->values, &d->capacity, sizeof *d->values);
   }
+  if (d->fn->length > d->op_start) {
+    d->result_types[d->fn->length - 1] = (unsigned char)v.type;
+  }
   if (d->count < d->declared) {
     v.saved = d->values[d->count].saved;
     if (d->dom && v.saved) {
-      move03(d, v.saved - 1, v.slot);
+      move03(d, v.saved - 1, v.slot, v.type);
     }
   }
   v.block = d->block;
   d->values[d->count++] = v;
+  /* An encoder's undefined constant is unused or only a void return. */
+  d->nonscalar |= !zx03_scalar(v.type) && !v.undefined;
 }
 
 /* A dominating block may be serialized after its use. Index declarations
@@ -364,6 +384,106 @@ static uint32_t reg03(Decode03 *d) {
     d->fn->registers = d->reg;
   }
   return n;
+}
+
+/* i64 and f32 values, conversions other than i32 and f64 Number forms, and
+   bit casts use the typed register operations. i32 and f64 keep the forms
+   shared with existing i32 and Number operations. */
+static int typed03(Decode03 *d, uint32_t op, uint32_t type, const uint32_t *a,
+                   uint32_t n, Value03 *v) {
+  Reader *in = d->in;
+  uint32_t *out;
+  if (op == V3_COMPARE) {
+    if (n != 3) {
+      return 0;
+    }
+    uint32_t operand = value_type03(d, a[1], "undefined comparison input");
+    if (operand != V3_I64 && operand != V3_F32) {
+      return 0;
+    }
+    require03(
+        in,
+        type == V3_BOOL &&
+            (operand == V3_I64 ? a[0] < 10 : a[0] < 2 || (a[0] >= 10 && a[0] <= 13)),
+        "invalid comparison predicate");
+    uint32_t x = input03(d, a[1], operand).slot, y = input03(d, a[2], operand).slot;
+    out = emit03(d, ZX_OP_TYPED_COMPARE, 5);
+    out[0] = v->slot = reg03(d);
+    out[1] = operand;
+    out[2] = a[0];
+    out[3] = x;
+    out[4] = y;
+    return 1;
+  }
+  if (op == V3_CONVERT || op == V3_BITS) {
+    if (n != (op == V3_BITS ? 1u : 2u)) {
+      return 0;
+    }
+    uint32_t source = a[n - 1], mode = op == V3_BITS ? 9 : a[0];
+    uint32_t from = value_type03(d, source, "undefined conversion input");
+    if (op == V3_CONVERT && mode >= 3 && mode <= 6 &&
+        ((from == V3_I32 && type == V3_F64) || (from == V3_F64 && type == V3_I32))) {
+      return 0;
+    }
+    int ok;
+    switch (mode) {
+    case 0:
+      ok = from == V3_I64 && type == V3_I32;
+      break;
+    case 1:
+    case 2:
+      ok = from == V3_I32 && type == V3_I64;
+      break;
+    case 3:
+    case 4:
+      ok = (from == V3_I32 || from == V3_I64) && (type == V3_F32 || type == V3_F64);
+      break;
+    case 5:
+    case 6:
+      ok = (from == V3_F32 || from == V3_F64) && (type == V3_I32 || type == V3_I64);
+      break;
+    case 7:
+      ok = from == V3_F32 && type == V3_F64;
+      break;
+    case 8:
+      ok = from == V3_F64 && type == V3_F32;
+      break;
+    case 9:
+      ok = (from == V3_I32 && type == V3_F32) || (from == V3_F32 && type == V3_I32) ||
+           (from == V3_I64 && type == V3_F64) || (from == V3_F64 && type == V3_I64);
+      break;
+    default:
+      ok = 0;
+    }
+    require03(in, ok, "invalid conversion");
+    uint32_t x = input03(d, source, from).slot;
+    out = emit03(d, ZX_OP_TYPED_CONVERT, 5);
+    out[0] = v->slot = reg03(d);
+    out[1] = mode;
+    out[2] = from;
+    out[3] = type;
+    out[4] = x;
+    return 1;
+  }
+  if (type != V3_I64 && type != V3_F32) {
+    return 0;
+  }
+  int unary = op == V3_NEG;
+  int ok =
+      type == V3_I64
+          ? unary || (op >= V3_ADD && op <= V3_ASHR && op != V3_DIV && op != V3_FREM)
+          : unary || op == V3_ADD || op == V3_SUB || op == V3_MUL || op == V3_DIV ||
+                op == V3_FREM;
+  require03(in, ok && n == (unary ? 1u : 2u), "invalid typed operation");
+  uint32_t x = input03(d, a[0], type).slot;
+  uint32_t y = unary ? x : input03(d, a[1], type).slot;
+  out = emit03(d, ZX_OP_TYPED, 5);
+  out[0] = v->slot = reg03(d);
+  out[1] = type;
+  out[2] = op;
+  out[3] = x;
+  out[4] = y;
+  return 1;
 }
 
 static void primitive03(Decode03 *d, uint32_t *a, uint32_t n, Value03 *v) {
@@ -492,9 +612,9 @@ static void signature03(Decode03 *d, Block03 *block, uint32_t n) {
 
 static void parameter_type03(Decode03 *d, Block03 *b, unsigned i, uint32_t type) {
   require03(d->in,
-            type == V3_BOOL || type == V3_I32 || type == V3_F64 || type == V3_DYN ||
-                type == V3_TEXT || type == V3_BYTES || type == V3_FN ||
-                type == V3_ARRAY || type == V3_OBJECT || type == V3_NULL_VALUE,
+            zx03_scalar(type) || type == V3_DYN || type == V3_TEXT ||
+                type == V3_BYTES || type == V3_FN || type == V3_ARRAY ||
+                type == V3_OBJECT || type == V3_NULL_VALUE,
             "unsupported block parameter type");
   require03(d->in, !b->types[i] || b->types[i] == type, "edge argument type mismatch");
   b->types[i] = type;
@@ -515,11 +635,12 @@ static void edge03(Decode03 *d, uint32_t *edge) {
   }
 }
 
-static void move03(Decode03 *d, uint32_t to, uint32_t from) {
+static void move03(Decode03 *d, uint32_t to, uint32_t from, uint32_t type) {
   if (from != to) {
     uint32_t *args = emit03(d, ZX_OP_MOVE, 2);
     args[0] = to;
     args[1] = from;
+    d->result_types[d->fn->length - 1] = (unsigned char)type;
   }
 }
 
@@ -528,12 +649,13 @@ static void move03(Decode03 *d, uint32_t to, uint32_t from) {
    self edges and cycles. The other moves need no intermediate storage. */
 static void transfer03(Decode03 *d, uint32_t *edge) {
   uint32_t n = edge[1], *src = edge + 2, base = d->block ? d->base : d->reg;
+  const uint32_t *types = d->cfg[edge[0]].types;
   require03(d->in, n <= UINT32_MAX - base, "edge register limit");
   uint32_t temp = d->reg > base + n ? d->reg : base + n;
   for (unsigned i = 0; i < n; i++) {
     if (src[i] >= base && src[i] < base + i) {
       require03(d->in, temp < UINT32_MAX, "edge register limit");
-      move03(d, temp, src[i]);
+      move03(d, temp, src[i], types[i]);
       src[i] = temp++;
     }
   }
@@ -544,7 +666,7 @@ static void transfer03(Decode03 *d, uint32_t *edge) {
     d->cfg[d->block].scratch = temp;
   }
   for (unsigned i = 0; i < n; i++) {
-    move03(d, base + i, src[i]);
+    move03(d, base + i, src[i], types[i]);
   }
 }
 
@@ -556,6 +678,7 @@ static void decode_op03(Decode03 *d, int last) {
      buffer, which input03 never grows while validating the references. */
   const unsigned char *bytes = in->data + in->at;
   in->at += (size_t)n * 4;
+  d->op_start = d->fn->length;
   require03(in, (op >= V3_JUMP) == last, "misplaced terminator");
   if (op == V3_DEBUG_SCOPE) {
     require03(in,
@@ -618,6 +741,15 @@ static void decode_op03(Decode03 *d, int last) {
     emit03(d, op == V3_NULL ? ZX_OP_NULL : ZX_OP_UNDEFINED, 1)[0] = v.slot = reg03(d);
     break;
   case V3_CONST:
+    if (type == V3_I64 || type == V3_F32) {
+      require03(in, n == (type == V3_I64 ? 2u : 1u), "instruction signature mismatch");
+      out = emit03(d, ZX_OP_TYPED_CONST, 4);
+      out[0] = v.slot = reg03(d);
+      out[1] = type;
+      out[2] = a[0];
+      out[3] = type == V3_I64 ? a[1] : 0;
+      break;
+    }
     if (type == V3_I32) {
       SHAPE(I32, 1);
       double value = a[0];
@@ -713,18 +845,48 @@ static void decode_op03(Decode03 *d, int last) {
   case V3_BOX:
     SHAPE(DYN, 1);
     v.known = value_type03(d, a[0], "undefined box input");
-    require03(in, v.known != V3_CELL && v.known != V3_DYN, "invalid box");
+    require03(in, v.known != V3_CELL && v.known != V3_DYN && v.known != V3_I64,
+              "invalid box");
     v.slot = input03(d, a[0], v.known).slot;
     break;
   case V3_UNBOX:
-    require03(in, n == 1 && type && VALUE(0, DYN).known == type, "unproven unbox");
-    v.slot = VALUE(0, DYN).slot;
+    require03(in, n == 1 && type, "invalid unbox");
+    if (VALUE(0, DYN).known == type) {
+      v.slot = VALUE(0, DYN).slot;
+      break;
+    }
+    /* An unproven input keeps the exact tag check at run time. */
+    require03(in, type == V3_F64 || type == V3_BOOL, "unproven unbox");
+    {
+      uint32_t x = VALUE(0, DYN).slot;
+      out = emit03(d, ZX_OP_TYPED_UNBOX, 3);
+      out[0] = v.slot = reg03(d);
+      out[1] = type;
+      out[2] = x;
+    }
     break;
+  case V3_BITS:
+    require03(in, typed03(d, op, type, a, n, &v), "invalid bit cast");
+    break;
+  case V3_SELECT: {
+    require03(in, n == 3 && type && type != V3_CELL, "invalid select");
+    uint32_t c = VALUE(0, BOOL).slot;
+    uint32_t x = input03(d, a[1], type).slot, y = input03(d, a[2], type).slot;
+    out = emit03(d, ZX_OP_TYPED_SELECT, 4);
+    out[0] = v.slot = reg03(d);
+    out[1] = c;
+    out[2] = x;
+    out[3] = y;
+    break;
+  }
   case V3_ADD:
   case V3_SUB:
   case V3_MUL:
   case V3_DIV:
   case V3_FREM:
+    if (typed03(d, op, type, a, n, &v)) {
+      break;
+    }
     if (op == V3_DIV || op == V3_FREM || type == V3_F64) {
       SHAPE(F64, 2);
       out = emit03(d, ZX_OP_BINARY, 4);
@@ -749,6 +911,9 @@ static void decode_op03(Decode03 *d, int last) {
   case V3_NOT:
   case V3_COMPARE:
   case V3_CONVERT: {
+    if (typed03(d, op, type, a, n, &v)) {
+      break;
+    }
     uint32_t x, y, mode = 0;
     if (op == V3_NOT || (op == V3_NEG && type == V3_F64)) {
       require03(in, n == 1 && type == (op == V3_NOT ? V3_BOOL : V3_F64),
@@ -768,7 +933,18 @@ static void decode_op03(Decode03 *d, int last) {
     } else if (op == V3_COMPARE) {
       SHAPE(BOOL, 3);
       uint32_t operand = value_type03(d, a[1], "undefined comparison input");
-      if (operand == V3_F64 || operand == V3_BOOL) {
+      if (operand == V3_BOOL) {
+        require03(in, a[0] < 2, "invalid comparison predicate");
+        uint32_t x = input03(d, a[1], operand).slot, y = input03(d, a[2], operand).slot;
+        out = emit03(d, ZX_OP_TYPED_COMPARE, 5);
+        out[0] = v.slot = reg03(d);
+        out[1] = V3_BOOL;
+        out[2] = a[0];
+        out[3] = x;
+        out[4] = y;
+        break;
+      }
+      if (operand == V3_F64) {
         require03(in, a[0] < 2 || (operand == V3_F64 && a[0] >= 10 && a[0] <= 13),
                   "invalid comparison predicate");
         out = emit03(d, ZX_OP_BINARY, 4);
@@ -958,6 +1134,9 @@ static void decode_op03(Decode03 *d, int last) {
 #undef VALUE
   if (type) {
     define03(d, v);
+  } else if (op != V3_JUMP && op != V3_BRANCH && op != V3_RETURN && op != V3_LINE &&
+             op != V3_SCOPE_EXIT && op != V3_CALL) {
+    d->nonscalar = 1;
   }
   if (a != small) {
     free(a);
@@ -1040,6 +1219,7 @@ static void blocks03(Decode03 *d) {
     }
     for (uint32_t i = 0; i < params; i++) {
       uint32_t type = word(in);
+      d->op_start = fn->length;
       if (d->block) {
         parameter_type03(d, &d->cfg[d->block], i, type);
         define03(d, (Value03){.type = type, .slot = reg03(d)});
@@ -1051,6 +1231,14 @@ static void blocks03(Decode03 *d) {
        * second pack here allocates an unused array on every Lua call. */
       if (d->signature.pack) {
         define03(d, (Value03){.type = V3_DYN, .slot = UINT32_MAX});
+        continue;
+      }
+      if (type == V3_I64 || type == V3_F32) {
+        uint32_t *arg = emit03(d, ZX_OP_TYPED_ARGUMENT, 3);
+        arg[0] = reg03(d);
+        arg[1] = i;
+        arg[2] = type;
+        define03(d, (Value03){.type = type, .slot = arg[0]});
         continue;
       }
       uint32_t *arg =
@@ -1449,6 +1637,16 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     body03(&d);
     values = d.values;
     capacity = d.capacity;
+    if (!d.nonscalar && !d.environment && !f->captures && !s.pack && !s.async &&
+        !initializer && (!s.result || zx03_scalar(s.result))) {
+      f->types = alloc((size_t)f->arity + 1 + f->length, 1);
+      for (uint32_t k = 0; k < f->arity; k++) {
+        f->types[k] = (unsigned char)zx_image_word(s.types + 4 * k);
+      }
+      f->types[f->arity] = (unsigned char)s.result;
+      memcpy(f->types + f->arity + 1, d.result_types, f->length);
+    }
+    free(d.result_types);
     if (d.environment) {
       f->captures = 1;
       f->result = ZX_RESULT_PACK;
@@ -1478,6 +1676,21 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
         require03(in, p->modules[target->module].init != op->args[1],
                   "cannot capture a module initializer");
         require03(in, target->captures == op->count - 2, "capture count mismatch");
+      }
+    }
+  }
+  /* A scalar function stays scalar only while each direct callee is too. */
+  for (int changed = 1; changed;) {
+    changed = 0;
+    for (uint32_t i = 0; i < p->function_count; i++) {
+      ZxFunction *f = &p->functions[i];
+      for (uint32_t j = 0; f->types && j < f->length; j++) {
+        const ZxInstruction *op = &f->code[j];
+        if (op->op == ZX_OP_DIRECT && !p->functions[op->args[1]].types) {
+          free(f->types);
+          f->types = NULL;
+          changed = 1;
+        }
       }
     }
   }

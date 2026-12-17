@@ -4,6 +4,7 @@
 #include "guarded.h"
 #include "lua_fast.h"
 #include "native_abi.h"
+#include "typed.h"
 #include <stdlib.h>
 #include <stdio.h>
 #ifdef ZIRAN_GUEST_LLVM
@@ -107,6 +108,34 @@ int zx_ir_truth(Invocation *ctx, uint32_t slot) {
 
 void zx_ir_poll(Invocation *ctx) {
   zx_heap_safepoint(ctx->runtime);
+}
+
+/* Typed native bodies share the executor's call depth limit. They never
+   allocate or call user code, so they need no frame or safepoint. */
+unsigned *zx_ir_typed_depth(Invocation *ctx) {
+  return &ctx->runtime->depth;
+}
+
+uint32_t zx_ir_typed_i32(const ZxValue *arguments, uint32_t index) {
+  return (uint32_t)zx_i32_argument(arguments[index]).number;
+}
+
+uint64_t zx_ir_typed_i64(const ZxValue *arguments, uint32_t index) {
+  return zx_typed_argument(V3_I64, arguments[index]).word;
+}
+
+/* The same errors as the executor's typed operations, reported at the
+   failing source line of the innermost managed frame. */
+void zx_ir_typed_trap(unsigned *depth, uint32_t code, uint32_t line) {
+  static const char *const messages[] = {
+      "stack overflow (function call depth exceeded)", "i32 division by zero",
+      "i64 division by zero", "out of range i32 conversion",
+      "out of range integer conversion"};
+  ZxRuntime *r = (ZxRuntime *)((char *)depth - offsetof(ZxRuntime, depth));
+  if (line && r->frame) {
+    r->frame->line = line;
+  }
+  zx_error("%s", messages[code < 5 ? code : 0]);
 }
 
 /* The frame uses the graph's original slots, so the runtime's checked loop
@@ -308,6 +337,10 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_byte_get),
                                           SYMBOL(zx_ir_truth),
                                           SYMBOL(zx_ir_poll),
+                                          SYMBOL(zx_ir_typed_depth),
+                                          SYMBOL(zx_ir_typed_i32),
+                                          SYMBOL(zx_ir_typed_i64),
+                                          SYMBOL(zx_ir_typed_trap),
                                           SYMBOL(zx_ir_backedge),
                                           SYMBOL(zx_ir_missing_return),
 #define ZX_COMPILED_OPS

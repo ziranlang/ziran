@@ -3244,6 +3244,7 @@ void zx_dispose_function(ZxFunction *f) {
   zx_release_operands(f, 0, f->length);
   free(f->code);
   free(f->parameters);
+  free(f->types);
 }
 
 void zx_clear_trace_sites(ZxRuntime *r) {

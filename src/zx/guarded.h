@@ -228,6 +228,7 @@ int zx_wide_integer(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
 int zx_list_binary(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
 ZxValue *zx_map_slot(ZxValue, ZxValue);
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
+int zx_trace_map_method(ZxRuntime *, ZxValue, ZxValue, int);
 ZxValue zx_text_chain(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 int zx_plain_string_call(ZxRuntime *, ZxValue, ZxValue, ZxValue *);
 int zx_plain_string_arg(ZxRuntime *, ZxValue, ZxValue, ZxValue, ZxValue *);

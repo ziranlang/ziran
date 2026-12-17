@@ -1,5 +1,16 @@
 """Observable module operations rendered into each frontend, not a demo bridge."""
 CASES = {
+    'opcode.c': [
+        ('m.is_valid(83)', True), ('m.is_valid(1000)', False),
+        ('m.has_const(83)', True), ('m.has_arg(83)', True),
+        ('m.has_jump(77)', True), ('m.has_local(85)', True),
+        ('m.stack_effect(83)', 1), ('m.stack_effect(48, 3)', -5),
+        ('m.get_nb_ops()[0][0]', 'NB_ADD'),
+        ('m.get_nb_ops()[0][1]', '+'),
+        ('m.get_intrinsic1_descs()[0]', 'INTRINSIC_1_INVALID'),
+        ('m.get_intrinsic2_descs()[0]', 'INTRINSIC_2_INVALID'),
+        ('m.get_specialization_stats() is None', True),
+    ],
     'compat_pickle.c': [
         ('map_size(m.IMPORT_MAPPING)', 54),
         ('map_size(m.REVERSE_IMPORT_MAPPING)', 46),

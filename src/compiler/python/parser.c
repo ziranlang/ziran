@@ -30,9 +30,18 @@ typedef struct ScopePy {
   struct ScopePy *parent;
 } ScopePy;
 
+typedef struct FloatConstant {
+  const char *text;
+  double number;
+  unsigned id;
+  int negative;
+  struct FloatConstant *next;
+} FloatConstant;
+
 typedef struct Python {
   struct Python *imports;
   Binding *libraries;
+  FloatConstant *floats;
   Source *source, *generated;
   Arena *arena;
   ScopePy *scope;
@@ -867,11 +876,28 @@ static const char *const *library_exports(const char *module) {
   static const char *const opcode_metadata_names[] = {
       "_specializations", "_specialized_opmap",      "opmap",
       "HAVE_ARGUMENT",    "MIN_INSTRUMENTED_OPCODE", NULL};
+  static const char *const opcode_core_names[] = {"stack_effect",
+                                                  "is_valid",
+                                                  "has_arg",
+                                                  "has_const",
+                                                  "has_name",
+                                                  "has_jump",
+                                                  "has_free",
+                                                  "has_local",
+                                                  "has_exc",
+                                                  "get_nb_ops",
+                                                  "get_intrinsic1_descs",
+                                                  "get_intrinsic2_descs",
+                                                  "get_specialization_stats",
+                                                  NULL};
   if (!strcmp(module, "_compat_pickle")) {
     return compat_pickle_names;
   }
   if (!strcmp(module, "_opcode_metadata")) {
     return opcode_metadata_names;
+  }
+  if (!strcmp(module, "_opcode")) {
+    return opcode_core_names;
   }
   if (!strcmp(module, "abc")) {
     return abc_names;
@@ -1577,7 +1603,7 @@ static const PyConsumer consumers[] = {
     {"all", "true", "if(!$bool(", "))return false;", ""},
     {"list", "[]", "$method($out,'append',", ");", ""},
     {"tuple", "[]", "$method($out,'append',", ");", "$out.$tuple=true;"},
-    {"set", "new Set()", "$out.add(", ");", ""},
+    {"set", "$set()", "$out.add(", ");", ""},
 };
 
 static void comp(Python *, Tree *, const PyConsumer *);
@@ -1794,7 +1820,7 @@ static void comp(Python *p, Tree *n, const PyConsumer *consumer) {
     emit(p, "%s;",
          consumer ? consumer->initial
          : dict   ? "$dict()"
-         : set    ? "new Set()"
+         : set    ? "$set()"
                   : "[]");
   }
   ScopePy local = {.parent = p->scope};
@@ -1894,6 +1920,30 @@ static const char *method_receivers(const char *name) {
   return NULL;
 }
 
+/* CPython keeps float literals in the code object's constant table. Preserve
+ * that identity while arithmetic and explicit float conversions allocate their
+ * own results. Compare binary payloads so positive and negative zero differ. */
+static void float_constant(Python *p, const char *text, int negative) {
+  double number = strtod(text, NULL);
+  if (negative) {
+    number = -number;
+  }
+  FloatConstant *constant = p->floats;
+  while (constant && memcmp(&constant->number, &number, sizeof number)) {
+    constant = constant->next;
+  }
+  if (!constant) {
+    constant = source_alloc(p->arena, sizeof *constant);
+    *constant = (FloatConstant){.text = text,
+                                .number = number,
+                                .id = p->serial++,
+                                .negative = negative,
+                                .next = p->floats};
+    p->floats = constant;
+  }
+  emit(p, "$floatConst%u", constant->id);
+}
+
 static void expr(Python *p, Tree *n) {
   if (!n) {
     emit(p, "null");
@@ -1911,6 +1961,10 @@ static void expr(Python *p, Tree *n) {
     }
     if (is(value, "bytes")) {
       emit(p, "$bytes(%s)", value->text);
+      return;
+    }
+    if (is(value, "float")) {
+      float_constant(p, value->text, 0);
       return;
     }
     int big = is(value, "int") && strtoull(value->text, NULL, 10) > 9007199254740991ULL;
@@ -1938,6 +1992,10 @@ static void expr(Python *p, Tree *n) {
          the sign visible to the common constant folder, including -0.0. */
       Tree *operand = field(n, "operand"), *literal = field(operand, "value");
       if (is(operand, "Constant") && (is(literal, "int") || is(literal, "float"))) {
+        if (is(literal, "float")) {
+          float_constant(p, literal->text, is(op, "USub"));
+          return;
+        }
         int negate =
             is(op, "USub") && !(is(literal, "int") && !strcmp(literal->text, "0"));
         emit(p, negate ? "(-" : "(");
@@ -1945,9 +2003,13 @@ static void expr(Python *p, Tree *n) {
         emit(p, ")");
         return;
       }
-      emit(p, "(($n)=>$n!=null&&$n.%s?$n.%s():%s$n)(",
-           is(op, "USub") ? "__neg__" : "__pos__",
-           is(op, "USub") ? "__neg__" : "__pos__", operator_name(p, op));
+      emit(p, "$numberUnary('%s',", operator_name(p, op));
+      expr(p, field(n, "operand"));
+      emit(p, ")");
+      return;
+    }
+    if (is(op, "Invert")) {
+      emit(p, "$numberUnary('~',");
       expr(p, field(n, "operand"));
       emit(p, ")");
       return;
@@ -2030,7 +2092,7 @@ static void expr(Python *p, Tree *n) {
     expr(p, field(n, "step"));
     emit(p, ")");
   } else if (is(n, "List") || is(n, "Tuple") || is(n, "Set")) {
-    emit(p, is(n, "Set") ? "new Set([" : is(n, "Tuple") ? "$tuple([" : "[");
+    emit(p, is(n, "Set") ? "$set([" : is(n, "Tuple") ? "$tuple([" : "[");
     list(p, field(n, "elts"));
     emit(p, is(n, "List") ? "]" : "])");
   } else if (is(n, "Starred")) {
@@ -2580,19 +2642,19 @@ static void class_def(Python *p, Tree *n) {
         emit(p, "$self.%s=$self.$type.%s;", text(v, "name"), text(v, "name"));
         continue;
       }
-      emit(p, "$bindInstance($cls%zu.$members.%s.value,$self,'%s');", n->offset,
+      emit(p, "$bindClassMember($cls%zu.$members.%s,$self,'%s');", n->offset,
            text(v, "name"), text(v, "name"));
     } else if (is(v, "AnnAssign") && is(field(v, "target"), "Name")) {
       if (field(v, "value")) {
         const char *key = text(field(v, "target"), "id");
-        emit(p, "$bindInstance($cls%zu.$members.%s.value,$self,'%s',true);", n->offset,
+        emit(p, "$bindClassMember($cls%zu.$members.%s,$self,'%s',true);", n->offset,
              key, key);
       }
     } else if (is(v, "Assign") && is(field(v, "targets"), "Name") &&
                !more(field(v, "targets"))) {
       const char *key = text(field(v, "targets"), "id");
-      emit(p, "$bindInstance($cls%zu.$members.%s.value,$self,'%s',true);", n->offset,
-           key, key);
+      emit(p, "$bindClassMember($cls%zu.$members.%s,$self,'%s',true);", n->offset, key,
+           key);
     } else if (!is(v, "Pass") &&
                !(is(v, "Expr") && is(field(v, "value"), "Constant"))) {
       unsupported(p, v, "class member");
@@ -2923,6 +2985,7 @@ static const char *stdlib_module(const char *module) {
       {"html", "python-html/html.c"},
       {"_compat_pickle", "python/compat_pickle.c"},
       {"_opcode_metadata", "python/opcode_metadata.c"},
+      {"_opcode", "python/opcode.c"},
       {"keyword", "python-keyword/keyword.c"},
       {"colorsys", "python-colorsys/colorsys.c"},
       {"fnmatch", "python-pathlib/fnmatch.c"},
@@ -3102,7 +3165,7 @@ static void module_metadata(Python *p, const char *module, const char *const *na
       !strcmp(module, "abc") || !strcmp(module, "ipaddress") ||
       !strcmp(module, "_abc") || !strcmp(module, "_py_abc") ||
       !strcmp(module, "_statistics") || !strcmp(module, "_typing") ||
-      !strcmp(module, "sys")) {
+      !strcmp(module, "_opcode") || !strcmp(module, "sys")) {
     emit(p, "$lib_%s.__name__='%s';\n", module, module);
     return;
   }
@@ -3141,7 +3204,7 @@ static void link_library(Python *p, const char *module, const char *file,
   b->next = p->libraries;
   p->libraries = b;
   emit(p->imports, "import * as $c_%s from '%s/modules/%s';\n", module, root, file);
-  emit(p->imports, "const $lib_%s={...$c_%s", module, module);
+  emit(p->imports, "const $lib_%s={...$numericModule($c_%s)", module, module);
   if (!strcmp(module, "hashlib") || !strcmp(module, "hmac")) {
     emit(p->imports, ",new:$c_%s.create", module);
   }
@@ -3278,8 +3341,9 @@ static void import_module(Python *p, Tree *n, unsigned id) {
           source_error(p->source, n->offset,
                        "Python stdlib import requires ZIRAN_ROOT: %s", module);
         }
-        emit(p->imports, "import * as $module%u from '%s/modules/%s';\n", id, root,
-             stdlib);
+        emit(p->imports, "import * as $module%u_native from '%s/modules/%s';\n", id,
+             root, stdlib);
+        emit(p->imports, "const $module%u=$numericModule($module%u_native);\n", id, id);
         const char *dot = !from && !asname ? strchr(module, '.') : NULL;
         if (dot) {
           emit(p, "$v_%.*s={...($v_%.*s||{}),%s:$module%u}", (int)(dot - module),
@@ -3522,6 +3586,10 @@ static size_t link_intrinsics(Python *p) {
   unsigned char used[sizeof intrinsics / sizeof *intrinsics] = {0};
   char *body = p->buffer;
   require_intrinsics(body, used);
+  if (p->floats) {
+    require_intrinsics("$floatBox", used);
+  }
+  require_intrinsics("$numericModule", used);
   if (p->uses_tk) {
     require_intrinsics(tk_source, used);
   }
@@ -3587,8 +3655,9 @@ static size_t link_intrinsics(Python *p) {
       emit(p, "import {registry as %s} from '%s/modules/%s';\n", ref, root,
            dependencies[d].file);
     } else {
-      emit(p, "import * as %s from '%s/modules/%s';\n", ref, root,
+      emit(p, "import * as %s_native from '%s/modules/%s';\n", ref, root,
            dependencies[d].file);
+      emit(p, "const %s=$numericModule(%s_native);\n", ref, ref);
     }
   }
   for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
@@ -3624,6 +3693,10 @@ static size_t link_intrinsics(Python *p) {
   }
   if (p->uses_tk) {
     emit(p, "%s", tk_source);
+  }
+  for (FloatConstant *constant = p->floats; constant; constant = constant->next) {
+    emit(p, "const $floatConst%u=$floatBox(%s%s);\n", constant->id,
+         constant->negative ? "-" : "", constant->text);
   }
   for (SourcePosition *pos = p->arena->positions; pos && pos->generated == p->generated;
        pos = pos->previous) {

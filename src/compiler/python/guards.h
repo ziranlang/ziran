@@ -84,9 +84,6 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
   if (count == 2 && !strcmp(symbol->name, "$int")) {
     return ZX_GUARD_INT;
   }
-  if (count == 2 && !strcmp(symbol->name, "$float")) {
-    return ZX_GUARD_FLOAT;
-  }
   if (count == 2 && !strcmp(symbol->name, "$abs")) {
     return ZX_GUARD_ABS;
   }
@@ -121,6 +118,10 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
   if (!compare && strcmp(symbol->name, "$binary") && strcmp(symbol->name, "$inplace")) {
     return -1;
   }
-  return python_operator_guard(first->text, first->text_length, compare);
+  int op = python_operator_guard(first->text, first->text_length, compare);
+  /* Python float construction and true division now preserve object identity.
+   * Primitive numeric guard results cannot represent that contract. Integer
+   * arithmetic retains its existing guards. */
+  return op == ZX_GUARD_DIV ? -1 : op;
 }
 #endif

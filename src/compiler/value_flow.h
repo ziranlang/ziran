@@ -147,11 +147,13 @@ static uint32_t inferred_type(const Lower *l, const ZxInstruction *op,
   case ZX_OP_BINARY:
     /* JavaScript comparisons always return bool, whatever the operands.
      * + can concatenate and the other arithmetic can produce BigInt, so
-     * they need both inputs proved. */
+     * they need both inputs proved. Only + - * / % lower to f64 operations;
+     * exponent and bitwise results stay dynamic values. */
     if (a[1] >= 6 && a[1] <= 11) {
       return V3_BOOL;
     }
-    return state[a[2]] == V3_F64 && state[a[3]] == V3_F64 ? V3_F64 : V3_DYN;
+    return a[1] <= 4 && state[a[2]] == V3_F64 && state[a[3]] == V3_F64 ? V3_F64
+                                                                       : V3_DYN;
   case ZX_OP_LUA_ARITH:
     /* With both operands numbers no metamethod can run, so a returning op
      * is a number; otherwise __add and friends may return anything. */

@@ -1093,7 +1093,7 @@ static void transfer(Lower *l, uint32_t op, uint32_t cond, uint32_t first,
   }
   /* A typed parameter absent on this path starts at zero. A typed value
      reaching a dynamic parameter boxes once, before the edge vectors. */
-  for (uint32_t i = 0; l->entry_types && i < l->fn->registers; ++i) {
+  for (uint32_t i = 0; i < l->fn->registers; ++i) {
     if (l->flow[i] != FLOW_ARGUMENT) {
       continue;
     }
@@ -1254,7 +1254,9 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   }
   l->entry_types = NULL;
   uint32_t *end = analyze(l);
-  if (l->entry_types && !l->edge_words) {
+  /* Typed values cross edges as raw words or box before a dynamic input,
+     with or without agreed entry types. */
+  if (!l->edge_words) {
     l->edge_words = slots(f->registers);
   }
   const uint32_t *first = l->live, *second = l->live;

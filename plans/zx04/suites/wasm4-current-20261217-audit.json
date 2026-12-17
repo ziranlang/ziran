@@ -1,0 +1,77 @@
+{
+  "verified": true,
+  "report_sha256": "e96ceecb7cc1b978dc0f8589652cb6bec4d6dcbfb9c62734df9797b3e34d274b",
+  "matched": 9,
+  "warm_samples": 360,
+  "warmups": 144,
+  "checksum_validated_batches": 504,
+  "diagnostic_batches": 63,
+  "median_ratio_geomean": 6.410498200273881,
+  "p95_ratio_geomean": 5.7948943559863375,
+  "zx_wins": 0,
+  "workloads": [
+    {
+      "name": "Horizontal lines",
+      "zx_ms": 0.14000000059604645,
+      "wasm4_ms": 0.03999999910593033,
+      "median_ratio": 3.5000000931322597,
+      "p95_ratio": 4.0
+    },
+    {
+      "name": "Vertical lines",
+      "zx_ms": 0.18000000342726707,
+      "wasm4_ms": 0.0625,
+      "median_ratio": 2.880000054836273,
+      "p95_ratio": 1.8918919517577713
+    },
+    {
+      "name": "Spokes",
+      "zx_ms": 0.26749999448657036,
+      "wasm4_ms": 0.042500000447034836,
+      "median_ratio": 6.294117451126603,
+      "p95_ratio": 3.6521738623400952
+    },
+    {
+      "name": "Rectangles",
+      "zx_ms": 0.28999999910593033,
+      "wasm4_ms": 0.05000000447034836,
+      "median_ratio": 5.799999463558245,
+      "p95_ratio": 11.846154216478576
+    },
+    {
+      "name": "Ovals",
+      "zx_ms": 0.35750000178813934,
+      "wasm4_ms": 0.0650000050663948,
+      "median_ratio": 5.499999598814922,
+      "p95_ratio": 7.666666401757145
+    },
+    {
+      "name": "Monochrome sprites",
+      "zx_ms": 0.4750000014901161,
+      "wasm4_ms": 0.042500000447034836,
+      "median_ratio": 11.176470505737516,
+      "p95_ratio": 4.624999901046979
+    },
+    {
+      "name": "Four-color sprites",
+      "zx_ms": 0.39499999955296516,
+      "wasm4_ms": 0.032499998807907104,
+      "median_ratio": 12.15384658589167,
+      "p95_ratio": 5.583333473031723
+    },
+    {
+      "name": "Atlas regions",
+      "zx_ms": 0.14000000059604645,
+      "wasm4_ms": 0.015000000596046448,
+      "median_ratio": 9.333333002196431,
+      "p95_ratio": 16.99999900658929
+    },
+    {
+      "name": "Bitmap labels",
+      "zx_ms": 0.42749999836087227,
+      "wasm4_ms": 0.06000000238418579,
+      "median_ratio": 7.1249996895591545,
+      "p95_ratio": 6.687500104773792
+    }
+  ]
+}

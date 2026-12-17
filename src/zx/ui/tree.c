@@ -1080,6 +1080,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     zx_ui_image_properties(node, props);
   }
   node->popover_open = zx_truth(zx_ui_evaluate(zx_ui_get(props, "popoverOpen")));
+  node->popover_persistent =
+      zx_truth(zx_ui_evaluate(zx_ui_get(props, "popoverPersistent")));
   if (node->popover_open) {
     if (popover.type == ZX_VOID) {
       zx_error("popoverOpen requires popover=manual");

@@ -12,14 +12,15 @@ void zx_ui_popover_outside(int x, int y) {
   if (zx_ui.dropdown.open) {
     return;
   }
-  for (size_t attempts = zx_ui.popovers.count; attempts > 0 && zx_ui.popovers.count;
-       attempts--) {
-    int at =
-        ui_node_find(zx_ui.bundle, zx_ui.popovers.layers[zx_ui.popovers.count - 1].id);
+  for (size_t i = zx_ui.popovers.count; i > 0; i--) {
+    int at = ui_node_find(zx_ui.bundle, zx_ui.popovers.layers[i - 1].id);
     if (at < 0) {
       return;
     }
     Node *node = &zx_ui.bundle->node[at];
+    if (node->popover_persistent) {
+      continue;
+    }
     int anchor = ui_node_find(zx_ui.bundle, node->popover_anchor);
     if (ui_popover_hit(&zx_ui.popovers, zx_ui.bundle, x, y) == at) {
       return;
@@ -38,6 +39,7 @@ void zx_ui_popover_outside(int x, int y) {
     if (before == zx_ui.popovers.count) {
       return;
     }
+    i = zx_ui.popovers.count + 1;
   }
 }
 
@@ -67,7 +69,7 @@ static AppButton *click_target(int x, int y, int *lx, int *ly) {
     if (zx_ui.bundle->style[hit->style_id].pointer_events) {
       continue;
     }
-    if (!ui_dialog_allows(zx_ui.bundle, b->arg) ||
+    if (!ui_dialog_pointer_allows(zx_ui.bundle, b->arg) ||
         (popup >= 0 && !ui_node_contains(zx_ui.bundle, popup, b->arg))) {
       continue;
     }
@@ -246,7 +248,7 @@ void zx_ui_middle_press(int x, int y) {
     return;
   }
   int target = ui_pointer_hit(zx_ui.bundle, x, y);
-  while (target >= 0 && ui_dialog_allows(zx_ui.bundle, target)) {
+  while (target >= 0 && ui_dialog_pointer_allows(zx_ui.bundle, target)) {
     Node *node = &zx_ui.bundle->node[target];
     if (node->pointer_middle && node->pointer_event[0] != 0xffff &&
         !zx_ui_node_flag(node, SEM_DISABLED) &&
@@ -372,7 +374,8 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
   for (int i = zx_ui.bundle->scene.nbutton - 1; i >= 0; i--) {
     AppButton *b = &zx_ui.bundle->scene.button[i];
     int lx, ly;
-    if (!button_hit(b, x, y, &lx, &ly) || !ui_dialog_allows(zx_ui.bundle, b->arg) ||
+    if (!button_hit(b, x, y, &lx, &ly) ||
+        !ui_dialog_pointer_allows(zx_ui.bundle, b->arg) ||
         (b->kind == 5 && !svg_hit(zx_ui.bundle, b->arg, lx, ly))) {
       continue;
     }
@@ -799,7 +802,7 @@ void zx_ui_pointer_leave(void) {
 
 int zx_ui_wheel(int pixels, int at) {
   int invoked = 0;
-  while (at >= 0 && ui_dialog_allows(zx_ui.bundle, at)) {
+  while (at >= 0 && ui_dialog_pointer_allows(zx_ui.bundle, at)) {
     Node *node = &zx_ui.bundle->node[at];
     if (node->wheel_event != 0xffff) {
       ZxValue payload = zx_wheel_event(zx_ui.runtime, zx_ui.pointer.x, zx_ui.pointer.y,

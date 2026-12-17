@@ -187,6 +187,7 @@ enum {
   ZX_BUILTIN_ASYNC_GET,
   ZX_BUILTIN_ASYNC_RUN,
   ZX_BUILTIN_DELAY,
+  ZX_BUILTIN_MAPPING,
   ZX_BUILTIN_COUNT
 };
 
@@ -222,8 +223,8 @@ static inline unsigned zx_builtin_arity(unsigned id) {
   }
   return id == 23 || id == ZX_BUILTIN_C_TERMINATE || id == ZX_BUILTIN_C_STREAM ||
                  id == ZX_BUILTIN_PARSE_INT || ZX_BUILTIN_MATH_BINARY(id) ||
-                 id == ZX_BUILTIN_HYPOT || id == ZX_BUILTIN_BIGINT_AS_INT_N ||
-                 id == ZX_BUILTIN_BIGINT_AS_UINT_N
+                 id == ZX_BUILTIN_HYPOT || id == ZX_BUILTIN_MAPPING ||
+                 id == ZX_BUILTIN_BIGINT_AS_INT_N || id == ZX_BUILTIN_BIGINT_AS_UINT_N
              ? 2
              : 1;
 }

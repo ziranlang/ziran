@@ -2548,7 +2548,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"viewport", 0},
                     {"bounds", 1},
                     {"focus", 1},
-                    {"focus_caret", 2}};
+                    {"focus_caret", 2},
+                    {"mapping", 2}};
 
   size_t expected = (size_t)-1;
   for (size_t i = 0; i < sizeof operations / sizeof *operations; i++) {
@@ -2674,6 +2675,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                   : !strcmp(op, "task_promise") ? ZX_BUILTIN_TASK_PROMISE
                                                 : ZX_BUILTIN_PROMISE_WITH_RESOLVERS;
     result = call_closure(e, TEMP(e, BUILTIN, id), &args);
+  } else if (!strcmp(op, "mapping")) {
+    result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_MAPPING), &args);
   } else if (!strcmp(op, "delay")) {
     result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_DELAY), &args);
   } else if (!strcmp(op, "async_get") || !strcmp(op, "async_run")) {

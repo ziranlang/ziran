@@ -61,6 +61,7 @@ import {
   asyncDisposeKey
 } from "./resources.ts";
 import { shadowRealmIntrinsic } from "./shadow-realm.ts";
+import { mappingProtocol } from "./mapping.ts";
 
 // Guest code can replace WeakMap.prototype methods while the interpreter is
 // creating closures. Keep its function metadata independent of those hooks.
@@ -449,6 +450,7 @@ for (const name of ["replace", "replaceAll", "search"]) {
 declare const __ZIRAN_INCLUDE_NUMERIC__: boolean;
 
 export class Runtime {
+  private mapping?: ReturnType<typeof mappingProtocol>;
   private readonly createRealm?: () => object;
   private shadowRealm?: ReturnType<typeof shadowRealmIntrinsic>;
   private objectPrototype = new Proxy(
@@ -918,7 +920,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 197 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 198 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     // Return the intrinsic itself where identity is observable through a
@@ -969,6 +971,16 @@ export class Runtime {
     }
     if (this.builtins[id]) {
       return this.builtins[id];
+    }
+    if (id === 197) {
+      return (this.builtins[id] = this.mapping =
+        mappingProtocol({
+          isProxy: (value) => guestProxies.has(value),
+          prototypeOf: (value) => this.prototypeOf(value),
+          stringPrototype: this.stringPrototype,
+          objectPrototype: this.objectPrototype,
+          arrayPrototype: this.arrayPrototype
+        }));
     }
     const { promiseConstructor, ZxPromise } = this.promises;
     // Legacy images and typed calls encode construction and the static
@@ -1085,7 +1097,7 @@ export class Runtime {
               ? asyncDisposeKey
               : Symbol[args[0]];
         case 134:
-          return (globalThis as any).Iterator.from(args[0]);
+          return (globalThis as any).Iterator.from(this.iteratorSource(args[0]));
         case 178:
           return isNaN(args[0]);
         case 179:
@@ -1754,6 +1766,16 @@ export class Runtime {
     return typeof value === "string"
       ? Object.setPrototypeOf(Object(value), this.stringPrototype)
       : value;
+  }
+  private iteratorSource(value: unknown) {
+    if (typeof value !== "string") {
+      return value;
+    }
+    // Host primitive boxing would visit the host String prototype. Read the
+    // guest iterator with the primitive receiver, then let Iterator.from
+    // validate its result and capture next once through the normal protocol.
+    const method = Reflect.get(this.stringPrototype, Symbol.iterator, value);
+    return { [Symbol.iterator]: () => Reflect.apply(method, value, []) };
   }
   private readProperty = (obj, key) => {
     if (typeof obj === "string") {

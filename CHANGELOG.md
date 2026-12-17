@@ -6,6 +6,12 @@
   receives each frame's physical repair rectangle, or the whole surface on full
   frames, before any GL work.
 
+- Lay out absolutely and fixed positioned inline elements as blocks outside
+  their parent's text, and stretch an absolute box between its top and bottom
+  insets. Inline `<label>` text activates its control, Tab selects the text of
+  the single-line input it focuses, and an `<img>` without `src` is an empty
+  image box instead of failing the view.
+
 - Keep persistent popovers in the accessibility tree while a modal dialog is
   open, since they stay above it and keep their input.
 

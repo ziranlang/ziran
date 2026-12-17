@@ -1,0 +1,33 @@
+import { signal } from "ziran";
+
+const name = signal("Ada");
+
+export default (
+  <window title="Layout fixes" w={420} h={320}>
+    <div id="stage" style="position:relative;width:400px;height:300px">
+      <img id="empty" width={120} height={60} />
+      <span
+        id="positioned"
+        style="position:absolute;left:20px;top:80px;width:120px;height:40px"
+      >
+        Positioned
+      </span>
+      <div id="frame" style="position:relative;width:200px;height:100px">
+        <div id="cover" style="position:absolute;inset:0" />
+      </div>
+      <p id="consent">
+        <label id="agree-label" for="agree">
+          Agree
+        </label>{" "}
+        <input id="agree" type="checkbox" />
+      </p>
+      <input
+        id="name"
+        value={() => name.value}
+        onInput={(value: string) => {
+          name.value = value;
+        }}
+      />
+    </div>
+  </window>
+);

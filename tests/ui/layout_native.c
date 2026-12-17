@@ -1,0 +1,77 @@
+#include "../../src/zx/ui/internal.h"
+#include "../../src/accessibility.h"
+#include "../../src/ui/tree.h"
+#include "../../src/platform/x11/svg.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static Node *find(const char *id) {
+  int index = ui_node_find(zx_ui.bundle, id);
+  assert(index >= 0);
+  return &zx_ui.bundle->node[index];
+}
+
+static unsigned flags(const char *id) {
+  assert(a11y_build(zx_ui.bundle) == 0);
+  for (int i = 0; i < a11y_count(); i++) {
+    const A11yNode *node = a11y_node(i);
+    if (node->id_attr && !strcmp(node->id_attr, id)) {
+      return node->flags;
+    }
+  }
+  assert(!"missing accessibility node");
+  return 0;
+}
+
+int main(int argc, char **argv) {
+  assert(argc == 2);
+  FILE *file = fopen(argv[1], "rb");
+  assert(file);
+  fseek(file, 0, SEEK_END);
+  long size = ftell(file);
+  rewind(file);
+  unsigned char *bytes = malloc(size);
+  assert(fread(bytes, 1, size, file) == (size_t)size);
+  fclose(file);
+  ZxRuntime runtime = {0};
+  zx_load(&runtime, bytes, size);
+  x11_svg_prepare();
+  zx_start(&runtime);
+  zx_ui_open(&runtime);
+
+  Node *stage = find("stage"), *empty = find("empty");
+  assert(empty->w == 120 && empty->h == 60);
+
+  Node *positioned = find("positioned");
+  assert(positioned->x == stage->x + 20 && positioned->y == stage->y + 80);
+  assert(positioned->w == 120 && positioned->h == 40);
+  assert(!strstr(stage->text, "Positioned"));
+
+  Node *frame = find("frame"), *cover = find("cover");
+  assert(cover->x == frame->x && cover->y == frame->y);
+  assert(cover->w == frame->w && cover->h == frame->h && cover->h == 100);
+
+  Node *label = find("agree-label");
+  assert(label->w > 0 && label->h > 0);
+  assert(!(flags("agree") & A11Y_CHECKED));
+  int x = label->x + label->w / 2, y = label->y + label->h / 2;
+  zx_ui_pointer_down(x, y, "mouse");
+  zx_ui_pointer_tap(x, y);
+  assert(flags("agree") & A11Y_CHECKED);
+
+  Node *name = find("name");
+  for (int i = 0; i < 4 && zx_ui_input_node() != name; i++) {
+    zx_ui_key(0xff09, "");
+    name = find("name");
+  }
+  assert(zx_ui_input_node() == name);
+  assert(zx_ui.editor.anchor == 0 && zx_ui.editor.cursor == strlen("Ada"));
+
+  zx_ui_close();
+  zx_dispose(&runtime);
+  free(bytes);
+  puts("PASS layout: image without source, positioned inline box, inset stretch, "
+       "inline label activation and Tab selection");
+}

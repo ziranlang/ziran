@@ -47,6 +47,7 @@ and `kryon/`. Only SDK modules are pinned here. Examples stay in `examples/`.
 | `modules/kanban` | [ziran/kanban](https://git.waozi.xyz/ziran/kanban) |
 | `modules/libvterm` | [ziran/libvterm](https://git.waozi.xyz/ziran/libvterm) |
 | `modules/love` | [ziran/love](https://git.waozi.xyz/ziran/love) |
+| `modules/lua` | [ziran/lua](https://git.waozi.xyz/ziran/lua) |
 | `modules/math` | [ziran/math](https://git.waozi.xyz/ziran/math) |
 | `modules/mesh` | [ziran/mesh](https://git.waozi.xyz/ziran/mesh) |
 | `modules/migrate` | [ziran/migrate](https://git.waozi.xyz/ziran/migrate) |

@@ -44,6 +44,7 @@ Habits, and UI components use the optional UI host.
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
 | `gdx/` | [libGDX compatibility](../docs/libgdx.md) via portable math, game and audio bindings |
 | `love/` | LÖVE 11 game API in C for Lua and TypeScript: OpenGL ES 3 graphics, FreeType text, window, input, timer and files |
+| `lua/` | Lua language semantics for ZX programs: numeric coercions and standard library entries |
 | `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |
 | `kanban/` | Folder-of-cards kanban boards in C: human-readable card files, atomic no-replace moves, race-safe pick-up, inotify watching and the `kanban` command-line tool |
 | `math/` | Numeric helpers, vectors, geometry, physics and dense linear algebra including LU, Cholesky, QR, SVD and eigenvalue routines in `ziran_linalg.h` |

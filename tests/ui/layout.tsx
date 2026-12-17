@@ -6,6 +6,10 @@ export default (
   <window title="Layout fixes" w={420} h={320}>
     <div id="stage" style="position:relative;width:400px;height:300px">
       <img id="empty" width={120} height={60} />
+      <svg id="icon" viewBox="0 0 16 16" width={16} height={16}>
+        <title>Next</title>
+        <path d="M0 0 L8 8" />
+      </svg>
       <span
         id="positioned"
         style="position:absolute;left:20px;top:80px;width:120px;height:40px"

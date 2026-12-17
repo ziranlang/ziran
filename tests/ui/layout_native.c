@@ -43,6 +43,7 @@ int main(int argc, char **argv) {
 
   Node *stage = find("stage"), *empty = find("empty");
   assert(empty->w == 120 && empty->h == 60);
+  assert(find("icon")->w == 16 && find("icon")->h == 16);
 
   Node *positioned = find("positioned");
   assert(positioned->x == stage->x + 20 && positioned->y == stage->y + 80);
@@ -72,6 +73,6 @@ int main(int argc, char **argv) {
   zx_ui_close();
   zx_dispose(&runtime);
   free(bytes);
-  puts("PASS layout: image without source, positioned inline box, inset stretch, "
+  puts("PASS layout: image without source, titled SVG, positioned inline box, inset stretch, "
        "inline label activation and Tab selection");
 }

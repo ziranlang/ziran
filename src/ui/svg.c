@@ -3,6 +3,7 @@
 #include "../numeric_text.h"
 #include "svg_path.h"
 #include "../bundle_internal.h"
+#include "tree.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdlib.h>
@@ -340,6 +341,9 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
                          int x, int y, int width, int height, double sx, double sy,
                          double ox, double oy, unsigned long inherited) {
   Node *node = &b->node[id];
+  if (node->tag == UI_TAG_title) {
+    return;
+  }
   SvgNode *shape = node->svg;
   if (!shape || shape->kind == SvgRoot || *node->text) {
     bundle_fatal("unsupported SVG child");

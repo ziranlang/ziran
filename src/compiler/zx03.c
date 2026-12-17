@@ -538,6 +538,7 @@ static uint32_t defined_type(const Lower *l, const ZxInstruction *op,
   case ZX_OP_LOCAL_GET:
   case ZX_OP_I32_ARGUMENT:
   case ZX_OP_TYPED_ARGUMENT:
+  case ZX_OP_ARGUMENT:
     return !l->pack && a[1] < f->arity && typed_parameter(f, a[1])
                ? typed_parameter(f, a[1])
                : V3_DYN;
@@ -1661,6 +1662,14 @@ static void lower_function(Lower *l, const uint32_t *literals) {
          if the corresponding mutable local has since been assigned. */
       if (!l->pack && code == ZX_OP_ARGUMENT && a[1] < f->arity) {
         uint32_t type = parameter(f, a[1]);
+        uint32_t typed = typed_parameter(f, a[1]);
+        if (typed) {
+          /* A decoded image materializes a typed parameter as ARGUMENT too.
+             Keep the raw exact-typed value so later typed reads and the
+             MOVEs that carry it preserve the type. */
+          write_typed(l, a[0], a[1], typed);
+          continue;
+        }
         if (l->precise && !l->named[a[0]] && type == V3_BOOL) {
           write_typed(l, a[0], a[1], V3_BOOL);
           continue;
@@ -2046,12 +2055,20 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     uint32_t j = 0;
     for (; j < i; j++) {
       const ZxFunction *other = &p->functions[j];
-      if (init == initializer(p, j) &&
-          (init ||
-           ((fn->result == ZX_RESULT_ASYNC) == (other->result == ZX_RESULT_ASYNC) &&
-            packs[j] == (uint32_t)pack && other->arity == fn->arity &&
-            typed_result(other) == typed_result(fn) &&
-            (!fn->arity || !memcmp(other->parameters, fn->parameters, fn->arity))))) {
+      int same = init == initializer(p, j) &&
+                 (init ||
+                  ((fn->result == ZX_RESULT_ASYNC) ==
+                       (other->result == ZX_RESULT_ASYNC) &&
+                   packs[j] == (uint32_t)pack && other->arity == fn->arity &&
+                   typed_result(other) == typed_result(fn) &&
+                   !memcmp(other->parameters, fn->parameters, fn->arity)));
+      /* The mapped entry and signature types include the exact typed
+         parameter member, so two functions share a signature only when that
+         member agrees too. */
+      for (uint32_t k = 0; same && k < fn->arity; k++) {
+        same = typed_parameter(other, k) == typed_parameter(fn, k);
+      }
+      if (same) {
         break;
       }
     }

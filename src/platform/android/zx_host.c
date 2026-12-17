@@ -84,7 +84,7 @@ static jmethodID paint_clip;
 static jmethodID paint_layer;
 static jmethodID paint_transform;
 static jmethodID picture_available, picture_configure, picture_enter;
-static jmethodID playback_configure, accessibility_enabled, sample_tilt;
+static jmethodID playback_configure, screen_on, accessibility_enabled, sample_tilt;
 static ZxValue picture_callback, picture_action;
 static ZxValue playback_callback;
 static ZxRoots picture_callback_root, picture_action_root;
@@ -450,6 +450,17 @@ static ZxValue background_playback(ZxRuntime *r, ZxValue self, const ZxValue *ar
   return zx_boolean(accepted);
 }
 
+static ZxValue keep_screen_on(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                              size_t n) {
+  (void)r;
+  (void)self;
+  if (n != 1 || args[0].type != ZX_BOOLEAN) {
+    zx_error("window.keepScreenOn requires an enabled flag");
+  }
+  return zx_boolean(activity && (*jni)->CallBooleanMethod(jni, activity, screen_on,
+                                                          (jboolean)(args[0].number != 0)));
+}
+
 JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
     JNIEnv *env, jclass host, jobject application, jobject assets, jstring directory,
     jobject window, jobject image) {
@@ -511,6 +522,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
   zx_register_native(&machine, "window.enterPictureInPicture",
                      picture_in_picture_enter);
   zx_register_native(&machine, "window.backgroundPlayback", background_playback);
+  zx_register_native(&machine, "window.keepScreenOn", keep_screen_on);
 #ifdef ZIRAN_PREPARE_SERVICES
   ZxAndroidContext services = {env, application, window};
   ZIRAN_PREPARE_SERVICES(&machine, &services);
@@ -715,6 +727,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   picture_enter = (*env)->GetMethodID(env, activity_class, "enterPictureWindow", "()Z");
   playback_configure = (*env)->GetMethodID(
       env, activity_class, "configureBackgroundPlayback", "(ZLjava/lang/String;)Z");
+  screen_on = (*env)->GetMethodID(env, activity_class, "keepScreenOn", "(Z)Z");
   shadow = (*env)->GetMethodID(env, activity_class, "drawShadow",
                                "(Landroid/graphics/Canvas;IIIIIIIIII)V");
   box = (*env)->GetMethodID(env, activity_class, "drawBox",

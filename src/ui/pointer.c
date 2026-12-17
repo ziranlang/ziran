@@ -117,16 +117,16 @@ int ui_pointer_cursor(const UiPointer *p, const Bundle *b) {
 }
 
 int ui_pointer_repeat(const UiPointer *p, const Bundle *b, int index, int x, int y,
-                      double time) {
+                      double time, int slop) {
   return p->click_count && time >= p->click_time && time - p->click_time <= 500 &&
-         (double)x - p->click_x >= -4 && (double)x - p->click_x <= 4 &&
-         (double)y - p->click_y >= -4 && (double)y - p->click_y <= 4 &&
+         x - p->click_x >= -slop && x - p->click_x <= slop &&
+         y - p->click_y >= -slop && y - p->click_y <= slop &&
          ui_capture_find(b, p->click_target) == index;
 }
 
 int ui_pointer_click(UiPointer *p, const Bundle *b, int index, int x, int y,
-                     double time) {
-  int count = ui_pointer_repeat(p, b, index, x, y, time) ? p->click_count + 1 : 1;
+                     double time, int slop) {
+  int count = ui_pointer_repeat(p, b, index, x, y, time, slop) ? p->click_count + 1 : 1;
   free(p->click_target);
   p->click_target = ui_capture_name(b, index);
   p->click_x = x;

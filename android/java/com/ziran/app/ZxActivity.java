@@ -597,6 +597,17 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
+    private boolean keepScreenOn(boolean enabled) {
+        runOnUiThread(() -> {
+            if (enabled) {
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            } else {
+                getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            }
+        });
+        return true;
+    }
+
     private boolean configureBackgroundPlayback(boolean enabled, String status) {
         if (!playbackVisibilityRequested) {
             playbackVisibilityRequested = true;

@@ -12,11 +12,14 @@ export function requests() {
     status: string,
     listener: () => void
   ) => boolean;
+  const screen = native("window.keepScreenOn") as (enabled: boolean) => boolean;
   return [
     available(),
     enter(),
     playback(true, "playing", unexpected),
-    playback(false, "", unexpected)
+    playback(false, "", unexpected),
+    screen(true),
+    screen(false)
   ];
 }
 

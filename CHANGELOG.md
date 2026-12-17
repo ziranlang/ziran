@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Report double taps as `event.detail` 2 on every ZX click target, with the
+  platform double-tap distance for touch, and add `window.keepScreenOn`,
+  which Android honors and other hosts decline.
+
 - Preserve live String methods, constructor changes and iterator behavior in
   native and portable execution. Pass ordered-map policy through shared Python
   dictionary modules while observing aliases and foreign writes.

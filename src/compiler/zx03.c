@@ -103,7 +103,25 @@ typedef struct {
   Expression *expressions;
   size_t expression_capacity, expression_count, expression_block;
   WordRanges ranges;
+  Graph types;
 } Lower;
+
+/* Facts belong to immutable graph values, never mutable execution slots.
+ * Missing entries remain unknown, including dynamic block parameters. */
+static uint32_t value_type(const Lower *l, uint32_t id) {
+  return id < l->types.size ? l->types.words[id] : 0;
+}
+
+static void record_type(Lower *l, uint32_t id, uint32_t type) {
+  if (!type || type == V3_DYN) {
+    return;
+  }
+  if (id >= l->types.size) {
+    size_t count = (size_t)id + 1 - l->types.size;
+    memset(reserve(&l->types, count), 0, count * sizeof(uint32_t));
+  }
+  l->types.words[id] = type;
+}
 
 /* Only reuse immutable SSA operands. A text key is constant even when a call
  * changes its table, but the lookup, any cell reads and the call must run.
@@ -219,6 +237,15 @@ static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
     if (value != NONE) {
       return value;
     }
+  }
+  uint32_t known = type;
+  if (op == V3_BOX) {
+    known = value_type(l, words[0]);
+  } else if (op == V3_INTRINSIC && n && type == V3_DYN) {
+    known = zx03_intrinsic_type(words[0], n > 1 ? words[1] : 0);
+  }
+  if (type) {
+    record_type(l, l->next, known);
   }
   g->words[l->instructions]++;
   uint32_t *out = reserve(g, n + prefix);
@@ -774,7 +801,9 @@ static uint32_t direct_call(Lower *l, uint32_t id, const ZxInstruction *call) {
   }
   for (uint32_t k = 0; k < target->arity; k++) {
     uint32_t type = parameter(target, k);
-    if (type != V3_DYN && (type != V3_F64 || !l->numbers[call->args[k + 2]])) {
+    uint32_t reg = call->args[k + 2];
+    if (type != V3_DYN && (type != V3_F64 || !l->numbers[reg]) &&
+        value_type(l, l->value[reg]) != type) {
       return NONE;
     }
   }
@@ -782,8 +811,15 @@ static uint32_t direct_call(Lower *l, uint32_t id, const ZxInstruction *call) {
   args[0] = id;
   for (uint32_t k = 0; k < target->arity; k++) {
     uint32_t arg = call->args[k + 2];
-    args[k + 1] =
-        parameter(target, k) == V3_DYN ? read_value(l, arg) : l->numbers[arg] - 1;
+    uint32_t type = parameter(target, k);
+    if (type == V3_DYN) {
+      args[k + 1] = read_value(l, arg);
+    } else if (type == V3_F64 && l->numbers[arg]) {
+      args[k + 1] = l->numbers[arg] - 1;
+    } else {
+      uint32_t boxed = read_value(l, arg);
+      args[k + 1] = instruction(l, V3_UNBOX, type, 1, &boxed);
+    }
   }
   return instruction(l, V3_CALL, V3_DYN, target->arity + 1, args);
 }
@@ -833,6 +869,11 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   uint32_t *end = analyze(l);
   const uint32_t *first = l->live, *second = l->live;
   l->next = l->pack && !l->init ? 1 : f->arity;
+  if (!l->pack) {
+    for (uint32_t i = 0; i < f->arity; i++) {
+      record_type(l, i, parameter(f, i));
+    }
+  }
   start_block(l, l->next);
   if (f->code[0].op == ZX_OP_LUA_DEBUG_INFO) {
     instruction(l, V3_LUA_INFO, V3_VOID, f->code[0].count, f->code[0].args);
@@ -1206,6 +1247,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     write_value(l, a[0], v);
   }
   free(end);
+  free(l->types.words);
   free(l->expressions);
   free(l->reads);
   free(l->unsigned_inputs);

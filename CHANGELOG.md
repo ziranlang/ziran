@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve exact array, object and normalized numeric result types in the shared
+  graph encoder and reader. Allow proven boxed arguments on direct calls while
+  retaining parameter signatures, coercion effects and SSA dominance checks.
+
 - Lower constant 32-bit shifts of 64-bit C99 integers to word moves and sign
   or zero extension. Cover signed shifts and single evaluation of arguments
   with side effects on the three ZX executors.

@@ -305,10 +305,10 @@ static void declarations03(Decode03 *d) {
         if (op == V3_BOX && n == 1) {
           v->known = UINT32_MAX;
           v->slot = zx_image_word(in.data + in.at);
-        } else if (op == V3_INTRINSIC && n == 3 &&
-                   zx_image_word(in.data + in.at) == ZX_OP_UNARY &&
-                   !zx_image_word(in.data + in.at + 4)) {
-          v->known = V3_BOOL;
+        } else if (op == V3_INTRINSIC && n) {
+          uint32_t operation = zx_image_word(in.data + in.at);
+          uint32_t selector = n > 1 ? zx_image_word(in.data + in.at + 4) : 0;
+          v->known = zx03_intrinsic_type(operation, selector);
         }
       }
       in.at += (size_t)n * 4;
@@ -379,6 +379,7 @@ static void primitive03(Decode03 *d, uint32_t *a, uint32_t n, Value03 *v) {
             (arity > 0 ? argc == (uint32_t)arity : argc >= (uint32_t)-arity) &&
                 v->type == (setter ? V3_VOID : V3_DYN),
             "intrinsic signature mismatch");
+  v->known = zx03_intrinsic_type(op, n > 1 ? a[1] : 0);
   switch (op) {
   case ZX_OP_GUARDED: {
     /* Includes destination, selector and callee. */
@@ -414,9 +415,6 @@ static void primitive03(Decode03 *d, uint32_t *a, uint32_t n, Value03 *v) {
     break;
   case ZX_OP_UNARY:
     require03(in, a[1] <= 3, "invalid unary selector");
-    if (!a[1]) {
-      v->known = V3_BOOL;
-    }
     break;
   case ZX_OP_BUILTIN:
     require03(in, a[1] < ZX_BUILTIN_COUNT && a[1] != 23 && a[1] != 24,

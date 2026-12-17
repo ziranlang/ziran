@@ -3,6 +3,7 @@ import { signal, type KeyEvent } from "ziran";
 const name = signal("Ada");
 const escapes = signal(0);
 const outside = signal(0);
+const styled = signal(true);
 
 export default (
   <window title="Layout fixes" w={420} h={320}>
@@ -58,6 +59,16 @@ export default (
         </span>
         <span style="margin-left:8px">Allow</span>
       </label>
+      {styled.value ? <style>{"#styled{letter-spacing:3px}"}</style> : null}
+      <p id="styled">Styled</p>
+      <button
+        id="unstyle"
+        onClick={() => {
+          styled.value = false;
+        }}
+      >
+        Unstyle
+      </button>
       <input id="nick" defaultValue="Mira" />
       <textarea id="note" defaultValue="Draft" />
       <textarea

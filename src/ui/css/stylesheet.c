@@ -224,6 +224,7 @@ static int nscopes, root_mark = -1;
 static unsigned observed_states, relative_states;
 static int has_transition_rules;
 static int structural_head, needs_sibling_info;
+static int document_first = -1;
 static uint64_t relative_tags;
 static char *node_key;
 static size_t node_key_length, node_key_capacity;
@@ -1430,6 +1431,7 @@ void css_reset(void) {
   rule_capacity = 0;
   observed_states = relative_states = 0;
   structural_head = needs_sibling_info = 0;
+  document_first = -1;
   relative_tags = 0;
   css_selector_observations_clear();
   has_transition_rules = 0;
@@ -1489,6 +1491,30 @@ int css_has_transition_rules(void) {
 
 void css_add_text(const char *text) {
   css_add_scoped_text(text, NULL);
+}
+
+void css_document_text(const char *text) {
+  if (document_first >= 0) {
+    for (int i = document_first; i < nrules; i++) {
+      css_selector_free(rules[i].compiled);
+      free_declarations(rules[i].decls);
+      uint64_t *words = (uint64_t *)&rule_index[i / 64];
+      uint64_t keep = ~(UINT64_C(1) << (i % 64));
+      for (size_t w = 0; w < sizeof(RuleIndex) / sizeof(uint64_t); w++) {
+        words[w] &= keep;
+      }
+    }
+    while (structural_head > document_first) {
+      structural_head = rules[structural_head - 1].next_structural;
+    }
+    nrules = document_first;
+    document_first = -1;
+  }
+  rules_changed();
+  if (text && *text) {
+    document_first = nrules;
+    css_add_text(text);
+  }
 }
 
 void css_add_scoped_text(const char *text, const char *scope) {

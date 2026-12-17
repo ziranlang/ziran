@@ -44,6 +44,9 @@
   element calls it on every host, as MUI ClickAwayListener and Autocomplete
   expect.
 
+- Apply `<style>` elements in a view as stylesheets after the program's own,
+  and drop their rules when they unmount, as MUI GlobalStyles expects.
+
 - Keep persistent popovers in the accessibility tree while a modal dialog is
   open, since they stay above it and keep their input.
 

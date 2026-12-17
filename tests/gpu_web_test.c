@@ -1,6 +1,7 @@
 #include "platform/web/gpu.h"
 #include "platform/web/gpu_capture.h"
 #include "platform/gpu/internal.h"
+#include "ui/svg.h"
 #include <GLES3/gl3.h>
 #include <emscripten.h>
 #include <stdlib.h>
@@ -11,6 +12,24 @@ static GpuImage *photo;
 static char error[512];
 static int three_draws, three_width;
 static float scale = 1;
+static int ready;
+static const unsigned char png[] = {
+    137, 80,  78,  71, 13,  10, 26, 10, 0,  0,  0,   13,  73,  72,  68,
+    82,  0,   0,   0,  2,   0,  0,  0,  2,  8,  6,   0,   0,   0,   114,
+    182, 13,  36,  0,  0,   0,  17, 73, 68, 65, 84,  120, 156, 99,  248,
+    207, 192, 240, 31, 132, 25, 96, 12, 0,  71, 202, 7,   249, 103, 89,
+    110, 183, 0,   0,  0,   0,  73, 69, 78, 68, 174, 66,  96,  130};
+static unsigned char raw[8 + 4 * 4];
+static SvgPoint square[] = {{0, 0, 0}, {12, 0, 0}, {12, 12, 0}, {0, 12, 0}};
+static SvgPath green = {square, 4, 0xff00ff00, 0, 0, 1, 0, 0, 0};
+static SvgImage svg = {&green, 1};
+
+static void changed(void *u) {
+  (void)u;
+  ready++;
+}
+
+static WebGpuCapture images = {.changed = changed};
 
 static const char *family(void *u, int font) {
   (void)u;
@@ -31,6 +50,10 @@ static int text(void *u, GpuBuilder *b, const AppText *t) {
 
 static int image(void *u, GpuBuilder *b, const AppImage *im) {
   (void)u;
+  if (im->bytes || im->svg) {
+    images.scale = scale;
+    return web_gpu_capture_image(&images, b, im);
+  }
   return gpu_builder_image(b, photo, im->x, im->y, im->w, im->h, 0, 0xffffffff, 0, 0, 1,
                            1);
 }
@@ -86,11 +109,29 @@ static GpuScene *capture(void) {
                          .decoration = DECORATION_UNDERLINE,
                          .decoration_color = 0x00ff00};
   a->paint[a->npaint++] = (AppPaint){.kind = PaintText, .index = 1};
-  a->nimage = 2;
+  a->nimage = 5;
   a->image[0] = (AppImage){.x = 70, .y = 5, .w = 8, .h = 8};
   a->paint[a->npaint++] = (AppPaint){.kind = PaintImage};
   a->image[1] = (AppImage){.x = 100, .y = 5, .w = 12, .h = 12, .scene3d = (void *)1};
   a->paint[a->npaint++] = (AppPaint){.kind = PaintImage, .index = 1};
+  a->image[2] = (AppImage){.x = 112,
+                           .y = 24,
+                           .w = 12,
+                           .h = 12,
+                           .bytes = png,
+                           .length = sizeof png,
+                           .mime = "image/png"};
+  a->image[3] = (AppImage){.x = 112, .y = 40, .w = 12, .h = 12, .svg = &svg};
+  a->image[4] = (AppImage){.x = 112,
+                           .y = 100,
+                           .w = 12,
+                           .h = 12,
+                           .bytes = raw,
+                           .length = sizeof raw,
+                           .mime = "image/x-ziran-rgba"};
+  for (int i = 2; i < 5; i++) {
+    a->paint[a->npaint++] = (AppPaint){.kind = PaintImage, .index = i};
+  }
   a->paint[a->npaint++] = (AppPaint){.kind = PaintOpacityBegin, .index = 32768};
   rect(a, 4, 60, 20, 20, 0, 0xff0000);
   rect(a, 14, 60, 20, 20, 0, 0xff0000);
@@ -116,6 +157,10 @@ EMSCRIPTEN_KEEPALIVE const char *test_error(void) {
   return error;
 }
 
+EMSCRIPTEN_KEEPALIVE int test_ready(void) {
+  return ready;
+}
+
 EMSCRIPTEN_KEEPALIVE int test_three_draws(void) {
   return three_draws;
 }
@@ -131,6 +176,10 @@ EMSCRIPTEN_KEEPALIVE int test_open(void) {
     pixels[i * 4 + 2] = pixels[i * 4 + 3] = 255;
   }
   photo = gpu_image_create(&(GpuPixels){pixels, 2, 2, 8, 0});
+  raw[0] = raw[4] = 2;
+  for (int i = 0; i < 4; i++) {
+    raw[8 + i * 4 + 2] = raw[8 + i * 4 + 3] = 255;
+  }
   GpuRenderHost host = {.three = three};
   gpu = web_gpu_open("#canvas", &host, error, sizeof error);
   return photo && gpu;

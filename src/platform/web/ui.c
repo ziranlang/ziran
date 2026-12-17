@@ -9,6 +9,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+double web_measure(const char *, double, const char *, int);
+void web_present_window(const char *, int, const char *);
+void web_open_url(const char *);
+void web_clipboard_write(const char *);
+void web_clipboard_read(void);
+void web_wake(void);
+
 ZxRuntime *zx_web_runtime(void);
 
 enum { FONT_STACKS = 64, FAMILY_LENGTH = 8 * 70, HEIGHTS = 64 };
@@ -35,46 +42,6 @@ static struct {
   Height heights[HEIGHTS];
   char error[512];
 } web = {.density = 1, .cursor = -1};
-
-EM_JS_DEPS(web_ui, "$UTF8ToString");
-
-EM_JS(double, web_measure,
-      (const char *font, double spacing, const char *text, int height), {
-        const context =
-            Module.zxMeasureContext ||
-            (Module.zxMeasureContext = new OffscreenCanvas(1, 1).getContext("2d"));
-        context.font = UTF8ToString(font);
-        context.letterSpacing = spacing + "px";
-        const metrics = context.measureText(UTF8ToString(text));
-        return height ? metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent
-                      : metrics.width;
-      });
-
-EM_JS(void, web_present_window, (const char *selector, int cursor, const char *title), {
-  const canvas = document.querySelector(UTF8ToString(selector));
-  if (canvas && cursor >= 0) {
-    canvas.style.cursor =
-        [ "default", "pointer", "text", "col-resize", "not-allowed", "none" ][cursor] ||
-        "default";
-  }
-  if (title) {
-    document.title = UTF8ToString(title);
-  }
-});
-
-EM_JS(void, web_open_url, (const char *url),
-      { window.open(UTF8ToString(url), "_blank", "noopener"); });
-
-EM_JS(void, web_clipboard_write, (const char *text), {
-  navigator.clipboard.writeText(UTF8ToString(text))
-      .catch((error) = > Module.zxUiFailure(error));
-});
-
-EM_JS(void, web_clipboard_read, (), {
-  navigator.clipboard.readText()
-      .then((text) = > Module.zxUiPaste(text))
-      .catch((error) = > Module.zxUiFailure(error));
-});
 
 static const char *const generic[] = {
     "serif",     "sans-serif", "monospace",     "cursive",      "fantasy",
@@ -214,11 +181,19 @@ int platform_wake(int descriptor, int on) {
   return -1;
 }
 
+static void images_changed(void *user) {
+  (void)user;
+  web.damage.valid = 0;
+  web_wake();
+}
+
 int platform_open(const App *a) {
   char error[256];
-  web.text = (WebGpuCapture){.family = family, .scale = (float)web.density};
+  web.text = (WebGpuCapture){
+      .family = family, .changed = images_changed, .scale = (float)web.density};
   web.capture = (GpuCapture){.user = &web.text,
                              .text = web_gpu_capture_text,
+                             .image = web_gpu_capture_image,
                              .box = web_gpu_capture_box,
                              .button = web_gpu_capture_button,
                              .scale = (float)web.density};

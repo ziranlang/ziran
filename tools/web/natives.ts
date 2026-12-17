@@ -109,11 +109,16 @@ const viewSources = [
   "src/platform/gpu/renderer.c",
   "src/platform/web/gpu.c",
   "src/platform/web/gpu_capture.c",
+  "src/platform/web/gpu_images.c",
   "src/platform/web/ui.c"
 ];
 
 export function webViewSources(root: string) {
   return viewSources.map((file) => path.join(root, file));
+}
+
+export function webViewLibraries(root: string) {
+  return [path.join(root, "src/platform/web/gpu-library.js")];
 }
 
 const deriveWorker = "native-derive-worker.js";

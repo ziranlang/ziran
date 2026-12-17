@@ -8,6 +8,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+void web_text_measure(const char *, double, double, const char *, float *);
+void web_text_draw(const char *, double, double, const char *, double, double, int, int,
+                   unsigned char *);
+
 enum { TEXT_ENTRIES = 1024, TEXT_BYTES = 16 << 20 };
 
 typedef struct {
@@ -24,53 +28,6 @@ static struct {
   size_t count, capacity, bytes;
   uint64_t clock;
 } texts;
-
-EM_JS_DEPS(web_gpu_text, "$UTF8ToString");
-
-EM_JS(void, web_text_measure,
-      (const char *font, double spacing, double scale, const char *text, float *out), {
-        const canvas =
-            Module.zxTextCanvas || (Module.zxTextCanvas = new OffscreenCanvas(1, 1));
-        const context = Module.zxTextContext ||
-                        (Module.zxTextContext =
-                             canvas.getContext("2d", {willReadFrequently : true}));
-        context.font = UTF8ToString(font);
-        context.letterSpacing = spacing + "px";
-        const metrics = context.measureText(UTF8ToString(text));
-        const left = Math.floor(-metrics.actualBoundingBoxLeft) - 1;
-        const right = Math.ceil(metrics.actualBoundingBoxRight) + 1;
-        const top = Math.floor(-metrics.actualBoundingBoxAscent) - 1;
-        const bottom = Math.ceil(metrics.actualBoundingBoxDescent) + 1;
-        HEAPF32.set(
-            [
-              left, top, Math.max(1, Math.ceil((right - left) * scale)),
-              Math.max(1, Math.ceil((bottom - top) * scale)),
-              metrics.fontBoundingBoxAscent, metrics.fontBoundingBoxDescent,
-              metrics.width
-            ],
-            out >> 2);
-      });
-
-EM_JS(void, web_text_draw,
-      (const char *font, double spacing, double scale, const char *text, double left,
-       double top, int width, int height, unsigned char *out),
-      {
-        const canvas = Module.zxTextCanvas;
-        const context = Module.zxTextContext;
-        canvas.width = width;
-        canvas.height = height;
-        context.font = UTF8ToString(font);
-        context.letterSpacing = spacing + "px";
-        context.fillStyle = "#fff";
-        context.textBaseline = "alphabetic";
-        context.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
-        context.fillText(UTF8ToString(text), 0, 0);
-        const data = context.getImageData(0, 0, width, height).data;
-        for (let i = 0; i < width * height; i++) {
-          HEAPU8[out + i] = data[i * 4 + 3];
-        }
-        Module.zxTextRasters = (Module.zxTextRasters || 0) + 1;
-      });
 
 static uint64_t hash(const char *p, size_t n) {
   uint64_t h = 14695981039346656037ull;

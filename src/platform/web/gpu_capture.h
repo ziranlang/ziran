@@ -4,6 +4,7 @@
 
 typedef struct {
   const char *(*family)(void *, int);
+  void (*changed)(void *);
   void *user;
   float scale;
 } WebGpuCapture;
@@ -12,4 +13,5 @@ void web_gpu_font(char *, size_t, const char *family, int size, int weight, int 
 int web_gpu_capture_text(void *, GpuBuilder *, const AppText *);
 int web_gpu_capture_box(void *, GpuBuilder *, const AppRect *);
 int web_gpu_capture_button(void *, GpuBuilder *, const AppButton *);
+int web_gpu_capture_image(void *, GpuBuilder *, const AppImage *);
 #endif

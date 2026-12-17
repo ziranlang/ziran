@@ -25,6 +25,7 @@ export interface SceneModule {
   _zx_web_ui_error(): number;
   zxUiPaste?: (text: string) => void;
   zxUiFailure?: (error: unknown) => void;
+  zxUiWake?: () => void;
 }
 
 export interface SceneView {
@@ -202,6 +203,7 @@ export function mountScene(
   wasm.zxUiPaste = (value: string) =>
     input(() => withString(value, (pointer) => wasm._zx_web_ui_paste(pointer)));
   wasm.zxUiFailure = fail;
+  wasm.zxUiWake = () => input(() => check(wasm._zx_web_ui_update()));
   const pointerCall = (
     kind: number,
     x: number,
@@ -419,6 +421,7 @@ export function mountScene(
     }
     delete wasm.zxUiPaste;
     delete wasm.zxUiFailure;
+    delete wasm.zxUiWake;
     try {
       check(wasm._zx_web_ui_close());
     } finally {

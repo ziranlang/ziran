@@ -59,6 +59,39 @@ minimal `const base = 3; const total = base + 0;` case.
   by the active republish lanes (`claude-ziran-republish-modules-zx01`,
   `claude-ziran-zx01-republish`, module cohort c8b20f31f); no action here.
 
+## Second increment: proven bitwise results (committed and pushed)
+
+Commit `a40b901b5` "Prove bitwise and tilde results are numbers"
+(src/compiler/zx03.c only, Waozi author, no AI trailer; pushed
+`13a00bbdf..a40b901b5` → git.waozi.xyz master; pushed, CI not checked yet):
+
+- In lower_function's guarded-proof switch, a bitwise binary (sub-ops 12-17)
+  or tilde (unary 3) with at least one Number operand now proves its result
+  F64: mixing Number and BigInt throws, so a returning result cannot be
+  BigInt. The new `number_operand()` consults the f64 pipeline
+  (`l->numbers`) and word facts (word arithmetic records WORD_NUMBER).
+- The dyn intrinsic still runs; the proof unboxes its result to F64, so the
+  result joins the f64 arithmetic pipeline instead of boxing, and
+  typed_flow can prove more registers precise downstream.
+- BigInt-only operands stay dynamic (1n & 2n, ~1n unchanged); `1 & 2n`
+  still throws with a clean stack trace.
+
+Gates (private BUILD_DIR=work/infer/build, all green):
+
+- `make check` exit 0 (127 C module interfaces checked).
+- `coverage:typescript` 2144/2144, `coverage:javascript` 256/256.
+- Four app builds exit 0: Diary, Breeze, Practice, Studio
+  (`/mnt/storage/Projects/harmony/harmony/studio` → `build/cockpit.zx`).
+- Behavior checks: constant-folded and dynamic bitwise cases produce correct
+  JS values; proven results report typeof "number"; BigInt cases stay dyn.
+  Verified the proof condition on the -O0 debug build in gdb (zx03.c:1867:
+  code 13 BINARY, sub-op 12 &, both operands number-proven).
+
+Typed share per app and speed change stay to be measured with the
+declared-types milestone (records, arrays, signatures); this increment
+moves bitwise/tilde results from dyn to typed f64 so downstream arithmetic
+on them stops boxing.
+
 ## Next (charter)
 
 Compile TypeScript from declared types end to end: i32/i64 numbers where

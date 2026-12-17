@@ -7,13 +7,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { TEXT_ENTRIES = 1024, TEXT_BYTES = 16 << 20, TEXT_TILE = 1000 };
+enum { TEXT_ENTRIES = 1024, TEXT_BYTES = 16 << 20 };
 
 typedef struct {
   char *key;
   size_t length;
   uint64_t hash, used;
-  unsigned char *mask;
+  GpuImage *mask;
   float metrics[7];
   size_t bytes;
 } TextRaster;
@@ -91,7 +91,7 @@ static void evict(size_t bytes) {
     TextRaster *t = &texts.entries[oldest];
     texts.bytes -= t->bytes;
     free(t->key);
-    free(t->mask);
+    gpu_image_release(t->mask);
     *t = texts.entries[--texts.count];
   }
 }
@@ -122,22 +122,28 @@ static const TextRaster *raster(const char *font, float spacing, float scale,
   web_text_measure(font, spacing, scale, value, entry.metrics);
   int width = (int)entry.metrics[2], height = (int)entry.metrics[3];
   entry.bytes = (size_t)width * (size_t)height;
-  entry.mask = width > 0 && height > 0 && width <= 16384 && height <= 16384
-                   ? malloc(entry.bytes)
-                   : NULL;
-  if (!entry.mask) {
+  unsigned char *pixels = width > 0 && height > 0 && width <= 16384 && height <= 16384
+                              ? malloc(entry.bytes)
+                              : NULL;
+  if (!pixels) {
     free(key);
     return NULL;
   }
   web_text_draw(font, spacing, scale, value, entry.metrics[0], entry.metrics[1], width,
-                height, entry.mask);
+                height, pixels);
+  entry.mask = gpu_image_create(&(GpuPixels){pixels, width, height, (size_t)width, 1});
+  free(pixels);
+  if (!entry.mask) {
+    free(key);
+    return NULL;
+  }
   evict(entry.bytes);
   if (texts.count == texts.capacity) {
     size_t capacity = texts.capacity ? texts.capacity * 2 : 64;
     TextRaster *grown = realloc(texts.entries, capacity * sizeof *grown);
     if (!grown) {
       free(entry.key);
-      free(entry.mask);
+      gpu_image_release(entry.mask);
       return NULL;
     }
     texts.entries = grown;
@@ -149,34 +155,23 @@ static const TextRaster *raster(const char *font, float spacing, float scale,
   return &texts.entries[texts.count++];
 }
 
-static uint32_t tint(unsigned long color) {
-  unsigned alpha = color == STYLE_TRANSPARENT ? 0 : style_background_alpha(color);
-  return (uint32_t)(color & 0xffffffu) << 8 | alpha;
-}
-
 static int emit(GpuBuilder *b, const TextRaster *t, const AppText *text, float scale,
                 float x0, float y0) {
-  int width = (int)t->metrics[2], height = (int)t->metrics[3];
-  int left = 0, top = 0, right = width, bottom = height;
+  float width = t->metrics[2], height = t->metrics[3];
+  float left = 0, top = 0, right = width, bottom = height;
   if (text->clip_w > 0) {
-    left = (int)floorf(fmaxf(0, (text->clip_x - x0) * scale));
-    top = (int)floorf(fmaxf(0, (text->clip_y - y0) * scale));
-    right = (int)ceilf(fminf(width, (text->clip_x + text->clip_w - x0) * scale));
-    bottom = (int)ceilf(fminf(height, (text->clip_y + text->clip_h - y0) * scale));
+    left = floorf(fmaxf(0, (text->clip_x - x0) * scale));
+    top = floorf(fmaxf(0, (text->clip_y - y0) * scale));
+    right = ceilf(fminf(width, (text->clip_x + text->clip_w - x0) * scale));
+    bottom = ceilf(fminf(height, (text->clip_y + text->clip_h - y0) * scale));
   }
-  uint32_t color = tint(text->color);
-  for (int y = top; y < bottom; y += TEXT_TILE) {
-    for (int x = left; x < right; x += TEXT_TILE) {
-      int w = right - x < TEXT_TILE ? right - x : TEXT_TILE;
-      int h = bottom - y < TEXT_TILE ? bottom - y : TEXT_TILE;
-      GpuPixels tile = {t->mask + (size_t)y * width + x, w, h, (size_t)width, 1};
-      if (!gpu_builder_texture(b, &tile, x0 + x / scale, y0 + y / scale, w / scale,
-                               h / scale, 0, color)) {
-        return 0;
-      }
-    }
+  if (right <= left || bottom <= top) {
+    return 1;
   }
-  return 1;
+  return gpu_builder_glyph_image(b, t->mask, x0 + left / scale, y0 + top / scale,
+                                 (right - left) / scale, (bottom - top) / scale,
+                                 text->color, left / width, top / height, right / width,
+                                 bottom / height);
 }
 
 int web_gpu_capture_text(void *user, GpuBuilder *b, const AppText *text) {

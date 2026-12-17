@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Retain Python dictionary synchronization callbacks across observations, avoiding
+  repeated bound-function allocations while preserving native Map scans,
+  foreign writes and protected exception recovery.
+
 - Verify benchmark captures against their frozen SDK, harness and baseline inputs,
   recording later checkout changes separately so development can continue during
   the full cleverWASM comparison.

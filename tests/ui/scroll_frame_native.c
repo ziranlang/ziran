@@ -1,8 +1,10 @@
 #include "../../src/zx/ui/internal.h"
+#include "../../src/platform/gpu/scene.h"
 #include "../../src/ui/tree.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static Node *node(const char *id) {
   int index = ui_node_find(zx_ui.bundle, id);
@@ -10,8 +12,103 @@ static Node *node(const char *id) {
   return &zx_ui.bundle->node[index];
 }
 
+static int shown_labels;
+
+static int body_text(void *user, GpuBuilder *b, const AppText *t) {
+  (void)b;
+  const App *scene = user;
+  const AppPaint *paint = NULL;
+  for (int i = 0; i < scene->npaint && !paint; i++) {
+    if (scene->paint[i].kind == PaintText && &scene->text[scene->paint[i].index] == t) {
+      paint = &scene->paint[i];
+    }
+  }
+  assert(paint);
+  if (strncmp(t->text, "Setting ", 8) || strchr(t->text + 8, ' ')) {
+    return 1;
+  }
+  AppClip seen = {t->x, t->y, 200, t->size};
+  if (paint->clipped) {
+    seen = app_clip_intersect(paint->clip, seen);
+  }
+  if (paint->shape_count) {
+    AppClip shape = {paint->shape.x, paint->shape.y, paint->shape.w, paint->shape.h};
+    seen = app_clip_intersect(shape, seen);
+  }
+  shown_labels += seen.w > 0 && seen.h > 0;
+  return 1;
+}
+
+static int no_image(void *user, GpuBuilder *b, const AppImage *item) {
+  (void)user;
+  (void)b;
+  (void)item;
+  return 1;
+}
+
+static int no_box(void *user, GpuBuilder *b, const AppRect *item) {
+  (void)user;
+  (void)b;
+  (void)item;
+  return 1;
+}
+
+static int no_button(void *user, GpuBuilder *b, const AppButton *item) {
+  (void)user;
+  (void)b;
+  (void)item;
+  return 1;
+}
+
+static int no_editor(void *user, GpuBuilder *b, const AppEditor *item) {
+  (void)user;
+  (void)b;
+  (void)item;
+  return 1;
+}
+
+/* Count body labels that the GPU capture draws inside their clips. */
+static int captured_body_labels(void) {
+  App *scene = &zx_ui.bundle->scene;
+  GpuCapture capture = {.user = scene,
+                        .text = body_text,
+                        .image = no_image,
+                        .box = no_box,
+                        .button = no_button,
+                        .editor = no_editor};
+  char error[256];
+  shown_labels = 0;
+  GpuScene *frame = gpu_scene_capture(scene, &capture, error, sizeof error);
+  assert(frame);
+  gpu_scene_destroy(frame);
+  return shown_labels;
+}
+
+static void dialog_scroll(void) {
+  ScrollBox *box = node("body")->scroll;
+  assert(box && box->max_y > 700);
+  int labels = captured_body_labels();
+  assert(labels > 0);
+  double time = 1000;
+  for (int swipe = 0; swipe < 3; swipe++) {
+    zx_ui_pointer_down(200, 450, "touch");
+    zx_ui_frame(time += 16);
+    for (int step = 0; step < 10; step++) {
+      zx_ui_scroll_delta(0, 33);
+      zx_ui_frame(time += 16);
+    }
+    zx_ui_pointer_up(200, 120, 0);
+    zx_ui_frame(time += 16);
+    int shown = captured_body_labels();
+    fprintf(stderr, "swipe %d: body y %d of %d, %d labels drawn\n", swipe + 1, box->y,
+            box->max_y, shown);
+    assert(box->y > 0 && shown > 0);
+  }
+  assert(node("title")->y >= 0 && node("actions")->h > 0);
+}
+
 int main(int argc, char **argv) {
-  assert(argc == 2);
+  assert(argc == 2 || (argc == 3 && !strcmp(argv[2], "dialog")));
   FILE *f = fopen(argv[1], "rb");
   assert(f);
   fseek(f, 0, SEEK_END);
@@ -24,6 +121,15 @@ int main(int argc, char **argv) {
   zx_load(&runtime, bytes, n);
   zx_start(&runtime);
   zx_ui_open(&runtime);
+  if (argc == 3) {
+    dialog_scroll();
+    zx_ui_close();
+    zx_dispose(&runtime);
+    free(bytes);
+    puts("Native dialog scroll: touch swipes keep the retained dialog body in the GPU "
+         "scene");
+    return 0;
+  }
   ScrollBox *box = node("scroll")->scroll;
   assert(box && box->max_y == 500);
   int first_y = node("first")->y;

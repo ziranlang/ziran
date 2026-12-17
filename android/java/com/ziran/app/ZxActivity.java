@@ -144,20 +144,18 @@ public class ZxActivity extends ResultActivity {
     }
     // Matches ZX_UI_PIXELS in zx/ui.h.
     private static final int FRAME_PIXELS = 2;
-    // Matches RetainedPixels in zx_host.c.
-    private static final int RETAINED_PIXELS = 3;
-    private native int runtimeFrame(double time, int retainedRevision);
-    private int nativeFrame(double time, int retainedRevision) {
-        return CheckedRuntime.call(() -> runtimeFrame(time, retainedRevision));
+    private native int runtimeFrame(double time);
+    private int nativeFrame(double time) {
+        return CheckedRuntime.call(() -> runtimeFrame(time));
     }
     private native int runtimeFrameDelay(int unchanged);
 
-    private int advanceFrame(double time, int retainedRevision) {
+    private int advanceFrame(double time) {
         boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
         if (tracing)
             Trace.beginSection("ZX frame update");
         try {
-            return nativeFrame(time, retainedRevision);
+            return nativeFrame(time);
         } finally {
             if (tracing)
                 Trace.endSection();
@@ -806,7 +804,7 @@ public class ZxActivity extends ResultActivity {
         if (started && stopped && playbackEnabled) {
             double time = SystemClock.uptimeMillis();
             CheckedRuntime.post(() -> {
-                advanceFrame(time, 0);
+                advanceFrame(time);
                 runOnUiThread(this::updatePlaybackFrame);
             });
         }
@@ -981,10 +979,6 @@ public class ZxActivity extends ResultActivity {
             return;
         }
         super.onBackPressed();
-    }
-
-    public void requestPanFrame(boolean page) {
-        view.frames.request(!page);
     }
 
     // A service wake asks for a poll, without invalidating an unchanged scene.
@@ -2048,11 +2042,9 @@ public class ZxActivity extends ResultActivity {
                 pending = delayed = false;
                 if (!visible)
                     return;
-                int change = advanceFrame(frameTimeNanos / 1_000_000.0, 0);
+                int change = advanceFrame(frameTimeNanos / 1_000_000.0);
                 boolean capture = dirty || change != 0;
-                boolean layout = sync
-                    || (change != 0 && change != FRAME_PIXELS
-                        && change != RETAINED_PIXELS);
+                boolean layout = sync || (change != 0 && change != FRAME_PIXELS);
                 dirty = sync = false;
                 int background = capture ? nativeGpuCapture(gpuWidth, gpuHeight) : -1;
                 if (capture)

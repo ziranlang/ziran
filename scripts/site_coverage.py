@@ -827,11 +827,11 @@ def performance_table(caption, columns, rows):
 
 
 def benchmark_format(execution):
-    """Keep historical labels while accepting current benchmark reports."""
-    formats = [name for name in ("ZX03", "ZX04") if name in execution]
-    if len(formats) != 1:
-        raise ValueError("Expected exactly one ZX03 or ZX04 benchmark format")
-    return formats[0]
+    """Current performance pages accept only current image measurements."""
+    formats = [name for name in execution if re.fullmatch(r"ZX[0-9]{2}", name)]
+    if formats != ["ZX04"]:
+        raise ValueError("Expected ZX04 benchmark measurements")
+    return "ZX04"
 
 
 def python_performance():

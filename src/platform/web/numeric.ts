@@ -603,7 +603,16 @@ class Frame {
           x.id === y.id &&
           x.local === y.local &&
           x.local !== undefined;
-        if (compatible && x.constant === undefined && !x.low) {
+        // Both edges write the same physical locals. Differing constants can
+        // still have exact integer projections. Use the larger magnitude and
+        // drop the projection as soon as any predecessor lacks one.
+        const low =
+          compatible && x.low && y.low
+            ? x.low.max >= y.low.max
+              ? x.low
+              : y.low
+            : undefined;
+        if (compatible && x.constant === undefined && low === x.low) {
           continue;
         }
         if (!fallthrough && target <= this.pc) {
@@ -612,7 +621,7 @@ class Frame {
           continue;
         }
         incoming[i] = compatible
-          ? { kind: x.kind, id: x.id, local: x.local }
+          ? { kind: x.kind, id: x.id, local: x.local, low }
           : undefined;
       }
     }

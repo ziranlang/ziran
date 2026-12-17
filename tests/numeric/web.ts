@@ -241,6 +241,73 @@ const load = [
   [OP.GET, 4, 2, 3],
   [OP.RETURN, 4]
 ];
+// Both paths provide a checked integer index. One is a signed constant,
+// the other an unsigned word. The join must keep the word and the double.
+const joinedIndex = setup(
+  [
+    ...load.slice(0, 4),
+    [OP.BRANCH, 3, 7],
+    [OP.BINARY, 4, 17, 3, 1],
+    [OP.JUMP, 8],
+    number(4, 0),
+    [OP.GET, 5, 2, 4],
+    [OP.RETURN, 5]
+  ],
+  1,
+  new Uint32Array([13, 21])
+);
+assert.equal(joinedIndex.run(0), 13);
+assert.equal(joinedIndex.run(1), 21);
+assert.throws(() => joinedIndex.run(-1));
+assert.throws(() => joinedIndex.run(2));
+joinedIndex.program.functions[1].code[7] = number(4, 0.5);
+assert.equal(
+  joinedIndex.link(),
+  undefined,
+  "one fractional edge invalidates the index"
+);
+
+// A larger bound on the fallthrough edge makes the product inexact. Its
+// double must round before conversion to a word, even after the join.
+const joinedProduct = setup([
+  [OP.ARGUMENT, 0, 0],
+  number(1, 2 ** 26),
+  number(2, 1),
+  [OP.BRANCH, 0, 6],
+  [OP.BINARY, 3, 0, 2, 2],
+  [OP.JUMP, 8],
+  [OP.BINARY, 3, 2, 1, 1],
+  [OP.BINARY, 3, 0, 3, 2],
+  number(4, 3),
+  [OP.BINARY, 5, 2, 3, 4],
+  number(6, 0),
+  [OP.BINARY, 7, 17, 5, 6],
+  [OP.RETURN, 7]
+]);
+assert.equal(joinedProduct.run(1), 6);
+assert.equal(joinedProduct.run(0), ((2 ** 52 + 1) * 3) >>> 0);
+
+// A growing loop bound invalidates the projection already used at the header.
+const growingProduct = setup([
+  [OP.ARGUMENT, 0, 0],
+  number(1, 1),
+  number(2, 0),
+  [OP.BINARY, 3, 0, 1, 2],
+  [OP.BRANCH, 0, 9],
+  [OP.BINARY, 3, 0, 3, 3],
+  [OP.BINARY, 4, 1, 0, 1],
+  [OP.BINARY, 0, 13, 4, 2],
+  [OP.JUMP, 4],
+  [OP.BINARY, 5, 0, 3, 1],
+  number(6, 3),
+  [OP.BINARY, 7, 2, 5, 6],
+  [OP.BINARY, 8, 17, 7, 2],
+  [OP.RETURN, 8]
+]);
+for (const count of [0, 2, 52]) {
+  assert.equal(growingProduct.run(count), ((2 ** count + 1) * 3) >>> 0);
+}
+
 // A move must copy both representations before the source register is reused.
 const movedIndex = setup(
   [

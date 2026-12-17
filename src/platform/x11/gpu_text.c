@@ -3,13 +3,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { TEXT_SETS = 1024, TEXT_WAYS = 4, TEXT_BYTES = 32 << 20, GLYPH_TILE = 1000 };
+enum { TEXT_SETS = 1024, TEXT_WAYS = 4, TEXT_BYTES = 32 << 20 };
 
 typedef struct {
   uint64_t hash, font, used;
   float spacing;
   int password, left, top, w, h, width;
-  unsigned char *mask;
+  GpuImage *mask;
   char *text;
 } TextMask;
 
@@ -23,7 +23,7 @@ static void text_discard(TextMask *entry) {
   if (entry->mask) {
     cache.bytes -= (size_t)entry->w * entry->h;
   }
-  free(entry->mask);
+  gpu_image_release(entry->mask);
   free(entry->text);
   memset(entry, 0, sizeof *entry);
 }
@@ -102,14 +102,10 @@ static TextMask *text_raster(X11TextFont *font, const char *value, float spacing
     x11_text_draw(cr, font, &white, -entry.left, font->ascent - entry.top, shown,
                   length, spacing);
     cairo_surface_flush(surface);
-    entry.mask = !cairo_status(cr) ? malloc((size_t)entry.w * entry.h) : NULL;
-    if (entry.mask) {
-      const unsigned char *data = cairo_image_surface_get_data(surface);
-      int stride = cairo_image_surface_get_stride(surface);
-      for (int row = 0; row < entry.h; row++) {
-        memcpy(entry.mask + (size_t)row * entry.w, data + (size_t)row * stride,
-               (size_t)entry.w);
-      }
+    if (!cairo_status(cr)) {
+      GpuPixels pixels = {cairo_image_surface_get_data(surface), entry.w, entry.h,
+                          (size_t)cairo_image_surface_get_stride(surface), 1};
+      entry.mask = gpu_image_create(&pixels);
     }
     cairo_destroy(cr);
     cairo_surface_destroy(surface);
@@ -149,17 +145,13 @@ int x11_gpu_text(GpuBuilder *builder, X11TextFont *font, const AppText *text) {
   if (raster->mask) {
     AppClip box = {text->x + raster->left, text->y + raster->top, raster->w, raster->h};
     AppClip shown = app_clip_intersect(box, clip);
-    for (int y = 0; y < shown.h; y += GLYPH_TILE) {
-      for (int x = 0; x < shown.w; x += GLYPH_TILE) {
-        int column = shown.x - box.x + x, row = shown.y - box.y + y;
-        GpuPixels tile = {raster->mask + (size_t)row * raster->w + column,
-                          shown.w - x < GLYPH_TILE ? shown.w - x : GLYPH_TILE,
-                          shown.h - y < GLYPH_TILE ? shown.h - y : GLYPH_TILE,
-                          (size_t)raster->w, 1};
-        if (!gpu_builder_glyph(builder, &tile, shown.x + x, shown.y + y, text->color)) {
-          return 0;
-        }
-      }
+    if (shown.w > 0 && shown.h > 0 &&
+        !gpu_builder_glyph_image(builder, raster->mask, shown.x, shown.y, shown.w,
+                                 shown.h, text->color, (float)(shown.x - box.x) / box.w,
+                                 (float)(shown.y - box.y) / box.h,
+                                 (float)(shown.x + shown.w - box.x) / box.w,
+                                 (float)(shown.y + shown.h - box.y) / box.h)) {
+      return 0;
     }
   }
   if (text->decoration) {

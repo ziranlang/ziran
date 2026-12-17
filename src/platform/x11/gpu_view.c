@@ -11,41 +11,47 @@ struct X11GpuView {
   GpuRenderHost host;
   void (*render_close)(void);
   UiDamage damage;
+  char *display;
+  Window window;
   X11Gpu *context;
   GpuRenderer *renderer;
   GpuScene *scene;
+  char failure[256];
 };
 
 typedef struct {
   X11GpuView *view;
-  const char *display;
-  Window window;
   GpuScene *next;
   int force, result;
   char error[256];
 } Command;
 
 static void open_render(void *payload) {
-  Command *command = payload;
-  X11GpuView *view = command->view;
-  view->context = x11_gpu_open(command->display, command->window, command->error,
-                               sizeof command->error);
+  X11GpuView *view = payload;
+  view->context =
+      x11_gpu_open(view->display, view->window, view->failure, sizeof view->failure);
   if (!view->context) {
     return;
   }
   view->renderer =
-      gpu_renderer_create(&view->host, command->error, sizeof command->error);
+      gpu_renderer_create(&view->host, view->failure, sizeof view->failure);
   if (!view->renderer) {
     x11_gpu_close(view->context);
     view->context = NULL;
-    return;
   }
-  command->result = 1;
 }
 
 static void draw_render(void *payload) {
   Command *command = payload;
   X11GpuView *view = command->view;
+  if (!view->renderer) {
+    command->result = -1;
+    snprintf(command->error, sizeof command->error, "%s",
+             view->failure[0] ? view->failure : "GPU renderer is unavailable");
+    gpu_scene_destroy(command->next);
+    command->next = NULL;
+    return;
+  }
   GpuScene *next = command->next ? command->next : view->scene;
   command->result = gpu_renderer_draw(view->renderer, next, 0, command->force);
   if (command->result < 0) {
@@ -65,7 +71,7 @@ static void draw_render(void *payload) {
 
 static void close_render(void *payload) {
   X11GpuView *view = payload;
-  if (view->render_close) {
+  if (view->renderer && view->render_close) {
     view->render_close();
   }
   gpu_renderer_destroy(view->renderer);
@@ -95,18 +101,26 @@ X11GpuView *x11_gpu_view_open(const char *display, Window window,
     view->host = *host;
   }
   view->render_close = render_close;
+  view->window = window;
+  view->display = strdup(display);
+  if (!view->display) {
+    copy_error(error, capacity, "cannot allocate GPU view");
+    free(view);
+    return NULL;
+  }
   ZxExecutorConfig config = {.workers = 1, .capacity = 2, .name = "ZX render"};
   view->executor = zx_executor_create(&config);
   if (!view->executor) {
     copy_error(error, capacity, "cannot create GPU render thread");
+    free(view->display);
     free(view);
     return NULL;
   }
-  Command command = {.view = view, .display = display, .window = window};
-  if (zx_executor_call(view->executor, open_render, &command) || !command.result) {
-    copy_error(error, capacity,
-               command.error[0] ? command.error : "GPU initialization dispatch failed");
+  if (zx_executor_submit(view->executor,
+                         (ZxTask){.run = open_render, .payload = view})) {
+    copy_error(error, capacity, "GPU initialization dispatch failed");
     zx_executor_destroy(view->executor);
+    free(view->display);
     free(view);
     return NULL;
   }
@@ -158,5 +172,6 @@ void x11_gpu_view_close(X11GpuView *view) {
   zx_executor_call(view->executor, close_render, view);
   zx_executor_destroy(view->executor);
   ui_damage_dispose(&view->damage);
+  free(view->display);
   free(view);
 }

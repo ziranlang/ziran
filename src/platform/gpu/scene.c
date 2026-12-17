@@ -84,6 +84,8 @@ struct GpuBuilder {
   Atlas atlas[2], glyphs;
   Placement *placed;
   size_t placed_count, placed_capacity;
+  State pushed[4];
+  int push_count;
   int group_count;
   int groups[GPU_MAX_GROUPS];
   float alpha[GPU_MAX_GROUPS];
@@ -667,6 +669,28 @@ static int clip(GpuBuilder *b, float x, float y, float w, float h, float r, int 
   return 1;
 }
 
+int gpu_builder_push(GpuBuilder *b, const float *transform, const AppClip *area) {
+  if (b->failed) {
+    return 0;
+  }
+  if (b->push_count == (int)(sizeof b->pushed / sizeof *b->pushed)) {
+    return fail(b, "builder state nesting exceeded");
+  }
+  b->pushed[b->push_count++] = b->state;
+  if (transform) {
+    float outer[6];
+    memcpy(outer, b->state.matrix, sizeof outer);
+    app_transform_multiply(outer, transform, b->state.matrix);
+  }
+  return !area || clip(b, area->x, area->y, area->w, area->h, 0, 0);
+}
+
+void gpu_builder_pop(GpuBuilder *b) {
+  if (b->push_count) {
+    b->state = b->pushed[--b->push_count];
+  }
+}
+
 static int command_clip(GpuBuilder *b, const AppPaint *p) {
   if (p->clipped && !clip(b, p->clip.x, p->clip.y, p->clip.w, p->clip.h, 0, 0)) {
     return 0;
@@ -1199,7 +1223,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
     }
     b.state = saved;
   }
-  if (!b.failed && (depth || b.group_count)) {
+  if (!b.failed && (depth || b.group_count || b.push_count)) {
     fail(&b, "unclosed scene group");
   }
   page_close(&b, &b.atlas[0]);

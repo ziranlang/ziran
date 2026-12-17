@@ -38,6 +38,8 @@ int gpu_builder_texture(GpuBuilder *, const GpuPixels *, float, float, float, fl
 int gpu_builder_texture_uv(GpuBuilder *, const GpuPixels *, float, float, float, float,
                            float, uint32_t, float, float, float, float);
 int gpu_builder_glyph(GpuBuilder *, const GpuPixels *, float, float, unsigned long);
+int gpu_builder_push(GpuBuilder *, const float *transform, const AppClip *clip);
+void gpu_builder_pop(GpuBuilder *);
 GpuImage *gpu_image_create(const GpuPixels *);
 void gpu_image_retain(GpuImage *);
 void gpu_image_release(GpuImage *);

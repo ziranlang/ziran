@@ -289,6 +289,13 @@
   archived specification pages, the version explorer and all archived
   version references from the site and guides.
 
+- Draw the ZX specification figures from decoded images: the source-to-host
+  pipeline, every word of the 132-byte reference vector by table, text, export
+  and function records, and instruction headers byte by byte. The docs
+  generator compiles a one-function library, checks each table boundary,
+  function record and instruction against `ziran inspect --graph`, and takes
+  the magic and revision from the decoded files.
+
 - Optimize LLVM bodies containing 8,192 through 16,384 instructions for size.
   Preserve the existing optimization limit for larger bodies. Paired Linux
   tests reduced 256-bit arithmetic time by 13.7% and Base64 time by 6.8%;

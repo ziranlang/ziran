@@ -10,6 +10,8 @@ operation space below. A reader rejects unsupported instructions and required
 features before execution. Target-specific native code and profiling state
 remain outside the portable image.
 
+<!-- zx-figure: pipeline -->
+
 ## Encoding
 
 All words are unsigned little-endian 32-bit integers. `u64` is low word then
@@ -45,11 +47,15 @@ one word. Forward table references are allowed and checked after decoding.
 | Entry      | `module root, global? program, global? view` with global indices relative to root                                                                    |
 | Locations  | `function, block, instruction, text file, line, column, vec(binding) names`                                                                          |
 
+<!-- zx-figure: layout -->
+
 - An export is `text name, global slot, signature? callable`. Current readers require `none` for the signature. Source-language public types belong in external `.d.ts` bindings, never in export records or the image text pool solely for declarations. Binary source imports require those declarations; readers never fabricate language types from ZX tags. A binding is `text name, value`. Names at a location describe the visible bindings until the next location in that block. Lines and columns start at one, columns count UTF-16 units. Locations sort by unique `(function, block, instruction)`. Keep binding data when required by reflection or the debug library. Files use reproducible module-relative names.
 - Deduplicate identical text, bytes and signatures. Preserve UTF-16 units exactly. Identity, import and export names are nonempty and contain no NUL. Require unique module identities, export names within a module and import triples. String equality uses exact code units. Do not normalize names at load time.
 - Modules are in initialization order. Link dependency components before their importers. Within a cycle use source dependency order in depth-first postorder, starting at root, visiting a module once. Emit only reachable modules. Allocate all slots before initialization. A read of an uninitialized slot traps unless the frontend has explicitly initialized it to a language value. The root may be a library with neither entry. A present entry references a callable export. Launch arguments and UI entry behavior follow the existing host interfaces.
 - Convention `0` is exact positional parameters, convention `1` receives a single `dyn` argument pack and returns `dyn`. Convention `2` takes the same pack for single-result variadic callbacks. Convention `3` takes positional parameters and produces a promise for the async body. The pack holds the actual count and values, including zero arguments. Frontends implement missing parameters, extra arguments, Lua result expansion and default arguments explicitly. Initializers are capture-free, convention 0, `() → void`. They publish exports through slots. Lua chunk results bind the default export. The linker inserts entry adapters when signatures differ. A provider must match interface, operation, ABI version and signature exactly.
 - A module may read another module's declared exported slots. Only the owner writes its slots. Exports with a callable signature hold a `fn` checked against that signature when bound. Typed direct links require matching parameter, result and convention records. Bindings that can be replaced must remain observable.
+
+<!-- zx-figure: records -->
 
 ## Types, storage and control flow
 
@@ -95,6 +101,8 @@ the entire operand span before reading or allocating it. Reject noncanonical
 extensions, unknown operations, unsupported types and incorrect signatures.
 A block needs at least 12 bytes and a function at least 32 bytes.
 For example, `text.const` with pool index 7 is `0x00010902 0x00000007`.
+
+<!-- zx-figure: instructions -->
 
 The table below lists the contents of the operand vector. Lowercase
 `x y z p c v` denote SSA IDs. Other fields are immediates designated by name.

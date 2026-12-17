@@ -4,6 +4,7 @@
 #include "ui/svg.h"
 #include <GLES3/gl3.h>
 #include <emscripten.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -23,6 +24,32 @@ static unsigned char raw[8 + 4 * 4];
 static SvgPoint square[] = {{0, 0, 0}, {12, 0, 0}, {12, 12, 0}, {0, 12, 0}};
 static SvgPath green = {square, 4, 0xff00ff00, 0, 0, 1, 0, 0, 0};
 static SvgImage svg = {&green, 1};
+
+double web_measure(const char *, double, const char *, int);
+
+int platform_text_width(int font, int size, int weight, int italic, float spacing,
+                        const char *s) {
+  (void)font;
+  char css[128];
+  web_gpu_font(css, sizeof css, "sans-serif", size, weight, italic);
+  return (int)ceil(web_measure(css, spacing, s, 0));
+}
+
+int platform_text_height(int font, int size, int weight, int italic) {
+  (void)font;
+  char css[128];
+  web_gpu_font(css, sizeof css, "sans-serif", size, weight, italic);
+  return (int)ceil(web_measure(css, 0, "", 1));
+}
+
+static const char *family(void *u, int font);
+static WebGpuCapture editing = {.family = family};
+
+static int editor(void *u, GpuBuilder *b, const AppEditor *e) {
+  (void)u;
+  editing.scale = scale;
+  return web_gpu_capture_editor(&editing, b, e);
+}
 
 static void changed(void *u) {
   (void)u;
@@ -143,7 +170,23 @@ static GpuScene *capture(void) {
   rect(a, 50, 90, 20, 20, 4, 0xffffff);
   a->rect[a->nrect - 1].shadows = (BoxShadows){
       .count = 1, .layers = {{.x = 3, .y = 3, .blur = 4, .color = 0x800000ff}}};
+  a->editor = (AppEditor){.visible = 1,
+                          .x = 38,
+                          .y = 62,
+                          .w = 48,
+                          .h = 18,
+                          .size = 12,
+                          .font = 1,
+                          .text = "edit",
+                          .cursor = 2,
+                          .anchor = 4,
+                          .bg = 0xffffff,
+                          .color = 0x000000,
+                          .selection_bg = 0x0000ff,
+                          .selection_color = 0xffffff,
+                          .paint_after = a->npaint};
   GpuCapture capture = {.text = text,
+                        .editor = editor,
                         .image = image,
                         .retain_three = retain,
                         .release_three = release,

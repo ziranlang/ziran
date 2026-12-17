@@ -334,7 +334,7 @@ def main():
                 else:
                     results = execute(name, rows, scratch, tools, args.markdown_backends)
                     artifacts = {key: hashlib.sha256(value.read_bytes()).hexdigest() for key, value in tools.items()}
-                    execution = 'TypeScript frontend / frozen C ZX interpreter'
+                    execution = 'TypeScript language / frozen C ZX interpreter'
             suite, measured = report(name, rows, results)
             # A concurrent commit can update provenance without changing the
             # bytes compiled. Guard source content, retaining final provenance.
@@ -343,7 +343,7 @@ def main():
             measured.update(artifacts=artifacts, execution=execution)
             if results and name in {'commonmark', 'gfm'} and args.markdown_backends:
                 backend = json.loads((scratch / f'{name}-paths.json').read_text())
-                measured['execution'] = 'TypeScript frontend / shared C99 bodies compiled to ZX; C interpreter, emitted native, portable JavaScript and Chromium'
+                measured['execution'] = 'TypeScript language / shared C99 bodies compiled to ZX; C interpreter, emitted native, portable JavaScript and Chromium'
                 measured['browser_version'] = backend['browserVersion']
                 measured['backend_artifacts'] = backend['artifacts']
             reports[name] = dict(suite=suite, measurement=measured)

@@ -193,10 +193,10 @@ build/catch
             <code>api.Score</code> from <code>scoring/api/Score.java</code>.
           </p>
           <p>
-            The frontend reads ordinary and transitive dependencies, exports, opens,
-            <code>uses</code> and <code>provides</code>. With a declared service use,
-            <code>ServiceLoader.load</code> can construct source providers using their
-            zero-argument constructors. The available operations include
+            The Java compiler reads ordinary and transitive dependencies, exports,
+            opens, <code>uses</code> and <code>provides</code>. With a declared service
+            use, <code>ServiceLoader.load</code> can construct source providers using
+            their zero-argument constructors. The available operations include
             <code>iterator</code> and <code>findFirst</code>. Resolution uses the source
             tree at build time. The implementation does not load modular JARs, create
             runtime layers or handle the full module resolution and reflection APIs.
@@ -207,11 +207,11 @@ build/catch
           <ul>
             <li>
               Classes can have fields, initializer blocks, constructors, static and
-              instance methods, inheritance and overrides. The frontend accepts abstract
-              classes and methods. Member classes can be static or have an enclosing
-              instance. Local and anonymous classes can capture method locals. Support
-              for nested types is limited to the same source file. Interface fields and
-              static methods have a separate runtime value. An entry
+              instance methods, inheritance and overrides. The Java compiler accepts
+              abstract classes and methods. Member classes can be static or have an
+              enclosing instance. Local and anonymous classes can capture method locals.
+              Support for nested types is limited to the same source file. Interface
+              fields and static methods have a separate runtime value. An entry
               <code>static void main(String[] args)</code> receives an empty array.
               Records support components, accessors, and explicit or compact canonical
               constructors. Enums support simple constants, <code>name()</code>,
@@ -324,12 +324,12 @@ build/catch
               <code>UnsatisfiedLinkError</code> on invocation.
             </li>
             <li>
-              The frontend accepts declarations with annotations, <code>throws</code>,
-              <code>sealed</code>, <code>transient</code> and <code>volatile</code>. It
-              does not enforce all Java modifier, annotation, visibility or checked
-              exception rules. General reflection, Java binary loading and the general
-              Java class library are unsupported. Shared checker diagnostics can include
-              TypeScript codes.
+              The Java compiler accepts declarations with annotations,
+              <code>throws</code>, <code>sealed</code>, <code>transient</code> and
+              <code>volatile</code>. It does not enforce all Java modifier, annotation,
+              visibility or checked exception rules. General reflection, Java binary
+              loading and the general Java class library are unsupported. Shared checker
+              diagnostics can include TypeScript codes.
             </li>
             <li>
               Android public static final <code>int</code> and
@@ -337,8 +337,8 @@ build/catch
               37.0 values. For example, importing <code>android.view.View</code> permits
               <code>View.GONE</code>, and a static import permits <code>GONE</code>.
               Fully qualified and package wildcard access are supported too. The C99
-              frontend retains their declared Java types and needs no Android runtime.
-              Android objects, methods, constructors and other fields remain
+              language support retains their declared Java types and needs no Android
+              runtime. Android objects, methods, constructors and other fields remain
               unsupported. The
               <a href="https://ziran-lang.org/coverage/android">Android API report</a>
               measures constant access separately from Java language compatibility.

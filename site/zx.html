@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="assets/zx.css?v=99182108da99" />
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
-    <script defer src="assets/zx.js?v=08ca71d09a08"></script>
+    <script defer src="assets/zx.js?v=f92c0f062fe2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -168,8 +168,8 @@
           <section aria-labelledby="architecture">
             <h2 id="architecture">Architecture</h2>
             <p>
-              The C99, TypeScript, JavaScript, Lua, Python and Java frontends share one
-              linker. Each frontend translates the supported language features into
+              The C99, TypeScript, JavaScript, Lua, Python and Java languages share one
+              linker. Each one translates the supported language features into
               operations on a typed graph of functions and basic blocks.
             </p>
             <ol class="zx-path zx-interactive" aria-label="From source to execution">
@@ -197,7 +197,7 @@
             <div class="zx-stage-detail" aria-live="polite">
               <p class="zx-label" id="stage-label">02 · Shared optimizer</p>
               <p id="stage-detail">
-                Every frontend reaches the same typed graph. The optimizer works before
+                Every language reaches the same typed graph. The optimizer works before
                 the image is written, so portable execution and native compilation
                 consume the same optimized program.
               </p>

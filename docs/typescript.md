@@ -54,7 +54,7 @@ this subset. Type declarations cover more operations than the runtime.
   types to importers without introducing local names or binding host services.
 - `const`, `let`, `var`, typed parameters, return types, interfaces, aliases and
   destructured parameters/bindings. Types are checked before code generation.
-  Optional properties accept explicit `undefined` under the frontend's strict
+  Optional properties accept explicit `undefined` under the checker's strict
   non-exact-optional rules, while other supplied values retain their field type.
 - An interface can extend `Uint8Array` or another array type with further
   methods, as Node's `Buffer` does. Values keep their element access and

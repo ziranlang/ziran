@@ -1,11 +1,11 @@
 const stages = {
   source: [
-    "01 · Language frontends",
-    "C99, TypeScript, JavaScript, Lua, Python and Java frontends translate supported language features into the shared graph. Language-specific coercions and observable effects remain explicit."
+    "01 · Languages",
+    "C99, TypeScript, JavaScript, Lua, Python and Java translate supported language features into the shared graph. Language-specific coercions and observable effects remain explicit."
   ],
   graph: [
     "02 · Shared optimizer",
-    "Every frontend reaches the same typed graph. The optimizer works before the image is written, so portable execution and native compilation consume the same optimized program."
+    "Every language reaches the same typed graph. The optimizer works before the image is written, so portable execution and native compilation consume the same optimized program."
   ],
   image: [
     "03 · Portable bytes",

@@ -259,11 +259,11 @@
                 The inventory contains every file eligible for the pinned Test262 strict
                 SameValue adapter, not every ECMAScript feature. Each selected file runs
                 on a pinned reference engine and then as .mjs through Ziran's JavaScript
-                frontend on the ZX interpreter, generated native executable and portable
-                JavaScript interpreter. All three must match the assertion count the
-                reference completed. V8 in the pinned Node judges every file first.
-                Where V8 lacks a proposal or fails the file's own assertions, the pinned
-                JavaScriptCore and then the pinned engine262 establish the count.
+                language support on the ZX interpreter, generated native executable and
+                portable JavaScript interpreter. All three must match the assertion
+                count the reference completed. V8 in the pinned Node judges every file
+                first. Where V8 lacks a proposal or fails the file's own assertions, the
+                pinned JavaScriptCore and then the pinned engine262 establish the count.
                 Compiler rejections are failures. A file no reference engine completes
                 is unresolved and receives no exercised or passing credit. The adapter
                 excludes special flags, includes, negative tests and unsupported harness

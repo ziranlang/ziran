@@ -106,7 +106,7 @@
       <div class="article-grid">
         <article class="article-body">
           <p>
-            All frontends share one linker. Run the program in memory or save a
+            All languages share one linker. Run the program in memory or save a
             <a href="zx.html">ZX image</a> for <a href="packaging.html">packaging</a>.
           </p>
           <p>
@@ -172,8 +172,8 @@ build/greetings
               <tr>
                 <td><code>src/compiler/</code></td>
                 <td>
-                  Language frontends, type checking, linking, ZX encoding and build
-                  commands
+                  Language parsers and lowering, type checking, linking, ZX encoding and
+                  build commands
                 </td>
               </tr>
               <tr>
@@ -363,7 +363,7 @@ build/greetings
               <tr>
                 <td>LÖVE</td>
                 <td>
-                  The Lua frontend compiles game code into ZX and links the LÖVE API.
+                  The Lua support compiles game code into ZX and links the LÖVE API.
                 </td>
                 <td>
                   The LÖVE provider uses shared batch and physics headers. It still
@@ -385,11 +385,11 @@ build/greetings
             </tbody>
           </table>
           <p>
-            A C file imported as portable source goes through the C99 frontend. A file
-            listed as provider code in <code>native.json</code> is built for the host. A
-            header can be shared between both, as the math examples show. See the
-            <a href="vision.html">module model</a> for the migration of reusable code
-            into ZX.
+            A C file imported as portable source goes through the C99 language support.
+            A file listed as provider code in <code>native.json</code> is built for the
+            host. A header can be shared between both, as the math examples show. See
+            the <a href="vision.html">module model</a> for the migration of reusable
+            code into ZX.
           </p>
           <h2 id="ui-boundary">UI boundary</h2>
           <ul>
@@ -427,7 +427,7 @@ build/greetings
           <h2 id="migration-and-security">Migration and security</h2>
           <ul>
             <li>
-              The checked frontend supports the documented subset (<a
+              The checked TypeScript language supports the documented subset (<a
                 href="typescript.html"
                 >typescript.md</a
               >) and rejects unsupported constructs with a source location.

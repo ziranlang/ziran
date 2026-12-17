@@ -181,9 +181,9 @@ and the portable interpreter. See
   account sync migration remains. Check with `npm run check:habits`.
 - [Python](docs/python.md) — compile `.py` files to ZX with CPython 3.13 at build
   time. Run `npm run coverage:python` to reproduce the [syntax coverage report](https://ziran-lang.org/coverage/python).
-- [Java](docs/java.md) — experimental source frontend targeting ZX. Try
+- [Java](docs/java.md) — experimental Java language support targeting ZX. Try
   `./ziran run examples/gdx/Catch.java` without installing a JVM.
-- [libGDX](docs/libgdx.md) — portable API bindings shared by all frontends.
+- [libGDX](docs/libgdx.md) — portable API bindings shared by all languages.
   Play `./ziran run examples/gdx/main.tsx` or run `npm run coverage:libgdx`
   to compare the math API and game simulation with upstream.
 - [Lua](docs/lua.md) — Lua 5.1 sources compile to the same ZX images and
@@ -199,7 +199,7 @@ explains how to read the results and run all suites.
 
 | Path                  | Owns                                                              |
 | --------------------- | ----------------------------------------------------------------- |
-| `src/compiler/`       | Language frontends, type checker, linker and instruction lowering |
+| `src/compiler/`       | Language parsers, type checker, linker and instruction lowering |
 | `src/compiler/llvm.c` | LLVM IR generation for native builds and embedded hosts           |
 | `src/zx/`             | ZX format, tagged values, loading, execution                      |
 | `src/platform/`       | native and browser hosts                                          |

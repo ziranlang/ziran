@@ -111,7 +111,7 @@ first paint. The site theme and exported Material UI theme are independent.
       node_modules/.bin/prettier --write site/coverage.html site/coverage/three.html
 
   Use `coverage:json` and `coverage:xml` for the pinned RFC 8259 and XML 1.0
-  grammar inventories. Both exercise all six frontends. XML measures the native
+  grammar inventories. Both exercise all six languages. XML measures the native
   DOM host; JSON measures ZX, portable execution and native code. See the
   [data format workflow](../tests/coverage/standards/README.md) for their scope.
   The [Python-compatible library workflow](../tests/coverage/pylibs/README.md)
@@ -128,7 +128,7 @@ first paint. The site theme and exported Material UI theme are independent.
   coverage pages again to publish the timings alongside the API results.
 
   Use `xterm` and `coverage:xterm` for the terminal API and VT sequences. It
-  compares all three frontends with xterm.js in Node and headless Chromium.
+  compares all three languages with xterm.js in Node and headless Chromium.
 
   For JavaScript, use `npm run coverage:javascript -- --limit 6633 --seed 262`
   to measure the entire pinned inventory. This runs the
@@ -143,7 +143,7 @@ first paint. The site theme and exported Material UI theme are independent.
   Chromium. Set `CHROMIUM` when the executable is outside PATH.
   For the public CUI binding, use `cui` and `coverage:cui` with Emscripten and
   headless Chromium. The report includes the Ziran host and CUI source hashes.
-  Use `c` and `coverage:c` for the C99 frontend. Use `love` and `coverage:love` for the separate LÖVE API suite, which requires each case to pass on both native Lua/C and browser C/Wasm (requires native audio/graphics development packages, private Xvfb, Emscripten and Chromium). The updater rejects reports
+  Use `c` and `coverage:c` for the C99 language. Use `love` and `coverage:love` for the separate LÖVE API suite, which requires each case to pass on both native Lua/C and browser C/Wasm (requires native audio/graphics development packages, private Xvfb, Emscripten and Chromium). The updater rejects reports
   whose captured inputs changed during measurement, preserves the other suites,
   and records local modifications without linking them as committed source.
   Commit, push and deploy the refreshed report and index. Pushing compiler

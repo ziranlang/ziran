@@ -162,9 +162,10 @@ ZIRAN_ANDROID_APK=&quot;$PWD/build/petal-catch.apk&quot; \
 </code></pre>
           <p>
             All three targets use
-            <a href="architecture.html">the same ZX program model</a>. The Java frontend
-            compiles the game logic directly into ZX. Android's platform activity hosts
-            the app. No target loads a libGDX JAR or needs a JVM for the game logic.
+            <a href="architecture.html">the same ZX program model</a>. The Java language
+            support compiles the game logic directly into ZX. Android's platform
+            activity hosts the app. No target loads a libGDX JAR or needs a JVM for the
+            game logic.
           </p>
           <h2 id="what-the-compatibility-layer-provides">
             What the compatibility layer provides
@@ -451,7 +452,7 @@ npm run coverage:libgdx -- --output /tmp/libgdx.json
             core JAR and inventories declared public types, nested types, fields,
             constructors and method overloads by package. Each measured case compares
             the upstream Java result with both a Java and a TypeScript client compiled
-            to ZX. The runner also executes each frontend's image on the portable
+            to ZX. The runner also executes each language's image on the portable
             runtime, as a native executable and in headless Chromium, comparing each
             result with the same upstream value. <code>--zx-only</code> skips those
             targets for a focused development check and cannot emit published suite
@@ -462,7 +463,7 @@ npm run coverage:libgdx -- --output /tmp/libgdx.json
           <p>
             The verified checkpoint passes <strong>3,030 of 14,986</strong> inventoried
             signatures (20.22%): 158 constructors, 1,948 fields and 924 methods. The
-            fixed 20% target is 2,998 signatures. All 5,521 expressions per frontend
+            fixed 20% target is 2,998 signatures. All 5,521 expressions per language
             match the pinned Java reference through Java and TypeScript on ZX, native,
             portable and Chromium. The remaining 11,956 signatures retain their untested
             status. Numeric GL tokens and enum constants measure values and identity,

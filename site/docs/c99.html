@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="The portable C99 frontend: source modules, supported constructs and documented limits."
+      content="The portable C99 language: source modules, supported constructs and documented limits."
     />
     <title>C99 sources — Ziran docs</title>
     <link rel="canonical" href="https://ziran-lang.org/docs/c99" />
@@ -102,7 +102,7 @@
         <p class="eyebrow">Documentation</p>
         <h1 id="c99-sources">C99 sources</h1>
         <p>
-          The portable C99 frontend: source modules, supported constructs and documented
+          The portable C99 language: source modules, supported constructs and documented
           limits.
         </p>
       </div>
@@ -137,7 +137,7 @@ export function main(): void {
             Lua accepts <code>require("./cmod")</code> or
             <code>require("./cmod.c")</code> and receives an object of its exports, like
             TypeScript modules. C modules initialize before the requiring module, and
-            their static data lives in one per-module block. A C entry can use
+            their static data lives in linear memory. A C entry can use
             <code>main(void)</code> or <code>main(int argc, char **argv)</code>. ZX
             starts it without application arguments, with <code>argc</code> equal to
             zero and <code>argv[0]</code> null.
@@ -234,17 +234,17 @@ static void zx_module_init(void) {
           <h2 id="portable-semantics">Portable semantics</h2>
           <ul>
             <li>
-              Pointers are objects <code>{block, offset}</code>; <code>NULL</code> is
-              the object with zero number fields, and null-pointer checks are runtime
-              comparisons. Memory blocks hold arrays of 32-bit slots. Heap blocks
-              release their slot arrays on <code>free</code>.
+              C memory is one little-endian linear memory per runtime, as in Wasm. A
+              pointer is a 32-bit byte offset into it and <code>NULL</code> is zero.
+              Loads and stores are not checked: an access outside an object has
+              undefined behavior as in C. <code>malloc</code>, <code>free</code>,
+              statics, string literals and addressable locals all live in that memory.
             </li>
             <li>
               Integer arithmetic supports the exact-width <code>stdint.h</code> types
               through 64 bits. <code>int</code> is 32-bit, and <code>long</code> and
-              <code>long long</code> are 64-bit. ZX represents 64-bit values as two
-              unsigned 32-bit words and stores them in adjacent little-endian slots.
-              Division truncates toward zero and division by zero throws.
+              <code>long long</code> are 64-bit. Division truncates toward zero and
+              division by zero throws.
             </li>
             <li>
               Structs are value types: assignment, parameter passing and returns copy
@@ -259,12 +259,13 @@ static void zx_module_init(void) {
             </li>
             <li>
               Function pointers are ZX closures; calling through them and passing them
-              as arguments match C semantics. Their null value is zero; data pointers
-              use the block/offset representation above.
+              as arguments match C semantics. Their null value is zero.
             </li>
             <li>
-              Subtracting pointers into the same memory block returns the difference in
-              elements. Subtraction across different blocks raises a runtime error.
+              A <code>zx_value</code> or function pointer stored in memory keeps the
+              value itself in a table owned by the runtime and visible to the collector.
+              Overwriting its bytes releases it. <code>memcpy</code> and
+              <code>memmove</code> carry such values with their bytes.
             </li>
             <li>
               <code>assert</code> raises a runtime error with the expression text, file
@@ -282,9 +283,8 @@ static void zx_module_init(void) {
             <code>float.h</code>, <code>iso646.h</code>, <code>assert.h</code>,
             <code>errno.h</code>, <code>ziran_value.h</code> and <code>ziran.h</code>.
             Both <code>size_t</code> and <code>ptrdiff_t</code> are 32-bit.
-            <code>uintptr_t</code> and <code>intptr_t</code> encode a block handle and
-            byte offset. An address converted to a 64-bit integer can be converted back
-            in the same image. It has no host address.
+            <code>uintptr_t</code> and <code>intptr_t</code> hold the linear memory
+            address, which is never a host address.
           </p>
           <p>
             <code>stdarg.h</code> provides <code>va_start</code>, <code>va_arg</code>,
@@ -304,13 +304,9 @@ static void zx_module_init(void) {
           </p>
           <p>
             <code>ziran_value.h</code> provides
-            <code>zxv_copy_words(source, count)</code> for long-lived snapshots of
-            integer arrays and records. Pass a four-byte-aligned pointer and a count of
-            32-bit words. The independent copy uses packed storage on both runners.
-            Store only integers there and release it with <code>free</code>. A null
-            source, empty span, misalignment, span beyond the backing block or
-            allocation failure returns <code>NULL</code>. The compiler rejects sources
-            containing pointers, floating-point fields or ZX values.
+            <code>zxv_copy_words(source, count)</code>, which copies
+            <code>count</code> 32-bit words into a new allocation. Release it with
+            <code>free</code>.
           </p>
           <p>
             <code>stdio.h</code> supports byte streams, file positions, pushback and
@@ -420,15 +416,22 @@ static Value button_props(Value state) {
             existing explicit host service ABI. <code>zxv_random_id()</code> calls the
             shared <code>randomId</code> builtin to return 16 bytes of host entropy as
             32 lowercase hexadecimal characters. <code>zxv_string</code> converts a
-            NUL-terminated UTF-8 C string to a ZX string. Operations lower to existing
-            shared ZX instructions and builtins; pure modules need no native provider or
-            Emscripten build. <code>zxv_call</code> calls a function with an argument
-            array, including calls with more than three arguments. The JSON helpers
-            expose the shared stringify and safe-parse builtins; safe parsing returns
-            the existing <code>{ok, value, error}</code> result.
-            <code>zxv_value_service</code> binds the explicit runtime-value host service
-            ABI. A module's TS entry imports its C functions and provides the public
-            types, using a type assertion for opaque results.
+            NUL-terminated UTF-8 C string to a ZX string, and
+            <code>zxv_string_from_utf8</code> decodes an explicit byte count, replacing
+            malformed sequences with U+FFFD. <code>zxv_array_from</code> builds one
+            array from count consecutive <code>zx_value</code> slots in C storage. These
+            bulk operations lower to shared ZX instructions, so codecs pay no per-unit
+            interpreter round-trip. Native provider builds and ZX images of the same
+            source run the one shared runner decoder, so both produce identical strings.
+            Other operations lower to existing shared ZX instructions and builtins; pure
+            modules need no native provider or Emscripten build.
+            <code>zxv_call</code> calls a function with an argument array, including
+            calls with more than three arguments. The JSON helpers expose the shared
+            stringify and safe-parse builtins; safe parsing returns the existing
+            <code>{ok, value, error}</code> result. <code>zxv_value_service</code> binds
+            the explicit runtime-value host service ABI. A module's TS entry imports its
+            C functions and provides the public types, using a type assertion for opaque
+            results.
           </p>
           <p>
             Use <code>zxv_callback(name)</code> for a positional callback in the
@@ -467,7 +470,7 @@ Value red = zx_method(counts, &quot;get&quot;, &quot;red&quot;);
             >
             lets Python convert plain records to dictionaries, including records nested
             in arrays. Keys such as <code>$type</code>, <code>kind</code> and
-            <code>items</code> stay ordinary data. Other frontends receive the original
+            <code>items</code> stay ordinary data. Other languages receive the original
             values.
           </p>
           <p>
@@ -554,8 +557,8 @@ int removed = zxv_truth(zxv_delete_property(record, zxv_string(&quot;temporary&q
             an unavailable UI capability reports the existing host error.
           </p>
           <p>
-            Memory copies preserve complete aligned ZX value slots. Inspecting or
-            modifying the individual bytes of an opaque value is outside this interface.
+            Memory copies preserve stored ZX values. Inspecting or modifying the
+            individual bytes of an opaque value is outside this interface.
           </p>
           <h3 id="text-and-byte-strings">Text and byte strings</h3>
           <p>
@@ -638,8 +641,8 @@ int main(void) {
           <ul>
             <li>Variadic calls use a C-specific ABI. Call them from C.</li>
             <li>
-              Narrow integer conversions of non-null pointers and function-pointer
-              conversions to integers are unsupported.
+              Conversions between function pointers and integers or data pointers are
+              unsupported, except for the null pointer.
             </li>
             <li>
               An aggregate can be zero-initialized with <code>{0}</code>. Other nested

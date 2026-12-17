@@ -208,6 +208,31 @@ direct.program.functions.push(
 );
 assert.equal(direct.run(7), 21);
 
+// Both calls have an f64 parameter. Only the first argument is known to be
+// integral. Sharing its specialization would truncate 1.5 before multiplying.
+const mixedCalls = setup([
+  [OP.ARGUMENT, 0, 0],
+  number(1, 4),
+  [OP.BINARY, 2, 4, 0, 1],
+  [OP.DIRECT, 3, 2, 2],
+  number(4, 1.5),
+  [OP.DIRECT, 5, 2, 4],
+  [OP.BINARY, 6, 0, 3, 5],
+  [OP.RETURN, 6]
+]);
+mixedCalls.program.functions.push(
+  body([
+    [OP.ARGUMENT, 0, 0],
+    number(1, 2),
+    [OP.BINARY, 2, 2, 0, 1],
+    number(3, 0),
+    [OP.BINARY, 4, 17, 2, 3],
+    [OP.RETURN, 4]
+  ])
+);
+assert.equal(mixedCalls.run(7), 9);
+assert.equal(mixedCalls.run(-1), 0x100000001);
+
 const load = [
   [OP.GLOBAL_GET, 0, 0, 0],
   number(1, 0),
@@ -216,6 +241,71 @@ const load = [
   [OP.GET, 4, 2, 3],
   [OP.RETURN, 4]
 ];
+// A move must copy both representations before the source register is reused.
+const movedIndex = setup(
+  [
+    ...load.slice(0, 4),
+    number(4, 1),
+    [OP.BINARY, 5, 0, 3, 4],
+    [OP.MOVE, 6, 5],
+    number(5, 0),
+    [OP.GET, 7, 2, 6],
+    [OP.RETURN, 7]
+  ],
+  1,
+  new Uint32Array([13, 21])
+);
+assert.equal(movedIndex.run(-1), 13);
+assert.equal(movedIndex.run(0), 21);
+assert.throws(() => movedIndex.run(-2));
+assert.throws(() => movedIndex.run(1));
+
+// The callee must reconstruct the projection from its own argument, while
+// retaining the original double for the bounds check.
+const calledIndex = setup(
+  [
+    [OP.ARGUMENT, 0, 0],
+    number(1, 4),
+    [OP.BINARY, 2, 4, 0, 1],
+    [OP.DIRECT, 3, 2, 2],
+    [OP.RETURN, 3]
+  ],
+  1,
+  new Uint32Array([13, 21])
+);
+calledIndex.program.functions.push(body(load));
+assert.equal(calledIndex.run(5), 21);
+assert.equal(calledIndex.run(-4), 13);
+assert.throws(() => calledIndex.run(-1));
+assert.throws(() => calledIndex.run(2));
+
+// The entry edge supplies a signed index and the back edge an unsigned one.
+// The joined double retains a separate, exact word on both paths.
+const movedLoop = setup(
+  [
+    ...load.slice(0, 4),
+    [OP.ARGUMENT, 4, 1],
+    number(5, 1),
+    number(6, 0),
+    [OP.BRANCH, 3, 14],
+    [OP.BINARY, 7, 0, 4, 5],
+    [OP.BINARY, 8, 17, 7, 6],
+    [OP.MOVE, 4, 8],
+    [OP.BINARY, 9, 1, 3, 5],
+    [OP.BINARY, 3, 13, 9, 6],
+    [OP.JUMP, 7],
+    [OP.GET, 10, 2, 4],
+    [OP.RETURN, 10]
+  ],
+  2,
+  new Uint32Array([13, 21])
+);
+assert.equal(movedLoop.run(0, 1), 21);
+assert.equal(movedLoop.run(1, -1), 13);
+assert.equal(movedLoop.run(3, -2), 21);
+assert.throws(() => movedLoop.run(0, -1));
+assert.throws(() => movedLoop.run(1, -2));
+
 // A loop reuses the index register as a double on the incoming edge.
 const widened = setup(
   [
@@ -250,7 +340,8 @@ for (const factor of [65536, -65536]) {
       number(5, 65536),
       [OP.BINARY, 6, 2, 4, 5],
       [OP.BINARY, 7, 0, 3, 6],
-      [OP.GET, 8, 2, 7],
+      [OP.MOVE, 9, 7],
+      [OP.GET, 8, 2, 9],
       [OP.RETURN, 8]
     ],
     1,

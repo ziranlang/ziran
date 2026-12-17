@@ -77,7 +77,6 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -150,9 +149,6 @@ public class ZxActivity extends ResultActivity {
         return CheckedRuntime.call(() -> runtimeFrame(time, retainedRevision));
     }
     private native int runtimeFrameDelay(int unchanged);
-    private int nativeFrameDelay(int unchanged) {
-        return CheckedRuntime.call(() -> runtimeFrameDelay(unchanged));
-    }
 
     private int advanceFrame(double time, int retainedRevision) {
         boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
@@ -185,7 +181,13 @@ public class ZxActivity extends ResultActivity {
     }
     private native void runtimeText(String value, int anchor, int caret);
     private void nativeText(String value, int anchor, int caret) {
-        CheckedRuntime.post(() -> runtimeText(value, anchor, caret));
+        int revision = editorRevision;
+        SceneView.RuntimeFrames frames = view.frames;
+        CheckedRuntime.post(() -> {
+            runtimeText(value, anchor, caret);
+            textRevision = revision;
+            frames.request(true);
+        });
     }
     private native void runtimeSelection(int anchor, int caret);
     private void nativeSelection(int anchor, int caret) {
@@ -292,11 +294,12 @@ public class ZxActivity extends ResultActivity {
     private float editorScale, editorOffsetX, editorOffsetY;
     private int textChangeDepth, editorRevision;
     private final ArrayList<CharacterStyle> editorStyles = new ArrayList<>();
-    private boolean pictureEnabled, pictureEntering, pictureVisible;
+    private boolean pictureEnabled, pictureEntering;
+    private volatile boolean pictureVisible, playbackEnabled;
     private boolean stopped, resumed, openingOwnScreen, watchingRecents;
     private final Handler playbackHandler = new Handler(Looper.getMainLooper());
     private final Runnable playbackFrame = this::dispatchPlaybackFrame;
-    private boolean playbackEnabled, playbackFrameQueued, playbackVisibilityRequested;
+    private boolean playbackFrameQueued, playbackVisibilityRequested;
     private int playbackVisibility = -1;
     private final BroadcastReceiver recentsReceiver = new BroadcastReceiver() {
         @Override
@@ -326,7 +329,8 @@ public class ZxActivity extends ResultActivity {
     }
     private String focused = "";
     private float scale = 1, offsetX, offsetY;
-    private boolean updating, started, framePending, frameDrawn;
+    private boolean updating, started, framePending;
+    private int textRevision;
     private KeyListener editorKeys;
     private int configuredType = -1, maximumLength = -2, appliedCaretToken,
                 appliedSelectionToken;
@@ -769,7 +773,6 @@ public class ZxActivity extends ResultActivity {
         if (!started)
             return;
         boolean hidden = stopped;
-        // The image caches belong to the runtime thread.
         CheckedRuntime.post(() -> trimMemory(level, hidden));
     }
 
@@ -806,7 +809,6 @@ public class ZxActivity extends ResultActivity {
         super.onDestroy();
     }
 
-    // Runtime thread only. Decode workers finish before the caches they fill.
     private void releaseImages() {
         shadows.close();
         discardTasks(preloads);
@@ -842,8 +844,9 @@ public class ZxActivity extends ResultActivity {
                 playbackEnabled = false;
             }
             updatePlaybackFrame();
-            view.cancelFrameCallback();
+            SceneView.RuntimeFrames frames = view.frames;
             CheckedRuntime.call(() -> {
+                frames.stop();
                 releaseImages();
                 runtimeStop();
                 return null;
@@ -861,7 +864,6 @@ public class ZxActivity extends ResultActivity {
                 if (event.getAction() == KeyEvent.ACTION_DOWN) {
                     String text = KeyInput.text(event);
                     int modifiers = KeyInput.modifiers(event.getMetaState());
-                    // Outside an editor ZX consumes the key, so it needs no answer.
                     if (!editing) {
                         CheckedRuntime.post(
                             () -> runtimeKey(code, text, modifiers, false));
@@ -898,7 +900,6 @@ public class ZxActivity extends ResultActivity {
                         closeProgram();
                 } else if (started) {
                     requestFrame();
-                    view.presentInput();
                 }
             });
         });
@@ -912,41 +913,21 @@ public class ZxActivity extends ResultActivity {
         super.onBackPressed();
     }
 
-    // A retained pan only translates recorded content. No editor or viewport
-    // changed. Keep accessibility bounds current during a regular scroll.
     public void requestPanFrame(boolean page) {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            runOnUiThread(() -> requestPanFrame(page));
-            return;
-        }
-        if (started && view != null) {
-            view.invalidate();
-            if (page) {
-                view.wakeFrames();
-            } else {
-                notifySceneChanged();
-            }
-        }
+        view.frames.request(!page);
     }
 
     // A service wake asks for a poll, without invalidating an unchanged scene.
     public void scheduleServiceFrame() {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            runOnUiThread(this::scheduleServiceFrame);
-            return;
-        }
-        if (view != null) {
-            view.wakeFrames();
-        }
+        view.frames.wake();
     }
 
     public void requestFrame() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            runOnUiThread(this::requestFrame);
+            view.frames.request(true);
             return;
         }
-        frameDrawn = false;
-        if (framePending || root == null)
+        if (framePending || view == null)
             return;
         framePending = true;
         root.post(() -> {
@@ -954,11 +935,8 @@ public class ZxActivity extends ResultActivity {
             if (!started)
                 return;
             updateTransform(view.getWidth(), view.getHeight());
-            syncEditor();
-            if (!frameDrawn)
-                view.invalidate();
-            notifySceneChanged();
-            view.wakeFrames();
+            SceneView.RuntimeFrames frames = view.frames;
+            CheckedRuntime.post(() -> frames.request(true));
         });
     }
 
@@ -991,7 +969,6 @@ public class ZxActivity extends ResultActivity {
         paint.setLetterSpacing(0);
         paint.setTypeface(typeface(weight, italic));
     }
-    // The runtime draws and the UI styles its editor with the same faces.
     private Typeface typeface(int weight, int italic) {
         synchronized (fonts) {
             return cachedTypeface(weight, italic);
@@ -1332,12 +1309,17 @@ public class ZxActivity extends ResultActivity {
                 2, 2, 3, TimeUnit.SECONDS, new LinkedBlockingQueue<>(64));
             imageWorker.allowCoreThreadTimeOut(true);
         }
+        SceneView.RuntimeFrames frames = view.frames;
         FutureTask<Raster> task =
             new FutureTask<Raster>(() -> new Raster(decodeImage(id, bytes, 0), !icon)) {
                 @Override
                 protected void done() {
-                    if (preview && !isCancelled())
+                    if (isCancelled())
+                        return;
+                    if (preview)
                         CheckedRuntime.post(() -> finishPreview(id, this));
+                    else
+                        CheckedRuntime.post(() -> frames.request(false));
                 }
             };
         (icon ? icons : preview ? preloads : preparing).put(id, task);
@@ -1549,23 +1531,9 @@ public class ZxActivity extends ResultActivity {
         text.setSpan(style, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
-    // The runtime answers after every earlier input. A snapshot taken before
-    // a newer local edit would revert it, so ask again after that edit.
-    private void syncEditor() {
-        int revision = editorRevision;
-        CheckedRuntime.post(() -> {
-            String[] input = runtimeInput();
-            runOnUiThread(() -> applyEditor(input, revision));
-        });
-    }
-
     private void applyEditor(String[] input, int revision) {
-        if (!started)
+        if (!started || revision != editorRevision)
             return;
-        if (revision != editorRevision) {
-            syncEditor();
-            return;
-        }
         if (input == null) {
             if (editor != null) {
                 ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
@@ -1630,7 +1598,6 @@ public class ZxActivity extends ResultActivity {
                         editorRevision++;
                         nativeText(e.toString(), editor.getSelectionStart(),
                             editor.getSelectionEnd());
-                        view.scheduleFrameCallback();
                     }
                     updateSelectionColor();
                 }
@@ -1880,46 +1847,132 @@ public class ZxActivity extends ResultActivity {
         extends ViewGroup implements android.view.SurfaceHolder.Callback {
         private final android.view.SurfaceView gpuSurface =
             new android.view.SurfaceView(ZxActivity.this);
-        private final AtomicBoolean capturePending = new AtomicBoolean();
         private volatile int gpuWidth, gpuHeight;
-        private boolean gpuReady, frameBusy;
-        private int nextDelay;
-        private void captureGpu() {
-            if (!started || !gpuReady || !capturePending.compareAndSet(false, true))
-                return;
-            CheckedRuntime.post(() -> {
-                capturePending.set(false);
-                int background = nativeGpuCapture(gpuWidth, gpuHeight);
-                if (background != -1)
-                    runOnUiThread(() -> updateSystemBars(background));
-            });
+        final RuntimeFrames frames = new RuntimeFrames();
+
+        final class RuntimeFrames implements Choreographer.FrameCallback {
+            private Choreographer clock;
+            private Handler loop;
+            private final Runnable late = () -> doFrame(System.nanoTime());
+            private boolean visible, pending, delayed, dirty, sync, overran;
+            private long interval;
+            private int unchanged;
+
+            void show(boolean shown, long frameInterval) {
+                visible = shown;
+                interval = frameInterval;
+                if (shown)
+                    wake();
+                else
+                    cancel();
+            }
+
+            void request(boolean layout) {
+                dirty = true;
+                sync |= layout;
+                wake();
+            }
+
+            void wake() {
+                unchanged = 0;
+                if (delayed)
+                    cancel();
+                schedule(0);
+            }
+
+            void stop() {
+                visible = false;
+                cancel();
+            }
+
+            private void cancel() {
+                if (pending) {
+                    clock.removeFrameCallback(this);
+                    loop.removeCallbacks(late);
+                }
+                pending = delayed = false;
+            }
+
+            private void schedule(int delay) {
+                if (pending || !visible || delay < 0)
+                    return;
+                if (clock == null) {
+                    clock = Choreographer.getInstance();
+                    loop = new Handler(Looper.myLooper());
+                }
+                pending = true;
+                delayed = delay > 0 && !playbackEnabled && !pictureVisible;
+                if (delayed)
+                    clock.postFrameCallbackDelayed(this, delay);
+                else if (overran)
+                    loop.post(late);
+                else
+                    clock.postFrameCallback(this);
+            }
+
+            @Override
+            public void doFrame(long frameTimeNanos) {
+                pending = delayed = false;
+                if (!visible)
+                    return;
+                int change = advanceFrame(frameTimeNanos / 1_000_000.0, 0);
+                boolean capture = dirty || change != 0;
+                boolean layout = sync
+                    || (change != 0 && change != FRAME_PIXELS
+                        && change != RETAINED_PIXELS);
+                dirty = sync = false;
+                int background = capture ? nativeGpuCapture(gpuWidth, gpuHeight) : -1;
+                if (capture)
+                    unchanged = 0;
+                else if (unchanged < Integer.MAX_VALUE)
+                    unchanged++;
+                int delay = runtimeFrameDelay(unchanged);
+                if (background != -1 || layout) {
+                    String[] input = layout ? runtimeInput() : null;
+                    int revision = textRevision;
+                    runOnUiThread(() -> {
+                        if (!started)
+                            return;
+                        if (background != -1)
+                            updateSystemBars(background);
+                        if (layout) {
+                            applyEditor(input, revision);
+                            notifySceneChanged();
+                        }
+                    });
+                }
+                overran = System.nanoTime() - frameTimeNanos > interval;
+                schedule(delay);
+            }
         }
+
+        private boolean attached;
+        private void updateVisibility() {
+            if (!started)
+                return;
+            boolean shown = attached && getWindowVisibility() == VISIBLE;
+            long interval = shown ? (long) (1e9 / getDisplay().getRefreshRate()) : 0;
+            CheckedRuntime.post(() -> frames.show(shown, interval));
+        }
+        private void requestCapture() {
+            if (started)
+                CheckedRuntime.post(() -> frames.request(false));
+        }
+
         @Override
         public void surfaceCreated(android.view.SurfaceHolder holder) {
             nativeGpuSurface(holder.getSurface());
-            gpuReady = true;
-            captureGpu();
+            requestCapture();
         }
         @Override
         public void surfaceChanged(
             android.view.SurfaceHolder holder, int format, int width, int height) {
-            captureGpu();
+            requestCapture();
         }
         @Override
         public void surfaceDestroyed(android.view.SurfaceHolder holder) {
-            gpuReady = false;
             nativeGpuSurface(null);
         }
-        private final Choreographer displayClock = Choreographer.getInstance();
-        private final Choreographer.FrameCallback frameCallback = this::dispatchFrame;
-        private boolean attached, callbackPending, delayed, presentingInput;
-        private long inputFrameTime;
-        private final Runnable inputFrame = () -> {
-            callbackPending = false;
-            if (canDispatchFrame())
-                updateFrame(inputFrameTime);
-        };
-        private int unchanged;
 
         SceneView() {
             super(ZxActivity.this);
@@ -1937,130 +1990,27 @@ public class ZxActivity extends ResultActivity {
             gpuSurface.layout(0, 0, gpuWidth, gpuHeight);
         }
 
-        private boolean canDispatchFrame() {
-            return started && attached && getWindowVisibility() == VISIBLE;
-        }
-
-        // Bring a delayed poll forward on input, resume or a service wake.
-        // An existing callback due this vsync can handle the same work.
-        void wakeFrames() {
-            unchanged = 0;
-            // An idle frame reports -1. A wake always asks for the next frame.
-            nextDelay = 0;
-            if (delayed) {
-                cancelFrameCallback();
-            }
-            scheduleFrameCallback();
-        }
-
-        void scheduleFrameCallback() {
-            if (callbackPending || !canDispatchFrame()) {
-                return;
-            }
-            int delay = nextDelay;
-            if (delay < 0) {
-                return;
-            }
-            callbackPending = true;
-            delayed = delay > 0 && !playbackEnabled && !pictureVisible;
-            if (delayed) {
-                displayClock.postFrameCallbackDelayed(frameCallback, delay);
-            } else {
-                displayClock.postFrameCallback(frameCallback);
-            }
-        }
-
-        private void cancelFrameCallback() {
-            displayClock.removeFrameCallback(frameCallback);
-            removeCallbacks(inputFrame);
-            callbackPending = delayed = false;
-        }
-
-        // Input handlers have already published their destination.
-        // Invalidate during input so root.post cannot miss this traversal.
-        void presentInput() {
-            if (framePending) {
-                presentingInput = true;
-                invalidate();
-            }
-        }
-
-        private void dispatchFrame(long frameTimeNanos) {
-            callbackPending = delayed = false;
-            if (!canDispatchFrame())
-                return;
-            if (presentingInput) {
-                presentingInput = false;
-                inputFrameTime = frameTimeNanos;
-                callbackPending = true;
-                // Choreographer runs traversal before returning to the Looper.
-                // Keep this timestamp's update, but let input draw before it.
-                post(inputFrame);
-                return;
-            }
-            updateFrame(frameTimeNanos);
-        }
-
-        private void updateFrame(long frameTimeNanos) {
-            if (!canDispatchFrame() || frameBusy)
-                return;
-            frameBusy = true;
-            final int idle = unchanged;
-            final int revision = editorRevision;
-            CheckedRuntime.post(() -> {
-                int change = advanceFrame(frameTimeNanos / 1_000_000.0, 0);
-                int background =
-                    change != 0 ? nativeGpuCapture(gpuWidth, gpuHeight) : -1;
-                int delay = nativeFrameDelay(change == 0 ? idle + 1 : 0);
-                String[] input =
-                    change != 0 && change != FRAME_PIXELS && change != RETAINED_PIXELS
-                    ? runtimeInput()
-                    : null;
-                runOnUiThread(() -> {
-                    frameBusy = false;
-                    nextDelay = delay;
-                    if (!canDispatchFrame())
-                        return;
-                    if (change != 0) {
-                        unchanged = 0;
-                        if (background != -1)
-                            updateSystemBars(background);
-                        if (change != FRAME_PIXELS && change != RETAINED_PIXELS) {
-                            applyEditor(input, revision);
-                            notifySceneChanged();
-                        }
-                    } else if (unchanged < Integer.MAX_VALUE) {
-                        unchanged++;
-                    }
-                    scheduleFrameCallback();
-                });
-            });
-        }
-
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
             attached = true;
-            cancelFrameCallback();
-            wakeFrames();
+            updateVisibility();
         }
 
         @Override
         protected void onDetachedFromWindow() {
             attached = false;
-            cancelFrameCallback();
+            updateVisibility();
             super.onDetachedFromWindow();
-            scheduleFrameCallback();
         }
 
         @Override
         protected void onWindowVisibilityChanged(int visibility) {
             super.onWindowVisibilityChanged(visibility);
-            cancelFrameCallback();
             if (visibility == VISIBLE && started) {
                 requestFrame();
             }
-            wakeFrames();
+            updateVisibility();
         }
 
         private final AccessibilityNodeProvider provider =
@@ -2206,19 +2156,14 @@ public class ZxActivity extends ResultActivity {
         }
         @Override
         protected void dispatchDraw(Canvas canvas) {
-            presentingInput = false;
             super.dispatchDraw(canvas);
             if (started) {
-                captureGpu();
-                frameDrawn = true;
                 if (!iconsScheduled) {
                     iconsScheduled = true;
                     post(prepareIcons);
                 }
             }
         }
-        // The runtime thread owns gesture state. Each event crosses as a copy,
-        // so the UI never waits for capture, scroll or tap handlers.
         private final class Gesture {
             private boolean captured, multiple, dragging;
             private float startX, lastX, startY, lastY;
@@ -2245,7 +2190,7 @@ public class ZxActivity extends ResultActivity {
                     dragging = false;
                     captured = runtimePointer(0, x, y, modifiers, tool);
                     if (captured)
-                        runOnUiThread(SceneView.this::wakeFrames);
+                        frames.wake();
                 } else if (action == MotionEvent.ACTION_MOVE) {
                     if (captured)
                         runtimePointer(1, x, y, modifiers, tool);
@@ -2315,14 +2260,10 @@ public class ZxActivity extends ResultActivity {
             Runnable touch = ()
                 -> gesture.touch(action, x, y, modifiers, pointerTool, changed,
                     contacts, touchX, touchY, density, slop);
-            // A busy runtime receives only the latest movement, as one command.
             if (action != MotionEvent.ACTION_MOVE)
                 CheckedRuntime.post(touch);
             else if (queuedMove.getAndSet(touch) == null)
                 CheckedRuntime.post(() -> queuedMove.getAndSet(null).run());
-            // Down, movement and cancellation can publish scenes too. Keep the
-            // next service poll behind their traversal just like a completed tap.
-            presentInput();
             return true;
         }
         @Override

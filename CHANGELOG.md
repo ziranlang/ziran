@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Pace Android frames from a display clock on the ZX runtime thread. The VM
+  frame, scene capture and render submit run once per vsync without a UI
+  round trip; a frame that overruns its vsync starts the next changed frame
+  at once, and the UI thread only applies editor, accessibility and system
+  bar updates.
+
 - Add one linear memory per runtime with typed load, store and memory operations
   in the interpreter, native code and web runtime. With ZIRAN_C99_LINEAR=1, C99
   functions run over it with no boxing; core benchmarks reach about 1.04 times

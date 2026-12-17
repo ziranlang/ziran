@@ -201,6 +201,9 @@
 .zx01-edge-label {
   fill: var(--site-muted);
   font-size: 9.5px;
+  paint-order: stroke;
+  stroke: var(--site-surface);
+  stroke-width: 3px;
 }
 .zx01-dashed {
   stroke-dasharray: 4 3;

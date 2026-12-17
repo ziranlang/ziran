@@ -266,14 +266,15 @@ def layout_svg(image: Page) -> str:
 
 def references_svg(image: Page, import_example: Page) -> str:
     """Diagram 2: which table references which."""
+    left, right = 10, 232
     nodes = {
-        'Entry': (10, 16), 'Modules': (10, 78), 'Functions': (10, 140),
-        'Locations': (10, 202), 'Imports': (10, 264), 'Resources': (10, 326),
-        'Text': (215, 47), 'Signatures': (215, 109), 'FunctionsR': (215, 171),
-        'Bytes': (215, 233), 'Core': (215, 295),
+        'Entry': (left, 16), 'Modules': (left, 78), 'Functions': (left, 140),
+        'Locations': (left, 202), 'Imports': (left, 264), 'Resources': (left, 326),
+        'Text': (right, 47), 'Signatures': (right, 109), 'FunctionsR': (right, 171),
+        'Bytes': (right, 233), 'Core': (right, 295),
     }
     edges = [
-        ('Entry', 'Modules', 'root', 18, 0),
+        ('Entry', 'Modules', 'root'),
         ('Modules', 'Text', 'identity'),
         ('Modules', 'FunctionsR', 'initializer'),
         ('Functions', 'Text', 'name'),
@@ -281,9 +282,9 @@ def references_svg(image: Page, import_example: Page) -> str:
         ('Locations', 'FunctionsR', 'function'),
         ('Imports', 'Text', 'interface'),
         ('Imports', 'Signatures', 'signature'),
-        ('Imports', 'Core', 'operation + ABI', 6, -12),
+        ('Imports', 'Core', 'operation + ABI'),
         ('Resources', 'Text', 'mime'),
-        ('Resources', 'Bytes', 'payload', -24, 16),
+        ('Resources', 'Bytes', 'payload'),
     ]
     shapes = []
     for name, (x, y) in nodes.items():
@@ -297,19 +298,32 @@ def references_svg(image: Page, import_example: Page) -> str:
             f'<rect x="{x}" y="{y}" width="135" height="46" rx="6" />'
             f'<text x="{x + 8}" y="{y + 19}" class="zx01-name">{label}</text>'
             f'<text x="{x + 8}" y="{y + 36}" class="zx01-sub">{escape(note)}</text></g>')
-    arrows = []
+    arrows, labels = [], []
+    groups: dict[str, list[tuple]] = {}
     for edge in edges:
-        source, target, label = edge[0], edge[1], edge[2]
-        dx, dy = edge[3] if len(edge) > 3 else 0, edge[4] if len(edge) > 4 else 0
-        (x1, y1), (x2, y2) = nodes[source], nodes[target]
-        start = (x1 + 135, y1 + 23)
-        stop = (x2, y2 + 23)
-        bend = (start[0] + stop[0]) / 2
-        arrows.append(
-            f'<path class="zx01-edge" d="M {start[0]} {start[1]} C {bend} {start[1]}, '
-            f'{bend} {stop[1]}, {stop[0]} {stop[1]}" />'
-            f'<text x="{bend + dx}" y="{(start[1] + stop[1]) / 2 - 3 + dy}" '
-            f'class="zx01-edge-label" text-anchor="middle">{escape(label)}</text>')
+        groups.setdefault(edge[0], []).append(edge)
+    for source, group in groups.items():
+        slots = len(group)
+        for index, edge in enumerate(group):
+            label = edge[2]
+            (x1, y1), (x2, y2) = nodes[source], nodes[edge[1]]
+            start = (x1 + 135, y1 + 23)
+            stop = (x2, y2 + 23)
+            bend = (start[0] + stop[0]) / 2
+            arrows.append(
+                f'<path class="zx01-edge" d="M {start[0]} {start[1]} C {bend} {start[1]}, '
+                f'{bend} {stop[1]}, {stop[0]} {stop[1]}" />')
+            # Each group of outgoing labels stacks in fixed slots; same-column
+            # edges get theirs beside the nodes, others centered in the gap.
+            if x2 == x1:
+                pos = (start[0] + 8, (start[1] + stop[1]) / 2 - 4)
+                anchor = 'start'
+            else:
+                pos = ((start[0] + stop[0]) / 2, start[1] - 8 + index * 13.5 - (slots - 1) * 6.75)
+                anchor = 'middle'
+            labels.append(
+                f'<text x="{pos[0]:.0f}" y="{pos[1]:.0f}" '
+                f'class="zx01-edge-label" text-anchor="{anchor}">{escape(label)}</text>')
     entry = import_example.graph['imports'][0]
     caption = (f'<p class="zx01-caption">Imports bind core module exports by interface, '
                f'operation, ABI version and signature — e.g. '
@@ -317,7 +331,7 @@ def references_svg(image: Page, import_example: Page) -> str:
                f'<code>{escape(entry["operation"])}</code> · ABI '
                f'{escape(entry["abiVersion"])} from '
                f'<code>{IMPORT_EXAMPLE.relative_to(ROOT)}</code>.</p>')
-    return svg(360, 360, ''.join(arrows) + ''.join(shapes),
+    return svg(380, 360, ''.join(arrows) + ''.join(shapes) + ''.join(labels),
                'How the ZX01 tables reference each other') + caption
 
 
@@ -327,13 +341,15 @@ def node_table(name: str) -> str:
 
 def node_note(image: Page, table: str) -> str:
     if table == 'core':
-        return 'one C99 implementation each'
+        return 'one C99 module each'
     nouns = {'text': 'string', 'bytes': 'blob', 'signatures': 'signature',
              'imports': 'import', 'modules': 'module', 'functions': 'function',
              'resources': 'resource', 'entry': 'entry', 'locations': 'location'}
+    irregular = {'entry': 'entries'}
     if table == 'exports':
         return plural(len(image.graph['modules'][0]['exports']), 'export')
-    return plural(record_count(image, table.capitalize()), nouns.get(table, table))
+    noun = nouns.get(table, table)
+    return plural(record_count(image, table.capitalize()), noun, irregular.get(noun))
 
 
 def machine_svg(image: Page) -> str:
@@ -418,7 +434,7 @@ HEADER = '''<!doctype html>
   <title>{title} · Ziran</title><link rel="canonical" href="https://ziran-lang.org/zx">
   <link rel="icon" href="assets/logo-capybara.png" type="image/png">
   <script src="assets/header.js"></script><link rel="stylesheet" href="assets/header.css">
-  <link rel="stylesheet" href="assets/zx01.css"><link rel="stylesheet" href="assets/syntax.css">
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="assets/zx01.css"><link rel="stylesheet" href="assets/syntax.css">
   <script defer data-manual src="assets/syntax.js"></script><script defer src="assets/zx01.js"></script>
 </head>
 <body><a class="skip-link" href="#main">Skip to content</a>{header}

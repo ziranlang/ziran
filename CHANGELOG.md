@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Upload Three camera, lighting and fog state once per shader program in each
+  frame. Preserve per-object matrices, materials and custom uniform overrides
+  across native GLES and WebGL rendering.
+
 - Reuse each C99 function's stable static-storage handle across branches and
   loops, while preserving live global values, pointer aliases and initializer
   callbacks in portable, native and web execution.

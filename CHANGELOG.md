@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Lower scalar C functions to typed ZX registers and direct native typed calls,
+  with no boxing of integer or floating-point values; recursive Fibonacci runs
+  about 40 times faster and within 1.5 times of cleverWASM.
+
 - Cache Android GPU captures across frames. Text runs become density-sized
   coverage masks keyed by font, size, weight, style, spacing and text, drawn as
   glyph images in any colour; colour-glyph and decorated runs stay RGBA. Raster

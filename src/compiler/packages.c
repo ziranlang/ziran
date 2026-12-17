@@ -824,6 +824,11 @@ void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
   for (size_t i = 0; i < records.heap->length; i++) {
     const char *name = package_string(r, arena, records.heap->keys[i], "package name");
     ZxValue record = records.heap->items[i];
+    /* Linked source was validated above and replaces the installed image.
+       An unused published image may belong to an older wire revision. */
+    if (package_link_path(r, arena, links, name)) {
+      continue;
+    }
     if (package_local_record(r, record)) {
       if (!package_link_path(r, arena, links, name)) {
         zx_error(

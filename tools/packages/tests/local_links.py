@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""A source link replaces stale installed images; unlinking restores validation."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+SDK = Path(__file__).resolve().parents[3]
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+with tempfile.TemporaryDirectory(prefix="ziran-local-links-") as directory:
+    root = Path(directory)
+    source = root / "source"
+    source.mkdir()
+    manifest = {"format": 1, "name": "test/linked", "entries": {
+        "value": {"source": "value.ts", "kind": "library"}}}
+    (source / "zx-package.json").write_text(json.dumps(manifest))
+    (source / "value.ts").write_text(
+        'export function value(): string { return "current source"; }\n')
+    (root / "main.ts").write_text(
+        'import {print} from "ziran"; import {value} from "test/linked/value";\n'
+        'export function main() { print(value()); }\n')
+    (root / "ziran.toml").write_text(
+        '[app]\nsource="main.ts"\n[dependencies]\n"test/linked"="latest"\n')
+    links = root / "ziran.local.toml"
+    links.write_text('[links]\n"test/linked"=' + json.dumps(str(source)) + '\n')
+    modules = root / "modules"
+    (modules / "test").mkdir(parents=True)
+    image = modules / "test/linked.zx"
+    image.write_bytes(b"ZX03 obsolete published image\n")
+    metadata = {"entries": {"value": {"file": "value.zx"}}}
+    encoded = json.dumps(metadata).encode()
+    lock = {"format": 3, "dependencies": {"test/linked": "latest"}, "packages": {
+        "test/linked": {"commit": "1" * 40, "entries": metadata["entries"],
+                        "manifest_sha256": hashlib.sha256(encoded).hexdigest(),
+                        "files": {"value.zx": digest(image)}}}}
+    lock_path = root / "ziran.lock"
+    lock_path.write_text(json.dumps(lock))
+    stamp = hashlib.sha256(
+        b"modules/OWNER/NAME.zx-or-directory;cached-hosts-v2\n" + lock_path.read_bytes()
+    ).hexdigest()
+    (modules / ".ziran-installed").write_text(stamp)
+    # Match the normal project cache location, including XDG overrides.
+    cache_root = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache")))
+    project_cache = cache_root / "ziran/projects" / hashlib.sha256(str(root).encode()).hexdigest()
+    cache = project_cache / "packages" / stamp / "test/linked"
+    cache.mkdir(parents=True)
+    (cache / "manifest.json").write_bytes(encoded)
+    try:
+        result = subprocess.run([str(SDK / "ziran"), "run", "main.ts"], cwd=root,
+                                capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == "current source", result.stdout
+        assert image.read_bytes() == b"ZX03 obsolete published image\n"
+        # The linked manifest must still identify the requested package.
+        (source / "zx-package.json").write_text(json.dumps(dict(manifest, name="test/wrong")))
+        result = subprocess.run([str(SDK / "ziran"), "check", "main.ts"], cwd=root,
+                                capture_output=True, text=True)
+        assert result.returncode != 0 and "points to another package" in result.stderr, result.stderr
+        (source / "zx-package.json").write_text(json.dumps(manifest))
+        links.write_text("[links]\n")
+        result = subprocess.run([str(SDK / "ziran"), "check", "main.ts"], cwd=root,
+                                capture_output=True, text=True)
+        assert result.returncode != 0 and "invalid ZX04 package image header" in result.stderr, result.stderr
+    finally:
+        shutil.rmtree(project_cache)
+print("PASS source links replace obsolete images; linked manifests and unlinked images remain checked")

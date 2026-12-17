@@ -59,8 +59,21 @@ before/after run below.
 
 ## Controlled before/after (pending)
 
-Ready to run on the Moto once builds are unblocked. Blocked on the build
-storage reserve: /mnt/storage sat at 99.4 GiB free during this report (exit 75
-from the build gate; the typed lane reports the same blocker), and /tmp was at
-14/16 GB. The interrupted Breeze ARMv7 build stays queued behind the same
-constraint. Moto free at report time; nothing left installed.
+Ready to run on the Moto once builds are unblocked. The storage reserve has
+cleared (162 GiB free), but every Breeze-shaped build now blocks on the
+compiler: `./ziran build waozi/breeze/app.tsx --target zx04` segfaults at
+current HEAD (a90c1f46e) in `flow_edge` ← `transfer` ← `lower_function` ←
+`zx_encode_graph`, and the same tree's freshly built runner rejects freshly
+compiled test images with "ZX04 invalid table index at byte 1124". Both
+reported to the typed-core lane with the minimal repro and backtrace. The
+committed tree at 58819761e passes the scroll-frame suite; the failures are
+in the in-flight encoder/register work, not this lane's paths.
+
+## Live demo (shown)
+
+After the coordinator's cleanup swept work/dialog-scroll, the demo was
+rebuilt and shown to the owner live on the desktop through a per-user
+launcher (`xyz.ziran.dialogscroll` → `work/dialog-scroll/run-demo.sh`): the
+Print-settings dialog with the scrollable body, the exact regression scene.
+Wheel-scrolling the body shows content stays drawn. The Breeze-local Pixel
+install (`xyz.waozi.inbe.local`) waits on the compiler fix.

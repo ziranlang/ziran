@@ -7,12 +7,13 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import statistics
 import struct
 import subprocess
-from time import monotonic_ns
 
-from build import digest
+from build import digest, external_contract, EXTERNAL_CASES
+from budget import execute, failure, MemoryExceeded
 
 PAIRS, WARMUPS, SAMPLES = 4, 3, 5
 TIMEOUT = 15
@@ -26,53 +27,121 @@ def checkpoint(path, data):
     temp.replace(path)
 
 
-def sample(command, expected, env):
+def sample(command, expected, env, *, host_calls=None):
     try:
-        start = monotonic_ns()
-        proc = subprocess.run(command, env=env, timeout=TIMEOUT, capture_output=True)
-        elapsed = monotonic_ns() - start
-    except subprocess.TimeoutExpired:
-        return {'error': f'Exceeded {TIMEOUT} s per process'}
+        proc = execute(command, phase='runtime ' + Path(command[0]).name,
+                       env=env, timeout=TIMEOUT, check=False)
+        elapsed = proc.resources['elapsed_ns']
+    except MemoryExceeded as error:
+        return {'error': 'Runtime memory allowance exceeded', **failure(error)}
+    except subprocess.TimeoutExpired as error:
+        return {'error': f'Exceeded {TIMEOUT} s per process', **failure(error)}
+    diagnostic = dict(returncode=proc.returncode, stderr=proc.stderr.decode(errors='replace'),
+                      resources=proc.resources)
     if proc.returncode:
         if Path(command[0]).name == 'clever-jit':
             errors = {2: 'Load or JIT failure', 3: 'Incomplete native compilation', 4: 'Invalid export result'}
             if proc.returncode in errors:
-                return {'error': errors[proc.returncode]}
-        return {'error': f'Process exit {proc.returncode}'}
+                return {'error': errors[proc.returncode], **diagnostic}
+        return {'error': f'Process exit {proc.returncode}', **diagnostic}
     try:
         calls = [json.loads(line) for line in proc.stdout.splitlines()]
         if len(calls) != WARMUPS + SAMPLES:
             raise ValueError
         for call in calls:
             if type(call['value']) is not int or call['value'] != expected:
-                return {'error': f"Expected {expected}, received {call['value']}"}
+                return {'error': f"Expected {expected}, received {call['value']}", **diagnostic}
             if type(call['ns']) is not int or call['ns'] <= 0:
                 raise ValueError
+            if host_calls is not None and (type(call.get('host_calls')) is not int
+                                           or call['host_calls'] != host_calls):
+                return {'error': 'Incorrect external callback count', **diagnostic}
     except (KeyError, TypeError, ValueError):
-        return {'error': 'Invalid sample data'}
+        return {'error': 'Invalid sample data', **diagnostic}
     # The first export is cold within this process. Keep all warmups out of the score.
+    evidence = {'host_calls': [r['host_calls'] for r in calls]} if host_calls is not None else {}
     return {'warmup_ms': [r['ns'] / 1e6 for r in calls[:WARMUPS]],
-            'ms': [r['ns'] / 1e6 for r in calls[WARMUPS:]], 'process_ms': elapsed / 1e6}
+            'ms': [r['ns'] / 1e6 for r in calls[WARMUPS:]], 'process_ms': elapsed / 1e6,
+            **evidence, **diagnostic}
 
 
-def profile(runner, app, expected, env):
+def execution_contract(work, case, folder, build):
+    contract = build.get('execution_contract')
+    if contract is None:
+        if case['id'] in EXTERNAL_CASES:
+            raise ValueError('Missing external-call execution contract')
+        return None
+    if contract != external_contract(case, work / 'zx-host'):
+        raise ValueError('External-call execution contract changed')
+    if (digest(folder / 'graph.json') != build['graph_sha256']
+            or digest(folder / 'bench.c') != build['source_sha256']
+            or digest(folder / 'bench.zx') != build['graph_image_sha256']):
+        raise ValueError('External guest graph or adapter changed')
+    return contract
+
+
+def zx_command(work, app, contract):
+    if contract is None:
+        return [work / 'ziran-run', '--config', app / 'launch.json']
+    return [work / contract['driver'], app / 'launch.json', str(contract['calls']),
+            str(contract['imported']), str(contract['argument'])]
+
+
+def profile(work, app, expected, env, contract=None):
     output = app.parent / 'entries.tsv'
     output.unlink(missing_ok=True)
-    result = sample([runner, '--config', app / 'launch.json'], expected,
-                    dict(env, ZIRAN_EXECUTION_PROFILE=str(output)))
+    result = sample(zx_command(work, app, contract), expected,
+                    dict(env, ZIRAN_EXECUTION_PROFILE=str(output)),
+                    host_calls=contract['host_calls_per_sample'] if contract else None)
     if 'error' in result:
-        return result
+        return {'error': result['error'], 'profile_process': result}
+    diagnostic = {key: result[key] for key in ['returncode', 'stderr', 'resources']}
     if not output.exists():
-        return {'error': 'Missing execution counters'}
+        return {'error': 'Missing execution counters', 'profile_process': diagnostic}
     with output.open() as stream:
         entries = list(csv.DictReader(stream, delimiter='\t'))
     counts = {key: sum(int(row[key]) for row in entries) for key in ['interpreted', 'compiled']}
     if counts['interpreted'] or not counts['compiled']:
-        return {'error': 'Execution was not fully compiled'}
+        return {'error': 'Execution was not fully compiled', 'profile_process': diagnostic}
     counts['compiled_bodies'] = sum(row['function_id'] != 'loaded' and int(row['compiled']) > 0
                                     for row in entries)
     if not counts['compiled_bodies']:
-        return {'error': 'No compiled guest body'}
+        return {'error': 'No compiled guest body', 'profile_process': diagnostic}
+    counts['profile_process'] = diagnostic
+    if contract:
+        try:
+            graph = json.loads((app.parent / 'graph.json').read_text())['graph']
+            source = (app.parent / 'bench.c').read_text()
+            matches = re.findall(r'u32 bench_call\(u32 argument\) \{ return (w2c_guest_\w+)\(argument\); \}',
+                                 source)
+            if len(matches) != 1:
+                raise ValueError('Missing original external guest entry')
+            names = [function['name'] for function in graph['functions']]
+            if names.count('bench_call') != 1 or names.count(matches[0]) != 1:
+                raise ValueError('Ambiguous external guest bodies')
+            export_id, guest_id = names.index('bench_call'), names.index(matches[0])
+            exports = [export for module in graph['modules'] for export in module['exports']
+                       if export['name'] == 'bench_call']
+            if len(exports) != 1 or {write.get('body') for write in exports[0]['writes']} != {export_id}:
+                raise ValueError('External export does not resolve to its guest wrapper')
+            entered = {int(row['function_id']): int(row['compiled']) for row in entries
+                       if row['function_id'] != 'loaded'}
+            if (entered.get(export_id) != contract['calls']
+                    or entered.get(guest_id, 0) < contract['calls']):
+                raise ValueError('Original external guest bodies were not compiled and entered')
+            totals = re.findall(r'^external_identity_calls=(\d+)$', result['stderr'], re.M)
+            expected_calls = contract['calls'] * contract['host_calls_per_sample']
+            if len(totals) != 1 or int(totals[0]) != expected_calls:
+                raise ValueError('External profile callback total differs')
+            counts.update(external_export_body=export_id, original_guest_body=guest_id,
+                          external_export_entries=entered[export_id],
+                          original_guest_entries=entered[guest_id],
+                          external_identity_calls=expected_calls,
+                          profile_host_calls=result['host_calls'],
+                          external_driver_sha256=contract['driver_sha256'])
+        except (KeyError, TypeError, ValueError) as error:
+            return {'error': 'Invalid external execution profile: ' + str(error),
+                    'profile_process': diagnostic}
     return counts
 
 
@@ -91,23 +160,27 @@ def check(work, case, index, env):
                 or image.stat().st_size != build['image_bytes'] or sha256 != digest(folder / 'bench.zx')):
             raise ValueError('Unexpected packaged image for ' + case['id'])
         build.update(image_sha256=sha256, aot_sha256=digest(app / launch['aot']))
-        build.update(profile(work / 'ziran-run', app, int(case['expected'][0]) & 0xffffffff, env))
+        try:
+            contract = execution_contract(work, case, folder, build)
+            build.update(profile(work, app, int(case['expected'][0]) & 0xffffffff, env, contract))
+        except (KeyError, ValueError) as error:
+            build['error'] = 'Invalid execution contract: ' + str(error)
     checkpoint(folder / 'validation.json', build)
     print('Validation', index, case['id'], build.get('error', 'compiled'), flush=True)
     return build
 
 
 def measure(work, case, index, env, build):
-    runner = work / 'ziran-run'
     folder = work / 'zx' / str(index)
     app = folder / 'app'
     wasm = work / case['wasm']
     expected = int(case['expected'][0]) & 0xffffffff
     imported = int(case['id'] == 'calls/wasm-to-host')
+    contract = execution_contract(work, case, folder, build) if 'error' not in build else None
     commands = {
         'clever': [work / 'clever-jit', wasm, case['export'], str(WARMUPS + SAMPLES),
                    str(imported), *map(str, case['args'])],
-        'zx': [runner, '--config', app / 'launch.json']}
+        'zx': zx_command(work, app, contract)}
     row = dict(id=case['id'], group=case['family'], name=case['id'].split('/', 1)[1],
                work=case.get('category', 'Core benchmark'), sha256=case['sha256'],
                export=case['export'], args=case['args'], expected=expected,
@@ -116,7 +189,8 @@ def measure(work, case, index, env, build):
         for key in (['zx', 'clever'] if (pair + index) % 2 == 0 else ['clever', 'zx']):
             if key == 'zx' and 'error' in build:
                 continue
-            row[key].append(sample(commands[key], expected, env))
+            row[key].append(sample(commands[key], expected, env,
+                host_calls=contract['host_calls_per_sample'] if key == 'zx' and contract else None))
     return row
 
 

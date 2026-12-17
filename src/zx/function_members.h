@@ -399,6 +399,33 @@ int zx_numeric_binding(ZxRuntime *r, unsigned module, unsigned slot, unsigned ta
   return numeric_wrapper(r, *zx_global(r, module, slot), target, captures);
 }
 
+int zx_call_binding(ZxRuntime *r, ZxValue fn, unsigned target, unsigned receiver,
+                    unsigned arity) {
+  if (r->depth >= 504 || target >= r->program.function_count ||
+      !native_function_is(r, fn, call_wrapped_function) || fn.heap->length != 4) {
+    return 0;
+  }
+  const ZxValue *saved = fn.heap->items;
+  if (saved[0].type != ZX_FUNCTION || saved[0].heap->builtin != ZX_HEAP_CLOSURE ||
+      saved[0].heap->function != target || saved[1].type != ZX_NUMBER ||
+      saved[1].number != receiver || saved[2].type != ZX_NUMBER) {
+    return 0;
+  }
+  const ZxFunction *body = r->program.functions + target;
+  if (saved[2].number == 0) {
+    return body->arity == arity && !body->captures &&
+           zx_numeric_closure(r, saved[0], 0);
+  }
+  /* Exact numeric arguments make the private packed binder unobservable.
+     Re-prove its logical signature; never equate private arity one with the
+     public positional count, or skip the debug/GC/metadata-cell guards. */
+  ZxPackedLeaf leaf;
+  return !receiver && saved[2].number == ZX_WRAP_REST && body->arity == 1 &&
+         body->parameters[0] == ZX_ARRAY &&
+         zx_analyze_call(&r->program, body, 0, &leaf) && leaf.arity == arity &&
+         zx_numeric_closure(r, saved[0], leaf.captures);
+}
+
 int zx_bound_binding(ZxRuntime *r, ZxValue self, unsigned marker, unsigned name,
                      unsigned target, uint64_t captures, unsigned receiver,
                      unsigned prepend) {

@@ -18,6 +18,7 @@ import statistics
 import subprocess
 import sys
 from time import monotonic
+from budget import execute, failure, MemoryBudget
 
 ROOT = Path(__file__).resolve().parents[3]
 HARNESS = ROOT / 'tests/benchmarks/cleverwasm'
@@ -59,7 +60,7 @@ def verify_manifest(folder, expected):
 
 
 def git(*args):
-    return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
+    return execute(['git', *args], cwd=ROOT, phase='revision metadata').stdout.decode().strip()
 
 
 def copy_file(source, destination):
@@ -100,10 +101,21 @@ def record_source(folder, build, previous):
 
 
 def main(options):
+    with MemoryBudget(options.memory_mib, options.cpu) as budget:
+        try:
+            refresh(options, budget)
+        finally:
+            if options.work.exists():
+                save(options.work / 'resource-budget.json', budget.snapshot())
+
+
+def refresh(options, budget):
     # Import the captured harness without adding bytecode files to its manifest.
     sys.dont_write_bytecode = True
     work = options.work.resolve()
     retained = options.inputs.resolve()
+    if options.external_calls and not options.all:
+        raise ValueError('--external-calls requires --all to include both external fixtures')
     if work.exists():
         raise ValueError('Fresh output directory required; inspect saved receipt before retrying')
     available = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()
@@ -113,8 +125,10 @@ def main(options):
     if shutil.disk_usage(work.parent).free < 4 * 1024**3:
         raise ValueError('Need 4GiB scratch admission')
     work.mkdir()
+    budget.record_path = work / 'command-resources.jsonl'
     save(work / 'submitted.json', {'started': now(), 'command': sys.argv,
          'memory_allowance_mib': options.memory_mib, 'headroom_mib': 2048,
+         'memory_enforcement': budget.snapshot(),
          'available_memory_bytes': available, 'status': 'running',
          'capture_scope': 'full162' if options.all else 'expanded76'})
     baseline_path = ROOT / 'plans/zx04/suites/cleverwasm.json'
@@ -137,7 +151,8 @@ def main(options):
     before = snapshot()
     save(work / 'inputs-before.json', before)
     os.environ.update(MAKEFLAGS='-j1', ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(ROOT / 'build'))
-    subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], cwd=ROOT, check=True)
+    execute(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'],
+            cwd=ROOT, phase='canonical compiler and runner build')
     assert snapshot() == before, 'Inputs changed during canonical build'
     for name in ['ziran-compile', 'ziran-run']:
         copy_file(ROOT / 'build' / name, work / name)
@@ -174,6 +189,13 @@ def main(options):
     for tool in ['clang-19', 'clang', 'opt-19', 'llc-19', 'ld', 'cc', 'python3']:
         file = Path(shutil.which(tool)).resolve()
         toolchains[tool] = {'path': str(file), 'sha256': digest(file)}
+    sys.path.insert(0, str(frozen))
+    from build import build_external_host, EXTERNAL_CASES
+    external_host = build_external_host(work, options.cpu, root=ROOT) if options.external_calls else None
+    if external_host:
+        toolchains['external-host-compiler'] = {'path': external_host['compiler'],
+                                               'sha256': external_host['compiler_sha256']}
+    assert snapshot() == before, 'Inputs changed during external host build'
     wasm2c = retained / 'tooling/node_modules/.bin/wasm2c'
     revision = dict(base=git('rev-parse', 'HEAD'), modified=bool(git('status', '--porcelain', '--', 'src', 'Makefile')),
         source_status='Canonical build and freeze verified stable; consumed frozen inputs verified after capture.',
@@ -185,9 +207,11 @@ def main(options):
         harness=harness_inputs, baseline_sha256=digest(frozen_baseline),
         captured=now(), wabt='1.0.39', wasm2c=digest(wasm2c), toolchains=toolchains,
         refresh_driver_sha256=harness_inputs['refresh.py'])
+    if external_host:
+        revision['external_host'] = external_host
+        revision['external_host_receipt_sha256'] = digest(work / 'external-host.json')
     save(work / 'revision.json', revision)
     print(now(), 'frozen', revision['base'], revision['compiler'], revision['runner'], flush=True)
-    sys.path.insert(0, str(frozen))
     from build import package
     from run import check, measure, PAIRS, WARMUPS, SAMPLES, TIMEOUT, CLEVER, CORPUS
     from compare import medians
@@ -205,7 +229,8 @@ def main(options):
         folder = work / 'zx' / str(index)
         start = monotonic()
         print(now(), 'building', index, case['id'], flush=True)
-        build = package(work, case, folder)
+        build = package(work, case, folder,
+                        external=options.external_calls and case['id'] in EXTERNAL_CASES)
         build['packaging_seconds'] = monotonic() - start
         record_source(folder, build, [report['workloads'][index]
                                       for report in (previous, previous_expanded)])
@@ -247,7 +272,9 @@ def main(options):
                if before.get(name) != after.get(name)}
     save(work / 'canonical-changes.json', changed)
     for name in reports:
-        result = subprocess.check_output([sys.executable, '-B', frozen / 'compare.py', '--zx04', '--baseline', frozen_baseline, work / (name + '.json')], cwd=work)
+        result = execute([sys.executable, '-B', frozen / 'compare.py', '--zx04', '--baseline',
+                          frozen_baseline, work / (name + '.json')],
+                         cwd=work, phase='compare ' + name).stdout
         (work / (name + '-comparison.json')).write_bytes(result)
     verify_manifest(sdk, sdk_inputs)
     verify_manifest(frozen, revision['harness'])
@@ -255,6 +282,10 @@ def main(options):
     assert digest(frozen_baseline) == revision['baseline_sha256']
     assert digest(work / 'ziran-compile') == revision['compiler']
     assert digest(work / 'ziran-run') == revision['runner']
+    if external_host:
+        assert digest(work / 'zx-host') == external_host['driver_sha256']
+        assert digest(work / 'external-host.json') == revision['external_host_receipt_sha256']
+        verify_manifest(work / 'external-host-inputs', external_host['captured_inputs'])
     assert digest(work / 'clever-jit') == baseline['host_sha256']
     assert digest(work / 'cases.json') == revision['manifest_sha256']
     assert all(digest(work / case['wasm']) == case['sha256'] for case in cases)
@@ -267,6 +298,8 @@ def main(options):
         canonical_changes_sha256=digest(work / 'canonical-changes.json'),
         consumed_inputs_unchanged=True, fixed_sha256=digest(work / 'fixed.json'),
         expanded_sha256=digest(work / 'expanded.json'),
+        memory_enforcement=budget.snapshot(),
+        command_resources_sha256=digest(work / 'command-resources.jsonl'),
         peak_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
     if options.all:
         receipt['full_sha256'] = digest(work / 'full.json')
@@ -430,6 +463,8 @@ if __name__ == '__main__':
     parser.add_argument('--memory-mib', type=int, default=4096)
     parser.add_argument('--all', action='store_true',
                         help='Attempt all 162 original inputs; retain fixed65 and expanded76 checkpoints')
+    parser.add_argument('--external-calls', action='store_true',
+                        help='With --all, use the real public-call host for both external-call fixtures')
     parser.add_argument('--reuse-frozen', type=Path,
                         help='Unfinished full162 work directory whose frozen inputs measure the remaining rows')
     parser.add_argument('--indices', type=lambda text: [int(i) for i in text.split(',')], default=[],
@@ -437,7 +472,8 @@ if __name__ == '__main__':
     options = parser.parse_args()
     try:
         remainder(options) if options.reuse_frozen else main(options)
-    except Exception:
+    except Exception as error:
         if options.work.exists():
-            save(options.work / 'failed.json', {'finished': now(), 'status': 'failed', 'type': str(sys.exc_info()[0]), 'error': str(sys.exc_info()[1])})
+            save(options.work / 'failed.json', {'finished': now(), 'status': 'failed',
+                 'type': str(type(error)), 'error': str(error), **failure(error)})
         raise

@@ -14,9 +14,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -94,30 +95,153 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Data formats</span>
+          </div>
           <h1>gltf</h1>
-          <p>Read glTF 2.0 and VRM models from memory with every reference checked.</p>
+          <p class="lead">
+            Read glTF 2.0 and VRM models from memory with every reference checked.
+          </p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (3)</a><a href="#consumers">Used by (1)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 source</p>
-          <a href="https://git.waozi.xyz/ziran/gltf/src/branch/master/gltf.c"
+          <p class="eyebrow">C99 module · 73e67bb97</p>
+          <a
+            href="https://git.waozi.xyz/ziran/gltf/src/commit/73e67bb9705ac943e30d59f3b9becc8db3872530/gltf.c"
             >gltf.c ↗</a
           >
-          <a href="https://git.waozi.xyz/ziran/gltf/src/branch/master/zx-package.json"
-            >Package manifest ↗</a
+          <a
+            href="https://git.waozi.xyz/ziran/gltf/src/commit/73e67bb9705ac943e30d59f3b9becc8db3872530/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/gltf/commit/73e67bb9705ac943e30d59f3b9becc8db3872530"
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Count nodes in a glTF document</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { inspect } from &quot;../../modules/gltf/gltf.ts&quot;;
-import { encodeUtf8 } from &quot;../../modules/text/utf8&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Count nodes in a glTF document</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="gltf">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/gltf/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/gltf/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/gltf/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/gltf/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/gltf/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/gltf/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/gltf/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/gltf/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/gltf/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/gltf/main.py"
+                  data-file="main.py"
+                  data-note=""
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/gltf/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/gltf/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/gltf/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { inspect } from &quot;../../../modules/gltf/gltf.ts&quot;;
+import { encodeUtf8 } from &quot;../../../modules/text/utf8&quot;;
 
 export function main() {
   const json = &#x27;{&quot;asset&quot;:{&quot;version&quot;:&quot;2.0&quot;},&quot;nodes&quot;:[{&quot;name&quot;:&quot;Root&quot;}]}&#x27;;
@@ -128,18 +252,98 @@ export function main() {
     print(model.error);
   }
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/gltf.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { inspect } from &quot;../../../modules/gltf/gltf.ts&quot;;
+import { encodeUtf8 } from &quot;../../../modules/text/utf8&quot;;
+
+export function main() {
+  const json = &#x27;{&quot;asset&quot;:{&quot;version&quot;:&quot;2.0&quot;},&quot;nodes&quot;:[{&quot;name&quot;:&quot;Root&quot;}]}&#x27;;
+  const model = inspect(encodeUtf8(json));
+  if (model.ok) {
+    print(model.nodes);
+  } else {
+    print(model.error);
+  }
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value inspect = zx_import(&quot;../../../modules/gltf/gltf.ts&quot;, &quot;inspect&quot;);
+  Value encode = zx_import(&quot;../../../modules/text/utf8.c&quot;, &quot;encodeUtf8&quot;);
+  const char *json =
+      &quot;{\&quot;asset\&quot;:{\&quot;version\&quot;:\&quot;2.0\&quot;},\&quot;nodes\&quot;:[{\&quot;name\&quot;:\&quot;Root\&quot;}]}&quot;;
+  Value model = zx_call(inspect, zx_call(encode, json));
+  if (zxv_truth(zx_get(model, &quot;ok&quot;))) {
+    zxv_print(zx_get(model, &quot;nodes&quot;));
+  } else {
+    zxv_print(zx_get(model, &quot;error&quot;));
+  }
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local gltf = require(&quot;gltf.gltf&quot;)
+local utf8 = require(&quot;text.utf8&quot;)
+
+local json = &#x27;{&quot;asset&quot;:{&quot;version&quot;:&quot;2.0&quot;},&quot;nodes&quot;:[{&quot;name&quot;:&quot;Root&quot;}]}&#x27;
+local model = gltf.inspect(utf8.encodeUtf8(json))
+if model.ok then
+  print(model.nodes)
+else
+  print(model.error)
+end</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import binding as gltf
+
+doc = &#x27;{&quot;asset&quot;:{&quot;version&quot;:&quot;2.0&quot;},&quot;nodes&quot;:[{&quot;name&quot;:&quot;Root&quot;}]}&#x27;
+model = gltf.inspect(gltf.encodeUtf8(doc))
+if model.ok:
+    print(model.nodes)
+else:
+    print(model.error)</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Gltf;
+import ziran.Values;
+
+public class Main {
+    public static void main(String[] args) {
+        var json = &quot;{\&quot;asset\&quot;:{\&quot;version\&quot;:\&quot;2.0\&quot;},\&quot;nodes\&quot;:[{\&quot;name\&quot;:\&quot;Root\&quot;}]}&quot;;
+        var model = Gltf.inspect(Gltf.encodeUtf8(json));
+        System.out.println(Values.get(model, &quot;nodes&quot;));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/gltf.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>1</code></pre>
-            <p>
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/gltf/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>1</code></pre>
+            </div>
+            <p class="example-caption">
               Encode the JSON as UTF-8 bytes before inspecting it. Check ok before
               reading the node count or the error message.
             </p>
@@ -147,23 +351,39 @@ export function main() {
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-gltf" open>
-          <summary><code>gltf/gltf</code><span>inspect</span></summary>
-          <p>
-            Inspect glTF 2.0 or VRM bytes for scene and resource counts. On success,
-            vrm.version is −1 for plain glTF. On failure, read error.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">inspect: (bytes: number[]) =&gt; ModelSummary</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface VrmSummary {
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">1 entry · 1 exports · 2 types</span>
+        </div>
+        <details
+          class="entry"
+          id="api-gltf"
+          data-api-search="gltf/gltf inspect inspect gltf 2.0 or vrm bytes for scene and resource counts. on success, vrm.version is −1 for plain gltf. on failure, read error."
+          open
+        >
+          <summary>
+            <div class="entry-title">
+              <code>gltf/gltf</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">inspect</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Inspect glTF 2.0 or VRM bytes for scene and resource counts. On success,
+              vrm.version is −1 for plain glTF. On failure, read error.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">inspect: (bytes: number[]) =&gt; ModelSummary</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface VrmSummary {
   /** 0 for VRM 0.x, 1 for VRM 1.0, -1 for a plain glTF model. */
   version: number;
   /** Node index per humanoid bone name (&quot;hips&quot;, &quot;leftUpperArm&quot;, ...). */
@@ -173,7 +393,6 @@ export function main() {
   license: string;
   blinkTargets: number;
 }
-
 export type ModelSummary =
   | { ok: false; error: string }
   | {
@@ -186,50 +405,317 @@ export type ModelSummary =
       images: number;
       vrm: VrmSummary;
     };</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/gltf/src/commit/73e67bb9705ac943e30d59f3b9becc8db3872530/gltf.ts"
-              >Source · gltf.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/gltf_gltf/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/gltf_gltf/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/gltf_gltf/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/gltf_gltf/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/gltf_gltf/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/gltf_gltf/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>inspect → { ok: false; error: string; }</code></li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/gltf/src/commit/73e67bb9705ac943e30d59f3b9becc8db3872530/gltf.ts"
+                >Source · gltf.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/gltf_gltf/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/gltf_gltf/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/gltf_gltf/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/gltf_gltf/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/gltf_gltf/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/gltf_gltf/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <section class="connections">
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">3 public headers</span>
+        </div>
+        <details class="entry header-entry" id="header-gltf-h">
+          <summary>
+            <div class="entry-title">
+              <code>gltf.h</code><span class="entry-count">9 fns · 20 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;gltf.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum {
+  ZX_GLTF_BYTES_MAX = 268435456,
+  ZX_GLTF_JSON_MAX = 16777216,
+  ZX_GLTF_TABLE_MAX = 65536,
+  ZX_GLTF_ATTRIBUTE_MAX = 16,
+  ZX_GLTF_TARGET_MAX = 256,
+  ZX_GLTF_JOINT_MAX = 1024,
+  ZX_GLTF_NAME_MAX = 256,
+  ZX_GLTF_DEPTH_MAX = 128
+};
+typedef enum {
+  ZX_GLTF_BYTE = 5120,
+  ZX_GLTF_UNSIGNED_BYTE = 5121,
+  ZX_GLTF_SHORT = 5122,
+  ZX_GLTF_UNSIGNED_SHORT = 5123,
+  ZX_GLTF_UNSIGNED_INT = 5125,
+  ZX_GLTF_FLOAT = 5126
+} ZxGltfComponent;
+typedef enum {
+  ZX_GLTF_ATTRIBUTE_POSITION,
+  ZX_GLTF_ATTRIBUTE_NORMAL,
+  ZX_GLTF_ATTRIBUTE_TANGENT,
+  ZX_GLTF_ATTRIBUTE_TEXCOORD_0,
+  ZX_GLTF_ATTRIBUTE_TEXCOORD_1,
+  ZX_GLTF_ATTRIBUTE_COLOR_0,
+  ZX_GLTF_ATTRIBUTE_JOINTS_0,
+  ZX_GLTF_ATTRIBUTE_WEIGHTS_0,
+  ZX_GLTF_ATTRIBUTE_COUNT
+} ZxGltfAttribute;
+typedef enum {
+  ZX_GLTF_ALPHA_OPAQUE,
+  ZX_GLTF_ALPHA_MASK,
+  ZX_GLTF_ALPHA_BLEND
+} ZxGltfAlpha;
+typedef enum { ZX_GLTF_VRM_NONE, ZX_GLTF_VRM_0, ZX_GLTF_VRM_1 } ZxGltfVrmVersion;
+typedef struct {
+  const unsigned char *data;
+  size_t length;
+} ZxGltfBuffer;
+typedef struct {
+  int buffer;
+  size_t offset;
+  size_t length;
+  
+  size_t stride;
+} ZxGltfView;
+typedef struct {
+  
+  int view;
+  size_t offset;
+  ZxGltfComponent component;
+  int normalized;
+  
+  int width;
+  size_t count;
+  
+  size_t stride;
+} ZxGltfAccessor;
+typedef struct {
+  int attributes[ZX_GLTF_ATTRIBUTE_COUNT];
+} ZxGltfTarget;
+typedef struct {
+  
+  int attributes[ZX_GLTF_ATTRIBUTE_COUNT];
+  int indices;
+  int material;
+  int target_first;
+  int target_count;
+} ZxGltfPrimitive;
+typedef struct {
+  char name[ZX_GLTF_NAME_MAX];
+  int primitive_first;
+  int primitive_count;
+  
+  int weight_first;
+} ZxGltfMesh;
+typedef struct {
+  char name[ZX_GLTF_NAME_MAX];
+  float base_color[4];
+  int base_texture;
+  int base_texcoord;
+  ZxGltfAlpha alpha_mode;
+  float alpha_cutoff;
+  int double_sided;
+  int unlit;
+} ZxGltfMaterial;
+typedef struct {
+  int image;
+  int sampler;
+} ZxGltfTexture;
+typedef struct {
+  
+  const unsigned char *data;
+  size_t length;
+  char mime[32];
+} ZxGltfImage;
+typedef struct {
+  int mag_filter;
+  int min_filter;
+  int wrap_s;
+  int wrap_t;
+} ZxGltfSampler;
+typedef struct {
+  char name[ZX_GLTF_NAME_MAX];
+  int parent;
+  int child_first;
+  int child_count;
+  int mesh;
+  int skin;
+  float translation[3];
+  float rotation[4];
+  float scale[3];
+  
+  int has_matrix;
+  float matrix[16];
+} ZxGltfNode;
+typedef struct {
+  int joint_first;
+  int joint_count;
+  
+  int inverse_bind;
+  int skeleton;
+} ZxGltfSkin;
+typedef struct {
+  int node_first;
+  int node_count;
+} ZxGltfScene;
+typedef struct {
+  int mesh;
+  int target;
+  float weight;
+} ZxGltfMorphBind;
+typedef struct {
+  ZxGltfVrmVersion version;
+  
+  int bones[ZX_GLTF_BONE_COUNT];
+  char title[ZX_GLTF_NAME_MAX];
+  char author[ZX_GLTF_NAME_MAX];
+  char license[ZX_GLTF_NAME_MAX];
+  int blink_first;
+  int blink_count;
+} ZxGltfVrm;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">ZxGltfModel *zx_gltf_load(const unsigned char *bytes, size_t length, char *error, size_t error_size);
+void zx_gltf_free(ZxGltfModel *model);
+int zx_gltf_read_float(const ZxGltfModel *model, int accessor, size_t index, float *out, int capacity);
+int zx_gltf_read_uint(const ZxGltfModel *model, int accessor, size_t index, uint32_t *out, int capacity);
+int zx_gltf_find_node(const ZxGltfModel *model, const char *name);
+void zx_gltf_local_matrix(const ZxGltfNode *node, float out[16]);
+int zx_gltf_world_matrices(const ZxGltfModel *model, const float (*rotations)[4], float (*world)[16]);
+int zx_gltf_skin_matrices(const ZxGltfModel *model, int skin_index, const float (*world)[16], float (*palette)[16]);
+const char *zx_gltf_bone_name(ZxGltfBone bone);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/gltf/src/commit/73e67bb9705ac943e30d59f3b9becc8db3872530/gltf.h"
+                >Header · gltf.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-json-h">
+          <summary>
+            <div class="entry-title">
+              <code>json.h</code><span class="entry-count">4 fns · 3 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;json.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef enum {
+  JSON_NULL,
+  JSON_FALSE,
+  JSON_TRUE,
+  JSON_NUMBER,
+  JSON_STRING,
+  JSON_ARRAY,
+  JSON_OBJECT
+} JsonType;
+typedef struct {
+  JsonType type;
+  double number;
+  
+  size_t text;
+  size_t length;
+  size_t key;
+  size_t key_length;
+  
+  int first;
+  int next;
+  int count;
+} JsonValue;
+typedef struct {
+  JsonValue *values;
+  int value_count;
+  int value_capacity;
+  char *pool;
+  size_t pool_length;
+  size_t pool_capacity;
+} Json;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">int json_parse(Json *json, const char *text, size_t length, char *error, size_t error_size);
+void json_free(Json *json);
+int json_member(const Json *json, int at, const char *key);
+const char *json_text(const Json *json, int at);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/gltf/src/commit/73e67bb9705ac943e30d59f3b9becc8db3872530/json.h"
+                >Header · json.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-message-h">
+          <summary>
+            <div class="entry-title">
+              <code>message.h</code><span class="entry-count">4 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;message.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  char *next;
+  size_t remaining;
+} Message;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline void message_byte(Message *message, char byte);
+static inline void message_write(Message *message, const char *text);
+static inline void message_unsigned(Message *message, size_t number);
+static inline void message_finish(Message *message);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/gltf/src/commit/73e67bb9705ac943e30d59f3b9becc8db3872530/message.h"
+                >Header · message.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 1 package</h2>
           <div class="tags"><a href="https://git.waozi.xyz/ziran/three">three</a></div>
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
         </div>
       </section>
       <section class="notes">

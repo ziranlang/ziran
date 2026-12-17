@@ -14,9 +14,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -94,30 +95,152 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Network &amp; system</span>
+          </div>
           <h1>namespace</h1>
-          <p>Rooted directories, byte streams and cancellable file operations.</p>
+          <p class="lead">
+            Rooted directories, byte streams and cancellable file operations.
+          </p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (4)</a><a href="#consumers">Used by (2)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 source</p>
-          <a href="https://git.waozi.xyz/ziran/namespace/src/branch/master/path-codec.h"
+          <p class="eyebrow">C99 module · 6325b6b6d</p>
+          <a
+            href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/path-codec.h"
             >path-codec.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/namespace/src/branch/master/zx-package.json"
-            >Package manifest ↗</a
+            href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/namespace/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9"
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Read the current virtual directory</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { namespaceRequest } from &quot;../../modules/namespace/namespace.ts&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Read the current virtual directory</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="namespace">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command='ZX_NAMESPACE_ROOT="$PWD" ./ziran run examples/core/namespace/main.ts'
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/namespace/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command='ZX_NAMESPACE_ROOT="$PWD" ./ziran run examples/core/namespace/main.js'
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/namespace/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command='ZX_NAMESPACE_ROOT="$PWD" ./ziran run examples/core/namespace/main.c'
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/namespace/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command='ZX_NAMESPACE_ROOT="$PWD" ./ziran run examples/core/namespace/main.lua'
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/namespace/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command='ZX_NAMESPACE_ROOT="$PWD" ./ziran run examples/core/namespace/main.py'
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/namespace/main.py"
+                  data-file="main.py"
+                  data-note=""
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command='ZX_NAMESPACE_ROOT="$PWD" ./ziran run examples/core/namespace/Main.java'
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/namespace/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/namespace/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { namespaceRequest } from &quot;../../../modules/namespace/namespace.ts&quot;;
 
 export function main() {
   const result = namespaceRequest({ op: &quot;pwd&quot; });
@@ -127,18 +250,90 @@ export function main() {
     print(result.message);
   }
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/namespace.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { namespaceRequest } from &quot;../../../modules/namespace/namespace.ts&quot;;
+
+export function main() {
+  const result = namespaceRequest({ op: &quot;pwd&quot; });
+  if (result.ok) {
+    print(result.cwd);
+  } else {
+    print(result.message);
+  }
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value request =
+      zx_import(&quot;../../../modules/namespace/namespace.ts&quot;, &quot;namespaceRequest&quot;);
+  Value result = zx_call(request, zx_props(&quot;op&quot;, &quot;pwd&quot;));
+  if (zxv_truth(zx_get(result, &quot;ok&quot;))) {
+    zxv_print(zx_get(result, &quot;cwd&quot;));
+  } else {
+    zxv_print(zx_get(result, &quot;message&quot;));
+  }
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local ns = require(&quot;namespace.namespace&quot;)
+
+local result = ns.namespaceRequest(table.torecord({ op = &quot;pwd&quot; }))
+if result.ok then
+  print(result.cwd)
+else
+  print(result.message)
+end</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import binding as ns
+
+result = ns.namespaceRequest(ns.record(&quot;op&quot;, &quot;pwd&quot;))
+if result.ok:
+    print(result.cwd)
+else:
+    print(result.message)</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Namespace;
+import ziran.Values;
+
+public class Main {
+    public static void main(String[] args) {
+        var result = Namespace.namespaceRequest(Values.record(&quot;op&quot;, &quot;pwd&quot;));
+        System.out.println(Values.get(result, &quot;cwd&quot;));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">ZX_NAMESPACE_ROOT=&quot;$PWD&quot; ./ziran run examples/core/namespace.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>/</code></pre>
-            <p>
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>ZX_NAMESPACE_ROOT=&quot;$PWD&quot; ./ziran run examples/core/namespace/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>/</code></pre>
+            </div>
+            <p class="example-caption">
               This example only reads the current directory. The command sets the SDK
               directory as the namespace root. The path is relative to the virtual
               filesystem, so its root appears as a single slash.
@@ -147,104 +342,145 @@ export function main() {
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-namespace" open>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">4 entries · 11 exports · 12 types</span>
+        </div>
+        <div class="api-toolbar">
+          <input
+            type="search"
+            id="api-filter"
+            placeholder="Filter entries or symbols…"
+            aria-label="Filter API entries"
+          /><button type="button" id="api-toggle">Expand all</button>
+        </div>
+        <details
+          class="entry"
+          id="api-namespace"
+          data-api-search="namespace/namespace namespacerequest send a tagged operation to the virtual filesystem. paths resolve inside the configured namespace. check ok before reading cwd, entries or text."
+          open
+        >
           <summary>
-            <code>namespace/namespace</code><span>namespaceRequest</span>
+            <div class="entry-title">
+              <code>namespace/namespace</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">namespaceRequest</span>
           </summary>
-          <p>
-            Send a tagged operation to the virtual filesystem. Paths resolve inside the
-            configured namespace. Check ok before reading cwd, entries or text.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">namespaceRequest: (request: NamespaceRequest) =&gt; NamespaceResult</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export type NamespaceRequest =
+          <div class="entry-body">
+            <p class="entry-note">
+              Send a tagged operation to the virtual filesystem. Paths resolve inside
+              the configured namespace. Check ok before reading cwd, entries or text.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">namespaceRequest: (request: NamespaceRequest) =&gt; NamespaceResult</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export type NamespaceRequest =
   | { op: &quot;pwd&quot; }
   | { op: &quot;list&quot;; path?: string }
   | { op: &quot;cd&quot; | &quot;read&quot; | &quot;mkdir&quot; | &quot;remove&quot;; path: string }
   | { op: &quot;write&quot;; path: string; text: string; append?: boolean };
-
 export type NamespaceEntry = {
   name: string;
   kind: &quot;file&quot; | &quot;directory&quot; | &quot;other&quot;;
   size: number;
 };
-
 export type NamespaceResult =
   | { ok: true; cwd?: string; entries?: NamespaceEntry[]; text?: string }
   | { ok: false; error: string; message: string };</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/namespace.ts"
-              >Source · namespace.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_namespace/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_namespace/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_namespace/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_namespace/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_namespace/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_namespace/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li>
+                  <code
+                    >namespaceRequest → { ok: false; error: string; message: string;
+                    }</code
+                  >
+                </li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/namespace.ts"
+                >Source · namespace.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_namespace/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_namespace/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_namespace/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_namespace/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_namespace/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_namespace/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-directory">
+        <details
+          class="entry"
+          id="api-directory"
+          data-api-search="namespace/directory opendirectory, tickdirectory, refreshdirectory, closedirectory, sortfiles open a directory and tick it to advance loading or watch events. refresh after changes and close the directory when finished."
+        >
           <summary>
-            <code>namespace/directory</code
-            ><span
+            <div class="entry-title">
+              <code>namespace/directory</code><span class="entry-count">5 exports</span>
+            </div>
+            <span class="entry-symbols"
               >openDirectory, tickDirectory, refreshDirectory, closeDirectory,
               sortFiles</span
             >
           </summary>
-          <p>
-            Open a directory and tick it to advance loading or watch events. Refresh
-            after changes and close the directory when finished.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">openDirectory: (path: string, options: DirectoryOptions) =&gt; Directory
+          <div class="entry-body">
+            <p class="entry-note">
+              Open a directory and tick it to advance loading or watch events. Refresh
+              after changes and close the directory when finished.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">openDirectory: (path: string, options: DirectoryOptions) =&gt; Directory
 tickDirectory: (directory: Directory, milliseconds: number) =&gt; boolean
 refreshDirectory: (directory: Directory) =&gt; void
 closeDirectory: (directory: Directory) =&gt; void
 sortFiles: (entries: FileEntry[], options: DirectoryOptions) =&gt; FileEntry[]</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">import type { FileEntry } from &quot;./filesystem&quot;;
-
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">import type { FileEntry } from &quot;./filesystem&quot;;
 export type DirectoryOptions = {
   hidden?: boolean;
   sort?: &quot;name&quot; | &quot;size&quot; | &quot;modified&quot; | &quot;type&quot;;
   reverse?: boolean;
   watch?: boolean;
 };
-
 export type Directory = {
   path: string;
   generation: number;
@@ -255,59 +491,80 @@ export type Directory = {
   watchError: string;
   closed: boolean;
 };</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/directory.ts"
-              >Source · directory.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_directory/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_directory/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_directory/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_directory/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_directory/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_directory/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>openDirectory → Directory</code></li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/directory.ts"
+                >Source · directory.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_directory/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_directory/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_directory/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_directory/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_directory/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_directory/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-operations">
+        <details
+          class="entry"
+          id="api-operations"
+          data-api-search="namespace/operations startfilejob, stepfilejob, cancelfilejob, reversefilejob start a file job, step it incrementally and inspect the per-path outcomes. use the job controls for cancellation or reversal."
+        >
           <summary>
-            <code>namespace/operations</code
-            ><span>startFileJob, stepFileJob, cancelFileJob, reverseFileJob</span>
+            <div class="entry-title">
+              <code>namespace/operations</code
+              ><span class="entry-count">4 exports</span>
+            </div>
+            <span class="entry-symbols"
+              >startFileJob, stepFileJob, cancelFileJob, reverseFileJob</span
+            >
           </summary>
-          <p>
-            Start a file job, step it incrementally and inspect the per-path outcomes.
-            Use the job controls for cancellation or reversal.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">startFileJob: (tasks: FileTask[]) =&gt; FileJob
+          <div class="entry-body">
+            <p class="entry-note">
+              Start a file job, step it incrementally and inspect the per-path outcomes.
+              Use the job controls for cancellation or reversal.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">startFileJob: (tasks: FileTask[]) =&gt; FileJob
 stepFileJob: (job: FileJob, steps: number) =&gt; FileJob
 cancelFileJob: (job: FileJob) =&gt; FileJob
 reverseFileJob: (job: FileJob) =&gt; FileJob</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export type FileTask = {
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export type FileTask = {
   action:
     | &quot;copy&quot;
     | &quot;move&quot;
@@ -323,7 +580,6 @@ reverseFileJob: (job: FileJob) =&gt; FileJob</code></pre>
   destination?: string;
   expected?: string;
 };
-
 export type FileOutcome = {
   path: string;
   ok: boolean;
@@ -332,7 +588,6 @@ export type FileOutcome = {
   message?: string;
   committed: number;
 };
-
 export type FileJob = {
   id: number;
   status: &quot;running&quot; | &quot;done&quot; | &quot;cancelled&quot; | &quot;partial&quot; | &quot;failed&quot;;
@@ -344,53 +599,77 @@ export type FileJob = {
   results: FileOutcome[];
   inverse: FileTask[];
 };</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/operations.ts"
-              >Source · operations.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_operations/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_operations/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_operations/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_operations/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_operations/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_operations/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>startFileJob → FileJob</code></li>
+                <li><code>stepFileJob → FileJob</code></li>
+                <li><code>cancelFileJob → FileJob</code></li>
+                <li><code>reverseFileJob → FileJob</code></li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/operations.ts"
+                >Source · operations.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_operations/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_operations/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_operations/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_operations/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_operations/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_operations/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-filesystem">
-          <summary><code>namespace/filesystem</code><span>filesystem</span></summary>
-          <p>
-            Dispatch filesystem actions by name. Keep returned handles for subsequent
-            reads or writes and close them when finished.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">filesystem: (request: FileRequest) =&gt; FileResult</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface FileEntry {
+        <details
+          class="entry"
+          id="api-filesystem"
+          data-api-search="namespace/filesystem filesystem dispatch filesystem actions by name. keep returned handles for subsequent reads or writes and close them when finished."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>namespace/filesystem</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">filesystem</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Dispatch filesystem actions by name. Keep returned handles for subsequent
+              reads or writes and close them when finished.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">filesystem: (request: FileRequest) =&gt; FileResult</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface FileEntry {
   name: string;
   kind: &quot;file&quot; | &quot;directory&quot; | &quot;other&quot;;
   link: boolean;
@@ -400,7 +679,6 @@ export type FileJob = {
   modified: number;
   mode: number;
 }
-
 export type FileRequest =
   | { action: &quot;trashPath&quot; | &quot;capabilities&quot; }
   | {
@@ -433,7 +711,6 @@ export type FileRequest =
   | { action: &quot;write&quot;; handle: number; bytes: number[] }
   | { action: &quot;transfer&quot;; handle: number; target: number }
   | { action: &quot;finish&quot;; handle: number; source?: number };
-
 export type FileResult =
   | { ok: false; error: string; message: string }
   | {
@@ -457,43 +734,196 @@ export type FileResult =
       detached?: boolean;
       overflow?: boolean;
     };</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/filesystem.ts"
-              >Source · filesystem.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_filesystem/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_filesystem/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_filesystem/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_filesystem/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_filesystem/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_filesystem/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li>
+                  <code
+                    >filesystem → { ok: false; error: string; message: string; }</code
+                  >
+                </li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/filesystem.ts"
+                >Source · filesystem.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_filesystem/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_filesystem/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_filesystem/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_filesystem/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_filesystem/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/namespace_filesystem/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <section class="connections">
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">4 public headers</span>
+        </div>
+        <details class="entry header-entry" id="header-namespace-h">
+          <summary>
+            <div class="entry-title">
+              <code>namespace.h</code><span class="entry-count">4 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;namespace.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">ZxNamespace *zx_namespace_prepare_root(ZxRuntime *, const char *root);
+const char *zx_namespace_cwd(ZxNamespace *);
+int zx_namespace_open_file(ZxNamespace *, const char *virtual_path);
+void zx_namespace_prepare(ZxRuntime *, void *platform);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/namespace.h"
+                >Header · namespace.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-filesystem-host-h">
+          <summary>
+            <div class="entry-title">
+              <code>filesystem-host.h</code
+              ><span class="entry-count">21 fns · 3 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;filesystem-host.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum { FS_PAGE = 128, FS_CHUNK = 65536 };
+typedef enum { FS_LIST, FS_WATCH, FS_READ, FS_WRITE } FsKind;
+typedef struct FsResource {
+  struct FsResource *next;
+  unsigned id;
+  FsKind kind;
+  int fd, parent;
+  DIR *dir;
+  struct stat initial;
+  char temporary[80];
+  char *name;
+} FsResource;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static int fs_still_staged(FsResource *item);
+static void fs_release(ZxNamespace *space, FsResource *item);
+static FsResource *fs_resource(ZxNamespace *space, FsKind kind, int fd);
+static FsResource *fs_find(ZxNamespace *space, ZxValue id);
+static void fs_set(ZxRuntime *r, ZxValue object, const char *key, ZxValue value);
+static ZxValue fs_reply(ZxRuntime *r);
+static int fs_path(ZxRuntime *r, ZxNamespace *space, ZxValue text, char *path);
+static void fs_identity(const struct stat *st, char id[64]);
+static void fs_revision(const struct stat *st, char revision[128]);
+static int fs_matches(ZxRuntime *r, ZxValue object, const struct stat *st);
+static ZxValue fs_entry(ZxRuntime *r, const char *name, const struct stat *st);
+static ZxValue fs_page(ZxRuntime *r, ZxNamespace *space, FsResource *it);
+static int fs_rename(int from, const char *name, int to, const char *dest);
+static ZxValue fs_watch(ZxRuntime *r, ZxNamespace *space, int fd);
+static ZxValue fs_stream(ZxRuntime *r, ZxNamespace *space, int parent_fd, const char *name, ZxValue req, int writing);
+static int fs_source_changed(FsResource *it);
+static ZxValue fs_finish(ZxRuntime *r, ZxNamespace *space, FsResource *writer, FsResource *reader);
+static ZxValue fs_poll(ZxRuntime *r, FsResource *it);
+static ZxValue fs_handle(ZxRuntime *r, ZxNamespace *space, ZxValue req, const char *action, FsResource *it);
+static ZxValue fs_at(ZxRuntime *r, ZxNamespace *space, ZxValue req, const char *action, char *path, int fd, const char *name);
+static ZxValue fs_request(ZxRuntime *r, ZxNamespace *space, ZxValue req);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/filesystem-host.h"
+                >Header · filesystem-host.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-path-codec-h">
+          <summary>
+            <div class="entry-title">
+              <code>path-codec.h</code><span class="entry-count">6 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;path-codec.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum { ZX_FS_PATH_CAPACITY = 4096 };</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int scalar_string(ZxValue text);
+static inline int fs_hex(unsigned char c);
+static inline size_t fs_sequence(const unsigned char *p);
+static inline ZxValue fs_display(ZxRuntime *r, const char *raw);
+static inline int fs_decode(ZxRuntime *r, ZxValue text, char *path);
+static inline int fs_open_rooted(int root_fd, const char *path);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/path-codec.h"
+                >Header · path-codec.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-trash-host-h">
+          <summary>
+            <div class="entry-title">
+              <code>trash-host.h</code><span class="entry-count">7 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;trash-host.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  int files, info, system;
+  char base[PATH_LIMIT];
+  char path[PATH_LIMIT];
+} FsTrash;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static int trash_directory(int parent_fd, const char *name, int private_dir);
+static int trash_open(ZxNamespace *space, FsTrash *trash);
+static int trash_record(int fd, const char *path);
+static int trash_original(FsTrash *trash, const char *info, char *path);
+static ZxValue trash_move(ZxRuntime *r, ZxNamespace *space, FsTrash *trash, const char *path, int fd, const char *name);
+static ZxValue trash_action(ZxRuntime *r, ZxNamespace *space, FsTrash *trash, const char *action, const char *path, int fd, const char *name);
+static ZxValue fs_trash(ZxRuntime *r, ZxNamespace *space, const char *action, const char *path, int fd, const char *name);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/trash-host.h"
+                >Header · trash-host.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 2 packages</h2>
           <div class="tags">
@@ -503,7 +933,7 @@ export type FileResult =
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
         </div>
       </section>
       <section class="notes">

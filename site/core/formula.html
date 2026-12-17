@@ -14,9 +14,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -94,30 +95,150 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Data formats</span>
+          </div>
           <h1>formula</h1>
-          <p>Evaluate spreadsheet formulas and cell references.</p>
+          <p class="lead">Evaluate spreadsheet formulas and cell references.</p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (3)</a><a href="#consumers">Used by (1)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 source</p>
-          <a href="https://git.waozi.xyz/ziran/formula/src/branch/master/reference.c"
+          <p class="eyebrow">C99 module · c6ae7e4a8</p>
+          <a
+            href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/reference.c"
             >reference.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/formula/src/branch/master/zx-package.json"
-            >Package manifest ↗</a
+            href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/formula/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e"
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Move a spreadsheet formula</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { relocate, shiftReferences } from &quot;../../modules/formula/reference.ts&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Move a spreadsheet formula</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="formula">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/formula/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/formula/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/formula/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/formula/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/formula/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/formula/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/formula/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/formula/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/formula/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/formula/main.py"
+                  data-file="main.py"
+                  data-note=""
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/formula/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/formula/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/formula/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { relocate, shiftReferences } from &quot;../../../modules/formula/reference.ts&quot;;
 
 export function main() {
   const price = &quot;=A1*$B$2&quot;;
@@ -126,18 +247,87 @@ export function main() {
     shiftReferences(copy, &quot;Sales&quot;, { local: true, rows: true, start: 0, count: 1 })
   );
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/formula.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { relocate, shiftReferences } from &quot;../../../modules/formula/reference.ts&quot;;
+
+export function main() {
+  const price = &quot;=A1*$B$2&quot;;
+  const copy = relocate(price, 2, 1);
+  print(
+    shiftReferences(copy, &quot;Sales&quot;, { local: true, rows: true, start: 0, count: 1 })
+  );
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value relocate = zx_import(&quot;../../../modules/formula/reference.c&quot;, &quot;relocate&quot;);
+  Value shift = zx_import(&quot;../../../modules/formula/reference.c&quot;, &quot;shiftReferences&quot;);
+  Value copy = zx_call(relocate, &quot;=A1*$B$2&quot;, 2, 1);
+  Value edit =
+      zx_props(&quot;local&quot;, zx_bool(1), &quot;rows&quot;, zx_bool(1), &quot;start&quot;, 0, &quot;count&quot;, 1);
+  zxv_print(zx_call(shift, copy, &quot;Sales&quot;, edit));
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local formula = require(&quot;formula.reference&quot;)
+
+local copy = formula.relocate(&quot;=A1*$B$2&quot;, 2, 1)
+print(formula.shiftReferences(copy, &quot;Sales&quot;, table.torecord({
+  [&quot;local&quot;] = true,
+  rows = true,
+  start = 0,
+  count = 1
+})))</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import binding as formula
+
+copy = formula.relocate(&quot;=A1*$B$2&quot;, 2, 1)
+edit = formula.record(&quot;local&quot;, True, &quot;rows&quot;, True, &quot;start&quot;, 0, &quot;count&quot;, 1)
+print(formula.shiftReferences(copy, &quot;Sales&quot;, edit))</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Formula;
+import ziran.Values;
+
+public class Main {
+    public static void main(String[] args) {
+        var copy = Formula.relocate(&quot;=A1*$B$2&quot;, 2, 1);
+        var edit = Values.record(&quot;local&quot;, true, &quot;rows&quot;, true, &quot;start&quot;, 0, &quot;count&quot;, 1);
+        System.out.println(Formula.shiftReferences(copy, &quot;Sales&quot;, edit));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/formula.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>=B4*$B$3</code></pre>
-            <p>
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/formula/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>=B4*$B$3</code></pre>
+            </div>
+            <p class="example-caption">
               Copy the formula two rows down and one column right. The tax rate stays in
               B2. Inserting a row above the sheet then moves both references, including
               the fixed rate.
@@ -146,37 +336,58 @@ export function main() {
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-reference" open>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">3 entries · 8 exports · 2 types</span>
+        </div>
+        <div class="api-toolbar">
+          <input
+            type="search"
+            id="api-filter"
+            placeholder="Filter entries or symbols…"
+            aria-label="Filter API entries"
+          /><button type="button" id="api-toggle">Expand all</button>
+        </div>
+        <details
+          class="entry"
+          id="api-reference"
+          data-api-search="formula/reference findreference, relocate, sheetprefix, columnname, rewritesheet, shiftreferences find references by utf-16 offset with zero-based coordinates. relocate respects dollar signs during copy. shiftreferences takes a zero-based start and signed count to insert or remove rows or columns. local includes unqualified cells. rewritesheet renames a sheet or removes references when the new name is null. deleted and out-of-bounds references become #ref!."
+          open
+        >
           <summary>
-            <code>formula/reference</code
-            ><span
+            <div class="entry-title">
+              <code>formula/reference</code><span class="entry-count">6 exports</span>
+            </div>
+            <span class="entry-symbols"
               >findReference, relocate, sheetPrefix, columnName, rewriteSheet,
               shiftReferences</span
             >
           </summary>
-          <p>
-            Find references by UTF-16 offset with zero-based coordinates. relocate
-            respects dollar signs during copy. shiftReferences takes a zero-based start
-            and signed count to insert or remove rows or columns. local includes
-            unqualified cells. rewriteSheet renames a sheet or removes references when
-            the new name is null. Deleted and out-of-bounds references become #REF!.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">findReference: (text: string, from: number, sheetNames: string[]) =&gt; CellReference | null
+          <div class="entry-body">
+            <p class="entry-note">
+              Find references by UTF-16 offset with zero-based coordinates. relocate
+              respects dollar signs during copy. shiftReferences takes a zero-based
+              start and signed count to insert or remove rows or columns. local includes
+              unqualified cells. rewriteSheet renames a sheet or removes references when
+              the new name is null. Deleted and out-of-bounds references become #REF!.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">findReference: (text: string, from: number, sheetNames: string[]) =&gt; CellReference | null
 relocate: (text: string, rows: number, columns: number) =&gt; string
 sheetPrefix: (name: string) =&gt; string
 columnName: (column: number) =&gt; string
 rewriteSheet: (text: string, target: string, name: string | null) =&gt; string
 shiftReferences: (text: string, target: string, edit: AxisEdit) =&gt; string</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface CellReference {
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface CellReference {
   start: number;
   end: number;
   // -1 without a sheet prefix, -2 when the prefix names no listed sheet.
@@ -186,133 +397,294 @@ shiftReferences: (text: string, target: string, edit: AxisEdit) =&gt; string</co
   lastRow: number;
   lastColumn: number;
 }
-
 export interface AxisEdit {
   local: boolean;
   rows: boolean;
   start: number;
   count: number;
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/reference.c"
-              >Source · reference.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>findReference → returns null when absent</code></li>
+                <li>
+                  <code
+                    >throws: formula.findReference requires text, a start offset and
+                    sheet names</code
+                  >
+                </li>
+                <li>
+                  <code>throws: formula.relocate requires text, rows and columns</code>
+                </li>
+                <li><code>throws: formula.sheetPrefix requires a sheet name</code></li>
+                <li>
+                  <code
+                    >throws: formula.rewriteSheet requires text and a sheet name</code
+                  >
+                </li>
+                <li>
+                  <code
+                    >throws: formula.shiftReferences requires text, a sheet name and an
+                    edit</code
+                  >
+                </li>
+                <li>
+                  <code
+                    >throws: formula.shiftReferences requires local, rows, start and
+                    count</code
+                  >
+                </li>
+                <li>
+                  <code
+                    >throws: formula.shiftReferences requires an in-bounds integer
+                    edit</code
+                  >
+                </li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/reference.c"
+                >Source · reference.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_reference/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-integer">
-          <summary><code>formula/integer</code><span>evaluate</span></summary>
-          <p>
-            Evaluate a bounded integer expression with named values. Check ok before
-            using the numeric result.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">evaluate: (text: string, values: Record&lt;string, number&gt;, limit: number) =&gt; { ok: boolean; value: number; }</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/integer.ts"
-              >Source · integer.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/Main.java"
-              >Java</a
-            >
+        <details
+          class="entry"
+          id="api-integer"
+          data-api-search="formula/integer evaluate evaluate a bounded integer expression with named values. check ok before using the numeric result."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>formula/integer</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">evaluate</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Evaluate a bounded integer expression with named values. Check ok before
+              using the numeric result.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">evaluate: (text: string, values: Record&lt;string, number&gt;, limit: number) =&gt; { ok: boolean; value: number; }</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li>
+                  <code
+                    >throws: formula.evaluate requires text, values and a limit</code
+                  >
+                </li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/integer.ts"
+                >Source · integer.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_integer/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-number">
-          <summary><code>formula/number</code><span>numberText</span></summary>
-          <p>Format a spreadsheet cell number with fifteen significant digits.</p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">numberText: (value: number) =&gt; string</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/number.ts"
-              >Source · number.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/Main.java"
-              >Java</a
-            >
+        <details
+          class="entry"
+          id="api-number"
+          data-api-search="formula/number numbertext format a spreadsheet cell number with fifteen significant digits."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>formula/number</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">numberText</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Format a spreadsheet cell number with fifteen significant digits.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">numberText: (value: number) =&gt; string</code></pre>
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/number.ts"
+                >Source · number.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/formula_number/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <section class="connections">
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">3 public headers</span>
+        </div>
+        <details class="entry header-entry" id="header-axis-h">
+          <summary>
+            <div class="entry-title">
+              <code>axis.h</code><span class="entry-count">2 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;axis.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int formula_shift_index(int index, int start, int count);
+static inline bool formula_shift_interval(int *first, int *last, int start, int count);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/axis.h"
+                >Header · axis.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-decimal-h">
+          <summary>
+            <div class="entry-title">
+              <code>decimal.h</code><span class="entry-count">2 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;decimal.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline bool formula_decimal_pattern(char *out, size_t capacity, int integers, int minimum, int maximum, bool grouped);
+static inline bool formula_decimal_places(const char *pattern, int limit, int *minimum, int *maximum);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/decimal.h"
+                >Header · decimal.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-reference-h">
+          <summary>
+            <div class="entry-title">
+              <code>reference.h</code><span class="entry-count">3 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;reference.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum { FORMULA_MAX_ROWS = 16777216, FORMULA_MAX_COLUMNS = 16384 };
+typedef struct {
+  long row, column;
+  bool fixed_row, fixed_column;
+} FormulaCorner;
+typedef struct {
+  size_t start, end, corner_start;
+  size_t sheet_start, sheet_end;
+  bool has_sheet, quoted_sheet, range;
+  FormulaCorner first, second;
+} FormulaReference;</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/reference.h"
+                >Header · reference.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 1 package</h2>
           <div class="tags">
@@ -321,7 +693,7 @@ export interface AxisEdit {
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
         </div>
       </section>
       <section class="notes">

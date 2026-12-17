@@ -14,9 +14,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -94,30 +95,153 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Math &amp; time</span>
+          </div>
           <h1>math</h1>
-          <p>Compute numeric functions, matrix operations and bounded index ranges.</p>
+          <p class="lead">
+            Compute numeric functions, matrix operations and bounded index ranges.
+          </p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (9)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#consumers">Used by (5)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">Benchmark · Linear algebra</p>
+          <p class="eyebrow">C99 module · ec5c4da3f</p>
           <a
-            href="https://git.waozi.xyz/ziran/math/src/commit/6f61ff1aa1e54b22f4adefb949b83ec6c343a2f8/ziran_linalg.h"
+            href="https://git.waozi.xyz/ziran/math/src/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd/ziran_linalg.h"
             >ziran_linalg.h ↗</a
-          ><a
-            href="https://git.waozi.xyz/ziran/math/commit/6f61ff1aa1e54b22f4adefb949b83ec6c343a2f8"
-            >Revision 6f61ff1aa</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/math/src/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/math/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd"
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Read every other sample in reverse</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { plan } from &quot;../../modules/math/range.c&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Read every other sample in reverse</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="math">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/math/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/math/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/math/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/math/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/math/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/math/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/math/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/math/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/math/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/math/main.py"
+                  data-file="main.py"
+                  data-note="Via Python numpy module"
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/math/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/math/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/math/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { plan } from &quot;../../../modules/math/range.c&quot;;
 
 export function main() {
   const samples = [10, 20, 30, 40, 50, 60];
@@ -129,20 +253,98 @@ export function main() {
     print(samples[range.first + i * range.step]);
   }
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/math.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { plan } from &quot;../../../modules/math/range.c&quot;;
+
+export function main() {
+  const samples = [10, 20, 30, 40, 50, 60];
+  const range = plan(samples.length, -2);
+  if (!range.ok) {
+    throw new Error(&quot;Invalid sampling interval&quot;);
+  }
+  for (let i = 0; i &lt; range.count; i++) {
+    print(samples[range.first + i * range.step]);
+  }
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value plan = zx_import(&quot;../../../modules/math/range.c&quot;, &quot;plan&quot;);
+  int samples[] = {10, 20, 30, 40, 50, 60};
+  Value range = zx_call(plan, 6, -2);
+  int count = (int)zx_number(zx_get(range, &quot;count&quot;));
+  int first = (int)zx_number(zx_get(range, &quot;first&quot;));
+  int step = (int)zx_number(zx_get(range, &quot;step&quot;));
+  for (int i = 0; i &lt; count; i++) {
+    zxv_print(zx(samples[first + i * step]));
+  }
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local range = require(&quot;math.range&quot;)
+
+local samples = { 10, 20, 30, 40, 50, 60 }
+local r = range.plan(#samples, -2)
+for i = 0, r.count - 1 do
+  print(samples[r.first + i * r.step + 1])
+end</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import numpy as np
+
+samples = np.array([10, 20, 30, 40, 50, 60])
+for value in samples[::-2]:
+    print(int(value))</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.MathRange;
+import ziran.Values;
+
+public class Main {
+    public static void main(String[] args) {
+        int[] samples = {10, 20, 30, 40, 50, 60};
+        var range = MathRange.plan(samples.length, -2);
+        int count = (int) Values.get(range, &quot;count&quot;);
+        int first = (int) Values.get(range, &quot;first&quot;);
+        int step = (int) Values.get(range, &quot;step&quot;);
+        for (int i = 0; i &lt; count; i++) {
+            System.out.println(samples[first + i * step]);
+        }
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/math.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>60
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/math/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>60
 40
 20</code></pre>
-            <p>
+            </div>
+            <p class="example-caption">
               Start at the last of six samples and step back two at a time. The plan
               selects indices 5, 3 and 1. Its count lets you visit only those samples
               without reversing the array.
@@ -151,74 +353,111 @@ export function main() {
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-range" open>
-          <summary><code>math/range</code><span>plan</span></summary>
-          <p>
-            Call plan(length, step, start?, stop?) with safe integers. Omit a bound or
-            pass null to use the end in that direction. The stop is exclusive. Negative
-            bounds count from the end, so an explicit stop of −1 names the last element.
-            Bounds are clipped. A negative length, zero step or invalid number gives ok
-            = false. On success, use first + i × step for i from zero up to count − 1.
-            An empty range has count zero.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">plan: (length: number, step: number, start?: number | null, stop?: number | null) =&gt; { ok: boolean; first: number; stop: number; step: number; count: number; }</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/math/src/commit/6f61ff1aa1e54b22f4adefb949b83ec6c343a2f8/range.c"
-              >Source · range.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/Main.java"
-              >Java</a
-            >
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">2 entries · 14 exports · 0 types</span>
+        </div>
+        <div class="api-toolbar">
+          <input
+            type="search"
+            id="api-filter"
+            placeholder="Filter entries or symbols…"
+            aria-label="Filter API entries"
+          /><button type="button" id="api-toggle">Expand all</button>
+        </div>
+        <details
+          class="entry"
+          id="api-range"
+          data-api-search="math/range plan call plan(length, step, start?, stop?) with safe integers. omit a bound or pass null to use the end in that direction. the stop is exclusive. negative bounds count from the end, so an explicit stop of −1 names the last element. bounds are clipped. a negative length, zero step or invalid number gives ok = false. on success, use first + i × step for i from zero up to count − 1. an empty range has count zero."
+          open
+        >
+          <summary>
+            <div class="entry-title">
+              <code>math/range</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">plan</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Call plan(length, step, start?, stop?) with safe integers. Omit a bound or
+              pass null to use the end in that direction. The stop is exclusive.
+              Negative bounds count from the end, so an explicit stop of −1 names the
+              last element. Bounds are clipped. A negative length, zero step or invalid
+              number gives ok = false. On success, use first + i × step for i from zero
+              up to count − 1. An empty range has count zero.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">plan: (length: number, step: number, start?: number | null, stop?: number | null) =&gt; { ok: boolean; first: number; stop: number; step: number; count: number; }</code></pre>
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd/range.c"
+                >Source · range.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-math">
+        <details
+          class="entry"
+          id="api-math"
+          data-api-search="math/math twice, abs, sign, min, max, clamp, pow, gcd, lcm, isqrt, div_ceil, lerp, half work with integers, bounds and ratios. isqrt floors the root and returns zero for negative inputs. div_ceil returns zero for a zero divisor. lerp uses a percentage from 0 to 100."
+          open
+        >
           <summary>
-            <code>math/math</code
-            ><span
+            <div class="entry-title">
+              <code>math/math</code><span class="entry-count">13 exports</span>
+            </div>
+            <span class="entry-symbols"
               >twice, abs, sign, min, max, clamp, pow, gcd, lcm, isqrt, div_ceil, lerp,
               half</span
             >
           </summary>
-          <p>
-            Work with integers, bounds and ratios. isqrt floors the root and returns
-            zero for negative inputs. div_ceil returns zero for a zero divisor. lerp
-            uses a percentage from 0 to 100.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">twice: (value: number) =&gt; number
+          <div class="entry-body">
+            <p class="entry-note">
+              Work with integers, bounds and ratios. isqrt floors the root and returns
+              zero for negative inputs. div_ceil returns zero for a zero divisor. lerp
+              uses a percentage from 0 to 100.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">twice: (value: number) =&gt; number
 abs: (value: number) =&gt; number
 sign: (value: number) =&gt; number
 min: (a: number, b: number) =&gt; number
@@ -231,61 +470,485 @@ isqrt: (value: number) =&gt; number
 div_ceil: (a: number, b: number) =&gt; number
 lerp: (a: number, b: number, t: number) =&gt; number
 half: (value: number) =&gt; number</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/math/src/commit/6f61ff1aa1e54b22f4adefb949b83ec6c343a2f8/math.ts"
-              >Source · math.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/Main.java"
-              >Java</a
-            >
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd/math.ts"
+                >Source · math.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_math/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <div class="panels">
-        <section>
-          <h2>Correctness</h2>
-          <p>Matrix products, LU factorization, QR and SVD</p>
-          <h3><span class="check">✓</span> Direct native C99 check</h3>
-          <p>
-            Checked determinants and solved 65 two-by-two systems with pivoted LU within
-            10⁻¹⁰.
-          </p>
-          <h3><span class="check">✓</span> <code>numpy.linalg.det</code></h3>
-          <p>
-            Calculate and round determinants for a series of three-by-three matrices.
-          </p>
-          <p>
-            All 16 outputs matched CPython 3.13.5 + NumPy 2.2.4 on Linux ZX and in
-            Chromium 156.0.8078.114 using the same image.
-          </p>
-          <details>
-            <summary>Show the 16 matching outputs</summary>
-            <pre>
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">9 public headers</span>
+        </div>
+        <details class="entry header-entry" id="header-range-h">
+          <summary>
+            <div class="entry-title">
+              <code>range.h</code><span class="entry-count">2 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;range.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  long long first, stop, step, count;
+} ZxRange;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline long long zx_range_bound(long long length, long long index, int reverse);
+static inline int zx_range_plan(long long length, int has_start, long long start, int has_stop, long long stop, long long step, ZxRange *out);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd/range.h"
+                >Header · range.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-random-h">
+          <summary>
+            <div class="entry-title">
+              <code>random.h</code><span class="entry-count">4 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;random.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  uint64_t words[4];
+} ZxRandom;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline uint64_t zx_random_splitmix(uint64_t *x);
+static inline void zx_random_seed(ZxRandom *random, uint64_t seed);
+static inline uint64_t zx_random_rotate(uint64_t x, int k);
+static inline double zx_random_unit(ZxRandom *random);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd/random.h"
+                >Header · random.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-bigint-h">
+          <summary>
+            <div class="entry-title">
+              <code>bigint.h</code><span class="entry-count">24 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;bigint.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  size_t n;
+  int negative;
+  uint32_t words[];
+} ZiranBigInt;
+enum { ZIRAN_BIGINT_AND, ZIRAN_BIGINT_OR, ZIRAN_BIGINT_XOR };</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline ZiranBigInt *ziran_bigint_trim(ZiranBigInt *a);
+static inline ZiranBigInt *ziran_bigint_set_u64(ZiranBigInt *out, uint64_t magnitude, int negative);
+static inline uint64_t ziran_bigint_low64(const ZiranBigInt *v);
+static inline unsigned ziran_bigint_digit(unsigned c);
+static inline size_t ziran_bigint_digits_capacity(size_t count, unsigned base);
+static inline int ziran_bigint_parse(ZiranBigInt *out, const uint16_t *s, size_t n, unsigned base, int negative);
+static inline size_t ziran_bigint_double_capacity(double magnitude);
+static inline ZiranBigInt *ziran_bigint_from_double(ZiranBigInt *out, double integral);
+static inline double ziran_bigint_to_double(const ZiranBigInt *v);
+static inline size_t ziran_bigint_text_capacity(const ZiranBigInt *a);
+static inline size_t ziran_bigint_to_text(char *out, uint32_t *scratch, const ZiranBigInt *a, unsigned base);
+static inline int ziran_bigint_magnitude(const ZiranBigInt *a, const ZiranBigInt *b);
+static inline int ziran_bigint_compare(const ZiranBigInt *a, const ZiranBigInt *b);
+static inline void ziran_bigint_subtract_magnitude(ZiranBigInt *a, const ZiranBigInt *b);
+static inline ZiranBigInt *ziran_bigint_sum(ZiranBigInt *out, const ZiranBigInt *a, const ZiranBigInt *b, int subtract);
+static inline ZiranBigInt *ziran_bigint_product(ZiranBigInt *out, const ZiranBigInt *a, const ZiranBigInt *b);
+static inline void ziran_bigint_divide(ZiranBigInt *quotient, ZiranBigInt *remainder, const ZiranBigInt *a, const ZiranBigInt *b);
+static inline void ziran_bigint_complement(ZiranBigInt *v);
+static inline ZiranBigInt *ziran_bigint_window(ZiranBigInt *out, const ZiranBigInt *a, size_t n);
+static inline ZiranBigInt *ziran_bigint_decode(ZiranBigInt *v, size_t width, int is_signed);
+static inline size_t ziran_bigint_shift_capacity(const ZiranBigInt *a, uint32_t count, int right);
+static inline ZiranBigInt *ziran_bigint_shift(ZiranBigInt *out, ZiranBigInt *window, const ZiranBigInt *a, uint32_t count, int right);
+static inline size_t ziran_bigint_bitwise_capacity(const ZiranBigInt *a, const ZiranBigInt *b);
+static inline ZiranBigInt *ziran_bigint_bitwise(ZiranBigInt *out, ZiranBigInt *scratch, const ZiranBigInt *a, const ZiranBigInt *b, int op);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd/bigint.h"
+                >Header · bigint.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-ziran-math-h">
+          <summary>
+            <div class="entry-title">
+              <code>ziran_math.h</code><span class="entry-count">28 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;ziran_math.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  double x, y;
+} ZxMathPoint;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">double zx_math_twice(double value);
+double zx_math_abs(double value);
+double zx_math_sign(double value);
+double zx_math_min(double a, double b);
+double zx_math_max(double a, double b);
+double zx_math_clamp(double value, double low, double high);
+double zx_math_pow(double base, double exponent);
+double zx_math_gcd(double a, double b);
+double zx_math_lcm(double a, double b);
+double zx_math_isqrt(double value);
+double zx_math_div_ceil(double a, double b);
+double zx_math_lerp(double a, double b, double t);
+double zx_math_half(double value);
+void zx_math_random_seed(ZxMathRandom *random, uint64_t seed);
+double zx_math_random_unit(ZxMathRandom *random);
+double zx_math_random_normal(ZxMathRandom *random, double deviation, double mean);
+double zx_math_perlin(double x, double y, double z);
+double zx_math_color_from_byte(double channel);
+double zx_math_color_to_byte(double channel);
+void zx_math_matrix_identity(double out[16]);
+void zx_math_matrix_multiply(double out[16], const double a[16], const double b[16]);
+void zx_math_matrix_transform(double out[16], double x, double y, double angle, double sx, double sy, double ox, double oy, double kx, double ky);
+void zx_math_matrix_point(const double matrix[16], double x, double y, double *out_x, double *out_y);
+int zx_math_matrix_inverse(double out[16], const double matrix[16]);
+int zx_math_bezier_evaluate(const ZxMathPoint *points, size_t count, double t, ZxMathPoint *out);
+void zx_math_bezier_derivative(const ZxMathPoint *points, size_t count, ZxMathPoint *out);
+int zx_math_bezier_segment(const ZxMathPoint *points, size_t count, double start, double end, ZxMathPoint *out);
+ZxMathPoint *zx_math_bezier_render(const ZxMathPoint *points, size_t count, unsigned accuracy, size_t *out_count);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd/ziran_math.h"
+                >Header · ziran_math.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-ziran-vector-h">
+          <summary>
+            <div class="entry-title">
+              <code>ziran_vector.h</code><span class="entry-count">9 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;ziran_vector.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline ZpVec zp_add(ZpVec a, ZpVec b);
+static inline ZpVec zp_sub(ZpVec a, ZpVec b);
+static inline ZpVec zp_mul(ZpVec a, double k);
+static inline double zp_dot(ZpVec a, ZpVec b);
+static inline double zp_cross(ZpVec a, ZpVec b);
+static inline double zp_length(ZpVec a);
+static inline ZpVec zp_unit(ZpVec a);
+static inline ZpVec zp_perp(ZpVec v);
+static inline ZpVec zp_rotate(ZpVec p, double a);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd/ziran_vector.h"
+                >Header · ziran_vector.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-ziran-vector3-h">
+          <summary>
+            <div class="entry-title">
+              <code>ziran_vector3.h</code
+              ><span class="entry-count">8 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;ziran_vector3.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  double x, y, z;
+} ZxMathVec3;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline ZxMathVec3 zx_vec3(double x, double y, double z);
+static inline ZxMathVec3 zx_vec3_add(ZxMathVec3 a, ZxMathVec3 b);
+static inline ZxMathVec3 zx_vec3_sub(ZxMathVec3 a, ZxMathVec3 b);
+static inline ZxMathVec3 zx_vec3_scale(ZxMathVec3 a, double t);
+static inline double zx_vec3_dot(ZxMathVec3 a, ZxMathVec3 b);
+static inline double zx_vec3_length(ZxMathVec3 a);
+static inline ZxMathVec3 zx_vec3_unit(ZxMathVec3 a);
+static inline ZxMathVec3 zx_vec3_cross(ZxMathVec3 a, ZxMathVec3 b);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd/ziran_vector3.h"
+                >Header · ziran_vector3.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-ziran-physics-h">
+          <summary>
+            <div class="entry-title">
+              <code>ziran_physics.h</code
+              ><span class="entry-count">24 fns · 11 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;ziran_physics.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  ZpVec low, high;
+} ZpBounds;
+typedef enum { ZP_CIRCLE, ZP_POLYGON, ZP_EDGE, ZP_CHAIN } ZpKind;
+typedef struct {
+  ZpKind kind;
+  size_t count;
+  double radius;
+  ZpVec previous, next;
+  int has_previous, has_next;
+  ZpVec points[];
+} ZpShape;
+typedef struct {
+  ZpVec p;
+  double angle;
+} ZpPose;
+typedef struct {
+  ZpVec center;
+  double mass, inertia;
+} ZpMass;
+typedef struct {
+  ZpVec normal, point;
+  double depth, normal_impulse, tangent_impulse;
+} ZpHit;
+typedef struct {
+  ZpBounds bounds;
+  size_t body, child;
+  void *data;
+} ZpProxy;
+typedef enum { ZP_STATIC, ZP_KINEMATIC, ZP_DYNAMIC } ZpMotion;
+typedef struct {
+  ZpPose pose;
+  ZpMass mass;
+  ZpVec velocity, force;
+  double omega, torque, damping, angular_damping, gravity_scale, idle;
+  ZpMotion motion;
+  int active, awake, bullet, fixed, sleeping_allowed;
+} ZpBody;
+typedef enum {
+  ZP_DISTANCE,
+  ZP_FRICTION,
+  ZP_GEAR,
+  ZP_MOTOR,
+  ZP_MOUSE,
+  ZP_PRISMATIC,
+  ZP_PULLEY,
+  ZP_REVOLUTE,
+  ZP_ROPE,
+  ZP_WELD,
+  ZP_WHEEL
+} ZpJointKind;
+typedef struct ZpJoint {
+  ZpJointKind kind;
+  ZpBody *a, *b;
+  struct ZpJoint *driver, *driven;
+  ZpVec local_a, local_b, ground_a, ground_b, axis, target, offset, impulse;
+  double max_a, max_b;
+  double reference, length, ratio, constant, frequency, damping, max_force, max_torque,
+      angular_offset, correction;
+  double lower, upper, speed, motor_force, motor_torque, motor_impulse, angular_impulse;
+  int collide, limited, motor;
+} ZpJoint;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline ZpVec zp_world(ZpPose t, ZpVec v);
+static inline ZpVec zp_local(ZpPose t, ZpVec v);
+static inline int zp_overlap(ZpBounds a, ZpBounds b);
+static inline int zp_valid_part(const ZpShape *s, size_t child);
+void zp_sweep(ZpProxy *proxies, size_t count, ZpVisit visit, void *context);
+void zp_transform(ZpPose pose, const ZpVec *src, ZpVec *dst, size_t count);
+size_t zp_hull(ZpVec *points, size_t count);
+ZpMass zp_mass(const ZpShape *shape, double density);
+ZpBounds zp_bounds(const ZpShape *shape, ZpPose pose, size_t child);
+int zp_contains(const ZpShape *shape, ZpPose pose, ZpVec p);
+int zp_ray(const ZpShape *shape, ZpPose pose, size_t child, ZpVec from, ZpVec to, double *fraction, ZpVec *normal);
+double zp_distance(const ZpShape *, ZpPose, const ZpShape *, ZpPose, ZpVec *, ZpVec *);
+int zp_intersect(const ZpShape *a, ZpPose pa, size_t ia, const ZpShape *b, ZpPose pb, size_t ib, ZpHit *hit);
+ZpBody zp_body(ZpMotion motion, ZpVec position);
+ZpVec zp_velocity(const ZpBody *b, ZpVec point);
+void zp_apply(ZpBody *b, ZpVec vector, ZpVec point, double torque, int impulse, int wake);
+void zp_integrate(ZpBody *b, ZpVec gravity, double dt, int sleeping);
+void zp_collide(ZpBody *a, ZpBody *b, ZpHit *hit, double restitution, double friction);
+ZpJoint zp_joint(ZpJointKind kind, ZpBody *a, ZpBody *b, ZpVec anchor_a, ZpVec anchor_b);
+ZpVec zp_anchor_a(const ZpJoint *j);
+ZpVec zp_anchor_b(const ZpJoint *j);
+double zp_coordinate(const ZpJoint *j);
+double zp_joint_speed(const ZpJoint *j);
+void zp_solve(ZpJoint *j, double dt);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd/ziran_physics.h"
+                >Header · ziran_physics.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-ziran-batch-h">
+          <summary>
+            <div class="entry-title">
+              <code>ziran_batch.h</code><span class="entry-count">7 fns · 7 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;ziran_batch.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  float a, b, c, d, e, f;
+} ZmAffine;
+typedef struct {
+  float r, g, b, a;
+} ZmColor;
+typedef struct {
+  double x, y, width, height, source_width, source_height;
+} ZmRegion;
+typedef struct {
+  ZmAffine matrix;
+  ZmColor tint;
+  ZmRegion region;
+} ZmSprite;
+typedef struct {
+  size_t first, count;
+} ZmRange;
+typedef struct {
+  float x, y, u, v;
+  unsigned char r, g, b, a;
+} ZmVertex;
+typedef enum { ZM_FAN, ZM_STRIP, ZM_TRIANGLES, ZM_POINTS } ZmTopology;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline size_t zm_visible(ZmRange range, size_t count);
+static inline ZmColor zm_tint(ZmColor a, ZmColor b);
+static inline ZmAffine zm_concat(ZmAffine p, ZmAffine q);
+static inline void *zm_reserve(void *data, size_t *capacity, size_t count, size_t stride);
+static inline unsigned char zm_channel(float x);
+static inline void zm_sprite_vertices(const ZmSprite *item, ZmVertex out[6]);
+static inline size_t zm_corner(ZmTopology mode, size_t i);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd/ziran_batch.h"
+                >Header · ziran_batch.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-ziran-linalg-h">
+          <summary>
+            <div class="entry-title">
+              <code>ziran_linalg.h</code><span class="entry-count">22 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;ziran_linalg.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int ziran_la_min(int x, int y);
+static inline int ziran_la_max(int x, int y);
+static inline void ziran_la_swap(double *x, double *y);
+static inline void ziran_la_mm(const double complex *a, const double complex *b, double complex *c, int m, int n, int p);
+static inline void ziran_la_zeye(double complex *x, int n);
+static inline void ziran_la_zswap(double complex *a, double complex *b);
+static inline double complex ziran_la_quotient(double complex x, double complex y);
+static inline double complex ziran_la_lu_factor(double complex *a, int n, int *pivots, double *logdet);
+static inline void ziran_la_lu_solve(const double complex *a, int n, const int *pivots, double complex *b, int cols);
+static inline int ziran_la_cholesky(const double complex *m, int n, double complex *x, int upper);
+static inline void ziran_la_power(double complex *m, int n, unsigned p, double complex *out, double complex *tmp);
+static inline void ziran_la_householder(double complex *r, int m, int n, double complex *q, int cols, double complex *tau);
+static inline void ziran_la_rotate(double complex *a, int rows, int cols, int i, int j, double c, double complex s);
+static inline double ziran_la_tangent(double delta, double off);
+static inline void ziran_la_complete(double complex *a, int rows, int cols, int start);
+static inline int ziran_la_jacobi_svd(const double complex *a, int m, int n, double *s, double complex *u, double complex *v, int full, double complex *work);
+static inline void ziran_la_pinv(const double complex *u, const double *s, const double complex *v, int m, int n, int rank, double complex *pinv);
+static inline void ziran_la_residuals(const double complex *matrix, const double complex *x, const double complex *y, int m, int n, int rhs, double *res);
+static inline int ziran_la_symmetric(double complex *a, int n, double complex *q, int upper);
+static inline void ziran_la_givens(double complex *h, double complex *q, int n, int i, int j, double complex x, double complex y);
+static inline int ziran_la_schur(double complex *h, double complex *q, int n);
+static inline int ziran_la_general_eig(double complex *h, int n, int *nonreal_out, double complex *values, double complex *vectors, double complex *q, double complex *x, int *order);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/ec5c4da3f987a9fd4eb4d07dd6b322bc91a004bd/ziran_linalg.h"
+                >Header · ziran_linalg.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="benchmarks">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Benchmark · Linear algebra</p>
+            <h2>Correctness &amp; performance</h2>
+          </div>
+          <span class="muted"
+            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+          >
+        </div>
+        <div class="panels">
+          <section>
+            <h3>Correctness</h3>
+            <p>Matrix products, LU factorization, QR and SVD</p>
+            <h4><span class="check">✓</span> Direct native C99 check</h4>
+            <p>
+              Checked determinants and solved 65 two-by-two systems with pivoted LU
+              within 10⁻¹⁰.
+            </p>
+            <h4><span class="check">✓</span> <code>numpy.linalg.det</code></h4>
+            <p>
+              Calculate and round determinants for a series of three-by-three matrices.
+            </p>
+            <p>
+              All 16 outputs matched CPython 3.13.5 + NumPy 2.2.4 on Linux ZX and in
+              Chromium 156.0.8078.114 using the same image.
+            </p>
+            <details>
+              <summary>Show the 16 matching outputs</summary>
+              <pre>
 -74
 -10
 54
@@ -303,63 +966,78 @@ half: (value: number) =&gt; number</code></pre>
 822
 886
 </pre>
-          </details>
-          <p class="sources">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
-              >Direct check</a
+            </details>
+            <p class="sources">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
+                >Direct check ↗</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/math.py"
+                >Python workload ↗</a
+              >
+            </p>
+          </section>
+          <section>
+            <h3>Client performance</h3>
+            <p class="muted">Median launch to exit · lower is faster</p>
+            <div class="bars">
+              <div class="bar">
+                <span>ZX interpreter</span>
+                <div><i style="width: 85.194%"></i></div>
+                <b>52.77 ms</b>
+              </div>
+              <div class="bar">
+                <span>CPython</span>
+                <div><i style="width: 100%"></i></div>
+                <b>61.95 ms</b>
+              </div>
+            </div>
+            <p>
+              Nine fresh Linux processes per runtime, including startup, imports and the
+              full workload. Compilation is excluded.
+            </p>
+            <dl>
+              <div>
+                <dt>ZX peak RSS</dt>
+                <dd>15.70 MiB</dd>
+              </div>
+              <div>
+                <dt>CPython peak RSS</dt>
+                <dd>28.32 MiB</dd>
+              </div>
+              <div>
+                <dt>ZX object allocations</dt>
+                <dd>66,634</dd>
+              </div>
+              <div>
+                <dt>ZX peak objects</dt>
+                <dd>13,470</dd>
+              </div>
+            </dl>
+            <small
+              >Measured revision
+              <a
+                href="https://git.waozi.xyz/ziran/math/commit/739b9837dbefa7031235d99fc18692e4fe9711d8"
+                >739b9837d</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
+                >Method</a
+              ></small
             >
-            ·
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/math.py"
-              >Python workload</a
-            >
-          </p>
-        </section>
-        <section>
-          <h2>Client performance</h2>
-          <p class="muted">Median launch to exit · lower is faster</p>
-          <div class="bars">
-            <div class="bar">
-              <span>ZX interpreter</span>
-              <div><i style="width: 85.194%"></i></div>
-              <b>52.77 ms</b>
-            </div>
-            <div class="bar">
-              <span>CPython</span>
-              <div><i style="width: 100%"></i></div>
-              <b>61.95 ms</b>
-            </div>
-          </div>
-          <p>
-            Nine fresh Linux processes per runtime, including startup, imports and the
-            full workload. Compilation is excluded.
-          </p>
-          <dl>
-            <div>
-              <dt>ZX peak RSS</dt>
-              <dd>15.70 MiB</dd>
-            </div>
-            <div>
-              <dt>CPython peak RSS</dt>
-              <dd>28.32 MiB</dd>
-            </div>
-            <div>
-              <dt>ZX object allocations</dt>
-              <dd>66,634</dd>
-            </div>
-            <div>
-              <dt>ZX peak objects</dt>
-              <dd>13,470</dd>
-            </div>
-          </dl>
-          <small
-            >Memory covers the whole client process. ZX object counts come from a
-            separate profiling run.</small
-          >
-        </section>
-      </div>
-      <section class="connections">
+            <details>
+              <summary>ZX image SHA-256</summary>
+              <code
+                >0d8af85c7f4e0b04a60a53d527a96501590fae43cde4f5e867b45594a6ba5698</code
+              >
+            </details>
+          </section>
+        </div>
+      </section>
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 5 packages</h2>
           <div class="tags">
@@ -370,7 +1048,7 @@ half: (value: number) =&gt; number</code></pre>
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
         </div>
       </section>
       <section class="notes">
@@ -379,25 +1057,6 @@ half: (value: number) =&gt; number</code></pre>
           <a href="/coverage/libgdx">libgdx</a> <a href="/coverage/love">love</a>
           <a href="/coverage/numpy">numpy</a> <a href="/coverage/python">python</a>
         </div>
-      </section>
-      <section class="notes">
-        <h2>Benchmark environment</h2>
-        <p>
-          2026-12-16 UTC · Linux x86_64 · AMD Ryzen 9 9950X 16-Core Processor ·
-          <a
-            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
-            >Method</a
-          >
-          ·
-          <a
-            href="https://git.waozi.xyz/ziran/math/commit/739b9837dbefa7031235d99fc18692e4fe9711d8"
-            >Measured revision 739b9837d</a
-          >
-        </p>
-        <details>
-          <summary>ZX image SHA-256</summary>
-          <code>0d8af85c7f4e0b04a60a53d527a96501590fae43cde4f5e867b45594a6ba5698</code>
-        </details>
       </section>
     </main>
     <footer>

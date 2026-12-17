@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Browse shared C99 modules, runnable examples and SDK API references."
+      content="C99 core modules with verified six-language examples and generated API references."
     />
     <link rel="canonical" href="https://ziran-lang.org/core" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
@@ -14,8 +14,8 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
-    <script defer src="/assets/core.js?v=8d06b945e0bf"></script>
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -93,299 +93,505 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
-        <div>
+      <header class="hero-band">
+        <div class="hero-copy">
           <p class="eyebrow">Ziran SDK · C99</p>
           <h1>Core modules</h1>
-          <p>
-            Explore 21 shared C99 modules. Open a module for a runnable example, API
-            signatures and source code.
+          <p class="lead">
+            Open any module for verified examples in six languages, real API signatures,
+            error contracts and C99 headers.
           </p>
         </div>
-        <div class="route">
-          <p class="eyebrow">One shared implementation</p>
-          <div>
-            <a href="/coverage/struct">struct</a><a href="/coverage/numpy">NumPy</a>
+        <div class="hero-panel">
+          <div class="hero-stats">
+            <div><strong>21</strong><span>C99 modules</span></div>
+            <div><strong>86</strong><span>library entries</span></div>
+            <div><strong>255</strong><span>typed exports</span></div>
           </div>
-          <svg viewBox="0 0 240 30" width="240" height="30" aria-hidden="true">
-            <path
-              d="M60 0v6q0 8 8 8h104q8 0 8-8V0M120 14v15m-5-5 5 5 5-5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            />
-          </svg>
-          <a href="/core/bytes">bytes · IEEE 754</a>
+          <div class="lang-picker">
+            <span class="picker-label">Default example language</span>
+            <div
+              class="lang-pills"
+              role="group"
+              aria-label="Preferred example language"
+            >
+              <button type="button" class="lang-pref" data-pref-lang="ts">
+                TypeScript</button
+              ><button type="button" class="lang-pref" data-pref-lang="js">
+                JavaScript</button
+              ><button type="button" class="lang-pref" data-pref-lang="c99">C99</button
+              ><button type="button" class="lang-pref" data-pref-lang="lua">Lua</button
+              ><button type="button" class="lang-pref" data-pref-lang="python">
+                Python</button
+              ><button type="button" class="lang-pref" data-pref-lang="java">
+                Java
+              </button>
+            </div>
+          </div>
         </div>
       </header>
-      <div class="controls">
-        <h2>Shared implementations</h2>
-        <div class="selection" hidden>
-          <label for="consumer">Used by</label
-          ><select id="consumer">
-            <option value="">All packages</option>
-            <option>app</option>
-            <option>argon2id</option>
-            <option>charts</option>
-            <option>clipboard</option>
-            <option>counter</option>
-            <option>crypto</option>
-            <option>csv</option>
-            <option>desktop</option>
-            <option>files</option>
-            <option>gdx</option>
-            <option>gnumeric</option>
-            <option>graphics</option>
-            <option>http</option>
-            <option>i18n</option>
-            <option>icons</option>
-            <option>json</option>
-            <option>love</option>
-            <option>mesh</option>
-            <option>mui</option>
-            <option>numpy</option>
-            <option>process</option>
-            <option>python</option>
-            <option>python-binascii</option>
-            <option>python-codecs</option>
-            <option>python-colorsys</option>
-            <option>python-compression</option>
-            <option>python-csv</option>
-            <option>python-datetime</option>
-            <option>python-random</option>
-            <option>python-re</option>
-            <option>python-statistics</option>
-            <option>python-string</option>
-            <option>python-struct</option>
-            <option>python-urllib</option>
-            <option>raylib</option>
-            <option>react</option>
-            <option>requests</option>
-            <option>server</option>
-            <option>storage</option>
-            <option>terminal</option>
-            <option>three</option>
-            <option>time</option>
-            <option>ui</option>
-            <option>wasm4</option>
-            <option>websocket</option>
-            <option>x25519</option>
-            <option>zip</option>
-          </select>
+      <section class="filter-bar" aria-label="Filter core modules">
+        <div class="filter-row">
+          <label class="search-box">
+            <span class="sr-only">Search core modules</span>
+            <input
+              type="search"
+              id="core-search"
+              placeholder="Search modules, functions, headers…"
+              autocomplete="off"
+            />
+            <kbd aria-hidden="true">/</kbd>
+          </label>
+          <div class="consumer-box">
+            <label for="consumer">Used by</label>
+            <select id="consumer">
+              <option value="">All packages</option>
+              <option>app</option>
+              <option>argon2id</option>
+              <option>charts</option>
+              <option>clipboard</option>
+              <option>counter</option>
+              <option>crypto</option>
+              <option>csv</option>
+              <option>desktop</option>
+              <option>files</option>
+              <option>gdx</option>
+              <option>gnumeric</option>
+              <option>graphics</option>
+              <option>http</option>
+              <option>i18n</option>
+              <option>icons</option>
+              <option>json</option>
+              <option>love</option>
+              <option>mesh</option>
+              <option>mui</option>
+              <option>numpy</option>
+              <option>process</option>
+              <option>python</option>
+              <option>python-binascii</option>
+              <option>python-codecs</option>
+              <option>python-colorsys</option>
+              <option>python-compression</option>
+              <option>python-csv</option>
+              <option>python-datetime</option>
+              <option>python-random</option>
+              <option>python-re</option>
+              <option>python-statistics</option>
+              <option>python-string</option>
+              <option>python-struct</option>
+              <option>python-urllib</option>
+              <option>raylib</option>
+              <option>react</option>
+              <option>requests</option>
+              <option>server</option>
+              <option>storage</option>
+              <option>terminal</option>
+              <option>three</option>
+              <option>time</option>
+              <option>ui</option>
+              <option>wasm4</option>
+              <option>websocket</option>
+              <option>x25519</option>
+              <option>zip</option>
+            </select>
+          </div>
           <output id="count" aria-live="polite">21 modules</output>
         </div>
-      </div>
-      <div class="directory">
-        <a class="module" href="/core/app" data-consumers="">
-          <div class="module-name">
-            <h2>app</h2>
-            <span aria-hidden="true">↗</span>
+        <div class="category-chips" role="group" aria-label="Module category">
+          <button type="button" class="chip active" data-category="">All</button
+          ><button type="button" class="chip" data-category="Encoding &amp; crypto">
+            Encoding &amp; crypto</button
+          ><button type="button" class="chip" data-category="Data formats">
+            Data formats</button
+          ><button type="button" class="chip" data-category="Math &amp; time">
+            Math &amp; time</button
+          ><button type="button" class="chip" data-category="Text &amp; UI">
+            Text &amp; UI</button
+          ><button type="button" class="chip" data-category="Vision &amp; codes">
+            Vision &amp; codes</button
+          ><button type="button" class="chip" data-category="Network &amp; system">
+            Network &amp; system
+          </button>
+        </div>
+      </section>
+      <div class="directory" id="directory">
+        <a
+          class="module"
+          href="/core/app"
+          data-consumers=""
+          data-category="Network &amp; system"
+          data-search="app installed applications and neutral provider-owned inter-app links. network &amp; system exchange provider-owned links installed protocol links launchableapps launchapp listinstalledapps requestinstalledapp requestinstalledcontract invokeinstalledcontract installedapi dispatch protocol minimumapi modes validlinkname validlinks replystatus decodelinkread decodelinkreceipt encodelinkedit encodelinkopen createlinkregistry createlinkservice linkcapability linkversion installedlinkscontract linkendpoints installedlinksendpoints roundseconds caneditsession sessionchange installedlinks linkstore"
+          ><div class="module-top">
+            <span class="module-cat">Network &amp; system</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>Installed applications and neutral provider-owned inter-app links.</p>
-          <div class="probe">Exchange provider-owned links</div></a
+          <h2 class="module-name">app</h2>
+          <p class="module-desc">
+            Installed applications and neutral provider-owned inter-app links.
+          </p>
+          <div class="module-example">Exchange provider-owned links</div>
+          <div class="module-meta"><span>30 APIs</span></div></a
         ><a
           class="module"
           href="/core/bytes"
-          data-consumers="crypto gdx graphics http love mesh numpy process python python-binascii python-codecs python-struct python-urllib raylib react requests server wasm4 websocket x25519 zip"
-        >
-          <div class="module-name">
-            <h2>bytes</h2>
-            <span aria-hidden="true">↗</span>
+          data-consumers="crypto gdx graphics http love mesh numpy process python python-binascii python-codecs python-struct python-urllib raylib react requests server storage wasm4 websocket x25519 zip"
+          data-category="Encoding &amp; crypto"
+          data-search="bytes byte arrays, node&#x27;s buffer, and hex and base64url encoding. encoding &amp; crypto decode bytes and explicit-endian unicode array base64url buffer encoding hex validbytes encodebase64url decodebase64url buffer textencoder textdecoder decodeutf16 decodeutf32 encodehex ishex decodehex ieee754.h percent.h unicode.h utf8.h encoding.h ziran_bytes.h binary.h crypto gdx graphics http love mesh numpy process python python-binascii python-codecs python-struct python-urllib raylib react requests server storage wasm4 websocket x25519 zip"
+          ><div class="module-top">
+            <span class="module-cat">Encoding &amp; crypto</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>Byte arrays, Node&#x27;s Buffer, and hex and base64url encoding.</p>
-          <div class="probe">Decode bytes and explicit-endian Unicode</div></a
-        ><a class="module" href="/core/color" data-consumers="mui python-colorsys">
-          <div class="module-name">
-            <h2>color</h2>
-            <span aria-hidden="true">↗</span>
+          <h2 class="module-name">bytes</h2>
+          <p class="module-desc">
+            Byte arrays, Node&#x27;s Buffer, and hex and base64url encoding.
+          </p>
+          <div class="module-example">Decode bytes and explicit-endian Unicode</div>
+          <div class="module-meta">
+            <span>11 APIs</span><span>7 C headers</span
+            ><span class="bench-chip">Benchmarked</span>
+          </div></a
+        ><a
+          class="module"
+          href="/core/color"
+          data-consumers="mui python-colorsys"
+          data-category="Text &amp; UI"
+          data-search="color make css colors from red, green and blue values. text &amp; ui build a css accent color rgb rgb ziran_color.h mui python-colorsys"
+          ><div class="module-top">
+            <span class="module-cat">Text &amp; UI</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>Make CSS colors from red, green and blue values.</p>
-          <div class="probe">Build a CSS accent color</div></a
+          <h2 class="module-name">color</h2>
+          <p class="module-desc">Make CSS colors from red, green and blue values.</p>
+          <div class="module-example">Build a CSS accent color</div>
+          <div class="module-meta">
+            <span>1 API</span><span>1 C header</span
+            ><span class="bench-chip">Benchmarked</span>
+          </div></a
         ><a
           class="module"
           href="/core/crypto"
           data-consumers="argon2id love mesh python python-random raylib"
-        >
-          <div class="module-name">
-            <h2>crypto</h2>
-            <span aria-hidden="true">↗</span>
+          data-category="Encoding &amp; crypto"
+          data-search="crypto hashing, hmac, key derivation and chacha20-poly1305 encryption. encoding &amp; crypto hash a short message blake2b chacha20-poly1305 chacha20 hkdf hmac pbkdf2 node openssl poly1305 sha1 sha256 sha512 xchacha20-poly1305 blake2b seal open chacha20block chacha20 hchacha20 hkdfsha256 hmacsha1 hmacsha256 hmacsha512 start poll cancel randombytes randomuuid createhash openssldecrypt poly1305 digestsha1 digestsha256 sha256 digestsha512 seal open derive_job.h digest32.h sha256.h sha3.h sha512.h ziran_crypto.h blake2.h argon2id love mesh python python-random raylib"
+          ><div class="module-top">
+            <span class="module-cat">Encoding &amp; crypto</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>Hashing, HMAC, key derivation and ChaCha20-Poly1305 encryption.</p>
-          <div class="probe">Hash a short message</div></a
-        ><a class="module" href="/core/csv" data-consumers="gnumeric python-csv">
-          <div class="module-name">
-            <h2>csv</h2>
-            <span aria-hidden="true">↗</span>
-          </div>
-          <p>Delimited text (CSV and TSV) parsing and formatting.</p>
-          <div class="probe">Change the delimiter without splitting a city name</div></a
-        ><a class="module" href="/core/formula" data-consumers="gnumeric">
-          <div class="module-name">
-            <h2>formula</h2>
-            <span aria-hidden="true">↗</span>
-          </div>
-          <p>Evaluate spreadsheet formulas and cell references.</p>
-          <div class="probe">Move a spreadsheet formula</div></a
-        ><a class="module" href="/core/gltf" data-consumers="three">
-          <div class="module-name">
-            <h2>gltf</h2>
-            <span aria-hidden="true">↗</span>
-          </div>
-          <p>Read glTF 2.0 and VRM models from memory with every reference checked.</p>
-          <div class="probe">Count nodes in a glTF document</div></a
-        ><a class="module" href="/core/http" data-consumers="mesh python requests">
-          <div class="module-name">
-            <h2>http</h2>
-            <span aria-hidden="true">↗</span>
-          </div>
-          <p>HTTP text and byte transfers with explicit host providers.</p>
-          <div class="probe">Fetch the core directory over HTTPS</div></a
-        ><a class="module" href="/core/i18n" data-consumers="mui">
-          <div class="module-name">
-            <h2>i18n</h2>
-            <span aria-hidden="true">↗</span>
-          </div>
-          <p>Translate an app&#x27;s text into other languages.</p>
-          <div class="probe">Switch languages with one translation key</div></a
-        ><a class="module" href="/core/json" data-consumers="mesh python requests">
-          <div class="module-name">
-            <h2>json</h2>
-            <span aria-hidden="true">↗</span>
-          </div>
-          <p>Copy, merge and patch JSON objects.</p>
-          <div class="probe">
-            Read settings and preserve an exact numeric identifier
+          <h2 class="module-name">crypto</h2>
+          <p class="module-desc">
+            Hashing, HMAC, key derivation and ChaCha20-Poly1305 encryption.
+          </p>
+          <div class="module-example">Hash a short message</div>
+          <div class="module-meta">
+            <span>24 APIs</span><span>7 C headers</span
+            ><span class="bench-chip">Benchmarked</span>
           </div></a
+        ><a
+          class="module"
+          href="/core/csv"
+          data-consumers="gnumeric python-csv"
+          data-category="Data formats"
+          data-search="csv delimited text (csv and tsv) parsing and formatting. data formats change the delimiter without splitting a city name csv parse format parserfc4180 formatrfc4180 parsetsv formattsv gnumeric python-csv"
+          ><div class="module-top">
+            <span class="module-cat">Data formats</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
+          </div>
+          <h2 class="module-name">csv</h2>
+          <p class="module-desc">
+            Delimited text (CSV and TSV) parsing and formatting.
+          </p>
+          <div class="module-example">
+            Change the delimiter without splitting a city name
+          </div>
+          <div class="module-meta">
+            <span>6 APIs</span><span class="bench-chip">Benchmarked</span>
+          </div></a
+        ><a
+          class="module"
+          href="/core/formula"
+          data-consumers="gnumeric"
+          data-category="Data formats"
+          data-search="formula evaluate spreadsheet formulas and cell references. data formats move a spreadsheet formula integer number reference evaluate numbertext findreference relocate sheetprefix columnname rewritesheet shiftreferences axis.h decimal.h reference.h gnumeric"
+          ><div class="module-top">
+            <span class="module-cat">Data formats</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
+          </div>
+          <h2 class="module-name">formula</h2>
+          <p class="module-desc">Evaluate spreadsheet formulas and cell references.</p>
+          <div class="module-example">Move a spreadsheet formula</div>
+          <div class="module-meta"><span>8 APIs</span><span>3 C headers</span></div></a
+        ><a
+          class="module"
+          href="/core/gltf"
+          data-consumers="three"
+          data-category="Data formats"
+          data-search="gltf read gltf 2.0 and vrm models from memory with every reference checked. data formats count nodes in a gltf document gltf inspect gltf.h json.h message.h three"
+          ><div class="module-top">
+            <span class="module-cat">Data formats</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
+          </div>
+          <h2 class="module-name">gltf</h2>
+          <p class="module-desc">
+            Read glTF 2.0 and VRM models from memory with every reference checked.
+          </p>
+          <div class="module-example">Count nodes in a glTF document</div>
+          <div class="module-meta"><span>1 API</span><span>3 C headers</span></div></a
+        ><a
+          class="module"
+          href="/core/http"
+          data-consumers="mesh python requests"
+          data-category="Network &amp; system"
+          data-search="http http text and byte transfers with explicit host providers. network &amp; system fetch the core directory over https text mime start poll cancel startbytes pollbytes readbytes executebinary createmimedatabase protocol.h multipart.h request.h validation.h mime.h mesh python requests"
+          ><div class="module-top">
+            <span class="module-cat">Network &amp; system</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
+          </div>
+          <h2 class="module-name">http</h2>
+          <p class="module-desc">
+            HTTP text and byte transfers with explicit host providers.
+          </p>
+          <div class="module-example">Fetch the core directory over HTTPS</div>
+          <div class="module-meta"><span>8 APIs</span><span>5 C headers</span></div></a
+        ><a
+          class="module"
+          href="/core/i18n"
+          data-consumers="mui"
+          data-category="Text &amp; UI"
+          data-search="i18n translate an app&#x27;s text into other languages. text &amp; ui switch languages with one translation key i18n languages createi18n systemlanguage languagecodes languagenames languagedirections mui"
+          ><div class="module-top">
+            <span class="module-cat">Text &amp; UI</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
+          </div>
+          <h2 class="module-name">i18n</h2>
+          <p class="module-desc">Translate an app&#x27;s text into other languages.</p>
+          <div class="module-example">Switch languages with one translation key</div>
+          <div class="module-meta"><span>5 APIs</span></div></a
+        ><a
+          class="module"
+          href="/core/json"
+          data-consumers="mesh python requests"
+          data-category="Data formats"
+          data-search="json copy, merge and patch json objects. data formats read settings and preserve an exact numeric identifier json members patch diagnostics reader isobject copyobject mergeobject objectmembers membertext mergepatch validate read ziran_json.h scan.h strings.h reader.h mesh python requests"
+          ><div class="module-top">
+            <span class="module-cat">Data formats</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
+          </div>
+          <h2 class="module-name">json</h2>
+          <p class="module-desc">Copy, merge and patch JSON objects.</p>
+          <div class="module-example">
+            Read settings and preserve an exact numeric identifier
+          </div>
+          <div class="module-meta"><span>8 APIs</span><span>4 C headers</span></div></a
         ><a
           class="module"
           href="/core/math"
           data-consumers="gdx love numpy python three"
-        >
-          <div class="module-name">
-            <h2>math</h2>
-            <span aria-hidden="true">↗</span>
+          data-category="Math &amp; time"
+          data-search="math compute numeric functions, matrix operations and bounded index ranges. math &amp; time read every other sample in reverse math range twice abs sign min max clamp pow gcd lcm isqrt div_ceil lerp half plan range.h random.h bigint.h ziran_math.h ziran_vector.h ziran_vector3.h ziran_physics.h ziran_batch.h ziran_linalg.h gdx love numpy python three"
+          ><div class="module-top">
+            <span class="module-cat">Math &amp; time</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>Compute numeric functions, matrix operations and bounded index ranges.</p>
-          <div class="probe">Read every other sample in reverse</div></a
-        ><a class="module" href="/core/namespace" data-consumers="clipboard desktop">
-          <div class="module-name">
-            <h2>namespace</h2>
-            <span aria-hidden="true">↗</span>
+          <h2 class="module-name">math</h2>
+          <p class="module-desc">
+            Compute numeric functions, matrix operations and bounded index ranges.
+          </p>
+          <div class="module-example">Read every other sample in reverse</div>
+          <div class="module-meta">
+            <span>14 APIs</span><span>9 C headers</span
+            ><span class="bench-chip">Benchmarked</span>
+          </div></a
+        ><a
+          class="module"
+          href="/core/namespace"
+          data-consumers="clipboard desktop"
+          data-category="Network &amp; system"
+          data-search="namespace rooted directories, byte streams and cancellable file operations. network &amp; system read the current virtual directory namespace directory operations filesystem namespacerequest opendirectory tickdirectory refreshdirectory closedirectory sortfiles startfilejob stepfilejob cancelfilejob reversefilejob filesystem namespace.h filesystem-host.h path-codec.h trash-host.h clipboard desktop"
+          ><div class="module-top">
+            <span class="module-cat">Network &amp; system</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>Rooted directories, byte streams and cancellable file operations.</p>
-          <div class="probe">Read the current virtual directory</div></a
-        ><a class="module" href="/core/ocr" data-consumers="">
-          <div class="module-name">
-            <h2>ocr</h2>
-            <span aria-hidden="true">↗</span>
+          <h2 class="module-name">namespace</h2>
+          <p class="module-desc">
+            Rooted directories, byte streams and cancellable file operations.
+          </p>
+          <div class="module-example">Read the current virtual directory</div>
+          <div class="module-meta"><span>11 APIs</span><span>4 C headers</span></div></a
+        ><a
+          class="module"
+          href="/core/ocr"
+          data-consumers=""
+          data-category="Vision &amp; codes"
+          data-search="ocr recognize page text and trace bounded original pen geometry registered by iso date headings. vision &amp; codes reject an invalid image before recognition ocr recognize poll cancel extract geometry.h core.h"
+          ><div class="module-top">
+            <span class="module-cat">Vision &amp; codes</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>
+          <h2 class="module-name">ocr</h2>
+          <p class="module-desc">
             Recognize page text and trace bounded original pen geometry registered by
             ISO date headings.
           </p>
-          <div class="probe">Reject an invalid image before recognition</div></a
-        ><a class="module" href="/core/qr" data-consumers="">
-          <div class="module-name">
-            <h2>qr</h2>
-            <span aria-hidden="true">↗</span>
+          <div class="module-example">Reject an invalid image before recognition</div>
+          <div class="module-meta"><span>4 APIs</span><span>2 C headers</span></div></a
+        ><a
+          class="module"
+          href="/core/qr"
+          data-consumers=""
+          data-category="Vision &amp; codes"
+          data-search="qr read qr codes from a chosen file or a live image such as a camera frame, and make qr codes. vision &amp; codes size a qr code before drawing it qr encode frame decodefile request encode decodeimage image-host.h scan.h"
+          ><div class="module-top">
+            <span class="module-cat">Vision &amp; codes</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>
+          <h2 class="module-name">qr</h2>
+          <p class="module-desc">
             Read QR codes from a chosen file or a live image such as a camera frame, and
             make QR codes.
           </p>
-          <div class="probe">Size a QR code before drawing it</div></a
-        ><a class="module" href="/core/records" data-consumers="python">
-          <div class="module-name">
-            <h2>records</h2>
-            <span aria-hidden="true">↗</span>
+          <div class="module-example">Size a QR code before drawing it</div>
+          <div class="module-meta"><span>4 APIs</span><span>2 C headers</span></div></a
+        ><a
+          class="module"
+          href="/core/records"
+          data-consumers="python"
+          data-category="Data formats"
+          data-search="records ordered records, stable row ordering and keyed storage with cached integer hashes. data formats sort labels without rearranging the original data order records keymap orderedindices unsignedinteger recordget recordset metaget metaset create lookup put erase clear copy entries size keymap.h python"
+          ><div class="module-top">
+            <span class="module-cat">Data formats</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>
+          <h2 class="module-name">records</h2>
+          <p class="module-desc">
             Ordered records, stable row ordering and keyed storage with cached integer
             hashes.
           </p>
-          <div class="probe">Sort labels without rearranging the original data</div></a
-        ><a class="module" href="/core/rpc" data-consumers="app mesh">
-          <div class="module-name">
-            <h2>rpc</h2>
-            <span aria-hidden="true">↗</span>
+          <div class="module-example">
+            Sort labels without rearranging the original data
           </div>
-          <p>Read replies and status from remote calls.</p>
-          <div class="probe">Read a revision and handle malformed input</div></a
+          <div class="module-meta"><span>14 APIs</span><span>1 C header</span></div></a
+        ><a
+          class="module"
+          href="/core/rpc"
+          data-consumers="app mesh"
+          data-category="Network &amp; system"
+          data-search="rpc read replies and status from remote calls. network &amp; system read a revision and handle malformed input reply replystatus reply revisionreply app mesh"
+          ><div class="module-top">
+            <span class="module-cat">Network &amp; system</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
+          </div>
+          <h2 class="module-name">rpc</h2>
+          <p class="module-desc">Read replies and status from remote calls.</p>
+          <div class="module-example">Read a revision and handle malformed input</div>
+          <div class="module-meta"><span>3 APIs</span></div></a
         ><a
           class="module"
           href="/core/statistics"
           data-consumers="numpy python-random python-statistics"
-        >
-          <div class="module-name">
-            <h2>statistics</h2>
-            <span aria-hidden="true">↗</span>
+          data-category="Math &amp; time"
+          data-search="statistics sample statistics, covariance, density kernels and mt19937. math &amp; time maintain a three-sample moving average samples average100 appendsample circularcut density.h moments.h mt19937.h numpy python-random python-statistics"
+          ><div class="module-top">
+            <span class="module-cat">Math &amp; time</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>Sample statistics, covariance, density kernels and MT19937.</p>
-          <div class="probe">Maintain a three-sample moving average</div></a
+          <h2 class="module-name">statistics</h2>
+          <p class="module-desc">
+            Sample statistics, covariance, density kernels and MT19937.
+          </p>
+          <div class="module-example">Maintain a three-sample moving average</div>
+          <div class="module-meta">
+            <span>3 APIs</span><span>3 C headers</span
+            ><span class="bench-chip">Benchmarked</span>
+          </div></a
         ><a
           class="module"
           href="/core/text"
           data-consumers="csv files http i18n json mesh mui python python-re python-string python-urllib requests storage terminal time ui zip"
-        >
-          <div class="module-name">
-            <h2>text</h2>
-            <span aria-hidden="true">↗</span>
+          data-category="Text &amp; UI"
+          data-search="text text helpers for trimming, formatting, utf-8, regular expressions and markdown. text &amp; ui parse markdown into a reusable document ascii concat fit format marked markdown_format markdown utf8 html_format casing pattern trim equalignoringcase integer concat choosetextfit filled marked marked parse parseinline lexer parser defaults getdefaults use setoptions options walktokens lexer parser tokenizer renderer textrenderer hooks createdocument member parsedocument parseinline renderhtml markdownlines editablemarkdownlines markdownnext bytelength encodeutf8 decodeutf8 cellwidth displaywidth parsefragment lowercase uppercase matchat ziran_text.h value.h markdown_format.h markdown_document.h markdown_parser.h markdown_values.h markdown_policy.h markdown_blocks.h markdown_inline.h markdown_render.h regex.h uri.h rope.h diagnostic.h unicode.h cells.h encoding.h html/document.h html/internal.h html/reflected_strings.h html/foreign.h case.h unicode_lower.h pattern.h csv files http i18n json mesh mui python python-re python-string python-urllib requests storage terminal time ui zip"
+          ><div class="module-top">
+            <span class="module-cat">Text &amp; UI</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>
+          <h2 class="module-name">text</h2>
+          <p class="module-desc">
             Text helpers for trimming, formatting, UTF-8, regular expressions and
             Markdown.
           </p>
-          <div class="probe">Parse Markdown into a reusable document</div></a
+          <div class="module-example">Parse Markdown into a reusable document</div>
+          <div class="module-meta">
+            <span>41 APIs</span><span>24 C headers</span
+            ><span class="bench-chip">Benchmarked</span>
+          </div></a
         ><a
           class="module"
           href="/core/time"
           data-consumers="charts mesh numpy python-datetime ui"
-        >
-          <div class="module-name">
-            <h2>time</h2>
-            <span aria-hidden="true">↗</span>
+          data-category="Math &amp; time"
+          data-search="time dates, calendars, durations and time pickers. math &amp; time step across a leap day calendar duration month picker rfc3339 time utc weekday lastdayofmonth calendardate containsday dayordinal durationtext monthstart monthgrid pickerclamp pickerpart pickerpick pickerstep pickeroffset parserfc3339 now localdate localminute today clocktext clockminute datetext fromlocalminute formatutc parseutc gregorian.h charts mesh numpy python-datetime ui"
+          ><div class="module-top">
+            <span class="module-cat">Math &amp; time</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>Dates, calendars, durations and time pickers.</p>
-          <div class="probe">Step across a leap day</div></a
+          <h2 class="module-name">time</h2>
+          <p class="module-desc">Dates, calendars, durations and time pickers.</p>
+          <div class="module-example">Step across a leap day</div>
+          <div class="module-meta">
+            <span>24 APIs</span><span>1 C header</span
+            ><span class="bench-chip">Benchmarked</span>
+          </div></a
         ><a
           class="module"
           href="/core/ui"
           data-consumers="charts counter gdx icons mui react terminal three"
-        >
-          <div class="module-name">
-            <h2>ui</h2>
-            <span aria-hidden="true">↗</span>
+          data-category="Text &amp; UI"
+          data-search="ui interface components such as dialogs, popovers, tooltips and lists. text &amp; ui build a grid and render a markdown document animation dialog drag press grid markdown popover scroll-motion text-fit text-width time-picker-state time-picker tooltip virtual-list rich-editor animationclock dialog dialogbody dialogactions draggesture pressgesture gridrows markdownlineview markdownview markdowndocumentview popover scrollmotion scrollto scrollglide scrollbegin scrolldrag scrollrelease scrollframe fittext measuretextwidth timepickerstate timepicker tooltip rowwindow virtuallist richeditorcommand richeditor richeditorstate richeditorhistory components.h native.h charts counter gdx icons mui react terminal three"
+          ><div class="module-top">
+            <span class="module-cat">Text &amp; UI</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>Interface components such as dialogs, popovers, tooltips and lists.</p>
-          <div class="probe">Build a grid and render a Markdown document</div></a
+          <h2 class="module-name">ui</h2>
+          <p class="module-desc">
+            Interface components such as dialogs, popovers, tooltips and lists.
+          </p>
+          <div class="module-example">Build a grid and render a Markdown document</div>
+          <div class="module-meta"><span>29 APIs</span><span>2 C headers</span></div></a
         ><a
           class="module"
           href="/core/zip"
           data-consumers="love python-compression raylib"
-        >
-          <div class="module-name">
-            <h2>zip</h2>
-            <span aria-hidden="true">↗</span>
+          data-category="Encoding &amp; crypto"
+          data-search="zip read zip archives and compress and decompress gzip data. encoding &amp; crypto round-trip a bounded binary payload zlib zip gzipsync gunzipsync gzip gunzip open beginbytes codecs.h deflate.h archive.h love python-compression raylib"
+          ><div class="module-top">
+            <span class="module-cat">Encoding &amp; crypto</span
+            ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
-          <p>Read ZIP archives and compress and decompress gzip data.</p>
-          <div class="probe">Round-trip a bounded binary payload</div></a
+          <h2 class="module-name">zip</h2>
+          <p class="module-desc">
+            Read ZIP archives and compress and decompress gzip data.
+          </p>
+          <div class="module-example">Round-trip a bounded binary payload</div>
+          <div class="module-meta">
+            <span>6 APIs</span><span>3 C headers</span
+            ><span class="bench-chip">Benchmarked</span>
+          </div></a
         >
       </div>
+      <p id="empty-state" class="empty-state" hidden>
+        No modules match the current filter.
+        <button type="button" id="clear-filters">Reset filters</button>
+      </p>
       <section class="notes contribute">
-        <h2>Adding a module</h2>
         <p>
-          Start with the
+          Adding a module:
           <a
             href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/compatibility.md"
-            >contributor guide</a
-          >. Dependencies come from SDK manifests and source imports. The 9 benchmark
-          reports compare the same ZX image on Linux and in Chromium.
-        </p>
-        <p>
-          Benchmarks from 2026-12-16 UTC ·
+            >Contributor guide ↗</a
+          >
+          · Benchmarks (9 modules, 2026-12-16 UTC):
           <a
             href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
-            >Measurement method and source</a
+            >Method &amp; source ↗</a
           >
         </p>
       </section>

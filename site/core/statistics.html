@@ -14,9 +14,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -94,30 +95,153 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Math &amp; time</span>
+          </div>
           <h1>statistics</h1>
-          <p>Sample statistics, covariance, density kernels and MT19937.</p>
+          <p class="lead">
+            Sample statistics, covariance, density kernels and MT19937.
+          </p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (3)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#consumers">Used by (3)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">Benchmark · Statistical methods</p>
+          <p class="eyebrow">C99 module · 9cdc3c6ba</p>
           <a
             href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/moments.h"
             >moments.h ↗</a
-          ><a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
             href="https://git.waozi.xyz/ziran/statistics/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12"
-            >Revision 9cdc3c6ba</a
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Maintain a three-sample moving average</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { appendSample, average100 } from &quot;../../modules/statistics/samples.ts&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Maintain a three-sample moving average</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="statistics">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/statistics/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/statistics/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/statistics/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/statistics/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/statistics/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/statistics/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/statistics/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/statistics/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/statistics/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/statistics/main.py"
+                  data-file="main.py"
+                  data-note="Via Python statistics module"
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/statistics/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/statistics/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/statistics/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { appendSample, average100 } from &quot;../../../modules/statistics/samples.ts&quot;;
 
 export function main() {
   const samples = [1, 2, 3];
@@ -125,19 +249,86 @@ export function main() {
   print(samples[0]);
   print(average100(samples));
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/statistics.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { appendSample, average100 } from &quot;../../../modules/statistics/samples.ts&quot;;
+
+export function main() {
+  const samples = [1, 2, 3];
+  appendSample(samples, 9, 3);
+  print(samples[0]);
+  print(average100(samples));
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value append = zx_import(&quot;../../../modules/statistics/samples.ts&quot;, &quot;appendSample&quot;);
+  Value average = zx_import(&quot;../../../modules/statistics/samples.ts&quot;, &quot;average100&quot;);
+  Value samples = zx_list(1, 2, 3);
+  zx_call(append, samples, 9, 3);
+  zxv_print(zx_get(samples, 0));
+  zxv_print(zx_call(average, samples));
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local stats = require(&quot;statistics.samples&quot;)
+
+local samples = table.array(1, 2, 3)
+stats.appendSample(samples, 9, 3)
+print(samples[1])
+print(stats.average100(samples))</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import statistics
+
+samples = [1, 2, 3]
+samples = samples[1:] + [9]
+print(samples[0])
+print(round(statistics.mean(samples) * 100))</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Statistics;
+import ziran.Values;
+
+public class Main {
+    public static void main(String[] args) {
+        var samples = Values.array(1, 2, 3);
+        Statistics.appendSample(samples, 9, 3);
+        System.out.println(Values.get(samples, 0));
+        System.out.println(Statistics.average100(samples));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/statistics.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>2
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/statistics/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>2
 467</code></pre>
-            <p>
+            </div>
+            <p class="example-caption">
               Appending 9 evicts the oldest reading. The remaining values are 2, 3 and
               9. Their mean rounds to 467 hundredths, or 4.67.
             </p>
@@ -145,81 +336,191 @@ export function main() {
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-samples" open>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">1 entry · 3 exports · 0 types</span>
+        </div>
+        <details
+          class="entry"
+          id="api-samples"
+          data-api-search="statistics/samples average100, appendsample, circularcut append a reading in place with a fixed history limit. average values in integer hundredths or find the longest empty arc in a periodic series."
+          open
+        >
           <summary>
-            <code>statistics/samples</code
-            ><span>average100, appendSample, circularCut</span>
+            <div class="entry-title">
+              <code>statistics/samples</code><span class="entry-count">3 exports</span>
+            </div>
+            <span class="entry-symbols">average100, appendSample, circularCut</span>
           </summary>
-          <p>
-            Append a reading in place with a fixed history limit. Average values in
-            integer hundredths or find the longest empty arc in a periodic series.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">average100: (values: number[]) =&gt; number
+          <div class="entry-body">
+            <p class="entry-note">
+              Append a reading in place with a fixed history limit. Average values in
+              integer hundredths or find the longest empty arc in a periodic series.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">average100: (values: number[]) =&gt; number
 appendSample: (values: number[], value: number, limit: number) =&gt; void
 circularCut: (values: number[], period: number) =&gt; number</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/samples.ts"
-              >Source · samples.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/Main.java"
-              >Java</a
-            >
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/samples.ts"
+                >Source · samples.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/statistics_samples/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <div class="panels">
-        <section>
-          <h2>Correctness</h2>
-          <p>Covariance, density kernels and MT19937</p>
-          <h3><span class="check">✓</span> Direct native C99 check</h3>
-          <p>
-            Checked a symmetric correlation matrix with perfect negative correlation and
-            the first MT19937 word for seed 42.
-          </p>
-          <h3><span class="check">✓</span> <code>statistics.covariance</code></h3>
-          <p>
-            Calculate sample covariance for paired observations and compare the scaled
-            results.
-          </p>
-          <p>
-            All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
-            156.0.8078.114 using the same image.
-          </p>
-          <details>
-            <summary>Show the 16 matching outputs</summary>
-            <pre>
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">3 public headers</span>
+        </div>
+        <details class="entry header-entry" id="header-density-h">
+          <summary>
+            <div class="entry-title">
+              <code>density.h</code><span class="entry-count">3 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;density.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum ZiranKernel {
+  ZIRAN_KERNEL_GAUSSIAN,
+  ZIRAN_KERNEL_LOGISTIC,
+  ZIRAN_KERNEL_SIGMOID,
+  ZIRAN_KERNEL_RECTANGULAR,
+  ZIRAN_KERNEL_TRIANGULAR,
+  ZIRAN_KERNEL_PARABOLIC,
+  ZIRAN_KERNEL_QUARTIC,
+  ZIRAN_KERNEL_TRIWEIGHT,
+  ZIRAN_KERNEL_COSINE
+};</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline double ziran_kernel_value(int kind, double x, int cdf);
+static inline double ziran_kernel_quantile(int kind, double p);
+static inline double ziran_normal_overlap(double m, double s, double u, double v);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/density.h"
+                >Header · density.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-moments-h">
+          <summary>
+            <div class="entry-title">
+              <code>moments.h</code><span class="entry-count">3 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;moments.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline double ziran_mean(const double *x, size_t n);
+static inline double ziran_centered_product(const double *x, const double *y, size_t n, double mx, double my);
+static inline void ziran_covariance_matrix(const double *x, size_t rows, size_t width, double divisor, int normalize, double *means, double *matrix);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/moments.h"
+                >Header · moments.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-mt19937-h">
+          <summary>
+            <div class="entry-title">
+              <code>mt19937.h</code><span class="entry-count">3 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;mt19937.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static void ziran_mt_seed(uint32_t *state, const uint32_t *key, size_t length);
+static void ziran_mt_twist(uint32_t *state);
+static uint32_t ziran_mt_temper(uint32_t x);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/mt19937.h"
+                >Header · mt19937.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="benchmarks">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Benchmark · Statistical methods</p>
+            <h2>Correctness &amp; performance</h2>
+          </div>
+          <span class="muted"
+            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+          >
+        </div>
+        <div class="panels">
+          <section>
+            <h3>Correctness</h3>
+            <p>Covariance, density kernels and MT19937</p>
+            <h4><span class="check">✓</span> Direct native C99 check</h4>
+            <p>
+              Checked a symmetric correlation matrix with perfect negative correlation
+              and the first MT19937 word for seed 42.
+            </p>
+            <h4><span class="check">✓</span> <code>statistics.covariance</code></h4>
+            <p>
+              Calculate sample covariance for paired observations and compare the scaled
+              results.
+            </p>
+            <p>
+              All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
+              156.0.8078.114 using the same image.
+            </p>
+            <details>
+              <summary>Show the 16 matching outputs</summary>
+              <pre>
 -32
 -32
 -34
@@ -237,63 +538,78 @@ circularCut: (values: number[], period: number) =&gt; number</code></pre>
 -214
 -242
 </pre>
-          </details>
-          <p class="sources">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
-              >Direct check</a
+            </details>
+            <p class="sources">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
+                >Direct check ↗</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/statistics.py"
+                >Python workload ↗</a
+              >
+            </p>
+          </section>
+          <section>
+            <h3>Client performance</h3>
+            <p class="muted">Median launch to exit · lower is faster</p>
+            <div class="bars">
+              <div class="bar">
+                <span>ZX interpreter</span>
+                <div><i style="width: 65.406%"></i></div>
+                <b>12.16 ms</b>
+              </div>
+              <div class="bar">
+                <span>CPython</span>
+                <div><i style="width: 100%"></i></div>
+                <b>18.59 ms</b>
+              </div>
+            </div>
+            <p>
+              Nine fresh Linux processes per runtime, including startup, imports and the
+              full workload. Compilation is excluded.
+            </p>
+            <dl>
+              <div>
+                <dt>ZX peak RSS</dt>
+                <dd>9.92 MiB</dd>
+              </div>
+              <div>
+                <dt>CPython peak RSS</dt>
+                <dd>15.41 MiB</dd>
+              </div>
+              <div>
+                <dt>ZX object allocations</dt>
+                <dd>6,179</dd>
+              </div>
+              <div>
+                <dt>ZX peak objects</dt>
+                <dd>5,477</dd>
+              </div>
+            </dl>
+            <small
+              >Measured revision
+              <a
+                href="https://git.waozi.xyz/ziran/statistics/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12"
+                >9cdc3c6ba</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
+                >Method</a
+              ></small
             >
-            ·
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/statistics.py"
-              >Python workload</a
-            >
-          </p>
-        </section>
-        <section>
-          <h2>Client performance</h2>
-          <p class="muted">Median launch to exit · lower is faster</p>
-          <div class="bars">
-            <div class="bar">
-              <span>ZX interpreter</span>
-              <div><i style="width: 65.406%"></i></div>
-              <b>12.16 ms</b>
-            </div>
-            <div class="bar">
-              <span>CPython</span>
-              <div><i style="width: 100%"></i></div>
-              <b>18.59 ms</b>
-            </div>
-          </div>
-          <p>
-            Nine fresh Linux processes per runtime, including startup, imports and the
-            full workload. Compilation is excluded.
-          </p>
-          <dl>
-            <div>
-              <dt>ZX peak RSS</dt>
-              <dd>9.92 MiB</dd>
-            </div>
-            <div>
-              <dt>CPython peak RSS</dt>
-              <dd>15.41 MiB</dd>
-            </div>
-            <div>
-              <dt>ZX object allocations</dt>
-              <dd>6,179</dd>
-            </div>
-            <div>
-              <dt>ZX peak objects</dt>
-              <dd>5,477</dd>
-            </div>
-          </dl>
-          <small
-            >Memory covers the whole client process. ZX object counts come from a
-            separate profiling run.</small
-          >
-        </section>
-      </div>
-      <section class="connections">
+            <details>
+              <summary>ZX image SHA-256</summary>
+              <code
+                >1873e0c207ef3a110932194ccabef202b5d9b6e27254a2aa8e0da6a4e3981c18</code
+              >
+            </details>
+          </section>
+        </div>
+      </section>
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 3 packages</h2>
           <div class="tags">
@@ -306,7 +622,7 @@ circularCut: (values: number[], period: number) =&gt; number</code></pre>
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
         </div>
       </section>
       <section class="notes">
@@ -314,25 +630,6 @@ circularCut: (values: number[], period: number) =&gt; number</code></pre>
         <div class="tags">
           <a href="/coverage/numpy">numpy</a> <a href="/coverage/random">random</a>
         </div>
-      </section>
-      <section class="notes">
-        <h2>Benchmark environment</h2>
-        <p>
-          2026-12-16 UTC · Linux x86_64 · AMD Ryzen 9 9950X 16-Core Processor ·
-          <a
-            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
-            >Method</a
-          >
-          ·
-          <a
-            href="https://git.waozi.xyz/ziran/statistics/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12"
-            >Measured revision 9cdc3c6ba</a
-          >
-        </p>
-        <details>
-          <summary>ZX image SHA-256</summary>
-          <code>1873e0c207ef3a110932194ccabef202b5d9b6e27254a2aa8e0da6a4e3981c18</code>
-        </details>
       </section>
     </main>
     <footer>

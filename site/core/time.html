@@ -11,9 +11,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -91,49 +92,231 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Math &amp; time</span>
+          </div>
           <h1>time</h1>
-          <p>Dates, calendars, durations and time pickers.</p>
+          <p class="lead">Dates, calendars, durations and time pickers.</p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (1)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#consumers">Used by (5)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">Benchmark · Calendar arithmetic</p>
+          <p class="eyebrow">C99 module · 45ca11efc</p>
           <a
-            href="https://git.waozi.xyz/ziran/time/src/commit/d921beb02bdbb6c57f8092a7e1be1ee8b2b041c9/gregorian.h"
+            href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/gregorian.h"
             >gregorian.h ↗</a
-          ><a
-            href="https://git.waozi.xyz/ziran/time/commit/d921beb02bdbb6c57f8092a7e1be1ee8b2b041c9"
-            >Revision d921beb02</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/time/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9"
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Step across a leap day</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { calendarDate, dayOrdinal } from &quot;../../modules/time/calendar.ts&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Step across a leap day</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="time">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/time/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/time/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/time/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/time/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/time/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/time/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/time/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/time/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/time/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/time/main.py"
+                  data-file="main.py"
+                  data-note="Via Python datetime module"
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/time/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/time/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/time/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { calendarDate, dayOrdinal } from &quot;../../../modules/time/calendar.ts&quot;;
 
 export function main() {
   const day = dayOrdinal(20240228);
   print(calendarDate(day + 1));
   print(calendarDate(day + 2));
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/time.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { calendarDate, dayOrdinal } from &quot;../../../modules/time/calendar.ts&quot;;
+
+export function main() {
+  const day = dayOrdinal(20240228);
+  print(calendarDate(day + 1));
+  print(calendarDate(day + 2));
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value ordinal = zx_import(&quot;../../../modules/time/calendar.ts&quot;, &quot;dayOrdinal&quot;);
+  Value calendar = zx_import(&quot;../../../modules/time/calendar.ts&quot;, &quot;calendarDate&quot;);
+  double day = zx_number(zx_call(ordinal, 20240228));
+  zxv_print(zx_call(calendar, day + 1));
+  zxv_print(zx_call(calendar, day + 2));
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local calendar = require(&quot;time.calendar&quot;)
+
+local day = calendar.dayOrdinal(20240228)
+print(calendar.calendarDate(day + 1))
+print(calendar.calendarDate(day + 2))</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">from datetime import date, timedelta
+
+day = date(2024, 2, 28)
+print((day + timedelta(days=1)).strftime(&quot;%Y%m%d&quot;))
+print((day + timedelta(days=2)).strftime(&quot;%Y%m%d&quot;))</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Time;
+
+public class Main {
+    public static void main(String[] args) {
+        int day = Time.dayOrdinal(20240228);
+        System.out.println(Time.calendarDate(day + 1));
+        System.out.println(Time.calendarDate(day + 2));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/time.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>20240229
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/time/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>20240229
 20240301</code></pre>
-            <p>
+            </div>
+            <p class="example-caption">
               Convert the calendar date to an ordinal before adding days. Converting
               back includes February 29 and then advances to March 1.
             </p>
@@ -141,116 +324,172 @@ export function main() {
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-calendar" open>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">7 entries · 24 exports · 1 types</span>
+        </div>
+        <div class="api-toolbar">
+          <input
+            type="search"
+            id="api-filter"
+            placeholder="Filter entries or symbols…"
+            aria-label="Filter API entries"
+          /><button type="button" id="api-toggle">Expand all</button>
+        </div>
+        <details
+          class="entry"
+          id="api-calendar"
+          data-api-search="time/calendar weekday, lastdayofmonth, calendardate, containsday, dayordinal convert between gregorian yyyymmdd integers and day ordinals. use ordinals for arithmetic and lastdayofmonth for calendar boundaries."
+          open
+        >
           <summary>
-            <code>time/calendar</code
-            ><span>weekday, lastDayOfMonth, calendarDate, containsDay, dayOrdinal</span>
+            <div class="entry-title">
+              <code>time/calendar</code><span class="entry-count">5 exports</span>
+            </div>
+            <span class="entry-symbols"
+              >weekday, lastDayOfMonth, calendarDate, containsDay, dayOrdinal</span
+            >
           </summary>
-          <p>
-            Convert between Gregorian YYYYMMDD integers and day ordinals. Use ordinals
-            for arithmetic and lastDayOfMonth for calendar boundaries.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">weekday: (day: number) =&gt; number
+          <div class="entry-body">
+            <p class="entry-note">
+              Convert between Gregorian YYYYMMDD integers and day ordinals. Use ordinals
+              for arithmetic and lastDayOfMonth for calendar boundaries.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">weekday: (day: number) =&gt; number
 lastDayOfMonth: (year: number, month: number) =&gt; number
 calendarDate: (day: number) =&gt; number
 containsDay: (mask: number, index: number) =&gt; number
 dayOrdinal: (date: number) =&gt; number</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/time/src/commit/d921beb02bdbb6c57f8092a7e1be1ee8b2b041c9/calendar.ts"
-              >Source · calendar.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_calendar/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_calendar/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_calendar/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_calendar/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_calendar/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_calendar/Main.java"
-              >Java</a
-            >
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/calendar.ts"
+                >Source · calendar.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_calendar/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_calendar/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_calendar/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_calendar/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_calendar/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_calendar/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-duration">
-          <summary><code>time/duration</code><span>durationText</span></summary>
-          <p>
-            Format elapsed seconds as whole hours or minutes with a two-digit remainder.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">durationText: (seconds: number) =&gt; string</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/time/src/commit/d921beb02bdbb6c57f8092a7e1be1ee8b2b041c9/duration.ts"
-              >Source · duration.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_duration/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_duration/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_duration/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_duration/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_duration/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_duration/Main.java"
-              >Java</a
-            >
+        <details
+          class="entry"
+          id="api-duration"
+          data-api-search="time/duration durationtext format elapsed seconds as whole hours or minutes with a two-digit remainder."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>time/duration</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">durationText</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Format elapsed seconds as whole hours or minutes with a two-digit
+              remainder.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">durationText: (seconds: number) =&gt; string</code></pre>
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/duration.ts"
+                >Source · duration.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_duration/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_duration/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_duration/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_duration/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_duration/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_duration/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-month">
-          <summary><code>time/month</code><span>monthStart, monthGrid</span></summary>
-          <p>
-            Offset a month across year boundaries and build a calendar grid with a
-            chosen first weekday.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">monthStart: (date: number, offset?: number) =&gt; number
+        <details
+          class="entry"
+          id="api-month"
+          data-api-search="time/month monthstart, monthgrid offset a month across year boundaries and build a calendar grid with a chosen first weekday."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>time/month</code><span class="entry-count">2 exports</span>
+            </div>
+            <span class="entry-symbols">monthStart, monthGrid</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Offset a month across year boundaries and build a calendar grid with a
+              chosen first weekday.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">monthStart: (date: number, offset?: number) =&gt; number
 monthGrid: (date: number, offset?: number, firstWeekday?: number) =&gt; Month</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface Month {
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface Month {
   year: number;
   month: number;
   first: number;
@@ -258,147 +497,191 @@ monthGrid: (date: number, offset?: number, firstWeekday?: number) =&gt; Month</c
   leading: number;
   weeks: number[][];
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/time/src/commit/d921beb02bdbb6c57f8092a7e1be1ee8b2b041c9/month.ts"
-              >Source · month.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_month/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_month/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_month/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_month/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_month/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_month/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/month.ts"
+                >Source · month.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_month/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_month/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_month/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_month/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_month/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_month/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-picker">
+        <details
+          class="entry"
+          id="api-picker"
+          data-api-search="time/picker pickerclamp, pickerpart, pickerpick, pickerstep, pickeroffset clamp, select and step through time-picker values. a value of −1 means no time has been chosen."
+        >
           <summary>
-            <code>time/picker</code
-            ><span>pickerClamp, pickerPart, pickerPick, pickerStep, pickerOffset</span>
+            <div class="entry-title">
+              <code>time/picker</code><span class="entry-count">5 exports</span>
+            </div>
+            <span class="entry-symbols"
+              >pickerClamp, pickerPart, pickerPick, pickerStep, pickerOffset</span
+            >
           </summary>
-          <p>
-            Clamp, select and step through time-picker values. A value of −1 means no
-            time has been chosen.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">pickerClamp: (value: number) =&gt; number
+          <div class="entry-body">
+            <p class="entry-note">
+              Clamp, select and step through time-picker values. A value of −1 means no
+              time has been chosen.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">pickerClamp: (value: number) =&gt; number
 pickerPart: (value: number, column: number) =&gt; number
 pickerPick: (value: number, column: number, row: number) =&gt; number
 pickerStep: (value: number, anchor: number, column: number, delta: number) =&gt; number
 pickerOffset: (row: number, visible: number, count: number) =&gt; number</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/time/src/commit/d921beb02bdbb6c57f8092a7e1be1ee8b2b041c9/picker.ts"
-              >Source · picker.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_picker/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_picker/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_picker/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_picker/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_picker/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_picker/Main.java"
-              >Java</a
-            >
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/picker.ts"
+                >Source · picker.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_picker/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_picker/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_picker/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_picker/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_picker/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_picker/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-rfc3339">
-          <summary><code>time/rfc3339</code><span>parseRfc3339</span></summary>
-          <p>
-            Parse a timestamp with its UTC offset and fractional seconds into Unix
-            milliseconds.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">parseRfc3339: (text: string) =&gt; number</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/time/src/commit/d921beb02bdbb6c57f8092a7e1be1ee8b2b041c9/rfc3339.ts"
-              >Source · rfc3339.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_rfc3339/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_rfc3339/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_rfc3339/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_rfc3339/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_rfc3339/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_rfc3339/Main.java"
-              >Java</a
-            >
-          </div>
-        </details>
-        <details class="entry" id="api-time">
+        <details
+          class="entry"
+          id="api-rfc3339"
+          data-api-search="time/rfc3339 parserfc3339 parse a timestamp with its utc offset and fractional seconds into unix milliseconds."
+        >
           <summary>
-            <code>time/time</code
-            ><span
+            <div class="entry-title">
+              <code>time/rfc3339</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">parseRfc3339</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Parse a timestamp with its UTC offset and fractional seconds into Unix
+              milliseconds.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">parseRfc3339: (text: string) =&gt; number</code></pre>
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/rfc3339.ts"
+                >Source · rfc3339.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_rfc3339/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_rfc3339/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_rfc3339/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_rfc3339/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_rfc3339/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_rfc3339/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
+          </div>
+        </details>
+        <details
+          class="entry"
+          id="api-time"
+          data-api-search="time/time now, localdate, localminute, today, clocktext, clockminute, datetext, fromlocalminute convert between local dates, seconds and clock minutes. persisted minutes range from 1 to 1440. zero represents unknown time."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>time/time</code><span class="entry-count">8 exports</span>
+            </div>
+            <span class="entry-symbols"
               >now, localDate, localMinute, today, clockText, clockMinute, dateText,
               fromLocalMinute</span
             >
           </summary>
-          <p>
-            Convert between local dates, seconds and clock minutes. Persisted minutes
-            range from 1 to 1440. Zero represents unknown time.
-          </p>
-          <pre class="signatures"><code class="language-typescript">now: () =&gt; number
+          <div class="entry-body">
+            <p class="entry-note">
+              Convert between local dates, seconds and clock minutes. Persisted minutes
+              range from 1 to 1440. Zero represents unknown time.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">now: () =&gt; number
 localDate: (seconds: number) =&gt; number
 localMinute: (seconds: number) =&gt; number
 today: () =&gt; number
@@ -406,105 +689,175 @@ clockText: (minute: number) =&gt; string
 clockMinute: (text: string) =&gt; number
 dateText: (date: number) =&gt; string
 fromLocalMinute: (date: number, minute: number) =&gt; number</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/time/src/commit/d921beb02bdbb6c57f8092a7e1be1ee8b2b041c9/time.ts"
-              >Source · time.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_time/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_time/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_time/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_time/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_time/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_time/Main.java"
-              >Java</a
-            >
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/time.ts"
+                >Source · time.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_time/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_time/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_time/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_time/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_time/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_time/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-utc">
-          <summary><code>time/utc</code><span>formatUtc, parseUtc</span></summary>
-          <p>
-            Convert between UTC strings and Unix milliseconds. Formatted output includes
-            milliseconds when they are nonzero.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">formatUtc: (milliseconds: number) =&gt; string
+        <details
+          class="entry"
+          id="api-utc"
+          data-api-search="time/utc formatutc, parseutc convert between utc strings and unix milliseconds. formatted output includes milliseconds when they are nonzero."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>time/utc</code><span class="entry-count">2 exports</span>
+            </div>
+            <span class="entry-symbols">formatUtc, parseUtc</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Convert between UTC strings and Unix milliseconds. Formatted output
+              includes milliseconds when they are nonzero.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">formatUtc: (milliseconds: number) =&gt; string
 parseUtc: (text: string) =&gt; number</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/time/src/commit/d921beb02bdbb6c57f8092a7e1be1ee8b2b041c9/utc.ts"
-              >Source · utc.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_utc/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_utc/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_utc/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_utc/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_utc/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_utc/Main.java"
-              >Java</a
-            >
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/utc.ts"
+                >Source · utc.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_utc/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_utc/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_utc/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_utc/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_utc/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/time_utc/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <div class="panels">
-        <section>
-          <h2>Correctness</h2>
-          <p>Gregorian dates, weekdays and ordinal conversion</p>
-          <h3><span class="check">✓</span> Direct native C99 check</h3>
-          <p>
-            Round-tripped all 3,652,059 dates in years 1–9999 and checked their weekdays
-            and Unix day offsets.
-          </p>
-          <h3><span class="check">✓</span> <code>datetime.date</code></h3>
-          <p>
-            Compare March 1 ordinals and weekdays at 25-year intervals starting in 1800.
-          </p>
-          <p>
-            All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
-            156.0.8078.114 using the same image.
-          </p>
-          <details>
-            <summary>Show the 16 matching outputs</summary>
-            <pre>
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">1 public header</span>
+        </div>
+        <details class="entry header-entry" id="header-gregorian-h">
+          <summary>
+            <div class="entry-title">
+              <code>gregorian.h</code><span class="entry-count">12 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;gregorian.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int ziran_is_leap_year(int y);
+static inline int ziran_days_in_month(int y, int m);
+static inline long long ziran_days_before_year(int y);
+static inline long long ziran_days_before_month(int y, int m);
+static inline long long ziran_ymd_to_ord(int y, int m, int d);
+static inline int ziran_weekday_of(int y, int m, int d);
+static inline double ziran_calendar_date(double day);
+static inline double ziran_day_ordinal(double date);
+static inline void ziran_ord_to_ymd(long long n, int *y, int *m, int *d);
+static inline double ziran_days_from_civil(double year, int month, double day);
+static inline void ziran_civil_from_days(double days, double *year, int *month, int *day);
+static inline int ziran_days_weekday(double days);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/gregorian.h"
+                >Header · gregorian.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="benchmarks">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Benchmark · Calendar arithmetic</p>
+            <h2>Correctness &amp; performance</h2>
+          </div>
+          <span class="muted"
+            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+          >
+        </div>
+        <div class="panels">
+          <section>
+            <h3>Correctness</h3>
+            <p>Gregorian dates, weekdays and ordinal conversion</p>
+            <h4><span class="check">✓</span> Direct native C99 check</h4>
+            <p>
+              Round-tripped all 3,652,059 dates in years 1–9999 and checked their
+              weekdays and Unix day offsets.
+            </p>
+            <h4><span class="check">✓</span> <code>datetime.date</code></h4>
+            <p>
+              Compare March 1 ordinals and weekdays at 25-year intervals starting in
+              1800.
+            </p>
+            <p>
+              All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
+              156.0.8078.114 using the same image.
+            </p>
+            <details>
+              <summary>Show the 16 matching outputs</summary>
+              <pre>
 657131 5
 666262 1
 675393 4
@@ -522,63 +875,78 @@ parseUtc: (text: string) =&gt; number</code></pre>
 784966 6
 794097 2
 </pre>
-          </details>
-          <p class="sources">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
-              >Direct check</a
+            </details>
+            <p class="sources">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
+                >Direct check ↗</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/time.py"
+                >Python workload ↗</a
+              >
+            </p>
+          </section>
+          <section>
+            <h3>Client performance</h3>
+            <p class="muted">Median launch to exit · lower is faster</p>
+            <div class="bars">
+              <div class="bar">
+                <span>ZX interpreter</span>
+                <div><i style="width: 100%"></i></div>
+                <b>13.10 ms</b>
+              </div>
+              <div class="bar">
+                <span>CPython</span>
+                <div><i style="width: 87.323%"></i></div>
+                <b>11.44 ms</b>
+              </div>
+            </div>
+            <p>
+              Nine fresh Linux processes per runtime, including startup, imports and the
+              full workload. Compilation is excluded.
+            </p>
+            <dl>
+              <div>
+                <dt>ZX peak RSS</dt>
+                <dd>10.11 MiB</dd>
+              </div>
+              <div>
+                <dt>CPython peak RSS</dt>
+                <dd>12.91 MiB</dd>
+              </div>
+              <div>
+                <dt>ZX object allocations</dt>
+                <dd>6,117</dd>
+              </div>
+              <div>
+                <dt>ZX peak objects</dt>
+                <dd>5,506</dd>
+              </div>
+            </dl>
+            <small
+              >Measured revision
+              <a
+                href="https://git.waozi.xyz/ziran/time/commit/553676bb86220983ea6a13448127fe6722361a4b"
+                >553676bb8</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
+                >Method</a
+              ></small
             >
-            ·
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/time.py"
-              >Python workload</a
-            >
-          </p>
-        </section>
-        <section>
-          <h2>Client performance</h2>
-          <p class="muted">Median launch to exit · lower is faster</p>
-          <div class="bars">
-            <div class="bar">
-              <span>ZX interpreter</span>
-              <div><i style="width: 100%"></i></div>
-              <b>13.10 ms</b>
-            </div>
-            <div class="bar">
-              <span>CPython</span>
-              <div><i style="width: 87.323%"></i></div>
-              <b>11.44 ms</b>
-            </div>
-          </div>
-          <p>
-            Nine fresh Linux processes per runtime, including startup, imports and the
-            full workload. Compilation is excluded.
-          </p>
-          <dl>
-            <div>
-              <dt>ZX peak RSS</dt>
-              <dd>10.11 MiB</dd>
-            </div>
-            <div>
-              <dt>CPython peak RSS</dt>
-              <dd>12.91 MiB</dd>
-            </div>
-            <div>
-              <dt>ZX object allocations</dt>
-              <dd>6,117</dd>
-            </div>
-            <div>
-              <dt>ZX peak objects</dt>
-              <dd>5,506</dd>
-            </div>
-          </dl>
-          <small
-            >Memory covers the whole client process. ZX object counts come from a
-            separate profiling run.</small
-          >
-        </section>
-      </div>
-      <section class="connections">
+            <details>
+              <summary>ZX image SHA-256</summary>
+              <code
+                >ef9f0225d5b6f18508292b28f30d056ab1438024c0a07efcb328dbdf2ab898c2</code
+              >
+            </details>
+          </section>
+        </div>
+      </section>
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 5 packages</h2>
           <div class="tags">
@@ -598,25 +966,6 @@ parseUtc: (text: string) =&gt; number</code></pre>
         <div class="tags">
           <a href="/coverage/datetime">datetime</a> <a href="/coverage/numpy">numpy</a>
         </div>
-      </section>
-      <section class="notes">
-        <h2>Benchmark environment</h2>
-        <p>
-          2026-12-16 UTC · Linux x86_64 · AMD Ryzen 9 9950X 16-Core Processor ·
-          <a
-            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
-            >Method</a
-          >
-          ·
-          <a
-            href="https://git.waozi.xyz/ziran/time/commit/553676bb86220983ea6a13448127fe6722361a4b"
-            >Measured revision 553676bb8</a
-          >
-        </p>
-        <details>
-          <summary>ZX image SHA-256</summary>
-          <code>ef9f0225d5b6f18508292b28f30d056ab1438024c0a07efcb328dbdf2ab898c2</code>
-        </details>
       </section>
     </main>
     <footer>

@@ -20,7 +20,7 @@
     <script defer src="../site.js?v=7cdaed1913aa"></script>
     <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -114,12 +114,12 @@
             names, objects, defaults and errors of a particular library. Applications
             compose those operations into document editing, import and export.
           </p>
-          <h2 id="shared-implementations">Shared implementations</h2>
+          <h2 id="core-modules">Core modules</h2>
           <table>
             <thead>
               <tr>
                 <th>Format</th>
-                <th>Shared implementation</th>
+                <th>Core module</th>
                 <th>Related callers</th>
               </tr>
             </thead>
@@ -177,10 +177,10 @@
           </p>
           <h3 id="markdown">Markdown</h3>
           <p>
-            The shared document parser handles block and inline syntax. Its nodes retain
-            source text after line-ending normalization. The editor projection tracks
-            UTF-16 positions for selections and carets. HTML rendering and native UI
-            projection consume the same parsed structure.
+            The document parser handles block and inline syntax. Its nodes retain source
+            text after line-ending normalization. The editor projection tracks UTF-16
+            positions for selections and carets. HTML rendering and native UI projection
+            consume the same parsed structure.
           </p>
           <pre><code class="language-ts">import { parseDocument, renderHtml } from &quot;ziran/text/markdown_format&quot;;
 
@@ -204,8 +204,8 @@ const html = renderHtml(document);
           </p>
           <h3 id="csv-and-spreadsheet-files">CSV and spreadsheet files</h3>
           <p>
-            The shared CSV core parses and formats delimited string fields. Python's
-            reader adds iteration, logical record assembly, dialect selection and Python
+            The CSV core parses and formats delimited string fields. Python's reader
+            adds iteration, logical record assembly, dialect selection and Python
             errors. A workbook adds sheets, cell types, formulas, styles and
             import/export actions.
           </p>

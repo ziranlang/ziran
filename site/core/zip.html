@@ -14,9 +14,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -94,30 +95,151 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Encoding &amp; crypto</span>
+          </div>
           <h1>zip</h1>
-          <p>Read ZIP archives and compress and decompress gzip data.</p>
+          <p class="lead">Read ZIP archives and compress and decompress gzip data.</p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (3)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#consumers">Used by (3)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">Benchmark · Compression</p>
+          <p class="eyebrow">C99 module · e4344afce</p>
           <a
             href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/deflate.c"
             >deflate.c ↗</a
-          ><a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
             href="https://git.waozi.xyz/ziran/zip/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab"
-            >Revision e4344afce</a
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Round-trip a bounded binary payload</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { gzipSync, gunzipSync } from &quot;../../modules/zip/zlib&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Round-trip a bounded binary payload</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="zip">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/zip/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/zip/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/zip/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/zip/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/zip/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/zip/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/zip/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/zip/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/zip/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/zip/main.py"
+                  data-file="main.py"
+                  data-note="Via Python gzip module"
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/zip/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/zip/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/zip/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { gzipSync, gunzipSync } from &quot;../../../modules/zip/zlib&quot;;
 
 export function main() {
   const bytes = new Uint8Array([0, 255, 65, 66]);
@@ -126,19 +248,89 @@ export function main() {
   print(original.length);
   print(original[1]);
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/zip.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { gzipSync, gunzipSync } from &quot;../../../modules/zip/zlib&quot;;
+
+export function main() {
+  const bytes = new Uint8Array([0, 255, 65, 66]);
+  const packed = gzipSync(bytes, { level: 6 });
+  const original = gunzipSync(packed, { maxOutputLength: 4 });
+  print(original.length);
+  print(original[1]);
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value gzip = zx_import(&quot;../../../modules/zip/zlib.c&quot;, &quot;gzipSync&quot;);
+  Value gunzip = zx_import(&quot;../../../modules/zip/zlib.c&quot;, &quot;gunzipSync&quot;);
+  Value bytes = zxv_new_bytes(zx_list(0, 255, 65, 66));
+  Value packed = zx_call(gzip, bytes, zx_props(&quot;level&quot;, 6));
+  Value original = zx_call(gunzip, packed, zx_props(&quot;maxOutputLength&quot;, 4));
+  zxv_print(zx(zx_length(original)));
+  zxv_print(zx_get(original, 1));
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local zlib = require(&quot;zip.zlib&quot;)
+
+local packed = zlib.gzipSync(table.array(0, 255, 65, 66), table.torecord({ level = 6 }))
+local original = zlib.gunzipSync(packed, table.torecord({ maxOutputLength = 4 }))
+print(#original)
+print(original[2])</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import gzip
+
+packed = gzip.compress(bytes([0, 255, 65, 66]), compresslevel=6)
+original = gzip.decompress(packed)
+print(len(original))
+print(original[1])</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Values;
+import ziran.Zip;
+
+public class Main {
+    public static void main(String[] args) {
+        var bytes = Values.bytes(Values.array(0, 255, 65, 66));
+        var packed = Zip.gzipSync(bytes, Values.record(&quot;level&quot;, 6));
+        var original = Zip.gunzipSync(packed, Values.record(&quot;maxOutputLength&quot;, 4));
+        System.out.println(Values.get(original, &quot;length&quot;));
+        System.out.println(Values.get(original, 1));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/zip.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>4
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/zip/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>4
 255</code></pre>
-            <p>
+            </div>
+            <p class="example-caption">
               Compress four bytes, then cap decompression at four bytes. The restored
               length and second byte show that the binary payload survived.
             </p>
@@ -146,97 +338,130 @@ export function main() {
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-zlib" open>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">2 entries · 6 exports · 8 types</span>
+        </div>
+        <div class="api-toolbar">
+          <input
+            type="search"
+            id="api-filter"
+            placeholder="Filter entries or symbols…"
+            aria-label="Filter API entries"
+          /><button type="button" id="api-toggle">Expand all</button>
+        </div>
+        <details
+          class="entry"
+          id="api-zlib"
+          data-api-search="zip/zlib gzipsync, gunzipsync, gzip, gunzip compress and decompress gzip data synchronously or with callbacks. set maxoutputlength to bound the decompressed result."
+          open
+        >
           <summary>
-            <code>zip/zlib</code><span>gzipSync, gunzipSync, gzip, gunzip</span>
+            <div class="entry-title">
+              <code>zip/zlib</code><span class="entry-count">4 exports</span>
+            </div>
+            <span class="entry-symbols">gzipSync, gunzipSync, gzip, gunzip</span>
           </summary>
-          <p>
-            Compress and decompress gzip data synchronously or with callbacks. Set
-            maxOutputLength to bound the decompressed result.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">gzipSync: (data: ZlibInput, options?: ZlibOptions) =&gt; Buffer
+          <div class="entry-body">
+            <p class="entry-note">
+              Compress and decompress gzip data synchronously or with callbacks. Set
+              maxOutputLength to bound the decompressed result.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">gzipSync: (data: ZlibInput, options?: ZlibOptions) =&gt; Buffer
 gunzipSync: (data: ZlibInput, options?: ZlibOptions) =&gt; Buffer
 gzip: ZlibOperation
 gunzip: ZlibOperation</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">import type { Buffer } from &quot;../bytes/buffer&quot;;
-
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">import type { Buffer } from &quot;../bytes/buffer&quot;;
 export interface ZlibOptions {
   level?: number;
   maxOutputLength?: number;
 }
-
 export type ZlibInput = string | Uint8Array;
-
 export type ZlibCallback = (error: Error | null, value: Buffer) =&gt; void;
-
 export interface ZlibOperation {
   (data: ZlibInput, options: ZlibOptions, callback: ZlibCallback): void;
   (data: ZlibInput, callback: ZlibCallback): void;
   __promisify__: (data: ZlibInput, options?: ZlibOptions) =&gt; Promise&lt;Buffer&gt;;
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/zlib.c"
-              >Source · zlib.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zlib/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zlib/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zlib/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zlib/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zlib/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zlib/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/zlib.c"
+                >Source · zlib.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zlib/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zlib/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zlib/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zlib/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zlib/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zlib/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-zip">
-          <summary><code>zip/zip</code><span>open, beginBytes</span></summary>
-          <p>
-            Open an archive in private storage or append chunks to a buffer of known
-            size. Finish the buffer, check the archive and close it after reading.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">open: (root: string, name: string) =&gt; Archive
+        <details
+          class="entry"
+          id="api-zip"
+          data-api-search="zip/zip open, beginbytes open an archive in private storage or append chunks to a buffer of known size. finish the buffer, check the archive and close it after reading."
+          open
+        >
+          <summary>
+            <div class="entry-title">
+              <code>zip/zip</code><span class="entry-count">2 exports</span>
+            </div>
+            <span class="entry-symbols">open, beginBytes</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Open an archive in private storage or append chunks to a buffer of known
+              size. Finish the buffer, check the archive and close it after reading.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">open: (root: string, name: string) =&gt; Archive
 beginBytes: (size: number) =&gt; ByteBuffer | undefined</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface Entry {
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface Entry {
   name: string;
   size: number;
   compressedSize: number;
   directory: boolean;
 }
-
 export interface Archive {
   ready: () =&gt; boolean;
   error: () =&gt; string;
@@ -256,7 +481,6 @@ export interface Archive {
   ) =&gt; boolean;
   close: () =&gt; void;
 }
-
 export interface ByteBuffer {
   /** Append up to 1 MiB. Invalid bytes or excess input permanently close it. */
   append: (bytes: number[]) =&gt; boolean;
@@ -264,63 +488,184 @@ export interface ByteBuffer {
   finish: () =&gt; Archive | undefined;
   close: () =&gt; void;
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/zip.ts"
-              >Source · zip.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zip/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zip/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zip/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zip/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zip/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zip/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>open → Archive</code></li>
+                <li>
+                  <code
+                    >beginBytes → returns undefined on invalid input or failure</code
+                  >
+                </li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/zip.ts"
+                >Source · zip.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zip/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zip/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zip/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zip/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zip/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/zip_zip/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <div class="panels">
-        <section>
-          <h2>Correctness</h2>
-          <p>DEFLATE, gzip and CRC-32 checksums</p>
-          <h3><span class="check">✓</span> Direct native C99 check</h3>
-          <p>
-            Verified the CRC-32 check value for “123456789” in one pass and in two
-            successive chunks.
-          </p>
-          <h3><span class="check">✓</span> <code>zlib.crc32</code></h3>
-          <p>
-            Compute the CRC-32 checksum of a nine-byte message with different starting
-            values.
-          </p>
-          <p>
-            All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
-            156.0.8078.114 using the same image.
-          </p>
-          <details>
-            <summary>Show the 16 matching outputs</summary>
-            <pre>
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">3 public headers</span>
+        </div>
+        <details class="entry header-entry" id="header-codecs-h">
+          <summary>
+            <div class="entry-title">
+              <code>codecs.h</code><span class="entry-count">3 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;codecs.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef enum { ZC_DEFLATE, ZC_ZLIB, ZC_GZIP, ZC_LZ4 } ZcFormat;
+typedef enum { ZC_OK, ZC_INVALID, ZC_TRUNCATED, ZC_LIMIT, ZC_MEMORY } ZcStatus;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">ZIRAN_ZIP_API uint8_t *zc_gunzip(const uint8_t *, size_t, size_t limit, size_t *, ZcStatus *);
+ZIRAN_ZIP_API uint8_t *zc_compress(ZcFormat, const uint8_t *, size_t, int level, size_t *);
+ZIRAN_ZIP_API uint8_t *zc_decompress(ZcFormat, const uint8_t *, size_t, size_t limit, size_t *);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/codecs.h"
+                >Header · codecs.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-deflate-h">
+          <summary>
+            <div class="entry-title">
+              <code>deflate.h</code><span class="entry-count">4 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;deflate.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline void ziran_zip_match(unsigned char *out, size_t back, size_t length);
+ZIRAN_ZIP_API int ziran_zip_inflate(const unsigned char *input, size_t length, size_t expected, ZiranZipChunk chunk, void *state);
+ZIRAN_ZIP_API int ziran_zip_inflate_member(const unsigned char *input, size_t length, size_t expected, ZiranZipChunk chunk, void *state, size_t *consumed);
+ZIRAN_ZIP_API uint32_t ziran_zip_crc32(uint32_t crc, const unsigned char *bytes, size_t length);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/deflate.h"
+                >Header · deflate.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-archive-h">
+          <summary>
+            <div class="entry-title">
+              <code>archive.h</code><span class="entry-count">4 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;archive.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  char *name;
+  uint32_t crc;
+  uint32_t compressed_size;
+  uint32_t size;
+  uint32_t data_offset;
+  uint32_t local_offset;
+  uint32_t local_end;
+  uint16_t flags;
+  uint16_t method;
+  int directory;
+} ZiranZipEntry;
+typedef struct {
+  
+  const unsigned char *bytes;
+  size_t length;
+  ZiranZipEntry *entries;
+  size_t count;
+  char error[192];
+} ZiranZipArchive;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">int ziran_zip_parse(ZiranZipArchive *archive, const unsigned char *bytes, size_t length);
+void ziran_zip_clear(ZiranZipArchive *archive);
+unsigned char *ziran_zip_read(ZiranZipArchive *archive, size_t index);
+int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk, void *state);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/archive.h"
+                >Header · archive.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="benchmarks">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Benchmark · Compression</p>
+            <h2>Correctness &amp; performance</h2>
+          </div>
+          <span class="muted"
+            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+          >
+        </div>
+        <div class="panels">
+          <section>
+            <h3>Correctness</h3>
+            <p>DEFLATE, gzip and CRC-32 checksums</p>
+            <h4><span class="check">✓</span> Direct native C99 check</h4>
+            <p>
+              Verified the CRC-32 check value for “123456789” in one pass and in two
+              successive chunks.
+            </p>
+            <h4><span class="check">✓</span> <code>zlib.crc32</code></h4>
+            <p>
+              Compute the CRC-32 checksum of a nine-byte message with different starting
+              values.
+            </p>
+            <p>
+              All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
+              156.0.8078.114 using the same image.
+            </p>
+            <details>
+              <summary>Show the 16 matching outputs</summary>
+              <pre>
 3421780262
 3700370789
 3842118048
@@ -338,63 +683,78 @@ export interface ByteBuffer {
 53928628
 340653815
 </pre>
-          </details>
-          <p class="sources">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
-              >Direct check</a
+            </details>
+            <p class="sources">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
+                >Direct check ↗</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/zip.py"
+                >Python workload ↗</a
+              >
+            </p>
+          </section>
+          <section>
+            <h3>Client performance</h3>
+            <p class="muted">Median launch to exit · lower is faster</p>
+            <div class="bars">
+              <div class="bar">
+                <span>ZX interpreter</span>
+                <div><i style="width: 72.405%"></i></div>
+                <b>7.99 ms</b>
+              </div>
+              <div class="bar">
+                <span>CPython</span>
+                <div><i style="width: 100%"></i></div>
+                <b>11.03 ms</b>
+              </div>
+            </div>
+            <p>
+              Nine fresh Linux processes per runtime, including startup, imports and the
+              full workload. Compilation is excluded.
+            </p>
+            <dl>
+              <div>
+                <dt>ZX peak RSS</dt>
+                <dd>9.18 MiB</dd>
+              </div>
+              <div>
+                <dt>CPython peak RSS</dt>
+                <dd>12.99 MiB</dd>
+              </div>
+              <div>
+                <dt>ZX object allocations</dt>
+                <dd>2,755</dd>
+              </div>
+              <div>
+                <dt>ZX peak objects</dt>
+                <dd>2,579</dd>
+              </div>
+            </dl>
+            <small
+              >Measured revision
+              <a
+                href="https://git.waozi.xyz/ziran/zip/commit/a2bb6da55d123f3cb62ba148e64088cb50854481"
+                >a2bb6da55</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
+                >Method</a
+              ></small
             >
-            ·
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/zip.py"
-              >Python workload</a
-            >
-          </p>
-        </section>
-        <section>
-          <h2>Client performance</h2>
-          <p class="muted">Median launch to exit · lower is faster</p>
-          <div class="bars">
-            <div class="bar">
-              <span>ZX interpreter</span>
-              <div><i style="width: 72.405%"></i></div>
-              <b>7.99 ms</b>
-            </div>
-            <div class="bar">
-              <span>CPython</span>
-              <div><i style="width: 100%"></i></div>
-              <b>11.03 ms</b>
-            </div>
-          </div>
-          <p>
-            Nine fresh Linux processes per runtime, including startup, imports and the
-            full workload. Compilation is excluded.
-          </p>
-          <dl>
-            <div>
-              <dt>ZX peak RSS</dt>
-              <dd>9.18 MiB</dd>
-            </div>
-            <div>
-              <dt>CPython peak RSS</dt>
-              <dd>12.99 MiB</dd>
-            </div>
-            <div>
-              <dt>ZX object allocations</dt>
-              <dd>2,755</dd>
-            </div>
-            <div>
-              <dt>ZX peak objects</dt>
-              <dd>2,579</dd>
-            </div>
-          </dl>
-          <small
-            >Memory covers the whole client process. ZX object counts come from a
-            separate profiling run.</small
-          >
-        </section>
-      </div>
-      <section class="connections">
+            <details>
+              <summary>ZX image SHA-256</summary>
+              <code
+                >dccc1ad3107682b594cd5246537e2551325c741cffb6a750534b3afe51ff7440</code
+              >
+            </details>
+          </section>
+        </div>
+      </section>
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 3 packages</h2>
           <div class="tags">
@@ -419,25 +779,6 @@ export interface ByteBuffer {
         <div class="tags">
           <a href="/coverage/love">love</a> <a href="/coverage/raylib">raylib</a>
         </div>
-      </section>
-      <section class="notes">
-        <h2>Benchmark environment</h2>
-        <p>
-          2026-12-16 UTC · Linux x86_64 · AMD Ryzen 9 9950X 16-Core Processor ·
-          <a
-            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
-            >Method</a
-          >
-          ·
-          <a
-            href="https://git.waozi.xyz/ziran/zip/commit/a2bb6da55d123f3cb62ba148e64088cb50854481"
-            >Measured revision a2bb6da55</a
-          >
-        </p>
-        <details>
-          <summary>ZX image SHA-256</summary>
-          <code>dccc1ad3107682b594cd5246537e2551325c741cffb6a750534b3afe51ff7440</code>
-        </details>
       </section>
     </main>
     <footer>

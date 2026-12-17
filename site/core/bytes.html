@@ -14,9 +14,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -94,31 +95,154 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Encoding &amp; crypto</span>
+          </div>
           <h1>bytes</h1>
-          <p>Byte arrays, Node&#x27;s Buffer, and hex and base64url encoding.</p>
+          <p class="lead">
+            Byte arrays, Node&#x27;s Buffer, and hex and base64url encoding.
+          </p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (7)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#consumers">Used by (22)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">Benchmark · Binary formats</p>
+          <p class="eyebrow">C99 module · dc01e6cc8</p>
           <a
             href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/ieee754.h"
             >ieee754.h ↗</a
-          ><a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
             href="https://git.waozi.xyz/ziran/bytes/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7"
-            >Revision dc01e6cc8</a
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Decode bytes and explicit-endian Unicode</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { encodeHex, decodeHex } from &quot;../../modules/bytes/hex.ts&quot;;
-import { decodeUtf16 } from &quot;../../modules/bytes/encoding.c&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Decode bytes and explicit-endian Unicode</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="bytes">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/bytes/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/bytes/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/bytes/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/bytes/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/bytes/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/bytes/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/bytes/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/bytes/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/bytes/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/bytes/main.py"
+                  data-file="main.py"
+                  data-note="Via Python binascii + bytes/encoding module"
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/bytes/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/bytes/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/bytes/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { encodeHex, decodeHex } from &quot;../../../modules/bytes/hex.ts&quot;;
+import { decodeUtf16 } from &quot;../../../modules/bytes/encoding.c&quot;;
 
 export function main() {
   const text = encodeHex([0, 15, 128, 255]);
@@ -134,21 +258,120 @@ export function main() {
   const invalid = decodeUtf16([0, 216], true);
   print(invalid.code);
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/bytes.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { encodeHex, decodeHex } from &quot;../../../modules/bytes/hex.ts&quot;;
+import { decodeUtf16 } from &quot;../../../modules/bytes/encoding.c&quot;;
+
+export function main() {
+  const text = encodeHex([0, 15, 128, 255]);
+  print(text);
+  const bytes = decodeHex(text);
+  if (bytes) {
+    print(bytes[2]);
+  }
+  const decoded = decodeUtf16([65, 0, 233, 0, 61, 216, 0, 222], true);
+  if (decoded.ok) {
+    print(decoded.text);
+  }
+  const invalid = decodeUtf16([0, 216], true);
+  print(invalid.code);
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value encode_hex = zx_import(&quot;../../../modules/bytes/hex.ts&quot;, &quot;encodeHex&quot;);
+  Value decode_hex = zx_import(&quot;../../../modules/bytes/hex.ts&quot;, &quot;decodeHex&quot;);
+  Value decode_utf16 = zx_import(&quot;../../../modules/bytes/encoding.c&quot;, &quot;decodeUtf16&quot;);
+  Value text = zx_call(encode_hex, zx_list(0, 15, 128, 255));
+  zxv_print(text);
+  Value bytes = zx_call(decode_hex, text);
+  zxv_print(zx_get(bytes, 2));
+  Value decoded =
+      zx_call(decode_utf16, zx_list(65, 0, 233, 0, 61, 216, 0, 222), zx_bool(1));
+  zxv_print(zx_get(decoded, &quot;text&quot;));
+  Value invalid = zx_call(decode_utf16, zx_list(0, 216), zx_bool(1));
+  zxv_print(zx_get(invalid, &quot;code&quot;));
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local hex = require(&quot;bytes.hex&quot;)
+local encoding = require(&quot;bytes.encoding&quot;)
+
+local text = hex.encodeHex(table.array(0, 15, 128, 255))
+print(text)
+local bytes = hex.decodeHex(text)
+print(bytes[3])
+local decoded = encoding.decodeUtf16(table.array(65, 0, 233, 0, 61, 216, 0, 222), true)
+if decoded.ok then
+  print(decoded.text)
+end
+local invalid = encoding.decodeUtf16(table.array(0, 216), true)
+print(invalid.code)</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import binascii
+import binding as encoding
+
+text = binascii.hexlify(bytes([0, 15, 128, 255])).decode(&quot;ascii&quot;)
+print(text)
+print(binascii.unhexlify(text)[2])
+decoded = encoding.decodeUtf16([65, 0, 233, 0, 61, 216, 0, 222], True)
+if decoded.ok:
+    print(decoded.text)
+invalid = encoding.decodeUtf16([0, 216], True)
+print(invalid.code)</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Bytes;
+import ziran.Values;
+
+public class Main {
+    public static void main(String[] args) {
+        var text = Bytes.encodeHex(Values.array(0, 15, 128, 255));
+        System.out.println(text);
+        var bytes = Bytes.decodeHex(text);
+        System.out.println(Values.get(bytes, 2));
+        var decoded =
+            Bytes.decodeUtf16(Values.array(65, 0, 233, 0, 61, 216, 0, 222), true);
+        System.out.println(Values.get(decoded, &quot;text&quot;));
+        var invalid = Bytes.decodeUtf16(Values.array(0, 216), true);
+        System.out.println(Values.get(invalid, &quot;code&quot;));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/bytes.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>000f80ff
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/bytes/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>000f80ff
 128
 Aé😀
 truncated</code></pre>
-            <p>
+            </div>
+            <p class="example-caption">
               Hex decoding restores byte 128. The UTF-16 decoder reads little-endian
               bytes, including an astral surrogate pair. Check ok before using text; an
               incomplete pair returns a byte-span error.
@@ -157,168 +380,257 @@ truncated</code></pre>
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-hex" open>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">5 entries · 11 exports · 6 types</span>
+        </div>
+        <div class="api-toolbar">
+          <input
+            type="search"
+            id="api-filter"
+            placeholder="Filter entries or symbols…"
+            aria-label="Filter API entries"
+          /><button type="button" id="api-toggle">Expand all</button>
+        </div>
+        <details
+          class="entry"
+          id="api-hex"
+          data-api-search="bytes/hex encodehex, ishex, decodehex encode as lowercase hex or accept either case on input. decoding an odd number of digits or a non-hex character returns undefined. the length check counts digits."
+          open
+        >
           <summary>
-            <code>bytes/hex</code><span>encodeHex, isHex, decodeHex</span>
+            <div class="entry-title">
+              <code>bytes/hex</code><span class="entry-count">3 exports</span>
+            </div>
+            <span class="entry-symbols">encodeHex, isHex, decodeHex</span>
           </summary>
-          <p>
-            Encode as lowercase hex or accept either case on input. Decoding an odd
-            number of digits or a non-hex character returns undefined. The length check
-            counts digits.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">encodeHex: (bytes: number[]) =&gt; string
+          <div class="entry-body">
+            <p class="entry-note">
+              Encode as lowercase hex or accept either case on input. Decoding an odd
+              number of digits or a non-hex character returns undefined. The length
+              check counts digits.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">encodeHex: (bytes: number[]) =&gt; string
 isHex: (text: string, length: number) =&gt; boolean
 decodeHex: (text: string) =&gt; number[] | undefined</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/hex.ts"
-              >Source · hex.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_hex/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_hex/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_hex/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_hex/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_hex/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_hex/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li>
+                  <code>decodeHex → returns undefined on invalid input or failure</code>
+                </li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/hex.ts"
+                >Source · hex.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_hex/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_hex/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_hex/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_hex/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_hex/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_hex/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-array">
-          <summary><code>bytes/array</code><span>validBytes</span></summary>
-          <p>
-            Check that every item is an integer from 0 through 255. An empty array is
-            valid.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">validBytes: (bytes: number[]) =&gt; boolean</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/array.ts"
-              >Source · array.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_array/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_array/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_array/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_array/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_array/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_array/Main.java"
-              >Java</a
-            >
-          </div>
-        </details>
-        <details class="entry" id="api-base64url">
+        <details
+          class="entry"
+          id="api-array"
+          data-api-search="bytes/array validbytes check that every item is an integer from 0 through 255. an empty array is valid."
+        >
           <summary>
-            <code>bytes/base64url</code><span>encodeBase64Url, decodeBase64Url</span>
+            <div class="entry-title">
+              <code>bytes/array</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">validBytes</span>
           </summary>
-          <p>
-            Encode unpadded URL-safe Base64. Decoding requires canonical input within
-            the supplied byte limit and returns undefined on failure.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">encodeBase64Url: (bytes: number[]) =&gt; string | undefined
-decodeBase64Url: (text: string, maximum: number) =&gt; number[] | undefined</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/base64url.ts"
-              >Source · base64url.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_base64url/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_base64url/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_base64url/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_base64url/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_base64url/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_base64url/Main.java"
-              >Java</a
-            >
+          <div class="entry-body">
+            <p class="entry-note">
+              Check that every item is an integer from 0 through 255. An empty array is
+              valid.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">validBytes: (bytes: number[]) =&gt; boolean</code></pre>
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/array.ts"
+                >Source · array.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_array/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_array/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_array/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_array/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_array/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_array/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-buffer">
-          <summary><code>bytes/buffer</code><span>Buffer</span></summary>
-          <p>
-            Create, allocate or concatenate byte buffers. Read integers in big-endian
-            order and convert text with the listed encodings.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">Buffer: BufferConstructor</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export type BufferEncoding =
+        <details
+          class="entry"
+          id="api-base64url"
+          data-api-search="bytes/base64url encodebase64url, decodebase64url encode unpadded url-safe base64. decoding requires canonical input within the supplied byte limit and returns undefined on failure."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>bytes/base64url</code><span class="entry-count">2 exports</span>
+            </div>
+            <span class="entry-symbols">encodeBase64Url, decodeBase64Url</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Encode unpadded URL-safe Base64. Decoding requires canonical input within
+              the supplied byte limit and returns undefined on failure.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">encodeBase64Url: (bytes: number[]) =&gt; string | undefined
+decodeBase64Url: (text: string, maximum: number) =&gt; number[] | undefined</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li>
+                  <code
+                    >encodeBase64Url → returns undefined on invalid input or
+                    failure</code
+                  >
+                </li>
+                <li>
+                  <code
+                    >decodeBase64Url → returns undefined on invalid input or
+                    failure</code
+                  >
+                </li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/base64url.ts"
+                >Source · base64url.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_base64url/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_base64url/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_base64url/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_base64url/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_base64url/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_base64url/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
+          </div>
+        </details>
+        <details
+          class="entry"
+          id="api-buffer"
+          data-api-search="bytes/buffer buffer create, allocate or concatenate byte buffers. read integers in big-endian order and convert text with the listed encodings."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>bytes/buffer</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">Buffer</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Create, allocate or concatenate byte buffers. Read integers in big-endian
+              order and convert text with the listed encodings.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">Buffer: BufferConstructor</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export type BufferEncoding =
   &quot;utf8&quot; | &quot;utf-8&quot; | &quot;latin1&quot; | &quot;binary&quot; | &quot;hex&quot; | &quot;base64&quot; | &quot;ascii&quot;;
-
 export interface Buffer extends Uint8Array {
   toString(encoding?: BufferEncoding, start?: number, end?: number): string;
   subarray(start?: number, end?: number): Buffer;
   readUInt32BE(offset?: number): number;
 }
-
 export interface BufferConstructor {
   from: {
     (text: string, encoding?: BufferEncoding): Buffer;
@@ -329,62 +641,76 @@ export interface BufferConstructor {
   byteLength(value: string | Uint8Array, encoding?: BufferEncoding): number;
   isBuffer(value: unknown): value is Buffer;
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/buffer.ts"
-              >Source · buffer.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_buffer/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_buffer/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_buffer/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_buffer/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_buffer/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_buffer/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/buffer.ts"
+                >Source · buffer.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_buffer/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_buffer/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_buffer/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_buffer/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_buffer/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_buffer/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-encoding">
+        <details
+          class="entry"
+          id="api-encoding"
+          data-api-search="bytes/encoding textencoder, textdecoder, decodeutf16, decodeutf32 textencoder and textdecoder handle utf-8; flush streamed input with an empty decode call. decodeutf16 and decodeutf32 take integer bytes and an explicit littleendian flag. check ok, then read text or the neutral code, offset and length in bytes. they preserve a leading bom and reject malformed input without replacement or streaming."
+        >
           <summary>
-            <code>bytes/encoding</code
-            ><span>TextEncoder, TextDecoder, decodeUtf16, decodeUtf32</span>
+            <div class="entry-title">
+              <code>bytes/encoding</code><span class="entry-count">4 exports</span>
+            </div>
+            <span class="entry-symbols"
+              >TextEncoder, TextDecoder, decodeUtf16, decodeUtf32</span
+            >
           </summary>
-          <p>
-            TextEncoder and TextDecoder handle UTF-8; flush streamed input with an empty
-            decode call. decodeUtf16 and decodeUtf32 take integer bytes and an explicit
-            littleEndian flag. Check ok, then read text or the neutral code, offset and
-            length in bytes. They preserve a leading BOM and reject malformed input
-            without replacement or streaming.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">TextEncoder: new () =&gt; TextEncoder
+          <div class="entry-body">
+            <p class="entry-note">
+              TextEncoder and TextDecoder handle UTF-8; flush streamed input with an
+              empty decode call. decodeUtf16 and decodeUtf32 take integer bytes and an
+              explicit littleEndian flag. Check ok, then read text or the neutral code,
+              offset and length in bytes. They preserve a leading BOM and reject
+              malformed input without replacement or streaming.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">TextEncoder: new () =&gt; TextEncoder
 TextDecoder: new (label?: string, options?: { fatal?: boolean; ignoreBOM?: boolean; }) =&gt; TextDecoder
 decodeUtf16: (bytes: Uint8Array | number[], littleEndian: boolean) =&gt; UnicodeDecoded
 decodeUtf32: (bytes: Uint8Array | number[], littleEndian: boolean) =&gt; UnicodeDecoded</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface TextEncoder {
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface TextEncoder {
   readonly encoding: string;
   encode(input?: string): Uint8Array;
   encodeInto(
@@ -392,7 +718,6 @@ decodeUtf32: (bytes: Uint8Array | number[], littleEndian: boolean) =&gt; Unicode
     destination: Uint8Array
   ): { read: number; written: number };
 }
-
 export interface UnicodeDecoded {
   ok: boolean;
   text: string;
@@ -400,66 +725,281 @@ export interface UnicodeDecoded {
   offset: number;
   length: number;
 }
-
 export interface TextDecoder {
   readonly encoding: string;
   readonly fatal: boolean;
   readonly ignoreBOM: boolean;
   decode(input?: Uint8Array | ArrayBuffer, options?: { stream?: boolean }): string;
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/encoding.c"
-              >Source · encoding.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_encoding/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_encoding/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_encoding/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_encoding/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_encoding/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_encoding/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>decodeUtf16 → UnicodeDecoded</code></li>
+                <li><code>decodeUtf32 → UnicodeDecoded</code></li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/encoding.c"
+                >Source · encoding.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_encoding/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_encoding/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_encoding/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_encoding/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_encoding/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/bytes_encoding/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <div class="panels">
-        <section>
-          <h2>Correctness</h2>
-          <p>Base64, IEEE 754 floats, byte order and percent encoding</p>
-          <h3><span class="check">✓</span> Direct native C99 check</h3>
-          <p>
-            Checked all 65,536 binary16 bit patterns across byte orders, including NaNs.
-          </p>
-          <h3><span class="check">✓</span> <code>struct.pack</code></h3>
-          <p>Pack half, double and single precision numbers in big-endian order.</p>
-          <p>
-            All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
-            156.0.8078.114 using the same image.
-          </p>
-          <details>
-            <summary>Show the 16 matching outputs</summary>
-            <pre>
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">7 public headers</span>
+        </div>
+        <details class="entry header-entry" id="header-ieee754-h">
+          <summary>
+            <div class="entry-title">
+              <code>ieee754.h</code><span class="entry-count">4 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;ieee754.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline void ziran_pack_float(uint8_t *buf, double x, int width);
+static inline double ziran_unpack_float(const uint8_t *buf, int width);
+static inline void ziran_pack_float_ordered(uint8_t *dst, double value, int width, int big);
+static inline double ziran_unpack_float_ordered(const uint8_t *src, int width, int big);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/ieee754.h"
+                >Header · ieee754.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-percent-h">
+          <summary>
+            <div class="entry-title">
+              <code>percent.h</code><span class="entry-count">3 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;percent.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int zx_uri_unreserved(unsigned char c);
+static inline char *zx_percent_encode(const char *s, size_t len, const char *safe, int plus);
+static inline char *zx_percent_decode(const char *s, size_t len, int plus, size_t *out_len);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/percent.h"
+                >Header · percent.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-unicode-h">
+          <summary>
+            <div class="entry-title">
+              <code>unicode.h</code><span class="entry-count">2 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;unicode.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  zx_value text;
+  const char *code;
+  double offset;
+  double length;
+} ZxWideDecoded;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static ZxWideDecoded zx_bytes_wide_error(const char *code, double at, double length);
+static ZxWideDecoded zx_bytes_decode_wide(zx_value bytes, int width, int little);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/unicode.h"
+                >Header · unicode.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-utf8-h">
+          <summary>
+            <div class="entry-title">
+              <code>utf8.h</code><span class="entry-count">12 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;utf8.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  zx_value parts;
+  zx_value piece;
+  int units;
+} Text;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static zx_value text(const char *value);
+static double byte_at(zx_value bytes, double index);
+static void put(zx_value bytes, double index, double value);
+static unsigned code_point(zx_value string, double *index, double length);
+static double utf8_length(zx_value string);
+static double write_utf8(zx_value string, zx_value out, double *read);
+static zx_value utf8_bytes(zx_value string);
+static void append(Text *out, unsigned unit);
+static void append_code(Text *out, unsigned code);
+static zx_value joined(Text *out);
+static unsigned input_byte(zx_value bytes, double i, zx_value pending);
+static zx_value read_utf8(zx_value bytes, double start, double end, zx_value *pending, int stream, int fatal);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/utf8.h"
+                >Header · utf8.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-encoding-h">
+          <summary>
+            <div class="entry-title">
+              <code>encoding.h</code><span class="entry-count">1 fn</span>
+            </div>
+            <span class="entry-symbols">#include &quot;encoding.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static zx_value zx_bytes_decode_single(zx_value bytes, int ascii, int policy, double *invalid);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/encoding.h"
+                >Header · encoding.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-ziran-bytes-h">
+          <summary>
+            <div class="entry-title">
+              <code>ziran_bytes.h</code><span class="entry-count">9 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;ziran_bytes.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int zx_hex_digit(uint16_t code);
+static inline int zx_hex_valid(const uint16_t *input, size_t length);
+static inline int zx_hex_decode(const uint16_t *input, uint8_t *output, size_t length);
+static inline void zx_hex_encode_byte(unsigned byte, char *output);
+static inline void zx_hex_encode(const uint8_t *input, char *output, size_t length);
+static inline unsigned zx_base64url_encode_group(unsigned a, unsigned b, unsigned c, unsigned count, char *output);
+static inline int zx_base64url_digit(uint16_t code);
+static inline int zx_base64url_length_valid(double length, double maximum);
+static inline int zx_base64url_decode_digit(uint16_t code, unsigned *accumulator, unsigned *bits, unsigned *byte);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/ziran_bytes.h"
+                >Header · ziran_bytes.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-binary-h">
+          <summary>
+            <div class="entry-title">
+              <code>binary.h</code><span class="entry-count">8 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;binary.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  const char *next;
+  unsigned align, big;
+} ZbFormat;
+typedef struct {
+  char code;
+  unsigned size, padding;
+} ZbField;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline uint8_t *zb_encode(const uint8_t *p, size_t n, int hex, size_t line, size_t *length);
+static inline int zb_base64_quad(const uint8_t *p, uint8_t *out);
+static inline uint8_t *zb_decode(const uint8_t *p, size_t n, int hex, size_t *length);
+static inline int zb_digits(const char **s, int def);
+static inline unsigned zb_native_big(void);
+static inline int zb_next(ZbFormat *f, size_t offset, ZbField *field);
+static inline void zb_store(uint8_t *p, unsigned size, unsigned big, uint64_t word, int negative);
+static inline uint64_t zb_load(const uint8_t *p, unsigned size, unsigned big);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/bytes/src/commit/dc01e6cc8c3a9432ac8c7681643b097240e977b7/binary.h"
+                >Header · binary.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="benchmarks">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Benchmark · Binary formats</p>
+            <h2>Correctness &amp; performance</h2>
+          </div>
+          <span class="muted"
+            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+          >
+        </div>
+        <div class="panels">
+          <section>
+            <h3>Correctness</h3>
+            <p>Base64, IEEE 754 floats, byte order and percent encoding</p>
+            <h4><span class="check">✓</span> Direct native C99 check</h4>
+            <p>
+              Checked all 65,536 binary16 bit patterns across byte orders, including
+              NaNs.
+            </p>
+            <h4><span class="check">✓</span> <code>struct.pack</code></h4>
+            <p>Pack half, double and single precision numbers in big-endian order.</p>
+            <p>
+              All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
+              156.0.8078.114 using the same image.
+            </p>
+            <details>
+              <summary>Show the 16 matching outputs</summary>
+              <pre>
 c780c0c0010000000000bf800000
 c680c0bc01c000000000bf600000
 c580c0b8018000000000bf400000
@@ -477,65 +1017,80 @@ b800c090010000000000be000000
 468040b80180000000003f400000
 478040bc01c0000000003f600000
 </pre>
-          </details>
-          <p class="sources">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
-              >Direct check</a
+            </details>
+            <p class="sources">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
+                >Direct check ↗</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/bytes.py"
+                >Python workload ↗</a
+              >
+            </p>
+          </section>
+          <section>
+            <h3>Client performance</h3>
+            <p class="muted">Median launch to exit · lower is faster</p>
+            <div class="bars">
+              <div class="bar">
+                <span>ZX interpreter</span>
+                <div><i style="width: 80.089%"></i></div>
+                <b>9.58 ms</b>
+              </div>
+              <div class="bar">
+                <span>CPython</span>
+                <div><i style="width: 100%"></i></div>
+                <b>11.96 ms</b>
+              </div>
+            </div>
+            <p>
+              Nine fresh Linux processes per runtime, including startup, imports and the
+              full workload. Compilation is excluded.
+            </p>
+            <dl>
+              <div>
+                <dt>ZX peak RSS</dt>
+                <dd>9.57 MiB</dd>
+              </div>
+              <div>
+                <dt>CPython peak RSS</dt>
+                <dd>13.10 MiB</dd>
+              </div>
+              <div>
+                <dt>ZX object allocations</dt>
+                <dd>5,388</dd>
+              </div>
+              <div>
+                <dt>ZX peak objects</dt>
+                <dd>5,046</dd>
+              </div>
+            </dl>
+            <small
+              >Measured revision
+              <a
+                href="https://git.waozi.xyz/ziran/bytes/commit/6c2dddeeb15508bc70a37505981dd721871c6994"
+                >6c2dddeeb</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
+                >Method</a
+              ></small
             >
-            ·
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/bytes.py"
-              >Python workload</a
-            >
-          </p>
-        </section>
-        <section>
-          <h2>Client performance</h2>
-          <p class="muted">Median launch to exit · lower is faster</p>
-          <div class="bars">
-            <div class="bar">
-              <span>ZX interpreter</span>
-              <div><i style="width: 80.089%"></i></div>
-              <b>9.58 ms</b>
-            </div>
-            <div class="bar">
-              <span>CPython</span>
-              <div><i style="width: 100%"></i></div>
-              <b>11.96 ms</b>
-            </div>
-          </div>
-          <p>
-            Nine fresh Linux processes per runtime, including startup, imports and the
-            full workload. Compilation is excluded.
-          </p>
-          <dl>
-            <div>
-              <dt>ZX peak RSS</dt>
-              <dd>9.57 MiB</dd>
-            </div>
-            <div>
-              <dt>CPython peak RSS</dt>
-              <dd>13.10 MiB</dd>
-            </div>
-            <div>
-              <dt>ZX object allocations</dt>
-              <dd>5,388</dd>
-            </div>
-            <div>
-              <dt>ZX peak objects</dt>
-              <dd>5,046</dd>
-            </div>
-          </dl>
-          <small
-            >Memory covers the whole client process. ZX object counts come from a
-            separate profiling run.</small
-          >
-        </section>
-      </div>
-      <section class="connections">
+            <details>
+              <summary>ZX image SHA-256</summary>
+              <code
+                >175e3c7a789d75549a3c6aa4771e4511005b3b1eeb10c53b507abf346f41f011</code
+              >
+            </details>
+          </section>
+        </div>
+      </section>
+      <section id="consumers" class="connections">
         <div>
-          <h2>Used by 21 packages</h2>
+          <h2>Used by 22 packages</h2>
           <div class="tags">
             <a href="/core/crypto">crypto</a> <a href="/coverage/libgdx">gdx</a>
             <a href="https://git.waozi.xyz/ziran/graphics">graphics</a>
@@ -551,6 +1106,7 @@ b800c090010000000000be000000
             <a href="/coverage/raylib">raylib</a> <a href="/coverage/react">react</a>
             <a href="/coverage/requests">requests</a>
             <a href="https://git.waozi.xyz/ziran/server">server</a>
+            <a href="https://git.waozi.xyz/ziran/storage">storage</a>
             <a href="https://git.waozi.xyz/ziran/wasm4">wasm4</a>
             <a href="https://git.waozi.xyz/ziran/websocket">websocket</a>
             <a href="https://git.waozi.xyz/ziran/x25519">x25519</a>
@@ -559,7 +1115,7 @@ b800c090010000000000be000000
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
         </div>
       </section>
       <section class="notes">
@@ -571,25 +1127,6 @@ b800c090010000000000be000000
           <a href="/coverage/requests">requests</a>
           <a href="/coverage/struct">struct</a>
         </div>
-      </section>
-      <section class="notes">
-        <h2>Benchmark environment</h2>
-        <p>
-          2026-12-16 UTC · Linux x86_64 · AMD Ryzen 9 9950X 16-Core Processor ·
-          <a
-            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
-            >Method</a
-          >
-          ·
-          <a
-            href="https://git.waozi.xyz/ziran/bytes/commit/6c2dddeeb15508bc70a37505981dd721871c6994"
-            >Measured revision 6c2dddeeb</a
-          >
-        </p>
-        <details>
-          <summary>ZX image SHA-256</summary>
-          <code>175e3c7a789d75549a3c6aa4771e4511005b3b1eeb10c53b507abf346f41f011</code>
-        </details>
       </section>
     </main>
     <footer>

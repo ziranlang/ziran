@@ -14,9 +14,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -94,30 +95,151 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Network &amp; system</span>
+          </div>
           <h1>http</h1>
-          <p>HTTP text and byte transfers with explicit host providers.</p>
+          <p class="lead">HTTP text and byte transfers with explicit host providers.</p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (5)</a><a href="#consumers">Used by (3)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 source</p>
-          <a href="https://git.waozi.xyz/ziran/http/src/branch/master/validation.h"
+          <p class="eyebrow">C99 module · 3bd9bf0d7</p>
+          <a
+            href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/validation.h"
             >validation.h ↗</a
           >
-          <a href="https://git.waozi.xyz/ziran/http/src/branch/master/zx-package.json"
-            >Package manifest ↗</a
+          <a
+            href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/http/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541"
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Fetch the core directory over HTTPS</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { start, poll } from &quot;../../modules/http/text.ts&quot;;
-import { sleep } from &quot;../../modules/process/process.ts&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Fetch the core directory over HTTPS</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="http">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/http/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/http/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/http/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/http/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/http/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/http/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/http/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/http/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/http/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/http/main.py"
+                  data-file="main.py"
+                  data-note="Via Python requests module"
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/http/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/http/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/http/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { start, poll } from &quot;../../../modules/http/text.ts&quot;;
+import { sleep } from &quot;../../../modules/process/process.ts&quot;;
 
 export function main() {
   const request = start({
@@ -143,18 +265,141 @@ export function main() {
     print(response.state);
   }
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/http.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { start, poll } from &quot;../../../modules/http/text.ts&quot;;
+import { sleep } from &quot;../../../modules/process/process.ts&quot;;
+
+export function main() {
+  const request = start({
+    url: &quot;https://ziran-lang.org/core&quot;,
+    method: &quot;GET&quot;,
+    headers: [],
+    body: &quot;&quot;,
+    timeout: 10000,
+    maxBytes: 524288
+  });
+  if (request.state !== &quot;started&quot;) {
+    print(request.state);
+    return;
+  }
+  let response = poll(request.id);
+  while (response.state === &quot;pending&quot;) {
+    sleep(10);
+    response = poll(request.id);
+  }
+  if (response.state === &quot;done&quot;) {
+    print(response.status);
+  } else {
+    print(response.state);
+  }
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value start = zx_import(&quot;../../../modules/http/text.c&quot;, &quot;start&quot;);
+  Value poll = zx_import(&quot;../../../modules/http/text.c&quot;, &quot;poll&quot;);
+  Value sleep_ms = zx_import(&quot;../../../modules/process/process.ts&quot;, &quot;sleep&quot;);
+  Value request = zx_call(
+      start, zx_props(&quot;url&quot;, &quot;https://ziran-lang.org/core&quot;, &quot;method&quot;, &quot;GET&quot;, &quot;headers&quot;,
+                      zx_array(), &quot;body&quot;, &quot;&quot;, &quot;timeout&quot;, 10000, &quot;maxBytes&quot;, 524288));
+  if (!zx_equal(zx_get(request, &quot;state&quot;), &quot;started&quot;)) {
+    zxv_print(zx_get(request, &quot;state&quot;));
+    return 0;
+  }
+  Value response = zx_call(poll, zx_get(request, &quot;id&quot;));
+  while (zx_equal(zx_get(response, &quot;state&quot;), &quot;pending&quot;)) {
+    zx_call(sleep_ms, 10);
+    response = zx_call(poll, zx_get(request, &quot;id&quot;));
+  }
+  if (zx_equal(zx_get(response, &quot;state&quot;), &quot;done&quot;)) {
+    zxv_print(zx_get(response, &quot;status&quot;));
+  } else {
+    zxv_print(zx_get(response, &quot;state&quot;));
+  }
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local http = require(&quot;http.text&quot;)
+local proc = require(&quot;process.process&quot;)
+
+local request = http.start(table.torecord({
+  url = &quot;https://ziran-lang.org/core&quot;,
+  method = &quot;GET&quot;,
+  headers = table.array(),
+  body = &quot;&quot;,
+  timeout = 10000,
+  maxBytes = 524288
+}))
+if request.state ~= &quot;started&quot; then
+  print(request.state)
+  return
+end
+local response = http.poll(request.id)
+while response.state == &quot;pending&quot; do
+  proc.sleep(10)
+  response = http.poll(request.id)
+end
+if response.state == &quot;done&quot; then
+  print(response.status)
+else
+  print(response.state)
+end</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import requests
+
+response = requests.get(&quot;https://ziran-lang.org/core&quot;, timeout=10)
+print(response.status_code)</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Http;
+import ziran.Values;
+
+public class Main {
+    public static void main(String[] args) {
+        var req = Values.record(&quot;url&quot;, &quot;https://ziran-lang.org/core&quot;, &quot;method&quot;, &quot;GET&quot;,
+            &quot;headers&quot;, Values.array(), &quot;body&quot;, &quot;&quot;, &quot;timeout&quot;, 10000, &quot;maxBytes&quot;,
+            524288);
+        var started = Http.start(req);
+        var response = Http.poll(Values.get(started, &quot;id&quot;));
+        while (Values.equal(Values.get(response, &quot;state&quot;), &quot;pending&quot;)) {
+            Http.sleep(10);
+            response = Http.poll(Values.get(started, &quot;id&quot;));
+        }
+        System.out.println(Values.get(response, &quot;status&quot;));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/http.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>200</code></pre>
-            <p>
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/http/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>200</code></pre>
+            </div>
+            <p class="example-caption">
               This command needs internet access. It polls every 10 milliseconds until
               the transfer ends, then prints the HTTP status. In a UI, poll once per
               frame to keep the interface responsive.
@@ -163,136 +408,195 @@ export function main() {
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-text" open>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">2 entries · 8 exports · 10 types</span>
+        </div>
+        <div class="api-toolbar">
+          <input
+            type="search"
+            id="api-filter"
+            placeholder="Filter entries or symbols…"
+            aria-label="Filter API entries"
+          /><button type="button" id="api-toggle">Expand all</button>
+        </div>
+        <details
+          class="entry"
+          id="api-text"
+          data-api-search="http/text start, poll, cancel, startbytes, pollbytes, readbytes, executebinary set timeout in milliseconds and maxbytes in bytes. call start, then poll the returned id until done or error. check status even on done, since an http 404 completes the transfer. call cancel to release an outstanding id. for binary gets, call startbytes, wait for pollbytes to report the length, then call readbytes until last is true. use executebinary to send integer bytes from 0 to 255 and receive status, headers and raw bytes in one call. get and head require an empty body. on linux this call blocks the calling thread. in chromium, the program pauses while fetch runs and resumes once, leaving the browser event loop free. android device behavior remains unverified."
+          open
+        >
           <summary>
-            <code>http/text</code
-            ><span
+            <div class="entry-title">
+              <code>http/text</code><span class="entry-count">7 exports</span>
+            </div>
+            <span class="entry-symbols"
               >start, poll, cancel, startBytes, pollBytes, readBytes,
               executeBinary</span
             >
           </summary>
-          <p>
-            Set timeout in milliseconds and maxBytes in bytes. Call start, then poll the
-            returned ID until done or error. Check status even on done, since an HTTP
-            404 completes the transfer. Call cancel to release an outstanding ID. For
-            binary GETs, call startBytes, wait for pollBytes to report the length, then
-            call readBytes until last is true. Use executeBinary to send integer bytes
-            from 0 to 255 and receive status, headers and raw bytes in one call. GET and
-            HEAD require an empty body. On Linux this call blocks the calling thread. In
-            Chromium, the program pauses while Fetch runs and resumes once, leaving the
-            browser event loop free. Android device behavior remains unverified.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">start: (request: Request) =&gt; Result
+          <div class="entry-body">
+            <p class="entry-note">
+              Set timeout in milliseconds and maxBytes in bytes. Call start, then poll
+              the returned ID until done or error. Check status even on done, since an
+              HTTP 404 completes the transfer. Call cancel to release an outstanding ID.
+              For binary GETs, call startBytes, wait for pollBytes to report the length,
+              then call readBytes until last is true. Use executeBinary to send integer
+              bytes from 0 to 255 and receive status, headers and raw bytes in one call.
+              GET and HEAD require an empty body. On Linux this call blocks the calling
+              thread. In Chromium, the program pauses while Fetch runs and resumes once,
+              leaving the browser event loop free. Android device behavior remains
+              unverified.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">start: (request: Request) =&gt; Result
 poll: (id: number) =&gt; Result
 cancel: (id: number) =&gt; Result
 startBytes: (request: BinaryRequest) =&gt; BinaryResult
 pollBytes: (id: number) =&gt; BinaryResult
 readBytes: (id: number) =&gt; BinaryResult
 executeBinary: (request: ExecuteBinaryRequest) =&gt; BinaryExecuteResult</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface Header {
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface Header {
   name: string;
   value: string;
 }
-
 export interface BinaryRequest {
   url: string;
   headers: Header[];
   timeout: number;
   maxBytes: number;
 }
-
 export interface Request extends BinaryRequest {
   method: &quot;GET&quot; | &quot;POST&quot; | &quot;PUT&quot; | &quot;PATCH&quot; | &quot;DELETE&quot; | &quot;HEAD&quot; | &quot;OPTIONS&quot;;
   body: string;
 }
-
 export interface ExecuteBinaryRequest extends BinaryRequest {
   method: Request[&quot;method&quot;];
   body: number[];
 }
-
 export type TransferResult =
   | { state: &quot;started&quot;; id: number }
   | { state: &quot;pending&quot; }
   | { state: &quot;cancelled&quot; }
   | { state: &quot;error&quot;; error: string };
-
 export type Result =
   | TransferResult
   | { state: &quot;done&quot;; status: number; body: string; etag: string; headers: Header[] };
-
 export type BinaryResult =
   | TransferResult
   | { state: &quot;bytes&quot;; status: number; length: number }
   | { state: &quot;chunk&quot;; bytes: number[]; last: boolean };
-
 export type BinaryExecuteResult =
   | { state: &quot;done&quot;; status: number; bytes: number[]; headers: Header[] }
   | TransferResult;</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/http/src/commit/7d1e3e66b3624b826977fb58affa6723a142ae1d/text.c"
-              >Source · text.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_text/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_text/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_text/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_text/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_text/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_text/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li>
+                  <code>start → { state: &quot;error&quot;; error: string; }</code>
+                </li>
+                <li>
+                  <code>poll → { state: &quot;error&quot;; error: string; }</code>
+                </li>
+                <li>
+                  <code>cancel → { state: &quot;error&quot;; error: string; }</code>
+                </li>
+                <li>
+                  <code>startBytes → { state: &quot;error&quot;; error: string; }</code>
+                </li>
+                <li>
+                  <code>pollBytes → { state: &quot;error&quot;; error: string; }</code>
+                </li>
+                <li>
+                  <code>readBytes → { state: &quot;error&quot;; error: string; }</code>
+                </li>
+                <li>
+                  <code
+                    >executeBinary → { state: &quot;error&quot;; error: string; }</code
+                  >
+                </li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/text.c"
+                >Source · text.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_text/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_text/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_text/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_text/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_text/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_text/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-mime">
-          <summary><code>http/mime</code><span>createMimeDatabase</span></summary>
-          <p>
-            Create an initially empty MIME database, then add media types, encodings and
-            suffix aliases or read a mime.types text. Resolve a path to separate type
-            and encoding values; either can be null when no mapping exists. Aliases can
-            chain and media types match extensions without case, while encoding suffixes
-            are case-sensitive. Use extensions to list the registered suffixes for a
-            media type. Each database keeps its own mappings.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">createMimeDatabase: () =&gt; MimeDatabase</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface MimeResult {
+        <details
+          class="entry"
+          id="api-mime"
+          data-api-search="http/mime createmimedatabase create an initially empty mime database, then add media types, encodings and suffix aliases or read a mime.types text. resolve a path to separate type and encoding values; either can be null when no mapping exists. aliases can chain and media types match extensions without case, while encoding suffixes are case-sensitive. use extensions to list the registered suffixes for a media type. each database keeps its own mappings."
+          open
+        >
+          <summary>
+            <div class="entry-title">
+              <code>http/mime</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">createMimeDatabase</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Create an initially empty MIME database, then add media types, encodings
+              and suffix aliases or read a mime.types text. Resolve a path to separate
+              type and encoding values; either can be null when no mapping exists.
+              Aliases can chain and media types match extensions without case, while
+              encoding suffixes are case-sensitive. Use extensions to list the
+              registered suffixes for a media type. Each database keeps its own
+              mappings.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">createMimeDatabase: () =&gt; MimeDatabase</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface MimeResult {
   type: string | null;
   encoding: string | null;
 }
-
 export interface MimeDatabase {
   addType(type: string, extension: string): void;
   addEncoding(extension: string, encoding: string): void;
@@ -301,43 +605,241 @@ export interface MimeDatabase {
   resolve(path: string): MimeResult;
   extensions(type: string): string[];
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/http/src/commit/7d1e3e66b3624b826977fb58affa6723a142ae1d/mime.c"
-              >Source · mime.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/mime.c"
+                >Source · mime.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <section class="connections">
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">5 public headers</span>
+        </div>
+        <details class="entry header-entry" id="header-protocol-h">
+          <summary>
+            <div class="entry-title">
+              <code>protocol.h</code><span class="entry-count">12 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;protocol.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum {
+  HTTP_START = 1,
+  HTTP_START_BYTES,
+  HTTP_POLL,
+  HTTP_CANCEL,
+  HTTP_READ_BYTES,
+  HTTP_EXECUTE,
+  HTTP_CA_BUNDLE,
+  HTTP_EXECUTE_BINARY,
+  HTTP_CAPACITY = 8,
+  HTTP_BYTES_RESERVED = 2 * HTTP_BYTES_LIMIT
+};
+typedef struct {
+  int op, id;
+  char *url, *method, *body;
+  size_t body_length, max_bytes;
+  long timeout;
+  char *names[HTTP_HEADER_LIMIT], *values[HTTP_HEADER_LIMIT];
+  size_t header_count;
+} ZxHttpRequest;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">int zx_http_request(ZxRuntime *, ZxValue, ZxHttpRequest *);
+int zx_http_request_with_url(ZxRuntime *, ZxValue, ZxHttpRequest *, int (*browser_url)(const char *));
+void zx_http_request_free(ZxHttpRequest *);
+ZxValue zx_http_error(ZxRuntime *, const char *);
+ZxValue zx_http_text_result(ZxRuntime *, long, const char *, size_t, ZxValue headers);
+ZxValue zx_http_bytes_ready(ZxRuntime *, long, size_t);
+ZxValue zx_http_bytes_part(ZxRuntime *, const char *, size_t, int);
+ZxValue zx_http_binary_result(ZxRuntime *, long, const char *, size_t, ZxValue);
+ZxValue zx_http_value(ZxRuntime *, ZxValue reply);
+ZxValue zx_http_bytes_part_value(ZxRuntime *, const char *, size_t, int);
+ZxValue zx_http_hex_part_value(ZxRuntime *, ZxValue reply);
+int zx_http_utf8(const unsigned char *, size_t);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/protocol.h"
+                >Header · protocol.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-multipart-h">
+          <summary>
+            <div class="entry-title">
+              <code>multipart.h</code><span class="entry-count">7 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;multipart.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  unsigned char *data;
+  size_t length, capacity;
+  int failed;
+} ZxMultipart;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline void zx_multipart_write(ZxMultipart *out, const void *data, size_t n);
+static inline void zx_multipart_text(ZxMultipart *out, const char *text);
+static inline void zx_multipart_quote(ZxMultipart *out, const char *text);
+static inline void zx_multipart_begin(ZxMultipart *out, const char *boundary, const char *name, const char *filename, const char *content_type);
+static inline void zx_multipart_header(ZxMultipart *out, const char *name, const char *value);
+static inline void zx_multipart_body(ZxMultipart *out, const void *data, size_t n);
+static inline void zx_multipart_end(ZxMultipart *out, const char *boundary);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/multipart.h"
+                >Header · multipart.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-request-h">
+          <summary>
+            <div class="entry-title">
+              <code>request.h</code><span class="entry-count">6 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;request.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline char *http_hex_bytes(const char *text, size_t length, size_t limit, size_t *decoded_length);
+static inline ZxValue http_field(ZxRuntime *r, ZxValue v, const char *name);
+static inline char *http_text(ZxRuntime *r, ZxValue v, size_t max);
+static inline int http_integer(ZxValue v, long min, long max);
+static inline void http_request_free(ZxHttpRequest *q);
+static inline int http_start_fields_with_url(ZxRuntime *r, ZxValue v, ZxHttpRequest *q, int (*browser_url)(const char *));</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/request.h"
+                >Header · request.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-validation-h">
+          <summary>
+            <div class="entry-title">
+              <code>validation.h</code><span class="entry-count">3 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;validation.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum {
+  HTTP_URL_LIMIT = 8192,
+  HTTP_OP_LIMIT = 16,
+  HTTP_METHOD_LIMIT = 7,
+  HTTP_HEADER_LIMIT = 32,
+  HTTP_NAME_LIMIT = 128,
+  HTTP_VALUE_LIMIT = 8192,
+  HTTP_BODY_LIMIT = 8 * 1024 * 1024,
+  HTTP_TIMEOUT_LIMIT = 120000,
+  HTTP_TEXT_LIMIT = 5242880,
+  HTTP_BYTES_LIMIT = 33554448,
+  HTTP_BYTES_PART = 32768,
+  
+  HTTP_EXECUTE_BODY_LIMIT = 3670016
+};</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int http_valid_url(const char *url, int browser);
+static inline int http_valid_method(const char *method, int binary, size_t body_length);
+static inline int http_valid_header(const char *name, const char *value);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/validation.h"
+                >Header · validation.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-mime-h">
+          <summary>
+            <div class="entry-title">
+              <code>mime.h</code><span class="entry-count">11 fns · 4 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;mime.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  const char *data;
+  size_t len;
+} http_mime_span;
+typedef struct {
+  http_mime_span type, encoding;
+} http_mime_result;
+enum { HTTP_MIME_TYPE, HTTP_MIME_ENCODING, HTTP_MIME_ALIAS };
+typedef struct http_mime_visit {
+  struct http_mime_visit *prior;
+  size_t base, len;
+  int has_stem;
+  char *key;
+} http_mime_visit;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int http_mime_parse(http_mime_span text, http_mime_emit emit, void *ctx);
+static inline int http_mime_has_stem(http_mime_span path, size_t end);
+static inline size_t http_mime_split(http_mime_span path);
+static inline void http_mime_fold(char *dst, http_mime_span src);
+static inline int http_mime_find(http_mime_lookup lookup, void *ctx, int kind, http_mime_span key, http_mime_span *out);
+static inline void http_mime_pop(http_mime_visit **head);
+static inline int http_mime_expand(http_mime_span *path, size_t base, http_mime_span replacement, char **buffer, http_mime_visit **head, char *key);
+static inline int http_mime_resolve(http_mime_span path, http_mime_lookup lookup, void *ctx, http_mime_result *out);
+static inline void http_mime_append_unique(zx_value list, zx_value extension);
+static inline void http_mime_register(zx_value types, zx_value inverse, zx_value extension, zx_value type, zx_value inverse_key);
+static inline zx_value http_mime_extensions(zx_value inverse, zx_value key);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/mime.h"
+                >Header · mime.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 3 packages</h2>
           <div class="tags">

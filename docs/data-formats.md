@@ -5,9 +5,9 @@ libraries. A format core owns parsing and writing. An adapter exposes the names,
 objects, defaults and errors of a particular library. Applications compose those
 operations into document editing, import and export.
 
-## Shared implementations
+## Core modules
 
-| Format | Shared implementation | Related callers |
+| Format | Core module | Related callers |
 | --- | --- | --- |
 | Markdown | [Text module](https://git.waozi.xyz/ziran/text) | Marked API compatibility, Markdown display and editor views |
 | CSV, TSV and delimited text | [CSV module](https://git.waozi.xyz/ziran/csv) | Python `csv.reader` and direct delimited-text callers |
@@ -22,7 +22,7 @@ declarations and manifest for the supported operations.
 
 ### Markdown
 
-The shared document parser handles block and inline syntax. Its nodes retain
+The document parser handles block and inline syntax. Its nodes retain
 source text after line-ending normalization. The editor projection tracks
 UTF-16 positions for selections and carets. HTML rendering and native UI projection consume the same parsed structure.
 
@@ -46,7 +46,7 @@ adapter. A Marked result can differ from a CommonMark result for the same input.
 
 ### CSV and spreadsheet files
 
-The shared CSV core parses and formats delimited string fields. Python's reader
+The CSV core parses and formats delimited string fields. Python's reader
 adds iteration, logical record assembly, dialect selection and Python errors.
 A workbook adds sheets, cell types, formulas, styles and import/export actions.
 

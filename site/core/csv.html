@@ -14,9 +14,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -94,50 +95,232 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Data formats</span>
+          </div>
           <h1>csv</h1>
-          <p>Delimited text (CSV and TSV) parsing and formatting.</p>
+          <p class="lead">Delimited text (CSV and TSV) parsing and formatting.</p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#benchmarks">Benchmarks</a><a href="#consumers">Used by (2)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">Benchmark · Delimited text</p>
+          <p class="eyebrow">C99 module · 4d9c784d0</p>
           <a
             href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.c"
             >csv.c ↗</a
-          ><a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
             href="https://git.waozi.xyz/ziran/csv/commit/4d9c784d007298e782f3519e9f672358b4ad9af6"
-            >Revision 4d9c784d0</a
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Change the delimiter without splitting a city name</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { parse, format } from &quot;../../modules/csv/csv.ts&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Change the delimiter without splitting a city name</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="csv">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/csv/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/csv/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/csv/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/csv/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/csv/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/csv/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/csv/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/csv/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/csv/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/csv/main.py"
+                  data-file="main.py"
+                  data-note="Via Python csv module"
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/csv/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/csv/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/csv/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { parse, format } from &quot;../../../modules/csv/csv.ts&quot;;
 
 export function main() {
   const rows = parse(&#x27;city,region\n&quot;Lima, Peru&quot;,PE&#x27;, &quot;,&quot;);
   print(rows[1][0]);
   print(format(rows, &quot;|&quot;));
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/csv.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { parse, format } from &quot;../../../modules/csv/csv.ts&quot;;
+
+export function main() {
+  const rows = parse(&#x27;city,region\n&quot;Lima, Peru&quot;,PE&#x27;, &quot;,&quot;);
+  print(rows[1][0]);
+  print(format(rows, &quot;|&quot;));
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value parse = zx_import(&quot;../../../modules/csv/csv.ts&quot;, &quot;parse&quot;);
+  Value format = zx_import(&quot;../../../modules/csv/csv.ts&quot;, &quot;format&quot;);
+  Value rows = zx_call(parse, &quot;city,region\n\&quot;Lima, Peru\&quot;,PE&quot;, &quot;,&quot;);
+  zxv_print(zx_get(zx_get(rows, 1), 0));
+  zxv_print(zx_call(format, rows, &quot;|&quot;));
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local csv = require(&quot;csv.csv&quot;)
+
+local rows = csv.parse(&#x27;city,region\n&quot;Lima, Peru&quot;,PE&#x27;, &quot;,&quot;)
+print(rows[2][1])
+print(csv.format(rows, &quot;|&quot;))</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import csv
+
+rows = list(csv.reader([&#x27;city,region&#x27;, &#x27;&quot;Lima, Peru&quot;,PE&#x27;]))
+print(rows[1][0])
+for row in rows:
+    print(&quot;|&quot;.join(row))</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Csv;
+
+public class Main {
+    public static void main(String[] args) {
+        var rows = Csv.parse(&quot;city,region\n\&quot;Lima, Peru\&quot;,PE&quot;, &quot;,&quot;);
+        System.out.println(rows[1][0]);
+        System.out.println(Csv.format(rows, &quot;|&quot;));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/csv.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>Lima, Peru
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/csv/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>Lima, Peru
 city|region
 Lima, Peru|PE</code></pre>
-            <p>
+            </div>
+            <p class="example-caption">
               The parser keeps the quoted comma inside one field. Formatting the rows
               with a pipe leaves that comma intact.
             </p>
@@ -145,87 +328,129 @@ Lima, Peru|PE</code></pre>
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-csv" open>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">1 entry · 6 exports · 0 types</span>
+        </div>
+        <details
+          class="entry"
+          id="api-csv"
+          data-api-search="csv/csv parse, format, parserfc4180, formatrfc4180, parsetsv, formattsv parse delimited text into rows, including quoted delimiters, line breaks and doubled quotes. formatting joins rows with lf. select parserfc4180 and formatrfc4180 for the explicit ascii grammar, equal record widths and crlf output; invalid profile input throws."
+          open
+        >
           <summary>
-            <code>csv/csv</code
-            ><span
+            <div class="entry-title">
+              <code>csv/csv</code><span class="entry-count">6 exports</span>
+            </div>
+            <span class="entry-symbols"
               >parse, format, parseRfc4180, formatRfc4180, parseTsv, formatTsv</span
             >
           </summary>
-          <p>
-            Parse delimited text into rows, including quoted delimiters, line breaks and
-            doubled quotes. Formatting joins rows with LF. Select parseRfc4180 and
-            formatRfc4180 for the explicit ASCII grammar, equal record widths and CRLF
-            output; invalid profile input throws.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">parse: (text: string, delimiter: string) =&gt; string[][]
+          <div class="entry-body">
+            <p class="entry-note">
+              Parse delimited text into rows, including quoted delimiters, line breaks
+              and doubled quotes. Formatting joins rows with LF. Select parseRfc4180 and
+              formatRfc4180 for the explicit ASCII grammar, equal record widths and CRLF
+              output; invalid profile input throws.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">parse: (text: string, delimiter: string) =&gt; string[][]
 format: (rows: string[][], delimiter: string) =&gt; string
 parseRfc4180: (text: string) =&gt; string[][]
 formatRfc4180: (rows: string[][]) =&gt; string
 parseTsv: (text: string) =&gt; string[][]
 formatTsv: (rows: string[][]) =&gt; string</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.ts"
-              >Source · csv.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>throws: csv.parse requires text and a delimiter</code></li>
+                <li><code>throws: csv.format rows must be arrays</code></li>
+                <li>
+                  <code>throws: csv.format fields must be strings or numbers</code>
+                </li>
+                <li><code>throws: csv.format requires rows and a delimiter</code></li>
+                <li>
+                  <code>throws: csv.formatRfc4180 requires equal nonempty rows</code>
+                </li>
+                <li><code>throws: csv.parseRfc4180 requires a string</code></li>
+                <li><code>throws: Invalid RFC 4180 CSV</code></li>
+                <li><code>throws: Invalid IANA TSV</code></li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.ts"
+                >Source · csv.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/csv_csv/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <div class="panels">
-        <section>
-          <h2>Correctness</h2>
-          <p>CSV and TSV parsing, quoting and formatting</p>
-          <h3><span class="check">✓</span> Direct C99 on ZX check</h3>
-          <p>
-            Called the C parser directly in ZX and verified quoted commas, doubled
-            quotes, CRLF and a trailing empty field.
-          </p>
-          <h3><span class="check">✓</span> <code>csv.reader</code></h3>
-          <p>
-            Read four fields per record, including embedded commas and doubled quotes.
-          </p>
-          <p>
-            All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
-            156.0.8078.114 using the same image.
-          </p>
-          <details>
-            <summary>Show the 16 matching outputs</summary>
-            <pre>
+      <section id="benchmarks">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Benchmark · Delimited text</p>
+            <h2>Correctness &amp; performance</h2>
+          </div>
+          <span class="muted"
+            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+          >
+        </div>
+        <div class="panels">
+          <section>
+            <h3>Correctness</h3>
+            <p>CSV and TSV parsing, quoting and formatting</p>
+            <h4><span class="check">✓</span> Direct C99 on ZX check</h4>
+            <p>
+              Called the C parser directly in ZX and verified quoted commas, doubled
+              quotes, CRLF and a trailing empty field.
+            </p>
+            <h4><span class="check">✓</span> <code>csv.reader</code></h4>
+            <p>
+              Read four fields per record, including embedded commas and doubled quotes.
+            </p>
+            <p>
+              All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
+              156.0.8078.114 using the same image.
+            </p>
+            <details>
+              <summary>Show the 16 matching outputs</summary>
+              <pre>
 4 0 apple,pear two &quot;quotes&quot; 0
 4 1 apple,pear two &quot;quotes&quot; 0
 4 2 apple,pear two &quot;quotes&quot; 0
@@ -243,63 +468,78 @@ formatTsv: (rows: string[][]) =&gt; string</code></pre>
 4 14 apple,pear two &quot;quotes&quot; 0
 4 15 apple,pear two &quot;quotes&quot; 0
 </pre>
-          </details>
-          <p class="sources">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct-csv.c"
-              >Direct check</a
+            </details>
+            <p class="sources">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct-csv.c"
+                >Direct check ↗</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/csv.py"
+                >Python workload ↗</a
+              >
+            </p>
+          </section>
+          <section>
+            <h3>Client performance</h3>
+            <p class="muted">Median launch to exit · lower is faster</p>
+            <div class="bars">
+              <div class="bar">
+                <span>ZX interpreter</span>
+                <div><i style="width: 58.62%"></i></div>
+                <b>10.29 ms</b>
+              </div>
+              <div class="bar">
+                <span>CPython</span>
+                <div><i style="width: 100%"></i></div>
+                <b>17.56 ms</b>
+              </div>
+            </div>
+            <p>
+              Nine fresh Linux processes per runtime, including startup, imports and the
+              full workload. Compilation is excluded.
+            </p>
+            <dl>
+              <div>
+                <dt>ZX peak RSS</dt>
+                <dd>9.05 MiB</dd>
+              </div>
+              <div>
+                <dt>CPython peak RSS</dt>
+                <dd>14.43 MiB</dd>
+              </div>
+              <div>
+                <dt>ZX object allocations</dt>
+                <dd>4,275</dd>
+              </div>
+              <div>
+                <dt>ZX peak objects</dt>
+                <dd>3,936</dd>
+              </div>
+            </dl>
+            <small
+              >Measured revision
+              <a
+                href="https://git.waozi.xyz/ziran/csv/commit/0f05b6d6e735982ed8a0e1c4acd56759d1974c7b"
+                >0f05b6d6e</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
+                >Method</a
+              ></small
             >
-            ·
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/csv.py"
-              >Python workload</a
-            >
-          </p>
-        </section>
-        <section>
-          <h2>Client performance</h2>
-          <p class="muted">Median launch to exit · lower is faster</p>
-          <div class="bars">
-            <div class="bar">
-              <span>ZX interpreter</span>
-              <div><i style="width: 58.62%"></i></div>
-              <b>10.29 ms</b>
-            </div>
-            <div class="bar">
-              <span>CPython</span>
-              <div><i style="width: 100%"></i></div>
-              <b>17.56 ms</b>
-            </div>
-          </div>
-          <p>
-            Nine fresh Linux processes per runtime, including startup, imports and the
-            full workload. Compilation is excluded.
-          </p>
-          <dl>
-            <div>
-              <dt>ZX peak RSS</dt>
-              <dd>9.05 MiB</dd>
-            </div>
-            <div>
-              <dt>CPython peak RSS</dt>
-              <dd>14.43 MiB</dd>
-            </div>
-            <div>
-              <dt>ZX object allocations</dt>
-              <dd>4,275</dd>
-            </div>
-            <div>
-              <dt>ZX peak objects</dt>
-              <dd>3,936</dd>
-            </div>
-          </dl>
-          <small
-            >Memory covers the whole client process. ZX object counts come from a
-            separate profiling run.</small
-          >
-        </section>
-      </div>
-      <section class="connections">
+            <details>
+              <summary>ZX image SHA-256</summary>
+              <code
+                >68469b6b1918654a758a6e34e6465ee182563d2883401a4c6a6659cd8fb25c54</code
+              >
+            </details>
+          </section>
+        </div>
+      </section>
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 2 packages</h2>
           <div class="tags">
@@ -315,25 +555,6 @@ formatTsv: (rows: string[][]) =&gt; string</code></pre>
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags"><a href="/coverage/csv">csv</a></div>
-      </section>
-      <section class="notes">
-        <h2>Benchmark environment</h2>
-        <p>
-          2026-12-16 UTC · Linux x86_64 · AMD Ryzen 9 9950X 16-Core Processor ·
-          <a
-            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
-            >Method</a
-          >
-          ·
-          <a
-            href="https://git.waozi.xyz/ziran/csv/commit/0f05b6d6e735982ed8a0e1c4acd56759d1974c7b"
-            >Measured revision 0f05b6d6e</a
-          >
-        </p>
-        <details>
-          <summary>ZX image SHA-256</summary>
-          <code>68469b6b1918654a758a6e34e6465ee182563d2883401a4c6a6659cd8fb25c54</code>
-        </details>
       </section>
     </main>
     <footer>

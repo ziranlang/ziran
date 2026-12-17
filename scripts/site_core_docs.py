@@ -25,9 +25,9 @@ EXAMPLES = {
     'records': ('order', 'Sort labels without rearranging the original data', 'The two alpha labels retain their original order at indices 1 and 2. The first item in the input remains beta.', '1\n2\nbeta'),
     'rpc': ('reply', 'Read a revision and handle malformed input', 'Check the reply status before using its revision. The second call shows the status returned for invalid JSON.', 'r2\nfailed'),
     'statistics': ('samples', 'Maintain a three-sample moving average', 'Appending 9 evicts the oldest reading. The remaining values are 2, 3 and 9. Their mean rounds to 467 hundredths, or 4.67.', '2\n467'),
-    'text': ('markdown_format', 'Parse Markdown into a reusable document', 'Read the heading node, then render the same document as HTML. Marked and the Markdown editor use this shared parser through their own APIs.', 'heading\n<h1>Notes</h1>\n<p>Hello <strong>world</strong>.</p>'),
+    'text': ('markdown_format', 'Parse Markdown into a reusable document', 'Read the heading node, then render the same document as HTML. Marked and the Markdown editor both use this parser through their own APIs.', 'heading\n<h1>Notes</h1>\n<p>Hello <strong>world</strong>.</p>'),
     'time': ('calendar', 'Step across a leap day', 'Convert the calendar date to an ordinal before adding days. Converting back includes February 29 and then advances to March 1.', '20240229\n20240301'),
-    'ui': ('markdown', 'Build a grid and render a Markdown document', 'Five choices form three rows. The shared Markdown view parses a Unicode heading and a relative guide link into ordinary ZX elements; the application supplies navigation and image resolution for its document location.', '3\n5\nh1\n./guide.md'),
+    'ui': ('markdown', 'Build a grid and render a Markdown document', 'Five choices form three rows. The Markdown view parses a Unicode heading and a relative guide link into ordinary ZX elements; the application supplies navigation and image resolution for its document location.', '3\n5\nh1\n./guide.md'),
     'zip': ('zlib', 'Round-trip a bounded binary payload', 'Compress four bytes, then cap decompression at four bytes. The restored length and second byte show that the binary payload survived.', '4\n255'),
 }
 
@@ -35,7 +35,7 @@ EXAMPLES = {
 NOTES = {
     'ocr/ocr': 'Recognize a live grayscale image with a real host engine, poll word bounds, then extract ISO dated blocks and original bounded M/L geometry. Rotation is shared between recognition and tracing. No inferred dates, image-embedded paths or replacement handwriting fonts. Arbitrary printed task text remains without original template metadata.',
     'app/installed': 'Discover verified app identities by exact contract and invoke or poll their current installation. Providers enforce data scope. Missing installations return unavailable.',
-    'app/protocol': 'Dispatch shared lifecycle identification, frame, command, save and back requests. Identification does not open the app or prepare rendering.',
+    'app/protocol': 'Dispatch lifecycle identification, frame, command, save and back requests. Identification does not open the app or prepare rendering.',
     'app/links': 'Neutral provider registry, scoped service, receipt replay/polling and exact legacy v1 link wire. Numeric source policy belongs to callers. Target views must be explicit for generic session edits; unknown views fail closed.',
     'bytes/array': 'Check that every item is an integer from 0 through 255. An empty array is valid.',
     'bytes/base64url': 'Encode unpadded URL-safe Base64. Decoding requires canonical input within the supplied byte limit and returns undefined on failure.',
@@ -114,12 +114,13 @@ NOTES = {
     'records/records': 'Read and update day-count records and comma-separated numeric metadata. Keep the updated string returned by each setter.',
     'rpc/reply': 'Decode a JSON reply and check status before using data. Use revisionReply to extract a revision. Malformed input reports failed.',
     'statistics/samples': 'Append a reading in place with a fixed history limit. Average values in integer hundredths or find the longest empty arc in a periodic series.',
+    'text/pattern': 'Match byte arrays with the bounded Lua-grammar pattern engine. matchAt returns span offsets, captures and explicit status. Lua naming, indexing and replacement callbacks remain in its adapter.',
     'text/casing': 'Unicode 15.1 full lowercase and uppercase on UTF-16 text. Mode 0 selects default casing, 1 Turkic and 2 Lithuanian. Context uses the original input; expansions, supplementary characters and isolated surrogates are preserved. Locale names and argument coercion belong to callers.',
     'text/ascii': 'Trim text, compare strings ignoring ASCII case or parse an integer.',
     'text/concat': 'Join a sequence of strings in order. Include any separators in the parts array.',
     'text/fit': 'Match candidate sizes to measured heights and choose a fit under the supplied maximum height.',
     'text/format': 'Fill one or two %d placeholders with numbers in argument order.',
-    'text/html_format': 'Parse an HTML fragment into neutral element and text nodes with attributes and children. The shared HTML tokenizer decodes character references. Parsing is inert; the caller chooses which elements, attributes and URLs to render or execute.',
+    'text/html_format': 'Parse an HTML fragment into neutral element and text nodes with attributes and children. The HTML tokenizer decodes character references. Parsing is inert; the caller chooses which elements, attributes and URLs to render or execute.',
     'text/markdown_format': 'Parse a document or inline text into neutral nodes with kind, source text, attributes and children. renderHtml consumes the document. Select gfm explicitly for tables, task lists and strikethrough. See the data formats guide for the relationship to Marked compatibility.',
     'text/marked': 'Parse Markdown or inline text. Use the lexer and parser separately to inspect tokens, or configure an instance with extensions.',
     'text/markdown': 'Produce display or editable lines. For incremental processing, pass the cursor to the next step.',
@@ -136,7 +137,7 @@ NOTES = {
     'ui/drag': 'Track a drag through pointer events. Connect the gesture callbacks to the draggable element.',
     'ui/press': 'Handle taps, holds and cancellation. Wire the click handler as well as pointer events for keyboard activation.',
     'ui/grid': 'Group numbered choices into rows using a positive column count. The last row may contain fewer items.',
-    'ui/markdown': 'Render full CommonMark/GFM source or a parsed document as ordinary ZX elements. Resolve README-relative links and supply real image handles for dynamic native images. Raw HTML uses the shared fragment parser and inert document policy. The editor line view remains available.',
+    'ui/markdown': 'Render full CommonMark/GFM source or a parsed document as ordinary ZX elements. Resolve README-relative links and supply real image handles for dynamic native images. Raw HTML uses the fragment parser and inert document policy. The editor line view remains available.',
     'ui/popover': 'Position content relative to an anchor and handle dismissal through the popover props.',
     'ui/scroll-motion': 'Advance scroll position through drag, release and frame updates. Use scrollTo for a target position.',
     'ui/text-fit': 'Provide live text and size constraints. Mount the returned measurements element, then read the computed layout and style.',
@@ -150,5 +151,41 @@ NOTES = {
     'zip/zip': 'Open an archive in private storage or append chunks to a buffer of known size. Finish the buffer, check the archive and close it after reading.',
 }
 
-# Project-scoped examples restore their own exact dependencies.
-EXAMPLE_SOURCES = {"app": "examples/core/app/main.ts"}
+# Group modules on /core by domain for quick filtering.
+CATEGORIES = {
+    'bytes': 'Encoding & crypto',
+    'crypto': 'Encoding & crypto',
+    'zip': 'Encoding & crypto',
+    'csv': 'Data formats',
+    'formula': 'Data formats',
+    'gltf': 'Data formats',
+    'json': 'Data formats',
+    'records': 'Data formats',
+    'math': 'Math & time',
+    'statistics': 'Math & time',
+    'time': 'Math & time',
+    'color': 'Text & UI',
+    'i18n': 'Text & UI',
+    'text': 'Text & UI',
+    'ui': 'Text & UI',
+    'ocr': 'Vision & codes',
+    'qr': 'Vision & codes',
+    'app': 'Network & system',
+    'http': 'Network & system',
+    'namespace': 'Network & system',
+    'rpc': 'Network & system',
+}
+
+# Python examples that call the core through a Python compatibility module.
+PYTHON_ADAPTERS = {
+    'bytes': 'binascii + bytes/encoding',
+    'color': 'colorsys',
+    'crypto': 'hashlib',
+    'csv': 'csv',
+    'http': 'requests',
+    'json': 'json + json/reader',
+    'math': 'numpy',
+    'statistics': 'statistics',
+    'time': 'datetime',
+    'zip': 'gzip',
+}

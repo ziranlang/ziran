@@ -14,9 +14,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -94,48 +95,229 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Text &amp; UI</span>
+          </div>
           <h1>i18n</h1>
-          <p>Translate an app&#x27;s text into other languages.</p>
+          <p class="lead">Translate an app&#x27;s text into other languages.</p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#consumers">Used by (1)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 source</p>
-          <a href="https://git.waozi.xyz/ziran/i18n/src/branch/master/i18n.c"
+          <p class="eyebrow">C99 module · 1621a1c2c</p>
+          <a
+            href="https://git.waozi.xyz/ziran/i18n/src/commit/1621a1c2c0e52de60166ba16be4c4991d5e087b7/i18n.c"
             >i18n.c ↗</a
           >
-          <a href="https://git.waozi.xyz/ziran/i18n/src/branch/master/zx-package.json"
-            >Package manifest ↗</a
+          <a
+            href="https://git.waozi.xyz/ziran/i18n/src/commit/1621a1c2c0e52de60166ba16be4c4991d5e087b7/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/i18n/commit/1621a1c2c0e52de60166ba16be4c4991d5e087b7"
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Switch languages with one translation key</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { createI18n } from &quot;../../modules/i18n/i18n.ts&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Switch languages with one translation key</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="i18n">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/i18n/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/i18n/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/i18n/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/i18n/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/i18n/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/i18n/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/i18n/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/i18n/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/i18n/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/i18n/main.py"
+                  data-file="main.py"
+                  data-note=""
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/i18n/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/i18n/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/i18n/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { createI18n } from &quot;../../../modules/i18n/i18n.ts&quot;;
 
 export function main() {
   const translate = createI18n([&quot;hello|Hello\n&quot;, &quot;hello|Hola\n&quot;]);
   print(translate(0, &quot;hello&quot;));
   print(translate(1, &quot;hello&quot;));
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/i18n.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { createI18n } from &quot;../../../modules/i18n/i18n.ts&quot;;
+
+export function main() {
+  const translate = createI18n([&quot;hello|Hello\n&quot;, &quot;hello|Hola\n&quot;]);
+  print(translate(0, &quot;hello&quot;));
+  print(translate(1, &quot;hello&quot;));
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value create = zx_import(&quot;../../../modules/i18n/i18n.ts&quot;, &quot;createI18n&quot;);
+  Value translate = zx_call(create, zx_list(&quot;hello|Hello\n&quot;, &quot;hello|Hola\n&quot;));
+  zxv_print(zx_call(translate, 0, &quot;hello&quot;));
+  zxv_print(zx_call(translate, 1, &quot;hello&quot;));
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local i18n = require(&quot;i18n.i18n&quot;)
+
+local translate = i18n.createI18n(table.array(&quot;hello|Hello\n&quot;, &quot;hello|Hola\n&quot;))
+print(translate(0, &quot;hello&quot;))
+print(translate(1, &quot;hello&quot;))</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import binding as i18n
+
+translate = i18n.createI18n([&quot;hello|Hello\n&quot;, &quot;hello|Hola\n&quot;])
+print(translate(0, &quot;hello&quot;))
+print(translate(1, &quot;hello&quot;))</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.I18n;
+
+public class Main {
+    public static void main(String[] args) {
+        String[] catalogs = {&quot;hello|Hello\n&quot;, &quot;hello|Hola\n&quot;};
+        System.out.println(I18n.translate(catalogs, 0, &quot;hello&quot;));
+        System.out.println(I18n.translate(catalogs, 1, &quot;hello&quot;));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/i18n.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>Hello
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/i18n/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>Hello
 Hola</code></pre>
-            <p>
+            </div>
+            <p class="example-caption">
               Each catalog holds one key and value per line, separated by a pipe. The
               language index selects the catalog at call time.
             </p>
@@ -143,111 +325,158 @@ Hola</code></pre>
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-i18n" open>
-          <summary><code>i18n/i18n</code><span>createI18n</span></summary>
-          <p>
-            Build a translation function from ordered catalogs. The function reads the
-            array on each call, so replacing a catalog updates later translations.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">createI18n: (catalogs: string[]) =&gt; Translate</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">type Translate = (language: number, key: string) =&gt; string;</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/i18n/src/commit/1621a1c2c0e52de60166ba16be4c4991d5e087b7/i18n.ts"
-              >Source · i18n.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_i18n/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_i18n/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_i18n/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_i18n/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_i18n/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_i18n/Main.java"
-              >Java</a
-            >
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">2 entries · 5 exports · 1 types</span>
+        </div>
+        <div class="api-toolbar">
+          <input
+            type="search"
+            id="api-filter"
+            placeholder="Filter entries or symbols…"
+            aria-label="Filter API entries"
+          /><button type="button" id="api-toggle">Expand all</button>
+        </div>
+        <details
+          class="entry"
+          id="api-i18n"
+          data-api-search="i18n/i18n createi18n build a translation function from ordered catalogs. the function reads the array on each call, so replacing a catalog updates later translations."
+          open
+        >
+          <summary>
+            <div class="entry-title">
+              <code>i18n/i18n</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">createI18n</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Build a translation function from ordered catalogs. The function reads the
+              array on each call, so replacing a catalog updates later translations.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">createI18n: (catalogs: string[]) =&gt; Translate</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">type Translate = (language: number, key: string) =&gt; string;</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>throws: i18n catalog must be a string</code></li>
+                <li><code>throws: i18n.create requires a catalog reader</code></li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/i18n/src/commit/1621a1c2c0e52de60166ba16be4c4991d5e087b7/i18n.ts"
+                >Source · i18n.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_i18n/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_i18n/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_i18n/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_i18n/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_i18n/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_i18n/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-languages">
+        <details
+          class="entry"
+          id="api-languages"
+          data-api-search="i18n/languages systemlanguage, languagecodes, languagenames, languagedirections use matching indices to pair language codes with names and writing directions. query systemlanguage for the host selection."
+          open
+        >
           <summary>
-            <code>i18n/languages</code
-            ><span
+            <div class="entry-title">
+              <code>i18n/languages</code><span class="entry-count">4 exports</span>
+            </div>
+            <span class="entry-symbols"
               >systemLanguage, languageCodes, languageNames, languageDirections</span
             >
           </summary>
-          <p>
-            Use matching indices to pair language codes with names and writing
-            directions. Query systemLanguage for the host selection.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">systemLanguage: () =&gt; string
+          <div class="entry-body">
+            <p class="entry-note">
+              Use matching indices to pair language codes with names and writing
+              directions. Query systemLanguage for the host selection.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">systemLanguage: () =&gt; string
 languageCodes: string[]
 languageNames: string[]
 languageDirections: (&quot;ltr&quot; | &quot;rtl&quot;)[]</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/i18n/src/commit/1621a1c2c0e52de60166ba16be4c4991d5e087b7/languages.ts"
-              >Source · languages.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_languages/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_languages/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_languages/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_languages/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_languages/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_languages/Main.java"
-              >Java</a
-            >
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/i18n/src/commit/1621a1c2c0e52de60166ba16be4c4991d5e087b7/languages.ts"
+                >Source · languages.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_languages/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_languages/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_languages/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_languages/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_languages/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/i18n_languages/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <section class="connections">
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 1 package</h2>
           <div class="tags"><a href="/coverage/mui">mui</a></div>

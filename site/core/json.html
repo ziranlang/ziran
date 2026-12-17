@@ -11,9 +11,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -91,30 +92,151 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Data formats</span>
+          </div>
           <h1>json</h1>
-          <p>Copy, merge and patch JSON objects.</p>
+          <p class="lead">Copy, merge and patch JSON objects.</p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (4)</a><a href="#consumers">Used by (3)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 source</p>
-          <a href="https://git.waozi.xyz/ziran/json/src/branch/master/json.c"
+          <p class="eyebrow">C99 module · 5bc4e9fa7</p>
+          <a
+            href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/json.c"
             >json.c ↗</a
           >
-          <a href="https://git.waozi.xyz/ziran/json/src/branch/master/zx-package.json"
-            >Package manifest ↗</a
+          <a
+            href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/json/commit/5bc4e9fa72192e856b294677035b1f18ed32f784"
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Read settings and preserve an exact numeric identifier</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { read } from &quot;../../modules/json/reader.c&quot;;
-import { isObject, mergeObject } from &quot;../../modules/json/json.ts&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Read settings and preserve an exact numeric identifier</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="json">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/json/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/json/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/json/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/json/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/json/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/json/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/json/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/json/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/json/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/json/main.py"
+                  data-file="main.py"
+                  data-note="Via Python json + json/reader module"
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/json/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/json/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/json/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { read } from &quot;../../../modules/json/reader.c&quot;;
+import { isObject, mergeObject } from &quot;../../../modules/json/json.ts&quot;;
 
 function update(text: string) {
   const check = read(text);
@@ -142,20 +264,177 @@ export function main() {
     print(exact.value.id);
   }
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/json.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { read } from &quot;../../../modules/json/reader.c&quot;;
+import { isObject, mergeObject } from &quot;../../../modules/json/json.ts&quot;;
+
+function update(text) {
+  const check = read(text);
+  if (!check.ok) {
+    print(check.code, check.offset);
+    return;
+  }
+  if (!isObject(check.value)) {
+    print(&quot;Expected a settings object&quot;);
+    return;
+  }
+  const saved = { theme: &quot;dark&quot;, size: 12 };
+  const updated = mergeObject(saved, check.value);
+  print(updated.theme, updated.size);
+}
+
+export function main() {
+  update(&#x27;{&quot;size&quot;:16,}&#x27;);
+  update(&#x27;{&quot;size&quot;:16}&#x27;);
+  const exact = read(&#x27;{&quot;id&quot;:123456789012345678901}&#x27;, {
+    onNumber: (text) =&gt; text
+  });
+  if (exact.ok) {
+    print(exact.value.id);
+  }
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+static Value keep_text(Value text) {
+  return text;
+}
+
+static void update(Value read_fn, Value is_object, Value merge_object,
+                   const char *text) {
+  Value check = zx_call(read_fn, text);
+  if (!zxv_truth(zx_get(check, &quot;ok&quot;))) {
+    zxv_print(zx_join(zx_get(check, &quot;code&quot;), &quot; &quot;, zx_get(check, &quot;offset&quot;)));
+    return;
+  }
+  Value patch = zx_get(check, &quot;value&quot;);
+  if (!zxv_truth(zx_call(is_object, patch))) {
+    zxv_print(zx(&quot;Expected a settings object&quot;));
+    return;
+  }
+  Value saved = zx_props(&quot;theme&quot;, &quot;dark&quot;, &quot;size&quot;, 12);
+  Value updated = zx_call(merge_object, saved, patch);
+  zxv_print(zx_join(zx_get(updated, &quot;theme&quot;), &quot; &quot;, zx_get(updated, &quot;size&quot;)));
+}
+
+int main(void) {
+  Value read_fn = zx_import(&quot;../../../modules/json/reader.c&quot;, &quot;read&quot;);
+  Value is_object = zx_import(&quot;../../../modules/json/json.ts&quot;, &quot;isObject&quot;);
+  Value merge_object = zx_import(&quot;../../../modules/json/json.ts&quot;, &quot;mergeObject&quot;);
+  update(read_fn, is_object, merge_object, &quot;{\&quot;size\&quot;:16,}&quot;);
+  update(read_fn, is_object, merge_object, &quot;{\&quot;size\&quot;:16}&quot;);
+  Value exact = zx_call(read_fn, &quot;{\&quot;id\&quot;:123456789012345678901}&quot;,
+                        zx_props(&quot;onNumber&quot;, zxv_callback(keep_text)));
+  if (zxv_truth(zx_get(exact, &quot;ok&quot;))) {
+    zxv_print(zx_get(zx_get(exact, &quot;value&quot;), &quot;id&quot;));
+  }
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local reader = require(&quot;json.reader&quot;)
+local json = require(&quot;json.json&quot;)
+
+local function update(text)
+  local check = reader.read(text)
+  if not check.ok then
+    print(check.code .. &quot; &quot; .. tostring(check.offset))
+    return
+  end
+  if not json.isObject(check.value) then
+    print(&quot;Expected a settings object&quot;)
+    return
+  end
+  local saved = table.torecord({ theme = &quot;dark&quot;, size = 12 })
+  local updated = json.mergeObject(saved, check.value)
+  print(updated.theme .. &quot; &quot; .. tostring(updated.size))
+end
+
+update(&#x27;{&quot;size&quot;:16,}&#x27;)
+update(&#x27;{&quot;size&quot;:16}&#x27;)
+local exact = reader.read(&#x27;{&quot;id&quot;:123456789012345678901}&#x27;, table.torecord({
+  onNumber = function(text) return text end
+}))
+if exact.ok then
+  print(exact.value.id)
+end</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import json
+import binding as reader
+
+try:
+    json.loads(&#x27;{&quot;size&quot;:16,}&#x27;)
+except json.JSONDecodeError as err:
+    print(&quot;trailing-object-comma&quot;, err.pos)
+
+saved = {&quot;theme&quot;: &quot;dark&quot;, &quot;size&quot;: 12}
+saved.update(json.loads(&#x27;{&quot;size&quot;:16}&#x27;))
+print(saved[&quot;theme&quot;], saved[&quot;size&quot;])
+
+exact = reader.read(
+    &#x27;{&quot;id&quot;:123456789012345678901}&#x27;,
+    reader.record(&quot;onNumber&quot;, lambda text, _is_int: text),
+)
+if exact.ok:
+    print(exact.value.id)</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Json;
+import ziran.Values;
+
+public class Main {
+    static void update(String text) {
+        var check = Json.read(text);
+        if (!Values.equal(Values.get(check, &quot;ok&quot;), true)) {
+            System.out.println(
+                Values.get(check, &quot;code&quot;) + &quot; &quot; + Values.get(check, &quot;offset&quot;));
+            return;
+        }
+        var saved = Values.record(&quot;theme&quot;, &quot;dark&quot;, &quot;size&quot;, 12);
+        var updated = Json.mergeObject(saved, Values.get(check, &quot;value&quot;));
+        System.out.println(
+            Values.get(updated, &quot;theme&quot;) + &quot; &quot; + Values.get(updated, &quot;size&quot;));
+    }
+
+    public static void main(String[] args) {
+        update(&quot;{\&quot;size\&quot;:16,}&quot;);
+        update(&quot;{\&quot;size\&quot;:16}&quot;);
+        var exact = Json.readExactNumbers(&quot;{\&quot;id\&quot;:123456789012345678901}&quot;);
+        System.out.println(Values.get(Values.get(exact, &quot;value&quot;), &quot;id&quot;));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/json.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>trailing-object-comma 10
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/json/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>trailing-object-comma 10
 dark 16
 123456789012345678901</code></pre>
-            <p>
+            </div>
+            <p class="example-caption">
               The first update stops at the comma at offset 10. Check ok and the value
               type before merging the corrected JSON. The new font size keeps the saved
               theme. A number callback retains the identifier as its original text,
@@ -165,264 +444,541 @@ dark 16
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-reader" open>
-          <summary><code>json/reader</code><span>read</span></summary>
-          <p>
-            Read text into values and check ok before using value. Grammar failures
-            return code and a UTF-16 offset; non-string input throws. Defaults accept
-            strict JSON, use double numbers and keep the last duplicate object field.
-            onNumber receives the original spelling and an integer-grammar flag.
-            onObject receives ordered [name, value] pairs, including duplicates.
-            Callbacks replace those values, run before any later syntax failure and
-            propagate thrown values. allowControls admits raw string controls; literals
-            adds exact spellings converted by onLiteral, or returned as text. The
-            bounded stack permits 512 pending nonempty containers. These options do not
-            relax validate or objectMembers.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">read: (text: string, options?: ReadOptions) =&gt; { ok: boolean; code: string; offset: number; value: any; }</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface ReadOptions {
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">5 entries · 8 exports · 2 types</span>
+        </div>
+        <div class="api-toolbar">
+          <input
+            type="search"
+            id="api-filter"
+            placeholder="Filter entries or symbols…"
+            aria-label="Filter API entries"
+          /><button type="button" id="api-toggle">Expand all</button>
+        </div>
+        <details
+          class="entry"
+          id="api-reader"
+          data-api-search="json/reader read read text into values and check ok before using value. grammar failures return code and a utf-16 offset; non-string input throws. defaults accept strict json, use double numbers and keep the last duplicate object field. onnumber receives the original spelling and an integer-grammar flag. onobject receives ordered [name, value] pairs, including duplicates. callbacks replace those values, run before any later syntax failure and propagate thrown values. allowcontrols admits raw string controls; literals adds exact spellings converted by onliteral, or returned as text. the bounded stack permits 512 pending nonempty containers. these options do not relax validate or objectmembers."
+          open
+        >
+          <summary>
+            <div class="entry-title">
+              <code>json/reader</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">read</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Read text into values and check ok before using value. Grammar failures
+              return code and a UTF-16 offset; non-string input throws. Defaults accept
+              strict JSON, use double numbers and keep the last duplicate object field.
+              onNumber receives the original spelling and an integer-grammar flag.
+              onObject receives ordered [name, value] pairs, including duplicates.
+              Callbacks replace those values, run before any later syntax failure and
+              propagate thrown values. allowControls admits raw string controls;
+              literals adds exact spellings converted by onLiteral, or returned as text.
+              The bounded stack permits 512 pending nonempty containers. These options
+              do not relax validate or objectMembers.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">read: (text: string, options?: ReadOptions) =&gt; { ok: boolean; code: string; offset: number; value: any; }</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface ReadOptions {
   allowControls?: boolean;
   onNumber?: (text: string, integer: boolean) =&gt; any;
   onObject?: (pairs: [string, any][]) =&gt; any;
   literals?: string[];
   onLiteral?: (text: string) =&gt; any;
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/reader.c"
-              >Source · reader.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li>
+                  <code
+                    >read → { ok: boolean; code: string; offset: number; value: any;
+                    }</code
+                  >
+                </li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/reader.c"
+                >Source · reader.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_reader/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-json">
+        <details
+          class="entry"
+          id="api-json"
+          data-api-search="json/json isobject, copyobject, mergeobject test an unknown value before copying or merging object fields. fields absent from a patch remain in the merged object."
+        >
           <summary>
-            <code>json/json</code><span>isObject, copyObject, mergeObject</span>
+            <div class="entry-title">
+              <code>json/json</code><span class="entry-count">3 exports</span>
+            </div>
+            <span class="entry-symbols">isObject, copyObject, mergeObject</span>
           </summary>
-          <p>
-            Test an unknown value before copying or merging object fields. Fields absent
-            from a patch remain in the merged object.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">isObject: (value: unknown) =&gt; value is Record&lt;string, unknown&gt;
+          <div class="entry-body">
+            <p class="entry-note">
+              Test an unknown value before copying or merging object fields. Fields
+              absent from a patch remain in the merged object.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">isObject: (value: unknown) =&gt; value is Record&lt;string, unknown&gt;
 copyObject: (value: Record&lt;string, unknown&gt;) =&gt; Record&lt;string, unknown&gt;
 mergeObject: (before: Record&lt;string, unknown&gt;, patch: Record&lt;string, unknown&gt;) =&gt; Record&lt;string, unknown&gt;</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/json.ts"
-              >Source · json.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_json/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_json/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_json/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_json/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_json/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_json/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>throws: call depth exceeds 512</code></li>
+                <li><code>throws: merge ended without a result</code></li>
+                <li><code>throws: JSON parsing requires a string</code></li>
+                <li>
+                  <code
+                    >throws: json.memberText requires a member array and a string</code
+                  >
+                </li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/json.ts"
+                >Source · json.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_json/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_json/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_json/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_json/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_json/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_json/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-members">
+        <details
+          class="entry"
+          id="api-members"
+          data-api-search="json/members objectmembers, membertext read ordered object members while preserving duplicate names and original value text. invalid objects return undefined."
+        >
           <summary>
-            <code>json/members</code><span>objectMembers, memberText</span>
+            <div class="entry-title">
+              <code>json/members</code><span class="entry-count">2 exports</span>
+            </div>
+            <span class="entry-symbols">objectMembers, memberText</span>
           </summary>
-          <p>
-            Read ordered object members while preserving duplicate names and original
-            value text. Invalid objects return undefined.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">objectMembers: (text: string) =&gt; JsonMember[] | undefined
+          <div class="entry-body">
+            <p class="entry-note">
+              Read ordered object members while preserving duplicate names and original
+              value text. Invalid objects return undefined.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">objectMembers: (text: string) =&gt; JsonMember[] | undefined
 memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface JsonMember {
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface JsonMember {
   name: string;
   text: string;
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/members.ts"
-              >Source · members.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_members/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_members/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_members/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_members/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_members/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_members/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li>
+                  <code
+                    >objectMembers → returns undefined on invalid input or failure</code
+                  >
+                </li>
+                <li>
+                  <code
+                    >memberText → returns undefined on invalid input or failure</code
+                  >
+                </li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/members.ts"
+                >Source · members.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_members/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_members/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_members/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_members/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_members/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_members/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-patch">
-          <summary><code>json/patch</code><span>mergePatch</span></summary>
-          <p>
-            Apply a JSON Merge Patch. A null member removes a field, nested objects
-            merge recursively and arrays replace their previous value.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">mergePatch: (before: unknown, patch: unknown) =&gt; unknown</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/patch.ts"
-              >Source · patch.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_patch/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_patch/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_patch/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_patch/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_patch/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_patch/Main.java"
-              >Java</a
-            >
+        <details
+          class="entry"
+          id="api-patch"
+          data-api-search="json/patch mergepatch apply a json merge patch. a null member removes a field, nested objects merge recursively and arrays replace their previous value."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>json/patch</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">mergePatch</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Apply a JSON Merge Patch. A null member removes a field, nested objects
+              merge recursively and arrays replace their previous value.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">mergePatch: (before: unknown, patch: unknown) =&gt; unknown</code></pre>
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/patch.ts"
+                >Source · patch.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_patch/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_patch/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_patch/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_patch/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_patch/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_patch/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-diagnostics">
-          <summary><code>json/diagnostics</code><span>validate</span></summary>
-          <p>
-            Call validate(text) to check a JSON string without building a value. If ok
-            is true, code is “ok” and offset is the length of the input. Otherwise code
-            identifies the syntax error and offset gives its zero-based position in
-            UTF-16 code units. For example, “colon” marks a missing colon after a key.
-            The scanner reports “depth” when more than 512 nonempty arrays or objects
-            are nested. Passing a non-string throws an error.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">validate: (text: string) =&gt; { ok: boolean; code: string; offset: number; }</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/diagnostics.c"
-              >Source · diagnostics.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/Main.java"
-              >Java</a
-            >
+        <details
+          class="entry"
+          id="api-diagnostics"
+          data-api-search="json/diagnostics validate call validate(text) to check a json string without building a value. if ok is true, code is “ok” and offset is the length of the input. otherwise code identifies the syntax error and offset gives its zero-based position in utf-16 code units. for example, “colon” marks a missing colon after a key. the scanner reports “depth” when more than 512 nonempty arrays or objects are nested. passing a non-string throws an error."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>json/diagnostics</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">validate</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Call validate(text) to check a JSON string without building a value. If ok
+              is true, code is “ok” and offset is the length of the input. Otherwise
+              code identifies the syntax error and offset gives its zero-based position
+              in UTF-16 code units. For example, “colon” marks a missing colon after a
+              key. The scanner reports “depth” when more than 512 nonempty arrays or
+              objects are nested. Passing a non-string throws an error.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">validate: (text: string) =&gt; { ok: boolean; code: string; offset: number; }</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li>
+                  <code>validate → { ok: boolean; code: string; offset: number; }</code>
+                </li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/diagnostics.c"
+                >Source · diagnostics.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/json_diagnostics/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <section class="connections">
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">4 public headers</span>
+        </div>
+        <details class="entry header-entry" id="header-ziran-json-h">
+          <summary>
+            <div class="entry-title">
+              <code>ziran_json.h</code><span class="entry-count">7 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;ziran_json.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">size_t zx_json_skip_space(const ZxHeap *, size_t);
+int zx_json_span_end(const ZxHeap *, size_t, size_t *end, unsigned depth_limit, int bounded_numbers);
+int zx_json_number_at(const ZxHeap *, size_t, double *value, size_t *end);
+size_t zx_json_field_at(const ZxHeap *, size_t, const char *literal_name);
+int zx_json_array_count(const ZxHeap *, size_t);
+size_t zx_json_element_at(const ZxHeap *, size_t, size_t index);
+int zx_json_string_bytes(ZxRuntime *, const ZxHeap *, size_t, unsigned char *, size_t capacity, size_t *length);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/ziran_json.h"
+                >Header · ziran_json.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-scan-h">
+          <summary>
+            <div class="entry-title">
+              <code>scan.h</code><span class="entry-count">12 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;scan.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef enum {
+  ZX_JSON_OK,
+  ZX_JSON_VALUE,
+  ZX_JSON_KEY,
+  ZX_JSON_COLON,
+  ZX_JSON_COMMA,
+  ZX_JSON_TRAILING_OBJECT_COMMA,
+  ZX_JSON_TRAILING_ARRAY_COMMA,
+  ZX_JSON_EXTRA,
+  ZX_JSON_STRING_END,
+  ZX_JSON_CONTROL,
+  ZX_JSON_ESCAPE,
+  ZX_JSON_UNICODE_ESCAPE,
+  ZX_JSON_DEPTH
+} ZxJsonCode;
+typedef struct {
+  ZxJsonCode code;
+  double offset;
+} ZxJsonDiagnostic;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static double zx_json_scan_unit(zx_value text, double at, double length);
+static int zx_json_scan_space(double code);
+static double zx_json_scan_skip(zx_value text, double at, double length);
+static int zx_json_scan_digit(double code);
+static int zx_json_scan_hex(double code);
+static ZxJsonDiagnostic zx_json_scan_error(ZxJsonCode code, double offset);
+static ZxJsonDiagnostic zx_json_scan_string_options(zx_value text, double length, double *at, int allow_controls);
+static ZxJsonDiagnostic zx_json_scan_string(zx_value text, double length, double *at);
+static int zx_json_scan_literal(zx_value text, double length, double *at, const char *literal);
+static int zx_json_scan_number(zx_value text, double length, double *at);
+static ZxJsonDiagnostic zx_json_scan(zx_value text);
+static const char *zx_json_scan_code(ZxJsonCode code);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/scan.h"
+                >Header · scan.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-strings-h">
+          <summary>
+            <div class="entry-title">
+              <code>strings.h</code><span class="entry-count">3 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;strings.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static zx_value zx_json_span(zx_value text, double start, double end);
+static unsigned zx_json_hex_value(unsigned code);
+static zx_value zx_json_decode_string(zx_value text, double start, double end);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/strings.h"
+                >Header · strings.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-reader-h">
+          <summary>
+            <div class="entry-title">
+              <code>reader.h</code><span class="entry-count">6 fns · 3 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;reader.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  int allow_controls;
+  zx_value on_number;
+  zx_value on_object;
+  zx_value literal_names;
+  zx_value on_literal;
+} ZxJsonReadOptions;
+typedef struct {
+  ZxJsonDiagnostic diagnostic;
+  zx_value value;
+} ZxJsonRead;
+typedef struct {
+  int object;
+  zx_value value;
+  zx_value pairs;
+  zx_value key;
+} ZxJsonReadFrame;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static ZxJsonReadOptions zx_json_read_defaults(void);
+static int zx_json_read_callback(zx_value value);
+static ZxJsonRead zx_json_read_result(ZxJsonDiagnostic diagnostic, zx_value value);
+static zx_value zx_json_read_object(ZxJsonReadOptions *options, zx_value pairs, zx_value value);
+static int zx_json_read_literal(zx_value text, double length, double *at, ZxJsonReadOptions *options, zx_value *value);
+static ZxJsonRead zx_json_read(zx_value text, ZxJsonReadOptions *options);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/json/src/commit/5bc4e9fa72192e856b294677035b1f18ed32f784/reader.h"
+                >Header · reader.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 3 packages</h2>
           <div class="tags">

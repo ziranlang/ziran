@@ -47,12 +47,12 @@ cores and services. Isolate device I/O in providers behind one contract. Keep
 language syntax in the frontend and upstream API choices in the adapter. Do not
 put library names or special cases into the compiler or execution engine.
 
-## 3. Register the shared implementation
+## 3. Register the module
 
 - Follow [the repository workflow](repositories.md#source-development). Use a
   public `ziran/NAME` repository and pin it under `modules/NAME` in this SDK.
   Update [the catalog](README.md) and [repository list](repositories.md).
-- In `zx-package.json`, declare the library entries, dependencies, shared
+- In `zx-package.json`, declare the library entries, dependencies, public
   headers, required assets and license. Keep host providers behind the same
   public entry. Export typed values through [zxv_export in zx_module_init](../docs/c99.md#typed-exports-and-generated-bindings).
   Run `npm run bindings -- modules/NAME` and `npm run bindings:check -- modules/NAME`.
@@ -123,11 +123,12 @@ matrix from verified output. Never edit generated results to mark a pass.
 When moving an entry to C99, type-check both the direct C import and any existing
 TypeScript wrapper with the SDK's `tsconfig.json`. Run a real ZX client of each
 path. For HTTP, the [generated client](../examples/module-libraries/entries/http_text/main.ts)
-checks invalid requests through `text.c`. The [worked example](../examples/core/http.ts)
+checks invalid requests through `text.c`. The [worked example](../examples/core/http/main.ts)
 uses `text.ts` to fetch the public directory and should print `200`.
 
-For a core, add a small runnable `examples/core/NAME.ts` program. Write its
-expected output and an explanation in [site_core_docs.py](../scripts/site_core_docs.py).
+For a core, add runnable six-language examples under `examples/core/NAME/`
+(`main.ts`, `main.js`, `main.c`, `main.lua`, `main.py` and `Main.java`). Write
+its expected output and concise notes in [site_core_docs.py](../scripts/site_core_docs.py).
 Describe the inputs, results and important failure cases for each public entry.
 The directory reads signatures and type definitions from the SDK’s staged module
 revisions. Stage the verified module pin before regenerating the directory.

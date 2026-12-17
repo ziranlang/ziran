@@ -1,0 +1,2 @@
+ziran.Statistics ./binding.c
+ziran.Values ../../python-libs/values.c

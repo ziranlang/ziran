@@ -14,9 +14,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -94,33 +95,153 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Data formats</span>
+          </div>
           <h1>records</h1>
-          <p>
+          <p class="lead">
             Ordered records, stable row ordering and keyed storage with cached integer
             hashes.
           </p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (1)</a><a href="#consumers">Used by (1)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 source</p>
-          <a href="https://git.waozi.xyz/ziran/records/src/branch/master/keymap.c"
+          <p class="eyebrow">C99 module · 4ed7f9af5</p>
+          <a
+            href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/keymap.c"
             >keymap.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/records/src/branch/master/zx-package.json"
-            >Package manifest ↗</a
+            href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/records/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2"
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Sort labels without rearranging the original data</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { orderedIndices } from &quot;../../modules/records/order.ts&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Sort labels without rearranging the original data</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="records">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/records/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/records/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/records/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/records/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/records/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/records/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/records/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/records/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/records/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/records/main.py"
+                  data-file="main.py"
+                  data-note=""
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/records/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/records/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/records/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { orderedIndices } from &quot;../../../modules/records/order.ts&quot;;
 
 export function main() {
   const names = [&quot;beta&quot;, &quot;alpha&quot;, &quot;alpha&quot;];
@@ -129,20 +250,91 @@ export function main() {
   print(order[1]);
   print(names[0]);
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/records.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { orderedIndices } from &quot;../../../modules/records/order.ts&quot;;
+
+export function main() {
+  const names = [&quot;beta&quot;, &quot;alpha&quot;, &quot;alpha&quot;];
+  const order = orderedIndices(names);
+  print(order[0]);
+  print(order[1]);
+  print(names[0]);
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value ordered = zx_import(&quot;../../../modules/records/order.ts&quot;, &quot;orderedIndices&quot;);
+  Value names = zx_list(&quot;beta&quot;, &quot;alpha&quot;, &quot;alpha&quot;);
+  Value order = zx_call(ordered, names);
+  zxv_print(zx_get(order, 0));
+  zxv_print(zx_get(order, 1));
+  zxv_print(zx_get(names, 0));
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local records = require(&quot;records.order&quot;)
+
+local names = table.array(&quot;beta&quot;, &quot;alpha&quot;, &quot;alpha&quot;)
+local order = records.orderedIndices(names)
+print(order[1])
+print(order[2])
+print(names[1])</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import binding as records
+
+names = [&quot;beta&quot;, &quot;alpha&quot;, &quot;alpha&quot;]
+order = records.orderedIndices(names)
+print(order[0])
+print(order[1])
+print(names[0])</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Records;
+import ziran.Values;
+
+public class Main {
+    public static void main(String[] args) {
+        var names = Values.array(&quot;beta&quot;, &quot;alpha&quot;, &quot;alpha&quot;);
+        var order = Records.orderedIndices(names);
+        System.out.println(Values.get(order, 0));
+        System.out.println(Values.get(order, 1));
+        System.out.println(Values.get(names, 0));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/records.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>1
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/records/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>1
 2
 beta</code></pre>
-            <p>
+            </div>
+            <p class="example-caption">
               The two alpha labels retain their original order at indices 1 and 2. The
               first item in the input remains beta.
             </p>
@@ -150,118 +342,178 @@ beta</code></pre>
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-order" open>
-          <summary><code>records/order</code><span>orderedIndices</span></summary>
-          <p>
-            Get a stable lexicographic ordering as zero-based indices. Apply the same
-            indices to parallel arrays without modifying the keys.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">orderedIndices: (keys: string[]) =&gt; number[]</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/order.ts"
-              >Source · order.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_order/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_order/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_order/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_order/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_order/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_order/Main.java"
-              >Java</a
-            >
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">3 entries · 14 exports · 2 types</span>
+        </div>
+        <div class="api-toolbar">
+          <input
+            type="search"
+            id="api-filter"
+            placeholder="Filter entries or symbols…"
+            aria-label="Filter API entries"
+          /><button type="button" id="api-toggle">Expand all</button>
+        </div>
+        <details
+          class="entry"
+          id="api-order"
+          data-api-search="records/order orderedindices get a stable lexicographic ordering as zero-based indices. apply the same indices to parallel arrays without modifying the keys."
+          open
+        >
+          <summary>
+            <div class="entry-title">
+              <code>records/order</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">orderedIndices</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Get a stable lexicographic ordering as zero-based indices. Apply the same
+              indices to parallel arrays without modifying the keys.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">orderedIndices: (keys: string[]) =&gt; number[]</code></pre>
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/order.ts"
+                >Source · order.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_order/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_order/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_order/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_order/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_order/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_order/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-records">
+        <details
+          class="entry"
+          id="api-records"
+          data-api-search="records/records unsignedinteger, recordget, recordset, metaget, metaset read and update day-count records and comma-separated numeric metadata. keep the updated string returned by each setter."
+        >
           <summary>
-            <code>records/records</code
-            ><span>unsignedInteger, recordGet, recordSet, metaGet, metaSet</span>
+            <div class="entry-title">
+              <code>records/records</code><span class="entry-count">5 exports</span>
+            </div>
+            <span class="entry-symbols"
+              >unsignedInteger, recordGet, recordSet, metaGet, metaSet</span
+            >
           </summary>
-          <p>
-            Read and update day-count records and comma-separated numeric metadata. Keep
-            the updated string returned by each setter.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">unsignedInteger: (text: string) =&gt; number
+          <div class="entry-body">
+            <p class="entry-note">
+              Read and update day-count records and comma-separated numeric metadata.
+              Keep the updated string returned by each setter.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">unsignedInteger: (text: string) =&gt; number
 recordGet: (records: string, day: number) =&gt; number
 recordSet: (records: string, day: number, value: number) =&gt; string
 metaGet: (meta: string, index: number) =&gt; number
 metaSet: (meta: string, index: number, value: number) =&gt; string</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/records.ts"
-              >Source · records.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_records/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_records/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_records/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_records/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_records/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_records/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>throws: records.recordSet result is too long</code></li>
+                <li><code>throws: records.metaSet result is too long</code></li>
+                <li><code>throws: records.orderedIndices requires an array</code></li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/records.ts"
+                >Source · records.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_records/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_records/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_records/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_records/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_records/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_records/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-keymap">
+        <details
+          class="entry"
+          id="api-keymap"
+          data-api-search="records/keymap create, lookup, put, erase, clear, copy, entries, size store ordered keys using caller-supplied integer hashing and equality. replacement retains the original key, copy retains insertion hashes, and lookup distinguishes an absent key from a null value. the runnable examples/core/keymap.ts changes a stored key and prints 31, changed and 1."
+        >
           <summary>
-            <code>records/keymap</code
-            ><span>create, lookup, put, erase, clear, copy, entries, size</span>
+            <div class="entry-title">
+              <code>records/keymap</code><span class="entry-count">8 exports</span>
+            </div>
+            <span class="entry-symbols"
+              >create, lookup, put, erase, clear, copy, entries, size</span
+            >
           </summary>
-          <p>
-            Store ordered keys using caller-supplied integer hashing and equality.
-            Replacement retains the original key, copy retains insertion hashes, and
-            lookup distinguishes an absent key from a null value. The runnable
-            examples/core/keymap.ts changes a stored key and prints 31, changed and 1.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">create: (hash: (key: any) =&gt; number | bigint, equal: (stored: any, key: any) =&gt; boolean) =&gt; KeyMap
+          <div class="entry-body">
+            <p class="entry-note">
+              Store ordered keys using caller-supplied integer hashing and equality.
+              Replacement retains the original key, copy retains insertion hashes, and
+              lookup distinguishes an absent key from a null value. The runnable
+              examples/core/keymap.ts changes a stored key and prints 31, changed and 1.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">create: (hash: (key: any) =&gt; number | bigint, equal: (stored: any, key: any) =&gt; boolean) =&gt; KeyMap
 lookup: (map: KeyMap, key: any) =&gt; Lookup
 put: (map: KeyMap, key: any, value: any) =&gt; Lookup
 erase: (map: KeyMap, key: any) =&gt; Lookup
@@ -269,61 +521,106 @@ clear: (map: KeyMap) =&gt; void
 copy: (map: KeyMap) =&gt; KeyMap
 entries: (map: KeyMap) =&gt; any[][]
 size: (map: KeyMap) =&gt; number</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface Lookup {
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface Lookup {
   readonly found: boolean;
   readonly key: any;
   readonly value: any;
 }
-
 export interface KeyMap {
   readonly size: number;
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/keymap.c"
-              >Source · keymap.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/keymap.c"
+                >Source · keymap.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <section class="connections">
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">1 public header</span>
+        </div>
+        <details class="entry header-entry" id="header-keymap-h">
+          <summary>
+            <div class="entry-title">
+              <code>keymap.h</code><span class="entry-count">16 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;keymap.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static Value km_new(Value hash, Value equal);
+static uint64_t km_hash_bits(Value hash);
+static void km_changed(Value table, int delta);
+static Value km_find(Value table, Value key, Value hash);
+static void km_index(Value table, Value entry);
+static void km_resize(Value table, size_t wanted);
+static Value km_result(Value entry);
+static Value km_lookup(Value table, Value key);
+static Value km_append(Value table, Value key, Value value, Value hash);
+static Value km_assign_hash(Value table, Value key, Value value, Value hash, int only_missing);
+static Value km_assign(Value table, Value key, Value value, int only_missing);
+static Value km_remove_entry(Value table, Value entry);
+static Value km_erase(Value table, Value key);
+static void km_clear(Value table);
+static Value km_clone(Value table);
+static Value km_copy(Value table);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/keymap.h"
+                >Header · keymap.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 1 package</h2>
           <div class="tags"><a href="/coverage/python">python</a></div>
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
         </div>
       </section>
       <section class="notes">

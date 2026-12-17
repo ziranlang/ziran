@@ -11,9 +11,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -91,29 +92,150 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Network &amp; system</span>
+          </div>
           <h1>rpc</h1>
-          <p>Read replies and status from remote calls.</p>
+          <p class="lead">Read replies and status from remote calls.</p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#consumers">Used by (2)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 source</p>
-          <a href="https://git.waozi.xyz/ziran/rpc/src/branch/master/reply.c"
+          <p class="eyebrow">C99 module · 2c80be1b6</p>
+          <a
+            href="https://git.waozi.xyz/ziran/rpc/src/commit/2c80be1b6fa3b969d51044f220d0f126fcbc62bf/reply.c"
             >reply.c ↗</a
           >
-          <a href="https://git.waozi.xyz/ziran/rpc/src/branch/master/zx-package.json"
-            >Package manifest ↗</a
+          <a
+            href="https://git.waozi.xyz/ziran/rpc/src/commit/2c80be1b6fa3b969d51044f220d0f126fcbc62bf/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/rpc/commit/2c80be1b6fa3b969d51044f220d0f126fcbc62bf"
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Read a revision and handle malformed input</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { revisionReply } from &quot;../../modules/rpc/reply.ts&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Read a revision and handle malformed input</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="rpc">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/rpc/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/rpc/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/rpc/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/rpc/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/rpc/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/rpc/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/rpc/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/rpc/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/rpc/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/rpc/main.py"
+                  data-file="main.py"
+                  data-note=""
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/rpc/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/rpc/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/rpc/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { revisionReply } from &quot;../../../modules/rpc/reply.ts&quot;;
 
 export function main() {
   const response = revisionReply(&#x27;{&quot;status&quot;:&quot;ok&quot;,&quot;data&quot;:{&quot;revision&quot;:&quot;r2&quot;}}&#x27;);
@@ -122,19 +244,88 @@ export function main() {
   }
   print(revisionReply(&quot;not json&quot;).status);
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/rpc.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { revisionReply } from &quot;../../../modules/rpc/reply.ts&quot;;
+
+export function main() {
+  const response = revisionReply(&#x27;{&quot;status&quot;:&quot;ok&quot;,&quot;data&quot;:{&quot;revision&quot;:&quot;r2&quot;}}&#x27;);
+  if (response.status === &quot;ok&quot;) {
+    print(response.revision);
+  }
+  print(revisionReply(&quot;not json&quot;).status);
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value reply = zx_import(&quot;../../../modules/rpc/reply.ts&quot;, &quot;revisionReply&quot;);
+  Value response = zx_call(reply, &quot;{\&quot;status\&quot;:\&quot;ok\&quot;,\&quot;data\&quot;:{\&quot;revision\&quot;:\&quot;r2\&quot;}}&quot;);
+  if (zx_equal(zx_get(response, &quot;status&quot;), &quot;ok&quot;)) {
+    zxv_print(zx_get(response, &quot;revision&quot;));
+  }
+  zxv_print(zx_get(zx_call(reply, &quot;not json&quot;), &quot;status&quot;));
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local rpc = require(&quot;rpc.reply&quot;)
+
+local response = rpc.revisionReply(&#x27;{&quot;status&quot;:&quot;ok&quot;,&quot;data&quot;:{&quot;revision&quot;:&quot;r2&quot;}}&#x27;)
+if response.status == &quot;ok&quot; then
+  print(response.revision)
+end
+print(rpc.revisionReply(&quot;not json&quot;).status)</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import binding as rpc
+
+response = rpc.revisionReply(&#x27;{&quot;status&quot;:&quot;ok&quot;,&quot;data&quot;:{&quot;revision&quot;:&quot;r2&quot;}}&#x27;)
+if response.status == &quot;ok&quot;:
+    print(response.revision)
+print(rpc.revisionReply(&quot;not json&quot;).status)</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Rpc;
+import ziran.Values;
+
+public class Main {
+    public static void main(String[] args) {
+        var response =
+            Rpc.revisionReply(&quot;{\&quot;status\&quot;:\&quot;ok\&quot;,\&quot;data\&quot;:{\&quot;revision\&quot;:\&quot;r2\&quot;}}&quot;);
+        System.out.println(Values.get(response, &quot;revision&quot;));
+        System.out.println(Values.get(Rpc.revisionReply(&quot;not json&quot;), &quot;status&quot;));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/rpc.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>r2
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/rpc/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>r2
 failed</code></pre>
-            <p>
+            </div>
+            <p class="example-caption">
               Check the reply status before using its revision. The second call shows
               the status returned for invalid JSON.
             </p>
@@ -142,70 +333,85 @@ failed</code></pre>
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-reply" open>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">1 entry · 3 exports · 2 types</span>
+        </div>
+        <details
+          class="entry"
+          id="api-reply"
+          data-api-search="rpc/reply replystatus, reply, revisionreply decode a json reply and check status before using data. use revisionreply to extract a revision. malformed input reports failed."
+          open
+        >
           <summary>
-            <code>rpc/reply</code><span>replyStatus, reply, revisionReply</span>
+            <div class="entry-title">
+              <code>rpc/reply</code><span class="entry-count">3 exports</span>
+            </div>
+            <span class="entry-symbols">replyStatus, reply, revisionReply</span>
           </summary>
-          <p>
-            Decode a JSON reply and check status before using data. Use revisionReply to
-            extract a revision. Malformed input reports failed.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">replyStatus: (value: unknown) =&gt; Status
+          <div class="entry-body">
+            <p class="entry-note">
+              Decode a JSON reply and check status before using data. Use revisionReply
+              to extract a revision. Malformed input reports failed.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">replyStatus: (value: unknown) =&gt; Status
 reply: (text: string | undefined) =&gt; Reply
 revisionReply: (text: string | undefined) =&gt; { status: Status; revision: string; }</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export type Status =
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export type Status =
   &quot;failed&quot; | &quot;ok&quot; | &quot;missing&quot; | &quot;unavailable&quot; | &quot;conflict&quot; | &quot;invalid&quot;;
-
 export interface Reply {
   status: Status;
   data: unknown;
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/rpc/src/commit/2c80be1b6fa3b969d51044f220d0f126fcbc62bf/reply.ts"
-              >Source · reply.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/rpc_reply/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/rpc_reply/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/rpc_reply/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/rpc_reply/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/rpc_reply/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/rpc_reply/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/rpc/src/commit/2c80be1b6fa3b969d51044f220d0f126fcbc62bf/reply.ts"
+                >Source · reply.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/rpc_reply/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/rpc_reply/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/rpc_reply/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/rpc_reply/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/rpc_reply/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/rpc_reply/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <section class="connections">
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 2 packages</h2>
           <div class="tags">
@@ -215,7 +421,7 @@ export interface Reply {
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
         </div>
       </section>
       <section class="notes">

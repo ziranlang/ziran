@@ -14,9 +14,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -94,47 +95,227 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Text &amp; UI</span>
+          </div>
           <h1>color</h1>
-          <p>Make CSS colors from red, green and blue values.</p>
+          <p class="lead">Make CSS colors from red, green and blue values.</p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (1)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#consumers">Used by (2)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">Benchmark · Color conversion</p>
+          <p class="eyebrow">C99 module · b3ba1c3d1</p>
           <a
             href="https://git.waozi.xyz/ziran/color/src/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78/ziran_color.h"
             >ziran_color.h ↗</a
-          ><a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/color/src/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
             href="https://git.waozi.xyz/ziran/color/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78"
-            >Revision b3ba1c3d1</a
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Build a CSS accent color</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { rgb } from &quot;../../modules/color/rgb.ts&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Build a CSS accent color</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="color">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/color/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/color/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/color/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/color/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/color/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/color/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/color/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/color/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/color/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/color/main.py"
+                  data-file="main.py"
+                  data-note="Via Python colorsys module"
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/color/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/color/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/color/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { rgb } from &quot;../../../modules/color/rgb.ts&quot;;
 
 export function main() {
   const accent = rgb(255, 0, 128);
   print(accent);
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/color.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { rgb } from &quot;../../../modules/color/rgb.ts&quot;;
+
+export function main() {
+  const accent = rgb(255, 0, 128);
+  print(accent);
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value rgb = zx_import(&quot;../../../modules/color/rgb.ts&quot;, &quot;rgb&quot;);
+  zxv_print(zx_call(rgb, 255, 0, 128));
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local color = require(&quot;color.rgb&quot;)
+
+print(color.rgb(255, 0, 128))</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import colorsys
+
+h, s, v = colorsys.rgb_to_hsv(1.0, 0.0, 128 / 255)
+r, g, b = colorsys.hsv_to_rgb(h, s, v)
+digits = &quot;0123456789abcdef&quot;
+
+def hex2(channel):
+    value = int(round(channel * 255))
+    return digits[value // 16] + digits[value % 16]
+
+print(&quot;#&quot; + hex2(r) + hex2(g) + hex2(b))</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Color;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(Color.rgb(255, 0, 128));
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/color.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>#ff0080</code></pre>
-            <p>
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/color/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>#ff0080</code></pre>
+            </div>
+            <p class="example-caption">
               Pass red, green and blue channels in that order. Each channel occupies two
               digits of the returned hex color.
             </p>
@@ -142,73 +323,148 @@ export function main() {
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-rgb" open>
-          <summary><code>color/rgb</code><span>rgb</span></summary>
-          <p>
-            Convert three channel values from 0 through 255 to a six-digit color string
-            with a leading #.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">rgb: (red: number, green: number, blue: number) =&gt; string</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/color/src/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78/rgb.ts"
-              >Source · rgb.ts ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/Main.java"
-              >Java</a
-            >
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">1 entry · 1 exports · 0 types</span>
+        </div>
+        <details
+          class="entry"
+          id="api-rgb"
+          data-api-search="color/rgb rgb convert three channel values from 0 through 255 to a six-digit color string with a leading #."
+          open
+        >
+          <summary>
+            <div class="entry-title">
+              <code>color/rgb</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">rgb</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Convert three channel values from 0 through 255 to a six-digit color
+              string with a leading #.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">rgb: (red: number, green: number, blue: number) =&gt; string</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>throws: invalid array index</code></li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/color/src/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78/rgb.ts"
+                >Source · rgb.ts ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/color_rgb/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <div class="panels">
-        <section>
-          <h2>Correctness</h2>
-          <p>RGB, HSV, HLS and YIQ conversion</p>
-          <h3><span class="check">✓</span> Direct native C99 check</h3>
-          <p>
-            Round-tripped 1,000 RGB samples through three color spaces within 10⁻¹² per
-            channel.
-          </p>
-          <h3><span class="check">✓</span> <code>colorsys.rgb_to_hsv</code></h3>
-          <p>Convert a red-channel gradient to HSV and compare rounded channels.</p>
-          <p>
-            All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
-            156.0.8078.114 using the same image.
-          </p>
-          <details>
-            <summary>Show the 16 matching outputs</summary>
-            <pre>
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">1 public header</span>
+        </div>
+        <details class="entry header-entry" id="header-ziran-color-h">
+          <summary>
+            <div class="entry-title">
+              <code>ziran_color.h</code><span class="entry-count">5 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;ziran_color.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum {
+  ZX_RGB_TO_YIQ,
+  ZX_YIQ_TO_RGB,
+  ZX_RGB_TO_HLS,
+  ZX_HLS_TO_RGB,
+  ZX_RGB_TO_HSV,
+  ZX_HSV_TO_RGB
+};</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int zx_color_rgb_format(char *text, double red, double green, double blue);
+static inline double zx_color_unit(double value);
+static inline double zx_color_clamp(double value);
+static inline double zx_color_hue_channel(double low, double high, double hue);
+static inline int zx_color_convert(int mode, const double c[3], double result[3]);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/color/src/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78/ziran_color.h"
+                >Header · ziran_color.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="benchmarks">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Benchmark · Color conversion</p>
+            <h2>Correctness &amp; performance</h2>
+          </div>
+          <span class="muted"
+            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+          >
+        </div>
+        <div class="panels">
+          <section>
+            <h3>Correctness</h3>
+            <p>RGB, HSV, HLS and YIQ conversion</p>
+            <h4><span class="check">✓</span> Direct native C99 check</h4>
+            <p>
+              Round-tripped 1,000 RGB samples through three color spaces within 10⁻¹²
+              per channel.
+            </p>
+            <h4><span class="check">✓</span> <code>colorsys.rgb_to_hsv</code></h4>
+            <p>Convert a red-channel gradient to HSV and compare rounded channels.</p>
+            <p>
+              All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
+              156.0.8078.114 using the same image.
+            </p>
+            <details>
+              <summary>Show the 16 matching outputs</summary>
+              <pre>
 1400 1000 750
 1364 917 750
 1320 833 750
@@ -226,63 +482,78 @@ export function main() {
 480 714 875
 436 733 938
 </pre>
-          </details>
-          <p class="sources">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
-              >Direct check</a
+            </details>
+            <p class="sources">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
+                >Direct check ↗</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/color.py"
+                >Python workload ↗</a
+              >
+            </p>
+          </section>
+          <section>
+            <h3>Client performance</h3>
+            <p class="muted">Median launch to exit · lower is faster</p>
+            <div class="bars">
+              <div class="bar">
+                <span>ZX interpreter</span>
+                <div><i style="width: 60.471%"></i></div>
+                <b>6.63 ms</b>
+              </div>
+              <div class="bar">
+                <span>CPython</span>
+                <div><i style="width: 100%"></i></div>
+                <b>10.97 ms</b>
+              </div>
+            </div>
+            <p>
+              Nine fresh Linux processes per runtime, including startup, imports and the
+              full workload. Compilation is excluded.
+            </p>
+            <dl>
+              <div>
+                <dt>ZX peak RSS</dt>
+                <dd>9.05 MiB</dd>
+              </div>
+              <div>
+                <dt>CPython peak RSS</dt>
+                <dd>13.04 MiB</dd>
+              </div>
+              <div>
+                <dt>ZX object allocations</dt>
+                <dd>3,362</dd>
+              </div>
+              <div>
+                <dt>ZX peak objects</dt>
+                <dd>3,193</dd>
+              </div>
+            </dl>
+            <small
+              >Measured revision
+              <a
+                href="https://git.waozi.xyz/ziran/color/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78"
+                >b3ba1c3d1</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
+                >Method</a
+              ></small
             >
-            ·
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/color.py"
-              >Python workload</a
-            >
-          </p>
-        </section>
-        <section>
-          <h2>Client performance</h2>
-          <p class="muted">Median launch to exit · lower is faster</p>
-          <div class="bars">
-            <div class="bar">
-              <span>ZX interpreter</span>
-              <div><i style="width: 60.471%"></i></div>
-              <b>6.63 ms</b>
-            </div>
-            <div class="bar">
-              <span>CPython</span>
-              <div><i style="width: 100%"></i></div>
-              <b>10.97 ms</b>
-            </div>
-          </div>
-          <p>
-            Nine fresh Linux processes per runtime, including startup, imports and the
-            full workload. Compilation is excluded.
-          </p>
-          <dl>
-            <div>
-              <dt>ZX peak RSS</dt>
-              <dd>9.05 MiB</dd>
-            </div>
-            <div>
-              <dt>CPython peak RSS</dt>
-              <dd>13.04 MiB</dd>
-            </div>
-            <div>
-              <dt>ZX object allocations</dt>
-              <dd>3,362</dd>
-            </div>
-            <div>
-              <dt>ZX peak objects</dt>
-              <dd>3,193</dd>
-            </div>
-          </dl>
-          <small
-            >Memory covers the whole client process. ZX object counts come from a
-            separate profiling run.</small
-          >
-        </section>
-      </div>
-      <section class="connections">
+            <details>
+              <summary>ZX image SHA-256</summary>
+              <code
+                >38d672ab58d78d4564447286c3b6c190ad95c188cb43abbcc047b0f8168e08fc</code
+              >
+            </details>
+          </section>
+        </div>
+      </section>
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 2 packages</h2>
           <div class="tags">
@@ -292,31 +563,12 @@ export function main() {
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
         </div>
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags"><a href="/coverage/mui">mui</a></div>
-      </section>
-      <section class="notes">
-        <h2>Benchmark environment</h2>
-        <p>
-          2026-12-16 UTC · Linux x86_64 · AMD Ryzen 9 9950X 16-Core Processor ·
-          <a
-            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
-            >Method</a
-          >
-          ·
-          <a
-            href="https://git.waozi.xyz/ziran/color/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78"
-            >Measured revision b3ba1c3d1</a
-          >
-        </p>
-        <details>
-          <summary>ZX image SHA-256</summary>
-          <code>38d672ab58d78d4564447286c3b6c190ad95c188cb43abbcc047b0f8168e08fc</code>
-        </details>
       </section>
     </main>
     <footer>

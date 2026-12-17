@@ -14,9 +14,10 @@
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
+    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -94,84 +95,291 @@
       </div>
     </header>
     <main id="main">
-      <header class="intro-band">
+      <header class="detail-hero">
         <div>
-          <a href="/core">← Core modules</a>
+          <div class="crumb-row">
+            <a href="/core">← Core modules</a
+            ><span class="module-cat">Text &amp; UI</span>
+          </div>
           <h1>text</h1>
-          <p>
+          <p class="lead">
             Text helpers for trimming, formatting, UTF-8, regular expressions and
             Markdown.
           </p>
+          <nav class="jump-nav" aria-label="On this page">
+            <a href="#example">Examples (6)</a><a href="#api">API reference</a
+            ><a href="#headers">C99 headers (24)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#consumers">Used by (17)</a>
+          </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">Benchmark · Text processing</p>
+          <p class="eyebrow">C99 module · f7aa81941</p>
           <a
-            href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/markdown_format.c"
+            href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/markdown_format.c"
             >markdown_format.c ↗</a
-          ><a
-            href="https://git.waozi.xyz/ziran/text/commit/a1cb6e02531823ff030290934c80c97f9be887eb"
-            >Revision a1cb6e025</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/zx-package.json"
+            >zx-package.json ↗</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/text/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff"
+            >Pinned commit ↗</a
           >
         </div>
       </header>
-      <section id="example">
-        <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Parse Markdown into a reusable document</h2>
-        <div class="walkthrough">
+      <section id="example" class="workbench-section">
+        <div class="section-head">
           <div>
-            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { parseDocument, renderHtml } from &quot;../../modules/text/markdown_format&quot;;
+            <p class="eyebrow">Runnable examples · 6 languages</p>
+            <h2>Parse Markdown into a reusable document</h2>
+          </div>
+          <span class="verified-pill"
+            ><span class="check" aria-hidden="true">✓</span> Verified in all 6
+            frontends</span
+          >
+        </div>
+        <div class="workbench" data-module="text">
+          <div class="code-studio">
+            <div class="studio-bar">
+              <div class="lang-tabs" role="tablist" aria-label="Example language">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ts"
+                  aria-selected="true"
+                  aria-controls="panel-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                  data-command="./ziran run examples/core/text/main.ts"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/text/main.ts"
+                  data-file="main.ts"
+                  data-note=""
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-js"
+                  aria-selected="false"
+                  aria-controls="panel-js"
+                  tabindex="-1"
+                  data-lang="js"
+                  data-command="./ziran run examples/core/text/main.js"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/text/main.js"
+                  data-file="main.js"
+                  data-note=""
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-c99"
+                  aria-selected="false"
+                  aria-controls="panel-c99"
+                  tabindex="-1"
+                  data-lang="c99"
+                  data-command="./ziran run examples/core/text/main.c"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/text/main.c"
+                  data-file="main.c"
+                  data-note=""
+                >
+                  C99</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-lua"
+                  aria-selected="false"
+                  aria-controls="panel-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                  data-command="./ziran run examples/core/text/main.lua"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/text/main.lua"
+                  data-file="main.lua"
+                  data-note=""
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-python"
+                  aria-selected="false"
+                  aria-controls="panel-python"
+                  tabindex="-1"
+                  data-lang="python"
+                  data-command="./ziran run examples/core/text/main.py"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/text/main.py"
+                  data-file="main.py"
+                  data-note=""
+                >
+                  Python</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="tab-java"
+                  aria-selected="false"
+                  aria-controls="panel-java"
+                  tabindex="-1"
+                  data-lang="java"
+                  data-command="./ziran run examples/core/text/Main.java"
+                  data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/text/Main.java"
+                  data-file="Main.java"
+                  data-note=""
+                >
+                  Java
+                </button>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="copy-btn" data-copy>Copy</button>
+                <a
+                  class="source-link"
+                  data-source-link
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/text/main.ts"
+                  >Source ↗</a
+                >
+              </div>
+            </div>
+            <div class="studio-panels">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+                <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { parseDocument, renderHtml } from &quot;../../../modules/text/markdown_format&quot;;
 
 export function main() {
   const document = parseDocument(&quot;# Notes\n\nHello **world**.&quot;);
   print(document.children[0].kind);
   print(renderHtml(document).trim());
 }</code></pre>
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/text.ts"
-              >Open source ↗</a
-            >
-            · <a href="#api">API reference ↓</a>
+              </div>
+              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+                <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
+import { parseDocument, renderHtml } from &quot;../../../modules/text/markdown_format&quot;;
+
+export function main() {
+  const document = parseDocument(&quot;# Notes\n\nHello **world**.&quot;);
+  print(document.children[0].kind);
+  print(renderHtml(document).trim());
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+                <pre><code class="language-c">#include &lt;zx.h&gt;
+
+int main(void) {
+  Value parse = zx_import(&quot;../../../modules/text/markdown_format.c&quot;, &quot;parseDocument&quot;);
+  Value render = zx_import(&quot;../../../modules/text/markdown_format.c&quot;, &quot;renderHtml&quot;);
+  Value doc = zx_call(parse, &quot;# Notes\n\nHello **world**.&quot;);
+  zxv_print(zx_get(zx_get(zx_get(doc, &quot;children&quot;), 0), &quot;kind&quot;));
+  zxv_print(zx_method(zx_call(render, doc), &quot;trim&quot;));
+  return 0;
+}</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+                <pre><code class="language-lua">local markdown = require(&quot;text.markdown_format&quot;)
+
+local doc = markdown.parseDocument(&quot;# Notes\n\nHello **world**.&quot;)
+print(doc.children[1].kind)
+local html = string.gsub(markdown.renderHtml(doc), &quot;%s+$&quot;, &quot;&quot;)
+print(html)</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="panel-python"
+                aria-labelledby="tab-python"
+                hidden
+              >
+                <pre><code class="language-python">import binding as markdown
+
+doc = markdown.parseDocument(&quot;# Notes\n\nHello **world**.&quot;)
+print(doc.children[0].kind)
+print(markdown.renderHtml(doc).strip())</code></pre>
+              </div>
+              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+                <pre><code class="language-java">import ziran.Text;
+import ziran.Values;
+
+public class Main {
+    public static void main(String[] args) {
+        var doc = Text.parseDocument(&quot;# Notes\n\nHello **world**.&quot;);
+        var first = Values.get(Values.get(doc, &quot;children&quot;), 0);
+        System.out.println(Values.get(first, &quot;kind&quot;));
+        System.out.println(Text.renderHtml(doc).trim());
+    }
+}</code></pre>
+              </div>
+            </div>
           </div>
-          <div>
-            <h3>Run from the SDK root</h3>
-            <pre><code class="language-bash">./ziran run examples/core/text.ts</code></pre>
-            <h3>Expected output</h3>
-            <pre class="result"><code>heading
+          <div class="run-panel">
+            <div class="run-block">
+              <div class="run-label">
+                <span>Run from SDK root</span
+                ><span class="adapter-badge" data-lang-note hidden></span>
+              </div>
+              <pre
+                class="cmd"
+              ><code class="language-bash" data-run-cmd>./ziran run examples/core/text/main.ts</code></pre>
+            </div>
+            <div class="run-block">
+              <div class="run-label">
+                <span>Verified output</span
+                ><span class="muted">Identical across all 6 languages</span>
+              </div>
+              <pre class="result"><code>heading
 &lt;h1&gt;Notes&lt;/h1&gt;
 &lt;p&gt;Hello &lt;strong&gt;world&lt;/strong&gt;.&lt;/p&gt;</code></pre>
-            <p>
+            </div>
+            <p class="example-caption">
               Read the heading node, then render the same document as HTML. Marked and
-              the Markdown editor use this shared parser through their own APIs.
+              the Markdown editor both use this parser through their own APIs.
             </p>
           </div>
         </div>
       </section>
       <section id="api" class="reference">
-        <h2>API reference</h2>
-        <p class="muted">
-          TypeScript signatures for the shared SDK. Open an entry for its types, source
-          and examples in six languages.
-        </p>
-        <details class="entry" id="api-markdown_format" open>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Generated from pinned exports</p>
+            <h2>API reference</h2>
+          </div>
+          <span class="muted">11 entries · 41 exports · 20 types</span>
+        </div>
+        <div class="api-toolbar">
+          <input
+            type="search"
+            id="api-filter"
+            placeholder="Filter entries or symbols…"
+            aria-label="Filter API entries"
+          /><button type="button" id="api-toggle">Expand all</button>
+        </div>
+        <details
+          class="entry"
+          id="api-markdown_format"
+          data-api-search="text/markdown_format parsedocument, parseinline, renderhtml parse a document or inline text into neutral nodes with kind, source text, attributes and children. renderhtml consumes the document. select gfm explicitly for tables, task lists and strikethrough. see the data formats guide for the relationship to marked compatibility."
+          open
+        >
           <summary>
-            <code>text/markdown_format</code
-            ><span>parseDocument, parseInline, renderHtml</span>
+            <div class="entry-title">
+              <code>text/markdown_format</code
+              ><span class="entry-count">3 exports</span>
+            </div>
+            <span class="entry-symbols">parseDocument, parseInline, renderHtml</span>
           </summary>
-          <p>
-            Parse a document or inline text into neutral nodes with kind, source text,
-            attributes and children. renderHtml consumes the document. Select gfm
-            explicitly for tables, task lists and strikethrough. See the data formats
-            guide for the relationship to Marked compatibility.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">parseDocument: (source: string, options?: MarkdownOptions) =&gt; MarkdownDocument
+          <div class="entry-body">
+            <p class="entry-note">
+              Parse a document or inline text into neutral nodes with kind, source text,
+              attributes and children. renderHtml consumes the document. Select gfm
+              explicitly for tables, task lists and strikethrough. See the data formats
+              guide for the relationship to Marked compatibility.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">parseDocument: (source: string, options?: MarkdownOptions) =&gt; MarkdownDocument
 parseInline: (source: string, options?: MarkdownOptions) =&gt; MarkdownNode[]
 renderHtml: (document: MarkdownDocument, options?: MarkdownOptions) =&gt; string</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface MarkdownOptions {
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface MarkdownOptions {
   gfm?: boolean;
   /** Bare autolink extension; defaults to gfm. */
   autolinks?: boolean;
@@ -180,7 +388,6 @@ renderHtml: (document: MarkdownDocument, options?: MarkdownOptions) =&gt; string
   breaks?: boolean;
   pedantic?: boolean;
 }
-
 export interface MarkdownNode {
   kind: string;
   source?: string;
@@ -188,241 +395,316 @@ export interface MarkdownNode {
   attributes?: Record&lt;string, any&gt;;
   children: MarkdownNode[];
 }
-
 export interface MarkdownDocument {
   children: MarkdownNode[];
   references: Record&lt;string, { href: string; title?: string }&gt;;
   options: MarkdownOptions;
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/markdown_format.c"
-              >Source · markdown_format.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/markdown_format.c"
+                >Source · markdown_format.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown_format/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-ascii">
+        <details
+          class="entry"
+          id="api-ascii"
+          data-api-search="text/ascii trim, equalignoringcase, integer trim text, compare strings ignoring ascii case or parse an integer."
+        >
           <summary>
-            <code>text/ascii</code><span>trim, equalIgnoringCase, integer</span>
+            <div class="entry-title">
+              <code>text/ascii</code><span class="entry-count">3 exports</span>
+            </div>
+            <span class="entry-symbols">trim, equalIgnoringCase, integer</span>
           </summary>
-          <p>Trim text, compare strings ignoring ASCII case or parse an integer.</p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">trim: (text: string) =&gt; string
+          <div class="entry-body">
+            <p class="entry-note">
+              Trim text, compare strings ignoring ASCII case or parse an integer.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">trim: (text: string) =&gt; string
 equalIgnoringCase: (a: string, b: string) =&gt; boolean
 integer: (text: string) =&gt; number</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/ascii.c"
-              >Source · ascii.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/Main.java"
-              >Java</a
-            >
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/ascii.c"
+                >Source · ascii.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_ascii/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-concat">
-          <summary><code>text/concat</code><span>concat</span></summary>
-          <p>
-            Join a sequence of strings in order. Include any separators in the parts
-            array.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">concat: (parts: string[]) =&gt; string</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/concat.c"
-              >Source · concat.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/Main.java"
-              >Java</a
-            >
+        <details
+          class="entry"
+          id="api-concat"
+          data-api-search="text/concat concat join a sequence of strings in order. include any separators in the parts array."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>text/concat</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">concat</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Join a sequence of strings in order. Include any separators in the parts
+              array.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">concat: (parts: string[]) =&gt; string</code></pre>
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/concat.c"
+                >Source · concat.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_concat/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-fit">
-          <summary><code>text/fit</code><span>chooseTextFit</span></summary>
-          <p>
-            Match candidate sizes to measured heights and choose a fit under the
-            supplied maximum height.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">chooseTextFit: (sizes: number[], heights: number[], maximum: number) =&gt; TextFit</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface TextFit {
+        <details
+          class="entry"
+          id="api-fit"
+          data-api-search="text/fit choosetextfit match candidate sizes to measured heights and choose a fit under the supplied maximum height."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>text/fit</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">chooseTextFit</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Match candidate sizes to measured heights and choose a fit under the
+              supplied maximum height.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">chooseTextFit: (sizes: number[], heights: number[], maximum: number) =&gt; TextFit</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface TextFit {
   size: number;
   height: number;
   naturalHeight: number;
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/fit.c"
-              >Source · fit.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/fit.c"
+                >Source · fit.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_fit/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-format">
-          <summary><code>text/format</code><span>filled</span></summary>
-          <p>Fill one or two %d placeholders with numbers in argument order.</p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">filled: (template: string, first: number, second?: number) =&gt; string</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/format.c"
-              >Source · format.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/Main.java"
-              >Java</a
-            >
-          </div>
-        </details>
-        <details class="entry" id="api-marked">
+        <details
+          class="entry"
+          id="api-format"
+          data-api-search="text/format filled fill one or two %d placeholders with numbers in argument order."
+        >
           <summary>
-            <code>text/marked</code
-            ><span
+            <div class="entry-title">
+              <code>text/format</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">filled</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Fill one or two %d placeholders with numbers in argument order.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">filled: (template: string, first: number, second?: number) =&gt; string</code></pre>
+            </div>
+
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/format.c"
+                >Source · format.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_format/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
+          </div>
+        </details>
+        <details
+          class="entry"
+          id="api-marked"
+          data-api-search="text/marked marked, marked, parse, parseinline, lexer, parser, defaults, getdefaults, use, setoptions, options, walktokens, lexer, parser, tokenizer, renderer, textrenderer, hooks, createdocument, member parse markdown or inline text. use the lexer and parser separately to inspect tokens, or configure an instance with extensions."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>text/marked</code><span class="entry-count">20 exports</span>
+            </div>
+            <span class="entry-symbols"
               >Marked, marked, parse, parseInline, lexer, parser, defaults, getDefaults,
               use, setOptions, options, walkTokens, Lexer, Parser, Tokenizer, Renderer,
               TextRenderer, Hooks, createDocument, member</span
             >
           </summary>
-          <p>
-            Parse Markdown or inline text. Use the lexer and parser separately to
-            inspect tokens, or configure an instance with extensions.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">Marked: new (...options: MarkedExtension[]) =&gt; Marked
+          <div class="entry-body">
+            <p class="entry-note">
+              Parse Markdown or inline text. Use the lexer and parser separately to
+              inspect tokens, or configure an instance with extensions.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">Marked: new (...options: MarkedExtension[]) =&gt; Marked
 marked: MarkedFunction
 parse: MarkedFunction
 parseInline: (src: string, options?: MarkedOptions) =&gt; any
@@ -442,19 +724,18 @@ TextRenderer: new () =&gt; any
 Hooks: { new (options?: MarkedOptions): any; passThroughHooks: Set&lt;string&gt;; passThroughHooksRespectAsync: Set&lt;string&gt;; }
 createDocument: () =&gt; MarkedDocument
 member: (fn: unknown, name: string) =&gt; any</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">interface TokenData {
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">interface TokenData {
   type: string;
   raw: string;
   text?: string;
   [key: string]: any;
 }
-
 export interface Token extends TokenData {
   tokens?: TokenData[];
 }
-
 export interface MarkedOptions {
   async?: boolean;
   breaks?: boolean;
@@ -467,13 +748,9 @@ export interface MarkedOptions {
   extensions?: any[];
   walkTokens?: (token: Token) =&gt; any;
 }
-
 export type MarkedExtension = MarkedOptions;
-
 export type Links = Record&lt;string, { href: string; title?: string }&gt;;
-
 export type TokensList = Token[] &amp; { links: Links };
-
 export interface Marked {
   defaults: MarkedOptions;
   parse(src: string, options?: MarkedOptions): any;
@@ -486,73 +763,83 @@ export interface Marked {
   walkTokens(tokens: Token[], callback: (token: Token) =&gt; any): any[];
   [key: string]: any;
 }
-
 export interface MarkedDocument {
   parse(src: string, options?: MarkedOptions): any;
   parseInline(src: string, options?: MarkedOptions): any;
   stats(): { blocks: number; reused: number };
 }
-
 export interface MarkedFunction {
   (src: string, options?: MarkedOptions): any;
   [key: string]: any;
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/marked.c"
-              >Source · marked.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/marked.c"
+                >Source · marked.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_marked/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-markdown">
+        <details
+          class="entry"
+          id="api-markdown"
+          data-api-search="text/markdown markdownlines, editablemarkdownlines, markdownnext produce display or editable lines. for incremental processing, pass the cursor to the next step."
+        >
           <summary>
-            <code>text/markdown</code
-            ><span>markdownLines, editableMarkdownLines, markdownNext</span>
+            <div class="entry-title">
+              <code>text/markdown</code><span class="entry-count">3 exports</span>
+            </div>
+            <span class="entry-symbols"
+              >markdownLines, editableMarkdownLines, markdownNext</span
+            >
           </summary>
-          <p>
-            Produce display or editable lines. For incremental processing, pass the
-            cursor to the next step.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">markdownLines: (text: string) =&gt; MarkdownLine[]
+          <div class="entry-body">
+            <p class="entry-note">
+              Produce display or editable lines. For incremental processing, pass the
+              cursor to the next step.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">markdownLines: (text: string) =&gt; MarkdownLine[]
 editableMarkdownLines: (text: string) =&gt; MarkdownLine[]
 markdownNext: (text: string, cursor?: MarkdownCursor) =&gt; MarkdownStep</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">type SpanStyle =
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">type SpanStyle =
   &quot;plain&quot; | &quot;strong&quot; | &quot;emphasis&quot; | &quot;code&quot; | &quot;link&quot; | &quot;strike&quot; | &quot;strong-emphasis&quot;;
-
 export type MarkdownSpan = { text: string; style: SpanStyle; image?: boolean };
-
 export type MarkdownLine = {
   // Source between LF separators, including a CR in CRLF input.
   text: string;
@@ -574,182 +861,1356 @@ export type MarkdownLine = {
   contentStart?: number;
   contentEnd?: number;
 };
-
 export type MarkdownCursor = {
   offset: number;
   fence: string;
   width: number;
   indent: number;
 };
-
 type MarkdownStep = { line: MarkdownLine; next: MarkdownCursor | undefined };</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/markdown.c"
-              >Source · markdown.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/markdown.c"
+                >Source · markdown.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_markdown/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-utf8">
+        <details
+          class="entry"
+          id="api-utf8"
+          data-api-search="text/utf8 bytelength, encodeutf8, decodeutf8, cellwidth, displaywidth bytelength counts the bytes written by encodeutf8. for example, café takes five bytes and four display cells. lua strings are read as utf-8. decodeutf8 returns undefined for malformed sequences or invalid byte values. set ambiguouswide to count ambiguous characters as two cells."
+        >
           <summary>
-            <code>text/utf8</code
-            ><span>byteLength, encodeUtf8, decodeUtf8, cellWidth, displayWidth</span>
+            <div class="entry-title">
+              <code>text/utf8</code><span class="entry-count">5 exports</span>
+            </div>
+            <span class="entry-symbols"
+              >byteLength, encodeUtf8, decodeUtf8, cellWidth, displayWidth</span
+            >
           </summary>
-          <p>
-            byteLength counts the bytes written by encodeUtf8. For example, café takes
-            five bytes and four display cells. Lua strings are read as UTF-8. decodeUtf8
-            returns undefined for malformed sequences or invalid byte values. Set
-            ambiguousWide to count ambiguous characters as two cells.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">byteLength: (text: string) =&gt; number
+          <div class="entry-body">
+            <p class="entry-note">
+              byteLength counts the bytes written by encodeUtf8. For example, café takes
+              five bytes and four display cells. Lua strings are read as UTF-8.
+              decodeUtf8 returns undefined for malformed sequences or invalid byte
+              values. Set ambiguousWide to count ambiguous characters as two cells.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">byteLength: (text: string) =&gt; number
 encodeUtf8: (text: string) =&gt; number[]
 decodeUtf8: (bytes: number[]) =&gt; string | undefined
 cellWidth: (codepoint: number, ambiguousWide?: boolean) =&gt; number
 displayWidth: (text: string, ambiguousWide?: boolean) =&gt; number</code></pre>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/utf8.c"
-              >Source · utf8.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li>
+                  <code
+                    >decodeUtf8 → returns undefined on invalid input or failure</code
+                  >
+                </li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/utf8.c"
+                >Source · utf8.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
-        <details class="entry" id="api-html_format">
-          <summary><code>text/html_format</code><span>parseFragment</span></summary>
-          <p>
-            Parse an HTML fragment into neutral element and text nodes with attributes
-            and children. The shared HTML tokenizer decodes character references.
-            Parsing is inert; the caller chooses which elements, attributes and URLs to
-            render or execute.
-          </p>
-          <pre
-            class="signatures"
-          ><code class="language-typescript">parseFragment: (source: string) =&gt; HtmlFragment</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">export interface HtmlNode {
+        <details
+          class="entry"
+          id="api-html_format"
+          data-api-search="text/html_format parsefragment parse an html fragment into neutral element and text nodes with attributes and children. the html tokenizer decodes character references. parsing is inert; the caller chooses which elements, attributes and urls to render or execute."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>text/html_format</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">parseFragment</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Parse an HTML fragment into neutral element and text nodes with attributes
+              and children. The HTML tokenizer decodes character references. Parsing is
+              inert; the caller chooses which elements, attributes and URLs to render or
+              execute.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">parseFragment: (source: string) =&gt; HtmlFragment</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Types</h3>
+              <pre><code class="language-typescript">export interface HtmlNode {
   kind: &quot;text&quot; | &quot;element&quot;;
   text?: string;
   tag?: string;
   attributes?: Record&lt;string, string&gt;;
   children?: HtmlNode[];
 }
-
 export interface HtmlFragment {
   children: HtmlNode[];
 }</code></pre>
-          </details>
-          <p>
-            <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/html_format.c"
-              >Source · html_format.c ↗</a
-            >
-          </p>
-          <div class="tags">
-            Examples
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.c"
-              >C99</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.ts"
-              >TypeScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.js"
-              >JavaScript</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.lua"
-              >Lua</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.py"
-              >Python</a
-            >
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/Main.java"
-              >Java</a
-            >
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>throws: HTML source must be a string</code></li>
+                <li><code>throws: HTML source is too large</code></li>
+                <li><code>throws: HTML allocation failed</code></li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/html_format.c"
+                >Source · html_format.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
+          </div>
+        </details>
+        <details
+          class="entry"
+          id="api-casing"
+          data-api-search="text/casing lowercase, uppercase unicode 15.1 full lowercase and uppercase on utf-16 text. mode 0 selects default casing, 1 turkic and 2 lithuanian. context uses the original input; expansions, supplementary characters and isolated surrogates are preserved. locale names and argument coercion belong to callers."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>text/casing</code><span class="entry-count">2 exports</span>
+            </div>
+            <span class="entry-symbols">lowercase, uppercase</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Unicode 15.1 full lowercase and uppercase on UTF-16 text. Mode 0 selects
+              default casing, 1 Turkic and 2 Lithuanian. Context uses the original
+              input; expansions, supplementary characters and isolated surrogates are
+              preserved. Locale names and argument coercion belong to callers.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">lowercase: (text: string, mode?: number) =&gt; string
+uppercase: (text: string, mode?: number) =&gt; string</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li><code>throws: text.casing requires a numeric mode</code></li>
+                <li><code>throws: text.casing mode must be 0, 1 or 2</code></li>
+                <li><code>throws: text.casing size overflow</code></li>
+                <li><code>throws: text.casing out of memory</code></li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/casing.c"
+                >Source · casing.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_casing/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_casing/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_casing/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_casing/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_casing/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_casing/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
+          </div>
+        </details>
+        <details
+          class="entry"
+          id="api-pattern"
+          data-api-search="text/pattern matchat match byte arrays with the bounded lua-grammar pattern engine. matchat returns span offsets, captures and explicit status. lua naming, indexing and replacement callbacks remain in its adapter."
+        >
+          <summary>
+            <div class="entry-title">
+              <code>text/pattern</code><span class="entry-count">1 export</span>
+            </div>
+            <span class="entry-symbols">matchAt</span>
+          </summary>
+          <div class="entry-body">
+            <p class="entry-note">
+              Match byte arrays with the bounded Lua-grammar pattern engine. matchAt
+              returns span offsets, captures and explicit status. Lua naming, indexing
+              and replacement callbacks remain in its adapter.
+            </p>
+            <div class="api-sub">
+              <h3>Exports</h3>
+              <pre
+                class="signatures"
+              ><code class="language-typescript">matchAt: (subject: number[], pattern: number[], start?: number) =&gt; { matched: boolean; end: number; error: number; captures: { start: number; length: number; }[]; }</code></pre>
+            </div>
+            <div class="api-sub">
+              <h3>Errors &amp; failure results</h3>
+              <ul class="error-list">
+                <li>
+                  <code
+                    >matchAt → { matched: boolean; end: number; error: number; captures:
+                    { start: number; length: number; }[]; }</code
+                  >
+                </li>
+                <li><code>throws: pattern requires byte arrays</code></li>
+                <li><code>throws: pattern span too large</code></li>
+                <li><code>throws: pattern requires integer bytes in 0..255</code></li>
+                <li><code>throws: pattern start is outside the subject</code></li>
+                <li><code>throws: pattern out of memory</code></li>
+              </ul>
+            </div>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/pattern.c"
+                >Source · pattern.c ↗</a
+              >
+              <div class="tags">
+                <span class="tags-label">Test clients</span
+                ><a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_pattern/main.c"
+                  >C99</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_pattern/main.ts"
+                  >TypeScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_pattern/main.js"
+                  >JavaScript</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_pattern/main.lua"
+                  >Lua</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_pattern/main.py"
+                  >Python</a
+                >
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_pattern/Main.java"
+                  >Java</a
+                >
+              </div>
+            </div>
           </div>
         </details>
       </section>
-      <div class="panels">
-        <section>
-          <h2>Correctness</h2>
-          <p>URI resolution, UTF-8, regular expressions and string building</p>
-          <h3><span class="check">✓</span> Direct native C99 check</h3>
-          <p>
-            Checked URI component boundaries and resolved a path containing both parent
-            and current directory segments.
-          </p>
-          <h3><span class="check">✓</span> <code>urllib.parse.urljoin</code></h3>
-          <p>
-            Resolve relative references with a query and fragment against an HTTPS base.
-          </p>
-          <p>
-            All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
-            156.0.8078.114 using the same image.
-          </p>
-          <details>
-            <summary>Show the 16 matching outputs</summary>
-            <pre>
+      <section id="headers" class="reference">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Native C99 interface</p>
+            <h2>C99 headers</h2>
+          </div>
+          <span class="muted">24 public headers</span>
+        </div>
+        <details class="entry header-entry" id="header-ziran-text-h">
+          <summary>
+            <div class="entry-title">
+              <code>ziran_text.h</code><span class="entry-count">4 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;ziran_text.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline uint16_t zx_text_fold_ascii(uint16_t unit);
+static inline unsigned zx_text_continuation_count(unsigned lead);
+static inline int zx_text_valid_scalar(unsigned code, unsigned count);
+static inline int zx_text_utf8_valid(const unsigned char *bytes, size_t length);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/ziran_text.h"
+                >Header · ziran_text.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-value-h">
+          <summary>
+            <div class="entry-title">
+              <code>value.h</code><span class="entry-count">7 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;value.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static void require_string(zx_value text, const char *message);
+static void require_array(zx_value array, const char *message);
+static void number_error(zx_value value, zx_value prefix);
+static double checked_number(zx_value value, const char *prefix);
+static zx_value text_slice(zx_value text, double start, double end);
+static void push(zx_value array, zx_value item);
+static zx_value join_parts(zx_value parts, double start, double end);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/value.h"
+                >Header · value.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-markdown-format-h">
+          <summary>
+            <div class="entry-title">
+              <code>markdown_format.h</code
+              ><span class="entry-count">9 fns · 4 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;markdown_format.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  const void *context;
+  size_t length;
+  unsigned (*read)(const void *context, size_t offset);
+} ZxMarkdownSource;
+typedef struct {
+  size_t start, end;
+} ZxMarkdownRange;
+typedef struct {
+  ZxMarkdownRange marker;
+  unsigned character, number;
+  bool ordered;
+} ZxMarkdownMarker;
+typedef struct {
+  ZxMarkdownRange raw, content;
+} ZxMarkdownCode;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static unsigned zx_md_at(const ZxMarkdownSource *s, size_t i);
+static bool zx_md_blank(unsigned c);
+static size_t zx_md_run(const ZxMarkdownSource *s, size_t i, size_t end, unsigned c);
+static bool zx_md_heading(const ZxMarkdownSource *s, size_t start, size_t end, bool allow_unseparated, ZxMarkdownMarker *out);
+static size_t zx_md_heading_content_end(const ZxMarkdownSource *s, size_t start, size_t end);
+static bool zx_md_rule(const ZxMarkdownSource *s, size_t start, size_t end, ZxMarkdownMarker *out);
+static bool zx_md_fence(const ZxMarkdownSource *s, size_t start, size_t end, bool opening, ZxMarkdownMarker *out);
+static bool zx_md_list_marker(const ZxMarkdownSource *s, size_t start, size_t end, ZxMarkdownMarker *out);
+static bool zx_md_code(const ZxMarkdownSource *s, size_t start, size_t end, ZxMarkdownCode *out);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/markdown_format.h"
+                >Header · markdown_format.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-markdown-document-h">
+          <summary>
+            <div class="entry-title">
+              <code>markdown_document.h</code
+              ><span class="entry-count">13 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;markdown_document.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  bool gfm, breaks, pedantic;
+} ZxMarkdownDialect;
+typedef struct {
+  Value children, references;
+  ZxMarkdownDialect dialect;
+} ZxMarkdownDocument;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static Value formatOptions(Value input);
+static Value formatLexer(Value options);
+static Value formatNodes(Value tokens);
+static Value formatNode(Value t);
+static Value formatTokens(Value nodes);
+static Value formatToken(Value node);
+static Value zx_format_document(Value source, Value options);
+static Value zx_format_inline(Value source, Value options);
+static Value zx_format_html(Value document, Value options);
+static Value zx_markdown_options(ZxMarkdownDialect dialect);
+static ZxMarkdownDocument zx_markdown_parse(Value source, ZxMarkdownDialect dialect);
+static Value zx_markdown_inline(Value source, ZxMarkdownDialect dialect);
+static Value zx_markdown_html(ZxMarkdownDocument document);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/markdown_document.h"
+                >Header · markdown_document.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-markdown-parser-h">
+          <summary>
+            <div class="entry-title">
+              <code>markdown_parser.h</code><span class="entry-count">1 fn</span>
+            </div>
+            <span class="entry-symbols">#include &quot;markdown_parser.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static Value createLexer(Value options);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/markdown_parser.h"
+                >Header · markdown_parser.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-markdown-values-h">
+          <summary>
+            <div class="entry-title">
+              <code>markdown_values.h</code><span class="entry-count">45 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;markdown_values.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static int length(Value v);
+static Value at(Value v, int i);
+static Value field(Value v, const char *k);
+static void set(Value v, const char *k, Value x);
+static bool flag(Value v, const char *k);
+static Value join(Value list);
+static Value wrap(const char *before, Value text, const char *after);
+static void extend(Value v, Value source);
+static Value copy(Value source);
+static Value tail(Value s, int from);
+static int ch(Value s, int i);
+static unsigned formatRead(const void *context, size_t offset);
+static ZxMarkdownSource formatSource(const Value *source);
+static int scalarAt(Value s, int i);
+static bool blank(int c);
+static bool white(int c);
+static bool digit(int c);
+static bool letter(int c);
+static bool word(int c);
+static bool punctuationAscii(int c);
+static bool punct(int c);
+static bool oneof(int c, const char *chars);
+static int skip(Value s, int i);
+static int repeat(Value s, int i, int c);
+static int find(Value s, int i, const char *text);
+static int endline(Value s, int i);
+static bool starts(Value s, int i, const char *pattern);
+static Value trim(Value s);
+static Value lower(Value s);
+static Value replace(Value s, const char *from, const char *to);
+static Value unescape(Value s);
+static Value normalize(Value s);
+static Value label(Value text);
+static int referenceEnd(Value s, int atIndex, int *code);
+static Value numericReferences(Value s);
+static Value specReferences(Value s);
+static Value specEscape(Value s);
+static Value escapeHtml(Value s, bool literal);
+static void encodedByte(Value parts, int c);
+static Value cleanUrl(Value s);
+static bool gfm(Value options);
+static Value token(const char *type, Value raw);
+static Value textToken(const char *type, Value raw, Value text);
+static Value queued(Value lexer, Value t);
+static void advance(Value t);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/markdown_values.h"
+                >Header · markdown_values.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-markdown-policy-h">
+          <summary>
+            <div class="entry-title">
+              <code>markdown_policy.h</code><span class="entry-count">3 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;markdown_policy.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static Value hook(Value options, const char *name, Value item);
+static Value customToken(Value lexer, bool block, Value src, Value tokens);
+static Value beforeExtension(Value options, bool block, Value src);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/markdown_policy.h"
+                >Header · markdown_policy.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-markdown-blocks-h">
+          <summary>
+            <div class="entry-title">
+              <code>markdown_blocks.h</code
+              ><span class="entry-count">25 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;markdown_blocks.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  int marker, start, indent, markerEnd, content;
+  bool ordered;
+} Bullet;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static Value blockTokens(Value lexer, Value source, Value tokens, bool top);
+static bool ruleLine(Value s, int a, int e);
+static int headingEnd(Value s, int a, int end, bool pedantic);
+static int fenceEnd(Value s, int a, int end);
+static Value fenced(Value s, int indent, int first);
+static Value indented(Value s);
+static int indentColumns(Value s, int start, int end, int column);
+static Value afterIndent(Value s, int start, int end, int column, int target);
+static bool bullet(Value s, int i, Bullet *b);
+static bool blockTag(Value name);
+static Value tagName(Value s, int a);
+static bool interrupts(Value s, int i, int e, bool pedantic);
+static Value blockHtml(Value s, int a, int first);
+static Value blockQuote(Value lexer, Value s);
+static Value listBlock(Value lexer, Value s);
+static Value splitCells(Value line);
+static Value tableRow(Value lexer, Value cells, Value align, bool header);
+static Value tableBlock(Value lexer, Value s, int first);
+static Value paragraph(Value lexer, Value s, int first, bool heading, bool top);
+static int definitionLabelEnd(Value s, int a);
+static Value blockRule(Value lexer, int rule, Value s, int a, int first);
+static Value blockAt(Value lexer, Value rest, Value tokens, bool top);
+static bool trailingNewline(Value tokens, Value t);
+static void define(Value links, Value t);
+static Value lex(Value lexer, Value source);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/markdown_blocks.h"
+                >Header · markdown_blocks.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-markdown-inline-h">
+          <summary>
+            <div class="entry-title">
+              <code>markdown_inline.h</code><span class="entry-count">20 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;markdown_inline.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static Value inlineTokens(Value lexer, Value s, Value tokens);
+static int closingTicks(Value s, int start);
+static int tagEnd(Value s);
+static Value autoLink(Value s, bool angle, bool standard);
+static int angleEnd(Value s, int i);
+static int closingBracket(Value s, int start);
+static int destination(Value s, int pos, bool definition, Value result);
+static Value linkToken(Value lexer, Value s, Value links, bool reference);
+static int emailEnd(Value s, bool angle);
+set(t, &quot;href&quot;, href);
+set(t, &quot;autolink&quot;, boolean(true));
+set(t, &quot;tokens&quot;, zxv_list(textToken(&quot;text&quot;, text, text)));
+static Value tagToken(Value lexer, Value s);
+static bool leftFlank(int before, int after);
+static Value emphasis(Value lexer, Value s, Value mask, int previous);
+static bool urlStart(Value s, int i);
+static bool specUrlStart(Value s, int i, int previous);
+static int breakEnd(Value s, int i, bool breaks);
+static Value inlineText(Value lexer, Value s);
+static Value inlineRule(Value lexer, int rule, Value s, Value mask, int previous, Value links);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/markdown_inline.h"
+                >Header · markdown_inline.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-markdown-render-h">
+          <summary>
+            <div class="entry-title">
+              <code>markdown_render.h</code><span class="entry-count">6 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;markdown_render.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static Value render(Value options, Value tokens, int mode);
+static Value renderOne(Value options, Value method, Value t, int mode);
+static Value filterTags(Value text);
+static Value renderRow(Value options, Value cells);
+static Value paired(Value name, Value attr, Value body, bool newline);
+static Value renderBuiltin(Value options, Value method, Value t, int mode);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/markdown_render.h"
+                >Header · markdown_render.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-regex-h">
+          <summary>
+            <div class="entry-title">
+              <code>regex.h</code><span class="entry-count">27 fns · 11 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;regex.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum {
+  ZX_REGEX_IGNORECASE = 1,
+  ZX_REGEX_MULTILINE = 2,
+  ZX_REGEX_DOTALL = 4,
+  ZX_REGEX_VERBOSE = 8
+};
+typedef enum {
+  ZX_REGEX_OK,
+  ZX_REGEX_NO_MEMORY,
+  ZX_REGEX_STEP_LIMIT,
+  ZX_REGEX_TOO_COMPLEX,
+  ZX_REGEX_BAD_ESCAPE,
+  ZX_REGEX_SHORT_HEX_ESCAPE,
+  ZX_REGEX_TOO_MANY_CLASSES,
+  ZX_REGEX_BAD_CLASS_ESCAPE,
+  ZX_REGEX_BAD_RANGE,
+  ZX_REGEX_UNCLOSED_CLASS,
+  ZX_REGEX_UNCLOSED_NAME,
+  ZX_REGEX_TOO_MANY_GROUPS,
+  ZX_REGEX_BAD_EXTENSION,
+  ZX_REGEX_UNCLOSED_GROUP,
+  ZX_REGEX_BAD_REPEAT,
+  ZX_REGEX_UNBALANCED_GROUP
+} ZxRegexError;
+typedef enum {
+  ZX_REGEX_OP_EMPTY = 0,
+  ZX_REGEX_OP_LITERAL,
+  ZX_REGEX_OP_ANY,
+  ZX_REGEX_OP_CLASS,
+  ZX_REGEX_OP_ANCHOR_BOL,
+  ZX_REGEX_OP_ANCHOR_EOL,
+  ZX_REGEX_OP_ANCHOR_BOS,
+  ZX_REGEX_OP_ANCHOR_EOS,
+  ZX_REGEX_OP_WORD_BOUNDARY,
+  ZX_REGEX_OP_NON_WORD_BOUNDARY,
+  ZX_REGEX_OP_GROUP_START,
+  ZX_REGEX_OP_GROUP_END,
+  ZX_REGEX_OP_BACKREF,
+  ZX_REGEX_OP_SPLIT,
+  ZX_REGEX_OP_PROGRESS,
+  ZX_REGEX_OP_MATCH
+} ZxRegexOp;
+typedef struct {
+  uint32_t bitmap[8];
+  int negated;
+} ZxRegexClass;
+typedef struct {
+  ZxRegexOp op;
+  int ch;
+  int cls_index;
+  int group;
+  int out;
+  int out1;
+} ZxRegexNode;
+typedef struct {
+  ZxRegexNode nodes[ZX_REGEX_MAX_NODES];
+  int node_count;
+  ZxRegexClass classes[ZX_REGEX_MAX_CLASSES];
+  int class_count;
+  int group_count;
+  char *group_names[ZX_REGEX_MAX_GROUPS];
+  int flags;
+  int entry;
+} ZxRegex;
+typedef struct {
+  int start[ZX_REGEX_MAX_GROUPS];
+  int end[ZX_REGEX_MAX_GROUPS];
+  int steps, last;
+  ZxRegexError error;
+} ZxRegexMatch;
+typedef struct {
+  int start;
+  int end;
+} ZxRegexFragment;
+typedef struct {
+  ZxRegex *prog;
+  const char *pat;
+  size_t len;
+  size_t pos;
+  int depth;
+  ZxRegexError error;
+} ZxRegexParser;
+typedef struct {
+  int node, pos, saved, last;
+} ZxRegexFrame;
+typedef struct {
+  ZxRegexFrame *frames;
+  int count, capacity;
+} ZxRegexStack;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int zx_regex_is_word_char(int c);
+static inline int zx_regex_is_space_char(int c);
+static inline int zx_regex_is_digit_char(int c);
+static inline void zx_regex_class_set(ZxRegexClass *c, int byte);
+static inline int zx_regex_class_test(const ZxRegexClass *c, int byte, int icase);
+static inline void zx_regex_class_escape(ZxRegexClass *c, int code);
+static inline int zx_regex_fail_parse(ZxRegexParser *rp, ZxRegexError error);
+static inline ZxRegexFragment zx_regex_fail_fragment(ZxRegexParser *rp, ZxRegexError error);
+static inline int zx_regex_emit_node(ZxRegexParser *rp, ZxRegexOp op);
+static inline void zx_regex_skip_verbose(ZxRegexParser *rp);
+static inline ZxRegexFragment zx_regex_parse_alt(ZxRegexParser *rp);
+static inline int zx_regex_parse_escape_char(ZxRegexParser *rp);
+static inline int zx_regex_parse_class(ZxRegexParser *rp);
+static inline int zx_regex_parse_int_digits(ZxRegexParser *rp, int *out);
+static inline ZxRegexFragment zx_regex_parse_atom(ZxRegexParser *rp);
+static inline ZxRegexFragment zx_regex_copy_atom(ZxRegexParser *rp, ZxRegexFragment atom, int first, int count);
+static inline int zx_regex_repeat_bounds(ZxRegexParser *rp, int *min, int *max);
+static inline ZxRegexFragment zx_regex_parse_piece(ZxRegexParser *rp);
+static inline ZxRegexFragment zx_regex_parse_seq(ZxRegexParser *rp);
+static inline void zx_regex_free(ZxRegex *p);
+static inline ZxRegex *zx_regex_compile(const char *pat, size_t len, int flags, ZxRegexError *error);
+static inline int zx_regex_push(ZxRegexStack *stack, int node, int pos, int saved, int last);
+static inline int zx_regex_backtrack(const ZxRegex *p, ZxRegexStack *stack, ZxRegexMatch *st, int *pos);
+static inline int zx_regex_reentered(const ZxRegexStack *stack, int node, int pos);
+static inline int zx_regex_equal(int a, int b, int flags);
+static inline int zx_regex_execute(const ZxRegex *p, const char *str, int len, int pos, int fullmatch, ZxRegexMatch *st, ZxRegexStack *stack);
+static inline int zx_regex_search(const ZxRegex *p, const char *str, size_t len, size_t start_pos, int anchored, int fullmatch, ZxRegexMatch *st);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/regex.h"
+                >Header · regex.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-uri-h">
+          <summary>
+            <div class="entry-title">
+              <code>uri.h</code><span class="entry-count">3 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;uri.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  size_t scheme_len, authority, authority_len, path, path_len;
+  size_t query, query_len, fragment, fragment_len;
+} ZiranUri;
+enum { ZIRAN_URI_COLLAPSE_RELATIVE = 1, ZIRAN_URI_POP_ROOT = 2 };</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int ziran_uri_alpha(unsigned char c);
+static inline void ziran_uri_split(const char *s, size_t n, int fragments, ZiranUri *u);
+static inline char *ziran_uri_merge_path(const char *base, const char *ref, int authority, int flags);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/uri.h"
+                >Header · uri.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-rope-h">
+          <summary>
+            <div class="entry-title">
+              <code>rope.h</code><span class="entry-count">3 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;rope.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  zx_value value;
+  int set;
+} ZxRopeLevel;
+typedef struct {
+  ZxRopeLevel levels[ZX_ROPE_LEVELS];
+  int used;
+} ZxRope;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline void zx_rope_init(ZxRope *rope);
+static inline void zx_rope_append(ZxRope *rope, zx_value piece);
+static inline zx_value zx_rope_build(ZxRope *rope);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/rope.h"
+                >Header · rope.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-diagnostic-h">
+          <summary>
+            <div class="entry-title">
+              <code>diagnostic.h</code><span class="entry-count">1 fn</span>
+            </div>
+            <span class="entry-symbols">#include &quot;diagnostic.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline const char *zx_text_type_name(zx_value value);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/diagnostic.h"
+                >Header · diagnostic.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-unicode-h">
+          <summary>
+            <div class="entry-title">
+              <code>unicode.h</code><span class="entry-count">9 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;unicode.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  uint32_t first, last;
+} ZxTextUnicodeRange;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int zx_text_unicode_contains(uint32_t scalar, const ZxTextUnicodeRange *ranges, size_t count);
+static inline int zx_text_is_alnum(uint32_t scalar);
+static inline int zx_text_is_decimal(uint32_t scalar);
+static inline int zx_text_is_space(uint32_t scalar);
+static inline int zx_text_is_symbol(uint32_t scalar);
+static inline int zx_text_is_combining(uint32_t scalar);
+static inline int zx_text_is_wide(uint32_t scalar);
+static inline int zx_text_is_ambiguous(uint32_t scalar);
+static inline int zx_text_is_pictographic(uint32_t scalar);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/unicode.h"
+                >Header · unicode.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-cells-h">
+          <summary>
+            <div class="entry-title">
+              <code>cells.h</code><span class="entry-count">2 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;cells.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum {
+  ZX_TEXT_JOIN = 1,
+  ZX_TEXT_PICTURE = 8,
+  ZX_TEXT_AFTER_ZWJ = 16,
+  ZX_TEXT_REGIONAL = 32,
+  ZX_TEXT_KEY = 64
+};</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline unsigned zx_text_cell_width(unsigned c, int ambiguous_wide);
+static inline unsigned zx_text_properties(unsigned c, unsigned previous, int ambiguous_wide);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/cells.h"
+                >Header · cells.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-encoding-h">
+          <summary>
+            <div class="entry-title">
+              <code>encoding.h</code><span class="entry-count">4 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;encoding.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline unsigned zx_text_scalar(zx_value text, double *at, double length);
+static inline size_t zx_text_utf8_width(unsigned code);
+static inline size_t zx_text_utf8_sequence(unsigned code, unsigned char *out);
+static inline zx_value zx_text_utf8_bytes(zx_value text);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/encoding.h"
+                >Header · encoding.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-html-document-h">
+          <summary>
+            <div class="entry-title">
+              <code>html/document.h</code
+              ><span class="entry-count">9 fns · 8 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;html/document.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef enum {
+  HTML_DOCUMENT,
+  HTML_DOCTYPE,
+  HTML_ELEMENT,
+  HTML_TEXT,
+  HTML_COMMENT,
+  HTML_PROCESSING_INSTRUCTION,
+  HTML_DOCUMENT_FRAGMENT
+} HtmlNodeType;
+typedef struct HtmlAttribute {
+  const char *name;
+  const char *value;
+  const struct HtmlAttribute *next;
+  
+  const char *reflected;
+} HtmlAttribute;
+typedef enum { HTML_NS_HTML, HTML_NS_SVG, HTML_NS_MATH } HtmlNamespace;
+typedef struct HtmlNode {
+  HtmlNodeType type;
+  const char *name;
+  
+  const char *public_id;
+  const char *system_id;
+  const char *data;
+  size_t data_length;
+  const HtmlAttribute *attributes;
+  const struct HtmlNode *parent;
+  const struct HtmlNode *first_child;
+  const struct HtmlNode *next_sibling;
+  
+  const struct HtmlNode *template_content;
+  
+  const char *option_text;
+  HtmlNamespace ns;
+} HtmlNode;
+typedef enum {
+  HTML_NO_HANDLER,
+  HTML_ELEMENT_HANDLER,
+  HTML_WINDOW_HANDLER
+} HtmlHandlerTarget;
+typedef struct {
+  HtmlHandlerTarget target;
+  const char *event_type;
+} HtmlHandler;
+typedef enum {
+  HTML_PROPERTY_UNKNOWN,
+  HTML_PROPERTY_NULL,
+  HTML_PROPERTY_STRING,
+  HTML_PROPERTY_BOOLEAN,
+  HTML_PROPERTY_INTEGER
+} HtmlPropertyType;
+typedef struct {
+  HtmlPropertyType type;
+  const char *text;
+  long number;
+} HtmlProperty;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">ZIRAN_HTML_API size_t html_terminated_reference(const char *input, size_t length, char output[8], size_t *written);
+ZIRAN_HTML_API HtmlDocument *html_document_parse(const char *bytes, size_t length);
+ZIRAN_HTML_API HtmlDocument *html_fragment_parse(const HtmlNode *context, const char *bytes, size_t length);
+ZIRAN_HTML_API char *html_serialize_children(const HtmlNode *node, size_t *length);
+ZIRAN_HTML_API const HtmlNode *html_document_root(const HtmlDocument *document);
+ZIRAN_HTML_API void html_document_free(HtmlDocument *document);
+ZIRAN_HTML_API const char *html_element_attribute(const HtmlNode *node, const char *name);
+ZIRAN_HTML_API HtmlHandler html_event_handler(const HtmlNode *node, const HtmlAttribute *attribute);
+ZIRAN_HTML_API HtmlProperty html_reflected_property(const HtmlNode *node, const char *property);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/html/document.h"
+                >Header · html/document.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-html-internal-h">
+          <summary>
+            <div class="entry-title">
+              <code>html/internal.h</code
+              ><span class="entry-count">15 fns · 4 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;html/internal.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct HtmlTreeNode {
+  HtmlNode node;
+  struct HtmlTreeNode *last_child;
+  struct HtmlTreeNode *previous_sibling;
+  struct HtmlTreeNode *open_parent;
+  int inside_foreign;
+  size_t text_capacity;
+} HtmlTreeNode;
+typedef enum {
+  HTML_TOKEN_EOF,
+  HTML_TOKEN_DOCTYPE,
+  HTML_TOKEN_START,
+  HTML_TOKEN_END,
+  HTML_TOKEN_TEXT,
+  HTML_TOKEN_COMMENT,
+  HTML_TOKEN_PROCESSING_INSTRUCTION
+} HtmlTokenType;
+typedef struct {
+  HtmlTokenType type;
+  const char *name;
+  
+  const char *public_id;
+  const char *system_id;
+  const char *data;
+  size_t data_length;
+  HtmlAttribute *attributes;
+  int self_closing;
+} HtmlToken;
+typedef struct {
+  HtmlDocument *document;
+  jmp_buf allocation_failure;
+  const char *input;
+  size_t length;
+  size_t cursor;
+  char *buffer;
+  size_t buffer_length;
+  size_t buffer_capacity;
+  const char *text_element;
+  int text_references;
+  int text_fragment;
+  int scripting;
+  int fragment;
+  int foreign;
+} HtmlParser;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">ZIRAN_HTML_API HtmlDocument *html_parse_markup(const HtmlNode *context, const char *bytes, size_t length, int scripting);
+ZIRAN_HTML_API void *html_allocate(HtmlParser *parser, size_t size);
+ZIRAN_HTML_API unsigned short html_windows_1252(unsigned char byte);
+ZIRAN_HTML_API char *html_url_normalize(const char *text);
+ZIRAN_HTML_API char *html_copy(HtmlParser *parser, const char *text, size_t length);
+ZIRAN_HTML_API int html_space(unsigned char byte);
+ZIRAN_HTML_API unsigned char html_ascii_lower(unsigned char byte);
+ZIRAN_HTML_API int html_ascii_equal(const char *left, const char *right);
+ZIRAN_HTML_API void html_append_byte(HtmlParser *parser, unsigned char byte);
+ZIRAN_HTML_API void html_append_codepoint(HtmlParser *parser, unsigned long codepoint);
+ZIRAN_HTML_API void html_read_reference(HtmlParser *parser, int in_attribute);
+ZIRAN_HTML_API void html_preprocess(HtmlParser *parser, const char *bytes, size_t length);
+ZIRAN_HTML_API void html_prepare_attributes(HtmlParser *, const char *, HtmlAttribute *);
+ZIRAN_HTML_API const char *html_reflection_attribute(const HtmlNode *, const char *, int *boolean);
+ZIRAN_HTML_API HtmlToken html_next_token(HtmlParser *parser);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/html/internal.h"
+                >Header · html/internal.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-html-reflected-strings-h">
+          <summary>
+            <div class="entry-title">
+              <code>html/reflected_strings.h</code
+              ><span class="entry-count">7 fns</span>
+            </div>
+            <span class="entry-symbols"
+              >#include &quot;html/reflected_strings.h&quot;</span
+            >
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static int dot_segment(const char *segment, size_t size);
+static char *escape_bytes(char *out, const char *from, const char *to, const char *encode);
+static const char *network_url(HtmlParser *parser, const char *input);
+memcpy(url, address, port - address);
+static const char *autocomplete(HtmlParser *parser, const char *input, int hidden);
+static void prepare_attribute(HtmlParser *parser, const char *tag, HtmlAttribute *attribute);
+ZIRAN_HTML_API void html_prepare_attributes(HtmlParser *parser, const char *tag, HtmlAttribute *attributes);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/html/reflected_strings.h"
+                >Header · html/reflected_strings.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-html-foreign-h">
+          <summary>
+            <div class="entry-title">
+              <code>html/foreign.h</code><span class="entry-count">6 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;html/foreign.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static const char *adjust_case(const char *name, const char *const *spellings);
+static void foreign_element(HtmlTree *tree, HtmlToken token, HtmlTreeNode *parent, HtmlTreeNode *before, HtmlNamespace ns);
+static const HtmlNode *adjusted_current(HtmlTree *tree);
+static int integration_point(const HtmlNode *node);
+static int math_text(const HtmlNode *node);
+static int foreign_token(HtmlTree *tree, HtmlToken token);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/html/foreign.h"
+                >Header · html/foreign.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-case-h">
+          <summary>
+            <div class="entry-title">
+              <code>case.h</code><span class="entry-count">8 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;case.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">enum { ZX_TEXT_CASE_DEFAULT, ZX_TEXT_CASE_TURKIC, ZX_TEXT_CASE_LITHUANIAN };</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int zx_text_pair_at(const uint16_t *text, size_t length, size_t at);
+static inline uint32_t zx_text_next_point(const uint16_t *text, size_t length, size_t *at);
+static inline int zx_text_case_property(const CaseRange *ranges, size_t count, uint32_t point);
+static inline int zx_text_following_cased(const uint16_t *text, size_t length, size_t at);
+static inline uint32_t zx_text_following_above(const uint16_t *text, size_t length, size_t at);
+static inline uint32_t zx_text_simple_lower(uint32_t point);
+static inline size_t zx_text_write_case(uint16_t *out, uint32_t point, int upper);
+static inline size_t zx_text_case_utf16(const uint16_t *text, size_t length, uint16_t *units, int upper, int language);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/case.h"
+                >Header · case.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-unicode-lower-h">
+          <summary>
+            <div class="entry-title">
+              <code>unicode_lower.h</code><span class="entry-count">1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;unicode_lower.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  uint32_t first, last;
+} CaseRange;</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/unicode_lower.h"
+                >Header · unicode_lower.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-pattern-h">
+          <summary>
+            <div class="entry-title">
+              <code>pattern.h</code><span class="entry-count">14 fns · 3 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;pattern.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef enum {
+  ZXP_OK,
+  ZXP_BAD_CAPTURE,
+  ZXP_UNBALANCED_CAPTURE,
+  ZXP_TRAILING_ESCAPE,
+  ZXP_UNCLOSED_SET,
+  ZXP_BALANCE_ARGS,
+  ZXP_CAPTURE_LIMIT,
+  ZXP_DEPTH_LIMIT,
+  ZXP_FRONTIER_SET,
+} ZxTextPatternError;
+enum {
+  ZXP_MAX_CAPTURES = 32,
+  ZXP_MAX_DEPTH = 200,
+  ZXP_CAPTURE_UNFINISHED = -1,
+  ZXP_CAPTURE_POSITION = -2
+};
+typedef struct {
+  const char *source_start, *source_end, *pattern_end;
+  int depth, level;
+  ZxTextPatternError error;
+
+  struct {
+    const char *start;
+    ptrdiff_t length;
+  } capture[ZXP_MAX_CAPTURES];
+} ZxTextPattern;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline const char *zxp_match(ZxTextPattern *m, const char *s, const char *p);
+static inline int zxp_check_capture(ZxTextPattern *m, int l);
+static inline int zxp_capture_to_close(ZxTextPattern *m);
+static inline const char *zxp_class_end(ZxTextPattern *m, const char *p);
+static inline int zxp_single_class(int c, int class_letter);
+static inline int zxp_match_set(int c, const char *p, const char *end);
+static inline int zxp_single_match(ZxTextPattern *m, const char *s, const char *p, const char *ep);
+static inline const char *zxp_match_balance(ZxTextPattern *m, const char *s, const char *p);
+static inline const char *zxp_max_expand(ZxTextPattern *m, const char *s, const char *p, const char *ep);
+static inline const char *zxp_min_expand(ZxTextPattern *m, const char *s, const char *p, const char *ep);
+static inline const char *zxp_start_capture(ZxTextPattern *m, const char *s, const char *p, int what);
+static inline const char *zxp_end_capture(ZxTextPattern *m, const char *s, const char *p);
+static inline const char *zxp_match_capture(ZxTextPattern *m, const char *s, int l);
+static inline const char *zx_text_pattern_at(ZxTextPattern *m, const char *s, const char *p);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/text/src/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff/pattern.h"
+                >Header · pattern.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+      </section>
+      <section id="benchmarks">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Benchmark · Text processing</p>
+            <h2>Correctness &amp; performance</h2>
+          </div>
+          <span class="muted"
+            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+          >
+        </div>
+        <div class="panels">
+          <section>
+            <h3>Correctness</h3>
+            <p>URI resolution, UTF-8, regular expressions and string building</p>
+            <h4><span class="check">✓</span> Direct native C99 check</h4>
+            <p>
+              Checked URI component boundaries and resolved a path containing both
+              parent and current directory segments.
+            </p>
+            <h4><span class="check">✓</span> <code>urllib.parse.urljoin</code></h4>
+            <p>
+              Resolve relative references with a query and fragment against an HTTPS
+              base.
+            </p>
+            <p>
+              All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
+              156.0.8078.114 using the same image.
+            </p>
+            <details>
+              <summary>Show the 16 matching outputs</summary>
+              <pre>
 https://example.org/a/p/0?q=a#b
 https://example.org/a/p/1?q=a#b
 https://example.org/a/p/2?q=a#b
@@ -767,63 +2228,78 @@ https://example.org/a/p/13?q=a#b
 https://example.org/a/p/14?q=a#b
 https://example.org/a/p/15?q=a#b
 </pre>
-          </details>
-          <p class="sources">
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
-              >Direct check</a
+            </details>
+            <p class="sources">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
+                >Direct check ↗</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/text.py"
+                >Python workload ↗</a
+              >
+            </p>
+          </section>
+          <section>
+            <h3>Client performance</h3>
+            <p class="muted">Median launch to exit · lower is faster</p>
+            <div class="bars">
+              <div class="bar">
+                <span>ZX interpreter</span>
+                <div><i style="width: 74.872%"></i></div>
+                <b>14.34 ms</b>
+              </div>
+              <div class="bar">
+                <span>CPython</span>
+                <div><i style="width: 100%"></i></div>
+                <b>19.16 ms</b>
+              </div>
+            </div>
+            <p>
+              Nine fresh Linux processes per runtime, including startup, imports and the
+              full workload. Compilation is excluded.
+            </p>
+            <dl>
+              <div>
+                <dt>ZX peak RSS</dt>
+                <dd>9.52 MiB</dd>
+              </div>
+              <div>
+                <dt>CPython peak RSS</dt>
+                <dd>14.90 MiB</dd>
+              </div>
+              <div>
+                <dt>ZX object allocations</dt>
+                <dd>10,802</dd>
+              </div>
+              <div>
+                <dt>ZX peak objects</dt>
+                <dd>5,457</dd>
+              </div>
+            </dl>
+            <small
+              >Measured revision
+              <a
+                href="https://git.waozi.xyz/ziran/text/commit/ad2bdac38d257953978297380171943163a2c418"
+                >ad2bdac38</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
+                >Method</a
+              ></small
             >
-            ·
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/text.py"
-              >Python workload</a
-            >
-          </p>
-        </section>
-        <section>
-          <h2>Client performance</h2>
-          <p class="muted">Median launch to exit · lower is faster</p>
-          <div class="bars">
-            <div class="bar">
-              <span>ZX interpreter</span>
-              <div><i style="width: 74.872%"></i></div>
-              <b>14.34 ms</b>
-            </div>
-            <div class="bar">
-              <span>CPython</span>
-              <div><i style="width: 100%"></i></div>
-              <b>19.16 ms</b>
-            </div>
-          </div>
-          <p>
-            Nine fresh Linux processes per runtime, including startup, imports and the
-            full workload. Compilation is excluded.
-          </p>
-          <dl>
-            <div>
-              <dt>ZX peak RSS</dt>
-              <dd>9.52 MiB</dd>
-            </div>
-            <div>
-              <dt>CPython peak RSS</dt>
-              <dd>14.90 MiB</dd>
-            </div>
-            <div>
-              <dt>ZX object allocations</dt>
-              <dd>10,802</dd>
-            </div>
-            <div>
-              <dt>ZX peak objects</dt>
-              <dd>5,457</dd>
-            </div>
-          </dl>
-          <small
-            >Memory covers the whole client process. ZX object counts come from a
-            separate profiling run.</small
-          >
-        </section>
-      </div>
-      <section class="connections">
+            <details>
+              <summary>ZX image SHA-256</summary>
+              <code
+                >e75b265c9cbd09492437eef01ad2310f9a96ba58e0a0ece6c489c93faaef4e9c</code
+              >
+            </details>
+          </section>
+        </div>
+      </section>
+      <section id="consumers" class="connections">
         <div>
           <h2>Used by 17 packages</h2>
           <div class="tags">
@@ -844,7 +2320,7 @@ https://example.org/a/p/15?q=a#b
         </div>
         <div>
           <h2>Direct dependencies</h2>
-          <div class="tags">No other SDK module required.</div>
+          <div class="tags"><span class="muted">Standalone C99 core.</span></div>
         </div>
       </section>
       <section class="notes">
@@ -855,25 +2331,6 @@ https://example.org/a/p/15?q=a#b
           <a href="/coverage/python">python</a> <a href="/coverage/re">re</a>
           <a href="/coverage/requests">requests</a> <a href="/coverage/xterm">xterm</a>
         </div>
-      </section>
-      <section class="notes">
-        <h2>Benchmark environment</h2>
-        <p>
-          2026-12-16 UTC · Linux x86_64 · AMD Ryzen 9 9950X 16-Core Processor ·
-          <a
-            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
-            >Method</a
-          >
-          ·
-          <a
-            href="https://git.waozi.xyz/ziran/text/commit/ad2bdac38d257953978297380171943163a2c418"
-            >Measured revision ad2bdac38</a
-          >
-        </p>
-        <details>
-          <summary>ZX image SHA-256</summary>
-          <code>e75b265c9cbd09492437eef01ad2310f9a96ba58e0a0ece6c489c93faaef4e9c</code>
-        </details>
       </section>
     </main>
     <footer>

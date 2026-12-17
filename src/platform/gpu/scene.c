@@ -86,6 +86,7 @@ struct GpuBuilder {
   size_t placed_count, placed_capacity;
   State pushed[4];
   int push_count;
+  uint64_t source;
   int group_count;
   int groups[GPU_MAX_GROUPS];
   float alpha[GPU_MAX_GROUPS];
@@ -93,6 +94,8 @@ struct GpuBuilder {
 };
 
 static const float identity[6] = {1, 0, 0, 1, 0, 0};
+
+static uint64_t hash(const unsigned char *, size_t);
 
 static int fail(GpuBuilder *b, const char *s) {
   if (!b->failed && b->error_size) {
@@ -174,9 +177,14 @@ static int emit(GpuBuilder *b, const float *m, float x, float y, float w, float 
     return fail(b, "vertex limit exceeded");
   }
   if (!grow((void **)&s->vertices, &s->vertex_capacity, s->vertex_count + 6,
-            sizeof(GpuVertex))) {
+            sizeof(GpuVertex)) ||
+      !grow((void **)&s->quads, &s->quad_capacity, s->vertex_count / 6 + 1,
+            sizeof(GpuQuad))) {
     return fail(b, "vertex allocation failed");
   }
+  GpuQuad *q = &s->quads[s->vertex_count / 6];
+  *q = (GpuQuad){0, b->source, {INFINITY, INFINITY, -INFINITY, -INFINITY}};
+  b->source = 0;
   static const int corners[6] = {0, 1, 2, 2, 1, 3};
   float r = fmaxf(0, fminf(radius, fminf(w, h) * .5f));
   float *g = b->group_count ? b->bounds[b->group_count - 1] : NULL;
@@ -199,6 +207,10 @@ static int emit(GpuBuilder *b, const float *m, float x, float y, float w, float 
     v->params[1] = border;
     v->params[2] = mode;
     v->params[3] = 0;
+    q->bounds[0] = fminf(q->bounds[0], v->position[0]);
+    q->bounds[1] = fminf(q->bounds[1], v->position[1]);
+    q->bounds[2] = fmaxf(q->bounds[2], v->position[0]);
+    q->bounds[3] = fmaxf(q->bounds[3], v->position[1]);
     if (g) {
       g[0] = fminf(g[0], v->position[0]);
       g[1] = fminf(g[1], v->position[1]);
@@ -463,12 +475,22 @@ static void glyph_page_close(GpuBuilder *b) {
   a->page = -1;
 }
 
+static uint64_t pixels_hash(const GpuPixels *p) {
+  size_t span = (size_t)p->width * (p->mask ? 1 : 4);
+  uint64_t h = (uint64_t)p->width << 32 | (unsigned)p->height;
+  for (int y = 0; y < p->height; y++) {
+    h = (h * 0x9e3779b97f4a7c15ull) ^ hash(p->pixels + (size_t)y * p->stride, span);
+  }
+  return h;
+}
+
 static int atlas_quad(GpuBuilder *b, const GpuPixels *p, float x, float y, float w,
                       float h, float radius, const float *color, const float *uv) {
   int tx, ty, page = atlas_place(b, p, &tx, &ty);
   if (page < 0) {
     return 0;
   }
+  b->source = pixels_hash(p);
   float mapped[4] = {(tx + uv[0] * p->width) / GPU_ATLAS_EDGE, ty + uv[1] * p->height,
                      (tx + uv[2] * p->width) / GPU_ATLAS_EDGE, ty + uv[3] * p->height};
   return quad(b, page, x, y, w, h, radius, 0, p->mask ? 2 : 1, color, mapped);
@@ -571,6 +593,7 @@ int gpu_builder_image(GpuBuilder *b, GpuImage *image, float x, float y, float w,
   }
   float c[4], uv[4] = {u0, v0, u1, v1};
   rgba(tint, c);
+  b->source = image->id;
   return quad(b, id, x, y, w, h, r, 0, image->mask ? 2 : 1, c, uv);
 }
 
@@ -616,6 +639,7 @@ int gpu_builder_glyph_image(GpuBuilder *b, GpuImage *mask, float x, float y, flo
   advance(a, pw, ph, &tx, &ty);
   float uv[4] = {(tx + u0 * mask->width) / GPU_ATLAS_EDGE, ty + v0 * mask->height,
                  (tx + u1 * mask->width) / GPU_ATLAS_EDGE, ty + v1 * mask->height};
+  b->source = mask->id;
   return quad(b, a->page, x, y, w, h, 0, 0, 2, c, uv);
 }
 
@@ -982,6 +1006,7 @@ static int group_end(GpuBuilder *b) {
   if (!end) {
     return 0;
   }
+  s->batches[b->groups[top]].end = (int)(s->batch_count - 1);
   if (x1 <= x0) {
     return 1;
   }
@@ -1013,6 +1038,7 @@ static int three(GpuBuilder *b, const AppImage *im) {
   if (!g->three) {
     return fail(b, "Three scene capture failed");
   }
+  b->source = (uint64_t)(uintptr_t)g->three;
   if (!emit(b, b->state.matrix, im->x, im->y, im->w, im->h, im->radius, 0, 1, white,
             uv)) {
     return 0;
@@ -1039,6 +1065,45 @@ static uint64_t hash(const unsigned char *p, size_t n) {
   return h ^ (h >> 33);
 }
 
+static void finish(GpuScene *s) {
+  for (size_t i = 0; i < s->batch_count; i++) {
+    GpuBatch *g = &s->batches[i];
+    g->extent[0] = g->extent[1] = INFINITY;
+    g->extent[2] = g->extent[3] = -INFINITY;
+    uint64_t clips = g->clip_count ? hash((const unsigned char *)g->clips,
+                                          g->clip_count * sizeof(GpuClip))
+                                   : 0;
+    const GpuTexture *t = g->texture >= 0 ? &s->textures[g->texture] : NULL;
+    uint64_t texture = t ? (t->id ? t->id : t->hash) : 0;
+    g->simple = (g->kind == GPU_DRAW || g->kind == GPU_GROUP_END) && !g->clip_count;
+    for (int v = g->first; v < g->first + g->count; v += 6) {
+      GpuQuad *q = &s->quads[v / 6];
+      const GpuVertex *x = &s->vertices[v];
+      uint64_t words[3] = {q->source ? q->source : texture, clips, (uint64_t)g->kind};
+      unsigned char bytes[sizeof(GpuVertex) + 6 * sizeof(float) + sizeof words];
+      size_t n = 0;
+      memcpy(bytes, x, sizeof *x);
+      n += sizeof *x;
+      memcpy(bytes + n, x[1].position, 2 * sizeof(float));
+      n += 2 * sizeof(float);
+      memcpy(bytes + n, x[2].position, 2 * sizeof(float));
+      n += 2 * sizeof(float);
+      memcpy(bytes + n, x[5].uv, 2 * sizeof(float));
+      n += 2 * sizeof(float);
+      memcpy(bytes + n, words, sizeof words);
+      n += sizeof words;
+      q->key = hash(bytes, n);
+      for (int k = 0; k < 2; k++) {
+        g->extent[k] = fminf(g->extent[k], q->bounds[k]);
+        g->extent[k + 2] = fmaxf(g->extent[k + 2], q->bounds[k + 2]);
+      }
+      g->simple &= x->params[0] == 0 && x->params[1] == 0 &&
+                   x[0].position[1] == x[1].position[1] &&
+                   x[0].position[0] == x[2].position[0];
+    }
+  }
+}
+
 void gpu_scene_destroy(GpuScene *s) {
   if (!s) {
     return;
@@ -1053,6 +1118,7 @@ void gpu_scene_destroy(GpuScene *s) {
     gpu_image_release(s->textures[i].image);
   }
   free(s->vertices);
+  free(s->quads);
   free(s->batches);
   free(s->textures);
   free(s);
@@ -1243,5 +1309,6 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
       t->hash = hash(t->pixels, (size_t)t->width * t->height * (t->mask ? 1 : 4));
     }
   }
+  finish(s);
   return s;
 }

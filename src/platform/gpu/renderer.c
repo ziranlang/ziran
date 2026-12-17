@@ -18,16 +18,37 @@ typedef struct {
   int width, height, mask;
 } Texture;
 
+typedef struct {
+  GLuint program;
+  GLint size, clips, clip_a, clip_b, clip_c;
+} Program;
+
+typedef struct {
+  uint64_t key;
+  size_t index;
+} Key;
+
+enum { HISTORY = 4 };
+
 struct GpuRenderer {
   GpuRenderHost host;
   const GpuScene *uploaded, *drawn;
   unsigned last_target;
   int output_w, output_h, limit;
-  GLuint program, vao, buffer;
+  Program general, simple;
+  const Program *current;
+  GLuint vao, buffer;
   Texture *textures;
   size_t texture_count;
   Target layers[GPU_MAX_GROUPS], three;
-  GLint size, clips, clip_a, clip_b, clip_c;
+  GpuQuad *previous;
+  size_t previous_count, previous_capacity;
+  int previous_valid, previous_w, previous_h;
+  unsigned previous_target;
+  float previous_background[4];
+  float history[HISTORY][4];
+  int history_count;
+  int scissoring, scissor[4], damaged, damage[4];
   char error[512];
 };
 
@@ -61,6 +82,12 @@ static const char *fragment_source =
     "cover*=1.-coverage(distanceBox(p,inner,max(0.,shape.x-shape.y)));}vec4 "
     "c=tint;if(shape.z>1.5)c*=texture(image,tex).r;else "
     "if(shape.z>.5)c*=texture(image,tex);outputColor=c*cover;}";
+static const char *simple_source =
+    "#version 300 es\nprecision highp float;\n"
+    "in vec2 tex;in vec4 tint;in vec4 shape;uniform sampler2D image;out vec4 "
+    "outputColor;"
+    "void main(){vec4 c=tint;if(shape.z>1.5)c*=texture(image,tex).r;else "
+    "if(shape.z>.5)c*=texture(image,tex);outputColor=c;}";
 
 static int fail(GpuRenderer *r, const char *s) {
   snprintf(r->error, sizeof r->error, "%s", s);
@@ -104,12 +131,28 @@ static GLuint shader(GpuRenderer *r, GLenum kind, const char *source) {
   return s;
 }
 
+static void use(GpuRenderer *r, const Program *p) {
+  if (r->current != p) {
+    glUseProgram(p->program);
+    r->current = p;
+  }
+}
+
+static void clip_to_damage(GpuRenderer *r) {
+  if (r->scissoring) {
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(r->scissor[0], r->scissor[1], r->scissor[2], r->scissor[3]);
+  } else {
+    glDisable(GL_SCISSOR_TEST);
+  }
+}
+
 static void state(GpuRenderer *r, const GpuScene *s, GLuint fbo, int w, int h) {
   glBindFramebuffer(GL_FRAMEBUFFER, fbo);
   glViewport(0, 0, w, h);
   glDisable(GL_DEPTH_TEST);
   glDisable(GL_STENCIL_TEST);
-  glDisable(GL_SCISSOR_TEST);
+  clip_to_damage(r);
   glDisable(GL_CULL_FACE);
   glDisable(GL_RASTERIZER_DISCARD);
   glDisable(GL_POLYGON_OFFSET_FILL);
@@ -119,16 +162,25 @@ static void state(GpuRenderer *r, const GpuScene *s, GLuint fbo, int w, int h) {
   glEnable(GL_BLEND);
   glBlendEquation(GL_FUNC_ADD);
   glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-  glUseProgram(r->program);
   glBindVertexArray(r->vao);
   glActiveTexture(GL_TEXTURE0);
   glBindSampler(0, 0);
-  glUniform2f(r->size, s->width, s->height);
+  glUseProgram(r->simple.program);
+  glUniform2f(r->simple.size, s->width, s->height);
+  glUseProgram(r->general.program);
+  glUniform2f(r->general.size, s->width, s->height);
+  r->current = &r->general;
 }
 
 static void set_clips(GpuRenderer *r, const GpuBatch *b) {
+  if (b->simple) {
+    use(r, &r->simple);
+    return;
+  }
+  use(r, &r->general);
+  const Program *g = &r->general;
   float a[GPU_MAX_CLIPS * 4], c[GPU_MAX_CLIPS * 4], d[GPU_MAX_CLIPS * 4];
-  glUniform1i(r->clips, b->clip_count);
+  glUniform1i(g->clips, b->clip_count);
   for (int i = 0; i < b->clip_count; i++) {
     const GpuClip *p = &b->clips[i];
     memcpy(a + i * 4, p->inverse, 4 * sizeof(float));
@@ -142,9 +194,9 @@ static void set_clips(GpuRenderer *r, const GpuBatch *b) {
     d[i * 4 + 3] = p->kind;
   }
   if (b->clip_count) {
-    glUniform4fv(r->clip_a, b->clip_count, a);
-    glUniform4fv(r->clip_b, b->clip_count, c);
-    glUniform4fv(r->clip_c, b->clip_count, d);
+    glUniform4fv(g->clip_a, b->clip_count, a);
+    glUniform4fv(g->clip_b, b->clip_count, c);
+    glUniform4fv(g->clip_c, b->clip_count, d);
   }
 }
 
@@ -191,6 +243,32 @@ static int target(GpuRenderer *r, Target *t, int w, int h, int depth) {
   return 1;
 }
 
+static int build(GpuRenderer *r, Program *p, GLuint vs, const char *fragment) {
+  GLuint fs = shader(r, GL_FRAGMENT_SHADER, fragment);
+  if (!fs) {
+    return 0;
+  }
+  p->program = glCreateProgram();
+  glAttachShader(p->program, vs);
+  glAttachShader(p->program, fs);
+  glLinkProgram(p->program);
+  glDeleteShader(fs);
+  GLint ok = 0;
+  glGetProgramiv(p->program, GL_LINK_STATUS, &ok);
+  if (!ok) {
+    info_log(r, p->program, 1);
+    return 0;
+  }
+  p->size = glGetUniformLocation(p->program, "size");
+  p->clips = glGetUniformLocation(p->program, "clips");
+  p->clip_a = glGetUniformLocation(p->program, "clipA[0]");
+  p->clip_b = glGetUniformLocation(p->program, "clipB[0]");
+  p->clip_c = glGetUniformLocation(p->program, "clipC[0]");
+  glUseProgram(p->program);
+  glUniform1i(glGetUniformLocation(p->program, "image"), 0);
+  return 1;
+}
+
 GpuRenderer *gpu_renderer_create(const GpuRenderHost *host, char *error, size_t cap) {
   GpuRenderer *r = calloc(1, sizeof *r);
   if (!r) {
@@ -202,31 +280,13 @@ GpuRenderer *gpu_renderer_create(const GpuRenderHost *host, char *error, size_t 
   if (host) {
     r->host = *host;
   }
-  GLuint vs = shader(r, GL_VERTEX_SHADER, vertex_source),
-         fs = vs ? shader(r, GL_FRAGMENT_SHADER, fragment_source) : 0;
-  if (!vs || !fs) {
-    glDeleteShader(vs);
-    goto failed;
-  }
-  r->program = glCreateProgram();
-  glAttachShader(r->program, vs);
-  glAttachShader(r->program, fs);
-  glLinkProgram(r->program);
+  GLuint vs = shader(r, GL_VERTEX_SHADER, vertex_source);
+  int built = vs && build(r, &r->general, vs, fragment_source) &&
+              build(r, &r->simple, vs, simple_source);
   glDeleteShader(vs);
-  glDeleteShader(fs);
-  GLint ok = 0;
-  glGetProgramiv(r->program, GL_LINK_STATUS, &ok);
-  if (!ok) {
-    info_log(r, r->program, 1);
+  if (!built) {
     goto failed;
   }
-  r->size = glGetUniformLocation(r->program, "size");
-  r->clips = glGetUniformLocation(r->program, "clips");
-  r->clip_a = glGetUniformLocation(r->program, "clipA[0]");
-  r->clip_b = glGetUniformLocation(r->program, "clipB[0]");
-  r->clip_c = glGetUniformLocation(r->program, "clipC[0]");
-  glUseProgram(r->program);
-  glUniform1i(glGetUniformLocation(r->program, "image"), 0);
   GLint texture_limit = 0, renderbuffer_limit = 0;
   glGetIntegerv(GL_MAX_TEXTURE_SIZE, &texture_limit);
   glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &renderbuffer_limit);
@@ -280,7 +340,16 @@ void gpu_renderer_viewport(GpuRenderer *r, int w, int h) {
 void gpu_renderer_forget(GpuRenderer *r) {
   if (r) {
     r->uploaded = r->drawn = NULL;
+    r->previous_valid = r->history_count = 0;
   }
+}
+
+int gpu_renderer_damage(const GpuRenderer *r, int rect[4]) {
+  if (!r || !r->damaged) {
+    return 0;
+  }
+  memcpy(rect, r->damage, sizeof r->damage);
+  return 1;
 }
 
 const char *gpu_renderer_error(const GpuRenderer *r) {
@@ -305,7 +374,9 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   target_free(&r->three);
   glDeleteBuffers(1, &r->buffer);
   glDeleteVertexArrays(1, &r->vao);
-  glDeleteProgram(r->program);
+  glDeleteProgram(r->general.program);
+  glDeleteProgram(r->simple.program);
+  free(r->previous);
   free(r);
 }
 
@@ -359,11 +430,118 @@ static int upload(GpuRenderer *r, const GpuScene *s) {
   return 1;
 }
 
-static void scissor(const GpuBatch *b, float sx, float sy, int h) {
-  int x0 = (int)floorf(b->bounds[0] * sx), x1 = (int)ceilf(b->bounds[2] * sx);
-  int y0 = (int)floorf(b->bounds[1] * sy), y1 = (int)ceilf(b->bounds[3] * sy);
-  glEnable(GL_SCISSOR_TEST);
-  glScissor(x0, h - y1, x1 - x0, y1 - y0);
+static int by_key(const void *a, const void *b) {
+  const Key *x = a, *y = b;
+  if (x->key != y->key) {
+    return x->key < y->key ? -1 : 1;
+  }
+  return x->index < y->index ? -1 : x->index > y->index;
+}
+
+static void include(float *area, const float *bounds) {
+  area[0] = fminf(area[0], bounds[0]);
+  area[1] = fminf(area[1], bounds[1]);
+  area[2] = fmaxf(area[2], bounds[2]);
+  area[3] = fmaxf(area[3], bounds[3]);
+}
+
+static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h,
+                   float *area) {
+  area[0] = area[1] = INFINITY;
+  area[2] = area[3] = -INFINITY;
+  if (!r->previous_valid || r->previous_target != fbo || r->previous_w != w ||
+      r->previous_h != h ||
+      memcmp(r->previous_background, s->background, sizeof s->background)) {
+    return 0;
+  }
+  size_t n = s->vertex_count / 6, m = r->previous_count;
+  Key *keys = malloc((n + m ? n + m : 1) * sizeof *keys);
+  size_t *match = malloc((n ? n : 1) * sizeof *match);
+  if (!keys || !match) {
+    free(keys);
+    free(match);
+    return 0;
+  }
+  Key *now = keys, *before = keys + n;
+  for (size_t i = 0; i < n; i++) {
+    now[i] = (Key){s->quads[i].key, i};
+  }
+  for (size_t i = 0; i < m; i++) {
+    before[i] = (Key){r->previous[i].key, i};
+  }
+  qsort(now, n, sizeof *now, by_key);
+  qsort(before, m, sizeof *before, by_key);
+  size_t i = 0, j = 0;
+  while (i < n || j < m) {
+    if (j == m || (i < n && now[i].key < before[j].key)) {
+      match[now[i].index] = SIZE_MAX;
+      include(area, s->quads[now[i++].index].bounds);
+    } else if (i == n || before[j].key < now[i].key) {
+      include(area, r->previous[before[j++].index].bounds);
+    } else {
+      match[now[i++].index] = before[j++].index;
+    }
+  }
+  size_t latest = 0;
+  int seen = 0;
+  for (i = 0; i < n; i++) {
+    if (match[i] == SIZE_MAX) {
+      continue;
+    }
+    if (seen && match[i] < latest) {
+      include(area, s->quads[i].bounds);
+    } else {
+      latest = match[i];
+      seen = 1;
+    }
+  }
+  free(keys);
+  free(match);
+  return 1;
+}
+
+static int remember(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h) {
+  size_t n = s->vertex_count / 6;
+  if (n > r->previous_capacity) {
+    GpuQuad *grown = realloc(r->previous, n * sizeof *grown);
+    if (!grown) {
+      r->previous_valid = 0;
+      return 0;
+    }
+    r->previous = grown;
+    r->previous_capacity = n;
+  }
+  if (n) {
+    memcpy(r->previous, s->quads, n * sizeof *s->quads);
+  }
+  r->previous_count = n;
+  r->previous_target = fbo;
+  r->previous_w = w;
+  r->previous_h = h;
+  memcpy(r->previous_background, s->background, sizeof s->background);
+  r->previous_valid = 1;
+  return 1;
+}
+
+static void physical(const float *area, float sx, float sy, int w, int h, int *out) {
+  memset(out, 0, 4 * sizeof *out);
+  if (!(area[2] > area[0] && area[3] > area[1])) {
+    return;
+  }
+  int x0 = (int)fmaxf(0, floorf(area[0] * sx) - 1);
+  int y0 = (int)fmaxf(0, floorf(area[1] * sy) - 1);
+  int x1 = (int)fminf(w, ceilf(area[2] * sx) + 1);
+  int y1 = (int)fminf(h, ceilf(area[3] * sy) + 1);
+  if (x1 > x0 && y1 > y0) {
+    out[0] = x0;
+    out[1] = h - y1;
+    out[2] = x1 - x0;
+    out[3] = y1 - y0;
+  }
+}
+
+static int touches(const float *a, const float *b) {
+  return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 }
 
 int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force) {
@@ -375,16 +553,50 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
   }
   r->error[0] = 0;
   r->drawn = NULL;
+  int w = r->output_w ? r->output_w : s->width,
+      h = r->output_h ? r->output_h : s->height;
+  float sx = w / (float)s->width, sy = h / (float)s->height;
+  float changed[4], repair[4];
+  int age = r->host.buffer_age ? r->host.buffer_age(r->host.user) : 0;
+  int partial = !force && changes(r, s, fbo, w, h, changed) && age > 0 &&
+                age - 1 <= r->history_count;
+  if (partial) {
+    memcpy(repair, changed, sizeof repair);
+    for (int k = 0; k < age - 1; k++) {
+      include(repair, r->history[k]);
+    }
+  } else {
+    changed[0] = changed[1] = 0;
+    changed[2] = s->width;
+    changed[3] = s->height;
+    memcpy(repair, changed, sizeof repair);
+  }
+  memmove(r->history + 1, r->history, (HISTORY - 1) * sizeof *r->history);
+  memcpy(r->history[0], changed, sizeof changed);
+  r->history_count = r->history_count < HISTORY ? r->history_count + 1 : HISTORY;
+  r->damaged = partial;
+  physical(changed, sx, sy, w, h, r->damage);
+  if (partial && !(repair[2] > repair[0] && repair[3] > repair[1])) {
+    if (!remember(r, s, fbo, w, h)) {
+      return fail(r, "GPU damage state allocation failed");
+    }
+    if (r->uploaded != s) {
+      r->uploaded = NULL;
+    }
+    r->drawn = s;
+    r->last_target = fbo;
+    return 0;
+  }
   if (r->uploaded != s) {
     r->uploaded = NULL;
     if (upload(r, s) < 0) {
+      r->previous_valid = r->history_count = 0;
       return -1;
     }
     r->uploaded = s;
   }
-  int w = r->output_w ? r->output_w : s->width,
-      h = r->output_h ? r->output_h : s->height;
-  float sx = w / (float)s->width, sy = h / (float)s->height;
+  r->scissoring = partial;
+  physical(repair, sx, sy, w, h, r->scissor);
   state(r, s, fbo, w, h);
   glClearColor(s->background[0], s->background[1], s->background[2], s->background[3]);
   glClear(GL_COLOR_BUFFER_BIT);
@@ -394,6 +606,10 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
     const GpuBatch *b = &s->batches[i];
     GLuint tex = b->texture >= 0 ? r->textures[b->texture].id : 0;
     if (b->kind == GPU_GROUP_BEGIN) {
+      if (partial && !touches(b->bounds, repair)) {
+        i = (size_t)b->end;
+        continue;
+      }
       if (depth == GPU_MAX_GROUPS) {
         return fail(r, "GPU group limit exceeded");
       }
@@ -402,10 +618,23 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
       }
       current = r->layers[depth++].framebuffer;
       state(r, s, current, w, h);
-      scissor(b, sx, sy, h);
+      float area[4] = {b->bounds[0], b->bounds[1], b->bounds[2], b->bounds[3]};
+      if (partial) {
+        area[0] = fmaxf(area[0], repair[0]);
+        area[1] = fmaxf(area[1], repair[1]);
+        area[2] = fminf(area[2], repair[2]);
+        area[3] = fminf(area[3], repair[3]);
+      }
+      int rect[4];
+      physical(area, sx, sy, w, h, rect);
+      glEnable(GL_SCISSOR_TEST);
+      glScissor(rect[0], rect[1], rect[2], rect[3]);
       glClearColor(0, 0, 0, 0);
       glClear(GL_COLOR_BUFFER_BIT);
-      glDisable(GL_SCISSOR_TEST);
+      clip_to_damage(r);
+      continue;
+    }
+    if (partial && b->kind != GPU_GROUP_END && !touches(b->extent, repair)) {
       continue;
     }
     if (b->kind == GPU_GROUP_END) {
@@ -425,6 +654,7 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
       }
       glBindVertexArray(0);
       glUseProgram(0);
+      r->current = NULL;
       glViewport(0, 0, tw, th);
       glDisable(GL_SCISSOR_TEST);
       glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
@@ -445,11 +675,16 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
     glBindTexture(GL_TEXTURE_2D, tex);
     glDrawArrays(GL_TRIANGLES, b->first, b->count);
   }
+  r->scissoring = 0;
+  glDisable(GL_SCISSOR_TEST);
   if (depth) {
     return fail(r, "GPU group unclosed");
   }
   if (glGetError() != GL_NO_ERROR) {
     return fail(r, "GPU scene submission failed");
+  }
+  if (!remember(r, s, fbo, w, h)) {
+    return fail(r, "GPU damage state allocation failed");
   }
   r->drawn = s;
   r->last_target = fbo;

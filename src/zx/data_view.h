@@ -12,7 +12,7 @@ static ZxValue data_view_method(ZxRuntime *r, NumericView *view, int kind, int w
   int reverse = width > 1 && little != *(const unsigned char *)&one;
   unsigned char bytes[8];
   NumericView element = {
-      .length = 1, .data = bytes, .kind = kind, .width = width, .runtime = r};
+      .length = 1, .span.data = bytes, .kind = kind, .width = width, .runtime = r};
   ZxValue value =
       writing ? view_value(&element, count > 1 ? args[1] : zx_void()) : zx_void();
   if (!refresh_view(view)) {
@@ -26,7 +26,7 @@ static ZxValue data_view_method(ZxRuntime *r, NumericView *view, int kind, int w
    * backing store directly when the requested byte order is native. */
   unsigned char *at = view_bytes(view) + offset;
   if (!reverse) {
-    element.data = at;
+    element.span.data = at;
   }
   if (writing) {
     view_write_converted(&element, 0, value);
@@ -106,9 +106,16 @@ static ZxValue new_data_view(ZxRuntime *r, const ZxValue *args, size_t count,
   }
   NumericView *view = allocate(sizeof *view);
   *view = (NumericView){
-      args[0],         offset,  length, buffer->shared ? NULL : buffer->bytes + offset,
-      ZX_TA_DATA_VIEW, 1,       r,      offset,
-      length,          tracking};
+      .span = {buffer->shared ? NULL : buffer->bytes + offset, &buffer->detached},
+      .buffer = args[0],
+      .offset = offset,
+      .length = length,
+      .kind = ZX_TA_DATA_VIEW,
+      .width = 1,
+      .runtime = r,
+      .initial_offset = offset,
+      .initial_length = length,
+      .tracking = tracking};
   ZxValue result = zx_userdata(r, &data_view_class, view, zx_void());
   result.heap->items[1] = proto;
   return result;

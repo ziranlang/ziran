@@ -425,17 +425,27 @@ static void index_statics(Link *link) {
   }
 }
 
-static void trace_statics(Link *link, uint32_t module, StaticUse *uses) {
-  Module *m = &link->modules[module];
-  ZxFunction *fn = &link->program->functions[link->program->modules[module].init];
+static void trace_statics(Link *link, StaticUse *uses) {
   for (StaticUse *use = uses; use; use = use->next) {
     StaticInit *s = use->target;
-    if (s->end && m->pairs[s->first] == 2) {
+    if (!s->end) {
+      continue;
+    }
+    /* A tentative definition may belong to a different translation unit. */
+    Module *m = &link->modules[s->module];
+    if (m->pairs[s->first] == 2) {
+      ZxFunction *fn =
+          &link->program->functions[link->program->modules[s->module].init];
       memset(m->pairs + s->first, 0, s->end - s->first);
+      if (s->packed_end) {
+        /* The packed constructor uses only builtins and literals. It has
+         * no functions or globals to unmark if a tagged use arrives late. */
+        memset(m->pairs + s->end, 2, s->packed_end - s->end);
+      }
       for (uint32_t j = s->first; j < s->end; j++) {
         trace_op(link, fn->code[j]);
       }
-      trace_statics(link, module, s->references);
+      trace_statics(link, s->references);
     }
   }
 }
@@ -468,7 +478,7 @@ static void trace(Link *link, int library) {
       mark_module(link, fn->module);
       Module *m = &link->modules[fn->module];
       int init = id == p->modules[fn->module].init;
-      trace_statics(link, fn->module, link->static_uses[id]);
+      trace_statics(link, link->static_uses[id]);
       for (uint32_t j = 0; j < fn->length; j++) {
         if (init && m->pairs[j]) {
           j += m->pairs[j] == 1;

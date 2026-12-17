@@ -1037,6 +1037,7 @@ static ZxValue iterator_intrinsic(ZxRuntime *, ZxValue, ZxValue);
 static void math_namespace(ZxRuntime *, ZxValue);
 
 #include "properties.h"
+static bool typed_number_element(ZxValue, ZxValue, ZxValue *, bool);
 static int is_array_object(ZxRuntime *, ZxValue);
 static ZxValue proxy_new(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue proxy_intrinsic(ZxRuntime *);
@@ -1158,11 +1159,19 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
                                    : zx_void();
   }
   if (v.type == ZX_USERDATA) {
+    ZxValue element;
+    if (key.type == ZX_NUMBER && typed_number_element(v, key, &element, false)) {
+      return element;
+    }
     if (buffer_or_data_view(v)) {
       return buffer_get_as(r, v, property_key(r, key), v);
     }
     if (typed_array_object(v)) {
       return zx_userdata_get(r, v, property_key(r, key));
+    }
+    /* Collection indexes are ordinary property names, just as in zx_set. */
+    if (key.type == ZX_NUMBER && zx_collection_kind(v)) {
+      key = property_key(r, key);
     }
     ZxValue fields = property_storage(r, v, 0);
     if (own_field(r, fields, key)) {
@@ -1208,6 +1217,10 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
     if (!record_write(r, v, key, value, v)) {
       property_error(r, "cannot assign property");
     }
+    return;
+  }
+  if (v.type == ZX_USERDATA && key.type == ZX_NUMBER && value.type == ZX_NUMBER &&
+      typed_number_element(v, key, &value, true)) {
     return;
   }
   if ((v.type == ZX_FUNCTION && !is_proxy(v)) || zx_is_promise(v) ||

@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Keep C99 integer tables packed when only unused functions need pointer or
+  floating-point storage. Preserve tagged storage for live objects, including
+  shared data referenced from another translation unit. Read and write numeric
+  typed-array elements without allocating property strings for each index. Native
+  code checks fixed `Uint32Array` bounds and detachment before direct access.
+  Numeric properties on maps and sets now use the same keys for reads and writes.
+
+- Compile browser numeric loops and their direct callees together. Track
+  integer arguments and shared storage across branches so a drawing loop can
+  enter WebAssembly once without crossing the JavaScript boundary per pixel.
+
 - Route Python `_compat_pickle` and `_opcode_metadata` through shared typed
   modules with reproducible CPython 3.13.5 tables. Verify both inventory members
   against CPython in portable and native execution and through all six frontends.

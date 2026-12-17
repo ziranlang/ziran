@@ -18,15 +18,18 @@ typedef struct {
 } NumericBuffer;
 
 typedef struct {
+  ZxViewSpan span;
   ZxValue buffer;
   size_t offset, length;
-  unsigned char *data;
   int kind;
   unsigned width;
   ZxRuntime *runtime;
   size_t initial_offset, initial_length;
   int tracking;
 } NumericView;
+
+_Static_assert(offsetof(NumericView, span) == 0,
+               "compiled fixed word accesses use the numeric view prefix");
 
 static void trace_view(void *p, void (*mark)(ZxValue)) {
   mark(((NumericView *)p)->buffer);
@@ -45,8 +48,8 @@ static void release_buffer(void *data) {
 }
 
 static unsigned char *view_bytes(NumericView *view) {
-  if (view->data) {
-    return view->data;
+  if (view->span.data) {
+    return view->span.data;
   }
   NumericBuffer *buffer = view->buffer.heap->data;
   return buffer->shared->data + view->offset;
@@ -241,6 +244,25 @@ static void view_write(NumericView *view, size_t index, ZxValue value) {
   view_write_converted(view, index, view_value(view, value));
 }
 
+/* A Number index on a concrete numeric view needs neither a property string
+ * nor an accessor call. Keep BigInt and effectful conversions in view_access.
+ * The scalar helpers refresh the bounds, including after resize or detach. */
+static bool typed_number_element(ZxValue target, ZxValue key, ZxValue *value,
+                                 bool store) {
+  NumericView *view = zx_userdata_data(target, &view_class);
+  size_t index;
+  if (!view || view->kind == ZX_TA_BIG_I64 || view->kind == ZX_TA_BIG_U64 ||
+      !array_key(key, &index)) {
+    return false;
+  }
+  if (store) {
+    view_write_converted(view, index, *value);
+  } else {
+    *value = view_read(view, index);
+  }
+  return true;
+}
+
 static ZxValue buffer_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
 /* Typed array indices and bound methods use view_access. Metadata follows
@@ -415,10 +437,22 @@ static ZxValue new_view(ZxRuntime *r, int kind, ZxValue buffer, size_t offset,
     zx_error("out of memory");
   }
   *view = (NumericView){
-      buffer, offset, length, storage->shared ? NULL : storage->bytes + offset,
-      kind,   width,  r,      offset,
-      length, 0};
-  return zx_userdata(r, &view_class, view, zx_native_closure(r, view_access, NULL, 0));
+      .span = {storage->shared ? NULL : storage->bytes + offset, &storage->detached},
+      .buffer = buffer,
+      .offset = offset,
+      .length = length,
+      .kind = kind,
+      .width = width,
+      .runtime = r,
+      .initial_offset = offset,
+      .initial_length = length};
+  ZxValue result =
+      zx_userdata(r, &view_class, view, zx_native_closure(r, view_access, NULL, 0));
+  if (kind == ZX_TA_U32 && !storage->shared && !storage->resizable &&
+      !storage->shareable && length <= UINT32_MAX / sizeof(uint32_t)) {
+    result.heap->fixed_words = (uint32_t)length;
+  }
+  return result;
 }
 
 static ZxValue allocate_view(ZxRuntime *r, int kind, size_t length) {

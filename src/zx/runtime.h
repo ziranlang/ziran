@@ -313,6 +313,13 @@ typedef struct {
 
 enum { ZX_IMAGE_PROVIDERS = 4, ZX_IMAGE_SPAN = 1 << 24 };
 
+/* Embedded first in a numeric view. Fixed non-shared words never move,
+ * but their owning buffer can still detach between two operations. */
+typedef struct {
+  unsigned char *data;
+  const int *detached;
+} ZxViewSpan;
+
 struct ZxHeap {
   ZxHeap *next;
   uint16_t type;
@@ -325,6 +332,8 @@ struct ZxHeap {
     /* Largest positive integer key ever stored in a table's hash part.
        UINT32_MAX means the bound saturated. No extra per-table storage. */
     uint32_t table_sparse_end;
+    /* For userdata, nonzero only for fixed, non-shared Uint32Array views. */
+    uint32_t fixed_words;
   };
 
   size_t length, capacity;

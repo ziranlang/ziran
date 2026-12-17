@@ -340,7 +340,9 @@ struct StaticUse {
 };
 
 struct StaticInit {
-  uint32_t first, end;
+  uint32_t module, first, end;
+  /* A live tagged allocation replaces the following packed allocation. */
+  uint32_t packed_end;
   StaticUse *references;
   StaticInit *next;
 };
@@ -381,7 +383,7 @@ struct SourceModule {
   uint32_t failure_slot;
   void *lua;
   void *c99;
-  StaticInit *initializers;
+  StaticInit *initializers, *tagged_block;
   StaticUse *static_uses;
   SourceModule *next;
   uint32_t *line_blocks; /* Source lines at fixed byte intervals during lowering. */

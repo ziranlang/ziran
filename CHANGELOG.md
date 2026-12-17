@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compute JavaScript Date and Temporal calendar days with the shared `time`
+  Gregorian core, removing the runtime's own leap-year, month-length and day
+  search code and its UTC dependence on the host `gmtime`.
+
 - Emit Lua numeric `for` bounds that are number literals directly, without
   the runtime coercion operation; other bounds keep Lua's checks and errors.
 

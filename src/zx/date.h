@@ -1,4 +1,5 @@
 #include "date_methods.h"
+#include "../../modules/time/gregorian.h"
 
 static ZxValue first_locale(ZxRuntime *r, ZxValue locale);
 
@@ -58,6 +59,22 @@ static double date_clip(double time) {
   return fabs(time) <= 8640000000000000.0 ? trunc(time) + 0.0 : NAN;
 }
 
+/* Split UTC seconds into calendar fields without the host's time_t range. */
+static void date_utc_parts(double seconds, struct tm *parts) {
+  double days = floor(seconds / 86400), year;
+  int clock = (int)(seconds - days * 86400), month, day;
+  ziran_civil_from_days(days, &year, &month, &day);
+  memset(parts, 0, sizeof *parts);
+  parts->tm_year = (int)(year - 1900);
+  parts->tm_mon = month - 1;
+  parts->tm_mday = day;
+  parts->tm_hour = clock / 3600;
+  parts->tm_min = clock / 60 % 60;
+  parts->tm_sec = clock % 60;
+  parts->tm_wday = ziran_days_weekday(days);
+  parts->tm_yday = (int)(days - ziran_days_from_civil(year, 1, 1));
+}
+
 static double date_make(const double fields[7], int utc) {
   double v[7];
   for (int i = 0; i < 7; i++) {
@@ -71,14 +88,7 @@ static double date_make(const double fields[7], int utc) {
   if (month < 0) {
     month += 12;
   }
-  static const int start[] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
-  double before = year - 1;
-  double days = 365 * (year - 1970) + floor(before / 4) - floor(before / 100) +
-                floor(before / 400) - 477;
-  days += start[month] + v[2] - 1;
-  if (month >= 2 && !fmod(year, 4) && (fmod(year, 100) || !fmod(year, 400))) {
-    days++;
-  }
+  double days = ziran_days_from_civil(year, month + 1, v[2]);
   /* MakeTime rounds each term in milliseconds. Only MakeDate combines it
    * with the day count, which matters for large cancelling components. */
   double clock = v[3] * 3600000 + v[4] * 60000 + v[5] * 1000 + v[6];
@@ -87,12 +97,9 @@ static double date_make(const double fields[7], int utc) {
     return date_clip(time);
   }
   /* Interpret the normalized wall clock as local, including DST gaps and folds. */
-  time_t seconds = (time_t)floor(time / 1000);
-  struct tm *normalized = gmtime(&seconds);
-  if (!normalized) {
-    return NAN;
-  }
-  struct tm local = *normalized;
+  double seconds = floor(time / 1000);
+  struct tm local;
+  date_utc_parts(seconds, &local);
   local.tm_isdst = -1;
   return date_clip((double)mktime(&local) * 1000 + (time - floor(time / 1000) * 1000));
 }
@@ -278,12 +285,7 @@ static int date_split(double time, int utc, struct tm *parts, double v[7]) {
   }
   double seconds = floor(time / 1000);
   if (utc) {
-    time_t stamp = (time_t)seconds;
-    struct tm *tmp = gmtime(&stamp);
-    if (!tmp) {
-      return 0;
-    }
-    *parts = *tmp;
+    date_utc_parts(seconds, parts);
   } else {
     zx_local_time(seconds, parts);
   }

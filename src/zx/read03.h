@@ -557,11 +557,11 @@ static void decode_op03(Decode03 *d, int last) {
   const unsigned char *bytes = in->data + in->at;
   in->at += (size_t)n * 4;
   require03(in, (op >= V3_JUMP) == last, "misplaced terminator");
-  if (op == V3_LUA_SCOPE) {
+  if (op == V3_DEBUG_SCOPE) {
     require03(in,
               !type && n >= 2 && !(n & 1) && d->fn->length &&
                   d->fn->code[0].op == ZX_OP_LUA_DEBUG_INFO,
-              "invalid Lua scope");
+              "invalid debug scope");
     uint32_t *scope = emit03(d, ZX_OP_LUA_DEBUG_SCOPE, n);
     scope[0] = zx_image_word(bytes);
     scope[1] = zx_image_word(bytes + 4);
@@ -570,7 +570,7 @@ static void decode_op03(Decode03 *d, int last) {
       uint32_t name = zx_image_word(pair);
       Value03 cell = input03(d, zx_image_word(pair + 4), V3_CELL);
       require03(in, name < d->text && !cell.capture && cell.slot <= UINT32_MAX / 2,
-                "invalid Lua debug local");
+                "invalid debug local");
       scope[i] = name;
       scope[i + 1] = (cell.slot << 1) | 1;
     }
@@ -590,21 +590,21 @@ static void decode_op03(Decode03 *d, int last) {
     SHAPE(VOID, 1);
     emit03(d, ZX_OP_LINE, 1)[0] = a[0];
     break;
-  case V3_LUA_INFO:
+  case V3_DEBUG_INFO:
     require03(in,
               !type && !d->block && !d->fn->length && n >= 2 &&
                   ((d->signature.pack == 1 && n - 2 < d->fn->captures) ||
                    (!d->signature.result && !d->signature.arity && n == 2)),
-              "invalid Lua function metadata");
+              "invalid function debug metadata");
     for (uint32_t i = 2; i < n; i++) {
-      require03(in, a[i] < d->text, "invalid Lua upvalue name");
+      require03(in, a[i] < d->text, "invalid capture debug name");
     }
     memcpy(emit03(d, ZX_OP_LUA_DEBUG_INFO, n), a, n * sizeof *a);
     break;
-  case V3_LUA_ENV:
+  case V3_ENV_CELL:
     SHAPE(CELL, 0);
     require03(in, d->initializer && !d->block && !d->environment,
-              "invalid Lua chunk environment");
+              "invalid chunk environment cell");
     /* A chunk can change its own environment through module() or setfenv().
        The initializer closure and all its instructions share this one cell. */
     d->environment = 1;
@@ -696,11 +696,11 @@ static void decode_op03(Decode03 *d, int last) {
     out[1] = VALUE(1, DYN).slot;
     break;
   }
-  case V3_LUA_TAIL: {
+  case V3_TAIL_DYN: {
     require03(in,
               !type && n >= 2 && d->signature.pack == 1 && !(a[0] & 1) &&
                   (!(a[0] & 2) || n > 2) && ((a[0] & 0x7fffffff) >> 2) <= d->text,
-              "invalid Lua tail call");
+              "invalid dynamic tail call");
     out = emit03(d, ZX_OP_LUA_TAILCALL, n + 1);
     uint32_t result = out[0] = reg03(d);
     out[1] = a[0];

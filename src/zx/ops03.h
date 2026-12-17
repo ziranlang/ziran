@@ -65,14 +65,14 @@
   X(REST, 55, "argument.rest")                                                         \
   X(RENEW, 56, "cell.renew")                                                           \
   X(LINE, 61, "line")                                                                  \
-  X(LUA_INFO, 62, "lua.info")                                                          \
-  X(LUA_SCOPE, 63, "lua.scope")                                                        \
-  X(LUA_ENV, 64, "lua.env")                                                            \
+  X(DEBUG_INFO, 62, "debug.info")                                                      \
+  X(DEBUG_SCOPE, 63, "debug.scope")                                                    \
+  X(ENV_CELL, 64, "env.cell")                                                          \
   X(JUMP, 80, "jump")                                                                  \
   X(BRANCH, 81, "branch")                                                              \
   X(RETURN, 82, "return")                                                              \
   X(THROW, 83, "throw")                                                                \
-  X(LUA_TAIL, 86, "lua.tail")                                                          \
+  X(TAIL_DYN, 86, "tail.dyn")                                                          \
   X(SCOPE_EXIT, 87, "scope.exit")
 
 #define ZX03_ID(symbol, id, mnemonic) V3_##symbol = id,

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Name the function debug, scope, chunk environment and dynamic tail-call
+  operations `debug.info`, `debug.scope`, `env.cell` and `tail.dyn` instead of
+  Lua-specific names. Operation numbers and existing images are unchanged.
+
 - Read and write storage documents as bytes through a value service on native,
   Android, Windows and web providers, keeping the existing at-rest format so
   cached packs stay readable and no hex conversion runs in ZX.

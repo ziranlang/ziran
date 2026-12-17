@@ -48,21 +48,20 @@ and two interrupted builds remain unknown. Their current timing arrays are empty
 ## WASM-4
 
 The [17 December browser capture](suites/wasm4-current-20261217.md) compares
-stock WASM-4 2.7.1 with ZX04 using the same C cartridge. Four alternating pairs
-run two warmups and five samples of 128 calls per workload; each call draws
-96 operations. Times are normalized per call and raw elapsed totals retained.
-All repeated framebuffers match untimed single-call checksums.
+stock WASM-4 2.7.1 with ZX04 using the same C cartridge. Each of four alternating
+pairs runs two warmups and five samples per workload. Each sample times 128 calls
+of 96 drawing operations and retains both elapsed and per-call times. All 504
+repeated framebuffers match the corresponding single-call and stock checksums.
 
-ZX04 takes **2.99×** as long on the geometric mean of medians and **2.64×** on
-p95, winning two of nine median comparisons. The separate diagnostic records
-30 JavaScript compiled bodies, nine linked numeric Wasm roots and 189 successful
-numeric entries, with zero rejections or interpreter entries. Drawing now
-enters actual Wasm. Vertical lines remain 13.61× slower.
+ZX04 takes **1.24×** as long on the geometric mean of median ratios and **1.21×**
+on p95. ZX04 leads on three of nine medians. The widest remaining gap is in
+monochrome sprites at 1.96× the stock median. Vertical lines take 1.76× as long.
 
-This repeated-call protocol replaces single-call timing after a stock sample
-measured zero at browser timer resolution. The failed capture is retained.
-Do not interpret the difference from the older 6.41× score as a controlled
-compiler speedup. Linux LLVM and cleverWASM remain separate measurements.
+The browser compiled all 31 bodies to JavaScript and linked nine numeric Wasm
+roots. The separate diagnostic recorded 189 successful numeric entries, zero
+guard rejections and zero interpreter entries. The current capture uses a
+different ZX04 image from the earlier repeated-call report. Each comparison
+uses its own stock timings. Linux LLVM and cleverWASM remain separate measurements.
 
 ## Downloaded apps and remaining gates
 

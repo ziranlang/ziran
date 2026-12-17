@@ -126,16 +126,16 @@
     "wasm4": {
       "report": "site/assets/wasm4-benchmarks.json",
       "summary": "plans/zx04/suites/wasm4-current-20261217.md",
-      "sha256": "25ae72d0be1f63c2dc8c75913f4b4d4c14ce62208fcb00333705d97d43423fec",
-      "measured": "2026-12-17T02:28:55.704Z",
+      "sha256": "ee70427d1f29e3d4428f94a391819df4e24f6fe303dfbe9683473fd5628a5722",
+      "measured": "2026-12-17T09:52:32.484Z",
       "workloads": 9,
-      "execution": "Chromium closed numeric Wasm graphs; nine linked roots, zero interpreted diagnostic entries",
+      "execution": "Chromium compiled all 31 image bodies to JavaScript and linked nine numeric Wasm roots. All 189 diagnostic entries succeeded with zero guard rejections or interpreter entries.",
       "timing_repetitions": 128
     }
   },
   "open": {
     "cleverwasm": "Current 76 paired inputs take 199.91 times as long on the geometric mean of warm medians. The fixed 65 alone take 198.36 times as long. All pairs favor cleverWASM; 84 inputs were not remeasured and two interrupted builds remain unknown.",
-    "wasm4": "All nine workloads paired; geometric mean median ratio2.99, ZX04 wins2. Vertical lines remain13.61 times slower. Actual numeric Wasm graphs execute; repeated-call timing differs from older single-call reports.",
+    "wasm4": "ZX04 takes 1.24 times as long as stock WASM-4 across nine paired median ratios and wins three workloads. Monochrome sprites have the largest gap at 1.96 times the stock median.",
     "shovey": "The current seven-pair rendered median ratio is 1.84051. The 2x target is missed by 52.4955ms at this L\u00d6VE median. Move processing, encoding and board setup remain slower than L\u00d6VE.",
     "android": "Downloaded ZX04 execution and ARMv7 checks do not establish ARM64 native promotion or Android performance parity."
   }

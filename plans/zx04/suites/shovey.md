@@ -130,8 +130,9 @@ caller reads the current table field on every invocation. Replacing the field
 between calls must affect the next result. Similarly, `peek` can call a buffer
 refill and then resolve `string.sub` from the current environment.
 
-The [two numeric callers](../inline.md) have private declaration-only bindings
-and proven numeric parameters. Their saved graphs can contain just arithmetic.
+The [numeric inliner](../../../src/compiler/inline_number.h) requires private
+declaration-only bindings and proven numeric parameters. The resulting caller
+graphs can contain just arithmetic.
 The game initializes mutable tables and publishes closures. A name match cannot
 justify substituting a fixed callee here. Preserve the field read and guard the
 actual closure identity before specializing a call. Recheck after any callback

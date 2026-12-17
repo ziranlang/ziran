@@ -78,6 +78,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** Android drawing and native text editing for checked ZX applications. */
@@ -130,7 +131,8 @@ public class ZxActivity extends ResultActivity {
         }
         return gpuBitmap;
     }
-    public Canvas gpuCanvas(int width, int height, int x, int y, float sx, float sy) {
+    public Canvas gpuCanvas(
+        int width, int height, float x, float y, float sx, float sy) {
         gpuCanvas.restoreToCount(1);
         gpuCanvas.save();
         gpuCanvas.clipRect(0, 0, width, height);
@@ -211,15 +213,16 @@ public class ZxActivity extends ResultActivity {
 
     private final SvgRenderer vectors = new SvgRenderer();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint imagePaint =
-        new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private static native boolean nativePageBounds(Bitmap image, int[] bounds);
 
     // Paged artwork and live frames may omit transparent margins. Keep the
     // logical coordinates with the stored pixels.
+    private static final AtomicInteger rasterGenerations = new AtomicInteger();
+
     private static final class Raster {
         final Bitmap pixels;
         final int width, height, left, top;
+        final int generation = rasterGenerations.incrementAndGet();
 
         Raster(Bitmap image, int width, int height, int left, int top) {
             pixels = image;
@@ -230,10 +233,6 @@ public class ZxActivity extends ResultActivity {
         }
 
         Raster(Bitmap image, boolean paged) {
-            this(image, paged, false);
-        }
-
-        Raster(Bitmap image, boolean paged, boolean hardware) {
             width = image.getWidth();
             height = image.getHeight();
             int x = 0, y = 0;
@@ -248,16 +247,6 @@ public class ZxActivity extends ResultActivity {
                     image = crop;
                 }
             }
-            // Upload once after cropping. Keeping a CPU copy of every large
-            // page alongside its texture doubles the cost of revisiting it.
-            if (hardware && width <= 2048 && height <= 2048
-                && width * height >= 512 * 512) {
-                Bitmap texture = image.copy(Bitmap.Config.HARDWARE, false);
-                if (texture == null)
-                    throw new IllegalStateException("cannot allocate page texture");
-                image.recycle();
-                image = texture;
-            }
             left = x;
             top = y;
             pixels = image;
@@ -265,11 +254,6 @@ public class ZxActivity extends ResultActivity {
     }
 
     private final SparseArray<Raster> images = new SparseArray<>();
-    private final SparseArray<BitmapShader> roundedImages = new SparseArray<>();
-    private final Matrix imageMatrix = new Matrix();
-    private final Rect imageSource = new Rect();
-    private final RectF imageTarget = new RectF();
-    private final Path imageClip = new Path();
     // Mounted images already have an owner. Spend the cache on pages that
     // actually left the strip, with priority over speculative neighbours.
     private final SparseBooleanArray displayedPages = new SparseBooleanArray();
@@ -300,7 +284,6 @@ public class ZxActivity extends ResultActivity {
             CheckedRuntime.post(this::runtimePrepareIcons);
     };
     private ThreadPoolExecutor imageWorker;
-    private final SparseArray<PorterDuffColorFilter> imageColors = new SparseArray<>();
     private FrameLayout root;
     private SceneView view;
     private EditText editor;
@@ -828,7 +811,6 @@ public class ZxActivity extends ResultActivity {
         shadows.close();
         discardTasks(preloads);
         discardIcons();
-        roundedImages.clear();
         for (int i = 0; i < images.size(); i++)
             images.valueAt(i).pixels.recycle();
         images.clear();
@@ -1345,25 +1327,19 @@ public class ZxActivity extends ResultActivity {
             && (preloads.get(id) != null || previews.get(id) != null
                 || recentPages.get(id) != null))
             return;
-        boolean hardware =
-            false; // GPU capture requires software-readable source pixels.
         if (imageWorker == null) {
             imageWorker = new ThreadPoolExecutor(
                 2, 2, 3, TimeUnit.SECONDS, new LinkedBlockingQueue<>(64));
             imageWorker.allowCoreThreadTimeOut(true);
         }
-        FutureTask<Raster> task = new FutureTask<Raster>(() -> {
-            Raster image = new Raster(decodeImage(id, bytes, 0), !icon, hardware);
-            if (!hardware)
-                image.pixels.prepareToDraw();
-            return image;
-        }) {
-            @Override
-            protected void done() {
-                if (preview && !isCancelled())
-                    CheckedRuntime.post(() -> finishPreview(id, this));
-            }
-        };
+        FutureTask<Raster> task =
+            new FutureTask<Raster>(() -> new Raster(decodeImage(id, bytes, 0), !icon)) {
+                @Override
+                protected void done() {
+                    if (preview && !isCancelled())
+                        CheckedRuntime.post(() -> finishPreview(id, this));
+                }
+            };
         (icon ? icons : preview ? preloads : preparing).put(id, task);
         imageWorker.execute(task);
     }
@@ -1437,7 +1413,6 @@ public class ZxActivity extends ResultActivity {
     public void dropImage(int id, boolean paged) {
         Raster image = images.get(id);
         images.remove(id);
-        roundedImages.remove(id);
         boolean displayed = displayedPages.get(id);
         displayedPages.delete(id);
         FutureTask<Raster> task = preparing.get(id);
@@ -1481,9 +1456,7 @@ public class ZxActivity extends ResultActivity {
             textSize, textColor);
     }
 
-    public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh,
-        float x, float y, int w, int h, int tinted, int color, int radius,
-        boolean paged) {
+    public Bitmap gpuImage(int id, boolean paged, int[] info) {
         Raster raster = images.get(id);
         if (raster == null && id >= 0) {
             FutureTask<Raster> task = preparing.get(id);
@@ -1506,88 +1479,17 @@ public class ZxActivity extends ResultActivity {
         }
         if (raster == null) {
             if (id < 0)
-                return;
+                return null;
             throw new IllegalArgumentException("image resource is not registered");
         }
         if (paged && id >= 0 && !displayedPages.get(id))
             displayedPages.put(id, true);
-        if (sw == 0)
-            sw = raster.width;
-        if (sh == 0)
-            sh = raster.height;
-        if (sx < 0 || sy < 0 || sw <= 0 || sh <= 0 || sx + sw > raster.width
-            || sy + sh > raster.height)
-            throw new IllegalArgumentException("source rectangle exceeds image");
-        if (w <= 0 || h <= 0)
-            return;
-        if (id < 0) {
-            if ((long) w * sh > (long) h * sw) {
-                int width = Math.max(1, (int) ((long) h * sw / sh));
-                x += (w - width) / 2;
-                w = width;
-            } else {
-                int height = Math.max(1, (int) ((long) w * sh / sw));
-                y += (h - height) / 2;
-                h = height;
-            }
-        }
-        PorterDuffColorFilter filter = null;
-        if (tinted != 0) {
-            filter = imageColors.get(color);
-            if (filter == null) {
-                filter = new PorterDuffColorFilter(
-                    0xff000000 | color, PorterDuff.Mode.SRC_IN);
-                imageColors.put(color, filter);
-            }
-        }
-        imagePaint.setColorFilter(filter);
-        imageTarget.set(x, y, x + w, y + h);
-        Bitmap image = raster.pixels;
-        boolean trimmed =
-            raster.width != image.getWidth() || raster.height != image.getHeight();
-        float r = Math.min(radius, Math.min(w, h) * 0.5f);
-        if (r > 0 && id >= 0 && !paged && !trimmed && sw == image.getWidth()
-            && sh == image.getHeight()) {
-            // Draw a rounded bitmap in one operation. A path clip needs an
-            // additional GPU mask for every icon on the screen.
-            BitmapShader shader = roundedImages.get(id);
-            if (shader == null) {
-                shader = new BitmapShader(
-                    image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-                roundedImages.put(id, shader);
-            }
-            imageMatrix.setScale((float) w / sw, (float) h / sh);
-            imageMatrix.postTranslate(x, y);
-            shader.setLocalMatrix(imageMatrix);
-            imagePaint.setShader(shader);
-            canvas.drawRoundRect(imageTarget, r, r, imagePaint);
-            imagePaint.setShader(null);
-            return;
-        }
-        imageSource.set(sx, sy, sx + sw, sy + sh);
-        if (trimmed
-            && !imageSource.intersect(raster.left, raster.top,
-                raster.left + image.getWidth(), raster.top + image.getHeight()))
-            return;
-        int saved = 0;
-        if (r > 0) {
-            saved = canvas.save();
-            imageClip.rewind();
-            imageClip.addRoundRect(imageTarget, r, r, Path.Direction.CW);
-            canvas.clipPath(imageClip);
-        }
-        if (trimmed) {
-            // Clip the original rounded destination first. A source rectangle
-            // may overlap only part of a cached layer, including atlas cells.
-            float dx = (float) w / sw, dy = (float) h / sh;
-            imageTarget.set(x + (imageSource.left - sx) * dx,
-                y + (imageSource.top - sy) * dy, x + (imageSource.right - sx) * dx,
-                y + (imageSource.bottom - sy) * dy);
-            imageSource.offset(-raster.left, -raster.top);
-        }
-        canvas.drawBitmap(image, imageSource, imageTarget, imagePaint);
-        if (r > 0)
-            canvas.restoreToCount(saved);
+        info[0] = raster.width;
+        info[1] = raster.height;
+        info[2] = raster.left;
+        info[3] = raster.top;
+        info[4] = raster.generation;
+        return raster.pixels;
     }
 
     public void drawSvg(Canvas canvas, float[] geometry, int[] styles, int x, int y,

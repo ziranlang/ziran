@@ -28,6 +28,7 @@
 #include "../../ui/css/border.h"
 #include "svg.h"
 #include "gpu.h"
+#include "../../ui/svg.h"
 #ifdef ZIRAN_ANDROID_RUNNER
 #include "zx/launch.h"
 #include "zx/image.h"
@@ -86,8 +87,8 @@ static int pan_eligible;
 static unsigned scene_generation;
 static int live_from = -1, live_to;
 static jmethodID measure, height, invalidate, invalidate_pan, box, label, clipped_label;
-static jmethodID register_image, create_rgba, prepare_image, restore_image, draw_image,
-    drop_image, draw_svg, draw_gauge;
+static jmethodID register_image, create_rgba, prepare_image, restore_image, drop_image,
+    draw_svg, draw_gauge;
 static jmethodID backdrop, gradient_tile, gradient_strip;
 static jmethodID begin_frame;
 static jmethodID paint_clip;
@@ -764,8 +765,6 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   restore_image = (*env)->GetMethodID(env, activity_class, "restoreImage", "(IZ)Z");
   prepare_image = (*env)->GetMethodID(env, activity_class, "prepareImage", "(I[BI)V");
   drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(IZ)V");
-  draw_image = (*env)->GetMethodID(env, activity_class, "drawImage",
-                                   "(Landroid/graphics/Canvas;IIIIIFFIIIIIZ)V");
   draw_gauge = (*env)->GetMethodID(env, activity_class, "drawGauge",
                                    "(Landroid/graphics/Canvas;IIIIFFIIIIFI)V");
   draw_svg = (*env)->GetMethodID(env, activity_class, "drawSvg",
@@ -1995,6 +1994,7 @@ enum {
 };
 
 static AppClip capture_bounds;
+static int capture_white;
 
 static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
   assert_runtime_owner();
@@ -2150,7 +2150,14 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
       char *masked = t->password ? text_input_mask(t->text) : NULL;
       jstring local, text = draw_text(masked ? masked : t->text, &local);
       free(masked);
-      if (t->clip_w <= 0 && !t->decoration) {
+      if (part == CaptureFrame) {
+        AppClip c = capture_bounds;
+        (*env)->CallVoidMethod(env, activity, clipped_label, canvas, text, t->x, t->y,
+                               t->size, (jint)(capture_white ? 0xffffff : t->color),
+                               (jint)t->weight, (jint)t->italic, c.x, c.y, c.w, c.h,
+                               (jdouble)t->letter_spacing, (jint)t->decoration,
+                               (jint)t->decoration_color);
+      } else if (t->clip_w <= 0 && !t->decoration) {
         (*env)->CallVoidMethod(env, activity, label, canvas, text, t->x, t->y, t->size,
                                (jint)t->color, (jint)t->weight, (jint)t->italic,
                                (jdouble)t->letter_spacing);
@@ -2239,68 +2246,6 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
         app_image_result(image, 1);
         continue;
       }
-      int dynamic = image->resource < 0;
-      if ((!dynamic && (uint32_t)image->resource >= machine.program.resource_count) ||
-          image->length > INT_MAX) {
-        zx_error("invalid image resource");
-      }
-      int *slot = dynamic ? image_slot(image->resource) : NULL;
-      if (dynamic && !slot) {
-        app_image_result(image, 0);
-        continue;
-      }
-      if (dynamic ? *slot != image->resource : !loaded_images[image->resource]) {
-        jboolean decoded;
-        if (!dynamic &&
-            (*env)->CallBooleanMethod(env, activity, restore_image, image->resource,
-                                      (jboolean)image->paged)) {
-          decoded = JNI_TRUE;
-        } else if ((*env)->ExceptionCheck(env)) {
-          return;
-        } else if (!strcmp(image->mime, "image/x-ziran-rgba")) {
-          decoded = register_rgba(env, image);
-        } else {
-          jbyteArray bytes = (*env)->NewByteArray(env, (jsize)image->length);
-          if (!bytes) {
-            if (dynamic) {
-              (*env)->ExceptionClear(env);
-              app_image_result(image, 0);
-              continue;
-            }
-            return;
-          }
-          (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)image->length,
-                                     (const jbyte *)image->bytes);
-          decoded = (*env)->CallBooleanMethod(
-              env, activity, register_image, (jint)image->resource, bytes,
-              (jint)image->decode_edge, (jboolean)(!dynamic && image->paged));
-          (*env)->DeleteLocalRef(env, bytes);
-        }
-        if ((*env)->ExceptionCheck(env)) {
-          return;
-        }
-        if (dynamic) {
-          app_image_result(image, decoded);
-          *slot = decoded ? image->resource : 0;
-          if (!decoded) {
-            continue;
-          }
-        } else {
-          loaded_images[image->resource] = 1;
-          if (image->paged) {
-            page_images[page_image_count++] = image->resource;
-          }
-        }
-      }
-      (*env)->CallVoidMethod(env, activity, draw_image, canvas, (jint)image->resource,
-                             image->sx, image->sy, image->sw, image->sh,
-                             image->x + (image->frame_x - roundf(image->frame_x)),
-                             image->y + (image->frame_y - roundf(image->frame_y)),
-                             image->w, image->h, image->tinted, (jint)image->tint,
-                             image->radius, (jboolean)image->paged);
-      if ((*env)->ExceptionCheck(env)) {
-        return;
-      }
     }
     if ((*env)->ExceptionCheck(env)) {
       return;
@@ -2320,38 +2265,67 @@ typedef struct {
 } DeviceRect;
 
 typedef struct {
-  int font, size, weight, italic, password, decoration, dx, dy, w, h;
+  int font, size, weight, italic, password, decoration, rgba;
   unsigned long color, decoration_color;
-  float letter_spacing, sx, sy, phase_x, phase_y;
+  float letter_spacing, sx, sy;
 } TextKey;
 
 typedef struct {
   TextKey key;
   char *text;
   uint64_t hash;
-  unsigned char *pixels;
-  int width, height, mask, next;
+  GpuImage *image;
+  int left, top, width, height, mask, colored, next;
+  size_t bytes;
   unsigned stamp;
 } TextMask;
 
-enum { TextMaskBuckets = 1024, TextMaskBudget = 16 << 20, GPU_NESTING = 64 };
+typedef struct {
+  uint64_t key;
+  int id, generation, svg;
+  float sx, sy;
+  GpuImage *pixels, *mask;
+  int width, height, left, top, bitmap_w, bitmap_h, next;
+  size_t bytes;
+  unsigned stamp;
+} PixelEntry;
+
+enum {
+  CaptureBuckets = 1024,
+  TextBudget = 24 << 20,
+  PixelBudget = 48 << 20,
+  CaptureAge = 120,
+  GPU_NESTING = 64
+};
 
 static struct {
   float sx, sy;
   int *slots;
   unsigned char *moved;
   size_t slot_capacity;
-  jmethodID target, canvas;
-  TextMask *masks;
-  int count, capacity, buckets[TextMaskBuckets];
-  size_t bytes;
+  jmethodID target, canvas, image;
+  jintArray info;
+  TextMask *texts;
+  int text_count, text_capacity, text_buckets[CaptureBuckets];
+  size_t text_bytes;
+  PixelEntry *pixels;
+  int pixel_count, pixel_capacity, pixel_buckets[CaptureBuckets];
+  size_t pixel_bytes;
   unsigned stamp;
 } capture;
 
+static uint64_t fnv(uint64_t h, const void *bytes, size_t n) {
+  const unsigned char *p = bytes;
+  for (size_t i = 0; i < n; i++) {
+    h = (h ^ p[i]) * 1099511628211ull;
+  }
+  return h;
+}
+
 static DeviceRect device_rect(AppClip b) {
   int x0 = (int)floorf(b.x * capture.sx), y0 = (int)floorf(b.y * capture.sy);
-  int x1 = (int)ceilf((b.x + b.w) * capture.sx),
-      y1 = (int)ceilf((b.y + b.h) * capture.sy);
+  int x1 = (int)ceilf((b.x + b.w) * capture.sx);
+  int y1 = (int)ceilf((b.y + b.h) * capture.sy);
   return (DeviceRect){x0, y0, x1 - x0, y1 - y0};
 }
 
@@ -2410,7 +2384,7 @@ static int index_paints(void) {
   return 1;
 }
 
-static int capture_visible(int kind, int index, AppClip *bounds) {
+static int capture_visible(int kind, int index, AppClip bounds) {
   int slot = capture_slot(kind, index);
   if (capture.moved[slot]) {
     return 1;
@@ -2420,33 +2394,32 @@ static int capture_visible(int kind, int index, AppClip *bounds) {
   if (paint->clipped) {
     view = app_clip_intersect(view, paint->clip);
   }
-  AppClip shown = app_clip_intersect(view, *bounds);
-  if (shown.w <= 0 || shown.h <= 0) {
-    return 0;
-  }
-  if (bounds->w > view.w || bounds->h > view.h) {
-    *bounds = shown;
-  }
-  return 1;
+  AppClip shown = app_clip_intersect(view, bounds);
+  return shown.w > 0 && shown.h > 0;
 }
 
-static jobject capture_raster(int kind, int index, AppClip bounds, DeviceRect d,
+static jobject capture_raster(int kind, int index, AppClip bounds, int width,
+                              int height, float x, float y,
                               const unsigned char **pixels, size_t *stride) {
   if (!capture.target) {
     capture.target = (*jni)->GetMethodID(jni, activity_class, "gpuTarget",
                                          "(II)Landroid/graphics/Bitmap;");
     capture.canvas = (*jni)->GetMethodID(jni, activity_class, "gpuCanvas",
-                                         "(IIIIFF)Landroid/graphics/Canvas;");
+                                         "(IIFFFF)Landroid/graphics/Canvas;");
     if (!capture.target || !capture.canvas) {
       return NULL;
     }
   }
-  jobject bitmap = (*jni)->CallObjectMethod(jni, activity, capture.target, d.w, d.h);
+  if (width <= 0 || height <= 0 || width > 16384 || height > 16384) {
+    zx_error("GPU capture exceeds the texture limit");
+  }
+  jobject bitmap =
+      (*jni)->CallObjectMethod(jni, activity, capture.target, width, height);
   if (!bitmap || (*jni)->ExceptionCheck(jni)) {
     return NULL;
   }
-  jobject canvas = (*jni)->CallObjectMethod(jni, activity, capture.canvas, d.w, d.h,
-                                            d.x, d.y, capture.sx, capture.sy);
+  jobject canvas = (*jni)->CallObjectMethod(jni, activity, capture.canvas, width,
+                                            height, x, y, capture.sx, capture.sy);
   if (canvas && !(*jni)->ExceptionCheck(jni)) {
     capture_bounds = bounds;
     paint_scene(jni, canvas, CaptureFrame, capture.slots[capture_slot(kind, index)]);
@@ -2458,8 +2431,8 @@ static jobject capture_raster(int kind, int index, AppClip bounds, DeviceRect d,
   void *locked = NULL;
   if (!canvas || (*jni)->ExceptionCheck(jni) ||
       AndroidBitmap_getInfo(jni, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS ||
-      info.format != ANDROID_BITMAP_FORMAT_RGBA_8888 || info.width < (unsigned)d.w ||
-      info.height < (unsigned)d.h ||
+      info.format != ANDROID_BITMAP_FORMAT_RGBA_8888 || info.width < (unsigned)width ||
+      info.height < (unsigned)height ||
       AndroidBitmap_lockPixels(jni, bitmap, &locked) != ANDROID_BITMAP_RESULT_SUCCESS) {
     (*jni)->DeleteLocalRef(jni, bitmap);
     return NULL;
@@ -2474,211 +2447,623 @@ static void capture_release(jobject bitmap) {
   (*jni)->DeleteLocalRef(jni, bitmap);
 }
 
-static int capture_quad(GpuBuilder *b, const GpuPixels *p, DeviceRect d,
-                        uint32_t tint) {
-  return gpu_builder_texture(b, p, d.x / capture.sx, d.y / capture.sy, d.w / capture.sx,
-                             d.h / capture.sy, 0, tint);
-}
-
 static int capture_command(GpuBuilder *b, int kind, int index, AppClip bounds) {
-  if (bounds.w <= 0 || bounds.h <= 0 || !capture_visible(kind, index, &bounds)) {
+  if (bounds.w <= 0 || bounds.h <= 0 || !capture_visible(kind, index, bounds)) {
     return 1;
   }
   DeviceRect d = device_rect(bounds);
   const unsigned char *pixels;
   size_t stride;
-  jobject bitmap = capture_raster(kind, index, bounds, d, &pixels, &stride);
+  jobject bitmap =
+      capture_raster(kind, index, bounds, d.w, d.h, d.x, d.y, &pixels, &stride);
   if (!bitmap) {
     return 0;
   }
   GpuPixels p = {pixels, d.w, d.h, stride, 0};
-  int ok = capture_quad(b, &p, d, 0xffffffff);
+  int ok = gpu_builder_texture(b, &p, d.x / capture.sx, d.y / capture.sy,
+                               d.w / capture.sx, d.h / capture.sy, 0, 0xffffffff);
   capture_release(bitmap);
   return ok;
 }
 
-static uint64_t text_hash(const TextKey *key, const char *text) {
-  uint64_t h = 14695981039346656037ull;
-  const unsigned char *bytes = (const unsigned char *)key;
-  for (size_t i = 0; i < sizeof *key; i++) {
-    h = (h ^ bytes[i]) * 1099511628211ull;
-  }
-  for (const unsigned char *c = (const unsigned char *)text; *c; c++) {
-    h = (h ^ *c) * 1099511628211ull;
-  }
-  return h;
-}
-
-static void text_masks_link(void) {
-  memset(capture.buckets, 0, sizeof capture.buckets);
-  for (int i = 0; i < capture.count; i++) {
-    int *bucket = &capture.buckets[capture.masks[i].hash % TextMaskBuckets];
-    capture.masks[i].next = *bucket;
+static void text_link(void) {
+  memset(capture.text_buckets, 0, sizeof capture.text_buckets);
+  for (int i = 0; i < capture.text_count; i++) {
+    int *bucket = &capture.text_buckets[capture.texts[i].hash % CaptureBuckets];
+    capture.texts[i].next = *bucket;
     *bucket = i + 1;
   }
 }
 
-static void text_masks_trim(void) {
-  for (unsigned age = 120; capture.bytes > TextMaskBudget; age = 0) {
+static void pixel_link(void) {
+  memset(capture.pixel_buckets, 0, sizeof capture.pixel_buckets);
+  for (int i = 0; i < capture.pixel_count; i++) {
+    int *bucket = &capture.pixel_buckets[capture.pixels[i].key % CaptureBuckets];
+    capture.pixels[i].next = *bucket;
+    *bucket = i + 1;
+  }
+}
+
+static void text_drop(TextMask *m) {
+  capture.text_bytes -= m->bytes;
+  gpu_image_release(m->image);
+  free(m->text);
+}
+
+static void pixel_drop(PixelEntry *e) {
+  capture.pixel_bytes -= e->bytes;
+  gpu_image_release(e->pixels);
+  gpu_image_release(e->mask);
+}
+
+static void capture_trim(void) {
+  for (unsigned age = CaptureAge; capture.text_bytes > TextBudget; age = 0) {
     int kept = 0;
-    for (int i = 0; i < capture.count; i++) {
-      TextMask *m = &capture.masks[i];
+    for (int i = 0; i < capture.text_count; i++) {
+      TextMask *m = &capture.texts[i];
       if (capture.stamp - m->stamp > age) {
-        capture.bytes -= (size_t)m->width * m->height * (m->mask ? 1 : 4);
-        free(m->pixels);
-        free(m->text);
+        text_drop(m);
       } else if (kept++ != i) {
-        memcpy(&capture.masks[kept - 1], m, sizeof *m);
+        memcpy(&capture.texts[kept - 1], m, sizeof *m);
       }
     }
-    capture.count = kept;
+    capture.text_count = kept;
+    text_link();
     if (!age) {
       break;
     }
   }
-  text_masks_link();
+  for (unsigned age = CaptureAge; capture.pixel_bytes > PixelBudget; age = 0) {
+    int kept = 0;
+    for (int i = 0; i < capture.pixel_count; i++) {
+      PixelEntry *e = &capture.pixels[i];
+      if (capture.stamp - e->stamp > age) {
+        pixel_drop(e);
+      } else if (kept++ != i) {
+        memcpy(&capture.pixels[kept - 1], e, sizeof *e);
+      }
+    }
+    capture.pixel_count = kept;
+    pixel_link();
+    if (!age) {
+      break;
+    }
+  }
 }
 
 static void text_masks_clear(void) {
-  for (int i = 0; i < capture.count; i++) {
-    free(capture.masks[i].pixels);
-    free(capture.masks[i].text);
+  for (int i = 0; i < capture.text_count; i++) {
+    text_drop(&capture.texts[i]);
   }
-  free(capture.masks);
+  for (int i = 0; i < capture.pixel_count; i++) {
+    pixel_drop(&capture.pixels[i]);
+  }
+  if (capture.info) {
+    (*jni)->DeleteGlobalRef(jni, capture.info);
+  }
+  free(capture.texts);
+  free(capture.pixels);
   free(capture.slots);
   free(capture.moved);
   memset(&capture, 0, sizeof capture);
 }
 
-static unsigned char *text_pixels(const unsigned char *pixels, size_t stride, int w,
-                                  int h, unsigned long color, int *mask) {
-  unsigned char *out = malloc((size_t)w * h);
-  if (!out) {
-    return NULL;
+static void text_key(TextKey *key, const AppText *t, int rgba) {
+  memset(key, 0, sizeof *key);
+  key->font = t->font;
+  key->size = t->size;
+  key->weight = t->weight;
+  key->italic = t->italic;
+  key->password = t->password;
+  key->letter_spacing = t->letter_spacing;
+  key->sx = capture.sx;
+  key->sy = capture.sy;
+  if (rgba) {
+    key->rgba = 1;
+    key->color = t->color;
+    key->decoration = t->decoration;
+    key->decoration_color = t->decoration ? t->decoration_color : 0;
   }
-  int rgb[3] = {(int)(color >> 16) & 255, (int)(color >> 8) & 255, (int)color & 255};
-  *mask = 1;
-  for (int y = 0; y < h && *mask; y++) {
-    const unsigned char *row = pixels + (size_t)y * stride;
-    for (int x = 0; x < w; x++) {
-      const unsigned char *px = row + x * 4;
-      for (int c = 0; c < 3; c++) {
-        int expected = (rgb[c] * px[3] + 127) / 255;
-        if (abs(px[c] - expected) > 1) {
-          *mask = 0;
-          break;
-        }
-      }
-      if (!*mask) {
-        break;
-      }
-      out[(size_t)y * w + x] = px[3];
-    }
-  }
-  if (*mask) {
-    return out;
-  }
-  free(out);
-  out = malloc((size_t)w * h * 4);
-  for (int y = 0; out && y < h; y++) {
-    memcpy(out + (size_t)y * w * 4, pixels + (size_t)y * stride, (size_t)w * 4);
-  }
-  return out;
 }
 
-static const TextMask *text_mask(const AppText *t, AppClip bounds, DeviceRect d) {
-  TextKey key;
-  memset(&key, 0, sizeof key);
-  key.font = t->font;
-  key.size = t->size;
-  key.weight = t->weight;
-  key.italic = t->italic;
-  key.password = t->password;
-  key.decoration = t->decoration;
-  key.dx = t->x - bounds.x;
-  key.dy = t->y - bounds.y;
-  key.w = bounds.w;
-  key.h = bounds.h;
-  key.color = t->color;
-  key.decoration_color = t->decoration ? t->decoration_color : 0;
-  key.letter_spacing = t->letter_spacing;
-  key.sx = capture.sx;
-  key.sy = capture.sy;
-  key.phase_x = bounds.x * capture.sx - d.x;
-  key.phase_y = bounds.y * capture.sy - d.y;
-  uint64_t hash = text_hash(&key, t->text);
-  for (int i = capture.buckets[hash % TextMaskBuckets]; i;
-       i = capture.masks[i - 1].next) {
-    TextMask *m = &capture.masks[i - 1];
-    if (m->hash == hash && !memcmp(&m->key, &key, sizeof key) &&
-        !strcmp(m->text, t->text)) {
+static TextMask *text_find(const TextKey *key, const char *text, uint64_t *hash) {
+  *hash = fnv(fnv(14695981039346656037ull, key, sizeof *key), text, strlen(text));
+  for (int i = capture.text_buckets[*hash % CaptureBuckets]; i;
+       i = capture.texts[i - 1].next) {
+    TextMask *m = &capture.texts[i - 1];
+    if (m->hash == *hash && !memcmp(&m->key, key, sizeof *key) &&
+        !strcmp(m->text, text)) {
       m->stamp = capture.stamp;
       return m;
     }
   }
+  return NULL;
+}
+
+static TextMask *text_insert(const TextKey *key, const char *text, uint64_t hash) {
+  if (capture.text_count == capture.text_capacity) {
+    int capacity = capture.text_capacity ? capture.text_capacity * 2 : 256;
+    TextMask *texts = realloc(capture.texts, (size_t)capacity * sizeof *texts);
+    if (!texts) {
+      return NULL;
+    }
+    capture.texts = texts;
+    capture.text_capacity = capacity;
+  }
+  char *copy = strdup(text);
+  if (!copy) {
+    return NULL;
+  }
+  TextMask *m = &capture.texts[capture.text_count];
+  memset(m, 0, sizeof *m);
+  memcpy(&m->key, key, sizeof *key);
+  m->text = copy;
+  m->hash = hash;
+  m->stamp = capture.stamp;
+  int *bucket = &capture.text_buckets[hash % CaptureBuckets];
+  m->next = *bucket;
+  *bucket = ++capture.text_count;
+  return m;
+}
+
+static TextMask *text_render(const TextKey *key, const AppText *t, uint64_t hash,
+                             int white) {
+  char *masked = t->password ? text_input_mask(t->text) : NULL;
+  if (t->password && !masked) {
+    return NULL;
+  }
+  TextFont font = {t->font, t->size, t->weight, t->italic, t->letter_spacing};
+  int w = text_font_width(font, masked ? masked : t->text);
+  int h = platform_text_height(t->font, t->size, t->weight, t->italic);
+  free(masked);
+  int pad = t->size + 2;
+  int ox = (int)ceilf(pad * capture.sx), oy = (int)ceilf(pad * capture.sy);
+  int width = ox + (int)ceilf((w + pad) * capture.sx);
+  int height = oy + (int)ceilf((h + pad) * capture.sy);
+  AppClip bounds = {t->x - pad, t->y - pad, w + 2 * pad, h + 2 * pad};
   const unsigned char *pixels;
   size_t stride;
+  capture_white = white;
   jobject bitmap =
-      capture_raster(PaintText, (int)(t - scene->text), bounds, d, &pixels, &stride);
+      capture_raster(PaintText, (int)(t - scene->text), bounds, width, height,
+                     t->x * capture.sx - ox, t->y * capture.sy - oy, &pixels, &stride);
+  capture_white = 0;
   if (!bitmap) {
     return NULL;
   }
-  int mask = 0;
-  unsigned char *owned = text_pixels(pixels, stride, d.w, d.h, t->color, &mask);
-  capture_release(bitmap);
-  char *text = strdup(t->text);
-  if (capture.count == capture.capacity) {
-    int capacity = capture.capacity ? capture.capacity * 2 : 256;
-    TextMask *masks = realloc(capture.masks, (size_t)capacity * sizeof *masks);
-    if (masks) {
-      capture.masks = masks;
-      capture.capacity = capacity;
+  int x0 = width, y0 = height, x1 = 0, y1 = 0, mono = 1;
+  for (int y = 0; y < height; y++) {
+    const unsigned char *row = pixels + (size_t)y * stride;
+    for (int x = 0; x < width; x++) {
+      const unsigned char *px = row + x * 4;
+      if (!px[3]) {
+        continue;
+      }
+      mono &= px[0] == px[3] && px[1] == px[3] && px[2] == px[3];
+      x0 = x < x0 ? x : x0;
+      y0 = y < y0 ? y : y0;
+      x1 = x >= x1 ? x + 1 : x1;
+      y1 = y >= y1 ? y + 1 : y1;
     }
   }
-  if (!owned || !text || capture.count == capture.capacity) {
-    free(owned);
-    free(text);
+  TextMask *m = text_insert(key, t->text, hash);
+  if (!m) {
+    capture_release(bitmap);
     return NULL;
   }
-  int i = capture.count++;
-  int *bucket = &capture.buckets[hash % TextMaskBuckets];
-  TextMask *m = &capture.masks[i];
-  memcpy(&m->key, &key, sizeof key);
-  m->text = text;
-  m->hash = hash;
-  m->pixels = owned;
-  m->width = d.w;
-  m->height = d.h;
-  m->mask = mask;
-  m->next = *bucket;
-  m->stamp = capture.stamp;
-  *bucket = i + 1;
-  capture.bytes += (size_t)d.w * d.h * (mask ? 1 : 4);
+  if (white && !mono) {
+    m->colored = 1;
+  } else if (x1 > x0 && y1 > y0) {
+    int iw = x1 - x0, ih = y1 - y0;
+    const unsigned char *origin = pixels + (size_t)y0 * stride + (size_t)x0 * 4;
+    unsigned char *alpha = white ? malloc((size_t)iw * ih) : NULL;
+    if (alpha) {
+      for (int y = 0; y < ih; y++) {
+        for (int x = 0; x < iw; x++) {
+          alpha[(size_t)y * iw + x] = origin[(size_t)y * stride + (size_t)x * 4 + 3];
+        }
+      }
+    }
+    GpuPixels p = white ? (GpuPixels){alpha, iw, ih, (size_t)iw, 1}
+                        : (GpuPixels){origin, iw, ih, stride, 0};
+    m->image = !white || alpha ? gpu_image_create(&p) : NULL;
+    free(alpha);
+    if (!m->image) {
+      capture_release(bitmap);
+      return NULL;
+    }
+    m->mask = white;
+    m->left = x0 - ox;
+    m->top = y0 - oy;
+    m->width = iw;
+    m->height = ih;
+    m->bytes = (size_t)iw * ih * (white ? 1 : 4);
+    capture.text_bytes += m->bytes;
+  }
+  capture_release(bitmap);
   return m;
+}
+
+static const TextMask *text_mask(const AppText *t) {
+  TextKey key;
+  uint64_t hash;
+  TextMask *m;
+  if (!t->decoration) {
+    text_key(&key, t, 0);
+    m = text_find(&key, t->text, &hash);
+    if (!m) {
+      m = text_render(&key, t, hash, 1);
+    }
+    if (!m || !m->colored) {
+      return m;
+    }
+  }
+  text_key(&key, t, 1);
+  m = text_find(&key, t->text, &hash);
+  return m ? m : text_render(&key, t, hash, 0);
 }
 
 static int capture_text(void *user, GpuBuilder *b, const AppText *t) {
   (void)user;
-  int pad = t->size + 2;
-  TextFont font = {t->font, t->size, t->weight, t->italic, t->letter_spacing};
-  int w = text_font_width(font, t->text);
-  int h = platform_text_height(t->font, t->size, t->weight, t->italic);
-  AppClip bounds = t->clip_w > 0
-                       ? (AppClip){t->clip_x, t->clip_y, t->clip_w, t->clip_h}
-                       : (AppClip){t->x - pad, t->y - pad, w + 2 * pad, h + 2 * pad};
-  if (bounds.w <= 0 || bounds.h <= 0 || !t->text[0] ||
-      !capture_visible(PaintText, (int)(t - scene->text), &bounds)) {
+  if (!t->text || !t->text[0]) {
     return 1;
   }
-  DeviceRect d = device_rect(bounds);
-  const TextMask *m = text_mask(t, bounds, d);
+  int index = (int)(t - scene->text);
+  int pad = t->size + 2;
+  int line = platform_text_height(t->font, t->size, t->weight, t->italic);
+  AppClip near = t->clip_w > 0
+                     ? (AppClip){t->clip_x, t->clip_y, t->clip_w, t->clip_h}
+                     : (AppClip){-(1 << 20), t->y - pad, 1 << 21, line + 2 * pad};
+  if (!capture_visible(PaintText, index, near)) {
+    return 1;
+  }
+  const TextMask *m = text_mask(t);
   if (!m) {
     return 0;
   }
-  GpuPixels p = {m->pixels, m->width, m->height, (size_t)m->width * (m->mask ? 1 : 4),
-                 m->mask};
-  uint32_t tint = m->mask ? ((uint32_t)(t->color & 0xffffff) << 8) | 255 : 0xffffffff;
-  return capture_quad(b, &p, d, tint);
+  if (!m->image) {
+    return 1;
+  }
+  int x = (int)lroundf(t->x * capture.sx) + m->left;
+  int y = (int)lroundf(t->y * capture.sy) + m->top;
+  DeviceRect shown = {x, y, m->width, m->height};
+  if (t->clip_w > 0) {
+    DeviceRect clip =
+        device_rect((AppClip){t->clip_x, t->clip_y, t->clip_w, t->clip_h});
+    int left = shown.x > clip.x ? shown.x : clip.x;
+    int top = shown.y > clip.y ? shown.y : clip.y;
+    int right =
+        shown.x + shown.w < clip.x + clip.w ? shown.x + shown.w : clip.x + clip.w;
+    int bottom =
+        shown.y + shown.h < clip.y + clip.h ? shown.y + shown.h : clip.y + clip.h;
+    if (right <= left || bottom <= top) {
+      return 1;
+    }
+    shown = (DeviceRect){left, top, right - left, bottom - top};
+  }
+  AppClip logical = {
+      (int)floorf(shown.x / capture.sx), (int)floorf(shown.y / capture.sy),
+      (int)ceilf(shown.w / capture.sx) + 1, (int)ceilf(shown.h / capture.sy) + 1};
+  if (!capture_visible(PaintText, index, logical)) {
+    return 1;
+  }
+  float u0 = (float)(shown.x - x) / m->width, v0 = (float)(shown.y - y) / m->height;
+  float u1 = (float)(shown.x + shown.w - x) / m->width;
+  float v1 = (float)(shown.y + shown.h - y) / m->height;
+  float lx = shown.x / capture.sx, ly = shown.y / capture.sy;
+  float lw = shown.w / capture.sx, lh = shown.h / capture.sy;
+  if (m->mask) {
+    return gpu_builder_glyph_image(b, m->image, lx, ly, lw, lh, t->color, u0, v0, u1,
+                                   v1);
+  }
+  return gpu_builder_image(b, m->image, lx, ly, lw, lh, 0, 0xffffffff, u0, v0, u1, v1);
+}
+
+static PixelEntry *pixel_find(uint64_t key, int id, int generation, int svg) {
+  for (int i = capture.pixel_buckets[key % CaptureBuckets]; i;
+       i = capture.pixels[i - 1].next) {
+    PixelEntry *e = &capture.pixels[i - 1];
+    if (e->key == key && e->id == id && e->generation == generation && e->svg == svg &&
+        e->sx == capture.sx && e->sy == capture.sy) {
+      e->stamp = capture.stamp;
+      return e;
+    }
+  }
+  return NULL;
+}
+
+static PixelEntry *pixel_insert(uint64_t key, int id, int generation, int svg) {
+  if (capture.pixel_count == capture.pixel_capacity) {
+    int capacity = capture.pixel_capacity ? capture.pixel_capacity * 2 : 64;
+    PixelEntry *pixels = realloc(capture.pixels, (size_t)capacity * sizeof *pixels);
+    if (!pixels) {
+      return NULL;
+    }
+    capture.pixels = pixels;
+    capture.pixel_capacity = capacity;
+  }
+  PixelEntry *e = &capture.pixels[capture.pixel_count];
+  memset(e, 0, sizeof *e);
+  e->key = key;
+  e->id = id;
+  e->generation = generation;
+  e->svg = svg;
+  e->sx = capture.sx;
+  e->sy = capture.sy;
+  e->stamp = capture.stamp;
+  int *bucket = &capture.pixel_buckets[key % CaptureBuckets];
+  e->next = *bucket;
+  *bucket = ++capture.pixel_count;
+  return e;
+}
+
+static GpuImage *locked_image(const unsigned char *pixels, int width, int height,
+                              size_t stride, int mask) {
+  if (!mask) {
+    return gpu_image_create(&(GpuPixels){pixels, width, height, stride, 0});
+  }
+  unsigned char *alpha = malloc((size_t)width * height);
+  if (!alpha) {
+    return NULL;
+  }
+  for (int y = 0; y < height; y++) {
+    for (int x = 0; x < width; x++) {
+      alpha[(size_t)y * width + x] = pixels[(size_t)y * stride + (size_t)x * 4 + 3];
+    }
+  }
+  GpuImage *image =
+      gpu_image_create(&(GpuPixels){alpha, width, height, (size_t)width, 1});
+  free(alpha);
+  return image;
+}
+
+static GpuImage *bitmap_image(jobject bitmap, int mask, int *width, int *height) {
+  AndroidBitmapInfo info;
+  void *pixels = NULL;
+  if (AndroidBitmap_getInfo(jni, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS) {
+    return NULL;
+  }
+  if (info.format != ANDROID_BITMAP_FORMAT_RGBA_8888) {
+    zx_error("Android image bitmaps must be RGBA_8888 for GPU capture");
+  }
+  if (AndroidBitmap_lockPixels(jni, bitmap, &pixels) != ANDROID_BITMAP_RESULT_SUCCESS) {
+    return NULL;
+  }
+  GpuImage *image =
+      locked_image(pixels, (int)info.width, (int)info.height, info.stride, mask);
+  AndroidBitmap_unlockPixels(jni, bitmap);
+  *width = (int)info.width;
+  *height = (int)info.height;
+  return image;
+}
+
+static int image_ready(JNIEnv *env, AppImage *image) {
+  int dynamic = image->resource < 0;
+  if ((!dynamic && (uint32_t)image->resource >= machine.program.resource_count) ||
+      image->length > INT_MAX) {
+    zx_error("invalid image resource");
+  }
+  int *slot = dynamic ? image_slot(image->resource) : NULL;
+  if (dynamic && !slot) {
+    app_image_result(image, 0);
+    return 0;
+  }
+  if (dynamic ? *slot == image->resource : loaded_images[image->resource]) {
+    return 1;
+  }
+  jboolean decoded;
+  if (!dynamic && (*env)->CallBooleanMethod(env, activity, restore_image,
+                                            image->resource, (jboolean)image->paged)) {
+    decoded = JNI_TRUE;
+  } else if ((*env)->ExceptionCheck(env)) {
+    return -1;
+  } else if (!strcmp(image->mime, "image/x-ziran-rgba")) {
+    decoded = register_rgba(env, image);
+  } else {
+    jbyteArray bytes = (*env)->NewByteArray(env, (jsize)image->length);
+    if (!bytes) {
+      if (dynamic) {
+        (*env)->ExceptionClear(env);
+        app_image_result(image, 0);
+        return 0;
+      }
+      return -1;
+    }
+    (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)image->length,
+                               (const jbyte *)image->bytes);
+    decoded = (*env)->CallBooleanMethod(
+        env, activity, register_image, (jint)image->resource, bytes,
+        (jint)image->decode_edge, (jboolean)(!dynamic && image->paged));
+    (*env)->DeleteLocalRef(env, bytes);
+  }
+  if ((*env)->ExceptionCheck(env)) {
+    return -1;
+  }
+  if (dynamic) {
+    app_image_result(image, decoded);
+    *slot = decoded ? image->resource : 0;
+    return decoded ? 1 : 0;
+  }
+  loaded_images[image->resource] = 1;
+  if (image->paged) {
+    page_images[page_image_count++] = image->resource;
+  }
+  return 1;
+}
+
+static PixelEntry *raster_entry(const AppImage *image, int tinted) {
+  if (!capture.image) {
+    capture.image = (*jni)->GetMethodID(jni, activity_class, "gpuImage",
+                                        "(IZ[I)Landroid/graphics/Bitmap;");
+    jintArray info = capture.image ? (*jni)->NewIntArray(jni, 5) : NULL;
+    capture.info = info ? (*jni)->NewGlobalRef(jni, info) : NULL;
+    if (info) {
+      (*jni)->DeleteLocalRef(jni, info);
+    }
+    if (!capture.info) {
+      return NULL;
+    }
+  }
+  jobject bitmap =
+      (*jni)->CallObjectMethod(jni, activity, capture.image, (jint)image->resource,
+                               (jboolean)image->paged, capture.info);
+  if (!bitmap) {
+    return NULL;
+  }
+  jint info[5];
+  (*jni)->GetIntArrayRegion(jni, capture.info, 0, 5, info);
+  uint64_t key = (uint64_t)(uint32_t)image->resource * 1099511628211ull;
+  PixelEntry *e = pixel_find(key, image->resource, info[4], 0);
+  if (!e) {
+    e = pixel_insert(key, image->resource, info[4], 0);
+    if (e) {
+      e->width = info[0];
+      e->height = info[1];
+      e->left = info[2];
+      e->top = info[3];
+    }
+  }
+  if (e && !(tinted ? e->mask : e->pixels)) {
+    int w = 0, h = 0;
+    GpuImage *made = bitmap_image(bitmap, tinted, &w, &h);
+    if (made) {
+      *(tinted ? &e->mask : &e->pixels) = made;
+      e->bitmap_w = w;
+      e->bitmap_h = h;
+      size_t bytes = (size_t)w * h * (tinted ? 1 : 4);
+      e->bytes += bytes;
+      capture.pixel_bytes += bytes;
+    } else {
+      e = NULL;
+    }
+  }
+  (*jni)->DeleteLocalRef(jni, bitmap);
+  return e;
+}
+
+static int capture_raster_image(GpuBuilder *b, const AppImage *source) {
+  AppImage resolved = *source;
+  int ready = image_ready(jni, &resolved);
+  if (ready <= 0) {
+    return !ready;
+  }
+  PixelEntry *e = raster_entry(&resolved, resolved.tinted != 0);
+  if (!e) {
+    return !(*jni)->ExceptionCheck(jni) && resolved.resource < 0;
+  }
+  int sw = resolved.sw ? resolved.sw : e->width;
+  int sh = resolved.sh ? resolved.sh : e->height;
+  if (resolved.sx < 0 || resolved.sy < 0 || sw <= 0 || sh <= 0 ||
+      sw > e->width - resolved.sx || sh > e->height - resolved.sy) {
+    zx_error("source rectangle exceeds image");
+  }
+  if (resolved.w <= 0 || resolved.h <= 0) {
+    return 1;
+  }
+  double sx = resolved.sx, sy = resolved.sy, width = sw, height = sh;
+  if (resolved.object_fit == OBJECT_COVER) {
+    if ((int64_t)resolved.w * sh > (int64_t)resolved.h * sw) {
+      height = (double)resolved.h * sw / resolved.w;
+      sy += (sh - height) * resolved.object_y / 100;
+    } else {
+      width = (double)resolved.w * sh / resolved.h;
+      sx += (sw - width) * resolved.object_x / 100;
+    }
+  } else if (resolved.object_fit == OBJECT_CONTAIN || resolved.resource < 0) {
+    int ax = resolved.object_fit == OBJECT_CONTAIN ? resolved.object_x : 50;
+    int ay = resolved.object_fit == OBJECT_CONTAIN ? resolved.object_y : 50;
+    if ((int64_t)resolved.w * sh > (int64_t)resolved.h * sw) {
+      int fitted = (int)((int64_t)resolved.h * sw / sh);
+      resolved.x += (int)((int64_t)(resolved.w - fitted) * ax / 100);
+      resolved.w = fitted > 0 ? fitted : 1;
+    } else {
+      int fitted = (int)((int64_t)resolved.w * sh / sw);
+      resolved.y += (int)((int64_t)(resolved.h - fitted) * ay / 100);
+      resolved.h = fitted > 0 ? fitted : 1;
+    }
+  }
+  double x = resolved.x + (resolved.frame_x - roundf(resolved.frame_x));
+  double y = resolved.y + (resolved.frame_y - roundf(resolved.frame_y));
+  double w = resolved.w, h = resolved.h;
+  double left = sx > e->left ? sx : e->left;
+  double top = sy > e->top ? sy : e->top;
+  double right =
+      sx + width < e->left + e->bitmap_w ? sx + width : e->left + e->bitmap_w;
+  double bottom =
+      sy + height < e->top + e->bitmap_h ? sy + height : e->top + e->bitmap_h;
+  if (right <= left || bottom <= top) {
+    return 1;
+  }
+  double dx = w / width, dy = h / height;
+  x += (left - sx) * dx;
+  y += (top - sy) * dy;
+  w = (right - left) * dx;
+  h = (bottom - top) * dy;
+  float u0 = (float)((left - e->left) / e->bitmap_w);
+  float v0 = (float)((top - e->top) / e->bitmap_h);
+  float u1 = (float)((right - e->left) / e->bitmap_w);
+  float v1 = (float)((bottom - e->top) / e->bitmap_h);
+  if (resolved.tinted) {
+    return gpu_builder_image(
+        b, e->mask, (float)x, (float)y, (float)w, (float)h, resolved.radius,
+        (uint32_t)(resolved.tint & 0xffffff) << 8 | 255, u0, v0, u1, v1);
+  }
+  return gpu_builder_image(b, e->pixels, (float)x, (float)y, (float)w, (float)h,
+                           resolved.radius, 0xffffffff, u0, v0, u1, v1);
+}
+
+static int capture_svg(GpuBuilder *b, const AppImage *image) {
+  const SvgImage *svg = image->svg;
+  uint64_t key = fnv(14695981039346656037ull, &svg->count, sizeof svg->count);
+  float stroke = 0;
+  for (size_t i = 0; i < svg->count; i++) {
+    const SvgPath *p = &svg->paths[i];
+    float header[] = {(float)p->count, (float)p->ellipse, (float)p->closed,
+                      p->stroke_width};
+    int32_t style[] = {(int32_t)p->fill, (int32_t)p->stroke, p->cap, p->join};
+    key = fnv(key, header, sizeof header);
+    key = fnv(key, style, sizeof style);
+    key = fnv(key, p->points, p->count * sizeof *p->points);
+    stroke = p->stroke && p->stroke_width > stroke ? p->stroke_width : stroke;
+  }
+  int pad = (int)ceilf(stroke / 2) + 1;
+  int size[] = {image->w, image->h};
+  key = fnv(key, size, sizeof size);
+  AppClip bounds = {image->x - pad, image->y - pad, image->w + 2 * pad,
+                    image->h + 2 * pad};
+  if (image->w <= 0 || image->h <= 0 ||
+      !capture_visible(PaintImage, (int)(image - scene->image), bounds)) {
+    return 1;
+  }
+  PixelEntry *e = pixel_find(key, 0, 0, 1);
+  if (!e) {
+    int width = (int)ceilf(bounds.w * capture.sx);
+    int height = (int)ceilf(bounds.h * capture.sy);
+    const unsigned char *pixels;
+    size_t stride;
+    jobject bitmap =
+        capture_raster(PaintImage, (int)(image - scene->image), bounds, width, height,
+                       bounds.x * capture.sx, bounds.y * capture.sy, &pixels, &stride);
+    if (!bitmap) {
+      return 0;
+    }
+    GpuImage *made = locked_image(pixels, width, height, stride, 0);
+    capture_release(bitmap);
+    e = made ? pixel_insert(key, 0, 0, 1) : NULL;
+    if (!e) {
+      gpu_image_release(made);
+      return 0;
+    }
+    e->pixels = made;
+    e->bitmap_w = width;
+    e->bitmap_h = height;
+    e->bytes = (size_t)width * height * 4;
+    capture.pixel_bytes += e->bytes;
+  }
+  float x = lroundf(bounds.x * capture.sx) / capture.sx;
+  float y = lroundf(bounds.y * capture.sy) / capture.sy;
+  return gpu_builder_image(b, e->pixels, x, y, e->bitmap_w / capture.sx,
+                           e->bitmap_h / capture.sy, 0, 0xffffffff, 0, 0, 1, 1);
 }
 
 static int capture_box(void *user, GpuBuilder *b, const AppRect *r) {
@@ -2697,10 +3082,26 @@ static int capture_button(void *user, GpuBuilder *b, const AppButton *r) {
       (AppClip){r->x - pad, r->y - pad, r->w + 2 * pad, r->h + 2 * pad});
 }
 
-static int capture_image(void *user, GpuBuilder *b, const AppImage *r) {
+static int capture_image(void *user, GpuBuilder *b, const AppImage *image) {
   (void)user;
-  return capture_command(b, PaintImage, (int)(r - scene->image),
-                         (AppClip){r->x, r->y, r->w, r->h});
+  if (image->svg) {
+    return capture_svg(b, image);
+  }
+  AppImage resolved = *image;
+  if (!app_load_image(&resolved)) {
+    return 1;
+  }
+  if (resolved.resource < 0 && !strcmp(resolved.mime, RADIAL_GAUGE_MIME)) {
+    app_image_result(&resolved, 1);
+    return capture_command(b, PaintImage, (int)(image - scene->image),
+                           (AppClip){image->x, image->y, image->w, image->h});
+  }
+  if (!capture_visible(
+          PaintImage, (int)(image - scene->image),
+          (AppClip){image->x - 1, image->y - 1, image->w + 2, image->h + 2})) {
+    return 1;
+  }
+  return capture_raster_image(b, &resolved);
 }
 
 static int capture_editor(void *user, GpuBuilder *b, const AppEditor *r) {
@@ -2746,12 +3147,11 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
                          .button = capture_button,
                          .editor = capture_editor,
                          .retain_three = capture_three,
-                         .release_three = release_three};
+                         .release_three = release_three,
+                         .scale = capture.sx};
   char error[256];
   GpuScene *frame = gpu_scene_capture(scene, &provider, error, sizeof error);
-  if (capture.bytes > TextMaskBudget) {
-    text_masks_trim();
-  }
+  capture_trim();
   if (!frame) {
     if (!(*env)->ExceptionCheck(env)) {
       zx_error("%s", error);

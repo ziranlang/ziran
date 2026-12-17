@@ -13,7 +13,8 @@ import {
   nativeArtifacts,
   PreviewInputs,
   type NativeBuild,
-  type PreparedNative
+  type PreparedNative,
+  webViewSources
 } from "./natives.ts";
 import { webServices } from "./services.ts";
 import { publishSite } from "./site.ts";
@@ -47,10 +48,11 @@ export async function buildWeb(
   const runner = process.env.ZIRAN_WEB_RUNNER === "1";
   const mode = process.env.ZIRAN_WEB_PREVIEW;
   const preview = !runner && (mode === "1" || mode === "prepare");
+  const view = program.view >= 0;
   const cExecutor = useCExecutor(
     program,
     bindings,
-    linked.features?.includes("c-executor")
+    view || linked.features?.includes("c-executor")
   );
   const unbound = new Set<string>();
   const selected = webServices(program, directories, cExecutor, unbound);
@@ -62,13 +64,18 @@ export async function buildWeb(
       ...linked.initializers,
       ...nativeServices.map((s) => s.native!.register)
     ],
-    sources: [...linked.sources, ...nativeServices.flatMap((s) => s.native!.sources)],
+    sources: [
+      ...linked.sources,
+      ...nativeServices.flatMap((s) => s.native!.sources),
+      ...(view ? webViewSources(root) : [])
+    ],
     includes: [...linked.includes, ...nativeServices.map((s) => s.native!.directory)],
     ports: [...linked.ports, ...nativeServices.flatMap((s) => s.native!.packages)],
     features: [
       ...new Set([
         ...(linked.features ?? []),
-        ...nativeServices.flatMap((s) => s.native!.features)
+        ...nativeServices.flatMap((s) => s.native!.features),
+        ...(view ? ["webgl2"] : [])
       ])
     ],
     libraries: [
@@ -130,7 +137,7 @@ export async function buildWeb(
     : "";
   const request = integrity ? `,{integrity:${JSON.stringify(integrity)}}` : "";
   const applicationEntry =
-    `import {decode} from './src/zx/format.ts';\nimport {Runtime,mount,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n` +
+    `import {decode} from './src/zx/format.ts';\nimport {Runtime,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n` +
     (preview ? `import {launchPreview} from './src/platform/web/preview.ts';\n` : "") +
     (hasLiveProvider
       ? `import {attachMountedApp} from ${JSON.stringify(appService!.file)};\n`
@@ -179,7 +186,7 @@ export async function buildWeb(
           )
           .join("")
       : "") +
-    `let disposed=false;\nreturn {runtime,dispose(){\n` +
+    `let disposed=false;\nreturn {runtime,${view ? "ui:(container,failure)=>natives.ui(container,failure)," : ""}dispose(){\n` +
     `if(disposed)return;disposed=true;\nfor(const s of services.values())s.dispose();\n` +
     (program.view < 0 ? `detachDocument();\n` : "") +
     (hasNatives ? `natives.dispose();\n` : "") +
@@ -194,12 +201,12 @@ export async function buildWeb(
     (command ? `}${hasNatives ? ",natives.commandFiles()" : ""});\n` : "") +
     `}};}\n` +
     (preview
-      ? `await launchPreview(bytes,prepare${program.view >= 0 ? ",mount" : ""}${hasLiveProvider ? ",attachMountedApp" : ""});\n`
+      ? `await launchPreview(bytes,prepare${view ? ",(app,failure)=>app.ui(document.body,failure)" : ""}${hasLiveProvider ? ",attachMountedApp" : ""});\n`
       : `const app=await prepare(bytes,decode(bytes));\n` +
         `addEventListener('pagehide',(e)=>{if(!e.persisted)app.dispose();});\n` +
         `try{await app.start();}catch(error){app.dispose();throw error;}\n` +
-        (program.view >= 0
-          ? `${hasLiveProvider ? "const view=" : ""}mount(app.runtime);\n`
+        (view
+          ? `${hasLiveProvider ? "const view=" : ""}app.ui(document.body,(error)=>{app.dispose();reportError(error);});\n`
           : "") +
         (hasLiveProvider ? `await attachMountedApp(app.runtime,bytes,view);\n` : ""));
   const entry = runner

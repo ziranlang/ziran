@@ -1,0 +1,520 @@
+#include "gpu.h"
+#include "gpu_capture.h"
+#include "../../ui/damage.h"
+#include "../../ui/text_layout.h"
+#include "../../zx/ui/internal.h"
+#include <emscripten.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+ZxRuntime *zx_web_runtime(void);
+
+enum { FONT_STACKS = 64, FAMILY_LENGTH = 8 * 70, HEIGHTS = 64 };
+
+typedef struct {
+  char font[FAMILY_LENGTH + 32];
+  int height;
+} Height;
+
+static struct {
+  WebGpu *gpu;
+  WebGpuCapture text;
+  GpuCapture capture;
+  UiDamage damage;
+  char *selector;
+  double density;
+  int exposed, cursor;
+  unsigned modifiers;
+  char *typed, *clipboard, *title;
+  int nfontstacks;
+  int fontstack_len[FONT_STACKS];
+  char fontstacks[FONT_STACKS][8][64];
+  char families[FONT_STACKS][FAMILY_LENGTH];
+  Height heights[HEIGHTS];
+  char error[512];
+} web = {.density = 1, .cursor = -1};
+
+EM_JS_DEPS(web_ui, "$UTF8ToString");
+
+EM_JS(double, web_measure,
+      (const char *font, double spacing, const char *text, int height), {
+        const context =
+            Module.zxMeasureContext ||
+            (Module.zxMeasureContext = new OffscreenCanvas(1, 1).getContext("2d"));
+        context.font = UTF8ToString(font);
+        context.letterSpacing = spacing + "px";
+        const metrics = context.measureText(UTF8ToString(text));
+        return height ? metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent
+                      : metrics.width;
+      });
+
+EM_JS(void, web_present_window, (const char *selector, int cursor, const char *title), {
+  const canvas = document.querySelector(UTF8ToString(selector));
+  if (canvas && cursor >= 0) {
+    canvas.style.cursor =
+        [ "default", "pointer", "text", "col-resize", "not-allowed", "none" ][cursor] ||
+        "default";
+  }
+  if (title) {
+    document.title = UTF8ToString(title);
+  }
+});
+
+EM_JS(void, web_open_url, (const char *url),
+      { window.open(UTF8ToString(url), "_blank", "noopener"); });
+
+EM_JS(void, web_clipboard_write, (const char *text), {
+  navigator.clipboard.writeText(UTF8ToString(text))
+      .catch((error) = > Module.zxUiFailure(error));
+});
+
+EM_JS(void, web_clipboard_read, (), {
+  navigator.clipboard.readText()
+      .then((text) = > Module.zxUiPaste(text))
+      .catch((error) = > Module.zxUiFailure(error));
+});
+
+static const char *const generic[] = {
+    "serif",     "sans-serif", "monospace",     "cursive",      "fantasy",
+    "system-ui", "ui-serif",   "ui-sans-serif", "ui-monospace", "ui-rounded",
+    "emoji",     "math",       "fangsong"};
+
+static void append_family(char *out, const char *name) {
+  size_t used = strlen(out);
+  int keyword = 0;
+  for (size_t i = 0; i < sizeof generic / sizeof *generic; i++) {
+    keyword |= !strcmp(name, generic[i]);
+  }
+  if (used + strlen(name) + 6 >= FAMILY_LENGTH) {
+    return;
+  }
+  if (used) {
+    strcat(out, ", ");
+    used += 2;
+  }
+  if (keyword) {
+    strcat(out, name);
+    return;
+  }
+  out[used++] = '"';
+  for (const char *p = name; *p && used + 3 < FAMILY_LENGTH; p++) {
+    if (*p == '"' || *p == '\\') {
+      out[used++] = '\\';
+    }
+    out[used++] = *p;
+  }
+  out[used++] = '"';
+  out[used] = 0;
+}
+
+static int fonts_changed(const App *a) {
+  if (web.nfontstacks != a->nfontstacks) {
+    return 1;
+  }
+  for (int i = 0; i < a->nfontstacks; i++) {
+    if (web.fontstack_len[i] != a->fontstack_len[i] ||
+        memcmp(web.fontstacks[i], a->fontstacks[i],
+               (size_t)a->fontstack_len[i] * sizeof *a->fontstacks[i])) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void apply_fonts(const App *a) {
+  int count = a->nfontstacks < FONT_STACKS ? a->nfontstacks : FONT_STACKS;
+  web.nfontstacks = count;
+  for (int i = 0; i < count; i++) {
+    web.fontstack_len[i] = a->fontstack_len[i];
+    memcpy(web.fontstacks[i], a->fontstacks[i],
+           (size_t)a->fontstack_len[i] * sizeof *a->fontstacks[i]);
+    web.families[i][0] = 0;
+    for (int j = 0; j < a->fontstack_len[i] && j < 8; j++) {
+      append_family(web.families[i], a->fontstacks[i][j]);
+    }
+  }
+  memset(web.heights, 0, sizeof web.heights);
+  text_layout_clear_cache();
+}
+
+static const char *family(void *user, int font) {
+  (void)user;
+  return font > 0 && font < web.nfontstacks && web.families[font][0]
+             ? web.families[font]
+             : "sans-serif";
+}
+
+int platform_text_width(int font, int size, int weight, int italic, float spacing,
+                        const char *s) {
+  char css[FAMILY_LENGTH + 32];
+  web_gpu_font(css, sizeof css, family(NULL, font), size, weight, italic);
+  return (int)ceil(web_measure(css, spacing, s, 0));
+}
+
+int platform_text_height(int font, int size, int weight, int italic) {
+  char css[FAMILY_LENGTH + 32];
+  web_gpu_font(css, sizeof css, family(NULL, font), size, weight, italic);
+  size_t slot = 0;
+  for (const char *p = css; *p; p++) {
+    slot = slot * 31 + (unsigned char)*p;
+  }
+  Height *h = &web.heights[slot % HEIGHTS];
+  if (strcmp(h->font, css) || !h->height) {
+    snprintf(h->font, sizeof h->font, "%s", css);
+    h->height = (int)ceil(web_measure(css, 0, "", 1));
+  }
+  return h->height;
+}
+
+void platform_window_options(const PlatformWindowOptions *options) {
+  (void)options;
+}
+
+int platform_monitor_bounds(int *x, int *y, int *width, int *height) {
+  (void)x;
+  (void)y;
+  (void)width;
+  (void)height;
+  return 0;
+}
+
+int platform_window_bounds(int x, int y, int width, int height) {
+  (void)x;
+  (void)y;
+  (void)width;
+  (void)height;
+  return 0;
+}
+
+void platform_raise_window(void) {
+}
+
+void platform_open_url(const char *url) {
+  web_open_url(url);
+}
+
+int platform_window_visible(int visible) {
+  (void)visible;
+  return 0;
+}
+
+void platform_poll_with(int descriptor) {
+  (void)descriptor;
+}
+
+int platform_key_pending(void) {
+  return 0;
+}
+
+int platform_wake(int descriptor, int on) {
+  (void)descriptor;
+  (void)on;
+  return -1;
+}
+
+int platform_open(const App *a) {
+  char error[256];
+  web.text = (WebGpuCapture){.family = family, .scale = (float)web.density};
+  web.capture = (GpuCapture){.user = &web.text,
+                             .text = web_gpu_capture_text,
+                             .box = web_gpu_capture_box,
+                             .button = web_gpu_capture_button,
+                             .scale = (float)web.density};
+  web.gpu = web_gpu_open(web.selector, NULL, error, sizeof error);
+  if (!web.gpu) {
+    zx_error("%s", error);
+  }
+  web.exposed = 1;
+  return platform_apply(a) >= 0;
+}
+
+int platform_apply(const App *a) {
+  if (fonts_changed(a)) {
+    apply_fonts(a);
+  }
+  const char *title =
+      a->title && (!web.title || strcmp(web.title, a->title)) ? a->title : NULL;
+  if (title) {
+    free(web.title);
+    web.title = strdup(title);
+  }
+  if (title || a->cursor != web.cursor) {
+    web.cursor = a->cursor;
+    web_present_window(web.selector, a->cursor, title);
+  }
+  return 0;
+}
+
+void platform_redraw(const App *a) {
+  if (!web.gpu) {
+    return;
+  }
+  AppClip damage;
+  int changed = ui_damage_update(&web.damage, a, &damage);
+  if (!changed && !web.exposed) {
+    return;
+  }
+  char error[512];
+  GpuScene *next =
+      changed ? gpu_scene_capture(a, &web.capture, error, sizeof error) : NULL;
+  if (changed && !next) {
+    web.damage.valid = 0;
+    zx_error("GPU scene capture failed: %s", error);
+  }
+  int width = (int)lround(a->w * web.density), height = (int)lround(a->h * web.density);
+  int result =
+      web_gpu_present(web.gpu, next, width, height, web.exposed, error, sizeof error);
+  web.exposed = 0;
+  if (result < 0) {
+    web.damage.valid = 0;
+    zx_error("WebGL 2 frame failed: %s", error);
+  }
+}
+
+void platform_close(void) {
+  web_gpu_close(web.gpu);
+  web.gpu = NULL;
+  ui_damage_dispose(&web.damage);
+  memset(&web.damage, 0, sizeof web.damage);
+}
+
+int platform_dropped(const char *out[], int max) {
+  (void)out;
+  (void)max;
+  return 0;
+}
+
+int platform_poll(int timeout, int *x, int *y, unsigned long *key, char *text,
+                  int capacity) {
+  (void)timeout;
+  (void)x;
+  (void)y;
+  (void)key;
+  (void)text;
+  (void)capacity;
+  return 0;
+}
+
+unsigned platform_modifiers(void) {
+  return web.modifiers;
+}
+
+const char *platform_text_input(void) {
+  return web.typed ? web.typed : "";
+}
+
+void platform_clipboard_write(const char *text) {
+  web_clipboard_write(text);
+}
+
+void platform_clipboard_read(void) {
+  web_clipboard_read();
+}
+
+const char *platform_clipboard_text(void) {
+  return web.clipboard ? web.clipboard : "";
+}
+
+static int guarded(ZxNative fn, const ZxValue *args, size_t count, double *out) {
+  ZxRuntime *r = zx_web_runtime();
+  ZxValue result;
+  if (zx_protected_call(r, zx_native_closure(r, fn, NULL, 0), args, count, &result)) {
+    if (out) {
+      *out = result.type == ZX_NUMBER ? result.number : 0;
+    }
+    return 1;
+  }
+  char *text = zx_to_utf8(r, zx_lua_text(r, result));
+  snprintf(web.error, sizeof web.error, "%s", text ? text : "ZX UI call failed");
+  free(text);
+  return 0;
+}
+
+EMSCRIPTEN_KEEPALIVE const char *zx_web_ui_error(void) {
+  return web.error;
+}
+
+static ZxValue open_ui(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)self;
+  (void)count;
+  zx_ui_open(r);
+  zx_ui_resize((int)args[0].number, (int)args[1].number);
+  return zx_void();
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_open(const char *selector, int width, int height,
+                                        double density) {
+  free(web.selector);
+  web.selector = strdup(selector);
+  web.density = density > 0 ? density : 1;
+  ZxValue args[] = {zx_number(width), zx_number(height)};
+  return web.selector && guarded(open_ui, args, 2, NULL);
+}
+
+static int frame_changed;
+
+static ZxValue frame(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)self;
+  (void)count;
+  frame_changed = zx_ui_frame(args[0].number);
+  return zx_number(zx_ui_frame_delay(frame_changed ? 0 : (int)args[1].number));
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_frame(double time, int unchanged, int *out) {
+  ZxValue args[] = {zx_number(time), zx_number(unchanged)};
+  double delay = -1;
+  frame_changed = 0;
+  int ok = guarded(frame, args, 2, &delay);
+  out[0] = frame_changed;
+  out[1] = (int)delay;
+  return ok;
+}
+
+static ZxValue pointer(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)self;
+  (void)count;
+  int kind = (int)args[0].number, x = (int)args[1].number, y = (int)args[2].number;
+  static const char *const types[] = {"mouse", "touch", "pen"};
+  int type = (int)args[3].number;
+  if (kind == 0) {
+    return zx_number(zx_ui_pointer_down(x, y, types[type >= 0 && type < 3 ? type : 0]));
+  }
+  if (kind == 1) {
+    zx_ui_pointer_move(x, y);
+  } else if (kind == 2 || kind == 3) {
+    zx_ui_pointer_up(x, y, kind == 3);
+  } else if (kind == 4) {
+    zx_ui_pointer_leave();
+  } else if (kind == 5) {
+    zx_ui_context_menu(x, y);
+  } else if (kind == 6) {
+    zx_ui_middle_press(x, y);
+  } else if (kind == 7) {
+    zx_ui_middle_release(x, y);
+  } else if (kind == 8) {
+    zx_ui_pointer_tap(x, y);
+  }
+  return zx_number(0);
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_pointer(int kind, int x, int y, int type,
+                                           unsigned modifiers) {
+  web.modifiers = modifiers;
+  ZxValue args[] = {zx_number(kind), zx_number(x), zx_number(y), zx_number(type)};
+  double captured = 0;
+  int ok = guarded(pointer, args, 4, &captured);
+  web.modifiers = 0;
+  return ok ? captured != 0 : -1;
+}
+
+static ZxValue key(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)self;
+  (void)count;
+  zx_ui_key((unsigned long)args[0].number, platform_text_input());
+  return zx_void();
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_key(unsigned key_code, const char *typed,
+                                       unsigned modifiers) {
+  web.modifiers = modifiers;
+  web.typed = (char *)typed;
+  ZxValue args[] = {zx_number(key_code)};
+  int ok = guarded(key, args, 1, NULL);
+  web.typed = NULL;
+  web.modifiers = 0;
+  return ok;
+}
+
+static ZxValue scroll(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)self;
+  (void)count;
+  zx_ui_scroll_delta((int)args[0].number, (int)args[1].number);
+  return zx_void();
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_scroll(int dx, int dy) {
+  ZxValue args[] = {zx_number(dx), zx_number(dy)};
+  return guarded(scroll, args, 2, NULL);
+}
+
+static ZxValue resize(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)self;
+  (void)count;
+  zx_ui_resize((int)args[0].number, (int)args[1].number);
+  return zx_void();
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_resize(int width, int height, double density) {
+  if (density > 0 && density != web.density) {
+    web.density = density;
+    web.text.scale = (float)density;
+    web.capture.scale = (float)density;
+    web.damage.valid = 0;
+  }
+  web.exposed = 1;
+  ZxValue args[] = {zx_number(width), zx_number(height)};
+  return guarded(resize, args, 2, NULL);
+}
+
+static ZxValue paste(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)self;
+  (void)args;
+  (void)count;
+  if (zx_ui.focused_input && zx_ui.paste_target &&
+      !strcmp(zx_ui.focused_input, zx_ui.paste_target)) {
+    if (*platform_clipboard_text()) {
+      zx_ui_input_insert(platform_clipboard_text());
+    }
+    zx_ui_update();
+  }
+  free(zx_ui.paste_target);
+  zx_ui.paste_target = NULL;
+  return zx_void();
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_paste(const char *text) {
+  free(web.clipboard);
+  web.clipboard = strdup(text);
+  return web.clipboard && guarded(paste, NULL, 0, NULL);
+}
+
+static ZxValue update(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)self;
+  (void)args;
+  (void)count;
+  zx_ui_update();
+  return zx_void();
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_update(void) {
+  return guarded(update, NULL, 0, NULL);
+}
+
+static ZxValue close_ui(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)self;
+  (void)args;
+  (void)count;
+  zx_ui_close();
+  return zx_void();
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_close(void) {
+  int ok = guarded(close_ui, NULL, 0, NULL);
+  free(web.selector);
+  free(web.title);
+  free(web.clipboard);
+  web.selector = web.title = web.clipboard = NULL;
+  web.cursor = -1;
+  web.nfontstacks = 0;
+  return ok;
+}

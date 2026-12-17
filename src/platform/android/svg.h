@@ -4,4 +4,5 @@
 #include "../../app.h"
 void android_svg_draw(JNIEnv *, jobject activity, jmethodID draw, jobject canvas,
                       const AppImage *);
+void android_svg_close(JNIEnv *);
 #endif

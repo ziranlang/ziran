@@ -180,9 +180,13 @@ static Label *short_label(const char *s) {
   return entry;
 }
 
-static jstring draw_text(const char *s) {
+/* Borrow short_label's global reference for the synchronous Canvas call. Only
+ * long strings allocate a local reference. Finish measurement before borrowing
+ * so a later label lookup cannot evict the entry mid-draw. */
+static jstring draw_text(const char *s, jstring *local) {
   Label *entry = short_label(s);
-  return entry ? (*jni)->NewLocalRef(jni, entry->string) : java_text(s);
+  *local = entry ? NULL : java_text(s);
+  return entry ? entry->string : *local;
 }
 
 int platform_text_width(int font, int size, int weight, int italic, float spacing,
@@ -790,6 +794,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env,
       (*env)->DeleteGlobalRef(env, labels[i].string);
     }
   }
+  android_svg_close(env);
   memset(labels, 0, sizeof labels);
   memset(heights, 0, sizeof heights);
   free(loaded_images);
@@ -2086,11 +2091,14 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
     } else if (command.kind == PaintRect) {
       const AppRect *r = &scene->rect[i];
       draw_shadows(env, canvas, &r->shadows, r->x, r->y, r->w, r->h, r->radius);
-      (*env)->CallVoidMethod(
-          env, activity, box, canvas, r->x, r->y, r->w, r->h,
-          (jint)(r->css_box.active ? STYLE_TRANSPARENT : r->color), (jint)r->radius,
-          (jint)(r->background_gradient || r->css_box.active ? 0 : r->border),
-          (jint)r->border_color);
+      /* CSS boxes paint their own fill and border. A gradient's border goes
+       * above the image, but its background color still goes underneath. */
+      int border = r->background_gradient ? 0 : r->border;
+      if (!r->css_box.active && (style_background_alpha(r->color) || border > 0)) {
+        (*env)->CallVoidMethod(env, activity, box, canvas, r->x, r->y, r->w, r->h,
+                               (jint)r->color, (jint)r->radius, border,
+                               (jint)r->border_color);
+      }
       if (r->background_gradient || r->css_box.active) {
         /* Inside a transform only the Canvas knows the device clip. */
         AppClip image_clip = transforms ? (AppClip){r->x, r->y, r->w, r->h} : paints;
@@ -2109,14 +2117,22 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
     } else if (command.kind == PaintText) {
       const AppText *t = &scene->text[i];
       char *masked = t->password ? text_input_mask(t->text) : NULL;
-      jstring text = draw_text(masked ? masked : t->text);
+      jstring local, text = draw_text(masked ? masked : t->text, &local);
       free(masked);
-      (*env)->CallVoidMethod(env, activity, clipped_label, canvas, text, t->x, t->y,
-                             t->size, (jint)t->color, (jint)t->weight, (jint)t->italic,
-                             t->clip_x, t->clip_y, t->clip_w, t->clip_h,
-                             (jdouble)t->letter_spacing, (jint)t->decoration,
-                             (jint)t->decoration_color);
-      (*env)->DeleteLocalRef(env, text);
+      if (t->clip_w <= 0 && !t->decoration) {
+        (*env)->CallVoidMethod(env, activity, label, canvas, text, t->x, t->y, t->size,
+                               (jint)t->color, (jint)t->weight, (jint)t->italic,
+                               (jdouble)t->letter_spacing);
+      } else {
+        (*env)->CallVoidMethod(env, activity, clipped_label, canvas, text, t->x, t->y,
+                               t->size, (jint)t->color, (jint)t->weight,
+                               (jint)t->italic, t->clip_x, t->clip_y, t->clip_w,
+                               t->clip_h, (jdouble)t->letter_spacing,
+                               (jint)t->decoration, (jint)t->decoration_color);
+      }
+      if (local) {
+        (*env)->DeleteLocalRef(env, local);
+      }
     } else if (command.kind == PaintButton) {
       const AppButton *b = &scene->button[i];
       draw_shadows(env, canvas, &b->shadows, b->x, b->y, b->w, b->h, b->radius);
@@ -2136,7 +2152,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
           return;
         }
       }
-      if (!b->css_box.active) {
+      if (!b->css_box.active && (style_background_alpha(b->color) || b->border > 0)) {
         (*env)->CallVoidMethod(env, activity, box, canvas, b->x, b->y, b->w, b->h,
                                (jint)b->color, (jint)b->radius, (jint)b->border,
                                (jint)b->border_color);
@@ -2144,16 +2160,18 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
       if (!b->label) {
         continue;
       }
-      jstring text = draw_text(b->label);
       int width = text_font_width(
           (TextFont){b->font, b->size, b->weight, b->italic, b->letter_spacing},
           b->label);
       int h = platform_text_height(b->font, b->size, b->weight, b->italic);
+      jstring local, text = draw_text(b->label, &local);
       (*env)->CallVoidMethod(env, activity, label, canvas, text,
                              b->x + (b->w - width) / 2, b->y + (b->h - h) / 2, b->size,
                              (jint)b->foreground, (jint)b->weight, (jint)b->italic,
                              (jdouble)b->letter_spacing);
-      (*env)->DeleteLocalRef(env, text);
+      if (local) {
+        (*env)->DeleteLocalRef(env, local);
+      }
     } else if (command.kind == PaintImage) {
       AppImage resolved = scene->image[i];
       const AppImage *image = &resolved;

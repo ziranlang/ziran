@@ -1,4 +1,5 @@
 import { ASYNC_RESULT, OP, type ZxProgram } from "../../zx/format.ts";
+import { V3 } from "../../zx/opcodes.ts";
 import { blocks, type Label } from "./flow.ts";
 import {
   double,
@@ -41,13 +42,16 @@ type Kernel = {
   bindings: Set<Binding>;
   index: number;
   result: Kind;
+  resultId?: number;
   reads: Set<number>;
   writes: Set<number>;
   depth: number;
 };
 type Storage = {
   module: number;
+  outer: any[];
   words: Uint32Array;
+  buffer: ArrayBuffer;
   offset: number;
   size: number;
   view?: Uint32Array;
@@ -78,6 +82,10 @@ const floating = [op.feq, op.fne, op.flt, op.fle, op.fgt, op.fge];
 const bitwise = [op.and, op.or, op.xor, op.shl, op.shr, op.shru];
 const arithmetic = [op.fadd, op.fsub, op.fmul, op.div];
 const bits = new DataView(new ArrayBuffer(8));
+const typedPrototype = Object.getPrototypeOf(Uint32Array.prototype);
+const typedLength = Object.getOwnPropertyDescriptor(typedPrototype, "length").get;
+const typedBuffer = Object.getOwnPropertyDescriptor(typedPrototype, "buffer").get;
+const copyTyped = Uint32Array.prototype.set;
 
 function literal(lo: number, hi: number): Value {
   bits.setUint32(0, lo, true);
@@ -207,10 +215,17 @@ class Linker {
   readonly program: ZxProgram;
   readonly globals: any[][];
   readonly ids: WeakMap<Function, number>;
-  constructor(program: ZxProgram, globals: any[][], ids: WeakMap<Function, number>) {
+  readonly proxies: WeakSet<object>;
+  constructor(
+    program: ZxProgram,
+    globals: any[][],
+    ids: WeakMap<Function, number>,
+    proxies: WeakSet<object>
+  ) {
     this.program = program;
     this.globals = globals;
     this.ids = ids;
+    this.proxies = proxies;
   }
 
   block(module: number) {
@@ -220,18 +235,23 @@ class Linker {
       requireStatic(init && this.program.strings[init.name] === "__c_init");
       const outer = this.globals[module]?.[0];
       requireStatic(
-        Array.isArray(outer) && outer.length === 1 && outer[0] instanceof Uint32Array
+        !this.proxies.has(outer) && Array.isArray(outer) && outer.length === 1
       );
-      const words = outer[0];
-      requireStatic(words.buffer instanceof ArrayBuffer);
+      const cell = Object.getOwnPropertyDescriptor(outer, "0");
+      requireStatic(cell && Object.hasOwn(cell, "value"));
+      const words = cell.value;
+      requireStatic(ArrayBuffer.isView(words) && words instanceof Uint32Array);
+      const buffer = typedBuffer.call(words);
+      const size = typedLength.call(words);
+      requireStatic(size > 0 && this.bytes + size * 4 <= 16 * 1024 * 1024);
+      requireStatic(buffer instanceof ArrayBuffer);
       for (const previous of this.storage.values()) {
-        requireStatic(previous.words.buffer !== words.buffer);
+        requireStatic(
+          previous.words !== words && (!buffer || previous.buffer !== buffer)
+        );
       }
-      requireStatic(
-        words.length > 0 && this.bytes + words.length * 4 <= 16 * 1024 * 1024
-      );
-      block = { module, words, offset: this.bytes, size: words.length };
-      this.bytes += words.length * 4;
+      block = { module, outer, words, buffer, offset: this.bytes, size };
+      this.bytes += size * 4;
       this.storage.set(module, block);
     }
     return block;
@@ -279,9 +299,10 @@ class Linker {
     // independently of the guest's loop trip counts.
     try {
       const widen = new Set<number>(),
-        unknown = new Set<number>();
+        unknown = new Set<number>(),
+        varying = new Set<number>();
       for (let i = 0; i < 12; i++) {
-        const frame = new Frame(this, id, args, widen, unknown);
+        const frame = new Frame(this, id, args, widen, unknown, varying);
         try {
           const kernel = frame.emit();
           this.cache.set(key, kernel);
@@ -386,6 +407,7 @@ class Frame {
   writes = new Set<number>();
   depth = 1;
   result: Kind;
+  resultId?: number;
   regs: Value[] = [];
   targets = new Map<number, Value[]>();
   labels: Label[] = [];
@@ -396,18 +418,21 @@ class Frame {
   readonly args: Value[];
   readonly widen: Set<number>;
   readonly unknown: Set<number>;
+  readonly varying: Set<number>;
   constructor(
     linker: Linker,
     id: number,
     args: Value[],
     widen: Set<number>,
-    unknown: Set<number>
+    unknown: Set<number>,
+    varying: Set<number>
   ) {
     this.linker = linker;
     this.id = id;
     this.args = args;
     this.widen = widen;
     this.unknown = unknown;
+    this.varying = varying;
   }
 
   reg(r: number) {
@@ -440,6 +465,14 @@ class Frame {
     projected?: Projection,
     pure = true
   ) {
+    if (this.widen.has(r) && (kind === "i32" || kind === "u32")) {
+      // Evaluate once, retaining the exact integer projection when a reused
+      // physical register also needs a double representation on another edge.
+      const local = this.assign(r, I32, bytes, pure);
+      projected = { max: 0xffffffff, bytes: [~local] };
+      bytes = [~local, kind === "u32" ? op.floatu : op.float];
+      kind = "f64";
+    }
     const local = this.assign(r, machine({ kind }), bytes, pure);
     const low = projected
       ? { max: projected.max, bytes: [~this.assign(r, I32, projected.bytes)] }
@@ -542,6 +575,7 @@ class Frame {
       this.targets.set(target, this.regs.slice());
       return;
     }
+    let again = false;
     for (let i = 0; i < incoming.length; i++) {
       if (incoming[i] && !same(incoming[i], this.regs[i])) {
         if (
@@ -552,14 +586,32 @@ class Frame {
           !this.widen.has(i)
         ) {
           this.widen.add(i);
-          throw retry;
+          again = true;
+          continue;
+        }
+        const x = incoming[i],
+          y = this.regs[i];
+        const compatible =
+          y &&
+          x.kind === y.kind &&
+          x.id === y.id &&
+          x.local === y.local &&
+          x.local !== undefined;
+        if (compatible && x.constant === undefined && !x.low) {
+          continue;
         }
         if (!fallthrough && target <= this.pc) {
-          this.unknown.add(target * 512 + i);
-          throw retry;
+          (compatible ? this.varying : this.unknown).add(target * 512 + i);
+          again = true;
+          continue;
         }
-        incoming[i] = undefined;
+        incoming[i] = compatible
+          ? { kind: x.kind, id: x.id, local: x.local }
+          : undefined;
       }
+    }
+    if (again) {
+      throw retry;
     }
   }
   label(label: Label) {
@@ -653,20 +705,31 @@ class Frame {
     }
   }
   address(words: Value, key: Value, store = false) {
-    requireStatic(words.kind === "words" && (key.kind === "u32" || key.kind === "i32"));
-    const block = this.linker.block(words.id);
-    this.code.push(
-      ...read(key),
-      ...integer(block.size),
-      store ? op.ltu : op.geu,
-      op.if,
-      0x40
+    requireStatic(
+      words.kind === "words" &&
+        (key.kind === "u32" || key.kind === "i32" || (key.kind === "f64" && key.low))
     );
+    const block = this.linker.block(words.id);
+    // Check the original double before using its modulo-word projection.
+    // A negative or large exact integer must not wrap into a valid index.
+    const valid =
+      key.kind === "f64"
+        ? [
+            ...read(key),
+            ...double(0),
+            op.fge,
+            ...read(key),
+            ...double(block.size),
+            op.flt,
+            op.and
+          ]
+        : [...read(key), ...integer(block.size), op.ltu];
+    this.code.push(...valid, ...(store ? [] : [op.eqz]), op.if, 0x40);
     if (!store) {
       this.code.push(...integer(-1), op.call, fail, op.unreachable, op.end);
     }
     return {
-      base: [...read(key), ...integer(2), op.shl],
+      base: [...asWord(key), ...integer(2), op.shl],
       align: [2, ...index(block.offset)]
     };
   }
@@ -709,9 +772,9 @@ class Frame {
       this.writes.add(m);
     }
     const bytes = [...values.flatMap(read), op.call, ...index(fn.index)];
-    if (fn.result === "void") {
+    if (fn.result === "void" || fn.result === "storage") {
       this.code.push(...bytes);
-      this.regs[r] = { kind: "void" };
+      this.regs[r] = { kind: fn.result, id: fn.resultId };
     } else {
       this.set(r, fn.result, bytes, undefined, undefined, false);
     }
@@ -722,6 +785,7 @@ class Frame {
     if (
       opcode === OP.CLEAR ||
       opcode === OP.CALL ||
+      opcode === OP.DIRECT ||
       (opcode !== OP.SET && opcode !== OP.LINE && this.regs[a])
     ) {
       this.packed.clear();
@@ -734,9 +798,12 @@ class Frame {
         this.set(a, "i32", v.kind === "bool" ? read(v) : [...isFalse(v), op.eqz]);
         return;
       }
-      case OP.NUMBER:
-        this.regs[a] = literal(b, c);
+      case OP.NUMBER: {
+        const value = literal(b, c);
+        this.set(a, value.kind, read(value));
+        this.regs[a].constant = value.constant;
         return;
+      }
       case OP.STRING:
         this.regs[a] = { kind: "string", id: b };
         return;
@@ -746,10 +813,59 @@ class Frame {
       case OP.CLEAR:
         this.regs.fill(undefined, a, a + b);
         return;
+      case OP.ARGUMENT:
       case OP.LOCAL_GET: {
         const param = this.args[b];
         requireStatic(param);
-        this.regs[a] = { kind: param.kind, id: param.id, local: b };
+        this.set(a, param.kind, [~b], param.id);
+        return;
+      }
+      case OP.I32_ARGUMENT: {
+        const param = this.args[b];
+        requireStatic(param && param.kind === "u32");
+        this.set(a, "u32", [~b]);
+        return;
+      }
+      case OP.I32: {
+        const x = this.reg(d);
+        requireStatic(numeric(x));
+        if (b === V3.CONVERT) {
+          requireStatic(c === 3 || (c === 4 && machine(x) === I32));
+          this.set(a, c === 3 ? "i32" : x.kind, c === 3 ? asWord(x) : read(x));
+          return;
+        }
+        if (b === V3.NEG) {
+          requireStatic(machine(x) === I32);
+          this.set(a, "u32", [...integer(0), ...read(x), op.sub]);
+          return;
+        }
+        const y = this.reg(ins[5]);
+        requireStatic(numeric(y));
+        if (b === V3.COMPARE) {
+          requireStatic(machine(x) === I32 && machine(y) === I32 && c >= 0 && c < 10);
+          this.set(a, "bool", [
+            ...read(x),
+            ...read(y),
+            c < 6 ? signed[c] : unsigned[c - 4]
+          ]);
+        } else {
+          const operations = new Map<number, number>([
+            [V3.ADD, op.add],
+            [V3.SUB, op.sub],
+            [V3.MUL, op.mul],
+            [V3.BAND, op.and],
+            [V3.BOR, op.or],
+            [V3.XOR, op.xor],
+            [V3.SHL, op.shl],
+            [V3.LSHR, op.shru],
+            [V3.ASHR, op.shr]
+          ]);
+          const operation = operations.get(b);
+          requireStatic(
+            operation !== undefined && machine(x) === I32 && machine(y) === I32
+          );
+          this.set(a, "u32", [...read(x), ...read(y), operation]);
+        }
         return;
       }
       case OP.MOVE: {
@@ -792,6 +908,17 @@ class Frame {
           this.reg(b),
           ins.slice(3).map((i) => this.reg(i))
         );
+        return;
+      case OP.DIRECT:
+        this.call(
+          a,
+          { kind: "function", id: b },
+          ins.slice(3).map((i) => this.reg(i))
+        );
+        return;
+      case OP.CLOSURE:
+        requireStatic(ins.length === 3 && program.functions[b]?.captures === 0);
+        this.regs[a] = { kind: "function", id: b };
         return;
       case OP.OBJECT: {
         requireStatic(
@@ -848,7 +975,7 @@ class Frame {
       }
       case OP.UNARY: {
         const x = this.reg(c);
-        if (b === 0 && x.kind === "storage") {
+        if (b === 0 && (x.kind === "storage" || x.kind === "pointer")) {
           this.regs[a] = { kind: "bool", constant: 0 };
           return;
         }
@@ -893,10 +1020,12 @@ class Frame {
         return;
       case OP.RETURN: {
         const value = this.reg(a);
-        requireStatic(numeric(value) || value.kind === "void");
+        requireStatic(
+          numeric(value) || value.kind === "void" || value.kind === "storage"
+        );
         const kind =
-          value.kind === "void"
-            ? "void"
+          value.kind === "void" || value.kind === "storage"
+            ? value.kind
             : !this.widen.has(-1) && value.kind === "i32"
               ? "i32"
               : "f64";
@@ -909,8 +1038,12 @@ class Frame {
           this.widen.add(-1);
           throw retry;
         }
-        requireStatic(!this.result || this.result === kind);
+        requireStatic(
+          !this.result ||
+            (this.result === kind && (kind !== "storage" || this.resultId === value.id))
+        );
         this.result = kind;
+        this.resultId = value.id;
         if (numeric(value)) {
           this.code.push(...(kind === "f64" ? asDouble(value) : read(value)));
         }
@@ -952,6 +1085,12 @@ class Frame {
           for (let r = 0; r < this.regs.length; r++) {
             if (this.unknown.has(pc * 512 + r)) {
               this.regs[r] = undefined;
+            } else if (this.varying.has(pc * 512 + r)) {
+              const value = this.regs[r];
+              this.regs[r] =
+                value?.local !== undefined
+                  ? { kind: value.kind, id: value.id, local: value.local }
+                  : undefined;
             }
           }
           this.targets.set(pc, this.regs.slice());
@@ -961,16 +1100,25 @@ class Frame {
         this.instruction(code[pc]);
       }
     }
+    if (!this.result && !this.live) {
+      this.result = "void";
+    }
     requireStatic(this.result && !this.live && !this.labels.length);
     this.code.push(op.unreachable);
     const index = this.linker.wasm.add({
       params: this.args.map(machine),
-      result: this.result === "void" ? 0 : this.result === "i32" ? I32 : F64,
+      result:
+        this.result === "void" || this.result === "storage"
+          ? 0
+          : this.result === "i32"
+            ? I32
+            : F64,
       ...this.finish()
     });
     return {
       index,
       result: this.result,
+      resultId: this.resultId,
       bindings: this.bindings,
       reads: this.reads,
       writes: this.writes,
@@ -985,9 +1133,10 @@ export function linkNumeric(
   program: ZxProgram,
   globals: any[][],
   ids: WeakMap<Function, number>,
-  candidates: number[]
+  candidates: number[],
+  proxies: WeakSet<object>
 ) {
-  const linker = new Linker(program, globals, ids);
+  const linker = new Linker(program, globals, ids, proxies);
   const roots = new Map<number, Kernel>();
   // The compiler already examined the opcodes. Don't unpack cold functions
   // merely to discover whether they have numeric instructions.
@@ -997,10 +1146,15 @@ export function linkNumeric(
     }
     const fn = program.functions[id];
     try {
-      const kernel = linker.compile(
-        id,
-        fn.parameters.map(() => ({ kind: "i32" }))
-      );
+      const args: Value[] = fn.parameters.map((_, i) => ({
+        kind: fn.code.some(
+          ([opcode, , parameter]) => opcode === OP.I32_ARGUMENT && parameter === i
+        )
+          ? "u32"
+          : "i32"
+      }));
+      const kernel = linker.compile(id, args);
+      requireStatic(kernel.result !== "storage");
       linker.wasm.exports.set(id, kernel.index);
       roots.set(id, kernel);
     } catch (error) {
@@ -1030,12 +1184,20 @@ export function linkNumeric(
     const outputs = Array.from(kernel.writes, (m) => linker.storage.get(m));
     const arity = program.functions[id].arity;
     const bindings = [...kernel.bindings];
+    const wordArgs = new Set(
+      program.functions[id].code
+        .filter(([opcode]) => opcode === OP.I32_ARGUMENT)
+        .map(([, , i]) => i)
+    );
     calls[id] = (args, depth) => {
       if (depth + kernel.depth > 512) {
         return false;
       }
       for (let i = 0; i < arity; i++) {
-        if (typeof args[i] !== "number" || !Object.is(args[i], args[i] | 0)) {
+        if (
+          typeof args[i] !== "number" ||
+          !Object.is(args[i], wordArgs.has(i) ? args[i] >>> 0 : args[i] | 0)
+        ) {
           return false;
         }
       }
@@ -1044,21 +1206,23 @@ export function linkNumeric(
           return false;
         }
       }
-      for (const { module, words, size, view } of inputs) {
+      for (const { module, outer, words, buffer, size, view } of inputs) {
         if (
-          !Array.isArray(globals[module][0]) ||
-          globals[module][0][0] !== words ||
-          words.length !== size
+          globals[module][0] !== outer ||
+          Object.getOwnPropertyDescriptor(outer, "0")?.value !== words
         ) {
           return false;
         }
-        view.set(words);
+        if (typedLength.call(words) !== size || typedBuffer.call(words) !== buffer) {
+          return false;
+        }
+        copyTyped.call(view, words);
       }
       try {
         return entry.apply(undefined, args);
       } finally {
         for (const { words, view } of outputs) {
-          words.set(view);
+          copyTyped.call(words, view);
         }
       }
     };

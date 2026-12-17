@@ -48,15 +48,21 @@ and two interrupted builds remain unknown. Their current timing arrays are empty
 ## WASM-4
 
 The [17 December browser capture](suites/wasm4-current-20261217.md) compares
-the same C cartridge with stock WASM-4 2.7.1 in private Chromium. Four alternating
-pairs each provide two warmups and five timed batches of 96 draws. All nine
-workloads passed checksums across all 6,400 framebuffer bytes.
+stock WASM-4 2.7.1 with ZX04 using the same C cartridge. Four alternating pairs
+run two warmups and five samples of 128 calls per workload; each call draws
+96 operations. Times are normalized per call and raw elapsed totals retained.
+All repeated framebuffers match untimed single-call checksums.
 
-ZX04 takes **6.41×** as long on the geometric mean of medians and **5.79×**
-on p95. All nine favor stock WASM-4. The separate diagnostic found 31 image
-bodies compiled to JavaScript, eight numeric candidates, **zero linked numeric
-Wasm roots and zero interpreter entries**. Linux LLVM gains cannot explain
-or establish improvements in this browser execution path.
+ZX04 takes **2.99×** as long on the geometric mean of medians and **2.64×** on
+p95, winning two of nine median comparisons. The separate diagnostic records
+30 JavaScript compiled bodies, nine linked numeric Wasm roots and 189 successful
+numeric entries, with zero rejections or interpreter entries. Drawing now
+enters actual Wasm. Vertical lines remain 13.61× slower.
+
+This repeated-call protocol replaces single-call timing after a stock sample
+measured zero at browser timer resolution. The failed capture is retained.
+Do not interpret the difference from the older 6.41× score as a controlled
+compiler speedup. Linux LLVM and cleverWASM remain separate measurements.
 
 ## Downloaded apps and remaining gates
 

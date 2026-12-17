@@ -61,10 +61,10 @@ link the current evidence.
 | ------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | [Shovey, seven Linux pairs](suites/shovey-current-20261216.md)      | ZX04 658.292 ms; LÖVE with LuaJIT 1,211.593 ms             | 1.84051× speedup; the 2× target needs another 52.4955 ms saved                       |
 | [cleverWASM, 76 Linux pairs](suites/cleverwasm-current-20261217.md) | ZX04 takes 199.91× as long, geometric mean of warm medians | All 76 favor cleverWASM; 86 of 162 inputs remain unpaired                            |
-| [WASM-4, nine browser workloads](suites/wasm4-current-20261217.md)  | ZX04 takes 6.41× as long, geometric mean of medians        | All nine favor stock WASM-4; none of eight numeric candidates linked in this capture |
+| [WASM-4, nine browser workloads](suites/wasm4-current-20261217.md) | ZX04 takes 2.99× as long, geometric mean of medians | ZX04 wins two of nine; nine numeric Wasm roots execute; repeated-call protocol |
 
 The cleverWASM profiles recorded zero interpreted entries. The WASM-4 cartridge
-compiled all 31 image bodies to JavaScript and recorded zero interpreted entries
+compiled all 30 image bodies to JavaScript, linked nine numeric Wasm roots and recorded zero interpreted entries
 in its separate diagnostic. Compiled execution alone does not remove dynamic
 values, memory representation or generic call overhead.
 
@@ -78,9 +78,9 @@ storage, startup, rendering and shutdown; it cannot isolate compiler gains.
    graph. Prove facts across every incoming edge before removing normalization,
    boxing, checks or generic dispatch. Preserve BigInt, coercion, callbacks,
    debug hooks and collection behavior.
-2. Fix the browser numeric linker against the actual current instructions and
-   C99 storage representation. Measure linked roots and actual entries separately
-   from JavaScript compilation and host work.
+2. Reduce the remaining browser drawing and storage synchronization costs.
+   Numeric drawing graphs now link into Wasm. Measure linked roots and actual
+   entries separately from JavaScript compilation and host work.
 3. Reduce measured action, decoding and encoding costs in their shared modules.
    Verify another consumer rather than specializing a benchmark by name.
 4. Keep Android cold execution, first interaction, sustained use, memory pressure

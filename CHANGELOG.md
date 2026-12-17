@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Count benchmark workloads as matched only when both runtimes complete every
+  timing pair. Keep execution failures unpaired even when compilation and
+  correctness validation succeeded.
+  Time identical repeated drawing batches on both sides of the WASM-4 comparison
+  to avoid zero samples at browser timer resolution; retain raw elapsed totals
+  and verify repeated output against a single call.
+
 - Keep C99 integer tables packed when only unused functions need pointer or
   floating-point storage. Preserve tagged storage for live objects, including
   shared data referenced from another translation unit. Read and write numeric

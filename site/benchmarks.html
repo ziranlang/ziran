@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=d89a5495a85c" />
     <link rel="stylesheet" href="assets/benchmarks.css?v=95d024cee785" />
-    <script defer src="assets/benchmarks.js?v=53e261dc9a05"></script>
+    <script defer src="assets/benchmarks.js?v=cbf1bbd69d69"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -1204,30 +1204,36 @@
               <h3>One C cartridge in Chromium</h3>
               <p>
                 Clang builds the cartridge with the stock WASM-4 header. Ziran compiles
-                the same C file into a ZX04 cartridge. In this capture, all 31 image
-                bodies compiled to JavaScript. Eight functions were numeric candidates,
-                but none linked into WebAssembly. The separate diagnostic recorded zero
-                interpreter entries. Both use a 160 × 160 framebuffer with two bits per
-                pixel.
+                the same C file into a ZX04 cartridge. All 30 image bodies compile to
+                JavaScript and nine numeric roots link into WebAssembly. The separate
+                diagnostic records 189 successful numeric entries, zero guard
+                rejections and zero interpreter entries. Both use a 160 × 160
+                framebuffer with two bits per pixel.
               </p>
               <p>
-                We time 96 drawing calls per batch, including coordinate calculations in
-                the cartridge and drawing implementation. Startup, compilation,
-                clearing, checksums and screen presentation fall outside the timer.
+                Each sample times 128 cartridge calls with the same seed; each call
+                draws 96 operations. Both players use the same repetition count. Times
+                are normalized per call and raw elapsed totals remain in the download.
+                The timer includes coordinate calculations, drawing, synchronization
+                and the repeated call loop. Startup, compilation, clearing, checksums
+                and screen presentation fall outside the timer.
               </p>
             </div>
             <div>
               <h3>Four pairs of runs</h3>
               <p>
                 Each fresh browser runs two warmups and five timed batches per workload.
-                We vary the coordinates and compare checksums over all 6,400 bytes after
-                every batch. A mismatch stops the run.
+                We vary the coordinates between batches and compare checksums over all
+                6,400 bytes. Each repeated result must also match an untimed single
+                call. A mismatch stops the run.
               </p>
               <p>
                 We alternate the starting runtime and compare the median of 20 samples.
                 These short timings can vary with browser optimization and system load.
-                The chart and download use the current 17 December capture. Its
-                diagnostic runs separately from the timed samples.
+                The chart and download use the current 17 December repeated-call
+                capture. This protocol avoids zero samples at timer resolution and
+                differs from older single-call captures. Its diagnostic runs
+                separately from the timed samples.
               </p>
             </div>
           </div>

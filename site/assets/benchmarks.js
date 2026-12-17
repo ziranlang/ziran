@@ -906,15 +906,15 @@ function verifyCleverReport(full) {
   }
   const counts = { matched: 0, unknown: 0, not_remeasured: 0, failed: 0 };
   for (const row of full.workloads) {
+    const measurement = compare(row, full, "clever", median);
     if (row.unavailable) {
       counts[row.unavailable]++;
-    } else if (row.build.error) {
-      counts.failed++;
     } else {
-      counts.matched++;
+      counts[measurement.problems ? "failed" : "matched"]++;
       if (
-        !Number.isFinite(Date.parse(row.measured)) ||
-        !/^[a-f0-9]{64}$/.test(row.build.profile_sha256)
+        !row.build.error &&
+        (!Number.isFinite(Date.parse(row.measured)) ||
+          !/^[a-f0-9]{64}$/.test(row.build.profile_sha256))
       ) {
         throw new Error(`Missing current measurement provenance for ${row.id}`);
       }
@@ -932,9 +932,6 @@ function verifyCleverReport(full) {
   const inputs = new Map(full.workloads.map((row) => [row.id, row]));
   if (inputs.size !== 162 || full.workloads.length !== 162) {
     throw new Error("Incomplete cleverWASM corpus");
-  }
-  for (const row of full.workloads) {
-    compare(row, full, "clever", median);
   }
 }
 
@@ -1013,6 +1010,14 @@ function show(data, other) {
                 ["Host", `${data.cpu} · ${data.system}`],
                 ["Browser", `Chromium ${data.chromium}`],
                 ["WASM-4", `${data.wasm4} · WebAssembly`],
+                ...(data.timing
+                  ? [
+                      [
+                        "Timing",
+                        `${data.timing.repetitions} calls per sample · normalized per 96 draws`
+                      ]
+                    ]
+                  : []),
                 [
                   "Ziran",
                   `${revision(data.ziran)} · WASM-4 module ${revision(data.module)}`

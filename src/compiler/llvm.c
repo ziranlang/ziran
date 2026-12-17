@@ -40,6 +40,7 @@ typedef struct {
   unsigned char tag;
   unsigned char is_const;
   unsigned char word;
+  unsigned char fits_i64;
   unsigned char has_i32;
   uint32_t i32_id;
   uint64_t bits;
@@ -160,6 +161,190 @@ static RegFact fact_number_const(uint64_t bits) {
     }
   }
   return fact;
+}
+
+/* Only tags and word ranges cross control-flow edges. A register still lives
+ * in the frame, with no LLVM temporary, literal or borrowed pointer carried
+ * from a predecessor. Intersecting facts keeps exactly the common proofs. */
+enum {
+  FLOW_WORD_SHIFT = 3,
+  FLOW_BOOL = 1,
+  FLOW_NUMBER = 2,
+  FLOW_FITS = FLOW_NUMBER | 4,
+  FLOW_SIGNED = FLOW_FITS | (WORD_I32 << FLOW_WORD_SHIFT),
+  FLOW_UNSIGNED = FLOW_FITS | (WORD_U32 << FLOW_WORD_SHIFT)
+};
+
+typedef struct {
+  unsigned char **entry, *storage;
+} RegisterFlow;
+
+/* A sum or difference of two words has magnitude below 2^33. This only
+ * proves that fptosi to i64 is safe, not that the result is a word. */
+static int word_sum(unsigned op, unsigned x, unsigned y) {
+  return op <= 1 && x && y;
+}
+
+static RegFact flow_fact(unsigned char kind) {
+  if (kind & FLOW_NUMBER) {
+    return (RegFact){.known = 1,
+                     .tag = ZX_NUMBER,
+                     .fits_i64 = (kind & FLOW_FITS) == FLOW_FITS,
+                     .word = kind >> FLOW_WORD_SHIFT};
+  }
+  if (kind == FLOW_BOOL) {
+    return (RegFact){.known = 1, .tag = ZX_BOOLEAN};
+  }
+  return (RegFact){0};
+}
+
+/* Classify successful results only. Dynamic operations still run, including
+ * ToPrimitive, BigInt checks, throws and all reads through captured cells. */
+static void flow_step(const ZxFunction *f, const ZxInstruction *op,
+                      unsigned char *state) {
+  const uint32_t *a = op->args;
+  unsigned char kind = 0;
+  switch (op->op) {
+  case ZX_OP_JUMP:
+  case ZX_OP_BRANCH:
+  case ZX_OP_RETURN:
+  case ZX_OP_THROW:
+  case ZX_OP_LINE:
+  case ZX_OP_LUA_DEBUG_INFO:
+  case ZX_OP_LOCAL_NEW:
+  case ZX_OP_LOCAL_SET:
+  case ZX_OP_GLOBAL_SET:
+  case ZX_OP_CAPTURE_SET:
+  case ZX_OP_SET:
+  case ZX_OP_LUA_SET_INDEX:
+    return;
+  case ZX_OP_CLEAR:
+    if (a[0] > f->registers || a[1] > f->registers - a[0]) {
+      zx_error("bad native register range");
+    }
+    memset(state + a[0], 0, a[1]);
+    return;
+  case ZX_OP_MOVE:
+    kind = state[a[1]];
+    break;
+  case ZX_OP_NUMBER: {
+    unsigned word = fact_number_const(((uint64_t)a[2] << 32) | a[1]).word;
+    kind = word ? FLOW_FITS | (word << FLOW_WORD_SHIFT) : FLOW_NUMBER;
+    break;
+  }
+  case ZX_OP_BOOLEAN:
+  case ZX_OP_LUA_TEST:
+  case ZX_OP_LUA_COMPARE:
+    kind = FLOW_BOOL;
+    break;
+  case ZX_OP_ARGUMENT:
+    if (a[1] < f->arity) {
+      unsigned tag = f->parameters[a[1]];
+      kind = tag == ZX_NUMBER ? FLOW_NUMBER : tag == ZX_BOOLEAN ? FLOW_BOOL : 0;
+    }
+    break;
+  case ZX_OP_I32_ARGUMENT:
+    kind = FLOW_UNSIGNED;
+    break;
+  case ZX_OP_I32:
+    kind = a[1] == V3_COMPARE                ? FLOW_BOOL
+           : a[1] == V3_CONVERT && a[2] == 3 ? FLOW_SIGNED
+                                             : FLOW_UNSIGNED;
+    break;
+  case ZX_OP_UNARY:
+    if (!a[1]) {
+      kind = FLOW_BOOL;
+    } else if (a[1] == 2 || (state[a[2]] & FLOW_NUMBER)) {
+      kind = a[1] == 3 ? FLOW_SIGNED : FLOW_NUMBER;
+    }
+    break;
+  case ZX_OP_BINARY: {
+    unsigned x = state[a[2]], y = state[a[3]];
+    if (a[1] >= 6 && a[1] <= 11) {
+      kind = FLOW_BOOL;
+    } else if (a[1] <= 5 && (x & y & FLOW_NUMBER)) {
+      kind = word_sum(a[1], x >> FLOW_WORD_SHIFT, y >> FLOW_WORD_SHIFT) ? FLOW_FITS
+                                                                        : FLOW_NUMBER;
+    } else if (a[1] >= 12 && a[1] <= 17 && ((x | y) & FLOW_NUMBER)) {
+      kind = a[1] == 17 ? FLOW_UNSIGNED : FLOW_SIGNED;
+    }
+    break;
+  }
+  default:
+    /* The reader promotes private locals to MOVE. Loads of cells, globals
+     * and properties are always unknown, even after a nearby store. */
+    break;
+  }
+  if (op->count && a[0] < f->registers) {
+    state[a[0]] = kind;
+  }
+}
+
+static RegisterFlow register_flow(const ZxFunction *f, const unsigned char *label) {
+  RegisterFlow flow = {0};
+  size_t width = f->registers;
+  size_t blocks = 1;
+  for (uint32_t i = 1; i < f->length; ++i) {
+    blocks += label[i];
+  }
+  /* Bound the dense block-by-slot table for very large generated graphs. */
+  if (blocks == 1 || !width || width > (8u << 20) / blocks) {
+    return flow;
+  }
+  flow.entry = calloc(f->length, sizeof *flow.entry);
+  flow.storage = calloc(blocks, width);
+  unsigned char *state = malloc(width), *queued = calloc(f->length, 1);
+  uint32_t *work = calloc(blocks, sizeof *work);
+  if (!flow.entry || !flow.storage || !state || !queued || !work) {
+    zx_error("out of memory");
+  }
+  /* NULL is unreachable. The first incoming edge initializes a block. Later
+   * edges can only lose bits, so loops converge without trusting a backedge. */
+  flow.entry[0] = flow.storage;
+  unsigned char *next = flow.storage + width;
+  size_t count = 1;
+  work[0] = 0;
+  while (count) {
+    uint32_t pc = work[--count];
+    queued[pc] = 0;
+    memcpy(state, flow.entry[pc], width);
+    do {
+      flow_step(f, f->code + pc++, state);
+    } while (pc < f->length && !label[pc]);
+    const ZxInstruction *last = f->code + pc - 1;
+    uint32_t successors[2];
+    unsigned n = 0;
+    if (last->op == ZX_OP_BRANCH || last->op == ZX_OP_JUMP) {
+      successors[n++] = last->args[last->op == ZX_OP_BRANCH];
+    }
+    if (pc < f->length && last->op != ZX_OP_JUMP && last->op != ZX_OP_RETURN &&
+        last->op != ZX_OP_THROW) {
+      successors[n++] = pc;
+    }
+    for (unsigned j = 0; j < n; ++j) {
+      uint32_t dest = successors[j];
+      unsigned char *old = flow.entry[dest];
+      int changed = !old;
+      if (!old) {
+        flow.entry[dest] = memcpy(next, state, width);
+        next += width;
+      } else {
+        for (size_t k = 0; k < width; ++k) {
+          unsigned char merged = old[k] & state[k];
+          changed |= old[k] != merged;
+          old[k] = merged;
+        }
+      }
+      if (changed && !queued[dest]) {
+        work[count++] = dest;
+        queued[dest] = 1;
+      }
+    }
+  }
+  free(work);
+  free(queued);
+  free(state);
+  return flow;
 }
 
 static void store_number_const(FILE *out, uint32_t pc, uint32_t dst, uint64_t bits) {
@@ -336,8 +521,8 @@ static void binary(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   int b_num = fb.known && fb.tag == ZX_NUMBER;
   int a_ssa = word && !a_const_word && fa.has_i32;
   int b_ssa = word && !b_const_word && fb.has_i32;
-  int check_x = word && !a_const_word && !a_ssa && !fa.word;
-  int check_y = word && !b_const_word && !b_ssa && !fb.word;
+  int check_x = word && !a_const_word && !a_ssa && !fa.word && !fa.fits_i64;
+  int check_y = word && !b_const_word && !b_ssa && !fb.word && !fb.fits_i64;
   int need_tag = !a_num || !b_num;
   int need_dyn = need_tag || check_x || check_y;
   if (!a_const_word && !a_ssa) {
@@ -423,7 +608,8 @@ static void binary(Emitter *e, const ZxInstruction *op, uint32_t pc) {
       clear_fact(e, dst);
     }
   } else if (!need_dyn) {
-    e->facts[dst] = (RegFact){.known = 1, .tag = ZX_NUMBER};
+    e->facts[dst] = (RegFact){
+        .known = 1, .tag = ZX_NUMBER, .fits_i64 = word_sum(k, fa.word, fb.word)};
   } else {
     clear_fact(e, dst);
   }
@@ -456,7 +642,7 @@ static void unary_number(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   }
   int a_num = fa.known && fa.tag == ZX_NUMBER;
   int a_ssa = kind == 3 && fa.has_i32;
-  int check_x = kind == 3 && !a_ssa && !fa.word;
+  int check_x = kind == 3 && !a_ssa && !fa.word && !fa.fits_i64;
   int need_dyn = !a_num || check_x;
   if (!a_ssa) {
     address(out, pc, "a", src);
@@ -640,8 +826,8 @@ static void imul_call(Emitter *e, const ZxInstruction *builtin,
   int b_num = fb.known && fb.tag == ZX_NUMBER;
   int a_ssa = !a_const && fa.has_i32;
   int b_ssa = !b_const && fb.has_i32;
-  int check_x = !a_const && !a_ssa && !fa.word;
-  int check_y = !b_const && !b_ssa && !fb.word;
+  int check_x = !a_const && !a_ssa && !fa.word && !fa.fits_i64;
+  int check_y = !b_const && !b_ssa && !fb.word && !fb.fits_i64;
   int need_tag = !a_num || !b_num;
   int need_dyn = need_tag || check_x || check_y;
   if (!a_const && !a_ssa) {
@@ -1313,6 +1499,7 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
                .operand_ops = operand_ops,
                .facts = facts,
                .has_debug_scope = has_debug_scope};
+  RegisterFlow flow = has_debug_scope ? (RegisterFlow){0} : register_flow(f, label);
   int terminated = 0;
   for (uint32_t i = 0; i < f->length; i++) {
     const ZxInstruction *op = f->code + i;
@@ -1326,7 +1513,13 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
       }
       fprintf(out, "L%u:\n", i);
       e.line = NULL;
-      invalidate_all(&e);
+      if (flow.entry && flow.entry[i]) {
+        for (uint32_t j = 0; j < f->registers; ++j) {
+          facts[j] = flow_fact(flow.entry[i][j]);
+        }
+      } else {
+        invalidate_all(&e);
+      }
     }
     terminated = 0;
     /* A field read often spans three operations. Only fuse a straight-line
@@ -1574,6 +1767,8 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
   }
   fputs("}\n", out);
   emit_operands(&e);
+  free(flow.entry);
+  free(flow.storage);
   free(operand_ops);
   free(facts);
   free(boxed);

@@ -38,6 +38,8 @@ python3 -B tests/benchmarks/typed/run.py prepare "$before" "$work/recompiled" \
   pointers. Clang supplies the reference for the app and its Lua caller.
 - Node supplies independent output for the JavaScript conversion and mutable
   view probes and the [numeric and callback fixtures](../backends/README.md).
+  The JavaScript probes cover loop-carried type changes, signed and unsigned
+  joins, wide sums, BigInt coercion errors and live objects across collections.
   The callback reference uses Node's Buffer for hex encoding. The ZX fixtures
   call the actual C99 bytes module. Web verification runs the saved images in
   Node, including the production Lua C/Wasm provider for the Lua consumer.

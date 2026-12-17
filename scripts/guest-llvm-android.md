@@ -1,6 +1,6 @@
 # Android guest LLVM development dependencies
 
-This bundle is for explicit ZX04 adaptive execution experiments on Android
+This bundle is for explicit ZX01 adaptive execution experiments on Android
 `armeabi-v7a` and `arm64-v8a`. The host needs Python 3.11+, curl, gpgv, dpkg-deb with zstd
 support and GNU binutils (readelf and nm). Prepare it outside the checkout, in a new directory.
 

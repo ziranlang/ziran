@@ -72,6 +72,6 @@ results. Its historical scores are not current standard conformance evidence.
 Run focused checks without refreshing other saved reports:
 
 ```sh
-flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites csv tsv gnumeric ods xlsx --output /tmp/ziran-format-scope.json --site
+flock /tmp/zx01-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites csv tsv gnumeric ods xlsx --output /tmp/ziran-format-scope.json --site
 python3 tests/coverage/standards/test_format_scope.py
 ```

@@ -515,7 +515,7 @@ exception choice and response state remain in their adapters.
   and `tests/zxv/numeric-views.lua` verify byte indexing, mutation, slices and bounds
   through the independent `struct.pack` consumer. The later 219-case Requests
   measurement below also verifies the original case.
-- The same freshly compiled ZX04 Lua byte-view image passes in headless Chromium
+- The same freshly compiled ZX01 Lua byte-view image passes in headless Chromium
   using the production C/Wasm provider. A generic JavaScript Runtime harness
   initially failed because it omitted this provider; no runtime patch was needed.
 - `tests/coverage/requests/exceptions.py` passes pinned CPython and native ZX:

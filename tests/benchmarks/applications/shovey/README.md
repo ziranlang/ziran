@@ -53,7 +53,7 @@ python3 -B tests/benchmarks/applications/shovey/verify.py \
 ```
 
 Verification covers all 26 metrics, alternating pairs, checkpoints, active
-stock LuaJIT, compiled ZX04 execution, all 176 final boards, phase totals and
+stock LuaJIT, compiled ZX01 execution, all 176 final boards, phase totals and
 the retained binary/source hashes. The raw scored and phase JSON remain
 unchanged. Compare timings within one paired batch; comparisons between game
 versions or SDK revisions cannot isolate an individual optimization.
@@ -83,23 +83,23 @@ seven) and makes `--cpu-profile` and `--campaign` opt-in. `--keep`
 retains the scratch tree under TMPDIR. Use the same filesystem for all runs
 when comparing reports. It holds both participants' isolated save folders.
 
-For the [Shovey performance target](../../../../plans/zx04/acceptance.md), use
+For the [Shovey performance target](../../../../plans/zx01/acceptance.md), use
 seven alternating pairs. The production Ziran player's median launch-to-exit
 time must be at most half the stock LÖVE median in that same comparison.
 `validation.passed` records workload correctness. Evaluate speed separately.
 
-The default Linux player uses ZX04 ahead-of-time compilation. The explicit
-`--zx04-aot` option selects the same configuration. To measure the reference
-interpreter separately, use `--zx04 --output /tmp/shovey-interpreter.json`.
+The default Linux player uses ZX01 ahead-of-time compilation. The explicit
+`--zx01-aot` option selects the same configuration. To measure the reference
+interpreter separately, use `--zx01 --output /tmp/shovey-interpreter.json`.
 
 The production benchmark builds a
-ZX04 archive under the scratch directory. Both entries use one compiler
+ZX01 archive under the scratch directory. Both entries use one compiler
 binary, the same packaged runner, providers and assets. The wrapper changes
 function IDs and the image digest, so each image gets its own `program.so`.
 The harness records both code digests and rejects an interpreted or mixed
 execution profile.
 
-Add `--cpu-profile` to `--zx04-aot` on Linux glibc x86-64 or AArch64 with
+Add `--cpu-profile` to `--zx01-aot` on Linux glibc x86-64 or AArch64 with
 `nm` installed. Only the separate diagnostic replay requests samples. The
 launch thread requests one sample per millisecond of CPU time from loading
 through the game loop. Inspect `participants.zx.execution.cpu` for observed

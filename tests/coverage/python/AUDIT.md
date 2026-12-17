@@ -41,7 +41,7 @@ checks and a separate two-runtime check retained typed numeric results,
 independent Python float identities, immutable metadata descriptors, signed
 zero, NaN, `valueOf` and unmodified `Number.prototype`. A further color heap
 check matched CPython with a complete allocation trace.
-The ZX checks set `ZIRAN_ZX04_JIT=0`; this gate does not compare JIT modes.
+The ZX checks set `ZIRAN_ZX01_JIT=0`; this gate does not compare JIT modes.
 
 The receipt is
 `/var/tmp/harmony/python-integral-float-20261217/gate8/report.json`, SHA-256

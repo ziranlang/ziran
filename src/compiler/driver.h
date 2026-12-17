@@ -36,7 +36,7 @@ char *driver_capture(Driver *);
 char *driver_path(Driver *, const char *, const char *);
 char *driver_read(Driver *, const char *, size_t *);
 void driver_directory(const char *);
-CompilerImage driver_encode_zx04(Driver *);
+CompilerImage driver_encode_zx01(Driver *);
 const char *driver_project(Driver *, const char *);
 char *driver_build_scratch(Driver *);
 void driver_remove_build(const char *);

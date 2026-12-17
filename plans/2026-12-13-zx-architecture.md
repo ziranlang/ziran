@@ -5,10 +5,10 @@ LLVM native build routes. The [libGDX reference suite](../tests/coverage/README.
 tracks individual signatures.
 
 Use the [ZX specification](zx/image.md) for proposed image,
-optimizer and execution changes. Its [acceptance criteria](zx04/acceptance.md)
+optimizer and execution changes. Its [acceptance criteria](zx01/acceptance.md)
 separate portable module coverage, compiled execution and application speed.
 
-The [ZX implementation and measurements](zx04/README.md) covers shared
+The [ZX implementation and measurements](zx01/README.md) covers shared
 optimization before serialization, downloaded apps, backend selection and the
 evidence required to change the format or retire existing code.
 

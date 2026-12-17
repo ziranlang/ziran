@@ -93,7 +93,7 @@ void driver_directory(const char *path) {
   free(copy);
 }
 
-CompilerImage driver_encode_zx04(Driver *d) {
+CompilerImage driver_encode_zx01(Driver *d) {
   ZxValue android = package_android_entries(d->runtime, &d->arena, d->sdk_lock);
   return zx_encode_graph(&d->runtime->program, d->runtime, android);
 }

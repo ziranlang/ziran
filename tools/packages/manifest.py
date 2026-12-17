@@ -37,7 +37,7 @@ class PackageError(Exception):
     """A package manifest or one of its referenced files is invalid."""
 
 
-IMAGE_VERSION = 4
+IMAGE_VERSION = 1
 IMAGE_FORMAT = f"ZX{IMAGE_VERSION:02d}"
 
 NAME_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")

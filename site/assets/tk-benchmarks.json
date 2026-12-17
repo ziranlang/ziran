@@ -9,20 +9,20 @@
     "ziran-run": "0f8d33fba48ed7e41aeb8683e5604346a2b74efc21651d495e4b009ce0bd3c06",
     "ziran-compile": "5d72da78295875c11f7dc32998e4a141f420fb338eab04afa1ff04c48e4d4a64",
     "counter-cython": "c40084e0e688803e8afbff11d4b0b4be87961cf5a22ec41e70f36c85e193569e",
-    "ZX04.zx": "2c03507db6224fde827a1965a9a4850a65f87b10bbc6141e11c52054372cf563",
+    "ZX01.zx": "2c03507db6224fde827a1965a9a4850a65f87b10bbc6141e11c52054372cf563",
     "native/program.so": "44601bd4e265e3c7e34c2d5c88b4ce2be67e624b05b78b198632154a1e83ee1d",
     "native/launch.json": "8644bd40911e0ccceb037e43eda7600f590c0072fa6e9f1f5ce1ee02ec99612a",
-    "native/ZX04.zx": "2c03507db6224fde827a1965a9a4850a65f87b10bbc6141e11c52054372cf563",
+    "native/ZX01.zx": "2c03507db6224fde827a1965a9a4850a65f87b10bbc6141e11c52054372cf563",
     "native/ziran-run": "0f8d33fba48ed7e41aeb8683e5604346a2b74efc21651d495e4b009ce0bd3c06"
   },
   "pixels": {
     "CPython": "81434198f147a59a8e4f44d65f3b7616988cda03f0c9aa06ef71e42657e22645",
     "Cython": "81434198f147a59a8e4f44d65f3b7616988cda03f0c9aa06ef71e42657e22645",
-    "ZX04": "81434198f147a59a8e4f44d65f3b7616988cda03f0c9aa06ef71e42657e22645",
-    "ZX04 AOT": "81434198f147a59a8e4f44d65f3b7616988cda03f0c9aa06ef71e42657e22645"
+    "ZX01": "81434198f147a59a8e4f44d65f3b7616988cda03f0c9aa06ef71e42657e22645",
+    "ZX01 AOT": "81434198f147a59a8e4f44d65f3b7616988cda03f0c9aa06ef71e42657e22645"
   },
   "execution": {
-    "ZX04": {
+    "ZX01": {
       "interpreted": 4029,
       "compiled": 0,
       "heap": {
@@ -36,7 +36,7 @@
         "longest_gc_ns": 441411
       }
     },
-    "ZX04 AOT": {
+    "ZX01 AOT": {
       "interpreted": 0,
       "compiled": 4029,
       "heap": {
@@ -164,7 +164,7 @@
         "process_cpu_ms": 84.82
       }
     ],
-    "ZX04": [
+    "ZX01": [
       {
         "first_window_ms": 52.523,
         "updates_ms": 27.96,
@@ -220,7 +220,7 @@
         "process_cpu_ms": 71.671
       }
     ],
-    "ZX04 AOT": [
+    "ZX01 AOT": [
       {
         "first_window_ms": 57.676,
         "updates_ms": 17.467,
@@ -290,13 +290,13 @@
       "launch_to_exit_ms": 98.411,
       "process_cpu_ms": 82.86
     },
-    "ZX04": {
+    "ZX01": {
       "first_window_ms": 63.048,
       "updates_ms": 16.458,
       "launch_to_exit_ms": 85.817,
       "process_cpu_ms": 62.99
     },
-    "ZX04 AOT": {
+    "ZX01 AOT": {
       "first_window_ms": 56.585,
       "updates_ms": 16.0,
       "launch_to_exit_ms": 77.326,

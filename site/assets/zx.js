@@ -9,7 +9,7 @@ const stages = {
   ],
   image: [
     "03 · Portable bytes",
-    "Encode functions, signatures, imports and resources into ZX04. The file contains no CPU addresses, LLVM IR or execution profiles. Download and package these same portable bytes."
+    "Encode functions, signatures, imports and resources into ZX01. The file contains no CPU addresses, LLVM IR or execution profiles. Download and package these same portable bytes."
   ],
   host: [
     "04 · Verify, then execute",

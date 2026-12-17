@@ -63,10 +63,10 @@ Run builds and tests through `desktop_run(project=ziran)` with the shared lock:
 
 ```sh
 python3 tests/coverage/standards/markdown_fixtures.py
-flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites commonmark gfm --markdown-backends --output /tmp/markdown-all-paths.json
-flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/marked/format_run.py
-flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/markdown_mixed.py --markdown-backends --output /tmp/markdown-mixed.json
-flock /tmp/zx04-perf.aI5Mzl3l/bench.lock npm run coverage:marked -- --output /tmp/marked.json
+flock /tmp/zx01-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites commonmark gfm --markdown-backends --output /tmp/markdown-all-paths.json
+flock /tmp/zx01-perf.aI5Mzl3l/bench.lock python3 tests/coverage/marked/format_run.py
+flock /tmp/zx01-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/markdown_mixed.py --markdown-backends --output /tmp/markdown-mixed.json
+flock /tmp/zx01-perf.aI5Mzl3l/bench.lock npm run coverage:marked -- --output /tmp/marked.json
 ```
 
 The format runner compiles the shared C99 bodies into an actual ZX image from

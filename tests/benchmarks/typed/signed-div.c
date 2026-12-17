@@ -1,4 +1,4 @@
-/* ZX04 defines INT32_MIN / -1 as INT32_MIN with zero remainder. This is a
+/* ZX01 defines INT32_MIN / -1 as INT32_MIN with zero remainder. This is a
  * guest probe, not a native C99 oracle; run.py computes independent answers. */
 #include <stdint.h>
 #include <stdio.h>

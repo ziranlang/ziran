@@ -974,7 +974,7 @@ static void i32_load_operand(Emitter *e, uint32_t pc, char side, uint32_t reg,
   snprintf(out_ref, 32, "%%%cw%u", side, pc);
 }
 
-/* Lower verified ZX04 i32 instructions directly to native LLVM i32.
+/* Lower verified ZX01 i32 instructions directly to native LLVM i32.
    All verified i32 operands carry exact unsigned 32-bit patterns in Number slots.
    Trapping divisions and out-of-range float conversions defer to zx_op_I32. */
 static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t pc) {

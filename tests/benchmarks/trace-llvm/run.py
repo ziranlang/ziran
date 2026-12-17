@@ -21,7 +21,7 @@ CASES = {
     'effects': ('effects.js', 'node', True),
     'debug_gc': ('debug_gc.lua', 'lua', True),
 }
-PROFILE = re.compile(rb'ZX04 LLVM JIT attempts=(\d+) compiled=(\d+) bytes=(\d+) '
+PROFILE = re.compile(rb'ZX01 LLVM JIT attempts=(\d+) compiled=(\d+) bytes=(\d+) '
                      rb'compile_ns=(\d+) entries=(\d+) iterations=(\d+)\n')
 KEYS = ('attempts', 'compiled', 'bytes', 'compile_ns', 'entries', 'iterations')
 
@@ -80,12 +80,12 @@ def main():
     env = os.environ.copy()
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS',
                 'ZIRAN_EXECUTION_PROFILE', 'ZIRAN_HEAP_PROFILE', 'ZIRAN_CPU_PROFILE',
-                'ZIRAN_ZX04_TRAIN', 'ZIRAN_ZX04_PROFILE', 'ZIRAN_ZX04_JIT'):
+                'ZIRAN_ZX01_TRAIN', 'ZIRAN_ZX01_PROFILE', 'ZIRAN_ZX01_JIT'):
         env.pop(key, None)
     env['HARMONY_DESKTOP_RECOVERY'] = '0'
     env['ZIRAN_ROOT'] = str(args.root.resolve())
     if args.library_dir:
-        env['ZIRAN_ZX04_LLVM'] = str(args.library_dir / 'libzxguest.so')
+        env['ZIRAN_ZX01_LLVM'] = str(args.library_dir / 'libzxguest.so')
     report = {'inputs': before, 'cases': {}, 'timing': False}
     failures = []
     try:
@@ -114,13 +114,13 @@ def main():
             run([compiler, 'build', source, '--target', 'zx', '-o', image],
                 env, work, 'compile')
             with image.open('rb') as stream:
-                if stream.read(16) != struct.pack('<4sIII', b'ZX04', 4, image.stat().st_size, 0):
-                    raise RuntimeError(f'{name}: invalid ZX04 image')
+                if stream.read(16) != struct.pack('<4sIII', b'ZX01', 1, image.stat().st_size, 0):
+                    raise RuntimeError(f'{name}: invalid ZX01 image')
             image_hash = digest(image)
             observed = []
             for tier in ('portable', 'native-1', 'native-2'):
                 active = env.copy()
-                active['ZIRAN_ZX04_JIT'] = '0' if tier == 'portable' else 'profile'
+                active['ZIRAN_ZX01_JIT'] = '0' if tier == 'portable' else 'profile'
                 active['ZIRAN_HEAP_PROFILE'] = str(work / (tier + '.heap.json'))
                 result = run([runner, image], active, work, tier)
                 if result.stdout != expected:
@@ -162,7 +162,7 @@ def main():
                         'harness-error-after-retire', allow_failure=True)
             if (error.returncode != 2 or error.stdout or
                     not error.stderr.startswith(b'retired pending compile; draining\n') or
-                    b'ZX04 LLVM loop compiler:' not in error.stderr):
+                    b'ZX01 LLVM loop compiler:' not in error.stderr):
                 raise RuntimeError('Retired real LLVM compiler error did not fail at drain')
             report['harness_error_after_retire'] = {
                 'pass': True, 'returncode': error.returncode,

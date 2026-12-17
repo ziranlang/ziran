@@ -12,7 +12,7 @@ const data = JSON.parse(
 if (data._fixture) {
   console.log(data._fixture);
 }
-assert.equal(data.ziran.format, "ZX04");
+assert.equal(data.ziran.format, "ZX01");
 const { workloads } = data;
 for (const row of workloads) {
   if (row.unavailable) {
@@ -112,10 +112,10 @@ try {
   await page.goto("http://127.0.0.1/benchmarks?compare=cleverwasm&platform=linux");
   await page.locator("#group-results tr").first().waitFor();
   assert.equal(await page.getAttribute("#raw", "href"), report);
-  assert.equal(await page.textContent("#suite"), "ZX04 AOT · cleverWASM JIT");
-  assert.match(await page.textContent("#machine"), /ZX04 AOT/);
-  assert.match(await page.textContent("#intro"), /ZX04 wins/);
-  assert.match(await page.textContent("#clever-groups thead"), /ZX04 wins/);
+  assert.equal(await page.textContent("#suite"), "ZX01 AOT · cleverWASM JIT");
+  assert.match(await page.textContent("#machine"), /ZX01 AOT/);
+  assert.match(await page.textContent("#intro"), /ZX01 wins/);
+  assert.match(await page.textContent("#clever-groups thead"), /ZX01 wins/);
   for (const metric of ["median", "p95"]) {
     await page.selectOption("#metric", metric);
     const table = await page
@@ -148,7 +148,7 @@ try {
       if (factor >= 1.005) {
         assert.equal(
           verdict,
-          `${mean > 1 ? "cleverWASM" : "ZX04"} ${factor.toFixed(2)}× faster`
+          `${mean > 1 ? "cleverWASM" : "ZX01"} ${factor.toFixed(2)}× faster`
         );
       }
     }
@@ -177,7 +177,7 @@ try {
   assert.ok(Math.abs(Number(await meanCard.getAttribute("data-ratio")) - mean) < 1e-8);
   assert.match(
     await meanCard.textContent(),
-    new RegExp(`${(100 * (1 - 1 / mean)).toFixed(2)}% less ZX04 time needed`)
+    new RegExp(`${(100 * (1 - 1 / mean)).toFixed(2)}% less ZX01 time needed`)
   );
   for (const view of ["latency", "ranked", "distribution"]) {
     await page.selectOption("#chart-view", view);
@@ -266,7 +266,7 @@ try {
   assert.match(await first.innerText(), /Expected i32 result/);
   assert.match(
     await first.innerText(),
-    /ZX04 validation · [\d,]+ compiled entries in \d+ bodies · 0 interpreted/
+    /ZX01 validation · [\d,]+ compiled entries in \d+ bodies · 0 interpreted/
   );
   await page.selectOption("#metric", "median");
   assert.equal(
@@ -336,10 +336,10 @@ try {
 
   // A partial refresh or non-native run must never produce a speed claim.
   for (const [change, reason] of [
-    [({ ziran }) => delete ziran.format, "Expected a verified ZX04 cleverWASM report"],
+    [({ ziran }) => delete ziran.format, "Expected a verified ZX01 cleverWASM report"],
     [
       ({ ziran }) => (ziran.format = "ZX03"),
-      "Expected a verified ZX04 cleverWASM report"
+      "Expected a verified ZX01 cleverWASM report"
     ],
     [({ workloads: rows }) => rows.pop(), "Inconsistent current measurement counts"],
     [(data) => data.matched++, "Inconsistent current measurement counts"],
@@ -360,22 +360,22 @@ try {
     [
       ({ workloads: rows }) =>
         (rows.find((row) => row.zx.length).build.interpreted = 1),
-      "Missing fully compiled ZX04 profile"
+      "Missing fully compiled ZX01 profile"
     ],
     [
       ({ workloads: rows }) =>
         delete rows.find((row) => row.zx.length).build.compiled_bodies,
-      "Missing fully compiled ZX04 profile"
+      "Missing fully compiled ZX01 profile"
     ],
     [
       ({ workloads: rows }) =>
         delete rows.find((row) => row.zx.length).build.image_sha256,
-      "Missing ZX04 artifact digest"
+      "Missing ZX01 artifact digest"
     ],
     [
       ({ workloads: rows }) =>
         (rows.find((row) => row.zx.length).build.aot_sha256 = ""),
-      "Missing ZX04 artifact digest"
+      "Missing ZX01 artifact digest"
     ],
     [
       ({ workloads: rows }) => rows.find((row) => row.zx.length).zx.pop(),

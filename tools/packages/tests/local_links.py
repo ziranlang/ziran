@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory(prefix="ziran-local-links-") as directory:
         links.write_text("[links]\n")
         result = subprocess.run([str(SDK / "ziran"), "check", "main.ts"], cwd=root,
                                 capture_output=True, text=True)
-        assert result.returncode != 0 and "invalid ZX04 package image header" in result.stderr, result.stderr
+        assert result.returncode != 0 and "invalid ZX01 package image header" in result.stderr, result.stderr
     finally:
         shutil.rmtree(project_cache)
 print("PASS source links replace obsolete images; linked manifests and unlinked images remain checked")

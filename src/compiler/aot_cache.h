@@ -1,7 +1,7 @@
 #ifndef ZIRAN_COMPILER_AOT_CACHE_H
 #define ZIRAN_COMPILER_AOT_CACHE_H
 
-/* Linux ZX04 sidecars share the private native cache and its per-key locks.
+/* Linux ZX01 sidecars share the private native cache and its per-key locks.
  * Never put host instructions, profile data or cache paths in the image. */
 static int aot_checksum(const char *path, char digest[65]) {
   FILE *file = host_fopen(path, "rb");
@@ -32,7 +32,7 @@ static void aot_key_file(Driver *d, ZxValue key, const char *path, const char *n
 }
 
 static const char *aot_cache_path(Driver *d, Driver *cc, const char *scratch) {
-  const char *setting = driver_environment(d, "ZIRAN_ZX04_AOT_CACHE");
+  const char *setting = driver_environment(d, "ZIRAN_ZX01_AOT_CACHE");
   if (setting && !strcmp(setting, "0")) {
     return NULL;
   }

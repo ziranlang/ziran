@@ -174,7 +174,7 @@ def build_production(log_path, out, aot, compiler):
     started = time.perf_counter()
     command = ["sh", ROOT / "tools/native-env", sys.executable, "scripts/player.py", "linux"]
     if aot:
-        command += ["--zx04-aot", out]
+        command += ["--zx01-aot", out]
     with Path(log_path).open("w") as log:
         build = subprocess.run(
             command,
@@ -253,7 +253,7 @@ def assemble_runtime(tree, player, aot, log_path, compiler):
     else:
         config = json.loads((runtime / "launch.json").read_text())
         if config.pop("aot", None) != "program.so":
-            raise SystemExit("Expected the production ZX04 package")
+            raise SystemExit("Expected the production ZX01 package")
         (runtime / "program.so").unlink()
         (runtime / "launch.json").write_text(json.dumps(config) + "\n")
     shutil.copyfile(player / "shovey-assets.zip", out / "shovey-assets.zip")
@@ -793,15 +793,15 @@ def main():
     parser.add_argument("--keep", action="store_true",
                         help="keep the scratch tree under TMPDIR for debugging")
     tier = parser.add_mutually_exclusive_group()
-    tier.add_argument("--zx04-aot", action="store_true",
+    tier.add_argument("--zx01-aot", action="store_true",
                       help="build the native Linux player and compile the wrapped image separately")
-    tier.add_argument("--zx04", action="store_true",
-                      help="measure the ZX04 reference interpreter without AOT")
+    tier.add_argument("--zx01", action="store_true",
+                      help="measure the ZX01 reference interpreter without AOT")
     parser.add_argument("--cpu-profile", action="store_true",
                         help="sample the native player during the untimed diagnostic replay")
     parser.add_argument("--campaign", action="store_true", help="also replay all stored campaign solutions")
     options = parser.parse_args()
-    aot = not options.zx04
+    aot = not options.zx01
     if options.cpu_profile and not aot:
         parser.error("--cpu-profile requires AOT")
     if options.json.resolve() == DEFAULT_JSON.resolve():
@@ -836,7 +836,7 @@ def main():
 
 
 def benchmark(options, version, aot, scratch_root, headers=None):
-    image_format = "ZX04"
+    image_format = "ZX01"
     bench_platform = load_metadata_helper()
     # Keep the compiler fixed even if a developer rebuilds during the two
     # native compilations. The launcher normally invokes make on each call.
@@ -896,12 +896,12 @@ def benchmark(options, version, aot, scratch_root, headers=None):
     if any(not run["jit_enabled"] or not run["lua_jit"] for run in runs["love"]):
         raise SystemExit("Stock LÖVE requires an active LuaJIT compiler")
     profile = execution_profile(commands["zx"], scratch_root, game, compiler, options.cpu_profile)
-    if aot and (profile["tier"] != "compiled" or receipt["format"] != "ZX04"
+    if aot and (profile["tier"] != "compiled" or receipt["format"] != "ZX01"
                 or receipt["aot_sha256"] != sha256(player / "shovey-runtime/program.so")
                 or receipt["sha256"] != sha256(player / "shovey.zx")):
         raise SystemExit("AOT execution or package identity mismatch")
     score = performance(runs)
-    score["configuration"] = "zx04-aot" if aot else image_format.lower()
+    score["configuration"] = "zx01-aot" if aot else image_format.lower()
     score["matches_production_format"] = receipt["format"] == image_format
     print(f"Launch to exit: {score['speedup']:.6f}×, 2× target {score['verdict']}")
 

@@ -9,8 +9,8 @@ export function isCurrentZxImage(bytes: Uint8Array): boolean {
   }
   const header = new DataView(bytes.buffer, bytes.byteOffset, 16);
   return (
-    header.getUint32(0, true) === 0x3430585a &&
-    header.getUint32(4, true) === 4 &&
+    header.getUint32(0, true) === 0x3130585a &&
+    header.getUint32(4, true) === 1 &&
     header.getUint32(8, true) === bytes.length &&
     header.getUint32(12, true) === 0
   );
@@ -122,7 +122,7 @@ export function decode(
 ): ZxProgram {
   const image = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   if (!isCurrentZxImage(image)) {
-    throw Error("Expected a ZX04 image. Rebuild from source.");
+    throw Error("Expected a ZX01 image. Rebuild from source.");
   }
   // tools/web/reader.c constructs this private view only after the shared
   // verifier has checked the graph, imports, branch targets and operands.

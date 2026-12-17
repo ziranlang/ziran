@@ -1,0 +1,26 @@
+{
+  "started": "2026-12-17T01:00:24+00:00",
+  "command": [
+    "tests/benchmarks/cleverwasm/refresh.py",
+    "--inputs",
+    "/home/wao/.cache/zx01-suites/cleverwasm",
+    "--work",
+    "/var/tmp/harmony/cleverwasm-current-20261217",
+    "--cpu",
+    "31",
+    "--memory-mib",
+    "4096"
+  ],
+  "memory_allowance_mib": 4096,
+  "headroom_mib": 2048,
+  "available_memory_bytes": 15593472000,
+  "status": "verified",
+  "finished": "2026-12-17T01:10:39+00:00",
+  "compiler": "a0d80bf47c99c003c03f06c427e333474917c018a73d07ccb1fc4d3190eed9cc",
+  "runner": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+  "source_snapshot_sha256": "87a67173193775fb72d980029305ee9a9e4abd503c29ddfc66356ea1c9e1eb10",
+  "canonical_sources_unchanged": true,
+  "fixed_sha256": "919592c4144ce5899340cfadddfe5d7bffaa734c91ca99fab6429e282a51d612",
+  "expanded_sha256": "da7e75c529b3cd0e470966f2d64e08527410616138c2ee3b68e87a0f619107d3",
+  "peak_child_rss_kib": 1026240
+}

@@ -670,7 +670,7 @@ static void relocate(Arena *arena, ZxProgram *p, IndexMap modules, IndexMap func
 
 /* A C unit may need another unit's static storage before its normal turn.
    The callable body returns the published block and guards initialization.
-   ZX04 reserves () -> void module entries for the loader, so give those units
+   ZX01 reserves () -> void module entries for the loader, so give those units
    a distinct entry after static liveness and relocation have completed. */
 static void split_c_entries(Link *link, IndexMap modules) {
   ZxProgram *p = link->program;

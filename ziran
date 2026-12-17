@@ -28,7 +28,7 @@ if [ "${1:-}" = icons ]; then
     exec "$BUILD_DIR/ziran-icons" "$@"
 fi
 # LLVM remains an explicit host mode, loaded only when native loops are requested.
-case "${ZIRAN_ZX04_JIT:-0}" in
+case "${ZIRAN_ZX01_JIT:-0}" in
     1|profile) make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/libzxguest.so" ;;
 esac
 # A current checkout can check dependencies and compile in one process.
@@ -64,7 +64,7 @@ case "${1:-}" in
             fi
             previous=$argument
         done
-        case "$target" in zx|zx04|web) exec "$BUILD_DIR/ziran-compile" "$@" ;; esac
+        case "$target" in zx|zx01|web) exec "$BUILD_DIR/ziran-compile" "$@" ;; esac
         ;;
     run|check|bindings|source|encode|inspect|inspect-html)
         exec "$BUILD_DIR/ziran-compile" "$@"

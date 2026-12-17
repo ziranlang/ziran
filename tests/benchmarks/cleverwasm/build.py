@@ -1,4 +1,4 @@
-"""Build each trusted wasm.fyi and cleverWASM fixture as an independent ZX04 package."""
+"""Build each trusted wasm.fyi and cleverWASM fixture as an independent ZX01 package."""
 import hashlib
 import json
 import os
@@ -117,7 +117,7 @@ def cases(work):
 
 def compile_zx(command, seconds):
     return execute(['prlimit', '--core=0', '--', *command],
-                   phase='ZX04 build' if seconds == 45 else 'AOT package', timeout=seconds)
+                   phase='ZX01 build' if seconds == 45 else 'AOT package', timeout=seconds)
 
 
 def package(work, case, directory, *, external=False):
@@ -139,7 +139,7 @@ def package(work, case, directory, *, external=False):
         source = directory / 'bench.c'
         source.write_text(adapt(c, case, external=external))
         translated = monotonic_ns()
-        stage = 'ZX04 build'
+        stage = 'ZX01 build'
         resources[stage] = compile_zx([compiler, 'build', source, '--target', 'zx', '-o', image], 45).resources
         compiled = monotonic_ns()
         if external:
@@ -150,7 +150,7 @@ def package(work, case, directory, *, external=False):
             graph_image_sha256 = digest(image)
         with image.open('rb') as stream:
             header = stream.read(16)
-        if header != struct.pack('<4sIII', b'ZX04', 4, image.stat().st_size, 0):
+        if header != struct.pack('<4sIII', b'ZX01', 1, image.stat().st_size, 0):
             raise ValueError('Unexpected image format')
         stage = 'AOT package'
         packaging = monotonic_ns()

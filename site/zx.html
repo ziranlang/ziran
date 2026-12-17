@@ -128,7 +128,7 @@
             <tbody>
               <tr>
                 <th scope="row">0x00</th>
-                <td><code>5a 58 30 34</code></td>
+                <td><code>5a 58 30 31</code></td>
                 <td>Magic</td>
               </tr>
               <tr>
@@ -151,7 +151,7 @@
         </figure>
       </header>
       <div class="zx-layout">
-        <nav class="zx-index" aria-label="ZX04 specification">
+        <nav class="zx-index" aria-label="ZX01 specification">
           <p class="zx-label">On this page</p>
           <ol>
             <li><a href="#architecture">Architecture</a></li>
@@ -185,7 +185,7 @@
               </li>
               <li>
                 <button type="button" data-stage="image" aria-pressed="false">
-                  <strong>ZX04 image</strong>Encode and store
+                  <strong>ZX01 image</strong>Encode and store
                 </button>
               </li>
               <li>
@@ -220,7 +220,7 @@
           <section aria-labelledby="header">
             <h2 id="header">Wire format</h2>
             <p>
-              ZX04 is the only image format accepted by current SDK commands. The first
+              ZX01 is the only image format accepted by current SDK commands. The first
               16 bytes identify the revision and delimit the entire image. All words are
               unsigned 32-bit integers in little-endian byte order.
             </p>
@@ -235,7 +235,7 @@
                 <tbody>
                   <tr>
                     <th scope="row">0–3</th>
-                    <td>ASCII <code>ZX04</code> (<code>5a 58 30 34</code>).</td>
+                    <td>ASCII <code>ZX01</code> (<code>5a 58 30 31</code>).</td>
                   </tr>
                   <tr>
                     <th scope="row">4–7</th>
@@ -291,7 +291,7 @@
               boundary. Readers must check counts and remaining space before allocation.
             </p>
             <p>
-              The <a href="docs/zx.html#encoding">ZX04 table layouts</a> define the
+              The <a href="docs/zx.html#encoding">ZX01 table layouts</a> define the
               current container and packed instruction framing. Readers must reject
               earlier revisions. Rebuild older images from source. Changing the header
               alone leaves incompatible instructions.
@@ -328,7 +328,7 @@
               unsupported opcode, result type or operand signature.
             </p>
             <p>
-              See the <a href="docs/zx.html#encoding">ZX04 encoding</a> and the shared
+              See the <a href="docs/zx.html#encoding">ZX01 encoding</a> and the shared
               <a href="docs/zx.html#core-operations">operation IDs</a> and
               <a href="docs/zx.html#terminators">terminators</a>.
             </p>
@@ -421,7 +421,7 @@
                 One image, two ways to execute its code
               </figcaption>
               <div class="zx-map-root">
-                <code>app.zx · ZX04</code><span>Decode → verify typed graph</span>
+                <code>app.zx · ZX01</code><span>Decode → verify typed graph</span>
               </div>
               <div class="zx-map-branches">
                 <div>

@@ -60,8 +60,8 @@ function run(
     throw Error(`${id}: ${command} failed`);
   }
   if (
-    extra.ZIRAN_ZX04_JIT === "profile" &&
-    !/ZX04 LLVM JIT attempts=\d+ compiled=\d+ bytes=\d+ compile_ns=\d+ entries=\d+ iterations=\d+/.test(
+    extra.ZIRAN_ZX01_JIT === "profile" &&
+    !/ZX01 LLVM JIT attempts=\d+ compiled=\d+ bytes=\d+ compile_ns=\d+ entries=\d+ iterations=\d+/.test(
       result.stderr
     )
   ) {
@@ -112,11 +112,11 @@ function check(name: string, source: string, extension: string, expected?: strin
   }
   const stdout: Record<string, string> = {};
   const providers: Record<string, () => string> = {
-    zx_off: () => run(captured.runner, [image], { ZIRAN_ZX04_JIT: "0" }),
+    zx_off: () => run(captured.runner, [image], { ZIRAN_ZX01_JIT: "0" }),
     zx_profile: () =>
       run(captured.runner, [image], {
-        ZIRAN_ZX04_JIT: "profile",
-        ZIRAN_ZX04_LLVM: path.join(directory, "libzxguest.so")
+        ZIRAN_ZX01_JIT: "profile",
+        ZIRAN_ZX01_LLVM: path.join(directory, "libzxguest.so")
       }),
     portable: () => run(process.execPath, [captured.worker, image]),
     native: () => run(captured.native(image), [])

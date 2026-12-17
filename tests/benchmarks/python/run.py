@@ -36,14 +36,14 @@ def measure(cmd, expected, profile=None, cache=None, jit=False):
         env['ZIRAN_EXECUTION_PROFILE'] = str(profile)
         env['ZIRAN_HEAP_PROFILE'] = str(profile.with_suffix('.heap.json'))
     if jit:
-        env['ZIRAN_ZX04_JIT'] = 'profile' if profile else '1'
+        env['ZIRAN_ZX01_JIT'] = 'profile' if profile else '1'
     start = time.perf_counter_ns()
     result = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, timeout=90, check=True,
                             stderr=subprocess.PIPE if jit and profile else None)
     elapsed = time.perf_counter_ns() - start
     output = result.stdout
     if jit and profile:
-        match = re.fullmatch(rb'ZX04 LLVM JIT attempts=(\d+) compiled=(\d+) bytes=(\d+) '
+        match = re.fullmatch(rb'ZX01 LLVM JIT attempts=(\d+) compiled=(\d+) bytes=(\d+) '
                              rb'compile_ns=(\d+) entries=(\d+) iterations=(\d+)\n', result.stderr)
         if not match:
             raise RuntimeError(f'Invalid JIT profile: {result.stderr[:180]!r}')
@@ -72,8 +72,8 @@ def cached_image(path):
             offset = end + 65
         offset += 1
     image = payload[offset:]
-    if image[:16] != struct.pack('<4sIII', b'ZX04', 4, len(image), 0):
-        raise RuntimeError('Invalid cached ZX04 header')
+    if image[:16] != struct.pack('<4sIII', b'ZX01', 1, len(image), 0):
+        raise RuntimeError('Invalid cached ZX01 header')
     return image
 
 
@@ -86,13 +86,13 @@ def compare(name, work, runs, jit):
     if not expected.strip():
         raise RuntimeError(f'Empty reference output for {name}')
     image = build_image(compiler, source, work)
-    commands['ZX04'] = [runner, image]
+    commands['ZX01'] = [runner, image]
     if jit:
-        commands['ZX04 JIT'] = commands['ZX04']
+        commands['ZX01 JIT'] = commands['ZX01']
     package = work / 'native'
     subprocess.run([compiler, 'package', image, '-o', package],
                    check=True, stdout=subprocess.DEVNULL)
-    commands['ZX04 AOT'] = [package / 'ziran-run', '--config', package / 'launch.json']
+    commands['ZX01 AOT'] = [package / 'ziran-run', '--config', package / 'launch.json']
     if digest(package / image.name) != digest(image) or digest(package / runner.name) != digest(runner):
         raise RuntimeError('Packaged image or runner differs from direct execution')
     artifacts = [p for p in work.rglob('*') if p.is_file()]
@@ -104,17 +104,17 @@ def compare(name, work, runs, jit):
     # Each first run gets a new cache. Repeated runs retain only compiler data,
     # never a running process. Check both the syntax and the linked image.
     source_cmd = [ROOT / 'ziran', 'run', source]
-    commands['ZX04 first'] = commands['ZX04 repeat'] = source_cmd
+    commands['ZX01 first'] = commands['ZX01 repeat'] = source_cmd
     if jit:
-        commands['ZX04 JIT first'] = commands['ZX04 JIT repeat'] = source_cmd
+        commands['ZX01 JIT first'] = commands['ZX01 JIT repeat'] = source_cmd
     warm = work.parent / (name + '-warm')
     measure(source_cmd, expected, cache=warm)
     syntax, = warm.glob('ziran/projects/*/compiler/python/*')
-    linked, = warm.glob('ziran/projects/*/compiler/zx04/*')
+    linked, = warm.glob('ziran/projects/*/compiler/zx01/*')
     stamps = {path: path.stat().st_ctime_ns for path in (syntax, linked)}
     saved = image.read_bytes()
     if cached_image(linked) != saved:
-        raise RuntimeError('Cached ZX04 image differs from the saved image')
+        raise RuntimeError('Cached ZX01 image differs from the saved image')
 
     def launch(tier, index, profile=None):
         cache = None
@@ -124,14 +124,14 @@ def compare(name, work, runs, jit):
                 raise RuntimeError('First-run cache already exists')
         elif tier.endswith(' repeat'):
             cache = warm
-        elapsed = measure(commands[tier], expected, profile, cache, tier.startswith('ZX04 JIT'))
+        elapsed = measure(commands[tier], expected, profile, cache, tier.startswith('ZX01 JIT'))
         if cache:
             for entry, stamp in stamps.items():
                 if (not (cache / entry.relative_to(warm)).is_file() or
                         entry.stat().st_ctime_ns != stamp):
                     raise RuntimeError('Unexpected Python compiler cache state')
             if cached_image(cache / linked.relative_to(warm)) != saved:
-                raise RuntimeError('Source run cached a different ZX04 image')
+                raise RuntimeError('Source run cached a different ZX01 image')
         return elapsed
 
     before = hashes()
@@ -141,9 +141,9 @@ def compare(name, work, runs, jit):
             continue
         profile = work / (tier + '.tsv')
         launch(tier, "profile", profile)
-        execution[tier] = execution_counts(profile, tier == 'ZX04 AOT')
+        execution[tier] = execution_counts(profile, tier == 'ZX01 AOT')
         execution[tier]['heap'] = json.loads(profile.with_suffix('.heap.json').read_text())
-        if tier.startswith('ZX04 JIT'):
+        if tier.startswith('ZX01 JIT'):
             execution[tier]['jit'] = json.loads(profile.with_suffix('.jit.json').read_text())
     samples = {tier: [] for tier in commands}
     order = list(commands)
@@ -171,13 +171,13 @@ def main():
     os.chdir(ROOT)
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS',
                 'ZIRAN_EXECUTION_PROFILE', 'ZIRAN_CPU_PROFILE', 'ZIRAN_HEAP_PROFILE',
-                'ZIRAN_ZX04_JIT', 'ZIRAN_ZX04_LLVM', 'ZIRAN_ZX04_TRAIN', 'ZIRAN_ZX04_PROFILE'):
+                'ZIRAN_ZX01_JIT', 'ZIRAN_ZX01_LLVM', 'ZIRAN_ZX01_TRAIN', 'ZIRAN_ZX01_PROFILE'):
         os.environ.pop(key, None)
     os.environ.update(ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(ROOT / 'build'))
     subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], check=True)
     if args.jit:
         subprocess.run(['make', '-s', '-j1', 'build/libzxguest.so'], check=True)
-        os.environ['ZIRAN_ZX04_LLVM'] = str(ROOT / 'build/libzxguest.so')
+        os.environ['ZIRAN_ZX01_LLVM'] = str(ROOT / 'build/libzxguest.so')
     with tempfile.TemporaryDirectory(prefix='zx-python-') as directory:
         work = Path(directory)
         binaries = [Path(shutil.copy2(ROOT / 'build' / name, work))

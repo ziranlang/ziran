@@ -38,7 +38,7 @@ static void word_record(WordRanges *ranges, WordFact fact) {
   if (fact.id >= ranges->capacity) {
     size_t n = 2 * (size_t)fact.id + 32;
     if (n < fact.id || n > SIZE_MAX / sizeof *ranges->values) {
-      zx_error("ZX04 word analysis too large");
+      zx_error("ZX01 word analysis too large");
     }
     ranges->values = realloc(ranges->values, n * sizeof *ranges->values);
     if (!ranges->values) {

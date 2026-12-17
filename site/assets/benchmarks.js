@@ -2,7 +2,7 @@
 
 const byId = (id) => document.getElementById(id);
 const labels = {
-  zx: "ZX04",
+  zx: "ZX01",
   love: "LÖVE",
   react: "React Native",
   clever: "cleverWASM",
@@ -13,7 +13,7 @@ const labels = {
 const suites = {
   cleverwasm: {
     key: "clever",
-    title: "ZX04 AOT · cleverWASM JIT",
+    title: "ZX01 AOT · cleverWASM JIT",
     intro: "Same modules · Verified return values"
   },
   cui: {
@@ -38,7 +38,7 @@ const suites = {
   },
   shovey: {
     key: "love",
-    title: "Shovey · ZX04",
+    title: "Shovey · ZX01",
     intro: "Classic 1 · Startup, gameplay and memory"
   },
   wasm4: {
@@ -313,14 +313,14 @@ function compare(row, data, other, statistic) {
     if (platform === "zx" && other === "clever" && row.build.error) {
       if (batches.length) {
         throw new Error(
-          `Unexpected ZX04 samples after failed validation for ${row.id}`
+          `Unexpected ZX01 samples after failed validation for ${row.id}`
         );
       }
       const reason =
         row.build.error === "Process exit -6"
           ? "Aborted during validation (process exit -6)"
           : row.build.error;
-      problems.push(`ZX04 — ${reason}`);
+      problems.push(`ZX01 — ${reason}`);
       continue;
     }
     if (
@@ -332,7 +332,7 @@ function compare(row, data, other, statistic) {
         row.build.compiled_bodies <= 0 ||
         row.build.interpreted !== 0)
     ) {
-      throw new Error(`Missing fully compiled ZX04 profile for ${row.id}`);
+      throw new Error(`Missing fully compiled ZX01 profile for ${row.id}`);
     }
     if (
       platform === "zx" &&
@@ -341,7 +341,7 @@ function compare(row, data, other, statistic) {
         /^[a-f0-9]{64}$/.test(hash)
       )
     ) {
-      throw new Error(`Missing ZX04 artifact digest for ${row.id}`);
+      throw new Error(`Missing ZX01 artifact digest for ${row.id}`);
     }
     if (batches.length !== data.pairs) {
       throw new Error("Missing pairs");
@@ -401,11 +401,11 @@ function displayTime(value) {
 
 function winner(ratio, other) {
   if (ratio === 1) {
-    return `ZX04 matches ${labels[other]}`;
+    return `ZX01 matches ${labels[other]}`;
   }
   const factor = Math.max(ratio, 1 / ratio);
   const difference = factor < 1.005 ? "<0.5%" : `${factor.toFixed(2)}×`;
-  return `${ratio < 1 ? "ZX04" : labels[other]} ${difference} faster`;
+  return `${ratio < 1 ? "ZX01" : labels[other]} ${difference} faster`;
 }
 
 function workload(row, other, tail) {
@@ -460,7 +460,7 @@ function workload(row, other, tail) {
       breakdown.append(
         element(
           "p",
-          `ZX04 validation · ${row.build.compiled.toLocaleString("en")} compiled entries in ${row.build.compiled_bodies} bodies · ${row.build.interpreted} interpreted`
+          `ZX01 validation · ${row.build.compiled.toLocaleString("en")} compiled entries in ${row.build.compiled_bodies} bodies · ${row.build.interpreted} interpreted`
         )
       );
     }
@@ -551,12 +551,12 @@ function parityGap(ratio) {
     return "At parity";
   }
   return ratio > 1
-    ? `${(100 * (1 - 1 / ratio)).toFixed(2)}% less ZX04 time needed for parity`
+    ? `${(100 * (1 - 1 / ratio)).toFixed(2)}% less ZX01 time needed for parity`
     : `${(100 * (1 - ratio)).toFixed(2)}% less time than the reference`;
 }
 
 function chartPoint(node, row, other) {
-  const description = `${row.group} / ${row.name}: ZX04 ${displayTime(row.times.zx)}, ${labels[other]} ${displayTime(row.times[other])}; ${row.ratio.toFixed(3)}× time. ${parityGap(row.ratio)}`;
+  const description = `${row.group} / ${row.name}: ZX01 ${displayTime(row.times.zx)}, ${labels[other]} ${displayTime(row.times[other])}; ${row.ratio.toFixed(3)}× time. ${parityGap(row.ratio)}`;
   node.setAttribute("tabindex", "0");
   node.setAttribute("role", "button");
   node.setAttribute("aria-label", description);
@@ -630,8 +630,8 @@ function showExplorer(rows, other, metric) {
   }
   byId("chart-axis").textContent =
     mode === "latency"
-      ? `Horizontal: ${labels[other]} time; vertical: ZX04 time. Both axes use milliseconds on a log scale. Below the diagonal: ZX04 faster.`
-      : `ZX04 / ${labels[other]} time on a log scale. Left of parity: ZX04 faster; right: reference faster.`;
+      ? `Horizontal: ${labels[other]} time; vertical: ZX01 time. Both axes use milliseconds on a log scale. Below the diagonal: ZX01 faster.`
+      : `ZX01 / ${labels[other]} time on a log scale. Left of parity: ZX01 faster; right: reference faster.`;
   const ranked = mode === "ranked";
   const width = Math.min(1000, Math.max(200, chart.clientWidth));
   const height = ranked ? Math.max(180, 58 + 24 * valid.length) : 340;
@@ -749,7 +749,7 @@ function showExplorer(rows, other, metric) {
       "data-ratio": row.ratio
     });
     point.append(
-      svgNode("title", {}, `${row.name}: ${row.ratio.toFixed(3)}× ZX04 time`)
+      svgNode("title", {}, `${row.name}: ${row.ratio.toFixed(3)}× ZX01 time`)
     );
     chartPoint(point, row, other);
     svg.append(point);
@@ -771,7 +771,7 @@ function showExplorer(rows, other, metric) {
 
 function showScore(rows, other, tail, data) {
   byId("metric-title").textContent =
-    `ZX04 vs ${labels[other]} · ${tail ? "p95" : "median"}`;
+    `ZX01 vs ${labels[other]} · ${tail ? "p95" : "median"}`;
   byId("tie-label").textContent = tail ? "Equal p95 times" : "Equal medians";
   const valid = rows.filter(
     (row) => !row.problems && Number.isFinite(row.ratio) && row.ratio > 0
@@ -792,7 +792,7 @@ function showScore(rows, other, tail, data) {
     } else {
       figure.append(element("strong", winner(ratio, other), ratio <= 1 ? "zx" : other));
       figure.append(
-        element("span", `${ratio.toFixed(3)}× ZX04 time`, "ratio-value"),
+        element("span", `${ratio.toFixed(3)}× ZX01 time`, "ratio-value"),
         element("small", parityGap(ratio), "parity-gap")
       );
     }
@@ -844,7 +844,7 @@ function showScore(rows, other, tail, data) {
   charts.append(samples, checks);
   const distribution = byId("ratio-distribution");
   distribution.replaceChildren(
-    element("figcaption", "Workloads · log scale · ← ZX04 faster")
+    element("figcaption", "Workloads · log scale · ← ZX01 faster")
   );
   if (valid.length) {
     const low = Math.min(-1, Math.floor(Math.log2(Math.min(...ratios))));
@@ -874,7 +874,7 @@ function showScore(rows, other, tail, data) {
         svgNode(
           "title",
           {},
-          `${row.name}: ZX04 ${Math.max(row.ratio, 1 / row.ratio).toFixed(2)}× ${row.ratio < 1 ? "faster" : row.ratio > 1 ? "slower" : "equal"} vs ${labels[other]}`
+          `${row.name}: ZX01 ${Math.max(row.ratio, 1 / row.ratio).toFixed(2)}× ${row.ratio < 1 ? "faster" : row.ratio > 1 ? "slower" : "equal"} vs ${labels[other]}`
         )
       );
       chartPoint(dot, row, other);
@@ -901,8 +901,8 @@ function showScore(rows, other, tail, data) {
 
 // Validate the complete current measurement batch before displaying any claim.
 function verifyCleverReport(full) {
-  if (full.ziran?.format !== "ZX04") {
-    throw new Error("Expected a verified ZX04 cleverWASM report");
+  if (full.ziran?.format !== "ZX01") {
+    throw new Error("Expected a verified ZX01 cleverWASM report");
   }
   if (full.schema !== 2) {
     throw new Error("Expected current benchmark schema 2");
@@ -1045,7 +1045,7 @@ function show(data, other) {
       ? [
           ["Host", `${data.cpu} · CPU ${data.affinity} · Linux`],
           [
-            "ZX04 AOT",
+            "ZX01 AOT",
             `${data.image_compiler ? `Compiler SHA-256 ${data.image_compiler.slice(0, 12)}` : revision(data.ziran)} · wasm2c 1.0.39 → C99`
           ],
           ["cleverWASM JIT", data.clever.slice(0, 12)],
@@ -1107,7 +1107,7 @@ function show(data, other) {
                     "Ziran",
                     `${revision(data.ziran)} · CUI module ${revision(data.module)}`
                   ],
-                  ["ZX04 SHA-256", data.sha256["scenes.zx"]]
+                  ["ZX01 SHA-256", data.sha256["scenes.zx"]]
                 ]
               : [
                   ["Host", `${data.cpu} · ${data.system}`],
@@ -1149,7 +1149,7 @@ function show(data, other) {
       const matched = rows.filter((row) => !row.problems);
       const wins = (key) => matched.filter((row) => row.result === key).length;
       byId("intro").textContent =
-        `Warm calls · ${matched.length} of ${rows.length} workloads matched · ZX04 wins ${wins("zx")} · cleverWASM wins ${wins(other)} · ${rows.length - matched.length} unpaired`;
+        `Warm calls · ${matched.length} of ${rows.length} workloads matched · ZX01 wins ${wins("zx")} · cleverWASM wins ${wins(other)} · ${rows.length - matched.length} unpaired`;
       showCleverGroups(rows, tail, filter);
       rows.sort((a, b) => Number(!!a.problems) - Number(!!b.problems));
     }
@@ -1312,11 +1312,11 @@ function gameScore(data, metrics) {
     metric.lowerIsBetter !== true ||
     !Number.isFinite(Date.parse(data.measured)) ||
     !checks.end_state?.checkpoint_sha256 ||
-    score?.configuration !== "zx04-aot" ||
+    score?.configuration !== "zx01-aot" ||
     score.metric !== "process_ms" ||
     score.matches_production_format !== true ||
-    artifacts?.image?.format !== "ZX04" ||
-    artifacts.bench_image?.format !== "ZX04" ||
+    artifacts?.image?.format !== "ZX01" ||
+    artifacts.bench_image?.format !== "ZX01" ||
     !/^[0-9a-f]{64}$/.test(artifacts.aot?.bench_sha256) ||
     artifacts.runtime_files?.["program.so"]?.sha256 !== artifacts.aot.bench_sha256 ||
     profile?.cpu?.program_sha256 !== artifacts.aot.bench_sha256 ||
@@ -1395,7 +1395,7 @@ function gameScore(data, metrics) {
   return times;
 }
 
-const gameNames = { zx: "ZX04", love: "LÖVE" };
+const gameNames = { zx: "ZX01", love: "LÖVE" };
 
 function raceBars(title, values, format, showWinner = true) {
   const chart = element("figure", "", "race");
@@ -1896,7 +1896,7 @@ function showGameProfile(data) {
   const stock = data.participants.love;
   const version = stock.version.replace(/^LOVE /, "LÖVE ").split(" (")[0];
   byId("platform-note").textContent =
-    `${measurementDate(data.measured)} · Linux · ZX04 AOT vs ${version} + LuaJIT`;
+    `${measurementDate(data.measured)} · Linux · ZX01 AOT vs ${version} + LuaJIT`;
   const totalWrites = (run) => run.moves_ms.reduce((sum, move) => sum + move.write, 0);
   const writes = engines.map((key) => median(runs[key].map(totalWrites)));
   const remaining = engines.map((key) =>
@@ -1937,17 +1937,17 @@ function showGameProfile(data) {
       "Validation",
       `${2 * pairs} matching runs · ${game.moves} moves · ${game.result_frames} result frames · identical save bytes`
     ],
-    ["Ziran", `ZX04 with ahead-of-time compilation${build}`],
+    ["Ziran", `ZX01 with ahead-of-time compilation${build}`],
     [
       "Untimed replay",
       `${zx.execution.compiled.toLocaleString("en-US")} compiled calls · ${zx.execution.interpreted} interpreted calls`
     ],
     [
-      "ZX04 build",
+      "ZX01 build",
       `${artifact.build_seconds.toFixed(1)} s for the production player · ${artifact.aot.bench_package_seconds.toFixed(1)} s to package the instrumented image. Both are outside the game timer.`
     ],
     [
-      "ZX04 heap replay",
+      "ZX01 heap replay",
       `${heap.allocated_objects.toLocaleString("en-US")} objects allocated · ${heap.collections} collections · ${displayTime(heap.gc_ns / 1e6)} total pause time · ${displayTime(heap.longest_gc_ns / 1e6)} longest pause`
     ],
     ["Stock player", `${version} · ${data.host.stock_lua}`],
@@ -2122,7 +2122,7 @@ async function select(id, platform, kind) {
   byId("other-faster").value = key;
   byId("other-faster").textContent = `${labels[key]} faster`;
   byId("raw").hidden = true;
-  document.title = `Ziran · ${kind === "applications" ? "Shovey full game" : `ZX04 vs ${labels[key]}`} benchmarks`;
+  document.title = `Ziran · ${kind === "applications" ? "Shovey full game" : `ZX01 vs ${labels[key]}`} benchmarks`;
   for (const name of ["score", "results", "application-results", "game-profile"]) {
     byId(name).hidden = true;
   }

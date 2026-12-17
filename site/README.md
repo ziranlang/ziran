@@ -205,7 +205,7 @@ first paint. The site theme and exported Material UI theme are independent.
   An unavailable reference retains its real error and computes no gains.
 - `zx.html` describes the single evolving ZX system specification. The docs
   generator renders `plans/zx/image.md` as `docs/zx.html`. It defines the current
-  ZX04 container, instruction types and verification contract. There are no
+  ZX01 container, instruction types and verification contract. There are no
   released specification versions or archived wire-reference pages.
 - Benchmark charts display the current measured report for each platform.
   Historical optimization experiments stay in source reports; the public page

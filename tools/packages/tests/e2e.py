@@ -44,7 +44,7 @@ import zxpm as zxpm_module  # noqa: E402
 BYTES_MANIFEST = {
     "format": 1,
     "name": "ziran/bytes",
-    "imageFormat": "ZX04",
+    "imageFormat": "ZX01",
     "description": "Generic bytes module for the package fixture.",
     "entries": {"array": {"source": "array.ts", "kind": "library"}},
 }
@@ -349,7 +349,7 @@ def check_image_headers(directory):
             staged["entries"]["array"]["sha256"] = hashlib.sha256(invalid).hexdigest()
             write_text(path, json.dumps(staged))
             _, stderr = zxpm("verify", "--staged", directory, "--ziran", ZIRAN, expect_fail=True)
-            check("invalid ZX04 image header" in stderr, "reject invalid staged header: " + stderr)
+            check("invalid ZX01 image header" in stderr, "reject invalid staged header: " + stderr)
     finally:
         with open(image, "wb") as handle:
             handle.write(data)
@@ -409,10 +409,10 @@ def run_fixture(workspace, registry):
 
     # A package revision cannot silently change its promised binary format.
     descriptor = os.path.join(bytes_root, "zx-package.json")
-    for tag in ("ZX4", "ZX01", "ZX02", "ZX03", "ZX05"):
+    for tag in ("ZX1", "ZX02", "ZX03", "ZX04", "ZX05"):
         write_text(descriptor, json.dumps(dict(BYTES_MANIFEST, imageFormat=tag)) + "\n")
         _, stderr = zxpm("build", "--root", bytes_root, "--ziran", ZIRAN, expect_fail=True)
-        check("must be ZX04" in stderr, "reject malformed or incompatible imageFormat: " + stderr)
+        check("must be ZX01" in stderr, "reject malformed or incompatible imageFormat: " + stderr)
     write_text(descriptor, json.dumps(BYTES_MANIFEST, indent=2) + "\n")
 
     # Real builds with the current checkout's ./ziran.
@@ -428,7 +428,7 @@ def run_fixture(workspace, registry):
         staged_text = handle.read()
     write_text(path, json.dumps(dict(json.loads(staged_text), imageFormat="ZX02")))
     _, stderr = zxpm("verify", "--staged", directory, "--ziran", ZIRAN, expect_fail=True)
-    check("must be ZX04" in stderr, "reject incompatible staged imageFormat: " + stderr)
+    check("must be ZX01" in stderr, "reject incompatible staged imageFormat: " + stderr)
     _, stderr = zxpm("publish", "--root", bytes_root, expect_fail=True)
     check("staged imageFormat differs" in stderr, "check the committed package tag before upload")
     check(not registry.generic, "invalid stages must not upload any files")
@@ -438,7 +438,7 @@ def run_fixture(workspace, registry):
     zxpm("publish", "--root", bytes_root)
     zxpm("publish", "--root", text_root)
     zxpm("publish", "--root", meshy_root)
-    check(json.loads(registry.latest("ziran", "bytes"))["imageFormat"] == "ZX04",
+    check(json.loads(registry.latest("ziran", "bytes"))["imageFormat"] == "ZX01",
           "preserve imageFormat in the immutable manifest")
     manifest_one = registry.latest("ziran", "text")
     check(manifest_one is not None, "publish must write the latest pointer")

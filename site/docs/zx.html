@@ -127,7 +127,7 @@
         <article class="article-body">
           <p>
             ZX has one evolving specification; no format releases have been published.
-            Current SDK commands and runtime readers accept only the ZX04 container
+            Current SDK commands and runtime readers accept only the ZX01 container
             defined here, including its shared typed graph and instruction encoding.
             Rebuild older applications from source; changing their magic or revision
             cannot convert them.
@@ -135,7 +135,7 @@
           <p>
             The
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/README.md"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx01/README.md"
               >current implementation</a
             >
             supports a checked subset of the operation space below. A reader rejects
@@ -147,7 +147,7 @@
             <ol class="zx-flow">
               <li><b>Sources</b><span>C99 · TS · JS · Lua · Python · Java</span></li>
               <li><b>Frontends</b><span>one typed graph, optimized once</span></li>
-              <li><b>.zx image</b><span>ZX04 · revision 4</span></li>
+              <li><b>.zx image</b><span>ZX01 · revision 1</span></li>
               <li>
                 <b>Verifier</b><span>whole image checked before any code runs</span>
               </li>
@@ -182,7 +182,7 @@
                 <tr>
                   <td>0</td>
                   <td>Magic</td>
-                  <td>ASCII <code>ZX04</code>, bytes <code>5a 58 30 34</code></td>
+                  <td>ASCII <code>ZX01</code>, bytes <code>5a 58 30 31</code></td>
                 </tr>
                 <tr>
                   <td>4</td>
@@ -286,7 +286,7 @@
             <div class="zx-scroll">
               <table class="zx-words">
                 <caption>
-                  library.zx, 132 bytes, ZX04 revision 4
+                  library.zx, 132 bytes, ZX01 revision 1
                 </caption>
                 <tbody>
                   <tr>
@@ -295,13 +295,13 @@
                       <code
                         ><span>5a</span><span>58</span><span>30</span
                         ><span>34</span></code
-                      ><b>ZX04</b>
+                      ><b>ZX01</b>
                     </td>
                     <td class="zx-cell zx-k-header">
                       <code
                         ><span>04</span><span>00</span><span>00</span
                         ><span>00</span></code
-                      ><b>revision 4</b>
+                      ><b>revision 1</b>
                     </td>
                     <td class="zx-cell zx-k-header">
                       <code
@@ -1834,7 +1834,7 @@
             <code>52 00 00 00</code> instruction needs no operands. The four bytes that
             follow are the empty resource count.
           </p>
-          <pre><code class="language-hex">5a583034 04000000 84000000 00000000
+          <pre><code class="language-hex">5a583031 01000000 84000000 00000000
 01000000 01000000 6d000000
 00000000
 01000000 00000000 00000000 00000000

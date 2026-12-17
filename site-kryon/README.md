@@ -40,7 +40,7 @@ Keep the metadata markers in the three hand-written pages.
 `design/preview.html` with headless Chromium. Set `CHROMIUM` for a nonstandard
 binary path. Workbook uses its own illustration in `live/workbook/preview.jpg`.
 
-Build against ZX04 packages. For a local SDK build, link each package in
+Build against ZX01 packages. For a local SDK build, link each package in
 `ziran.lock` to its source under `modules/` before running the commands above.
 Explorer and Kanban need the current `mui` and `theme` sources for the browser
 palette and iframe appearance. Kanban uses `process` and `kanban` for local files.

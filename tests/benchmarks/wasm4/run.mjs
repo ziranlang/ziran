@@ -366,12 +366,12 @@ try {
   const script = build();
   const image = fs.readFileSync(path.join(work, "bench.zx"));
   if (
-    image.subarray(0, 4).toString() !== "ZX04" ||
+    image.subarray(0, 4).toString() !== "ZX01" ||
     image.readUInt32LE(4) !== 4 ||
     image.readUInt32LE(8) !== image.length ||
     image.readUInt32LE(12) !== 0
   ) {
-    throw Error("Expected a complete ZX04 image");
+    throw Error("Expected a complete ZX01 image");
   }
   fs.writeFileSync(path.join(work, "zx-browser.js"), script);
   const report = {

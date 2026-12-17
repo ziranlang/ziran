@@ -29,8 +29,8 @@ import pathlib, struct, sys
 path = pathlib.Path(sys.argv[1])
 with path.open('rb') as stream:
     header = stream.read(16)
-if header != struct.pack('<4sIII', b'ZX04', 4, path.stat().st_size, 0):
-    raise SystemExit(f'{path}: expected current ZX04 image (revision 4, flags 0); rebuild the app')
+if header != struct.pack('<4sIII', b'ZX01', 1, path.stat().st_size, 0):
+    raise SystemExit(f'{path}: expected current ZX01 image (revision 1, flags 0); rebuild the app')
 CHECK
 }
 

@@ -1,4 +1,4 @@
-"""Measure checked ZX04 AOT and cleverWASM JIT export calls on one Linux CPU."""
+"""Measure checked ZX01 AOT and cleverWASM JIT export calls on one Linux CPU."""
 import argparse
 import csv
 from concurrent.futures import ThreadPoolExecutor
@@ -156,7 +156,7 @@ def check(work, case, index, env):
         with image.open('rb') as stream:
             header = stream.read(16)
         sha256 = digest(image)
-        if (header != struct.pack('<4sIII', b'ZX04', 4, build['image_bytes'], 0)
+        if (header != struct.pack('<4sIII', b'ZX01', 1, build['image_bytes'], 0)
                 or image.stat().st_size != build['image_bytes'] or sha256 != digest(folder / 'bench.zx')):
             raise ValueError('Unexpected packaged image for ' + case['id'])
         build.update(image_sha256=sha256, aot_sha256=digest(app / launch['aot']))
@@ -216,8 +216,8 @@ def main(work, output, cpu):
     with ThreadPoolExecutor(max_workers=int(os.environ.get('JOBS', '1'))) as pool:
         profiles = list(pool.map(lambda i: check(work, cases[i], i, env), range(len(cases))))
     if not any('compiled' in profile for profile in profiles):
-        raise ValueError('No validated ZX04 package')
-    report['ziran']['format'] = 'ZX04'
+        raise ValueError('No validated ZX01 package')
+    report['ziran']['format'] = 'ZX01'
     os.sched_setaffinity(0, {cpu})
     ratios = []
     for index, case in enumerate(cases):

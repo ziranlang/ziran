@@ -166,7 +166,7 @@ def main():
             state['status'] = 'scoring'
             save(receipt, state)
             report_path = folder / 'shovey-benchmarks-linux.json'
-            command([sys.executable, '-u', run.ROOT / 'tests/benchmarks/applications/run', '--app', 'shovey', '--platform', 'linux', '--zx04-aot', '--campaign', '--cpu-profile', '--runs', '7', '--keep', '--output', report_path], folder / 'score.log')
+            command([sys.executable, '-u', run.ROOT / 'tests/benchmarks/applications/run', '--app', 'shovey', '--platform', 'linux', '--zx01-aot', '--campaign', '--cpu-profile', '--runs', '7', '--keep', '--output', report_path], folder / 'score.log')
             after_score = snapshot()
             save(folder / 'after-score.json', after_score)
             unchanged(before, after_score, allow_build=True)

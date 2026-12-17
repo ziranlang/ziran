@@ -872,23 +872,23 @@ root.mainloop()
               >results</a
             >
             measure fresh processes from launch to exit.
-            <strong>ZX04 first</strong> times <code>./ziran run file.py</code> with an
-            empty compiler cache. <strong>ZX04 repeat</strong> runs the same command
+            <strong>ZX01 first</strong> times <code>./ziran run file.py</code> with an
+            empty compiler cache. <strong>ZX01 repeat</strong> runs the same command
             with the verified image cached. Both include launcher checks. The first run
-            also includes compilation and linking. The <strong>ZX04</strong> and
-            <strong>ZX04 AOT</strong> columns time prebuilt programs and exclude
+            also includes compilation and linking. The <strong>ZX01</strong> and
+            <strong>ZX01 AOT</strong> columns time prebuilt programs and exclude
             compilation and packaging.
           </p>
           <p>
             On Linux x86-64 with SSE4.1, use
-            <code>ZIRAN_ZX04_JIT=1 ./ziran run file.py</code> to enable native
-            compilation of hot numeric loops. Use <code>ZIRAN_ZX04_JIT=profile</code> to
+            <code>ZIRAN_ZX01_JIT=1 ./ziran run file.py</code> to enable native
+            compilation of hot numeric loops. Use <code>ZIRAN_ZX01_JIT=profile</code> to
             see compiled loops, compilation time and native iteration counts on standard
-            error. The <strong>ZX04 JIT first</strong> and
-            <strong>ZX04 JIT repeat</strong> columns include the same launcher and cache
+            error. The <strong>ZX01 JIT first</strong> and
+            <strong>ZX01 JIT repeat</strong> columns include the same launcher and cache
             checks as the direct source runs. In the prebuilt table,
-            <strong>ZX04 JIT</strong> opens the same saved image as
-            <strong>ZX04</strong>. Every JIT measurement includes compiling loops in the
+            <strong>ZX01 JIT</strong> opens the same saved image as
+            <strong>ZX01</strong>. Every JIT measurement includes compiling loops in the
             fresh process. A zero native iteration count means no iterations ran through
             the JIT. Omit <code>--jit</code> to run the other comparisons on a Linux
             host without JIT support.

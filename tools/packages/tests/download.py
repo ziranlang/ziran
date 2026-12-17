@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory(prefix='zx-download-image-') as directory:
     source.write_text('export function data(): string { return "' + 'x' * (66 * 4096) + '"; }')
     subprocess.run([compiler, 'build', source, '-o', image], check=True)
     payload = image.read_bytes()
-    assert payload[:4] == b'ZX04' and len(payload) >= 66 * 4096
+    assert payload[:4] == b'ZX01' and len(payload) >= 66 * 4096
 
 
 def publication(data, **metadata):
@@ -88,13 +88,13 @@ try:
                                   (original, {'imageFormat': 'ZX03'})):
             manifest = publication(payload, **metadata)
             result = run('update')
-            assert result.returncode != 0 and 'ZX04' in result.stderr, result.stderr
+            assert result.returncode != 0 and 'ZX01' in result.stderr, result.stderr
             assert all((root/p).read_bytes() == data for p, data in baseline.items())
         payload = original
         manifest = publication(payload)
         result = run('install')
         assert result.returncode == 0, result.stderr
-        print('PASS incompatible package revisions rejected, locked ZX04 restored', flush=True)
+        print('PASS incompatible package revisions rejected, locked ZX01 restored', flush=True)
         mode = 'corrupt'
         result = run('install')
         assert result.returncode != 0 and 'SHA-256' in result.stderr, result.stderr

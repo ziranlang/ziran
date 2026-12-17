@@ -87,7 +87,7 @@ try {
   await touch("touchEnd", []);
   assert.deepEqual(errors, []);
   console.log(
-    "Actual ZX04 browser/Wasm pinch start, cumulative scale/focal, lift-to-pan, cancel, no clicks passed"
+    "Actual ZX01 browser/Wasm pinch start, cumulative scale/focal, lift-to-pan, cancel, no clicks passed"
   );
 } finally {
   await browser?.close();

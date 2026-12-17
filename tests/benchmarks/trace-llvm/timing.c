@@ -1,6 +1,6 @@
 /* Test-only optional LLVM plugin delegate. Build with the same frozen headers
-   as planned.c, -shared -fPIC -pthread -ldl. ZIRAN_ZX04_LLVM selects this library;
-   ZIRAN_ZX04_TIMING_LLVM must name the actual frozen LLVM compiler library.
+   as planned.c, -shared -fPIC -pthread -ldl. ZIRAN_ZX01_LLVM selects this library;
+   ZIRAN_ZX01_TIMING_LLVM must name the actual frozen LLVM compiler library.
    No mapping ownership, compiler result or generated return value is replaced.
    Entry spans exclude host guards/lookups, portable work and our bookkeeping.
    Clock/call measurement overhead is present and is never subtracted. */
@@ -135,10 +135,10 @@ static const ZxLoopEntry wrappers[TIMING_SLOTS] = {ENTRY_IDS(ADDRESS)};
 #undef ENTRY_IDS
 
 static void load_actual(void) {
-  const char *path = getenv("ZIRAN_ZX04_TIMING_LLVM");
+  const char *path = getenv("ZIRAN_ZX01_TIMING_LLVM");
   if (!path || path[0] != '/') {
     snprintf(load_error, sizeof load_error,
-             "ZIRAN_ZX04_TIMING_LLVM requires an absolute real plugin path");
+             "ZIRAN_ZX01_TIMING_LLVM requires an absolute real plugin path");
     return;
   }
   actual_library = dlopen(path, RTLD_NOW | RTLD_LOCAL);
@@ -190,7 +190,7 @@ __attribute__((destructor)) static void report(void) {
   }
   flockfile(stderr);
   fprintf(stderr,
-          "ZX04 LLVM ENTRY TIMING {\"schema\":1,\"slots\":%u,\"entries\":%" PRIu64
+          "ZX01 LLVM ENTRY TIMING {\"schema\":1,\"slots\":%u,\"entries\":%" PRIu64
           ",\"iterations\":%" PRIu64 ",\"entry_ns\":%" PRIu64 ",\"by_slot\":[",
           used, entries, iterations, ns);
   for (unsigned i = 0; i < used; ++i) {

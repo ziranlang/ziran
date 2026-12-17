@@ -59,7 +59,7 @@ try {
   assert.deepEqual(loaded, new Set(files.keys()));
   assert.deepEqual(failures, []);
   console.log(
-    "Chromium ran the identical ZX04 image and checked all six window operations"
+    "Chromium ran the identical ZX01 image and checked all six window operations"
   );
 } finally {
   await browser.close();

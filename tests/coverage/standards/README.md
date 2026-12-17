@@ -67,7 +67,7 @@ checks the authored parts against these digests without requiring the network.
 Run via `desktop_run(project=ziran)` under the shared build lock:
 
 ```sh
-flock /tmp/zx04-perf.aI5Mzl3l/bench.lock npm run coverage:formats -- --output /tmp/ziran-formats.json
+flock /tmp/zx01-perf.aI5Mzl3l/bench.lock npm run coverage:formats -- --output /tmp/ziran-formats.json
 ```
 
 The registry includes `coverage:commonmark`, `coverage:gfm`, `coverage:csv`,
@@ -77,8 +77,8 @@ The registry includes `coverage:commonmark`, `coverage:gfm`, `coverage:csv`,
 Standalone reports can update the saved site:
 
 ```sh
-flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites csv tsv gnumeric ods xlsx --output /tmp/ziran-format-site.json --site
-flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 scripts/site_coverage.py render
+flock /tmp/zx01-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites csv tsv gnumeric ods xlsx --output /tmp/ziran-format-site.json --site
+flock /tmp/zx01-perf.aI5Mzl3l/bench.lock python3 scripts/site_coverage.py render
 ```
 
 The standalone runner accepts `--suites csv tsv` for a focused run;

@@ -1,0 +1,102 @@
+{
+  "scope": "Paired ZX01 native execution of the same corrected ZX01 image, generic builtin versus LLVM rounding, one export per fresh process. First pair excluded. Not a cleverWASM timing.",
+  "cpu": 31,
+  "runner": "85ab4a86888c567ee5ec25b36627a5a660665d4c3e43ef4404b80609c4394e06",
+  "cases": [
+    {
+      "index": 71,
+      "expected": 1368594,
+      "c_sha256": "d5ab8ae192af6bdbd108f92606a1d66032bdc0e6b4e88fce4b0a2c18117f7e9b",
+      "builds": {
+        "fround": {
+          "image": "96519a50583b1dd1884aaaf2995e69e96f55caad8f3a1eee5390045d359f31cc",
+          "bytes": 70068,
+          "so": "22c99a700c38adcf76d10b8e81dc8815695bcaf8845dd15d168aa70aebd0179e",
+          "compiled_calls": 1280761,
+          "compiled_bodies": 22,
+          "interpreted": 0,
+          "ns": [
+            152957565,
+            151507300,
+            154717580,
+            155059223,
+            152323133,
+            150949768,
+            151240020,
+            152184203
+          ]
+        },
+        "direct": {
+          "image": "96519a50583b1dd1884aaaf2995e69e96f55caad8f3a1eee5390045d359f31cc",
+          "bytes": 70068,
+          "so": "c901361d6dbd71f398fbe1bbcbfb5dd59090b8d48e5af62958320791cd0e4eb2",
+          "compiled_calls": 1280761,
+          "compiled_bodies": 22,
+          "interpreted": 0,
+          "ns": [
+            125010145,
+            125224246,
+            123270569,
+            124062812,
+            125115916,
+            123140579,
+            122575448,
+            123649842
+          ]
+        }
+      },
+      "before_ms": 152.253668,
+      "after_ms": 123.856327,
+      "speedup": 1.2292764664335638
+    },
+    {
+      "index": 95,
+      "expected": 1799261145,
+      "c_sha256": "8335236cc37ad42ad328975fd1578ce34fc4c141b50701d01074a5683ce8be4f",
+      "builds": {
+        "fround": {
+          "image": "bdacb94b162cdf8daa86828deffb73e82421be146afeaf2aae9f2557aa7af89b",
+          "bytes": 181024,
+          "so": "4275343b16f08b20923e8fcfd5ccf1689f91fb305a525769a7c4161bba872b5a",
+          "compiled_calls": 553289,
+          "compiled_bodies": 42,
+          "interpreted": 0,
+          "ns": [
+            303204324,
+            311838105,
+            310332111,
+            309097498,
+            311184396,
+            314640570,
+            311299748,
+            318155133
+          ]
+        },
+        "direct": {
+          "image": "bdacb94b162cdf8daa86828deffb73e82421be146afeaf2aae9f2557aa7af89b",
+          "bytes": 181024,
+          "so": "7b0007334ce7818b26c18e59266fbb6655342f3a1b952d3cdece70e97456d6ff",
+          "compiled_calls": 553289,
+          "compiled_bodies": 42,
+          "interpreted": 0,
+          "ns": [
+            306957946,
+            309052266,
+            314051105,
+            311505247,
+            308479806,
+            312742173,
+            301852274,
+            302507897
+          ]
+        }
+      },
+      "before_ms": 311.242072,
+      "after_ms": 308.766036,
+      "speedup": 1.0080191332961246
+    }
+  ],
+  "measured": "2026-12-16T16:03:33+00:00",
+  "before_compiler": "9d0477646e74e49f2caf8463fd8a0919194aa1b1823cea79d0871fb0bd2402bd",
+  "after_compiler": "4c03c88668cd3da8b28703cae4c3aa1a8ac8b17310a056c1b7f88620215f1e01"
+}

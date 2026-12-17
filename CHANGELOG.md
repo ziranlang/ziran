@@ -17,6 +17,10 @@
   starts from `defaultValue` and keeps what the user types across rebuilds on
   Linux, Android and the web, with or without an input handler.
 
+- Add `onDocumentKeyDown` to UI elements: it receives every key that the
+  focused element's handlers leave unhandled, like a document key listener, on
+  every host. MUI Snackbar's Escape close uses it.
+
 - Keep persistent popovers in the accessibility tree while a modal dialog is
   open, since they stay above it and keep their input.
 

@@ -37,6 +37,7 @@ typedef struct {
   int change_event;
   int selection_event;
   int key_event;
+  int document_key_event;
   int submit_event;
   int nkids;
   uint16_t kids[BUNDLE_MAX_KIDS];

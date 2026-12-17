@@ -1,6 +1,7 @@
-import { signal } from "ziran";
+import { signal, type KeyEvent } from "ziran";
 
 const name = signal("Ada");
+const escapes = signal(0);
 
 export default (
   <window title="Layout fixes" w={420} h={320}>
@@ -24,6 +25,17 @@ export default (
           Agree
         </label>{" "}
         <input id="agree" type="checkbox" />
+      </p>
+      <p
+        id="escapes"
+        onDocumentKeyDown={(event: KeyEvent) => {
+          if (event.key === "Escape") {
+            escapes.value++;
+          }
+          return false;
+        }}
+      >
+        Escapes {escapes.value}
       </p>
       <input id="nick" defaultValue="Mira" />
       <textarea id="note" defaultValue="Draft" />

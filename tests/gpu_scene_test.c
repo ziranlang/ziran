@@ -7,7 +7,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-static int draws, uploads, textures, retained, released, three_draws, three_width;
+static int draws, uploads, textures, deleted, retained, released, three_draws,
+    three_width;
 void __real_glDrawArrays(GLenum, GLint, GLsizei);
 
 void __wrap_glDrawArrays(GLenum m, GLint f, GLsizei n) {
@@ -29,6 +30,15 @@ void __wrap_glTexImage2D(GLenum t, GLint l, GLint i, GLsizei w, GLsizei h, GLint
                          GLenum f, GLenum y, const void *p) {
   textures++;
   __real_glTexImage2D(t, l, i, w, h, b, f, y, p);
+}
+
+void __real_glDeleteTextures(GLsizei, const GLuint *);
+
+void __wrap_glDeleteTextures(GLsizei n, const GLuint *ids) {
+  for (GLsizei i = 0; i < n; i++) {
+    deleted += ids[i] != 0;
+  }
+  __real_glDeleteTextures(n, ids);
 }
 
 static int text(void *u, GpuBuilder *b, const AppText *t) {
@@ -143,6 +153,77 @@ static void snapshot_test(void) {
   free(p);
   gpu_three_snapshot_destroy(copy);
   assert(!gpu_three_snapshot(&original, NULL));
+}
+
+static int shared_image(void *u, GpuBuilder *b, const AppImage *im) {
+  (void)u;
+  GpuImage *image = (GpuImage *)im->source;
+  return gpu_builder_image(b, image, im->x, im->y, im->w, im->h, 0,
+                           image->mask ? 0x00ff00ff : 0xffffffff, 0, 0, 1, 1);
+}
+
+static GpuScene *image_scene(GpuImage *photo, GpuImage *mask, int count) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  const AppImage images[3] = {{.x = 10, .y = 10, .w = 40, .h = 40, .source = photo},
+                              {.x = 60, .y = 10, .w = 20, .h = 20, .source = mask},
+                              {.x = 10, .y = 60, .w = 20, .h = 20, .source = photo}};
+  for (int i = 0; i < count; i++) {
+    a->image[a->nimage++] = images[i];
+    a->paint[a->npaint++] = (AppPaint){.kind = PaintImage, .index = i};
+  }
+  GpuCapture capture = {.image = shared_image};
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+  free(a);
+  assert(s);
+  return s;
+}
+
+static void image_test(GpuRenderer *renderer) {
+  enum { W = 720, H = 500 };
+
+  unsigned char *pixels = malloc((size_t)W * H * 4), coverage[16];
+  assert(pixels);
+  for (size_t i = 0; i < (size_t)W * H; i++) {
+    pixels[i * 4] = pixels[i * 4 + 1] = 0;
+    pixels[i * 4 + 2] = pixels[i * 4 + 3] = 255;
+  }
+  memset(coverage, 255, sizeof coverage);
+  GpuImage *photo = gpu_image_create(&(GpuPixels){pixels, W, H, (size_t)W * 4, 0});
+  GpuImage *mask = gpu_image_create(&(GpuPixels){coverage, 4, 4, 4, 1});
+  free(pixels);
+  assert(photo && mask && photo->id != mask->id);
+  assert(!gpu_image_create(&(GpuPixels){NULL, 4, 4, 4, 1}));
+  gpu_renderer_viewport(renderer, 0, 0);
+  int before = textures;
+  GpuScene *first = image_scene(photo, mask, 3);
+  assert(first->texture_count == 2 && photo->references == 2);
+  for (size_t i = 0; i < first->texture_count; i++) {
+    assert(!first->textures[i].pixels && !first->textures[i].hash);
+  }
+  assert(gpu_renderer_draw(renderer, first, 0, 0) == 1);
+  assert(textures == before + 2);
+  pixel(30, 30, 0, 0, 255);
+  pixel(20, 70, 0, 0, 255);
+  pixel(70, 20, 0, 255, 0);
+  pixel(100, 100, 0, 0, 0);
+  GpuScene *second = image_scene(photo, mask, 3);
+  assert(gpu_renderer_draw(renderer, second, 0, 0) == 1);
+  assert(textures == before + 2 && !second->textures[0].hash);
+  gpu_scene_destroy(first);
+  assert(photo->references == 2 && mask->references == 2);
+  int removed = deleted;
+  GpuScene *without = image_scene(photo, mask, 0);
+  assert(gpu_renderer_draw(renderer, without, 0, 0) == 1);
+  assert(deleted == removed + 2);
+  gpu_scene_destroy(second);
+  gpu_scene_destroy(without);
+  assert(photo->references == 1 && mask->references == 1);
+  gpu_image_release(photo);
+  gpu_image_release(mask);
+  gpu_renderer_forget(renderer);
 }
 
 static App *scene_app(void) {
@@ -301,13 +382,16 @@ int main(void) {
   gpu_renderer_forget(renderer);
   gpu_scene_destroy(s);
   assert(released == retained);
+  image_test(renderer);
   gpu_renderer_destroy(renderer);
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   eglDestroySurface(display, surface);
   eglDestroyContext(display, context);
   eglTerminate(display);
   puts("gpu_scene_test: passed immutable capture, batching, glyph atlas, textures, "
-       "rounded/ellipse clips, opacity, transform, shadow, Three, density and idle "
+       "rounded/ellipse clips, opacity, transform, shadow, Three, density, shared "
+       "images "
+       "and idle "
        "submission");
   return 0;
 }

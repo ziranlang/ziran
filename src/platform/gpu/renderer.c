@@ -14,7 +14,7 @@ typedef struct {
 
 typedef struct {
   GLuint id;
-  uint64_t hash;
+  uint64_t hash, image;
   int width, height, mask;
 } Texture;
 
@@ -293,11 +293,11 @@ static int upload(GpuRenderer *r, const GpuScene *s) {
   }
   for (size_t i = 0; i < s->texture_count; i++) {
     const GpuTexture *t = &s->textures[i];
-    next[i] = (Texture){0, t->hash, t->width, t->height, t->mask};
+    next[i] = (Texture){0, t->hash, t->id, t->width, t->height, t->mask};
     for (size_t j = 0; j < r->texture_count; j++) {
       Texture *old = &r->textures[j];
-      if (old->id && old->hash == t->hash && old->width == t->width &&
-          old->height == t->height && old->mask == t->mask) {
+      if (old->id && old->image == t->id && old->hash == t->hash &&
+          old->width == t->width && old->height == t->height && old->mask == t->mask) {
         next[i].id = old->id;
         old->id = 0;
         break;
@@ -323,7 +323,8 @@ static int upload(GpuRenderer *r, const GpuScene *s) {
     glGenTextures(1, &next[i].id);
     glBindTexture(GL_TEXTURE_2D, next[i].id);
     glTexImage2D(GL_TEXTURE_2D, 0, t->mask ? GL_R8 : GL_RGBA8, t->width, t->height, 0,
-                 t->mask ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE, t->pixels);
+                 t->mask ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE,
+                 t->image ? t->image->pixels : t->pixels);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);

@@ -4,6 +4,7 @@
 #include <stdint.h>
 typedef struct GpuScene GpuScene;
 typedef struct GpuBuilder GpuBuilder;
+typedef struct GpuImage GpuImage;
 
 typedef struct {
   const unsigned char *pixels;
@@ -36,4 +37,10 @@ int gpu_builder_texture(GpuBuilder *, const GpuPixels *, float, float, float, fl
 int gpu_builder_texture_uv(GpuBuilder *, const GpuPixels *, float, float, float, float,
                            float, uint32_t, float, float, float, float);
 int gpu_builder_glyph(GpuBuilder *, const GpuPixels *, float, float, unsigned long);
+GpuImage *gpu_image_create(const GpuPixels *);
+void gpu_image_retain(GpuImage *);
+void gpu_image_release(GpuImage *);
+int gpu_builder_image(GpuBuilder *, GpuImage *, float x, float y, float w, float h,
+                      float radius, uint32_t tint, float u0, float v0, float u1,
+                      float v1);
 #endif

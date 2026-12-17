@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Cache Android GPU captures across frames. Text runs become density-sized
+  coverage masks keyed by font, size, weight, style, spacing and text, drawn as
+  glyph images in any colour; colour-glyph and decorated runs stay RGBA. Raster
+  images upload once per decoded bitmap with fractional object-fit UVs, tinted
+  images use a mask, SVG rasters are keyed by their path data, and CSS boxes and
+  shadows raster at the display density.
+
 - Open the Linux GPU context on its render thread while the app starts, and
   keep cached text masks as shared GPU images on identity-keyed glyph pages, so
   unchanged text makes no copy, pixel hash or upload.

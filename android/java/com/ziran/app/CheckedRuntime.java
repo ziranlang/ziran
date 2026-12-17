@@ -21,8 +21,6 @@ final class CheckedRuntime {
     private static boolean initialized, ownedByProvider;
     private static String pendingService;
 
-    // Started by initialize and joined by detach. A command for a runtime that
-    // is not running is a lifecycle error, never a reason to start a thread.
     private static ZxRuntimeThread runtime;
 
     private static synchronized ZxRuntimeThread owner() {

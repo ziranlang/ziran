@@ -16,7 +16,8 @@ enum {
   A11Y_LIVE = 1 << 9,
   A11Y_EXPANDABLE = 1 << 10,
   A11Y_RANGE = 1 << 11,
-  A11Y_MIXED = 1 << 12
+  A11Y_MIXED = 1 << 12,
+  A11Y_INERT = 1 << 13
 };
 
 typedef struct {
@@ -49,6 +50,7 @@ typedef struct {
 void a11y_layout_changed(void);
 int a11y_revision(void);
 int a11y_build(Bundle *b);
+int a11y_build_document(Bundle *b);
 int a11y_count(void);
 const A11yNode *a11y_node(int id);
 int a11y_focus(void);

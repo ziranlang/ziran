@@ -127,6 +127,24 @@ int ui_dialog_tab(DialogState *state, const Bundle *b, int backwards) {
   return nodes[at];
 }
 
+static int in_popover(const Bundle *b, int index) {
+  for (int at = index; at >= 0; at = b->node[at].parent) {
+    if (b->node[at].popover_open) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static int autofocus_seen(const DialogState *state, const char *id) {
+  for (size_t i = 0; i < state->autofocus_count; i++) {
+    if (!strcmp(state->autofocused[i], id)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 int ui_dialog_sync(DialogState *state, Bundle *b) {
   static int nodes[BUNDLE_MAX_NODE];
   int count = 0;
@@ -173,6 +191,38 @@ int ui_dialog_sync(DialogState *state, Bundle *b) {
     ui_dialog_focus(state, b, first >= 0 ? first : nodes[i], 1);
   }
   b->modal_root = count ? nodes[count - 1] + 1 : 0;
+  char **seen = NULL;
+  size_t seen_count = 0;
+  int auto_target = -1;
+  for (int n = 0; n < b->nnode; n++) {
+    if (!ui_node_flag(&b->node[n], SEM_AUTOFOCUS) || !ui_dialog_focusable(b, n) ||
+        in_popover(b, n)) {
+      continue;
+    }
+    const char *id = ui_node_id(&b->node[n]);
+    if (!*id) {
+      continue;
+    }
+    if (auto_target < 0 && !autofocus_seen(state, id)) {
+      auto_target = n;
+    }
+    char **grown = realloc(seen, (seen_count + 1) * sizeof *grown);
+    if (!grown) {
+      bundle_fatal("cannot allocate autofocus state");
+    }
+    seen = grown;
+    seen[seen_count++] = copy(id);
+  }
+  for (size_t i = 0; i < state->autofocus_count; i++) {
+    free(state->autofocused[i]);
+  }
+  free(state->autofocused);
+  state->autofocused = seen;
+  state->autofocus_count = seen_count;
+  if (auto_target >= 0 && !changed) {
+    ui_dialog_focus(state, b, auto_target, 1);
+    changed = 1;
+  }
   return changed;
 }
 
@@ -276,6 +326,10 @@ void ui_dialog_dispose(DialogState *state) {
     free(state->layers[i].restore);
   }
   free(state->layers);
+  for (size_t i = 0; i < state->autofocus_count; i++) {
+    free(state->autofocused[i]);
+  }
+  free(state->autofocused);
   free(state->focus);
   *state = (DialogState){0};
 }

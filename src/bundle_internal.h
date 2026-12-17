@@ -81,7 +81,9 @@ typedef struct {
   int indeterminate;
   unsigned control_state;
   int retained_end;
-  int blur_event;
+  int blur_event, error_event;
+  const char *image_url;
+  unsigned char image_failed, portal_body;
   struct LayoutCache *layout_cache;
 } Node;
 

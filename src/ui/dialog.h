@@ -10,6 +10,8 @@ typedef struct {
 typedef struct {
   DialogLayer *layers;
   size_t count;
+  char **autofocused;
+  size_t autofocus_count;
   char *focus;
   int keyboard;
 } DialogState;

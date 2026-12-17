@@ -245,7 +245,10 @@ CssAttribute *zx_css_attributes(ZxRuntime *r, ZxValue props, size_t *count) {
   *count = 0;
   for (size_t i = 0; i < props.heap->length; i++) {
     const char *key = zx_css_text(r, props.heap->keys[i]);
-    if (!strncmp(key, "on", 2) || !strcmp(key, "children")) {
+    if (!strncmp(key, "on", 2) || !strcmp(key, "children") || !strcmp(key, "ref") ||
+        !strcmp(key, "key") || !strcmp(key, "viewTransition") ||
+        !strcmp(key, "viewTransitionTypes") || !strcmp(key, "portal") ||
+        !strcmp(key, "preloadImages")) {
       continue;
     }
     ZxValue value = zx_ui_evaluate(props.heap->items[i]);

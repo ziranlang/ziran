@@ -16,6 +16,7 @@ static A11yNode tree[BUNDLE_MAX_NODE + 1];
 static int tree_count;
 static int tree_revision = 1;
 static int focused_id;
+static int document_mode;
 static char valuepool[BUNDLE_MAX_NODE + 1][32];
 static char labelledpool[BUNDLE_MAX_NODE + 1][256];
 static char native_labelpool[BUNDLE_MAX_NODE + 1][256];
@@ -156,16 +157,17 @@ static int visible(Bundle *b, const Node *n) {
   if (!bundle_tag_valid(n->tag)) {
     return 0;
   }
-  if (ui_elements[n->tag].kind == ELEM_NONE && !n->select_visible) {
+  if (ui_elements[n->tag].kind == ELEM_NONE && !n->select_visible && !document_mode) {
     return 0;
   }
   if (ui_elements[n->tag].kind == ELEM_OBJECT3D) {
     return 0;
   }
-  if (sem_bool(n, SEM_ARIA_HIDDEN, 0)) {
+  if (sem_bool(n, SEM_ARIA_HIDDEN, 0) && !document_mode) {
     return 0;
   }
-  if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE) {
+  if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE &&
+      !document_mode) {
     return 0;
   }
   return 1;
@@ -479,6 +481,12 @@ static void build_node(Bundle *b, int idx, int parent, int ax, int ay, int aw, i
   AppClip window = ui_node_window_box(b, idx);
   int x = window.x, y = window.y, w = window.w, h = window.h;
 
+  /* Elements marked portal="body" surface at the document root; the walk
+   * below reaches them again from there. */
+  if (src->portal_body && parent != 0) {
+    return;
+  }
+
   if (!visible(b, src)) {
     return;
   }
@@ -527,8 +535,21 @@ static int persistent_layer(const Bundle *b, int index) {
   return layer;
 }
 
-int a11y_build(Bundle *b) {
+static int contains_allowed(const Bundle *b, int ancestor) {
+  if (b->modal_root && ui_node_contains(b, ancestor, b->modal_root - 1)) {
+    return 1;
+  }
+  for (int i = 0; i < b->nnode; i++) {
+    if (persistent_layer(b, i) && ui_node_contains(b, ancestor, i)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static int build(Bundle *b, int inert) {
   int requested_focus = focused_id;
+  document_mode = inert;
 
   if (!b || !b->has_window) {
     return -1;
@@ -539,7 +560,7 @@ int a11y_build(Bundle *b) {
   tree[0].role = "window";
   tree[0].name = b->scene.title;
   tree[0].flags = A11Y_FOCUSED | A11Y_FOCUSABLE;
-  if (b->modal_root) {
+  if (b->modal_root && !inert) {
     build_node(b, b->modal_root - 1, 0, 0, 0, b->scene.w, b->scene.h);
     for (int i = 0; i < b->nnode; i++) {
       if (persistent_layer(b, i)) {
@@ -551,7 +572,18 @@ int a11y_build(Bundle *b) {
       build_node(b, b->rootkids[i], 0, 0, 0, b->scene.w, b->scene.h);
     }
   }
+  for (int i = 0; i < b->nnode; i++) {
+    if (b->node[i].portal_body && b->node[i].parent >= 0) {
+      build_node(b, i, 0, 0, 0, b->scene.w, b->scene.h);
+    }
+  }
 
+  for (int i = 1; inert && b->modal_root && i < tree_count; i++) {
+    if (!ui_dialog_pointer_allows(b, tree[i].source) &&
+        !contains_allowed(b, tree[i].source)) {
+      tree[i].flags |= A11Y_INERT;
+    }
+  }
   resolve_names(b);
   focused_id =
       requested_focus >= 0 && requested_focus < tree_count ? requested_focus : 0;
@@ -559,6 +591,14 @@ int a11y_build(Bundle *b) {
     focused_id = 0;
   }
   return 0;
+}
+
+int a11y_build(Bundle *b) {
+  return build(b, 0);
+}
+
+int a11y_build_document(Bundle *b) {
+  return build(b, 1);
 }
 
 int a11y_count(void) {

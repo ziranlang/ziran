@@ -17,6 +17,8 @@
 
 #ifdef ZIRAN_GUEST_LLVM
 #include "../compiler/native_emit.h"
+#include "heap.h"
+#include "opcodes.h"
 #include <dlfcn.h>
 #include <pthread.h>
 #include <sys/mman.h>
@@ -41,13 +43,17 @@ enum {
 /* Only one compiler may consume memory at a time, including jobs whose
    guest has already closed. Cancellation never waits for LLVM on the UI. */
 static unsigned compiling, pressure;
+extern const uint32_t zx_ir_context_size;
 
 typedef struct {
   unsigned refs, cancelled, ready, epoch;
   uint32_t id;
   uint64_t elapsed, remaining;
   ZxGuestCode result;
-  ZxFunction fn;
+  uint32_t count, ids[MaxBodies], context_size;
+  uint32_t instructions, words_used, parameters_used, binding_count;
+  ZxFunction functions[MaxBodies];
+  CompilerNativeBinding bindings[MaxInstructions];
   unsigned char parameters[MaxParameters];
   ZxInstruction ops[MaxInstructions];
   uint32_t words[MaxWords];
@@ -68,6 +74,8 @@ struct ZxGuest {
 #ifdef ZIRAN_GUEST_LLVM
   unsigned epoch;
   uint32_t candidates[16], waiting;
+  /* Lifetime admission includes dependencies, failed jobs and cancelled work. */
+  uint32_t admitted[MaxBodies], admitted_count;
   Job *pending;
   uint64_t dispatchStart;
 
@@ -77,6 +85,8 @@ struct ZxGuest {
     uintptr_t entry;
     void *base;
     size_t mapped;
+    uint32_t count, ids[MaxBodies];
+    uint64_t typed[MaxBodies];
   } live[MaxBodies];
 
   Heat heat[];
@@ -165,14 +175,15 @@ static void drop(Job *job) {
   }
 }
 
-/* The unit has one symbol at local ordinal zero. Instruction operands retain
-   their original function, global and module IDs in the live runtime. */
+/* Root is local ordinal zero. Operands retain original runtime IDs; only the
+   immutable binding hints use local ordinals. No live heap reaches this thread. */
 static ZxValue emit(ZxRuntime *scratch, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   (void)args;
   (void)n;
   Job *job = scratch->host;
-  compiler_llvm_body(job->stream, &job->fn, 0);
+  compiler_llvm_guest(job->stream, job->functions, job->ids, job->count, job->bindings,
+                      job->binding_count, job->context_size);
   return zx_void();
 }
 
@@ -226,8 +237,8 @@ static void *worker(void *arg) {
   return NULL;
 }
 
-static int eligible(const ZxFunction *f) {
-  if (f->native || !f->code || f->length < 8 || f->length > MaxInstructions ||
+static int bounded_body(const ZxFunction *f, uint32_t minimum) {
+  if (f->native || !f->code || f->length < minimum || f->length > MaxInstructions ||
       f->arity > MaxParameters || f->registers > MaxSlots || f->locals > MaxSlots ||
       f->result == ZX_RESULT_ASYNC) {
     return 0;
@@ -242,6 +253,136 @@ static int eligible(const ZxFunction *f) {
   return 1;
 }
 
+static int eligible(const ZxFunction *f) {
+  return bounded_body(f, 8);
+}
+
+static int dependency_eligible(const ZxFunction *f) {
+  if (!bounded_body(f, 1) || f->captures || !f->arity || f->arity > 8 ||
+      f->result == ZX_RESULT_PACK) {
+    return 0;
+  }
+  for (uint32_t i = 0; i < f->arity; ++i) {
+    if (f->parameters[i] != ZX_NUMBER) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static int admission_room(const ZxGuest *g, uint32_t id) {
+  for (uint32_t i = 0; i < g->admitted_count; ++i) {
+    if (g->admitted[i] == id) {
+      return 1;
+    }
+  }
+  return g->admitted_count < MaxBodies;
+}
+
+/* Clone one body without borrowing any instruction, parameter or heap storage.
+   A rejected optional dependency consumes no group budget. */
+static uint32_t snapshot_body(Job *job, ZxGuest *g, const ZxRuntime *r, uint32_t id) {
+  for (uint32_t i = 0; i < job->count; ++i) {
+    if (job->ids[i] == id) {
+      return i;
+    }
+  }
+  if (id >= g->count || id >= r->program.function_count || job->count == MaxBodies ||
+      !admission_room(g, id)) {
+    return UINT32_MAX;
+  }
+  const ZxFunction *f = r->program.functions + id;
+  if ((job->count ? !dependency_eligible(f) : !eligible(f)) ||
+      f->length > MaxInstructions - job->instructions ||
+      f->arity > MaxParameters - job->parameters_used) {
+    return UINT32_MAX;
+  }
+  uint32_t words = 0;
+  for (uint32_t i = 0; i < f->length; ++i) {
+    if (f->code[i].count > MaxWords - job->words_used - words) {
+      return UINT32_MAX;
+    }
+    words += f->code[i].count;
+  }
+  uint32_t ordinal = job->count++;
+  job->ids[ordinal] = id;
+  ZxFunction *copy = job->functions + ordinal;
+  *copy = *f;
+  copy->native = copy->numeric = NULL;
+  copy->packed_operands = 0;
+  copy->parameters = job->parameters + job->parameters_used;
+  if (f->arity) {
+    memcpy(copy->parameters, f->parameters, f->arity);
+  }
+  copy->code = job->ops + job->instructions;
+  for (uint32_t i = 0; i < f->length; ++i) {
+    copy->code[i] = f->code[i];
+    copy->code[i].args = job->words + job->words_used;
+    if (f->code[i].count) {
+      memcpy(copy->code[i].args, f->code[i].args,
+             f->code[i].count * sizeof *job->words);
+      job->words_used += f->code[i].count;
+    }
+  }
+  job->instructions += f->length;
+  job->parameters_used += f->arity;
+  uint32_t i = 0;
+  for (; i < g->admitted_count; ++i) {
+    if (g->admitted[i] == id) {
+      break;
+    }
+  }
+  if (i == g->admitted_count) {
+    g->admitted[g->admitted_count++] = id;
+  }
+  return ordinal;
+}
+
+/* Owner-thread traversal. Appending to the bounded list visits newly found
+   dependencies recursively, including cycles, without recursion or live refs. */
+static int snapshot(Job *job, ZxGuest *g, const ZxRuntime *r, uint32_t root) {
+  if (snapshot_body(job, g, r, root) != 0) {
+    return 0;
+  }
+  job->context_size = zx_ir_context_size;
+  for (uint32_t i = 0; i < job->count; ++i) {
+    const ZxFunction *f = job->functions + i;
+    for (uint32_t pc = 0; pc < f->length; ++pc) {
+      const ZxInstruction *op = f->code + pc;
+      const uint32_t *a = op->args;
+      if (op->op == ZX_OP_CLOSURE && op->count >= 2) {
+        snapshot_body(job, g, r, a[1]);
+      } else if (op->op == ZX_OP_GLOBAL_GET && op->count == 3 &&
+                 a[1] < r->program.module_count) {
+        const ZxModule *module = r->program.modules + a[1];
+        if (a[2] >= module->slots || !module->globals) {
+          continue;
+        }
+        ZxValue value = module->globals[a[2]];
+        if (value.type != ZX_FUNCTION || value.heap->builtin != ZX_HEAP_CLOSURE ||
+            value.heap->length) {
+          continue;
+        }
+        uint32_t ordinal = snapshot_body(job, g, r, value.heap->function);
+        if (ordinal == UINT32_MAX) {
+          continue;
+        }
+        uint32_t j = 0;
+        for (; j < job->binding_count; ++j) {
+          if (job->bindings[j].module == a[1] && job->bindings[j].slot == a[2]) {
+            break;
+          }
+        }
+        if (j == job->binding_count && j < MaxInstructions) {
+          job->bindings[j] = (CompilerNativeBinding){a[1], a[2], ordinal};
+          ++job->binding_count;
+        }
+      }
+    }
+  }
+  return 1;
+}
+
 static void schedule(ZxGuest *g, ZxRuntime *r) {
   if (g->attempts == MaxBodies || g->elapsed >= BUDGET_NS ||
       __atomic_load_n(&compiling, __ATOMIC_ACQUIRE)) {
@@ -252,7 +393,7 @@ static void schedule(ZxGuest *g, ZxRuntime *r) {
     uint32_t i = g->candidates[j];
     Heat *h = g->heat + i;
     const ZxFunction *f = r->program.functions + i;
-    if (!eligible(f)) {
+    if (!eligible(f) || !admission_room(g, i)) {
       h->selected = 1;
       g->candidates[j] = g->candidates[--g->waiting];
       continue;
@@ -271,29 +412,12 @@ static void schedule(ZxGuest *g, ZxRuntime *r) {
   g->candidates[slot] = g->candidates[--g->waiting];
   Job *job = calloc(1, sizeof *job);
   if (job) {
-    const ZxFunction *f = r->program.functions + id;
     job->refs = 2;
     job->id = id;
     job->epoch = g->epoch;
     job->remaining = BUDGET_NS - g->elapsed;
-    job->fn = *f;
-    job->fn.native = job->fn.numeric = NULL;
-    job->fn.parameters = job->parameters;
-    if (f->arity) {
-      memcpy(job->parameters, f->parameters, f->arity);
-    }
-    job->fn.code = job->ops;
-    uint32_t *dst = job->words;
-    for (uint32_t i = 0; i < f->length; ++i) {
-      job->ops[i] = f->code[i];
-      job->ops[i].args = dst;
-      if (f->code[i].count) {
-        memcpy(dst, f->code[i].args, f->code[i].count * sizeof *dst);
-        dst += f->code[i].count;
-      }
-    }
     pthread_t thread;
-    if (!pthread_create(&thread, NULL, worker, job)) {
+    if (snapshot(job, g, r, id) && !pthread_create(&thread, NULL, worker, job)) {
       pthread_detach(thread);
       g->pending = job;
       g->heat[id].selected = 1;
@@ -318,6 +442,30 @@ uintptr_t zx_guest_address(ZxGuest *g, uint32_t id) {
   zx_error("unpublished guest function");
 }
 #endif
+
+void zx_guest_compiled_hit(ZxGuest *g, uint32_t owner_root_id, uint32_t id) {
+#ifdef ZIRAN_GUEST_LLVM
+  if (!g) {
+    return;
+  }
+  for (uint32_t i = 0; i < g->published; ++i) {
+    if (g->live[i].id != owner_root_id) {
+      continue;
+    }
+    for (uint32_t j = 0; j < g->live[i].count; ++j) {
+      if (g->live[i].ids[j] == id) {
+        ++g->live[i].typed[j];
+        ++g->compiled;
+        return;
+      }
+    }
+  }
+#else
+  (void)g;
+  (void)owner_root_id;
+  (void)id;
+#endif
+}
 
 void zx_guest_boundary(ZxGuest *g, ZxRuntime *r, int interacted) {
   if (!g) {
@@ -367,12 +515,14 @@ void zx_guest_boundary(ZxGuest *g, ZxRuntime *r, int interacted) {
     g->live[slot].entry = code->entry;
     g->live[slot].base = code->base;
     g->live[slot].mapped = code->mapped;
+    g->live[slot].count = job->count;
+    memcpy(g->live[slot].ids, job->ids, job->count * sizeof *job->ids);
     code->base = NULL;
     ZxFunction *f = r->program.functions + job->id;
     f->native = zx_guest_enter;
     f->numeric = NULL;
-    LOG("publish id=%u module=%u ns=%" PRIu64 " bytes=%zu", job->id, f->module,
-        job->elapsed, code->text);
+    LOG("publish id=%u module=%u ns=%" PRIu64 " bytes=%zu bodies=%u", job->id,
+        f->module, job->elapsed, code->text, job->count);
     drop(job);
   }
   if (g->waiting) {
@@ -415,6 +565,10 @@ void zx_guest_release(ZxGuest *g) {
 #ifdef ZIRAN_GUEST_LLVM
   for (uint32_t i = 0; i < g->published; ++i) {
     LOG("retire id=%u compiled=%" PRIu64, g->live[i].id, g->live[i].entries);
+    for (uint32_t j = 0; j < g->live[i].count; ++j) {
+      LOG("retire root=%u typed_id=%u compiled=%" PRIu64, g->live[i].id,
+          g->live[i].ids[j], g->live[i].typed[j]);
+    }
     munmap(g->live[i].base, g->live[i].mapped);
   }
 #endif

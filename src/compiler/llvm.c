@@ -50,6 +50,9 @@ typedef struct {
 typedef struct {
   const ZxProgram *program;
   uint32_t **bindings;
+  const uint32_t *runtime_ids;
+  const CompilerNativeBinding *hints;
+  uint32_t hint_count;
   unsigned char *scalar, *number_result;
 } NativeCalls;
 
@@ -1578,6 +1581,52 @@ static int number_result(const ZxFunction *f) {
   return number && returns;
 }
 
+static int scalar_function(const ZxFunction *f) {
+  if (!f->arity || f->arity > 8 || f->captures || f->result == ZX_RESULT_ASYNC ||
+      f->result == ZX_RESULT_PACK) {
+    return 0;
+  }
+  for (uint32_t a = 0; a < f->arity; a++) {
+    if (f->parameters[a] != ZX_NUMBER) {
+      return 0;
+    }
+  }
+  for (uint32_t pc = 0; pc < f->length; pc++) {
+    if (f->code[pc].op == ZX_OP_LUA_TAILCALL) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/* Group ordinals name LLVM symbols; guards and runtime frames retain original
+ * verified function IDs. Snapshot bindings are hints checked at every call. */
+static uint32_t call_target(const NativeCalls *calls, uint32_t id) {
+  if (!calls->runtime_ids) {
+    return id + 1;
+  }
+  for (uint32_t i = 0; i < calls->program->function_count; i++) {
+    if (calls->runtime_ids[i] == id) {
+      return i + 1;
+    }
+  }
+  return 0;
+}
+
+static uint32_t binding_target(const NativeCalls *calls, uint32_t module,
+                               uint32_t slot) {
+  if (calls->bindings) {
+    return calls->bindings[module][slot];
+  }
+  for (uint32_t i = 0; i < calls->hint_count; i++) {
+    const CompilerNativeBinding *hint = calls->hints + i;
+    if (hint->module == module && hint->slot == slot) {
+      return hint->function + 1;
+    }
+  }
+  return 0;
+}
+
 /* Select candidate identities from private slots whose sole write publishes
  * a fresh capture-free closure. A live identity guard at the call also covers
  * early reads and host mutation. Never infer identity from a signature. */
@@ -1598,19 +1647,10 @@ static NativeCalls native_calls(const ZxProgram *p, const unsigned char *selecte
   }
   for (uint32_t id = 0; id < p->function_count; id++) {
     const ZxFunction *f = p->functions + id;
-    int scalar = f->arity && f->arity <= 8 && !f->captures &&
-                 f->result != ZX_RESULT_ASYNC && f->result != ZX_RESULT_PACK &&
-                 (!selected || selected[id]);
-    for (uint32_t a = 0; a < f->arity; a++) {
-      scalar &= f->parameters[a] == ZX_NUMBER;
-    }
-    calls.scalar[id] = scalar;
-    calls.number_result[id] = scalar && number_result(f);
+    calls.scalar[id] = scalar_function(f) && (!selected || selected[id]);
+    calls.number_result[id] = calls.scalar[id] && number_result(f);
     for (uint32_t pc = 0; pc < f->length; pc++) {
       const ZxInstruction *op = f->code + pc;
-      if (op->op == ZX_OP_LUA_TAILCALL) {
-        calls.scalar[id] = 0;
-      }
       if (op->op != ZX_OP_GLOBAL_SET) {
         continue;
       }
@@ -1644,15 +1684,21 @@ static NativeCalls native_calls(const ZxProgram *p, const unsigned char *selecte
 /* Scalar parameters cross this LLVM-only ABI unboxed. A result stays boxed
  * unless every return has an independent numeric proof. Reuse managed slots so
  * large recursive frames retain the ordinary executor's native stack budget. */
-static void scalar_entry(FILE *out, const ZxFunction *f, uint32_t id, int numeric) {
+static void scalar_entry(FILE *out, const ZxFunction *f, uint32_t id,
+                         uint32_t runtime_id, uint32_t context_size, int numeric) {
   fprintf(out, "define internal %s @scalar_zx_%u(ptr %%parent, ptr %%closure",
           numeric ? "double" : "%Value", id);
   for (uint32_t i = 0; i < f->arity; i++) {
     fprintf(out, ", double %%arg%u", i);
   }
-  fputs(") {\nentry:\n  %size = load i32, ptr @zx_ir_context_size\n"
-        "  %ctx = alloca i8, i32 %size, align 16\n",
-        out);
+  fputs(") {\nentry:\n", out);
+  if (context_size) {
+    fprintf(out, "  %%ctx = alloca i8, i32 %u, align 16\n", context_size);
+  } else {
+    fputs("  %size = load i32, ptr @zx_ir_context_size\n"
+          "  %ctx = alloca i8, i32 %size, align 16\n",
+          out);
+  }
   fprintf(out,
           "  %%regsp = alloca ptr\n"
           "  %%localsp = alloca ptr\n"
@@ -1661,7 +1707,8 @@ static void scalar_entry(FILE *out, const ZxFunction *f, uint32_t id, int numeri
   for (uint32_t i = 0; i < f->arity; i++) {
     fprintf(out,
             "  %%ap%u = getelementptr %%Value, ptr %%args, i32 %u\n"
-            "  %%av%u = insertvalue %%Value {i32 %u, double 0.0}, double %%arg%u, 1\n"
+            "  %%av%u = insertvalue %%Value {i32 %u, double 0.0}, double "
+            "%%arg%u, 1\n"
             "  store %%Value %%av%u, ptr %%ap%u\n",
             i, i, i, ZX_NUMBER, i, i, i);
   }
@@ -1675,8 +1722,9 @@ static void scalar_entry(FILE *out, const ZxFunction *f, uint32_t id, int numeri
           "  %%result = getelementptr %%Value, ptr %%regs, i32 %%slot\n"
           "  call void @zx_ir_scalar_leave(ptr %%ctx, ptr %%result)\n"
           "  %%value = load %%Value, ptr %%result\n",
-          id, id, f->arity);
-  fputs(numeric ? "  %scalar = extractvalue %Value %value, 1\n  ret double %scalar\n}\n"
+          runtime_id, id, f->arity);
+  fputs(numeric ? "  %scalar = extractvalue %Value %value, 1\n  ret double "
+                  "%scalar\n}\n"
                 : "  ret %Value %value\n}\n",
         out);
 }
@@ -1711,7 +1759,9 @@ static int scalar_call(Emitter *e, const ZxInstruction *op, uint32_t pc) {
           "  %%target%u = call i32 @zx_ir_scalar_target(ptr %%callee%u, i32 %u)\n"
           "  %%valid%u = icmp ne i32 %%target%u, 0\n"
           "  br i1 %%valid%u, label %%scalar%u, label %%ordinary%u\nscalar%u:\n",
-          pc, pc, target - 1, pc, pc, pc, pc, pc, pc);
+          pc, pc,
+          e->calls->runtime_ids ? e->calls->runtime_ids[target - 1] : target - 1, pc,
+          pc, pc, pc, pc, pc);
   for (uint32_t j = 0; j < callee->arity; j++) {
     fprintf(e->out,
             "  %%ca%u_%u = getelementptr %%Value, ptr %%regs, i32 %u, i32 1\n"
@@ -1879,9 +1929,10 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
       } else {
         clear_fact(&e, a[0]);
         if (calls) {
-          facts[a[0]].target = op->op == ZX_OP_GLOBAL_GET ? calls->bindings[a[1]][a[2]]
-                               : op->count == 2           ? a[1] + 1
-                                                          : 0;
+          facts[a[0]].target = op->op == ZX_OP_GLOBAL_GET
+                                   ? binding_target(calls, a[1], a[2])
+                               : op->count == 2 ? call_target(calls, a[1])
+                                                : 0;
         }
       }
       break;
@@ -2127,6 +2178,46 @@ void compiler_llvm_body(FILE *out, const ZxFunction *f, uint32_t id) {
   }
 }
 
+/* The owner supplies an immutable bounded group, with its root at ordinal zero.
+ * No live program, heap, module slots or host pointers reach the worker. */
+void compiler_llvm_guest(FILE *out, const ZxFunction *functions,
+                         const uint32_t *runtime_ids, uint32_t count,
+                         const CompilerNativeBinding *hints, uint32_t hint_count,
+                         uint32_t context_size) {
+  if (!count || !context_size) {
+    zx_error("invalid guest native snapshot");
+  }
+  ZxProgram program = {.functions = (ZxFunction *)functions, .function_count = count};
+  NativeCalls calls = {.program = &program,
+                       .runtime_ids = runtime_ids,
+                       .hints = hints,
+                       .hint_count = hint_count};
+  calls.scalar = calloc(count, 1);
+  calls.number_result = calloc(count, 1);
+  if (!calls.scalar || !calls.number_result) {
+    zx_error("out of memory");
+  }
+  fputs("%Value = type {i32, double}\n", out);
+  declarations(out);
+  for (uint32_t i = 0; i < count; i++) {
+    calls.scalar[i] = scalar_function(functions + i);
+    calls.number_result[i] = calls.scalar[i] && number_result(functions + i);
+    if (calls.scalar[i]) {
+      scalar_entry(out, functions + i, i, runtime_ids[i], context_size,
+                   calls.number_result[i]);
+    }
+  }
+  int uses_dense_slot = 0;
+  for (uint32_t i = 0; i < count; i++) {
+    uses_dense_slot |= body(out, functions + i, i, 1, i == 0, &calls);
+  }
+  if (uses_dense_slot) {
+    dense_slot(out);
+  }
+  free(calls.scalar);
+  free(calls.number_result);
+}
+
 void compiler_llvm(FILE *out, const ZxProgram *p, CompilerImage image,
                    int functions_only, const char *app_root, const signed char *heat,
                    const char *profile) {
@@ -2169,7 +2260,7 @@ void compiler_llvm(FILE *out, const ZxProgram *p, CompilerImage image,
   NativeCalls calls = native_calls(p, selected);
   for (uint32_t i = 0; i < p->function_count; i++) {
     if (calls.scalar[i]) {
-      scalar_entry(out, p->functions + i, i, calls.number_result[i]);
+      scalar_entry(out, p->functions + i, i, i, 0, calls.number_result[i]);
     }
   }
   int uses_dense_slot = 0;

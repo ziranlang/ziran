@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Limit unlit skinned Three meshes to active texture coordinates when their
+  materials need no vertex colors, fog, dashes or tone mapping. Preserve alpha
+  masks, blending and color conversion while reducing Practice frame time.
+
+- Admit guarded JavaScript Map get/set loops to the optional LLVM loop compiler,
+  preserving receiver identity, method replacements, accessors and late coercions.
+  Measure complete process costs separately from generated loop entry spans.
+
 - Retain Python dictionary synchronization callbacks across observations, avoiding
   repeated bound-function allocations while preserving native Map scans,
   foreign writes and protected exception recovery.

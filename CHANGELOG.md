@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Convert Float16Array, DataView float16 and `Math.f16round` values with the
+  shared `bytes` IEEE-754 core used by Python `struct`, replacing the
+  runtime's own binary16 code.
+
 - Run Android ZX apps on a dedicated runtime thread. The UI thread forwards
   copied input, IME text and lifecycle events and never waits on app handlers
   for touch, hover, keys outside an editor, Back or memory trims; editor state

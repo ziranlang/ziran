@@ -44,6 +44,21 @@ int main(int argc, char **argv) {
   Node *stage = find("stage"), *empty = find("empty");
   assert(empty->w == 120 && empty->h == 60);
   assert(find("icon")->w == 16 && find("icon")->h == 16);
+  Node *step = find("step"), *number = find("step-number");
+  assert(number->w > 0 && number->h == 32);
+  assert(abs(number->x + number->w / 2 - (step->x + 24)) <= 1);
+  int image = -1, text = -1;
+  for (int i = 0; i < zx_ui.bundle->scene.npaint; i++) {
+    const AppPaint *paint = &zx_ui.bundle->scene.paint[i];
+    if (paint->kind == PaintImage && zx_ui.bundle->scene.image[paint->index].svg &&
+        zx_ui.bundle->scene.image[paint->index].x == step->x) {
+      image = i;
+    } else if (paint->kind == PaintText &&
+               !strcmp(zx_ui.bundle->scene.text[paint->index].text, "4")) {
+      text = i;
+    }
+  }
+  assert(image >= 0 && text > image);
 
   Node *positioned = find("positioned");
   assert(positioned->x == stage->x + 20 && positioned->y == stage->y + 80);
@@ -93,7 +108,8 @@ int main(int argc, char **argv) {
   zx_ui_close();
   zx_dispose(&runtime);
   free(bytes);
-  puts("PASS layout: image without source, titled SVG, positioned inline box, inset "
+  puts("PASS layout: image without source, titled SVG, SVG text, positioned inline "
+       "box, inset "
        "stretch, "
        "inline label activation, Tab selection, document keys and uncontrolled fields");
 }

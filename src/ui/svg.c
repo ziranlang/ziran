@@ -4,6 +4,8 @@
 #include "svg_path.h"
 #include "../bundle_internal.h"
 #include "tree.h"
+#include "layout/internal.h"
+#include "text_layout.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdlib.h>
@@ -17,11 +19,13 @@ enum {
   SvgPolyline,
   SvgPolygon,
   SvgGroup,
-  SvgLinePath
+  SvgLinePath,
+  SvgText
 };
 
 struct SvgNode {
-  int kind, viewbox, paint_flags, rx_mode, ry_mode;
+  int kind, viewbox, paint_flags, rx_mode, ry_mode, anchor, text_size, placed;
+  uint32_t text_fill;
   double x, y, w, h, cx, cy, r, rx, ry, x1, y1, x2, y2, box[4];
   SvgPath path;
   char *path_data;
@@ -99,9 +103,9 @@ static uint32_t color(const char *s) {
 }
 
 SvgNode *svg_create(const char *tag) {
-  static const char *const tags[] = {"svg",      "line",    "rect", "circle",
-                                     "polyline", "polygon", "g",    "path"};
-  for (int i = 0; i < 8; i++) {
+  static const char *const tags[] = {"svg",     "line", "rect", "circle", "polyline",
+                                     "polygon", "g",    "path", "text"};
+  for (int i = 0; i < 9; i++) {
     if (!strcmp(tag, tags[i])) {
       SvgNode *s = allocate(1, sizeof *s);
       s->kind = i;
@@ -154,6 +158,10 @@ void svg_attribute(SvgNode *s, const char *name, const char *value) {
     if ((target == &s->w || target == &s->h || target == &s->r) && *target < 0) {
       bundle_fatal("negative SVG size");
     }
+    return;
+  }
+  if (!strcmp(name, "text-anchor")) {
+    s->anchor = !strcmp(value, "middle") ? 1 : !strcmp(value, "end") ? 2 : 0;
     return;
   }
   if (!strcmp(name, "viewBox")) {
@@ -345,8 +353,33 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
     return;
   }
   SvgNode *shape = node->svg;
-  if (!shape || shape->kind == SvgRoot || *node->text) {
+  if (!shape || shape->kind == SvgRoot || (*node->text && shape->kind != SvgText)) {
     bundle_fatal("unsupported SVG child");
+  }
+  if (shape->kind == SvgText) {
+    const Style *style = &b->style[node->style_id];
+    if ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_NONE) {
+      return;
+    }
+    TextFont font = {style->font, (int)lround((style->size ? style->size : 16) * sy),
+                     style->weight, style->italic, 0};
+    int width = text_font_width(font, node->text);
+    double left = x + ox + shape->x * sx -
+                  (shape->anchor == 1   ? width / 2.0
+                   : shape->anchor == 2 ? width
+                                        : 0);
+    double top = y + oy + shape->y * sy - font.size * 0.8;
+    uint32_t fill = paint(
+        shape->paint_flags & 1 ? shape->path.fill : parent->path.fill,
+        shape->paint_flags & 4 ? shape->fill_alpha : parent->fill_alpha, inherited);
+    node->x = (int)lround(left);
+    node->y = (int)lround(top);
+    node->w = width;
+    node->h = font.size;
+    shape->text_size = font.size;
+    shape->text_fill = fill;
+    shape->placed = 1;
+    return;
   }
   Style *style = &b->style[node->style_id];
   if ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_NONE) {
@@ -513,6 +546,27 @@ static size_t shape_count(const Bundle *b, const Node *parent) {
   return count;
 }
 
+static void paint_texts(Bundle *b, const Node *parent) {
+  for (int i = 0; i < parent->nkids; i++) {
+    Node *node = &b->node[parent->kids[i]];
+    SvgNode *shape = node->svg;
+    if (!shape) {
+      continue;
+    }
+    if (shape->kind == SvgGroup) {
+      paint_texts(b, node);
+    } else if (shape->kind == SvgText && shape->placed) {
+      const Style *style = &b->style[node->style_id];
+      layout_add_text(
+          b, node->x, node->y, shape->text_size, style->font, style->weight,
+          style->italic,
+          style_background_color(shape->text_fill & 0xffffffu, shape->text_fill >> 24),
+          node->text);
+      shape->placed = 0;
+    }
+  }
+}
+
 void svg_layout(Bundle *b, int index, int x, int y, int width, int height,
                 unsigned long inherited) {
   Node *root = &b->node[index];
@@ -548,6 +602,7 @@ void svg_layout(Bundle *b, int index, int x, int y, int width, int height,
   b->scene.image[at] =
       (AppImage){.svg = &s->image, .x = x, .y = y, .w = width, .h = height};
   b->scene.paint[b->scene.npaint++] = (AppPaint){.kind = PaintImage, .index = at};
+  paint_texts(b, root);
 }
 
 int svg_hit(const Bundle *b, int index, int x, int y) {

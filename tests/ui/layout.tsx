@@ -11,6 +11,12 @@ export default (
         <title>Next</title>
         <path d="M0 0 L8 8" />
       </svg>
+      <svg id="step" viewBox="0 0 24 24" width={48} height={48}>
+        <circle cx={12} cy={12} r={12} />
+        <text id="step-number" x={12} y={16} text-anchor="middle">
+          4
+        </text>
+      </svg>
       <span
         id="positioned"
         style="position:absolute;left:20px;top:80px;width:120px;height:40px"

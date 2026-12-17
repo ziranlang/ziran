@@ -155,6 +155,7 @@ enum {
   X(polygon, ELEM_SHAPE, 0, 0, 0)                                                      \
   X(g, ELEM_SHAPE, 0, 0, 0)                                                            \
   X(path, ELEM_SHAPE, 0, 0, 0)                                                         \
+  X(text, ELEM_SHAPE, 0, 0, 0)                                                         \
   X(threeCanvas, ELEM_SCENE3D, 0, 0, 0)                                                \
   X(group, ELEM_OBJECT3D, 0, 0, 0)                                                     \
   X(mesh, ELEM_OBJECT3D, 0, 0, 0)                                                      \

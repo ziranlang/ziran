@@ -21,6 +21,9 @@
   focused element's handlers leave unhandled, like a document key listener, on
   every host. MUI Snackbar's Escape close uses it.
 
+- Draw SVG `<text>` with its `x`, `y` and `text-anchor`, scaled by the view box
+  and painted above the SVG's shapes, as MUI StepIcon numbers need.
+
 - Keep persistent popovers in the accessibility tree while a modal dialog is
   open, since they stay above it and keep their input.
 

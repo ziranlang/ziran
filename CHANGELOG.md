@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Reuse Android drawing geometry for clips and transforms, and expose frame
+  updates and painting separately in Android performance traces.
+
+- Draw WASM-4 lines and bitmap text through shared packed framebuffer words,
+  preserving clipping, drawing colors and cartridge memory layout.
+
 - Count benchmark workloads as matched only when both runtimes complete every
   timing pair. Keep execution failures unpaired even when compilation and
   correctness validation succeeded.

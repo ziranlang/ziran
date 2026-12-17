@@ -174,8 +174,8 @@ static RegFact fact_number_const(uint64_t bits) {
   return fact;
 }
 
-/* Only tags and word ranges cross control-flow edges. A register still lives
- * in the frame, with no LLVM temporary, literal or borrowed pointer carried
+/* Tags, word ranges and guarded closure candidates cross control-flow edges. A register
+ * still lives in the frame, with no LLVM temporary, literal or borrowed pointer carried
  * from a predecessor. Intersecting facts keeps exactly the common proofs. */
 enum {
   FLOW_WORD_SHIFT = 3,
@@ -187,8 +187,17 @@ enum {
 };
 
 typedef struct {
-  unsigned char **entry, *storage;
+  uint32_t target;
+  unsigned char kind;
+} FlowFact;
+
+typedef struct {
+  FlowFact **entry, *storage;
 } RegisterFlow;
+
+static uint32_t call_target(const NativeCalls *calls, uint32_t id);
+static uint32_t binding_target(const NativeCalls *calls, uint32_t module,
+                               uint32_t slot);
 
 /* A sum or difference of two words has magnitude below 2^33. This only
  * proves that fptosi to i64 is safe, not that the result is a word. */
@@ -196,25 +205,28 @@ static int word_sum(unsigned op, unsigned x, unsigned y) {
   return op <= 1 && x && y;
 }
 
-static RegFact flow_fact(unsigned char kind) {
+static RegFact flow_fact(FlowFact value) {
+  unsigned char kind = value.kind;
   if (kind & FLOW_NUMBER) {
     return (RegFact){.known = 1,
                      .tag = ZX_NUMBER,
                      .fits_i64 = (kind & FLOW_FITS) == FLOW_FITS,
-                     .word = kind >> FLOW_WORD_SHIFT};
+                     .word = kind >> FLOW_WORD_SHIFT,
+                     .target = value.target};
   }
   if (kind == FLOW_BOOL) {
-    return (RegFact){.known = 1, .tag = ZX_BOOLEAN};
+    return (RegFact){.known = 1, .tag = ZX_BOOLEAN, .target = value.target};
   }
-  return (RegFact){0};
+  return (RegFact){.target = value.target};
 }
 
 /* Classify successful results only. Dynamic operations still run, including
  * ToPrimitive, BigInt checks, throws and all reads through captured cells. */
-static void flow_step(const ZxFunction *f, const ZxInstruction *op,
-                      unsigned char *state) {
+static void flow_step(const ZxFunction *f, const ZxInstruction *op, FlowFact *state,
+                      const NativeCalls *calls) {
   const uint32_t *a = op->args;
   unsigned char kind = 0;
+  uint32_t target = 0;
   switch (op->op) {
   case ZX_OP_JUMP:
   case ZX_OP_BRANCH:
@@ -233,10 +245,17 @@ static void flow_step(const ZxFunction *f, const ZxInstruction *op,
     if (a[0] > f->registers || a[1] > f->registers - a[0]) {
       zx_error("bad native register range");
     }
-    memset(state + a[0], 0, a[1]);
+    memset(state + a[0], 0, a[1] * sizeof *state);
     return;
   case ZX_OP_MOVE:
-    kind = state[a[1]];
+    kind = state[a[1]].kind;
+    target = state[a[1]].target;
+    break;
+  case ZX_OP_GLOBAL_GET:
+    target = calls ? binding_target(calls, a[1], a[2]) : 0;
+    break;
+  case ZX_OP_CLOSURE:
+    target = calls && op->count == 2 ? call_target(calls, a[1]) : 0;
     break;
   case ZX_OP_NUMBER: {
     unsigned word = fact_number_const(((uint64_t)a[2] << 32) | a[1]).word;
@@ -265,12 +284,12 @@ static void flow_step(const ZxFunction *f, const ZxInstruction *op,
   case ZX_OP_UNARY:
     if (!a[1]) {
       kind = FLOW_BOOL;
-    } else if (a[1] == 2 || (state[a[2]] & FLOW_NUMBER)) {
+    } else if (a[1] == 2 || (state[a[2]].kind & FLOW_NUMBER)) {
       kind = a[1] == 3 ? FLOW_SIGNED : FLOW_NUMBER;
     }
     break;
   case ZX_OP_BINARY: {
-    unsigned x = state[a[2]], y = state[a[3]];
+    unsigned x = state[a[2]].kind, y = state[a[3]].kind;
     if (a[1] >= 6 && a[1] <= 11) {
       kind = FLOW_BOOL;
     } else if (a[1] <= 5 && (x & y & FLOW_NUMBER)) {
@@ -287,24 +306,26 @@ static void flow_step(const ZxFunction *f, const ZxInstruction *op,
     break;
   }
   if (op->count && a[0] < f->registers) {
-    state[a[0]] = kind;
+    state[a[0]] = (FlowFact){.kind = kind, .target = target};
   }
 }
 
-static RegisterFlow register_flow(const ZxFunction *f, const unsigned char *label) {
+static RegisterFlow register_flow(const ZxFunction *f, const unsigned char *label,
+                                  const NativeCalls *calls) {
   RegisterFlow flow = {0};
   size_t width = f->registers;
   size_t blocks = 1;
   for (uint32_t i = 1; i < f->length; ++i) {
     blocks += label[i];
   }
-  /* Bound the dense block-by-slot table for very large generated graphs. */
+  /* Keep the existing eight-million-slot proof budget for generated graphs. */
   if (blocks == 1 || !width || width > (8u << 20) / blocks) {
     return flow;
   }
   flow.entry = calloc(f->length, sizeof *flow.entry);
-  flow.storage = calloc(blocks, width);
-  unsigned char *state = malloc(width), *queued = calloc(f->length, 1);
+  flow.storage = calloc(blocks * width, sizeof *flow.storage);
+  FlowFact *state = malloc(width * sizeof *state);
+  unsigned char *queued = calloc(f->length, 1);
   uint32_t *work = calloc(blocks, sizeof *work);
   if (!flow.entry || !flow.storage || !state || !queued || !work) {
     zx_error("out of memory");
@@ -312,15 +333,15 @@ static RegisterFlow register_flow(const ZxFunction *f, const unsigned char *labe
   /* NULL is unreachable. The first incoming edge initializes a block. Later
    * edges can only lose bits, so loops converge without trusting a backedge. */
   flow.entry[0] = flow.storage;
-  unsigned char *next = flow.storage + width;
+  FlowFact *next = flow.storage + width;
   size_t count = 1;
   work[0] = 0;
   while (count) {
     uint32_t pc = work[--count];
     queued[pc] = 0;
-    memcpy(state, flow.entry[pc], width);
+    memcpy(state, flow.entry[pc], width * sizeof *state);
     do {
-      flow_step(f, f->code + pc++, state);
+      flow_step(f, f->code + pc++, state, calls);
     } while (pc < f->length && !label[pc]);
     const ZxInstruction *last = f->code + pc - 1;
     uint32_t successors[2];
@@ -334,16 +355,17 @@ static RegisterFlow register_flow(const ZxFunction *f, const unsigned char *labe
     }
     for (unsigned j = 0; j < n; ++j) {
       uint32_t dest = successors[j];
-      unsigned char *old = flow.entry[dest];
+      FlowFact *old = flow.entry[dest];
       int changed = !old;
       if (!old) {
-        flow.entry[dest] = memcpy(next, state, width);
+        flow.entry[dest] = memcpy(next, state, width * sizeof *state);
         next += width;
       } else {
         for (size_t k = 0; k < width; ++k) {
-          unsigned char merged = old[k] & state[k];
-          changed |= old[k] != merged;
-          old[k] = merged;
+          unsigned char kind = old[k].kind & state[k].kind;
+          uint32_t target = old[k].target == state[k].target ? old[k].target : 0;
+          changed |= old[k].kind != kind || old[k].target != target;
+          old[k] = (FlowFact){.kind = kind, .target = target};
         }
       }
       if (changed && !queued[dest]) {
@@ -450,10 +472,11 @@ static void word_binary(FILE *out, uint32_t k, uint32_t pc, int a_const, uint32_
 
 /* Tagged operations on non-numbers still have the language's coercion and
  * exception semantics. Only the proven numeric edge uses IEEE operations. */
+static const char *const number_ops[] = {
+    "fadd",     "fsub",     "fmul",     "fdiv",     NULL,       NULL,
+    "fcmp oeq", "fcmp une", "fcmp olt", "fcmp ole", "fcmp ogt", "fcmp oge"};
+
 static void binary(Emitter *e, const ZxInstruction *op, uint32_t pc) {
-  static const char *const ops[] = {"fadd",     "fsub",     "fmul",     "fdiv",
-                                    NULL,       NULL,       "fcmp oeq", "fcmp une",
-                                    "fcmp olt", "fcmp ole", "fcmp ogt", "fcmp oge"};
   FILE *out = e->out;
   uint32_t k = op->args[1];
   /* Lua has distinct opcode spaces for arithmetic and comparisons. Only
@@ -469,7 +492,7 @@ static void binary(Emitter *e, const ZxInstruction *op, uint32_t pc) {
     k = k < sizeof arithmetic / sizeof *arithmetic ? arithmetic[k] : UINT32_MAX;
   }
   int word = op->op == ZX_OP_BINARY && k >= 12 && k <= 17;
-  if (!word && (k >= sizeof ops / sizeof *ops || !ops[k])) {
+  if (!word && (k >= sizeof number_ops / sizeof *number_ops || !number_ops[k])) {
     flush_line(e);
     operation(e, op);
     if (e->has_debug_scope) {
@@ -579,7 +602,7 @@ static void binary(Emitter *e, const ZxInstruction *op, uint32_t pc) {
     word_binary(out, k, pc, a_const_word, xw, a_ssa, fa.i32_id, b_const_word, yw, b_ssa,
                 fb.i32_id, check_x, check_y);
   } else {
-    fprintf(out, "  %%v%u = %s double %%x%u, %%y%u\n", pc, ops[k], pc, pc);
+    fprintf(out, "  %%v%u = %s double %%x%u, %%y%u\n", pc, number_ops[k], pc, pc);
   }
   int comparison = !word && k >= 6;
   if (comparison) {
@@ -1541,7 +1564,7 @@ static void indexed(Emitter *e, const ZxInstruction *op, uint32_t pc,
  * block argument cannot supply this proof. Debug scopes can mutate live slots. */
 static int number_result(const ZxFunction *f) {
   unsigned char *label = calloc((size_t)f->length + 1, 1);
-  unsigned char *state = calloc(f->registers ? f->registers : 1, 1);
+  FlowFact *state = calloc(f->registers ? f->registers : 1, sizeof *state);
   if (!label || !state) {
     zx_error("out of memory");
   }
@@ -1558,27 +1581,137 @@ static int number_result(const ZxFunction *f) {
       label[pc + 1] = 1;
     }
   }
-  RegisterFlow flow = number ? register_flow(f, label) : (RegisterFlow){0};
+  RegisterFlow flow = number ? register_flow(f, label, NULL) : (RegisterFlow){0};
   for (uint32_t pc = 0; number && pc < f->length; pc++) {
     if (label[pc]) {
       if (flow.entry && flow.entry[pc]) {
-        memcpy(state, flow.entry[pc], f->registers);
+        memcpy(state, flow.entry[pc], f->registers * sizeof *state);
       } else {
-        memset(state, 0, f->registers);
+        memset(state, 0, f->registers * sizeof *state);
       }
     }
     const ZxInstruction *op = f->code + pc;
     if (op->op == ZX_OP_RETURN) {
       returns++;
-      number &= (state[op->args[0]] & FLOW_NUMBER) != 0;
+      number &= (state[op->args[0]].kind & FLOW_NUMBER) != 0;
     }
-    flow_step(f, op, state);
+    flow_step(f, op, state, NULL);
   }
   free(flow.entry);
   free(flow.storage);
   free(label);
   free(state);
   return number && returns;
+}
+
+/* A straight-line leaf may use only numeric values and operations that cannot
+ * allocate, throw, call, poll or inspect a frame. This deliberately excludes
+ * division, conversions, branches, debug scopes and all heap/global accesses.
+ * Use the same walk for proof and emission so an accepted opcode cannot gain
+ * an unchecked lowering. Zero denotes an unknown slot; other IDs name SSA
+ * arguments or numeric instructions, preserving aliases and local rebinding. */
+static void leaf_value(FILE *out, uint32_t value, uint32_t arity) {
+  if (value <= arity) {
+    fprintf(out, "%%arg%u", value - 1);
+  } else {
+    fprintf(out, "%%leafv%u", value);
+  }
+}
+
+static int scalar_leaf(FILE *out, const ZxFunction *f) {
+  uint32_t *regs = calloc(f->registers ? f->registers : 1, sizeof *regs);
+  uint32_t *locals = calloc(f->locals ? f->locals : 1, sizeof *locals);
+  if (!regs || !locals) {
+    zx_error("out of memory");
+  }
+  for (uint32_t i = 0; i < f->arity; i++) {
+    locals[i] = i + 1;
+  }
+  int returned = 0, valid = 1;
+  for (uint32_t pc = 0; valid && pc < f->length; pc++) {
+    const ZxInstruction *op = f->code + pc;
+    const uint32_t *a = op->args;
+    uint32_t value = f->arity + pc + 1;
+    if (returned) {
+      valid = 0;
+      break;
+    }
+    switch (op->op) {
+    case ZX_OP_LINE:
+      break;
+    case ZX_OP_UNDEFINED:
+      regs[a[0]] = 0;
+      break;
+    case ZX_OP_CLEAR:
+      memset(regs + a[0], 0, a[1] * sizeof *regs);
+      break;
+    case ZX_OP_ARGUMENT:
+      regs[a[0]] = a[1] < f->arity ? a[1] + 1 : 0;
+      break;
+    case ZX_OP_LOCAL_GET:
+      regs[a[0]] = locals[a[1]];
+      break;
+    case ZX_OP_LOCAL_SET:
+    case ZX_OP_LOCAL_NEW:
+      locals[a[0]] = regs[a[1]];
+      break;
+    case ZX_OP_MOVE:
+      regs[a[0]] = regs[a[1]];
+      break;
+    case ZX_OP_NUMBER:
+      if (out) {
+        fprintf(out, "  %%leafv%u = bitcast i64 %" PRIu64 " to double\n", value,
+                (uint64_t)a[1] | ((uint64_t)a[2] << 32));
+      }
+      regs[a[0]] = value;
+      break;
+    case ZX_OP_BINARY:
+      if (a[1] > 2 || !regs[a[2]] || !regs[a[3]]) {
+        valid = 0;
+        break;
+      }
+      if (out) {
+        fprintf(out, "  %%leafv%u = %s double ", value, number_ops[a[1]]);
+        leaf_value(out, regs[a[2]], f->arity);
+        fputs(", ", out);
+        leaf_value(out, regs[a[3]], f->arity);
+        fputc('\n', out);
+      }
+      regs[a[0]] = value;
+      break;
+    case ZX_OP_UNARY:
+      if ((a[1] != 1 && a[1] != 2) || !regs[a[2]]) {
+        valid = 0;
+        break;
+      }
+      if (a[1] == 2) {
+        regs[a[0]] = regs[a[2]];
+      } else {
+        if (out) {
+          fprintf(out, "  %%leafv%u = fneg double ", value);
+          leaf_value(out, regs[a[2]], f->arity);
+          fputc('\n', out);
+        }
+        regs[a[0]] = value;
+      }
+      break;
+    case ZX_OP_RETURN:
+      valid = regs[a[0]] != 0;
+      returned = 1;
+      if (out && valid) {
+        fputs("  ret double ", out);
+        leaf_value(out, regs[a[0]], f->arity);
+        fputc('\n', out);
+      }
+      break;
+    default:
+      valid = 0;
+      break;
+    }
+  }
+  free(regs);
+  free(locals);
+  return valid && returned;
 }
 
 static int scalar_function(const ZxFunction *f) {
@@ -1692,6 +1825,15 @@ static void scalar_entry(FILE *out, const ZxFunction *f, uint32_t id,
     fprintf(out, ", double %%arg%u", i);
   }
   fputs(") {\nentry:\n", out);
+  if (numeric && scalar_leaf(NULL, f)) {
+    fprintf(out,
+            "  %%leaf = call i32 @zx_ir_scalar_leaf(ptr %%parent, i32 %u)\n"
+            "  %%fast = icmp ne i32 %%leaf, 0\n"
+            "  br i1 %%fast, label %%leaf_body, label %%managed\nleaf_body:\n",
+            runtime_id);
+    scalar_leaf(out, f);
+    fputs("managed:\n", out);
+  }
   if (context_size) {
     fprintf(out, "  %%ctx = alloca i8, i32 %u, align 16\n", context_size);
   } else {
@@ -1850,7 +1992,8 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
                .operand_ops = operand_ops,
                .facts = facts,
                .has_debug_scope = has_debug_scope};
-  RegisterFlow flow = has_debug_scope ? (RegisterFlow){0} : register_flow(f, label);
+  RegisterFlow flow =
+      has_debug_scope ? (RegisterFlow){0} : register_flow(f, label, calls);
   int terminated = 0;
   for (uint32_t i = 0; i < f->length; i++) {
     const ZxInstruction *op = f->code + i;
@@ -2154,6 +2297,7 @@ static void declarations(FILE *out) {
       "declare hidden void @zx_ir_scalar_enter(ptr,ptr,ptr,ptr,ptr,ptr,i32)\n"
       "declare hidden void @zx_ir_scalar_leave(ptr,ptr)\n"
       "declare hidden i32 @zx_ir_scalar_target(ptr,i32)\n"
+      "declare hidden i32 @zx_ir_scalar_leaf(ptr,i32)\n"
       "declare hidden void @zx_ir_field(ptr,ptr,i32)\n"
       "declare hidden ptr @zx_ir_byte_get(ptr,ptr)\n"
       "declare hidden i32 @zx_ir_truth(ptr, i32)\ndeclare hidden void "

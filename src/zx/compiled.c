@@ -179,6 +179,38 @@ int zx_ir_scalar_target(const ZxValue *closure, uint32_t id) {
          closure->heap->function == id && !closure->heap->length;
 }
 
+/* Admission for a proven nonthrowing numeric leaf. No runtime state can be
+ * observed inside its straight-line arithmetic. Check the ordinary frame's
+ * depth and existing slot budget before eliding construction; growth, errors,
+ * debug hooks, collection debt and profiling keep the managed entry. The CALL
+ * safepoint has already run, with the closure and arguments rooted in parent.
+ * Successful admission records exactly one entry using the original ID. */
+int zx_ir_scalar_leaf(Invocation *parent, uint32_t id) {
+  ZxRuntime *r = parent->runtime;
+  const ZxFunction *fn = &r->program.functions[id];
+  ZxStackChunk *stack = r->stack;
+  size_t slots = (size_t)fn->registers + fn->locals;
+  if (!stack || slots > stack->capacity - stack->used || r->depth >= 512 ||
+      r->lua_debug_event || r->heap_count > r->next_collection ||
+      (r->next_collection_bytes && r->allocation_bytes >= r->next_collection_bytes)) {
+    return 0;
+  }
+#if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
+  if (zx_execution_profile) {
+    return 0;
+  }
+#endif
+#ifdef ZIRAN_GUEST_LLVM
+  if (parent->guest) {
+    zx_guest_compiled_hit(parent->guest, parent->guest_owner, id);
+  }
+#endif
+#ifdef ZIRAN_NATIVE_COUNTS
+  __atomic_fetch_add(&counts[id], UINT64_C(1), __ATOMIC_RELAXED);
+#endif
+  return 1;
+}
+
 void zx_ir_scalar_enter(Invocation *parent, Invocation *ctx, const ZxValue *closure,
                         ZxValue **registers, ZxValue **locals, const ZxValue *arguments,
                         uint32_t id) {
@@ -268,7 +300,8 @@ ZxValue zx_guest_enter(ZxRuntime *r, ZxValue closure, const ZxValue *args,
 /* Only the operations available to the ordinary compiled executor can be
    referenced by the emitter. No lookup of host exports by guest strings. */
 #define SYMBOL(name) {#name, (void (*)(void))name}
-const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_enter),
+const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
+                                          SYMBOL(zx_ir_scalar_enter),
                                           SYMBOL(zx_ir_scalar_leave),
                                           SYMBOL(zx_ir_scalar_target),
                                           SYMBOL(zx_ir_field),

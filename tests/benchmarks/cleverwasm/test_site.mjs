@@ -6,7 +6,12 @@ import { chromium } from "playwright-core";
 
 const site = resolve(import.meta.dirname, "../../../site");
 const report = "assets/cleverwasm-benchmarks-linux.json";
-const data = JSON.parse(readFileSync(join(site, report), "utf8"));
+const data = JSON.parse(
+  readFileSync(process.argv[2] ? resolve(process.argv[2]) : join(site, report), "utf8")
+);
+if (data._fixture) {
+  console.log(data._fixture);
+}
 assert.equal(data.ziran.format, "ZX04");
 const { workloads } = data;
 for (const row of workloads) {
@@ -23,6 +28,48 @@ for (const row of workloads) {
   }
 }
 const groups = new Set(workloads.map((row) => row.group));
+
+function unavailableWithSamples(data) {
+  const rows = data.workloads;
+  const measured = rows.find((row) => row.zx.length);
+  assert.ok(measured, "The fixture needs a measured positive control");
+  let unavailable = rows.find((row) => row.unavailable);
+  if (!unavailable) {
+    // A full recapture may have no unavailable row. Construct the negative
+    // fixture explicitly, keeping aggregate counts consistent so the row's
+    // forbidden samples are what the product validator must reject.
+    unavailable = rows.find((row) => row !== measured);
+    if (!unavailable.build.error) {
+      data.matched--;
+    }
+    data.attempted--;
+    data.unknown++;
+    data.unpaired = rows.length - data.matched;
+    unavailable.unavailable = "unknown";
+    unavailable.previous_error = "Synthetic test interruption";
+    delete unavailable.measured;
+    unavailable.build = {};
+    unavailable.clever = [];
+  }
+  unavailable.zx = structuredClone(measured.zx);
+}
+
+function timingFailure(data) {
+  const row = data.workloads.find(
+    (row) =>
+      !row.unavailable &&
+      !row.build.error &&
+      [row.zx, row.clever].every(
+        (batches) =>
+          batches.length === 4 && batches.every((batch) => batch.ms?.length === 5)
+      )
+  );
+  assert.ok(row, "The fixture needs a complete paired positive control");
+  row.zx[0] = { error: "Process timeout" };
+  data.matched--;
+  data.unpaired++;
+  return row;
+}
 
 function ratios(rows, metric) {
   const values = [];
@@ -56,6 +103,9 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("**/*", (route) => {
     const { pathname } = new URL(route.request().url());
+    if (pathname === `/${report}`) {
+      return route.fulfill({ json: data });
+    }
     const path = pathname === "/benchmarks" ? "benchmarks.html" : pathname;
     return route.fulfill({ path: join(site, path) });
   });
@@ -111,17 +161,15 @@ try {
     await page.textContent("#chart-coverage"),
     new RegExp(`${matched} plotted of 162 selected`)
   );
-  assert.match(
-    await page.textContent("#chart-coverage"),
-    new RegExp(
-      ["not_remeasured", "unknown"]
-        .map(
-          (key) =>
-            `${workloads.filter((row) => row.unavailable === key).length} ${key === "unknown" ? "unknown" : "not remeasured"}`
-        )
-        .join(".*")
-    )
-  );
+  for (const key of ["not_remeasured", "unknown"]) {
+    const count = workloads.filter((row) => row.unavailable === key).length;
+    if (count) {
+      assert.match(
+        await page.textContent("#chart-coverage"),
+        new RegExp(`${count} ${key === "unknown" ? "unknown" : "not remeasured"}`)
+      );
+    }
+  }
   assert.equal(await page.locator("#aggregate-charts .bar").count(), 0);
   assert.match(await page.textContent(".ratio-reference"), /reference = 1×/);
   const mean = geometricMean(ratios(workloads, "p95"));
@@ -153,7 +201,13 @@ try {
   assert.equal(await page.locator("#rows > details").count(), 0);
   await page.fill("#workload-search", "core");
   assert.equal(await page.locator("#rows > details").count(), 10);
-  assert.equal(await page.locator("#workload-chart .workload-point").count(), 10);
+  assert.equal(
+    await page.locator("#workload-chart .workload-point").count(),
+    ratios(
+      workloads.filter((row) => row.group === "core"),
+      "p95"
+    ).length
+  );
   await page.fill("#workload-search", "");
   for (const scheme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme: scheme });
@@ -236,6 +290,50 @@ try {
   await page.locator("#application-results").waitFor();
   assert.ok(await page.isHidden("#clever-groups"));
 
+  // A successful build can still have a failed timed pair. It is an actual
+  // attempt with provenance, but must be excluded from every speed score.
+  const partial = structuredClone(data);
+  const failedTiming = timingFailure(partial);
+  assert.equal(partial.attempted, data.attempted);
+  await page.route(`**/${report}`, (route) => route.fulfill({ json: partial }), {
+    times: 1
+  });
+  await page.goto("http://127.0.0.1/benchmarks?compare=cleverwasm&platform=linux");
+  await page.locator("#group-results tr").first().waitFor();
+  const partialMatched = ratios(partial.workloads, "median").length;
+  assert.equal(partialMatched, data.matched - 1);
+  assert.equal(
+    await page
+      .locator("#group-results tr")
+      .first()
+      .evaluate((row) => row.cells[1].textContent),
+    `${partialMatched}/${workloads.length}`
+  );
+  assert.match(
+    await page.textContent("#intro"),
+    new RegExp(`${partial.unpaired} unpaired`)
+  );
+  assert.equal(
+    await page.locator("#workload-chart .workload-point").count(),
+    partialMatched
+  );
+  assert.equal(
+    await page.locator(`#workload-chart [data-workload="${failedTiming.id}"]`).count(),
+    0
+  );
+  await page.selectOption("#result", "error");
+  const failedDetail = page.locator(
+    `#rows > details[data-workload="${failedTiming.id}"]`
+  );
+  await failedDetail.locator(":scope > summary").click();
+  assert.match(await failedDetail.innerText(), /Process timeout/);
+  await page.goto("http://127.0.0.1/benchmarks?compare=cleverwasm&platform=linux");
+  await page.locator("#group-results tr").first().waitFor();
+  assert.equal(
+    await page.locator("#workload-chart .workload-point").count(),
+    data.matched
+  );
+
   // A partial refresh or non-native run must never produce a speed claim.
   for (const [change, reason] of [
     [({ ziran }) => delete ziran.format, "Expected a verified ZX04 cleverWASM report"],
@@ -251,14 +349,14 @@ try {
       "Missing current measurement provenance"
     ],
     [
+      (data) => delete timingFailure(data).build.profile_sha256,
+      "Missing current measurement provenance"
+    ],
+    [
       ({ workloads: rows }) => (rows[1].id = rows[0].id),
       "Incomplete cleverWASM corpus"
     ],
-    [
-      ({ workloads: rows }) =>
-        (rows.find((row) => row.unavailable).zx = rows.find((row) => row.zx.length).zx),
-      "Unexpected samples or profile for unavailable workload"
-    ],
+    [unavailableWithSamples, "Unexpected samples or profile for unavailable workload"],
     [
       ({ workloads: rows }) =>
         (rows.find((row) => row.zx.length).build.interpreted = 1),

@@ -50,6 +50,26 @@ python3 -B tests/benchmarks/cleverwasm/refresh.py \
   --inputs "$retained" --work "$new_capture" --cpu 31 --memory-mib 4096
 ```
 
+The default attempts the same fixed 65 and eleven additional inputs. To make a
+fresh attempt at **every one of the 162 original inputs**, add `--all` and use
+another new directory:
+
+```sh
+python3 -B tests/benchmarks/cleverwasm/refresh.py \
+  --inputs "$retained" --work "$new_full_capture" --cpu 31 --memory-mib 4096 --all
+```
+
+Full mode first records the fixed 65, then the eleven additional inputs, then
+the other 86. It keeps `fixed.json` and `expanded.json` as separate checkpoints
+and writes `full.json` after all 162 attempts. Each selected input gets a new
+translation, image, native package, execution diagnostic and four fresh timing
+pairs under the same build and runtime budgets. Only verified upstream Wasm,
+archives and reference tools are reused. An input needs no successful historical
+build to be attempted: its new adapter hash is recorded, and any known prior
+adapter hash must still match. Failed builds retain their available source,
+diagnostic and profile hashes alongside the files and error. No older timings
+fill a missing or failed attempt.
+
 Run through the managed project command service and shared performance lock,
 with `MAKEFLAGS=-j1` and `JOBS=1`. The refresh preserves the pinned CPU and
 experiment settings. It requires a 4 GiB task memory allowance plus 2 GiB of
@@ -58,19 +78,44 @@ harness, SDK and tool hashes and verifies them after capture.
 
 `submitted.json` identifies the attempt. Inspect its saved job and receipts before
 retrying. A completed capture writes `fixed.json`, `expanded.json` and a verified
-`receipt.json`. Failed or interrupted attempts retain their evidence and must not
-replace the published score. Unpaired rows keep empty timing arrays and do not
-contribute to aggregate ratios. The [report index](../../../plans/zx04/suites/run-status.json)
+`receipt.json`; full mode also records the exact `full.json` hash in that receipt.
+Reports name their scope (`fixed65`, `expanded76` or `full162`) and list the
+attempted indices. The validator checks those indices against the original
+cohorts. A full report must contain a fresh attempt for all 162 rows, including
+the two historically interrupted inputs. A new successful row requires a
+current measurement timestamp, source/image/native/profile hashes, positive
+compiled-body counts with zero interpreter entries, all build phases, and the
+complete warmup/process/sample records. A fresh failure stays unpaired; an
+unattempted historical interruption stays unknown. Neither can supply a score.
+Failed or interrupted captures retain their evidence and must not
+replace the published score. Unpaired rows do not contribute to aggregate
+ratios. Unattempted rows have empty arrays; failed or
+incomplete pairs retain only their actual samples. The [report index](../../../plans/zx04/suites/run-status.json)
 pins the exact files used by the website.
 
 ```sh
 python3 -B tests/benchmarks/cleverwasm/compare.py \
   --zx04 site/assets/cleverwasm-benchmarks-linux.json
+python3 -B tests/benchmarks/cleverwasm/compare.py \
+  --zx04 "$new_full_capture/full.json"
 ```
+
+The comparison reports the full current scope separately from the original
+fixed-65 cohort. Before/after timing ratios use only complete matched input
+intersections; newly successful inputs are listed as gains, without assigning
+historical times to them. These commands verify report structure and evidence
+fields; retained artifact files and capture receipts supply the underlying
+measurement provenance. Do not publish a full-scope result before its capture
+and source/cohort gates complete.
 
 ## Check the website report
 
 Run `node tests/benchmarks/cleverwasm/test_site.mjs` from the repository root with the pinned npm dependencies and Chromium installed. Set `CHROMIUM` to override `/usr/bin/chromium`. This offline check recomputes the median and p95 ratios from the saved samples, compares all groups with the rendered page and checks that partial or interpreted runs cannot produce a score. It does not time any workloads.
+
+An optional report path checks a retained capture without changing site assets:
+`node tests/benchmarks/cleverwasm/test_site.mjs "$new_full_capture/full.json"`.
+The negative unavailable-row fixture also works when a full report has no
+unavailable rows; zero-count status labels need not appear in its chart.
 
 ## Static indirect calls
 

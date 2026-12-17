@@ -1,4 +1,4 @@
-"""Refresh the fixed 65 and separate 11 with fresh canonical ZX04 tools.
+"""Refresh the fixed 65 and separate 11, optionally all 162 original inputs.
 
 Run from the canonical checkout through desktop_run under the shared bench lock.
 Retained upstream inputs are verified and copied; prior ZX artifacts are unused.
@@ -67,6 +67,28 @@ def snapshot():
     return {str(p.relative_to(ROOT)): digest(p) for p in sorted(paths)}
 
 
+def selection(baseline, all_inputs=False):
+    rows = baseline['workloads']
+    fixed = [i for i, row in enumerate(rows) if 'error' not in row['build']]
+    assert len(rows) == 162 and len(fixed) == 65
+    assert set(fixed).isdisjoint(ADDITIONAL) and len(set(ADDITIONAL)) == 11
+    expanded = fixed + ADDITIONAL
+    remaining = [i for i in range(len(rows)) if i not in expanded]
+    return fixed, expanded, expanded + remaining if all_inputs else expanded
+
+
+def record_source(folder, build, previous):
+    # Newly attempted inputs need not have a previously generated adapter.
+    # Whenever a known adapter exists, keep its source identity comparable.
+    source = folder / 'bench.c'
+    if source.exists():
+        build['source_sha256'] = digest(source)
+        for row in previous:
+            known = row['build'].get('source_sha256')
+            if known:
+                assert build['source_sha256'] == known, 'Guest adapter changed'
+
+
 def main(options):
     work = options.work.resolve()
     retained = options.inputs.resolve()
@@ -81,16 +103,16 @@ def main(options):
     work.mkdir()
     save(work / 'submitted.json', {'started': now(), 'command': sys.argv,
          'memory_allowance_mib': options.memory_mib, 'headroom_mib': 2048,
-         'available_memory_bytes': available, 'status': 'running'})
+         'available_memory_bytes': available, 'status': 'running',
+         'capture_scope': 'full162' if options.all else 'expanded76'})
     baseline_path = ROOT / 'plans/zx04/suites/cleverwasm.json'
     baseline = read(baseline_path)
     previous = read(ROOT / 'site/assets/cleverwasm-benchmarks-linux.json')
     previous_expanded = read(ROOT / 'plans/zx04/suites/cleverwasm-expanded.json')
     cases = read(retained / 'cases.json')
-    fixed = [i for i, row in enumerate(baseline['workloads']) if 'error' not in row['build']]
+    fixed, expanded_indices, selected = selection(baseline, options.all)
     assert len(cases) == len(baseline['workloads']) == 162
-    assert len({case['id'] for case in cases}) == 162 and len(fixed) == 65
-    assert set(fixed).isdisjoint(ADDITIONAL) and len(ADDITIONAL) == 11
+    assert len({case['id'] for case in cases}) == 162
     assert baseline['affinity'] == options.cpu and options.cpu in os.sched_getaffinity(0)
     for case, row in zip(cases, baseline['workloads'], strict=True):
         assert all(case[k] == row[k] for k in ['id', 'args', 'sha256', 'export'])
@@ -157,23 +179,24 @@ def main(options):
     os.sched_setaffinity(0, {options.cpu})
     (work / 'zx').mkdir()
     measured = {}
-    for index in fixed + ADDITIONAL:
+    for index in selected:
         case = cases[index]
         folder = work / 'zx' / str(index)
         start = monotonic()
         print(now(), 'building', index, case['id'], flush=True)
         build = package(work, case, folder)
         build['packaging_seconds'] = monotonic() - start
+        record_source(folder, build, [report['workloads'][index]
+                                      for report in (previous, previous_expanded)])
+        if (folder / 'diagnostic').exists():
+            build['diagnostic_sha256'] = digest(folder / 'diagnostic')
         if 'error' not in build:
-            build['source_sha256'] = digest(folder / 'bench.c')
-            old_row = (previous if index in fixed else previous_expanded)['workloads'][index]
-            assert build['source_sha256'] == old_row['build']['source_sha256'], 'Guest adapter changed'
             assert digest(folder / 'app/ziran-run') == revision['runner']
         save(folder / 'build.json', build)
         validated = check(work, case, index, env)
-        if 'compiled_bodies' in validated:
+        if (folder / 'entries.tsv').exists():
             validated['profile_sha256'] = digest(folder / 'entries.tsv')
-            save(folder / 'validation.json', validated)
+        save(folder / 'validation.json', validated)
         row = measure(work, case, index, env, validated)
         row['measured'] = now()
         measured[index] = row
@@ -181,11 +204,21 @@ def main(options):
         print(now(), 'measured', index, case['id'], medians(row, zx04=True, phases=True),
               row['build'].get('error', ''), flush=True)
         if len(measured) == 65:
-            assemble(work / 'fixed.json', baseline, baseline_path, measured, revision)
-    assemble(work / 'expanded.json', baseline, baseline_path, measured, revision)
-    expanded = read(work / 'expanded.json')
-    expanded['extension'] = {'fixed_sha256': digest(work / 'fixed.json'), 'added_indices': ADDITIONAL}
-    save(work / 'expanded.json', expanded)
+            assemble(work / 'fixed.json', baseline, baseline_path, measured, revision, 'fixed65')
+        if len(measured) == len(expanded_indices):
+            assemble(work / 'expanded.json', baseline, baseline_path, measured, revision, 'expanded76')
+            expanded = read(work / 'expanded.json')
+            expanded['extension'] = {'fixed_sha256': digest(work / 'fixed.json'), 'added_indices': ADDITIONAL}
+            save(work / 'expanded.json', expanded)
+    reports = ['fixed', 'expanded']
+    if options.all:
+        assemble(work / 'full.json', baseline, baseline_path, measured, revision, 'full162')
+        full = read(work / 'full.json')
+        full['extension'] = {'fixed_sha256': digest(work / 'fixed.json'),
+                             'expanded_sha256': digest(work / 'expanded.json'),
+                             'added_indices': selected[len(expanded_indices):]}
+        save(work / 'full.json', full)
+        reports.append('full')
     after = snapshot()
     save(work / 'inputs-after.json', after)
     assert after == before, 'Canonical source changed during capture'
@@ -194,8 +227,11 @@ def main(options):
     assert digest(work / 'ziran-compile') == revision['compiler']
     assert digest(work / 'ziran-run') == revision['runner']
     assert digest(work / 'clever-jit') == baseline['host_sha256']
+    assert digest(work / 'cases.json') == revision['manifest_sha256']
+    assert all(digest(work / case['wasm']) == case['sha256'] for case in cases)
+    assert digest(wasm2c) == revision['wasm2c']
     assert all(digest(Path(value['path'])) == value['sha256'] for value in toolchains.values())
-    for name in ['fixed', 'expanded']:
+    for name in reports:
         result = subprocess.check_output([sys.executable, '-B', HARNESS / 'compare.py', '--zx04', work / (name + '.json')], cwd=ROOT)
         (work / (name + '-comparison.json')).write_bytes(result)
     receipt = read(work / 'submitted.json')
@@ -204,11 +240,13 @@ def main(options):
         canonical_sources_unchanged=True, fixed_sha256=digest(work / 'fixed.json'),
         expanded_sha256=digest(work / 'expanded.json'),
         peak_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+    if options.all:
+        receipt['full_sha256'] = digest(work / 'full.json')
     save(work / 'receipt.json', receipt)
     print(now(), 'verified', receipt, flush=True)
 
 
-def assemble(path, baseline, baseline_path, measured, revision):
+def assemble(path, baseline, baseline_path, measured, revision, scope):
     from compare import medians
     report = {k: copy.deepcopy(v) for k, v in baseline.items() if k not in {'workloads', 'measured', 'ziran'}}
     rows = []
@@ -223,6 +261,7 @@ def assemble(path, baseline, baseline_path, measured, revision):
             rows.append(row)
     matched = sum(medians(row, zx04=True, phases=True) is not None for row in measured.values())
     report.update(schema=2, ziran=revision, baseline_sha256=digest(baseline_path), workloads=rows,
+                  capture_scope=scope, attempted_indices=list(measured),
                   attempted=len(measured), matched=matched, unpaired=162-matched,
                   unknown=sum(row.get('unavailable') == 'unknown' for row in rows),
                   measured=max(row['measured'] for row in measured.values()))
@@ -235,6 +274,8 @@ if __name__ == '__main__':
     parser.add_argument('--work', type=Path, required=True)
     parser.add_argument('--cpu', type=int, default=31)
     parser.add_argument('--memory-mib', type=int, default=4096)
+    parser.add_argument('--all', action='store_true',
+                        help='Attempt all 162 original inputs; retain fixed65 and expanded76 checkpoints')
     options = parser.parse_args()
     try:
         main(options)

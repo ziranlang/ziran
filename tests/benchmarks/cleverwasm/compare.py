@@ -47,6 +47,9 @@ def medians(row, *, zx04=False, phases=False):
         samples = []
         for batch in row[side]:
             if 'error' in batch:
+                if (not isinstance(batch['error'], str) or not batch['error']
+                        or any(key in batch for key in ('ms', 'warmup_ms', 'process_ms'))):
+                    raise ValueError('Samples attached to failed batch: ' + row['id'])
                 continue
             values = batch['ms']
             if len(values) != 5 or not all(map(duration, values)):
@@ -84,17 +87,48 @@ def recheck(row, previous, captured, measured, phases):
     if 'unavailable' in row:
         status = 'unknown' if original.get('interrupted') else 'not_remeasured'
         if ('error' not in original or row['unavailable'] != status
-                or row['previous_error'] != original['error'] or 'measured' in row
+                or row.get('previous_error') != original['error'] or 'measured' in row
                 or row['zx'] != [] or row['clever'] != [] or row['build'] != {}):
             raise ValueError('Invalid unmeasured workload: ' + name)
         return None
-    if original.get('interrupted') or not captured <= datetime.fromisoformat(row['measured']) <= measured:
+    try:
+        fresh = captured <= datetime.fromisoformat(row.get('measured', '')) <= measured
+    except (TypeError, ValueError):
+        fresh = False
+    if (not fresh or 'previous_error' in row or 'interrupted' in row['build']
+            or not duration(row['build'].get('packaging_seconds'))):
         raise ValueError('Unexpected measurement: ' + name)
-    if 'error' not in row['build']:
+    if 'error' in row['build']:
+        if not isinstance(row['build']['error'], str) or not row['build']['error']:
+            raise ValueError('Missing attempt failure: ' + name)
+    else:
         for key in ('source_sha256', 'profile_sha256'):
             if not re.fullmatch('[0-9a-f]{64}', row['build'].get(key, '')):
                 raise ValueError(f'Missing {key}: {name}')
+        if type(row['build'].get('image_bytes')) is not int or row['build']['image_bytes'] <= 16:
+            raise ValueError('Invalid image size: ' + name)
     return medians(row, zx04=True, phases=phases)
+
+
+def scope_check(report, previous, current):
+    scope = report.get('capture_scope')
+    indices = report.get('attempted_indices')
+    # Historical schema-2 reports predate explicit capture scopes.
+    if scope is None and indices is None:
+        if all('unavailable' not in row for row in current.values()):
+            raise ValueError('Full recapture requires explicit full162 scope')
+        return 'reported_subset'
+    fixed = [i for i, row in enumerate(previous.values()) if 'error' not in row['build']]
+    additional = [17, 18, 19, 20, 21, 22, 25, 34, 37, 38, 45]
+    expanded = fixed + additional
+    scopes = {'fixed65': fixed, 'expanded76': expanded,
+              'full162': expanded + [i for i in range(162) if i not in expanded]}
+    attempted = [i for i, row in enumerate(current.values()) if 'unavailable' not in row]
+    if (not isinstance(scope, str) or scope not in scopes or not isinstance(indices, list)
+            or any(type(i) is not int for i in indices)
+            or indices != scopes[scope] or sorted(indices) != attempted):
+        raise ValueError('Inconsistent capture scope')
+    return scope
 
 
 def compare(old, new, *, baseline=BASE):
@@ -124,7 +158,12 @@ def compare(old, new, *, baseline=BASE):
             raise ValueError('Changed ZX04 baseline or workload order')
         captured = datetime.fromisoformat(new['ziran']['captured'])
         measured = datetime.fromisoformat(new['measured'])
-        after = {k: recheck(v, previous[k], captured, measured, phases) for k, v in current.items()}
+        if captured > measured:
+            raise ValueError('Capture ends before it starts')
+        # Every fresh refresh uses the current warmup/process/build records,
+        # including rows whose historical attempt was interrupted or failed.
+        after = {k: recheck(v, previous[k], captured, measured, True) for k, v in current.items()}
+        scope = scope_check(new, previous, current)
         unavailable = Counter(v['unavailable'] for v in current.values() if 'unavailable' in v)
         totals = score(after)
         if (new['attempted'] != len(current) - unavailable.total()
@@ -133,6 +172,7 @@ def compare(old, new, *, baseline=BASE):
             raise ValueError('Inconsistent coverage counts')
     else:
         after = {k: medians(v, zx04=True, phases=phases) for k, v in current.items()}
+        scope = 'original_comparison'
     # Keep the original cohort fixed even if different workloads finished this time.
     fixed = {k: after[k] for k in before if before[k]}
     expected = 65 if refresh else 60
@@ -151,7 +191,9 @@ def compare(old, new, *, baseline=BASE):
                 reason = row['build']['error']
                 errors.add('zx: ' + ('Wrong result' if reason.startswith('Expected ') else reason))
             reasons.update(sorted(errors))
-    return dict(baseline=baseline, original=score(before), total=score(after),
+    return dict(baseline=baseline, capture_scope=scope,
+                attempted=sum('unavailable' not in row for row in current.values()),
+                original=score(before), total=score(after),
                 lost=[k for k, v in fixed.items() if not v],
                 gained=[k for k in after if after[k] and not before[k]],
                 failures=dict(reasons), fixed_count=len(fixed),

@@ -90,6 +90,27 @@ int main(int argc, char **argv) {
   assert(strstr(find("escapes")->text, "Escapes 1"));
 
   assert(find("grow")->h == 80 && find("short")->h == 18);
+  Node *scroller = find("scroller");
+  assert(find("heading")->y == scroller->y);
+  assert(zx_ui_scroll_element_by(&runtime, "scroller", 60));
+  zx_ui_update();
+  scroller = find("scroller");
+  Node *heading = find("heading");
+  assert(heading->y == scroller->y && heading->h == 20);
+  int heading_paint = -1, row_paint = -1;
+  for (int i = 0; i < zx_ui.bundle->scene.npaint; i++) {
+    const AppPaint *paint = &zx_ui.bundle->scene.paint[i];
+    if (paint->kind != PaintText) {
+      continue;
+    }
+    const char *text = zx_ui.bundle->scene.text[paint->index].text;
+    if (!strcmp(text, "Today")) {
+      heading_paint = i;
+    } else if (!strcmp(text, "Row 10")) {
+      row_paint = i;
+    }
+  }
+  assert(heading_paint > row_paint && row_paint >= 0);
   const Bundle *b = zx_ui.bundle;
   assert(b->style[find("styled")->style_id].letter_spacing == 3);
   zx_ui_activate((int)(find("unstyle") - zx_ui.bundle->node));
@@ -134,6 +155,6 @@ int main(int argc, char **argv) {
   zx_dispose(&runtime);
   free(bytes);
   puts("PASS layout: images, SVG title and text, positioned and stretched boxes, "
-       "labels, Tab selection, document keys, outside clicks, style elements, "
-       "uncontrolled fields and field sizing");
+       "labels, Tab selection, document keys, outside clicks, style elements, sticky "
+       "headings, uncontrolled fields and field sizing");
 }

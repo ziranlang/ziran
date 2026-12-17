@@ -125,6 +125,9 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
   if (grouped) {
     retained = 0;
   }
+  if (layout_sticky(b, index)) {
+    retained = 0;
+  }
   scroll->retained = retained;
   if (retained) {
     scroll->content = content;
@@ -138,6 +141,7 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
       layout_shift_nodes(b, n->kids[i], dx, dy);
     }
   }
+  layout_stick(b, index, layout_content_clip(b, index).y, content.to);
 }
 
 /* A nested clip must be intersected with the viewport again after a move.

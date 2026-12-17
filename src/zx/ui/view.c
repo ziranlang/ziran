@@ -311,6 +311,7 @@ static void update_frame(double time, enum Refresh refresh) {
       zx_error("measured UI layout did not settle");
     }
   }
+  layout_stick(zx_ui.bundle, -1, zx_ui.scroll_y, layout_scene_mark(zx_ui.bundle));
   shift_scene(zx_ui.bundle, -zx_ui.scroll_y);
   zx_ui_input_paint();
   select_paint(&zx_ui.dropdown, zx_ui.bundle);
@@ -374,7 +375,7 @@ int zx_ui_scroll_element_by(ZxRuntime *r, const char *id, int pixels) {
 }
 
 static int can_retain_scroll(void) {
-  return !zx_ui.pointer.down && can_keep_scene();
+  return !zx_ui.pointer.down && can_keep_scene() && !layout_sticky(zx_ui.bundle, -1);
 }
 
 static int present_retained_scroll(int dy, AppScrollPaint scrollport) {

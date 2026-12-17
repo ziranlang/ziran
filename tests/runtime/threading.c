@@ -101,7 +101,7 @@ static void square(void *payload) {
   assert(zx_executor_is_owner(p->pool));
   char name[16];
   assert(!pthread_getname_np(pthread_self(), name, sizeof name));
-  assert(!strcmp(name, "ZX job"));
+  assert(!strcmp(name, "zx-job"));
   p->output = p->input * p->input;
 }
 

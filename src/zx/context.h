@@ -26,6 +26,9 @@ typedef struct {
   ZxStackChunk *stack, *base;
   ZxRoots *roots;
   unsigned depth;
+  /* The fiber's own shadow stack in its runtime's linear memory. */
+  ZxMemory *memory;
+  uint32_t memory_stack, memory_limit, memory_bytes;
   uint32_t profile_span;
   ZxThreadCall *thread_call;
 } ZxFiber;

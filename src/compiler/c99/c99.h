@@ -270,9 +270,8 @@ struct CVar {
   C99 *unit;
   CVar *definition;
   int address_taken;
-  uint32_t pointer_slot; /* private global block and offset, zero for memory */
-  uint32_t reg;          /* register or pointer register for automatic storage */
-  uint32_t wide_hi;      /* high word of a split automatic integer, or zero */
+  uint32_t pointer_slot; /* typed module slot of a promoted static, or zero */
+  uint32_t reg;          /* register or address register for automatic storage */
   struct CFn *function;  /* set when the declaration names a defined function */
   CVar *next;
 };
@@ -303,11 +302,10 @@ struct CFn {
   int is_static;
   int defined;
   int index; /* ZX function index */
-  /* A scalar body lowered to typed registers at typed_index. index then holds
-     the dynamic entry adapter that converts and calls it. */
+  /* The typed body at typed_index. index holds the dynamic entry adapter
+     that converts and calls it. */
   int typed;
   uint32_t typed_index;
-  unsigned wide_cost; /* estimated growth from direct calls returning wide integers */
   CFn *next;
 };
 
@@ -337,8 +335,6 @@ struct C99 {
   const char *file;
   CVar *return_slot;
   CScope *file_scope; /* set by c99_parse; lowering walks it for globals */
-  /* Lower every function to typed code over linear memory. */
-  int linear;
 };
 
 void c99_frontend(C99 *c);

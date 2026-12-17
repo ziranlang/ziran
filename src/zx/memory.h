@@ -17,7 +17,12 @@
    address. The four bytes at that address hold a marker derived from the
    address, so a later byte write makes the entry stale; the collector drops
    stale entries and marks the others. */
-enum { ZX_MEMORY_RESERVED = 16, ZX_MEMORY_PAGE = 4096, ZX_MEMORY_STACK = 1u << 20 };
+enum {
+  ZX_MEMORY_RESERVED = 16,
+  ZX_MEMORY_PAGE = 4096,
+  ZX_MEMORY_STACK = 1u << 20,
+  ZX_MEMORY_FIBER_STACK = 1u << 16
+};
 
 struct ZxMemoryRef {
   uint32_t address;
@@ -141,19 +146,32 @@ static inline uint32_t zx_memory_zeroed(ZxMemory *m, uint32_t count, uint32_t si
 }
 
 /* Shadow stack frames for addressable locals, temporaries and variadic
-   arguments. Frames are released in order by the function that took them. */
+   arguments. Frames are released in order by the function that took them.
+   Each fiber runs on its own shadow stack, swapped with its execution. */
 static inline uint32_t zx_memory_stack_enter(ZxMemory *m, uint32_t bytes) {
   if (!m->stack_limit) {
-    m->stack_limit = zx_memory_alloc(m, ZX_MEMORY_STACK);
-    m->stack = m->stack_limit + ZX_MEMORY_STACK;
+    uint32_t size = m->stack_bytes ? m->stack_bytes : ZX_MEMORY_STACK;
+    m->stack_limit = zx_memory_alloc(m, size);
+    m->stack = m->stack_limit + size;
   }
-  m->stack -= (bytes + 15) & ~UINT32_C(15);
+  uint32_t frame = (bytes + 15) & ~UINT32_C(15);
+  if (m->stack < m->stack_limit || frame > m->stack - m->stack_limit) {
+    zx_error("stack overflow (C frames exceed the shadow stack)");
+  }
+  m->stack -= frame;
   memset(m->base + m->stack, 0, bytes);
   return m->stack;
 }
 
 static inline void zx_memory_stack_leave(ZxMemory *m, uint32_t bytes) {
   m->stack += (bytes + 15) & ~UINT32_C(15);
+}
+
+/* After an abrupt exit, return to a saved stack pointer. Zero was saved
+   before the stack existed and means its top. */
+static inline void zx_memory_stack_restore(ZxMemory *m, uint32_t saved) {
+  uint32_t size = m->stack_bytes ? m->stack_bytes : ZX_MEMORY_STACK;
+  m->stack = saved || !m->stack_limit ? saved : m->stack_limit + size;
 }
 
 /* ---------- dynamic values stored in C memory ---------- */

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Run Android provider work that must reach the main thread through one
+  bounded rendezvous that a UI waiting on the ZX runtime services, so file
+  pickers and print dialogs never time out against the runtime thread.
+
 - Add a shared retained GLES3 UI renderer. ZX scenes are captured into
   immutable, self-owned GPU batches with glyph and image atlases, rounded and
   elliptical clips, shadows, bounded opacity layers and Three views composited

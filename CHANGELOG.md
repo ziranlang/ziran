@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Verify benchmark captures against their frozen SDK, harness and baseline inputs,
+  recording later checkout changes separately so development can continue during
+  the full cleverWASM comparison.
+
 - Specialize Three shaders by lighting model and skip zero-weight skin influences.
   Preserve lighting accumulation order, rendered pixels and synchronous frame
   delivery across GLES and WebGL.

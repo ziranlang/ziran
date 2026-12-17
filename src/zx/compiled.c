@@ -120,12 +120,6 @@ ZxMemory *zx_ir_typed_memory(Invocation *ctx) {
   return &ctx->runtime->memory;
 }
 
-/* Native typed code reads typed module slots through the memory's runtime. */
-ZxValue *zx_ir_typed_globals(ZxMemory *m, uint32_t module) {
-  ZxRuntime *r = (ZxRuntime *)(void *)((char *)m - offsetof(ZxRuntime, memory));
-  return r->program.modules[module].globals;
-}
-
 uint32_t zx_ir_memory(ZxMemory *m, uint32_t op, uint32_t a, uint32_t b, uint32_t c) {
   return zx_memory_operation(m, op, a, b, c);
 }
@@ -140,12 +134,12 @@ uint64_t zx_ir_typed_i64(const ZxValue *arguments, uint32_t index) {
 
 /* The same errors as the executor's typed operations, reported at the
    failing source line of the innermost managed frame. */
-void zx_ir_typed_trap(unsigned *depth, uint32_t code, uint32_t line) {
+void zx_ir_typed_trap(ZxMemory *memory, uint32_t code, uint32_t line) {
   static const char *const messages[] = {
       "stack overflow (function call depth exceeded)", "i32 division by zero",
       "i64 division by zero", "out of range i32 conversion",
       "out of range integer conversion"};
-  ZxRuntime *r = (ZxRuntime *)((char *)depth - offsetof(ZxRuntime, depth));
+  ZxRuntime *r = (ZxRuntime *)(void *)((char *)memory - offsetof(ZxRuntime, memory));
   if (line && r->frame) {
     r->frame->line = line;
   }
@@ -354,7 +348,6 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_typed_depth),
                                           SYMBOL(zx_ir_typed_memory),
                                           SYMBOL(zx_ir_memory),
-                                          SYMBOL(zx_ir_typed_globals),
                                           SYMBOL(zx_ir_typed_i32),
                                           SYMBOL(zx_ir_typed_i64),
                                           SYMBOL(zx_ir_typed_trap),

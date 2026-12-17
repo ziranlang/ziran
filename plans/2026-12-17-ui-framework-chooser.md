@@ -39,3 +39,17 @@ and dark at 390 and 1440 px.
 - Other lanes' uncommitted work stays untouched (src/platform/web, tools/web,
   scripts/site_coverage.py dirty hunks, site/benchmarks.html, site/assets/core-results.json).
 - No /zx, /docs/zx, /benchmarks changes. Generators only; no hand-edited HTML.
+
+## Report (2026-12-17)
+
+- Committed ec0056dc2 (the five files above), pushed; `scripts/site_links.py`: 0 broken
+  (repo and staging).
+- Verified in private headless Chromium with the desktop env unset, 390 and 1440 px,
+  light and dark: zero console errors, arrow-key chooser, no horizontal overflow,
+  React and MUI previews render, code tabs switch, `#mui` deep link opens.
+- Deployed committed state: staging = `git archive HEAD site` + ignored outputs,
+  every copied file sha-checked against production (runtimes matched; the mui/cui/
+  examples HTML on production are the same bytes plus Cloudflare's injected analytics
+  beacon, so the tree copies shipped; zx/benchmarks' untracked assets took production
+  bytes). Deployment `035197a7`; live `https://ziran-lang.org/ui` sha256 equals the
+  committed `site/ui.html` and previews render on production with no console errors.

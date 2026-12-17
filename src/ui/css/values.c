@@ -1559,6 +1559,13 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
   } else if (!strcasecmp(p, "letter-spacing")) {
     inherit_fields(style, from, STYLE_LETTER_SPACING);
     style->letter_spacing = from->letter_spacing;
+  } else if (!strcasecmp(p, "word-spacing")) {
+    style->word_spacing = from->word_spacing;
+  } else if (!strcasecmp(p, "border-collapse")) {
+    style->border_collapse = from->border_collapse;
+  } else if (!strcasecmp(p, "fill")) {
+    style->fill = from->fill;
+    style->fill_set = from->fill_set & 3;
   } else if (!strcasecmp(p, "text-align")) {
     inherit_fields(style, from, STYLE_TEXT_ALIGN);
     style->text_align = from->text_align;
@@ -3555,9 +3562,10 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       reset = *parent;
     } else if (parent && strcasecmp(v, "initial")) {
       static const char *const inherited[] = {
-          "font-size",   "font-family",    "font-weight", "font-style",
-          "line-height", "letter-spacing", "text-align",  "white-space",
-          "cursor",      "pointer-events", "visibility",  "text-transform"};
+          "font-size",      "font-family",    "font-weight",   "font-style",
+          "line-height",    "letter-spacing", "word-spacing",  "border-collapse",
+          "fill",           "text-align",     "white-space",   "cursor",
+          "pointer-events", "visibility",     "text-transform"};
       for (size_t i = 0; i < sizeof inherited / sizeof *inherited; i++) {
         inherit_property(inherited[i], &reset, parent);
       }
@@ -3861,6 +3869,38 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       style->field_sizing = 1;
     } else if (!strcasecmp(v, "fixed") || wide_keyword(v)) {
       style->field_sizing = 0;
+    } else {
+      goto bad;
+    }
+  } else if (strcasecmp(p, "border-collapse") == 0) {
+    if (!strcasecmp(v, "collapse")) {
+      style->border_collapse = 1;
+    } else if (!strcasecmp(v, "separate")) {
+      style->border_collapse = 0;
+    } else {
+      goto bad;
+    }
+  } else if (strcasecmp(p, "word-spacing") == 0) {
+    if (!strcasecmp(v, "normal")) {
+      style->word_spacing = 0;
+    } else {
+      int mode;
+      double n;
+      if (!css_parse_length_float(v, &mode, &n, 0, 0) || mode != STYLE_PX) {
+        goto bad;
+      }
+      style->word_spacing = (float)n;
+    }
+  } else if (strcasecmp(p, "fill") == 0) {
+    unsigned rgb, alpha;
+    if (!strcasecmp(v, "none")) {
+      style->fill = STYLE_TRANSPARENT;
+      style->fill_set = 1 | 4;
+    } else if (!strcasecmp(v, "currentColor")) {
+      style->fill_set = 2 | 4;
+    } else if (css_color(v, style, parent, &rgb, &alpha)) {
+      style->fill = style_background_color(rgb, alpha);
+      style->fill_set = 1 | 4;
     } else {
       goto bad;
     }

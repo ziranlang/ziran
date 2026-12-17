@@ -314,6 +314,29 @@ static uint32_t paint(uint32_t color, double alpha, unsigned long inherited) {
   return (color & 0xffffffu) | ((uint32_t)lround((color >> 24) * alpha) << 24);
 }
 
+static uint32_t css_fill(const Style *style) {
+  unsigned kind = style->fill_set & 3;
+  if (kind == 2) {
+    return 1;
+  }
+  if (style->fill == STYLE_TRANSPARENT) {
+    return 0;
+  }
+  return ((uint32_t)style_background_alpha(style->fill) << 24) |
+         (uint32_t)(style->fill & 0xffffffu);
+}
+
+static uint32_t resolved_fill(const Style *style, const SvgNode *shape,
+                              const SvgNode *parent) {
+  if (style->fill_set & 4) {
+    return css_fill(style);
+  }
+  if (shape->paint_flags & 1) {
+    return shape->path.fill;
+  }
+  return parent->path.fill;
+}
+
 static void rectangle(SvgNode *s, double sx, double sy) {
   double rx = s->rx_mode == 2 ? s->rx * s->w / 100 : s->rx_mode ? s->rx : 0;
   double ry = s->ry_mode == 2 ? s->ry * s->h / 100 : s->ry_mode ? s->ry : 0;
@@ -369,9 +392,10 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
                    : shape->anchor == 2 ? width
                                         : 0);
     double top = y + oy + shape->y * sy - font.size * 0.8;
+    unsigned long text_color = (style->flags & STYLE_COLOR) ? style->color : inherited;
     uint32_t fill = paint(
-        shape->paint_flags & 1 ? shape->path.fill : parent->path.fill,
-        shape->paint_flags & 4 ? shape->fill_alpha : parent->fill_alpha, inherited);
+        resolved_fill(style, shape, parent),
+        shape->paint_flags & 4 ? shape->fill_alpha : parent->fill_alpha, text_color);
     node->x = (int)lround(left);
     node->y = (int)lround(top);
     node->w = width;
@@ -387,9 +411,7 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
   }
   if (shape->kind == SvgGroup) {
     SvgNode merged = *shape;
-    if (!(shape->paint_flags & 1)) {
-      merged.path.fill = parent->path.fill;
-    }
+    merged.path.fill = resolved_fill(style, shape, parent);
     if (!(shape->paint_flags & 2)) {
       merged.path.stroke = parent->path.stroke;
     }
@@ -436,12 +458,13 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
     rectangle(shape, sx, sy);
   }
   SvgPath path = shape->path;
-  path.fill =
-      paint(shape->paint_flags & 1 ? path.fill : parent->path.fill,
-            shape->paint_flags & 4 ? shape->fill_alpha : parent->fill_alpha, inherited);
+  unsigned long shape_color = (style->flags & STYLE_COLOR) ? style->color : inherited;
+  path.fill = paint(resolved_fill(style, shape, parent),
+                    shape->paint_flags & 4 ? shape->fill_alpha : parent->fill_alpha,
+                    shape_color);
   path.stroke = paint(
       shape->paint_flags & 2 ? path.stroke : parent->path.stroke,
-      shape->paint_flags & 8 ? shape->stroke_alpha : parent->stroke_alpha, inherited);
+      shape->paint_flags & 8 ? shape->stroke_alpha : parent->stroke_alpha, shape_color);
   path.stroke_width =
       (shape->paint_flags & 16 ? path.stroke_width : parent->path.stroke_width) *
       (float)sqrt((sx * sx + sy * sy) / 2);
@@ -587,8 +610,12 @@ void svg_layout(Bundle *b, int index, int x, int y, int width, int height,
     oy = (height - s->box[3] * sy) / 2 - s->box[1] * sy;
   }
   s->image.paths = allocate(shape_count(b, root), sizeof *s->image.paths);
+  const Style *root_style = &b->style[root->style_id];
   SvgNode parent = *s;
-  if (!(s->paint_flags & 1)) {
+  if ((root_style->fill_set & 4) ||
+      ((root_style->fill_set & 3) && !(s->paint_flags & 1))) {
+    parent.path.fill = css_fill(root_style);
+  } else if (!(s->paint_flags & 1)) {
     parent.path.fill = 0xff000000u;
   }
   for (int i = 0; i < root->nkids; i++) {

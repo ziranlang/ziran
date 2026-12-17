@@ -310,6 +310,11 @@ typedef struct {
   /* Runtime list presentation; serialized legacy style fields stay unchanged. */
   unsigned char list_type, list_position;
   unsigned char field_sizing;
+  unsigned char border_collapse;
+  float word_spacing;
+  const char *background_image;
+  unsigned long fill;
+  unsigned char fill_set;
 } Style;
 
 enum {

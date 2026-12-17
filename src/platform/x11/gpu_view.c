@@ -39,6 +39,11 @@ static void destroy_scenes(GpuScene **scenes, size_t count) {
   free(scenes);
 }
 
+static int buffer_age(void *user) {
+  X11GpuView *view = user;
+  return x11_gpu_buffer_age(view->context);
+}
+
 static void open_render(void *payload) {
   X11GpuView *view = payload;
   view->context =
@@ -46,6 +51,8 @@ static void open_render(void *payload) {
   if (!view->context) {
     return;
   }
+  view->host.user = view;
+  view->host.buffer_age = buffer_age;
   view->renderer =
       gpu_renderer_create(&view->host, view->failure, sizeof view->failure);
   if (!view->renderer) {
@@ -90,7 +97,11 @@ static void draw_render(void *payload) {
       gpu_scene_destroy(view->scene);
       view->scene = next;
     }
-    if (result > 0 && !x11_gpu_present(view->context, error, sizeof error)) {
+    int damage[4];
+    if (result > 0 &&
+        !x11_gpu_present_region(
+            view->context, gpu_renderer_damage(view->renderer, damage) ? damage : NULL,
+            error, sizeof error)) {
       result = -1;
     }
   }

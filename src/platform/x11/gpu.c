@@ -3,13 +3,26 @@
 #include <GLES3/gl3.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 struct X11Gpu {
   Display *connection;
   EGLDisplay display;
   EGLContext context;
   EGLSurface surface;
+  int age;
+  PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC damage;
 };
+
+static int extension(const char *list, const char *name) {
+  size_t length = strlen(name);
+  for (const char *at = list; at && (at = strstr(at, name)); at += length) {
+    if ((at == list || at[-1] == ' ') && (at[length] == ' ' || at[length] == 0)) {
+      return 1;
+    }
+  }
+  return 0;
+}
 
 static int failed(char *error, unsigned size, const char *operation) {
   EGLint code = eglGetError();
@@ -105,6 +118,15 @@ X11Gpu *x11_gpu_open(const char *name, Window window, char *error, unsigned size
     failed(error, size, "GLES3 or synchronized presentation unavailable");
     goto fail;
   }
+  const char *extensions = eglQueryString(gpu->display, EGL_EXTENSIONS);
+  gpu->age = extension(extensions, "EGL_EXT_buffer_age");
+  if (extension(extensions, "EGL_KHR_swap_buffers_with_damage")) {
+    gpu->damage = (PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC)eglGetProcAddress(
+        "eglSwapBuffersWithDamageKHR");
+  } else if (extension(extensions, "EGL_EXT_swap_buffers_with_damage")) {
+    gpu->damage = (PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC)eglGetProcAddress(
+        "eglSwapBuffersWithDamageEXT");
+  }
   if (error && size) {
     error[0] = 0;
   }
@@ -114,11 +136,28 @@ fail:
   return NULL;
 }
 
-int x11_gpu_present(X11Gpu *gpu, char *error, unsigned size) {
-  if (!gpu || !eglSwapBuffers(gpu->display, gpu->surface)) {
-    return failed(error, size, "cannot present GLES3 window");
+int x11_gpu_buffer_age(X11Gpu *gpu) {
+  EGLint age = 0;
+  if (!gpu || !gpu->age ||
+      !eglQuerySurface(gpu->display, gpu->surface, EGL_BUFFER_AGE_EXT, &age)) {
+    return 0;
   }
-  return 1;
+  return age;
+}
+
+int x11_gpu_present_region(X11Gpu *gpu, const int *rect, char *error, unsigned size) {
+  int presented;
+  if (gpu && rect && gpu->damage) {
+    EGLint region[4] = {rect[0], rect[1], rect[2], rect[3]};
+    presented = gpu->damage(gpu->display, gpu->surface, region, 1);
+  } else {
+    presented = gpu && eglSwapBuffers(gpu->display, gpu->surface);
+  }
+  return presented ? 1 : failed(error, size, "cannot present GLES3 window");
+}
+
+int x11_gpu_present(X11Gpu *gpu, char *error, unsigned size) {
+  return x11_gpu_present_region(gpu, NULL, error, size);
 }
 
 void x11_gpu_close(X11Gpu *gpu) {

@@ -172,6 +172,7 @@ declare namespace JSX {
     style?: string;
     /** Return true to consume the click and prevent its default action. */
     onClick?: (event: import("ziran").ClickEvent) => boolean | void;
+    onClickOutside?: () => void;
     onContextMenu?: (event: import("ziran").PointerEvent) => boolean | void;
     onPointerDown?: (event: import("ziran").PointerEvent) => void;
     /** False skips refreshing an unchanged pointer handler. */

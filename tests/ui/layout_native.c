@@ -90,6 +90,18 @@ int main(int argc, char **argv) {
   assert(strstr(find("escapes")->text, "Escapes 1"));
 
   assert(find("grow")->h == 80 && find("short")->h == 18);
+  zx_ui_update();
+  int before = atoi(strstr(find("inside")->text, " ") + 1);
+  Node *inside = find("inside");
+  zx_ui_pointer_down(inside->x + 2, inside->y + 2, "mouse");
+  zx_ui_pointer_tap(inside->x + 2, inside->y + 2);
+  zx_ui_update();
+  assert(atoi(strstr(find("inside")->text, " ") + 1) == before);
+  int corner_x = zx_ui.bundle->scene.w - 2, corner_y = zx_ui.bundle->scene.h - 2;
+  zx_ui_pointer_down(corner_x, corner_y, "mouse");
+  zx_ui_pointer_tap(corner_x, corner_y);
+  zx_ui_update();
+  assert(atoi(strstr(find("inside")->text, " ") + 1) == before + 1);
 
   Node *nick = find("nick");
   assert(!strcmp(select_string(nick, SEM_VALUE), "Mira"));
@@ -111,5 +123,7 @@ int main(int argc, char **argv) {
   zx_dispose(&runtime);
   free(bytes);
   puts("PASS layout: images, SVG title and text, positioned and stretched boxes, "
-       "labels, Tab selection, document keys, uncontrolled fields and field sizing");
+       "labels, Tab selection, document keys, outside clicks, uncontrolled fields and "
+       "field "
+       "sizing");
 }

@@ -623,6 +623,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
       {"onContextMenu", offsetof(Node, context_event)},
       {"onKeyDown", offsetof(Node, key_event)},
       {"onDocumentKeyDown", offsetof(Node, document_key_event)},
+      {"onClickOutside", offsetof(Node, outside_event)},
       {"onFrame", -1},
       {"onCancel", offsetof(Node, cancel_event)},
       {"onDismiss", offsetof(Node, dismiss_event)},

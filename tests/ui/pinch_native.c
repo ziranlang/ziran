@@ -75,5 +75,5 @@ int main(int argc, char **argv) {
   zx_ui_close();
   zx_dispose(&r);
   free(bytes);
-  puts("Native ZX04 UI pinch, reordered IDs, focal scale, lift-to-pan, cancel passed");
+  puts("Native ZX01 UI pinch, reordered IDs, focal scale, lift-to-pan, cancel passed");
 }

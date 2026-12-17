@@ -23,10 +23,10 @@ import time
 HERE = Path(__file__).resolve().parent
 FIXTURES = ('map_aliases.js', 'map_methods.js')
 TOOLS = ('ziran-compile', 'ziran-run', 'libzxguest.so', 'zx-modules.so')
-PROFILE = re.compile(rb'ZX04 LLVM JIT attempts=(\d+) compiled=(\d+) bytes=(\d+) '
+PROFILE = re.compile(rb'ZX01 LLVM JIT attempts=(\d+) compiled=(\d+) bytes=(\d+) '
                      rb'compile_ns=(\d+) entries=(\d+) iterations=(\d+)\n')
 KEYS = ('attempts', 'compiled', 'bytes', 'compile_ns', 'entries', 'iterations')
-TIMING = b'ZX04 LLVM ENTRY TIMING '
+TIMING = b'ZX01 LLVM ENTRY TIMING '
 
 
 def digest(path):
@@ -121,8 +121,8 @@ def main():
     env = os.environ.copy()
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS',
                 'ZIRAN_EXECUTION_PROFILE', 'ZIRAN_HEAP_PROFILE', 'ZIRAN_CPU_PROFILE',
-                'ZIRAN_ZX04_TRAIN', 'ZIRAN_ZX04_PROFILE', 'ZIRAN_ZX04_JIT',
-                'ZIRAN_ZX04_LLVM', 'ZIRAN_ZX04_TIMING_LLVM'):
+                'ZIRAN_ZX01_TRAIN', 'ZIRAN_ZX01_PROFILE', 'ZIRAN_ZX01_JIT',
+                'ZIRAN_ZX01_LLVM', 'ZIRAN_ZX01_TIMING_LLVM'):
         env.pop(key, None)
     env['HARMONY_DESKTOP_RECOVERY'] = '0'
     env['ZIRAN_ROOT'] = str(args.root.resolve())
@@ -145,11 +145,11 @@ def main():
 
     def environment(boundary, mode, instrumented=False):
         active = env.copy()
-        active['ZIRAN_ZX04_JIT'] = mode
-        active['ZIRAN_ZX04_LLVM'] = str(wrapper if instrumented else
+        active['ZIRAN_ZX01_JIT'] = mode
+        active['ZIRAN_ZX01_LLVM'] = str(wrapper if instrumented else
                                       binaries[boundary]['libzxguest.so'])
         if instrumented:
-            active['ZIRAN_ZX04_TIMING_LLVM'] = str(binaries[boundary]['libzxguest.so'])
+            active['ZIRAN_ZX01_TIMING_LLVM'] = str(binaries[boundary]['libzxguest.so'])
         return active
 
     try:
@@ -215,8 +215,8 @@ def main():
                     run([tools['ziran-compile'], 'build', source, '--target', 'zx', '-o', image],
                         env, directory, 'compile')
                     with image.open('rb') as stream:
-                        if stream.read(16) != struct.pack('<4sIII', b'ZX04', 4, image.stat().st_size, 0):
-                            raise RuntimeError('Invalid current ZX04 image')
+                        if stream.read(16) != struct.pack('<4sIII', b'ZX01', 1, image.stat().st_size, 0):
+                            raise RuntimeError('Invalid current ZX01 image')
                     copies[str(image)] = digest(image)
                     images[boundary] = image
                     detail = case['boundaries'][boundary] = {'image_sha256': digest(image)}

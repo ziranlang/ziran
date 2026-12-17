@@ -1,4 +1,4 @@
-# ZX04 typed execution checks
+# ZX01 typed execution checks
 
 Run from the SDK root on little-endian Linux x86-64 with the web build tools,
 Clang 19, Node 22, Python 3.11+ and the pinned npm dependencies. Each SDK
@@ -40,7 +40,7 @@ python3 -B tests/benchmarks/typed/run.py prepare "$before" "$work/recompiled" \
   pairs and 1,000 deterministic random pairs, including zero dividends, both
   signs and `INT32_MIN / -1`. Python supplies the independent reference using
   unbounded division truncated toward zero, forming the remainder before
-  wrapping the quotient to signed32. ZX04 defines the overflow pair as
+  wrapping the quotient to signed32. ZX01 defines the overflow pair as
   `INT32_MIN` with zero remainder; the guest probe is never compiled as a
   native C99 oracle. Preparation checks the saved image in portable, AOT and
   browser modes with the existing execution profiles. This is a correctness

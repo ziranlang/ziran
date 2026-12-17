@@ -3,7 +3,7 @@
    cc -std=gnu11 -O2 -D_GNU_SOURCE -DZIRAN_POSIX_RUNNER -DZIRAN_GUEST_LLVM \
       -ffunction-sections -fdata-sections -Isrc/zx planned.c \
       -Wl,--gc-sections -pthread -ldl -lm -o planned
-   Run with ZIRAN_ZX04_LLVM=/absolute/path/libzxguest.so.
+   Run with ZIRAN_ZX01_LLVM=/absolute/path/libzxguest.so.
 */
 #include "scalar_trace.h"
 #include "trace_llvm.h"

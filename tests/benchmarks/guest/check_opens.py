@@ -1,6 +1,6 @@
 """Check the recorded adaptive guest presentation evidence without a device.
 
-Reads the tracked observations in plans/zx04/adaptive-guest-opens.csv for both
+Reads the tracked observations in plans/zx01/adaptive-guest-opens.csv for both
 series (portable builds 13 and 18 against adaptive builds 14 and 17), verifies
 the schema, counts, timing relationships and percentiles, and flags adaptive
 regressions above the 5% investigation threshold. Exits nonzero on violation.
@@ -12,7 +12,7 @@ import statistics
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_CSV = ROOT / 'plans/zx04/adaptive-guest-opens.csv'
+DEFAULT_CSV = ROOT / 'plans/zx01/adaptive-guest-opens.csv'
 
 HEADER = [
     'build', 'mode', 'pair', 'opening', 'battery_C', 'host_TotalTime_ms',

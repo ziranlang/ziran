@@ -1,0 +1,134 @@
+{
+  "scope": "Current measured report per suite. Each file identifies its own source snapshot, date and execution path; the suites do not imply one common compiler build or a met speed target.",
+  "suites": {
+    "core": {
+      "report": "plans/zx01/suites/core.json",
+      "sha256": "0ee7125788011aa614b98e26686887ead9cbf85a727fa4e960319d49ff4ecae0",
+      "measured": "2026-12-16T14:57:36.139610+00:00",
+      "cases": 9,
+      "browser": "156.0.8078.114",
+      "execution": "Portable interpreter",
+      "module_revisions": 19
+    },
+    "python": {
+      "report": "plans/zx01/suites/python.json",
+      "sha256": "64aa5413859ed90d0aa120362d1937ef4ff4cb4c2ec5657a9c87c37e757806e9",
+      "measured": "2026-12-16T13:24:41.387514+00:00",
+      "cases": 6
+    },
+    "cui": {
+      "report": "plans/zx01/suites/cui.json",
+      "sha256": "745a72e6ad3e4debdc474e92e055cfc007afc46a77f8b4e2ae1b7a76947ecb68",
+      "measured": "2026-12-16T13:30:56+00:00",
+      "workloads": 8
+    },
+    "mui": {
+      "report": "plans/zx01/suites/mui.json",
+      "sha256": "2580b3cae93f2f00c9f684e30e870aee219c55e3d91459822f84aefbf22e7a63",
+      "measured": "2026-12-16T13:31:10.729Z",
+      "workloads": 30
+    },
+    "three": {
+      "report": "plans/zx01/suites/three.json",
+      "sha256": "4182557905310fdf7bda55e57311e728c75db4b2f78014e66139eba63b8d1c22",
+      "measured": "2026-12-16T13:50:25.989Z",
+      "workloads": 7,
+      "scenes_checked": 2
+    },
+    "kryon": {
+      "report": "plans/zx01/suites/kryon.json",
+      "sha256": "2fb50c596d0f2b4c65d09323d9761f5637ee5711d11333b11336fa332c1b43a3",
+      "measured": "2026-12-16T14:27:00+00:00",
+      "workloads": 6
+    },
+    "love": {
+      "report": "plans/zx01/suites/love.json",
+      "sha256": "c0f9d9931b2e5aba044ecc89863e391033c23b761286fa8fd5490e13550ca713",
+      "measured": "2026-12-16T13:35:21+00:00",
+      "workloads": 24
+    },
+    "love-android": {
+      "report": "site/assets/love-benchmarks-android.json",
+      "sha256": "c0884e3c2f36a1db1fe69140e70c2adc10ab7fada0e21a7fa8c03b547ca20f8a",
+      "measured": "2026-12-16T13:39:11+00:00",
+      "workloads": 24
+    },
+    "love-web": {
+      "report": "site/assets/love-benchmarks-web.json",
+      "sha256": "9f406582610a085f232261b0cf9ae64e62154166ff4a0fc3d28bbd170d7bd3fb",
+      "measured": "2026-12-16T14:05:57+00:00",
+      "workloads": 24
+    },
+    "love-windows-wine": {
+      "report": "site/assets/love-benchmarks-windows-wine.json",
+      "sha256": "df39e31f52cea6bdef9e9ba83c75a2be750c81b20fbe1965b752feea85d580c1",
+      "measured": "2026-12-16T13:55:59+00:00",
+      "workloads": 24
+    },
+    "react-native": {
+      "report": "site/assets/react-native-benchmarks.json",
+      "sha256": "905fd93bb169425ec6b4738cdb437d82cad0801f300e5392c25d6afb9cd5da1a",
+      "measured": "2026-12-16T13:44:29+00:00",
+      "workloads": 8
+    },
+    "tk": {
+      "report": "plans/zx01/suites/tk.json",
+      "sha256": "a8cef965fc63db7630b43c116fc8eed6029bff365591f4722841fc0e5d9ef29b",
+      "measured": "2026-12-16T13:24:57.784768+00:00",
+      "runtimes": ["CPython", "Cython", "ZX01", "ZX01 AOT"]
+    },
+    "modules": {
+      "report": "plans/zx01/suites/modules.json",
+      "sha256": "91c8b89b0910cc1004ea00a5c449a0412e7ab5815ccb96ac816bb3486868bfaf",
+      "measured": "2026-12-16T13:29:51+00:00",
+      "modules": ["marked", "xterm"]
+    },
+    "shovey": {
+      "report": "site/assets/shovey-benchmarks-linux.json",
+      "sha256": "d643d8846984608576750de1d4e5f9dc46f26ba0db8cd415a4a0836be2f1d2d8",
+      "measured": "2026-12-17T10:09:15+00:00",
+      "metrics": 26,
+      "alternating_pairs": 7,
+      "levels": 176,
+      "speedup": 2.1460943740887433,
+      "verdict": "met",
+      "summary": "plans/zx01/suites/shovey-current-20261217.md"
+    },
+    "shovey-phases": {
+      "report": "site/assets/shovey-phases-linux.json",
+      "sha256": "cf6b26389980846d99a097d2c3fd6d4d786696d56d8bc17bcc33832562d0a8ca",
+      "measured": "2026-12-17T10:09:53+00:00",
+      "samples_per_runtime": 7,
+      "summary": "plans/zx01/suites/shovey-current-20261217.md"
+    },
+    "cleverwasm": {
+      "report": "site/assets/cleverwasm-benchmarks-linux.json",
+      "summary": "plans/zx01/suites/cleverwasm-current-20261217.md",
+      "sha256": "e8cf14efd70c4763dc37f9f454632baeb75e6a4954feb7c2727a276031287d92",
+      "measured": "2026-12-17T01:10:39+00:00",
+      "workloads": 162,
+      "attempted": 76,
+      "matched": 76,
+      "unpaired": 86,
+      "unknown": 2,
+      "fixed": 65,
+      "added": 11,
+      "execution": "Linux LLVM AOT; zero interpreted profile entries"
+    },
+    "wasm4": {
+      "report": "site/assets/wasm4-benchmarks.json",
+      "summary": "plans/zx01/suites/wasm4-current-20261217.md",
+      "sha256": "ee70427d1f29e3d4428f94a391819df4e24f6fe303dfbe9683473fd5628a5722",
+      "measured": "2026-12-17T09:52:32.484Z",
+      "workloads": 9,
+      "execution": "Chromium compiled all 31 image bodies to JavaScript and linked nine numeric Wasm roots. All 189 diagnostic entries succeeded with zero guard rejections or interpreter entries.",
+      "timing_repetitions": 128
+    }
+  },
+  "open": {
+    "cleverwasm": "Current 76 paired inputs take 199.91 times as long on the geometric mean of warm medians. The fixed 65 alone take 198.36 times as long. All pairs favor cleverWASM; 84 inputs were not remeasured and two interrupted builds remain unknown.",
+    "wasm4": "ZX01 takes 1.24 times as long as stock WASM-4 across nine paired median ratios and wins three workloads. Monochrome sprites have the largest gap at 1.96 times the stock median.",
+    "shovey": "The fresh seven-pair rendered ratio is 2.146094, meeting the 2x target in this capture. The move-write-subtracted diagnostic is 1.534938x. The unrendered campaign, actions, encoding and board setup remain slower than L\u00d6VE.",
+    "android": "Downloaded ZX01 execution and ARMv7 checks do not establish ARM64 native promotion or Android performance parity."
+  }
+}

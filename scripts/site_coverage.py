@@ -1535,9 +1535,9 @@ def performance_table(caption, columns, rows):
 def benchmark_format(execution):
     """Current performance pages accept only current image measurements."""
     formats = [name for name in execution if re.fullmatch(r"ZX[0-9]{2}", name)]
-    if formats != ["ZX04"]:
-        raise ValueError("Expected ZX04 benchmark measurements")
-    return "ZX04"
+    if formats != ["ZX01"]:
+        raise ValueError("Expected ZX01 benchmark measurements")
+    return "ZX01"
 
 
 def python_performance():

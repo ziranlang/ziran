@@ -109,7 +109,7 @@ static inline void *zx_loop_work(void *arg) {
   if (!__atomic_load_n(&job->cancelled, __ATOMIC_ACQUIRE)) {
     if (!worker->generate) {
       const char *error = dlerror();
-      snprintf(job->error, sizeof job->error, "requested ZX04 LLVM compiler: %s",
+      snprintf(job->error, sizeof job->error, "requested ZX01 LLVM compiler: %s",
                error ? error : "missing compile entry");
     } else {
       const ZxGuestSymbol symbols[] = {{NULL, NULL}};
@@ -119,7 +119,7 @@ static inline void *zx_loop_work(void *arg) {
         ZxGuestCode *result = i ? &job->wide : &job->native;
         worker->generate(result, symbols, job->ir[i], job->length[i]);
         if (*result->error) {
-          snprintf(job->error, sizeof job->error, "ZX04 LLVM loop compiler: %.155s",
+          snprintf(job->error, sizeof job->error, "ZX01 LLVM loop compiler: %.155s",
                    result->error);
           break;
         }
@@ -147,39 +147,39 @@ static inline void *zx_loop_work(void *arg) {
 static inline void zx_loop_open(ZxLoopCompiler *compiler) {
   ZxLoopWorker *worker = calloc(1, sizeof *worker);
   if (!worker) {
-    zx_error("cannot allocate ZX04 LLVM worker");
+    zx_error("cannot allocate ZX01 LLVM worker");
   }
-  const char *path = getenv("ZIRAN_ZX04_LLVM");
+  const char *path = getenv("ZIRAN_ZX01_LLVM");
   char *adjacent = worker->path;
   if (!path || !*path) {
     ssize_t length = readlink("/proc/self/exe", adjacent, sizeof worker->path - 1);
     if (length < 0 || (size_t)length >= sizeof worker->path - 1) {
-      zx_error("cannot locate the ZX04 LLVM compiler library");
+      zx_error("cannot locate the ZX01 LLVM compiler library");
     }
     adjacent[length] = 0;
     char *name = strrchr(adjacent, '/');
     if (!name ||
         (size_t)(name - adjacent) + sizeof "/libzxguest.so" > sizeof worker->path) {
-      zx_error("invalid ZX04 LLVM compiler library path");
+      zx_error("invalid ZX01 LLVM compiler library path");
     }
     strcpy(name, "/libzxguest.so");
     path = adjacent;
   } else if (strlen(path) >= sizeof worker->path) {
-    zx_error("invalid ZX04 LLVM compiler library path");
+    zx_error("invalid ZX01 LLVM compiler library path");
   } else {
     strcpy(worker->path, path);
   }
   struct stat status;
   if (stat(path, &status) || !S_ISREG(status.st_mode) || access(path, R_OK)) {
-    zx_error("requested ZX04 LLVM compiler is not a readable file: %s", path);
+    zx_error("requested ZX01 LLVM compiler is not a readable file: %s", path);
   }
   worker->library = dlopen(path, RTLD_NOW | RTLD_LOCAL);
   if (!worker->library) {
-    zx_error("requested ZX04 LLVM compiler %s: %s", path, dlerror());
+    zx_error("requested ZX01 LLVM compiler %s: %s", path, dlerror());
   }
   worker->generate = (ZxGuestCompile)dlsym(worker->library, "zx_guest_compile");
   if (!worker->generate) {
-    zx_error("requested ZX04 LLVM compiler entry: %s", dlerror());
+    zx_error("requested ZX01 LLVM compiler entry: %s", dlerror());
   }
   worker->refs = 1;
   compiler->worker = worker;
@@ -199,7 +199,7 @@ static inline void zx_loop_poll(ZxLoopCompiler *compiler, ZxLoopCode *code) {
     if (job->lookahead && !compiler->output) {
       compiler->output = malloc(4096 * (sizeof(ZxValue *) + sizeof(double)));
       if (!compiler->output) {
-        zx_error("cannot allocate ZX04 loop output");
+        zx_error("cannot allocate ZX01 loop output");
       }
     }
     code->native = job->native;
@@ -223,7 +223,7 @@ static inline void zx_loop_finish(ZxLoopCompiler *compiler) {
   if (worker->started) {
     int error = pthread_join(worker->thread, NULL);
     if (error) {
-      zx_error("cannot join ZX04 LLVM compiler: %s", strerror(error));
+      zx_error("cannot join ZX01 LLVM compiler: %s", strerror(error));
     }
     worker->started = 0;
   }

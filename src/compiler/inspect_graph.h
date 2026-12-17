@@ -10,7 +10,7 @@ typedef struct {
 
 static uint32_t graph_word(GraphReader *g) {
   if (g->end - g->at < 4) {
-    zx_error("missing ZX04 inspection record at byte %zu", g->at);
+    zx_error("missing ZX01 inspection record at byte %zu", g->at);
   }
   g->at += 4;
   return zx_image_word(g->bytes + g->at - 4);
@@ -21,7 +21,7 @@ static uint32_t graph_word(GraphReader *g) {
 static const char *graph_type(uint32_t type) {
   static const char *const names[] = {ZX03_TYPES(ZX03_NAME)};
   if (type >= sizeof names / sizeof *names || !names[type]) {
-    zx_error("unknown ZX04 inspection type %u", type);
+    zx_error("unknown ZX01 inspection type %u", type);
   }
   return names[type];
 }
@@ -29,7 +29,7 @@ static const char *graph_type(uint32_t type) {
 static const char *graph_op(uint32_t op) {
   static const char *const names[] = {ZX03_OPERATIONS(ZX03_NAME)};
   if (op >= sizeof names / sizeof *names || !names[op]) {
-    zx_error("unknown ZX04 inspection opcode %u", op);
+    zx_error("unknown ZX01 inspection opcode %u", op);
   }
   return names[op];
 }
@@ -73,7 +73,7 @@ static void graph_pools(Driver *d, GraphReader *g) {
       }
       uint64_t span = ((uint64_t)len * (pool ? 1 : 2) + 3) & ~UINT64_C(3);
       if (span > g->end - g->at) {
-        zx_error("invalid ZX04 inspection literal");
+        zx_error("invalid ZX01 inspection literal");
       }
       g->at += (size_t)span;
     }

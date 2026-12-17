@@ -50,7 +50,7 @@ Continue M2 with the current `zx2c` build. Keep its integration limited to
 binding compiled functions and starting the shared runtime. Make only the
 changes required to build and launch the Windows executable. Defer new C
 emitter optimizations and backend redesign to the
-[ZX implementation and migration plan](zx04/README.md).
+[ZX implementation and migration plan](zx01/README.md).
 
 Keep Win32 events, DPI, Direct2D, DirectWrite and resource ownership behind
 `src/platform.h`. The host must receive runtime events and drawing commands

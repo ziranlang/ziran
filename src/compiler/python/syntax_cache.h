@@ -287,7 +287,7 @@ static int script_entry(PythonScript *script, PythonCacheEntry *cache, int publi
   zx_sha256_finish(hash, cache->key);
   char id[65];
   zx_sha256_hex(source->path, strlen(source->path), id);
-  cache->directory = package_path(source->arena, syntax.base, "compiler/zx04");
+  cache->directory = package_path(source->arena, syntax.base, "compiler/zx01");
   cache->path = package_path(source->arena, cache->directory, id);
   return 1;
 }

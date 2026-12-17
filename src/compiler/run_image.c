@@ -906,7 +906,7 @@ _Noreturn void driver_run_image(Driver *d, const char *input, CompilerImage imag
 void driver_aot(Driver *d, const char *output, CompilerImage image) {
 #ifdef __linux__
   if (!zx_image_is_current(image.data, image.length)) {
-    zx_error("AOT requires a linked ZX04 image");
+    zx_error("AOT requires a linked ZX01 image");
   }
   driver_directory(output);
   const ZxProgram *program = &d->runtime->program;
@@ -943,7 +943,7 @@ void driver_aot(Driver *d, const char *output, CompilerImage image) {
   (void)d;
   (void)output;
   (void)image;
-  zx_error("ZX04 AOT packaging requires Linux");
+  zx_error("ZX01 AOT packaging requires Linux");
 #endif
 }
 

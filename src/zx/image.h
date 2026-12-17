@@ -5,9 +5,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#define ZX_IMAGE_MAGIC "ZX04"
+#define ZX_IMAGE_MAGIC "ZX01"
 
-enum { ZX_IMAGE_HEADER_SIZE = 16, ZX_IMAGE_VERSION = 4 };
+enum { ZX_IMAGE_HEADER_SIZE = 16, ZX_IMAGE_VERSION = 1 };
 
 /* The common instruction fits in one word. Extended counts retain the full
    operand range, with one canonical encoding for each size. */

@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix='ziran-distribution-') as directory:
         env = dict(os.environ, ZIRAN_DISTRIBUTION=edition, ZIRAN_WALT_PAY=requested)
         enabled = edition == 'direct' and requested == '1'
         image = root / 'main.zx'
-        run('build', 'main.ts', '--target', 'zx04', '-o', str(image), env=env, cwd=root)
+        run('build', 'main.ts', '--target', 'zx01', '-o', str(image), env=env, cwd=root)
         data = run('inspect', str(image), '--graph', env=env, cwd=root)
         assert ('WALT_CONNECTOR_SENTINEL' in data) == enabled
         assert ('enabled.ts' in data) == enabled
@@ -82,7 +82,7 @@ with tempfile.TemporaryDirectory(prefix='ziran-distribution-') as directory:
     env = dict(os.environ, ZIRAN_DISTRIBUTION='direct', ZIRAN_WALT_PAY='1')
     # Compile library entries without app-level package validation.
     for name in ('enabled','disabled'):
-        run('build', str(connector / (name + '.ts')), '--target', 'zx04', '-o', str(binary / (name + '.zx')), env=env, cwd=root)
+        run('build', str(connector / (name + '.ts')), '--target', 'zx01', '-o', str(binary / (name + '.zx')), env=env, cwd=root)
     (root / 'ziran.local.toml').write_text('[links]\n"ziran/host"=' + json.dumps(str(SDK / 'modules/host')))
     entries = {'funding':dict(file='enabled.zx',capability='waltPay',excludedFile='disabled.zx')}
     (binary / 'manifest.json').write_text(json.dumps(dict(entries=entries)))

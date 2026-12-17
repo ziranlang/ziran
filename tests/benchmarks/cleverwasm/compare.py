@@ -1,4 +1,4 @@
-"""Compare saved Linux measurements with the original ZX03 or ZX04 cohort."""
+"""Compare saved Linux measurements with the original ZX03 or ZX01 cohort."""
 import argparse
 from collections import Counter
 from datetime import datetime
@@ -13,14 +13,14 @@ import subprocess
 BASE = '09ebbe9a75a19d18b8a6eb901bd889a11ab7d06d'
 ASSET = 'site/assets/cleverwasm-benchmarks-linux.json'
 ROOT = Path(__file__).resolve().parents[3]
-ZX04 = ROOT / 'plans/zx04/suites/cleverwasm.json'
+ZX01 = ROOT / 'plans/zx01/suites/cleverwasm.json'
 
 
 def duration(value):
     return type(value) in (int, float) and math.isfinite(value) and value > 0
 
 
-def medians(row, *, zx04=False, phases=False):
+def medians(row, *, zx01=False, phases=False):
     build = row['build']
     failed = 'error' in build
     if failed:
@@ -29,7 +29,7 @@ def medians(row, *, zx04=False, phases=False):
     elif (type(build['compiled']) is not int or build['compiled'] <= 0
           or type(build['interpreted']) is not int or build['interpreted'] != 0):
         raise ValueError('Incomplete execution profile: ' + row['id'])
-    elif zx04:
+    elif zx01:
         for key in ['image_sha256', 'aot_sha256']:
             if not re.fullmatch(r'[0-9a-f]{64}', build.get(key, '')):
                 raise ValueError('Missing artifact digest: ' + row['id'])
@@ -107,7 +107,7 @@ def recheck(row, previous, captured, measured, phases):
                 raise ValueError(f'Missing {key}: {name}')
         if type(row['build'].get('image_bytes')) is not int or row['build']['image_bytes'] <= 16:
             raise ValueError('Invalid image size: ' + name)
-    return medians(row, zx04=True, phases=phases)
+    return medians(row, zx01=True, phases=phases)
 
 
 def scope_check(report, previous, current):
@@ -132,8 +132,8 @@ def scope_check(report, previous, current):
 
 
 def compare(old, new, *, baseline=BASE):
-    if new['ziran'].get('format') != 'ZX04':
-        raise ValueError('Expected a verified ZX04 report')
+    if new['ziran'].get('format') != 'ZX01':
+        raise ValueError('Expected a verified ZX01 report')
     for key in ['pairs', 'samples', 'warmups', 'timeout', 'platform', 'cpu', 'affinity',
                 'system', 'corpus', 'clever', 'host_sha256']:
         if new[key] != old[key]:
@@ -151,11 +151,11 @@ def compare(old, new, *, baseline=BASE):
     phases = any('phases_ms' in row['build'] or any(
         'warmup_ms' in batch or 'process_ms' in batch
         for side in ('zx', 'clever') for batch in row[side]) for row in current.values())
-    before = {k: medians(v, zx04=refresh) for k, v in previous.items()}
+    before = {k: medians(v, zx01=refresh) for k, v in previous.items()}
     if refresh:
-        if (old['ziran'].get('format') != 'ZX04' or new['schema'] != 2
+        if (old['ziran'].get('format') != 'ZX01' or new['schema'] != 2
                 or new['baseline_sha256'] != baseline or list(previous) != list(current)):
-            raise ValueError('Changed ZX04 baseline or workload order')
+            raise ValueError('Changed ZX01 baseline or workload order')
         captured = datetime.fromisoformat(new['ziran']['captured'])
         measured = datetime.fromisoformat(new['measured'])
         if captured > measured:
@@ -171,7 +171,7 @@ def compare(old, new, *, baseline=BASE):
                 or any(totals[k] != new[k] for k in ('matched', 'unpaired'))):
             raise ValueError('Inconsistent coverage counts')
     else:
-        after = {k: medians(v, zx04=True, phases=phases) for k, v in current.items()}
+        after = {k: medians(v, zx01=True, phases=phases) for k, v in current.items()}
         scope = 'original_comparison'
     # Keep the original cohort fixed even if different workloads finished this time.
     fixed = {k: after[k] for k in before if before[k]}
@@ -206,14 +206,14 @@ def compare(old, new, *, baseline=BASE):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('report', type=Path)
-    parser.add_argument('--zx04', action='store_true', help='Use the published 65-pair ZX04 baseline')
+    parser.add_argument('--zx01', action='store_true', help='Use the published 65-pair ZX01 baseline')
     parser.add_argument('--baseline', type=Path,
-                        help='Use this captured ZX04 baseline instead of the checkout copy')
+                        help='Use this captured ZX01 baseline instead of the checkout copy')
     args = parser.parse_args()
-    if args.baseline and not args.zx04:
-        parser.error('--baseline requires --zx04')
-    raw = (args.baseline or ZX04).read_bytes() if args.zx04 else subprocess.check_output(
+    if args.baseline and not args.zx01:
+        parser.error('--baseline requires --zx01')
+    raw = (args.baseline or ZX01).read_bytes() if args.zx01 else subprocess.check_output(
         ['git', 'show', f'{BASE}:{ASSET}'], cwd=ROOT)
-    baseline = hashlib.sha256(raw).hexdigest() if args.zx04 else BASE
+    baseline = hashlib.sha256(raw).hexdigest() if args.zx01 else BASE
     print(json.dumps(compare(json.loads(raw), json.loads(args.report.read_text()),
                              baseline=baseline), indent=2))

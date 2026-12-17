@@ -3,7 +3,7 @@
 #include "native_abi.h"
 #include "sha256.h"
 
-#define ZX_AOT_PROFILE_HEADER "# ziran-zx04-aot-entries-v1"
+#define ZX_AOT_PROFILE_HEADER "# ziran-zx01-aot-entries-v1"
 
 /* Include the binder revision as well as the full native layout. */
 static inline void zx_profile_abi(char digest[65]) {

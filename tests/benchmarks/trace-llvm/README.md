@@ -1,7 +1,7 @@
 # LLVM loop regressions
 
 These checks compare complete program stdout against CPython, Node, and stock LuaJIT (Lua 5.1),
-then run the same ZX04 image with `ZIRAN_ZX04_JIT=0` and with LLVM profiling twice.
+then run the same ZX01 image with `ZIRAN_ZX01_JIT=0` and with LLVM profiling twice.
 They measure no time. `aliases`, `replay`, `calls`, `map_aliases`, `map_methods`, `effects` and
 `debug_gc` require actual native entries and completed iterations; counters never imply that every
 operation or callback compiled. Source files and binaries are hashed
@@ -55,12 +55,12 @@ unrelated arithmetic warm-up.
 After the parent coordinates the runtime build, run from the canonical checkout:
 
 ```sh
-MAKEFLAGS=-j1 JOBS=1 flock /tmp/zx04-perf.aI5Mzl3l/bench.lock \
+MAKEFLAGS=-j1 JOBS=1 flock /tmp/zx01-perf.aI5Mzl3l/bench.lock \
   cc -std=gnu11 -O2 -D_GNU_SOURCE -DZIRAN_POSIX_RUNNER -DZIRAN_GUEST_LLVM \
   -ffunction-sections -fdata-sections -Isrc/zx \
   tests/benchmarks/trace-llvm/planned.c -Wl,--gc-sections -pthread -ldl -lm \
   -o /var/tmp/harmony/trace-llvm-planned
-MAKEFLAGS=-j1 JOBS=1 flock /tmp/zx04-perf.aI5Mzl3l/bench.lock \
+MAKEFLAGS=-j1 JOBS=1 flock /tmp/zx01-perf.aI5Mzl3l/bench.lock \
   python3 -B tests/benchmarks/trace-llvm/run.py \
   --compiler /absolute/frozen/ziran-compile --runner /absolute/candidate/ziran-run \
   --library-dir /absolute/candidate --harness /var/tmp/harmony/trace-llvm-planned \
@@ -95,8 +95,8 @@ reached the supported scalar plans. These checks remain required. Correct portab
 native alias or effect safety, and the passing subset is not a full-suite pass.
 
 The descriptor-inclusive `map_methods` fixture also **failed** its required native
-check on both frozen `zx04-loop-llvm-async-20261217` and
-`zx04-map-admission-20261217` candidates. Node, portable and both native-mode runs
+check on both frozen `zx01-loop-llvm-async-20261217` and
+`zx01-map-admission-20261217` candidates. Node, portable and both native-mode runs
 agree exactly, including 120009 get and set accessor lookups, but all native
 counters are zero. This consumer keeps separate source/destination parameters
 even when their actual Map is the same. That first Map candidate's LLVM support was
@@ -105,7 +105,7 @@ portable semantics for this consumer, not native safety. Reports and the shared
 frozen fixture are retained in
 `/var/tmp/harmony/trace-llvm-tests-20261217/map-methods-final/`.
 
-The fourth frozen Map candidate (`zx04-map-admission-4-20261217`) admits the
+The fourth frozen Map candidate (`zx01-map-admission-4-20261217`) admits the
 unchanged `map_methods` fixture. Each entry checks the actual intrinsic methods,
 rejects accessor descriptors and own overrides, and proves that separate
 source/destination captures hold the same Map before sharing its scalar slot.
@@ -116,7 +116,7 @@ execution. The final replay still owns the last write and any coercion.
 `map_aliases` now compiles one 74-byte kernel but recorded zero entries in both
 runs. Its assertion and the Python aliases/calls and JavaScript effects
 assertions remain failing. The full eight-case suite is not passing.
-See the [Map admission report](../../../plans/zx04/suites/trace-map-20261217.md)
+See the [Map admission report](../../../plans/zx01/suites/trace-map-20261217.md)
 for frozen inputs, complete process costs and separately measured entry spans.
 
 The current verified passing subset is `replay`, `numeric`, `map_methods`,
@@ -127,14 +127,14 @@ entered compiled code. To reproduce the subset after building the harness above,
 with a fresh output directory and the actual LuaJIT CLI/library recorded:
 
 ```sh
-MAKEFLAGS=-j1 JOBS=1 flock /tmp/zx04-perf.aI5Mzl3l/bench.lock \
+MAKEFLAGS=-j1 JOBS=1 flock /tmp/zx01-perf.aI5Mzl3l/bench.lock \
   python3 -B tests/benchmarks/trace-llvm/run.py \
-  --compiler /var/tmp/harmony/zx04-map-admission-4-20261217/candidate/ziran-compile \
-  --runner /var/tmp/harmony/zx04-map-admission-4-20261217/candidate/ziran-run \
-  --library-dir /var/tmp/harmony/zx04-map-admission-4-20261217/candidate \
+  --compiler /var/tmp/harmony/zx01-map-admission-4-20261217/candidate/ziran-compile \
+  --runner /var/tmp/harmony/zx01-map-admission-4-20261217/candidate/ziran-run \
+  --library-dir /var/tmp/harmony/zx01-map-admission-4-20261217/candidate \
   --lua /var/tmp/harmony/trace-llvm-tests-20261217/stock-lua \
   --reference-input /usr/lib/x86_64-linux-gnu/libluajit-5.1.so.2.1.1737090214 \
-  --harness /var/tmp/harmony/zx04-map-admission-4-20261217/verify/planned \
+  --harness /var/tmp/harmony/zx01-map-admission-4-20261217/verify/planned \
   --cases replay numeric map_methods debug_gc \
   --output /var/tmp/harmony/trace-llvm-subset-new
 ```

@@ -147,7 +147,7 @@ EOF
 LDFLAGS=""
 image_format=$(head -c 4 "$IMAGE")
 case "$image_format" in
-    ZX04) ;;
+    ZX01) ;;
     *)
         echo "$APP: Android requires a current ZX image. Rebuild the app from source with ./ziran build." >&2
         exit 1 ;;

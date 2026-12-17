@@ -1,0 +1,52 @@
+{
+  "measured": "2026-12-16T13:16:16.467906+00:00",
+  "kind": "untimed migration validation; no benchmark scores",
+  "format": {
+    "magic": "ZX01",
+    "revision": 4,
+    "flags": 0
+  },
+  "tools": {
+    "ziran-compile": "7aab013d19c0170b8bfa24e364befd961bb8fbcd9217f149c8a12dd570804bcd",
+    "ziran-run": "0f8d33fba48ed7e41aeb8683e5604346a2b74efc21651d495e4b009ce0bd3c06"
+  },
+  "checks": [
+    {
+      "name": "make -s -j1 build/ziran-compile build/ziran-run",
+      "result": "passed",
+      "desktop_run": "efb47c60858181149cb6baf292259d653ba1"
+    },
+    {
+      "name": "ZX01 header, revision, file length, flags",
+      "result": "passed",
+      "desktop_run": "76040c30ee3dc1db2da746fb1c3255e1c0b9"
+    },
+    {
+      "name": "non-app Python harness syntax and historical ZX03/current ZX01 site rendering",
+      "result": "passed",
+      "desktop_run": "e06b7693589d0a07747f257b1080736d55c9"
+    },
+    {
+      "name": "cleverWASM indirect calls",
+      "result": "6 tests passed with wabt 1.0.39",
+      "desktop_run": "9d005a03e38872e884978ac2d4b69fc62a5e"
+    },
+    {
+      "name": "Python batches interpreter/AOT output and ZX01 JIT profile",
+      "result": "passed before cache check failed",
+      "desktop_run": "3300a9106d537eafda7ff2c9bce58818c2bf"
+    },
+    {
+      "name": "Python cache manifest/checksum/header and saved image equality",
+      "result": "passed after fixing obsolete fixed-offset cache reader",
+      "desktop_run": "0c72f13d02a1c9b76c14af01701e2f2cff25"
+    },
+    {
+      "name": "Backend LLVM adapter compile, five eligible kernels, output parity, fully compiled profile",
+      "result": "passed",
+      "desktop_run": "3880cfb9bfe06471c3952d26e3d3cf4990d9 / e52936e617c8d71dff582eccdf948cf99c91"
+    }
+  ],
+  "timed_results": "run-status.json",
+  "scope": "The checks describe the preflight tools above. Later measurements used separate builds."
+}

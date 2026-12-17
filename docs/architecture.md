@@ -32,7 +32,7 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
 - **Profiles.** By default, the compiler emits every linked function.
   `ZIRAN_NATIVE_PROFILE` selects functions by call count and must match the image hash.
   The ZX interpreter runs the remaining functions and dynamically loaded code.
-  See [LLVM lowering and measurements](../plans/zx04/llvm.md).
+  See [LLVM lowering and measurements](../plans/zx01/llvm.md).
 
 ## Source ownership
 
@@ -54,7 +54,7 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
 
 ## ZX images
 
-- `ZX04` stores typed blocks, named exports, explicit imports and resources.
+- `ZX01` stores typed blocks, named exports, explicit imports and resources.
   The loader accepts only the current ZX format and verifies each image before execution.
 - Numbers are IEEE-754 doubles; strings keep TypeScript's UTF-16 indexing.
   Argument tags and counts are checked at the runtime boundary.

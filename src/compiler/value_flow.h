@@ -38,7 +38,7 @@ static const ZxFunction *promote_locals(const ZxFunction *f, int pack, Promoted 
       return f;
     case ZX_OP_CELL_LOCAL:
       if (op->args[1] >= f->locals) {
-        zx_error("ZX04 invalid local capture");
+        zx_error("ZX01 invalid local capture");
       }
       keep[op->args[1]] = 1;
       break;
@@ -68,7 +68,7 @@ static const ZxFunction *promote_locals(const ZxFunction *f, int pack, Promoted 
     return f;
   }
   if (f->registers > UINT32_MAX - promoted || f->length > UINT32_MAX - prologue) {
-    zx_error("ZX04 function too large");
+    zx_error("ZX01 function too large");
   }
   out->fn = *f;
   out->fn.registers = f->registers + promoted;

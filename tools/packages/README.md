@@ -37,8 +37,8 @@ Each module repository root carries a `zx-package.json`:
   must produce at least one runtime function, so types-only files such as
   `types.ts` cannot be entries. Provider `web.ts` files named by
   `service.json` are host files, never entries.
-- Every public image must use ZX04. The optional `imageFormat` field accepts
-  only `"ZX04"` and requires at least one public entry. Build, publish, update
+- Every public image must use ZX01. The optional `imageFormat` field accepts
+  only `"ZX01"` and requires at least one public entry. Build, publish, update
   and verify check the magic, version, file length and reserved header word
   even when the field is absent.
 - `dependencies` are peer packages: `"latest"` or a pinned full commit.

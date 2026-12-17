@@ -38,7 +38,7 @@ interface GraphReader {
 export function readGraph(bytes: Uint8Array) {
   if (!reader) {
     if (typeof process === "undefined" || !process.getBuiltinModule) {
-      throw Error("Missing ZX04 reader");
+      throw Error("Missing ZX01 reader");
     }
     installReader(process.getBuiltinModule("node:fs").readFileSync(readerPath()));
   }

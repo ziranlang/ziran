@@ -1,4 +1,4 @@
-"""Freeze and compare Linux ZX04 tools on checked C99, JS, TS and Lua inputs."""
+"""Freeze and compare Linux ZX01 tools on checked C99, JS, TS and Lua inputs."""
 import argparse
 from collections import Counter
 import csv
@@ -149,7 +149,7 @@ def copy_frozen(source, folder, files):
 def prepare(sdk, folder, images, aot_root, providers):
     folder.mkdir()
     env = dict(ENV, ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(ROOT / 'build'), MAKEFLAGS='-j1',
-               ZIRAN_ZX04_AOT_CACHE='0')
+               ZIRAN_ZX01_AOT_CACHE='0')
     for tool in ['ziran-compile', 'ziran-run']:
         shutil.copy2(sdk / tool, folder)
     compiler = folder / 'ziran-compile'
@@ -191,7 +191,7 @@ def prepare(sdk, folder, images, aot_root, providers):
         if not images:
             run(compiler, 'build', source, '--target', 'zx', '-o', image, env=env)
         saved = json.loads(run(compiler, 'inspect', image, '--graph', env=env))
-        if saved['format'] != 'ZX04' or saved['version'] != 4 or saved['sha256'] != digest(image):
+        if saved['format'] != 'ZX01' or saved['version'] != 4 or saved['sha256'] != digest(image):
             raise ValueError(f'Invalid image: {name}')
         graph = saved['graph']
         ops = [i for f in graph['functions'] for b in f['blocks'] for i in b['instructions']]

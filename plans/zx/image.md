@@ -1,11 +1,11 @@
 # ZX portable image and instruction set
 
 ZX has one evolving specification; no format releases have been published.
-Current SDK commands and runtime readers accept only the ZX04 container defined
+Current SDK commands and runtime readers accept only the ZX01 container defined
 here, including its shared typed graph and instruction encoding. Rebuild older
 applications from source; changing their magic or revision cannot convert them.
 
-The [current implementation](../zx04/README.md) supports a checked subset of the
+The [current implementation](../zx01/README.md) supports a checked subset of the
 operation space below. A reader rejects unsupported instructions and required
 features before execution. Target-specific native code and profiling state
 remain outside the portable image.
@@ -26,7 +26,7 @@ remaining bytes before reserving space.
 
 | Byte offset | Header field          | Value                                     |
 | ----------- | --------------------- | ----------------------------------------- |
-| 0           | Magic                 | ASCII `ZX04`, bytes `5a 58 30 34`         |
+| 0           | Magic                 | ASCII `ZX01`, bytes `5a 58 30 31`         |
 | 4           | Revision              | `4`                                       |
 | 8           | Total bytes           | Entire image including header and padding |
 | 12          | Required feature bits | `0` in this revision                      |
@@ -444,7 +444,7 @@ instruction framing changes are required.
 This 132-byte library has one module `m`. Its only function is a zero-argument initializer that returns void. The `52 00 00 00` instruction needs no operands. The four bytes that follow are the empty resource count.
 
 ```hex
-5a583034 04000000 84000000 00000000
+5a583031 01000000 84000000 00000000
 01000000 01000000 6d000000
 00000000
 01000000 00000000 00000000 00000000

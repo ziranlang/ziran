@@ -57,21 +57,21 @@ static int ends(const char *s, const char *suffix) {
 }
 
 static int image_target(const char *target) {
-  return !strcmp(target, "zx") || !strcmp(target, "zx04");
+  return !strcmp(target, "zx") || !strcmp(target, "zx01");
 }
 
 static void usage(void) {
-  puts("ZX images use ZX04.\n"
+  puts("ZX images use ZX01.\n"
        "usage: ziran update | install\n"
        "       ziran link PACKAGE DIRECTORY | unlink PACKAGE\n"
        "       ziran clean [DIRECTORY]\n"
        "       ziran check SOURCE\n"
        "       ziran bindings MODULE.c\n"
        "       ziran run [DIRECTORY|SOURCE|IMAGE.zx] [--] [ARGUMENT...]\n"
-       "       ziran run --target zx|zx04 [DIRECTORY|SOURCE] [--] [ARGUMENT...]\n"
+       "       ziran run --target zx|zx01 [DIRECTORY|SOURCE] [--] [ARGUMENT...]\n"
        "       ziran build IMAGE.zx --target aot -o FILE.so\n"
        "       ziran package SOURCE|IMAGE.zx -o DIRECTORY\n"
-       "       ziran build SOURCE|IMAGE.zx [--target zx|zx04|native|web|windows] "
+       "       ziran build SOURCE|IMAGE.zx [--target zx|zx01|native|web|windows] "
        "[-o "
        "PATH]\n"
        "         [--sdk-from SOURCE] [--overlay-stdin] [--external-packages]\n"
@@ -157,7 +157,7 @@ static void emit(Driver *d, const char *native_input, const char *output,
   if (native_input) {
     compiler_llvm(out, &d->runtime->program, input, functions_only, NULL, NULL, NULL);
   } else {
-    CompilerImage image = input.data ? input : driver_encode_zx04(d);
+    CompilerImage image = input.data ? input : driver_encode_zx01(d);
     if (fwrite(image.data, 1, image.length, out) != image.length) {
       zx_error("cannot write ZX output");
     }
@@ -239,7 +239,7 @@ int main(int argc, char **argv) {
   const char *target = "zx";
   if (!strcmp(command, "run") && argc > 2 && !strcmp(argv[2], "--target")) {
     if (argc < 4 || !image_target(argv[3])) {
-      zx_error("run --target requires zx or zx04 before a source entry");
+      zx_error("run --target requires zx or zx01 before a source entry");
     }
     target = argv[3];
     entry = 4;
@@ -317,7 +317,7 @@ int main(int argc, char **argv) {
   int aot = !strcmp(command, "build") && !strcmp(target, "aot");
   if (aot && (!ends(input, ".zx") || !output || !ends(output, ".so") ||
               host_same_file(input, output) > 0)) {
-    zx_error("AOT requires a linked ZX04 image and a distinct .so output");
+    zx_error("AOT requires a linked ZX01 image and a distinct .so output");
   }
   ZxRuntime runtime = {0};
   Driver d = {.runtime = &runtime};
@@ -458,7 +458,7 @@ int main(int argc, char **argv) {
   }
   /* Generated functions and their embedded graph must agree on every slot. */
   if (source_input && (native || !strcmp(command, "package"))) {
-    image = driver_encode_zx04(&d);
+    image = driver_encode_zx01(&d);
     zx_dispose(&runtime);
     runtime = (ZxRuntime){0};
     zx_load(&runtime, image.data, image.length);
@@ -484,7 +484,7 @@ int main(int argc, char **argv) {
     driver_services(&d, target, driver_path(&d, output, "services.h"), 0);
   } else if (!strcmp(command, "run")) {
     if (!image.data) {
-      image = driver_encode_zx04(&d);
+      image = driver_encode_zx01(&d);
       if (script.source.path && driver_standalone(&d)) {
         python_write_script(&script, image);
       }
@@ -524,7 +524,7 @@ int main(int argc, char **argv) {
       puts(output);
     } else if (!strcmp(target, "web")) {
       if (!image.data) {
-        image = driver_encode_zx04(&d);
+        image = driver_encode_zx01(&d);
       }
       d.web_image = image;
       int status = driver_web(&d, output);

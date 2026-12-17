@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Rename the image format to ZX01. Images start with the magic `ZX01` and
+  revision 1, `--target zx01` selects it and settings are named `ZIRAN_ZX01_*`.
+  Package descriptors declare `"imageFormat": "ZX01"`. Readers reject ZX04
+  images with a clean error; rebuild them from source.
+
 - Keep presses on an open select menu inside the menu. An element beneath it,
   such as a draggable list row, no longer captures the press or takes hover, so
   clicking an option selects it instead of activating what lies under the menu.
@@ -220,7 +225,7 @@
 - Prepare Three animation lookup names once per model and avoid temporary roots
   for numeric revision reads while continuing to observe every live pose change.
 
-- Compile guarded numeric calls directly between ZX04 native bodies while
+- Compile guarded numeric calls directly between ZX01 native bodies while
   preserving closure identity, boxed return values, GC roots and call counters.
 
 - Present Android touch and contact changes before the same frame service update.
@@ -250,7 +255,7 @@
   preserving lighting order, rendered pixels and synchronous GLES/WebGL frames.
 
 - Remove superseded ZX03 backend and benchmark guides and document the
-  comparison harness against the current ZX04 LLVM pipeline. Keep historical
+  comparison harness against the current ZX01 LLVM pipeline. Keep historical
   changelog evidence linked to its original revision.
 
 - Upload Three camera, lighting and fog state once per shader program in each
@@ -342,7 +347,7 @@
   behavior with CPython.
 
 - Refresh cleverWASM and WASM-4 charts from complete frozen captures with
-  current samples, checksums and execution diagnostics. Make the ZX04 wire
+  current samples, checksums and execution diagnostics. Make the ZX01 wire
   specification self-contained and remove obsolete experiment summaries from
   the current implementation and measurement guides.
 
@@ -350,11 +355,11 @@
   native builds. Remove redundant range checks on sums and differences of
   32-bit operands while preserving dynamic conversions and debug hooks.
 
-- Require ZX04 for package entries, including packages without an explicit
+- Require ZX01 for package entries, including packages without an explicit
   `imageFormat`. Check each image header before accepting the artifact.
 
 - Show current benchmark measurements without historical progress cards or
-  experiment selectors; commands accept ZX04 only.
+  experiment selectors; commands accept ZX01 only.
 
 - Consolidate the ZX image specification into the single current document
   `plans/zx/image.md` and render it as `site/docs/zx.html`. Remove the
@@ -394,7 +399,7 @@
   Reject changed gitlinks, edited inputs and untracked headers. Enforce a
   module's declared image format during build, staging and package verification.
   Build App Links against its exact SDK RPC peer so both packages can move
-  to ZX04 together while earlier registry revisions stay immutable.
+  to ZX01 together while earlier registry revisions stay immutable.
 
 - Keep Markdown image resolver declarations consistent with pending image values
   and refresh exact peer pins. Generate example helper declarations from their
@@ -420,7 +425,7 @@
   through shared C99 modules, with 30 verified examples across six frontends.
   Pass 3,030 of 14,986 pinned APIs (20.22%) on ZX, native, portable and web.
 
-- Bound ZX04 scope-exit clearing to scratch slots that can retain values across
+- Bound ZX01 scope-exit clearing to scratch slots that can retain values across
   branches and loops, including parallel-copy snapshots. Preserve portable image
   bytes and GC roots; the targeted native Base64 median fell by 15.0%.
 
@@ -576,7 +581,7 @@
   Add explicit RFC 4180 CSV operations and separate measured format, library API
   and native workbook coverage.
 
-- Retain checked warmups, process duration and ZX04 build stages in Linux
+- Retain checked warmups, process duration and ZX01 build stages in Linux
   comparisons with cleverWASM. Validate these timings separately from the five
   warm calls per process used for the score.
 
@@ -588,40 +593,40 @@
   medians by 28.9% for 128-bit division and 19.1% for 256-bit arithmetic.
 
 - Pass 64-bit arguments to eligible private C99 functions as two words.
-  In a [four-program check](plans/zx04/suites/wide-arguments.md), warm medians fell
+  In a [four-program check](plans/zx01/suites/wide-arguments.md), warm medians fell
   29.5% for 128-bit division and 14.6% for 256-bit arithmetic.
 
-- Add eleven validated pairs to a [separate 76-input comparison](plans/zx04/suites/cleverwasm-expanded.md).
+- Add eleven validated pairs to a [separate 76-input comparison](plans/zx01/suites/cleverwasm-expanded.md).
   The original 65 measurements and their score are unchanged. For the eleven
   added workloads alone, the geometric mean of warm median ratios was
   225.21×. The site shows these pairs separately.
 
-- Record first calls, warm calls, process times and ZX04 build stages for the
-  [same 65 paired workloads](plans/zx04/suites/cleverwasm-returns.md). The geometric
+- Record first calls, warm calls, process times and ZX01 build stages for the
+  [same 65 paired workloads](plans/zx01/suites/cleverwasm-returns.md). The geometric
   mean of warm median ratios was 211.93×, compared with 238.06× previously.
   cleverWASM remained faster on every warm comparison.
 
 - Keep the two words of a 64-bit C99 result in registers across small static
-  helper calls. In a [four-program comparison](plans/zx04/suites/wide-returns.md),
+  helper calls. In a [four-program comparison](plans/zx01/suites/wide-returns.md),
   xxHash64's median time fell 15.4% and its image grew by 7,520 bytes.
 
 - Rebuild all 65 paired workloads after the C99 changes. The geometric mean
-  of warm median ratios was [238.06×](plans/zx04/suites/cleverwasm-wide.md),
+  of warm median ratios was [238.06×](plans/zx01/suites/cleverwasm-wide.md),
   compared with 277.79× previously. cleverWASM stayed faster on every pair.
 
 - Keep non-addressed 64-bit C99 locals in two registers and remove unused
-  object allocations. Across [three allocation-heavy programs](plans/zx04/suites/wide-locals.md),
+  object allocations. Across [three allocation-heavy programs](plans/zx01/suites/wide-locals.md),
   the geometric mean of warm median times fell 67.3%.
 
 - Remeasure the same 65 valid workloads against cleverWASM. The geometric mean
-  of ZX04 to cleverWASM median ratios fell from 509.43× to 277.79×. Keep all
-  97 unpaired cases visible in the [report](plans/zx04/suites/cleverwasm-recheck.md).
+  of ZX01 to cleverWASM median ratios fell from 509.43× to 277.79×. Keep all
+  97 unpaired cases visible in the [report](plans/zx01/suites/cleverwasm-recheck.md).
 
 - Reuse primitive Number values in shared numeric-view conversions. Six frozen
   numerical workloads improve 6.4% in warm calls; linked TSX/C99 improves
   10.4% from launch to exit, and adaptive guest warm actions improve 3.8%.
   Preserve live DataView lookup, conversion effects and buffer checks. See
-  `plans/zx04/suites/numeric-conversion.md` for matched evidence and limits.
+  `plans/zx01/suites/numeric-conversion.md` for matched evidence and limits.
 
 - Reuse scalar runtime operations and Lua string indices across dynamic compiles.
   Preserve rollback and binary-load invalidation; cover repeated compilation,
@@ -669,7 +674,7 @@
 - Show the Ziran capybara and wordmark in large link previews when sharing
   the homepage on X and other Open Graph clients.
 
-- Document the [ZX04 system](https://ziran-lang.org/zx) and link its wire
+- Document the [ZX01 system](https://ziran-lang.org/zx) and link its wire
   reference and decoder example. Show the [cleverWASM comparison](https://ziran-lang.org/benchmarks?compare=cleverwasm)
   with the full Linux run and separately selectable, matched follow-ups.
 
@@ -677,12 +682,12 @@
   Python buffers use the same C99 arithmetic and preserve nested view writes.
   Add a [worked example](examples/core/math.ts) and six frontend clients.
 
-- Preserve unsigned integer ranges through ZX04 loop headers and joins.
+- Preserve unsigned integer ranges through ZX01 loop headers and joins.
   Removing redundant shifts cut AOT time by 3.8% across [three core
-  workloads](plans/zx04/suites/word-loops.md) by geometric mean.
+  workloads](plans/zx01/suites/word-loops.md) by geometric mean.
 
 - Reduce integer memory calls in the cleverWASM benchmark adapter. Record
-  [Huffman and LZ4 improvements and four slower core cases](plans/zx04/suites/wasm-integer.md).
+  [Huffman and LZ4 improvements and four slower core cases](plans/zx01/suites/wasm-integer.md).
 
 - Make NumPy `ndindex`, `ndenumerate`, `nditer` and `flatiter` stateful and
   preserve bounded `fromiter` consumption. Share slice ranges with Python
@@ -692,14 +697,14 @@
 
 - Skip unused literal allocations in C99 method and service calls. Speed up
   numeric method dispatch and native byte order access in DataView. Record
-  [21 paired ZX04 and cleverWASM measurements](plans/zx04/suites/wasm-core.md).
+  [21 paired ZX01 and cleverWASM measurements](plans/zx01/suites/wasm-core.md).
 
 - Support `%f` and `%F` in portable C narrow and wide output. Mixed formats
   such as `%.0f of %d` now include the entire message and its correct length.
 
 - Lower numeric binary32 rounding directly in LLVM and expose shared DataView
-  buffers to C99. Record [16 paired memory workloads](plans/zx04/suites/wasm-views.md)
-  against cleverWASM, including three ZX04 regressions.
+  buffers to C99. Record [16 paired memory workloads](plans/zx01/suites/wasm-views.md)
+  against cleverWASM, including three ZX01 regressions.
 
 - Detect UTF-16/32 and BOM-prefixed JSON in Requests through shared strict
   byte decoders. Compare 275 cases on all six frontends and Python native,
@@ -707,17 +712,17 @@
   unchanged. Expose neutral UTF-16/32 decode errors through the bytes core.
 
 - Use the shared binary32 rounding operation for C99 floats. Correct unaligned
-  reads, writes and float bit patterns in the [Wasm benchmark adapter](plans/zx04/suites/wasm-memory.md).
+  reads, writes and float bit patterns in the [Wasm benchmark adapter](plans/zx01/suites/wasm-memory.md).
 
-- Report all 162 [ZX04 and cleverWASM workloads](plans/zx04/suites/cleverwasm.md)
+- Report all 162 [ZX01 and cleverWASM workloads](plans/zx01/suites/cleverwasm.md)
   on Linux. Show 65 matched results and 97 unpaired cases, compare the original
-  60 separately and reject reports with missing ZX04 execution evidence.
+  60 separately and reject reports with missing ZX01 execution evidence.
 
 - Count Lua UTF-8 bytes and terminal cells correctly in the shared text module.
   Package HTTP browser providers with their `host-suspension` feature intact.
 
-- Omit unused LLVM helper operands in packaged and in-app ZX04 code. The
-  [Shovey rules library](plans/zx04/llvm.md#zx04-helper-operands) shrank by 80 KiB.
+- Omit unused LLVM helper operands in packaged and in-app ZX01 code. The
+  [Shovey rules library](plans/zx01/llvm.md#zx01-helper-operands) shrank by 80 KiB.
 
 - Preserve the supplied argument count when TypeScript calls a bound C99
   export with optional parameters. The callback can distinguish an omitted
@@ -732,11 +737,11 @@
 
 - Reuse numeric and boolean results of Lua byte classifiers that call one
   verified helper. Check live bindings and captured values on every lookup.
-  The [176-level replay](plans/zx04/suites/scalar-calls.md) used 9.5% less CPU
+  The [176-level replay](plans/zx01/suites/scalar-calls.md) used 9.5% less CPU
   time for moves across ten alternating pairs.
 
-- Start pinned ZX04 guests portably and allow standard Android debug hosts
-  to opt into [adaptive execution](plans/zx04/adaptive-guest.md). After input,
+- Start pinned ZX01 guests portably and allow standard Android debug hosts
+  to opt into [adaptive execution](plans/zx01/adaptive-guest.md). After input,
   compile hot bodies with the shared LLVM backend, publish between calls and
   cancel outstanding work on close or memory pressure. Verify execution and
   signed updates on ARMv7 and cross-link the compiler for ARM64. Keep the
@@ -771,13 +776,13 @@
   Linux and Chromium interpreted JavaScript, compiled JavaScript and C/Wasm,
   including binary multipart wire bytes and caught transport errors.
 
-- Preserve proven 32-bit operations across ZX04 block edges and when linking
+- Preserve proven 32-bit operations across ZX01 block edges and when linking
   saved modules. Keep private C99 pointer owners and offsets in module slots
   while checking the current backing storage at each access.
 
-- Check ZX04 integer operations, mutable views, callbacks and an embedded guest
+- Check ZX01 integer operations, mutable views, callbacks and an embedded guest
   against independent outputs. Compare native lowering on fixed images and
-  record per-module execution counts in the [typed report](plans/zx04/suites/typed.md).
+  record per-module execution counts in the [typed report](plans/zx01/suites/typed.md).
 
 - Defer Unicode classification in Python `repr` until a character needs it.
   Programs that never use this operation can start on the C/Wasm runtime
@@ -832,10 +837,10 @@
 - Render full 480 by 120 styled terminal scenes without exhausting native scene
   storage. Keep large paint indices intact and allocate render scratch by use.
 
-- Make [ZX04](plans/zx/image.md) the default portable image for the SDK.
+- Make [ZX01](plans/zx/image.md) the default portable image for the SDK.
   Compact instruction headers reduce download size. Rebuild ZX03 apps and
-  native packages from source. Use `--target zx04` or the default `zx` and
-  the `ZIRAN_ZX04_` prefix for JIT, training, profile and AOT cache settings.
+  native packages from source. Use `--target zx01` or the default `zx` and
+  the `ZIRAN_ZX01_` prefix for JIT, training, profile and AOT cache settings.
 - Reuse validated Lua predicate results across identical consecutive numbers
   in read-only scans. In the [176-level replay](https://git.waozi.xyz/ziran/ziran/src/commit/fe4ec5dc777f15f695c3f72eafae9c6df887b7cc/plans/zx04/migration.md#repeated-lua-predicate-inputs),
   median move CPU time fell 1.9% with all final boards unchanged.
@@ -972,12 +977,12 @@
 
 - Add `openPinnedEmbeddedFile` on Linux and Android. Check the guest image
   digest before initialization and its app ID before enabling broker calls.
-  Record the [Android guest measurements](plans/zx04/portable-guest.md).
+  Record the [Android guest measurements](plans/zx01/portable-guest.md).
 
 - Eliminate redundant 32-bit masks and shifts before writing ZX images
   when signedness and possible bits prove the result unchanged. Preserve
   observable conversions and mixed BigInt errors. Record the C99, TypeScript
-  and Shovey measurements in the [ZX04 plan](plans/zx04/word-ranges.md).
+  and Shovey measurements in the [ZX01 plan](plans/zx01/word-ranges.md).
 
 - Refresh the full TypeScript diagnostic measurement to 169 exact mismatches,
   down from 176 with no new regressions. Keep all 3,195 corpus inputs,
@@ -1080,7 +1085,7 @@
 - Reuse identical literals and pure typed expressions within a basic block
   when writing portable ZX images. Preserve mutable reads and callback order.
 
-- Document the [ZX04 proposal](plans/zx04/README.md) and the criteria for
+- Document the [ZX01 proposal](plans/zx01/README.md) and the criteria for
   changing the portable format, choosing native backends and retiring ZX03 code.
 
 - Share URI splitting and path resolution through `text`. Add named URL

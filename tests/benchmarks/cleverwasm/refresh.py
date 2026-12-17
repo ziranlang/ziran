@@ -131,10 +131,10 @@ def refresh(options, budget):
          'memory_enforcement': budget.snapshot(),
          'available_memory_bytes': available, 'status': 'running',
          'capture_scope': 'full162' if options.all else 'expanded76'})
-    baseline_path = ROOT / 'plans/zx04/suites/cleverwasm.json'
+    baseline_path = ROOT / 'plans/zx01/suites/cleverwasm.json'
     baseline = read(baseline_path)
     previous = read(ROOT / 'site/assets/cleverwasm-benchmarks-linux.json')
-    previous_expanded = read(ROOT / 'plans/zx04/suites/cleverwasm-expanded.json')
+    previous_expanded = read(ROOT / 'plans/zx01/suites/cleverwasm-expanded.json')
     cases = read(retained / 'cases.json')
     fixed, expanded_indices, selected = selection(baseline, options.all)
     assert len(cases) == len(baseline['workloads']) == 162
@@ -201,7 +201,7 @@ def refresh(options, budget):
         source_status='Canonical build and freeze verified stable; consumed frozen inputs verified after capture.',
         source_changes={p: before.get(p) for p in git('diff', '--name-only', 'HEAD', '--', 'src', 'Makefile', 'tests/benchmarks/cleverwasm').splitlines()},
         source_snapshot_sha256=digest(work / 'inputs-before.json'), source_files=len(before),
-        compiler=digest(work / 'ziran-compile'), runner=digest(work / 'ziran-run'), format='ZX04',
+        compiler=digest(work / 'ziran-compile'), runner=digest(work / 'ziran-run'), format='ZX01',
         sdk_sha256=digest(work / 'sdk.json'), manifest_sha256=digest(work / 'cases.json'),
         host_revision=git('-C', 'modules/host', 'rev-parse', 'HEAD'),
         harness=harness_inputs, baseline_sha256=digest(frozen_baseline),
@@ -247,7 +247,7 @@ def refresh(options, budget):
         row['measured'] = now()
         measured[index] = row
         save(folder / 'measured.json', row)
-        print(now(), 'measured', index, case['id'], medians(row, zx04=True, phases=True),
+        print(now(), 'measured', index, case['id'], medians(row, zx01=True, phases=True),
               row['build'].get('error', ''), flush=True)
         if len(measured) == 65:
             assemble(work / 'fixed.json', baseline, frozen_baseline, measured, revision, 'fixed65')
@@ -272,7 +272,7 @@ def refresh(options, budget):
                if before.get(name) != after.get(name)}
     save(work / 'canonical-changes.json', changed)
     for name in reports:
-        result = execute([sys.executable, '-B', frozen / 'compare.py', '--zx04', '--baseline',
+        result = execute([sys.executable, '-B', frozen / 'compare.py', '--zx01', '--baseline',
                           frozen_baseline, work / (name + '.json')],
                          cwd=work, phase='compare ' + name).stdout
         (work / (name + '-comparison.json')).write_bytes(result)
@@ -405,7 +405,7 @@ def remainder(options):
         row['measured'] = now()
         measured[index] = row
         save(folder / 'measured.json', row)
-        print(now(), 'measured', index, case['id'], medians(row, zx04=True, phases=True),
+        print(now(), 'measured', index, case['id'], medians(row, zx01=True, phases=True),
               row['build'].get('error', ''), flush=True)
     combined = {i: read(source / 'zx' / str(i) / 'measured.json') for i in finished}
     combined.update(measured)
@@ -421,7 +421,7 @@ def remainder(options):
                          'added_indices': order[76:], 'remeasured_indices': missing}
     save(work / 'full.json', full)
     for name in ['fixed', 'expanded', 'full']:
-        result = subprocess.check_output([sys.executable, '-B', work / 'harness/compare.py', '--zx04', '--baseline',
+        result = subprocess.check_output([sys.executable, '-B', work / 'harness/compare.py', '--zx01', '--baseline',
                                           work / 'baseline.json', work / (name + '.json')], cwd=work)
         (work / (name + '-comparison.json')).write_bytes(result)
     verify()
@@ -446,7 +446,7 @@ def assemble(path, baseline, baseline_path, measured, revision, scope):
             row.update(unavailable='unknown' if original['build'].get('interrupted') else 'not_remeasured',
                        previous_error=original['build']['error'], build={}, zx=[], clever=[])
             rows.append(row)
-    matched = sum(medians(row, zx04=True, phases=True) is not None for row in measured.values())
+    matched = sum(medians(row, zx01=True, phases=True) is not None for row in measured.values())
     report.update(schema=2, ziran=revision, baseline_sha256=digest(baseline_path), workloads=rows,
                   capture_scope=scope, attempted_indices=list(measured),
                   attempted=len(measured), matched=matched, unpaired=162-matched,

@@ -67,7 +67,7 @@ static unsigned char parameter03(uint32_t type) {
   case V3_NULL_VALUE:
     return ZX_NULL;
   default:
-    zx_error("ZX04 unsupported parameter type %u", type);
+    zx_error("ZX01 unsupported parameter type %u", type);
   }
   return 255;
 }
@@ -109,14 +109,14 @@ typedef struct {
 static uint32_t vector03(Reader *in, uint32_t width) {
   uint32_t n = word(in);
   if (n > (in->length - in->at) / width) {
-    zx_error("ZX04 truncated vector at byte %zu", in->at - 4);
+    zx_error("ZX01 truncated vector at byte %zu", in->at - 4);
   }
   return n;
 }
 
 static void require03(Reader *in, int ok, const char *message) {
   if (!ok) {
-    zx_error("ZX04 %s at byte %zu", message, in->at);
+    zx_error("ZX01 %s at byte %zu", message, in->at);
   }
 }
 
@@ -142,7 +142,7 @@ static uint32_t index03(Reader *in, uint32_t limit) {
 
 static void *grow03(void *old, uint32_t *capacity, size_t width) {
   if (*capacity >= UINT32_MAX / 2 || *capacity > SIZE_MAX / width / 2) {
-    zx_error("ZX04 graph limit exceeded");
+    zx_error("ZX01 graph limit exceeded");
   }
   *capacity = *capacity ? *capacity * 2 : 16;
   void *p = realloc(old, *capacity * width);
@@ -1018,7 +1018,7 @@ static void decode_op03(Decode03 *d, int last) {
         i++;
       }
       if (set || i == m->export_count) {
-        zx_error("ZX04 private global %u.%u from module %u (write=%d)", a[0], a[1],
+        zx_error("ZX01 private global %u.%u from module %u (write=%d)", a[0], a[1],
                  d->fn->module, set);
       }
     }
@@ -1160,7 +1160,7 @@ static void decode_op03(Decode03 *d, int last) {
     emit03(d, ZX_OP_THROW, 1)[0] = VALUE(0, DYN).slot;
     break;
   default:
-    zx_error("ZX04 unsupported opcode %u at byte %zu", op, in->at);
+    zx_error("ZX01 unsupported opcode %u at byte %zu", op, in->at);
   }
 #undef SHAPE
 #undef VALUE

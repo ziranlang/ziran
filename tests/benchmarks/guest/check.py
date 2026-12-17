@@ -168,8 +168,8 @@ def main():
     if args.serial:
         if run(*adb, 'shell', 'getprop ro.serialno') != args.serial:
             raise RuntimeError('Android serial mismatch')
-        remote = run(*adb, 'shell', 'mktemp -d /data/local/tmp/zx04-guest-XXXXXXXX')
-        if not re.fullmatch(r'/data/local/tmp/zx04-guest-[a-zA-Z0-9]{8}', remote):
+        remote = run(*adb, 'shell', 'mktemp -d /data/local/tmp/zx01-guest-XXXXXXXX')
+        if not re.fullmatch(r'/data/local/tmp/zx01-guest-[a-zA-Z0-9]{8}', remote):
             raise RuntimeError('Unexpected device temporary directory')
     try:
         if remote:

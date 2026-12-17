@@ -24,7 +24,7 @@ def verify_reports(report_bytes, phase_bytes):
     require(report['schema'] == 1 and report['application']['id'] == 'shovey', 'Not a Shovey schema-1 report')
     require(report['validation']['passed'] is True, 'Scored workload did not validate')
     score = report['performance']
-    require(score['pairs'] == 7 and score['configuration'] == 'zx04-aot', 'Expected seven ZX04 AOT pairs')
+    require(score['pairs'] == 7 and score['configuration'] == 'zx01-aot', 'Expected seven ZX01 AOT pairs')
     metrics = report['metrics']
     require(len(metrics) == len({m['id'] for m in metrics}) == 26, 'Expected 26 distinct metrics')
     runs = report['scenarios'][0]['runs']

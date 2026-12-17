@@ -446,7 +446,7 @@ static char *llvm_loop_source(const ZxScalarTrace *t, const ZxScalarTrace *other
   char *ir = NULL;
   FILE *out = open_memstream(&ir, length);
   if (!out) {
-    zx_error("cannot allocate ZX04 loop IR");
+    zx_error("cannot allocate ZX01 loop IR");
   }
   int valid = llvm_loop_emit(out, t, other, fork, wide);
   if (fclose(out)) {
@@ -469,7 +469,7 @@ zx_jit_compile(ZxLoopCompiler *compiler, ZxLoopCode *code, const ZxScalarTrace *
   if (worker->started) {
     int error = pthread_join(worker->thread, NULL);
     if (error) {
-      zx_error("cannot join ZX04 LLVM compiler: %s", strerror(error));
+      zx_error("cannot join ZX01 LLVM compiler: %s", strerror(error));
     }
     worker->started = 0;
   }
@@ -480,7 +480,7 @@ zx_jit_compile(ZxLoopCompiler *compiler, ZxLoopCode *code, const ZxScalarTrace *
   ++compiler->attempts;
   ZxLoopJob *job = calloc(1, sizeof *job);
   if (!job) {
-    zx_error("cannot allocate ZX04 LLVM job");
+    zx_error("cannot allocate ZX01 LLVM job");
   }
   job->worker = worker;
   __atomic_add_fetch(&worker->refs, 1, __ATOMIC_RELAXED);
@@ -513,7 +513,7 @@ zx_jit_compile(ZxLoopCompiler *compiler, ZxLoopCode *code, const ZxScalarTrace *
     job->refs = 1;
     zx_loop_job_drop(job);
     __atomic_store_n(&worker->busy, 0, __ATOMIC_RELEASE);
-    zx_error("cannot start ZX04 LLVM compiler: %s", strerror(error));
+    zx_error("cannot start ZX01 LLVM compiler: %s", strerror(error));
   }
   worker->started = 1;
   code->pending = job;

@@ -2,7 +2,7 @@
 
 Run `node tests/benchmarks/trace-llvm/verify-mapping.ts FRESH_OUTPUT` through the managed project runner with the shared benchmark lock and private display environment. Use a new output directory outside the checkout; inspect the saved command receipt before retrying.
 
-Four cases run with ZX04 JIT off, authenticated `ZIRAN_ZX04_JIT=profile`, the portable interpreter and the portable numeric provider: sixteen executions in total. The driver scrubs inherited `ZIRAN_*` controls, retains each effective environment and requires the actual native profile line. It uses independent Node/CPython references and validates frozen source, imported package, tool and artifact hashes before and after execution.
+Four cases run with ZX01 JIT off, authenticated `ZIRAN_ZX01_JIT=profile`, the portable interpreter and the portable numeric provider: sixteen executions in total. The driver scrubs inherited `ZIRAN_*` controls, retains each effective environment and requires the actual native profile line. It uses independent Node/CPython references and validates frozen source, imported package, tool and artifact hashes before and after execution.
 
 The cases cover an independently computed dictionary hash, private primitive policy dispatch, foreign writes and synchronization, custom hash/equality effects and insertion order, live String method getters and borrowed original methods, guest String iterators and captured `next` methods. The primitive policy case requires actual dispatch without calling its throwing ordinary-operation probe. Runtime-private closure identity authorizes the bridge; guest field names alone do not.
 

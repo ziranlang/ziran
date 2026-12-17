@@ -1,5 +1,5 @@
 #include "heap.h"
-#include "lua/context.h"
+#include "context.h"
 #include "runtime.h"
 #include <stdlib.h>
 #include <string.h>

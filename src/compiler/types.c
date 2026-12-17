@@ -216,6 +216,17 @@ static Symbol *property(Frontend *f, Type *object, const char *name, Type *type,
   return s;
 }
 
+static void own_property(Frontend *f, Type *object, const char *name, Type *type,
+                         int optional) {
+  for (Symbol **s = &object->properties; *s; s = &(*s)->next) {
+    if (!strcmp((*s)->name, name)) {
+      *s = (*s)->next;
+      break;
+    }
+  }
+  property(f, object, name, type, optional);
+}
+
 static void check_property_pair(Symbol *p, Symbol *q) {
   Node *here = p->declaration, *prior = q->declaration;
   int differences = here->flags ^ prior->flags;
@@ -5986,6 +5997,21 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
         t = value;
         break;
       }
+      if (p->flags & F_SPREAD) {
+        Type *present = check_without(f, check_without(f, value, ZX_NULL), ZX_VOID);
+        if (!present || present->kind == TYPE_UNION ||
+            frontend_kind(present) != ZX_OBJECT) {
+          t = frontend_primitive(f, TYPE_ANY);
+          break;
+        }
+        for (Symbol *member = present->properties; member; member = member->next) {
+          Type *copy = frontend_spread_member(f, present, member);
+          if (copy) {
+            own_property(f, t, member->name, copy, member->optional);
+          }
+        }
+        continue;
+      }
       if (p->b && p->b->kind != N_STRING) {
         Type *key = frontend_infer(f, scope, p->b);
         const char *name = frontend_symbol_key(f, p->b);
@@ -6002,7 +6028,7 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
         Type **slot = key->kind == TYPE_SYMBOL ? &t->symbol_index : &t->element;
         *slot = *slot ? frontend_union(f, *slot, value) : value;
       } else {
-        property(f, t, p->text, value, 0);
+        own_property(f, t, p->text, value, 0);
       }
     }
     break;

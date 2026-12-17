@@ -23,61 +23,50 @@ share those bytes. Other modules keep C99 byte storage, accessing aligned
 unaligned words span two adjacent slots. The module can grow
 memory without changing representations. Float accesses use DataView methods
 bound once per allocation and rebound after growth. These trusted fixtures do
-not modify their prototypes. See the [matched float access comparison](../../../plans/zx04/suites/wasm-float-calls.md).
+not modify their prototypes.
 The adapter still requires trusted
 input and does not implement general Wasm traps or NaN payload handling.
-See the [21-workload measurements](../../../plans/zx04/suites/wasm-core.md)
-and the [integer access comparison](../../../plans/zx04/suites/wasm-integer.md).
 
-The harness verifies the compiler and runner hashes, compares the packaged image to the compiler output and checks its ZX04 header and byte length. Each package gets a separate execution profile. The report records the image and native library hashes even when a completed build fails validation. A translated case needs at least one compiled body and zero interpreted entries. The body count covers distinct image functions entered during validation, including the C99 adapter. It excludes the native runner and the aggregate counter for dynamically loaded code. Each measured pair starts fresh processes on the same logical CPU, reversing order across four pairs. Each process times three warmups and five samples with a monotonic clock. The ZX clock uses its Linux syscall interface. The cleverWASM host calls `clock_gettime` directly. The timed intervals include call and timing overhead. They exclude translation, compilation, process startup, module instantiation, output and validation. Every warmup and every measured call must match the expected i32. A process has a 15-second budget including startup and warmups.
+
+The harness verifies the compiler and runner hashes, compares the packaged image to the compiler output and checks its ZX04 header and byte length. Each package gets a separate execution profile. The report records the image and native library hashes even when a completed build fails validation. A translated case needs at least one compiled body and zero interpreted entries. Native bodies may still call generic runtime helpers; compilation coverage alone does not establish efficient typed operations or memory access. The body count covers distinct image functions entered during validation, including the C99 adapter. It excludes the native runner and the aggregate counter for dynamically loaded code. Each measured pair starts fresh processes on the same logical CPU, reversing order across four pairs. Each process times three warmups and five samples with a monotonic clock. The ZX clock uses its Linux syscall interface. The cleverWASM host calls `clock_gettime` directly. The timed intervals include call and timing overhead. They exclude translation, compilation, process startup, module instantiation, output and validation. Every warmup and every measured call must match the expected i32. A process has a 15-second budget including startup and warmups.
 
 The report retains every workload. Missing builds, unsupported operations, timeouts, non-native execution and wrong results remain unpaired. No time is imputed. Compare the median of each side's 20 measured calls and aggregate only complete pairs. A ratio above one for ZX04 time divided by cleverWASM time means cleverWASM was faster. These results describe this translation path on this machine. They do not rank the engines on other applications.
 
-## Check the 65-workload comparison
+## Refresh the published inputs
 
-The [latest report](../../../plans/zx04/suites/cleverwasm-returns.md),
-[previous run](../../../plans/zx04/suites/cleverwasm-wide.md) and
-[earlier run](../../../plans/zx04/suites/cleverwasm-recheck.md) use the original ZX04 inputs in manifest order. For each selected index the harness calls `build.package`, `run.check` and `run.measure` with the same settings as the full suite. The package step uses two workers. Validation and timing use one pinned CPU. The order of the engines depends on the original index and pair number, even when a batch contains only some of the inputs.
+The [current capture](../../../plans/zx04/suites/cleverwasm-current-20261217.md)
+pairs 76 of 162 workloads: the fixed 65 plus eleven additional inputs. Source
+changes do not refresh saved measurements. Keep older raw reports as provenance;
+compare historical measurements only on their matched input intersection.
 
-The schema 2 file records all 162 identities. Each attempt has a `measured` timestamp. An unattempted row has an empty build object and two empty sample arrays. `previous_error` records the original result, and `unavailable` is `unknown` for an unresolved interruption or `not_remeasured` otherwise. Neither status contributes a time. The original ZX04 report remains in `plans/zx04/suites/cleverwasm.json`.
-
-```sh
-python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 plans/zx04/suites/cleverwasm-recheck.json
-python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 plans/zx04/suites/cleverwasm-wide.json
-python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 site/assets/cleverwasm-benchmarks-linux.json
-python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 plans/zx04/suites/cleverwasm-expanded.json
-```
-
-The latest report keeps the three checked `warmup_ms` separately from the
-five `ms` samples. The first warmup measures the first export call in each
-new process after loading and instantiation. `process_ms` covers the parent
-call to `subprocess.run` through exit and output collection, including all
-eight exports and cleverWASM JIT compilation. `build.phases_ms` records
-wasm2c plus C99 adaptation, ZX04 compilation and native packaging in separate
-monotonic wall-clock intervals. Package workers can overlap. No phase timing
-contributes to the warm score. For each input, take the median of the four
-first calls or four process times per engine before dividing. Aggregate the
-65 ratios with equal weight using their geometric mean.
-
-The validator checks the baseline digest, workload order, experiment settings, profiles and coverage totals. `common_before` and `common_after` describe the matched intersection. `lost` and `gained` identify changes in coverage. The site generator checks the report pins in `plans/zx04/suites/run-status.json` before combining the baseline and earlier follow-ups.
-
-The [expanded report](../../../plans/zx04/suites/cleverwasm-expanded.md) adds
-indices 17, 18, 19, 20, 21, 22, 25, 34, 37, 38 and 45 using the same frozen
-binaries. Its `extension.fixed_sha256` pins the original 65-input file. Only
-those eleven newly paired rows differ. Compare `common_after` with the
-fixed measurements. Use `gained` to identify the additional eleven for their
-own score. The website shows these rows separately. The combined coverage
-is 76 of 162, and unpaired inputs stay outside both ratios.
-
-## Compare with the original 60
-
-The [16 December report](../../../plans/zx04/suites/cleverwasm.md) gives the results and the exact adapter revision used for that batch. Running `prepare.sh` uses the adapter from the current checkout.
+The [refresh driver](refresh.py) rebuilds the canonical compiler, runner, every
+selected ZX04 image and native package. It does not reuse older ZX artifacts.
+`retained` is a completed preparation directory containing `cases.json`, the
+original Wasm files, the three verified archives, `clever-jit` and WABT 1.0.39.
+Use a new output directory that does not already exist.
 
 ```sh
-python3 -B tests/benchmarks/cleverwasm/compare.py plans/zx04/suites/cleverwasm.json
+python3 -B tests/benchmarks/cleverwasm/refresh.py \
+  --inputs "$retained" --work "$new_capture" --cpu 31 --memory-mib 4096
 ```
 
-The comparison reads the original ZX03 experiment from commit `09ebbe9a75a19d18b8a6eb901bd889a11ab7d06d`. It checks all 162 workload IDs, Wasm SHA-256 digests, arguments, expected i32 results and exports, as well as the host binary and experiment settings. It reports the new total separately from the intersection with the original 60 complete pairs. Lost and newly matched workloads are listed by ID. Each common workload has separate ZX and cleverWASM time ratios, so changes in the reference runtime remain visible. A current-to-original time ratio above one means the newer run took longer.
+Run through the managed project command service and shared performance lock,
+with `MAKEFLAGS=-j1` and `JOBS=1`. The refresh preserves the pinned CPU and
+experiment settings. It requires a 4 GiB task memory allowance plus 2 GiB of
+available host headroom, and 4 GiB of free scratch storage. It freezes the
+harness, SDK and tool hashes and verifies them after capture.
+
+`submitted.json` identifies the attempt. Inspect its saved job and receipts before
+retrying. A completed capture writes `fixed.json`, `expanded.json` and a verified
+`receipt.json`. Failed or interrupted attempts retain their evidence and must not
+replace the published score. Unpaired rows keep empty timing arrays and do not
+contribute to aggregate ratios. The [report index](../../../plans/zx04/suites/run-status.json)
+pins the exact files used by the website.
+
+```sh
+python3 -B tests/benchmarks/cleverwasm/compare.py \
+  --zx04 site/assets/cleverwasm-benchmarks-linux.json
+```
 
 ## Check the website report
 

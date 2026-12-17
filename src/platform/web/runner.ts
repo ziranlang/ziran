@@ -128,6 +128,7 @@ export async function openImage(
       if (nativeServices.includes(name)) {
         services.set(name, {
           call: (request) => wasm.service(name, request),
+          callValue: (request) => wasm.valueService(name, request),
           image: name === "graphics" ? wasm.graphicsImage : undefined,
           dispose: () => wasm.disposeService(name)
         });

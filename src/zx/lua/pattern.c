@@ -1,4 +1,5 @@
 #include "library.h"
+#include "../../../modules/text/pattern.h"
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
@@ -6,323 +7,37 @@
 /* Lua 5.1 patterns: character classes, sets, quantifiers, anchors, captures,
    position captures, back references, %b balances and %f frontiers. */
 
+typedef ZxTextPattern Match;
+
 enum {
-  MAX_CAPTURES = 32,
-  MAX_DEPTH = 200,
-  CAPTURE_UNFINISHED = -1,
-  CAPTURE_POSITION = -2
+  MAX_CAPTURES = ZXP_MAX_CAPTURES,
+  CAPTURE_UNFINISHED = ZXP_CAPTURE_UNFINISHED,
+  CAPTURE_POSITION = ZXP_CAPTURE_POSITION
 };
 
-typedef struct {
-  const char *source_start, *source_end, *pattern_end;
-  int depth, level;
-
-  struct {
-    const char *start;
-    ptrdiff_t length;
-  } capture[MAX_CAPTURES];
-} Match;
-
-static const char *match(Match *m, const char *s, const char *p);
-
-static int check_capture(Match *m, int l) {
-  l -= '1';
-  if (l < 0 || l >= m->level || m->capture[l].length == CAPTURE_UNFINISHED) {
-    zx_error("invalid capture index");
-  }
-  return l;
-}
-
-static int capture_to_close(Match *m) {
-  int level = m->level;
-  for (level--; level >= 0; level--) {
-    if (m->capture[level].length == CAPTURE_UNFINISHED) {
-      return level;
-    }
-  }
-  zx_error("invalid pattern capture");
-}
-
-static const char *class_end(Match *m, const char *p) {
-  if (*p++ == '%') {
-    if (p >= m->pattern_end) {
-      zx_error("malformed pattern (ends with '%%')");
-    }
-    return p + 1;
-  }
-  if (p[-1] == '[') {
-    if (*p == '^') {
-      p++;
-    }
-    do {
-      if (p >= m->pattern_end) {
-        zx_error("malformed pattern (missing ']')");
-      }
-      if (*(p++) == '%' && p < m->pattern_end) {
-        p++;
-      }
-    } while (*p != ']');
-    return p + 1;
-  }
-  return p;
-}
-
-static int single_class(int c, int class_letter) {
-  int result;
-  switch (tolower(class_letter)) {
-  case 'a':
-    result = isalpha(c);
-    break;
-  case 'c':
-    result = iscntrl(c);
-    break;
-  case 'd':
-    result = isdigit(c);
-    break;
-  case 'l':
-    result = islower(c);
-    break;
-  case 'p':
-    result = ispunct(c);
-    break;
-  case 's':
-    result = isspace(c);
-    break;
-  case 'u':
-    result = isupper(c);
-    break;
-  case 'w':
-    result = isalnum(c);
-    break;
-  case 'x':
-    result = isxdigit(c);
-    break;
-  case 'z':
-    result = c == 0;
-    break;
-  default:
-    return class_letter == c;
-  }
-  if (isupper(class_letter)) {
-    result = !result;
-  }
-  return result != 0;
-}
-
-static int match_set(int c, const char *p, const char *end) {
-  int negate = 1;
-  if (*(p + 1) == '^') {
-    negate = 0;
-    p++;
-  }
-  while (++p < end) {
-    if (*p == '%') {
-      p++;
-      if (single_class(c, (unsigned char)*p)) {
-        return negate;
-      }
-    } else if (*(p + 1) == '-' && p + 2 < end) {
-      p += 2;
-      if ((unsigned char)*(p - 2) <= c && c <= (unsigned char)*p) {
-        return negate;
-      }
-    } else if ((unsigned char)*p == c) {
-      return negate;
-    }
-  }
-  return !negate;
-}
-
-static int single_match(Match *m, const char *s, const char *p, const char *ep) {
-  if (s >= m->source_end) {
-    return 0;
-  }
-  int c = (unsigned char)*s;
-  switch (*p) {
-  case '.':
-    return 1;
-  case '%':
-    return single_class(c, (unsigned char)*(p + 1));
-  case '[':
-    return match_set(c, p, ep - 1);
-  default:
-    return (unsigned char)*p == c;
-  }
-}
-
-static const char *match_balance(Match *m, const char *s, const char *p) {
-  if (p + 1 >= m->pattern_end) {
-    zx_error("malformed pattern (missing arguments to '%%b')");
-  }
-  if (s >= m->source_end || *s != *p) {
-    return NULL;
-  }
-  int open = *p, close = *(p + 1), count = 1;
-  while (++s < m->source_end) {
-    if (*s == close) {
-      if (--count == 0) {
-        return s + 1;
-      }
-    } else if (*s == open) {
-      count++;
-    }
-  }
-  return NULL;
-}
-
-static const char *max_expand(Match *m, const char *s, const char *p, const char *ep) {
-  ptrdiff_t i = 0;
-  while (single_match(m, s + i, p, ep)) {
-    i++;
-  }
-  while (i >= 0) {
-    const char *result = match(m, s + i, ep + 1);
-    if (result) {
-      return result;
-    }
-    i--;
-  }
-  return NULL;
-}
-
-static const char *min_expand(Match *m, const char *s, const char *p, const char *ep) {
-  for (;;) {
-    const char *result = match(m, s, ep + 1);
-    if (result) {
-      return result;
-    }
-    if (single_match(m, s, p, ep)) {
-      s++;
-    } else {
-      return NULL;
-    }
-  }
-}
-
-static const char *start_capture(Match *m, const char *s, const char *p, int what) {
-  if (m->level >= MAX_CAPTURES) {
-    zx_error("too many captures");
-  }
-  m->capture[m->level].start = s;
-  m->capture[m->level].length = what;
-  m->level++;
-  const char *result = match(m, s, p);
-  if (!result) {
-    m->level--;
-  }
-  return result;
-}
-
-static const char *end_capture(Match *m, const char *s, const char *p) {
-  int l = capture_to_close(m);
-  m->capture[l].length = s - m->capture[l].start;
-  const char *result = match(m, s, p);
-  if (!result) {
-    m->capture[l].length = CAPTURE_UNFINISHED;
-  }
-  return result;
-}
-
-static const char *match_capture(Match *m, const char *s, int l) {
-  l = check_capture(m, l);
-  size_t length = (size_t)m->capture[l].length;
-  if ((size_t)(m->source_end - s) >= length &&
-      !memcmp(m->capture[l].start, s, length)) {
-    return s + length;
-  }
-  return NULL;
-}
-
 static const char *match(Match *m, const char *s, const char *p) {
-  if (++m->depth > MAX_DEPTH) {
+  const char *end = zx_text_pattern_at(m, s, p);
+  switch (m->error) {
+  case ZXP_OK:
+    return end;
+  case ZXP_BAD_CAPTURE:
+    zx_error("invalid capture index");
+  case ZXP_UNBALANCED_CAPTURE:
+    zx_error("invalid pattern capture");
+  case ZXP_TRAILING_ESCAPE:
+    zx_error("malformed pattern (ends with '%%')");
+  case ZXP_UNCLOSED_SET:
+    zx_error("malformed pattern (missing ']')");
+  case ZXP_BALANCE_ARGS:
+    zx_error("malformed pattern (missing arguments to '%%b')");
+  case ZXP_CAPTURE_LIMIT:
+    zx_error("too many captures");
+  case ZXP_DEPTH_LIMIT:
     zx_error("pattern too complex");
+  case ZXP_FRONTIER_SET:
+    zx_error("missing '[' after '%%f' in pattern");
   }
-  const char *result = NULL;
-  for (;;) {
-    if (p == m->pattern_end) {
-      result = s;
-      break;
-    }
-    if (*p == '(') {
-      result = *(p + 1) == ')' ? start_capture(m, s, p + 2, CAPTURE_POSITION)
-                               : start_capture(m, s, p + 1, CAPTURE_UNFINISHED);
-      break;
-    }
-    if (*p == ')') {
-      result = end_capture(m, s, p + 1);
-      break;
-    }
-    if (*p == '$' && p + 1 == m->pattern_end) {
-      result = s == m->source_end ? s : NULL;
-      break;
-    }
-    if (*p == '%' && *(p + 1) == 'b') {
-      s = match_balance(m, s, p + 2);
-      if (s) {
-        p += 4;
-        continue;
-      }
-      result = NULL;
-      break;
-    }
-    if (*p == '%' && *(p + 1) == 'f') {
-      p += 2;
-      if (*p != '[') {
-        zx_error("missing '[' after '%%f' in pattern");
-      }
-      const char *ep = class_end(m, p);
-      int previous = s == m->source_start ? 0 : (unsigned char)*(s - 1);
-      int current = s < m->source_end ? (unsigned char)*s : 0;
-      if (!match_set(previous, p, ep - 1) && match_set(current, p, ep - 1)) {
-        p = ep;
-        continue;
-      }
-      result = NULL;
-      break;
-    }
-    if (*p == '%' && isdigit((unsigned char)*(p + 1))) {
-      s = match_capture(m, s, (unsigned char)*(p + 1));
-      if (s) {
-        p += 2;
-        continue;
-      }
-      result = NULL;
-      break;
-    }
-    const char *ep = class_end(m, p);
-    int matched = single_match(m, s, p, ep);
-    char quantifier = ep < m->pattern_end ? *ep : 0;
-    if (quantifier == '?') {
-      if (matched) {
-        result = match(m, s + 1, ep + 1);
-        if (result) {
-          break;
-        }
-      }
-      p = ep + 1;
-      continue;
-    }
-    if (quantifier == '*') {
-      result = max_expand(m, s, p, ep);
-      break;
-    }
-    if (quantifier == '+') {
-      result = matched ? max_expand(m, s + 1, p, ep) : NULL;
-      break;
-    }
-    if (quantifier == '-') {
-      result = min_expand(m, s, p, ep);
-      break;
-    }
-    if (!matched) {
-      result = NULL;
-      break;
-    }
-    s++;
-    p = ep;
-  }
-  m->depth--;
-  return result;
+  zx_error("invalid pattern status");
 }
 
 static ZxValue capture_value(ZxRuntime *r, Match *m, int i, const char *s,

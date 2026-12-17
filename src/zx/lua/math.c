@@ -1,4 +1,5 @@
 #include "library.h"
+#include "../../../modules/math/random.h"
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
@@ -128,41 +129,20 @@ static ZxValue lua_min(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n
   return extreme(args, n, 0, "min");
 }
 
-/* xoshiro256** seeded through splitmix64. */
-static uint64_t random_state[4];
+/* Lua owns the initial seed and seed coercion; math owns the generator. */
+static ZxRandom random_state;
 static int random_seeded;
 
-static uint64_t splitmix(uint64_t *x) {
-  uint64_t z = (*x += 0x9e3779b97f4a7c15ull);
-  z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ull;
-  z = (z ^ (z >> 27)) * 0x94d049bb133111ebull;
-  return z ^ (z >> 31);
-}
-
 static void seed(uint64_t value) {
-  for (int i = 0; i < 4; i++) {
-    random_state[i] = splitmix(&value);
-  }
+  zx_random_seed(&random_state, value);
   random_seeded = 1;
-}
-
-static uint64_t rotate(uint64_t x, int k) {
-  return (x << k) | (x >> (64 - k));
 }
 
 static double random_unit(void) {
   if (!random_seeded) {
     seed(0x5eed);
   }
-  uint64_t result = rotate(random_state[1] * 5, 7) * 9;
-  uint64_t t = random_state[1] << 17;
-  random_state[2] ^= random_state[0];
-  random_state[3] ^= random_state[1];
-  random_state[1] ^= random_state[2];
-  random_state[0] ^= random_state[3];
-  random_state[2] ^= t;
-  random_state[3] = rotate(random_state[3], 45);
-  return (double)(result >> 11) * (1.0 / 9007199254740992.0);
+  return zx_random_unit(&random_state);
 }
 
 static ZxValue lua_random(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {

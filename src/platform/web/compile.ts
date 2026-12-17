@@ -408,6 +408,27 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
       case OP.I32:
         expression = `vm.i32(${b},${c},${reg(d)},${reg(instruction[5])})`;
         break;
+      case OP.TYPED:
+        expression = `vm.typed(${b},${c},${reg(d)},${reg(instruction[5])})`;
+        break;
+      case OP.TYPED_COMPARE:
+        expression = `vm.typedCompare(${b},${c},${reg(d)},${reg(instruction[5])})`;
+        break;
+      case OP.TYPED_CONVERT:
+        expression = `vm.typedConvert(${b},${c},${d},${reg(instruction[5])})`;
+        break;
+      case OP.TYPED_CONST:
+        expression = `vm.typedConst(${b},${c},${d})`;
+        break;
+      case OP.TYPED_SELECT:
+        expression = `(${reg(b)}?${reg(c)}:${reg(d)})`;
+        break;
+      case OP.TYPED_UNBOX:
+        expression = `vm.typedUnbox(${b},${reg(c)})`;
+        break;
+      case OP.TYPED_ARGUMENT:
+        expression = `vm.typedArgument(${c},arguments[${b}])`;
+        break;
       case OP.ARGUMENT:
         expression = `arguments[${b}]`;
         break;

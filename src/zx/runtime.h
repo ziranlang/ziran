@@ -258,6 +258,8 @@ typedef struct {
   union {
     double number;
     ZxHeap *heap;
+    /* A typed i64 register's bit pattern under an internal scalar tag. */
+    uint64_t word;
   };
 } ZxValue;
 
@@ -380,6 +382,10 @@ struct ZxFunction {
   /* Decoded operands may share the allocation that owns code. */
   unsigned char packed_operands;
   unsigned char *parameters;
+  /* A decoded function whose every value is a bool, integer or float keeps
+     its portable parameter types, its result type and then the result type
+     of each instruction, else NULL. */
+  unsigned char *types;
   ZxInstruction *code;
   ZxNative native;
   /* Optional pure numeric entry using positional arguments directly. */

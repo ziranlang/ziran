@@ -63,7 +63,14 @@ export const schema: [string, number, number][] = [
   ["GUARDED", 74, -4],
   ["DIRECT", 75, -2],
   ["I32", 76, 5],
-  ["I32_ARGUMENT", 77, 2]
+  ["I32_ARGUMENT", 77, 2],
+  ["TYPED", 96, 5],
+  ["TYPED_COMPARE", 97, 5],
+  ["TYPED_CONVERT", 98, 5],
+  ["TYPED_CONST", 99, 4],
+  ["TYPED_SELECT", 100, 4],
+  ["TYPED_UNBOX", 101, 3],
+  ["TYPED_ARGUMENT", 102, 3]
 ];
 
 export const GUARD = {
@@ -115,6 +122,8 @@ export const V3 = {
   BOX: 6,
   UNBOX: 7,
   CONVERT: 9,
+  BITS: 10,
+  SELECT: 11,
   ADD: 12,
   SUB: 13,
   MUL: 14,
@@ -157,4 +166,21 @@ export const V3 = {
   THROW: 83,
   TAIL_DYN: 86,
   SCOPE_EXIT: 87
+} as const;
+
+export const V3_TYPE = {
+  VOID: 0,
+  BOOL: 1,
+  I32: 4,
+  I64: 5,
+  F32: 6,
+  F64: 7,
+  DYN: 8,
+  TEXT: 9,
+  BYTES: 10,
+  FN: 11,
+  CELL: 12,
+  ARRAY: 15,
+  OBJECT: 16,
+  NULL_VALUE: 17
 } as const;

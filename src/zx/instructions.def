@@ -137,3 +137,17 @@ ZX_INSTRUCTION(DIRECT, 75, -2, {
 ZX_INSTRUCTION(I32, 76, 5, R(a[0]) = zx_i32(a[1], a[2], R(a[3]), R(a[4]));)
 ZX_INSTRUCTION(I32_ARGUMENT, 77, 2,
                R(a[0]) = zx_i32_argument(a[1] < argc ? args[a[1]] : zx_void());)
+/* Typed scalar operations on registers of a statically known portable type.
+   a[1] names the type, except for conversions, whose a[1..3] are the mode,
+   the operand type and the result type. */
+ZX_INSTRUCTION(TYPED, 96, 5, R(a[0]) = zx_typed(a[1], a[2], R(a[3]), R(a[4]));)
+ZX_INSTRUCTION(TYPED_COMPARE, 97, 5,
+               R(a[0]) = zx_typed_compare(a[1], a[2], R(a[3]), R(a[4]));)
+ZX_INSTRUCTION(TYPED_CONVERT, 98, 5,
+               R(a[0]) = zx_typed_convert(a[1], a[2], a[3], R(a[4]));)
+ZX_INSTRUCTION(TYPED_CONST, 99, 4, R(a[0]) = zx_typed_const(a[1], a[2], a[3]);)
+ZX_INSTRUCTION(TYPED_SELECT, 100, 4,
+               R(a[0]) = zx_condition(R(a[1])) ? R(a[2]) : R(a[3]);)
+ZX_INSTRUCTION(TYPED_UNBOX, 101, 3, R(a[0]) = zx_typed_unbox(a[1], R(a[2]));)
+ZX_INSTRUCTION(TYPED_ARGUMENT, 102, 3,
+               R(a[0]) = zx_typed_argument(a[2], a[1] < argc ? args[a[1]] : zx_void());)

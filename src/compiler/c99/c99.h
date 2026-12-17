@@ -302,7 +302,11 @@ struct CFn {
   int slot;
   int is_static;
   int defined;
-  int index;          /* ZX function index */
+  int index; /* ZX function index */
+  /* A scalar body lowered to typed registers at typed_index. index then holds
+     the dynamic entry adapter that converts and calls it. */
+  int typed;
+  uint32_t typed_index;
   unsigned wide_cost; /* estimated growth from direct calls returning wide integers */
   CFn *next;
 };

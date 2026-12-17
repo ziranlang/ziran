@@ -13,6 +13,8 @@
   X(VOID, 0, "void")                                                                   \
   X(BOOL, 1, "bool")                                                                   \
   X(I32, 4, "i32")                                                                     \
+  X(I64, 5, "i64")                                                                     \
+  X(F32, 6, "f32")                                                                     \
   X(F64, 7, "f64")                                                                     \
   X(DYN, 8, "dyn")                                                                     \
   X(TEXT, 9, "text")                                                                   \
@@ -32,6 +34,8 @@
   X(BOX, 6, "box")                                                                     \
   X(UNBOX, 7, "unbox")                                                                 \
   X(CONVERT, 9, "convert")                                                             \
+  X(BITS, 10, "bits")                                                                  \
+  X(SELECT, 11, "select")                                                              \
   X(ADD, 12, "add")                                                                    \
   X(SUB, 13, "sub")                                                                    \
   X(MUL, 14, "mul")                                                                    \
@@ -82,6 +86,19 @@ enum { ZX03_TYPES(ZX03_ID) };
 enum { ZX03_OPERATIONS(ZX03_ID) };
 
 #undef ZX03_ID
+
+/* Compiler IR functions tag a typed parameter or result as 0x80 | type,
+   including a typed void result. Higher tags keep their dynamic meanings. */
+#define ZX03_TYPED_TAG 0x80u
+
+static inline int zx03_typed_tag(unsigned tag) {
+  return tag >= ZX03_TYPED_TAG && tag < ZX03_TYPED_TAG + 32;
+}
+
+static inline int zx03_scalar(uint32_t type) {
+  return type == V3_BOOL || type == V3_I32 || type == V3_I64 || type == V3_F32 ||
+         type == V3_F64;
+}
 
 /* Exact successful result tags of closed semantic operations. Coercion and
  * allocation still execute; this proof only removes a later tag check. */

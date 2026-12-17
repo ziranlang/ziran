@@ -2,6 +2,7 @@
  * Each body has its own CFG. Keep target ABI details in zx/compiled.c. */
 #include "native_emit.h"
 #include "../zx/i32.h"
+#include "../zx/typed.h"
 #include "../zx/opcodes.h"
 #include "../zx/lua_ops.h"
 #include "../zx/sha256.h"
@@ -1934,6 +1935,610 @@ static int scalar_call(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   return 1;
 }
 
+/* ---------- typed native functions ---------- */
+
+/* A decoded function whose every value is a bool, integer or float compiles
+ * to one native function with typed parameters and result. Each register
+ * holds one LLVM slot per type stored into it; a verified graph never reads a
+ * slot before the matching write, and LLVM promotes the slots to SSA. Direct
+ * calls between such functions are native calls. The executor's call depth
+ * limit and error messages are preserved; nothing here allocates or polls. */
+static const char *typed_ir(uint32_t type) {
+  switch (type) {
+  case V3_BOOL:
+    return "i1";
+  case V3_I32:
+    return "i32";
+  case V3_I64:
+    return "i64";
+  case V3_F32:
+    return "float";
+  case V3_F64:
+    return "double";
+  default:
+    return "void";
+  }
+}
+
+static int typed_operation(const ZxFunction *f, const unsigned char *typed,
+                           uint32_t pc) {
+  const ZxInstruction *op = f->code + pc;
+  switch (op->op) {
+  case ZX_OP_NUMBER:
+  case ZX_OP_BOOLEAN:
+  case ZX_OP_TYPED_CONST:
+  case ZX_OP_ARGUMENT:
+  case ZX_OP_I32_ARGUMENT:
+  case ZX_OP_TYPED_ARGUMENT:
+  case ZX_OP_MOVE:
+  case ZX_OP_I32:
+  case ZX_OP_TYPED:
+  case ZX_OP_TYPED_COMPARE:
+  case ZX_OP_TYPED_CONVERT:
+  case ZX_OP_TYPED_SELECT:
+  case ZX_OP_UNARY:
+  case ZX_OP_JUMP:
+  case ZX_OP_BRANCH:
+  case ZX_OP_RETURN:
+  case ZX_OP_LINE:
+  case ZX_OP_CLEAR:
+  case ZX_OP_UNDEFINED:
+    return 1;
+  case ZX_OP_BINARY:
+    return op->args[1] <= 4 || (op->args[1] >= 6 && op->args[1] <= 11);
+  case ZX_OP_DIRECT:
+    return typed[op->args[1]];
+  default:
+    return 0;
+  }
+}
+
+/* Start from every decoded scalar function, then drop those whose body or
+   direct callee cannot be compiled this way until nothing changes. */
+static unsigned char *typed_functions(const ZxProgram *p,
+                                      const unsigned char *selected) {
+  unsigned char *typed = calloc(p->function_count ? p->function_count : 1, 1);
+  if (!typed) {
+    zx_error("out of memory");
+  }
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    const ZxFunction *f = p->functions + i;
+    typed[i] = f->types && f->arity <= 64 && (!selected || selected[i]);
+  }
+  for (int changed = 1; changed;) {
+    changed = 0;
+    for (uint32_t i = 0; i < p->function_count; i++) {
+      const ZxFunction *f = p->functions + i;
+      for (uint32_t pc = 0; typed[i] && pc < f->length; pc++) {
+        if (!typed_operation(f, typed, pc)) {
+          typed[i] = 0;
+          changed = 1;
+        }
+      }
+    }
+  }
+  return typed;
+}
+
+typedef struct {
+  FILE *out;
+  const ZxFunction *f;
+  const ZxProgram *p;
+  unsigned char *slots; /* bit per type for each register */
+  uint32_t pc, next, line;
+} TypedEmitter;
+
+static uint32_t typed_load(TypedEmitter *t, uint32_t reg, uint32_t type) {
+  uint32_t v = t->next++;
+  t->slots[reg] |= (unsigned char)(1u << type);
+  fprintf(t->out, "  %%t%u = load %s, ptr %%r%u_%u\n", v, typed_ir(type), reg, type);
+  return v;
+}
+
+static void typed_store(TypedEmitter *t, uint32_t reg, uint32_t type, uint32_t v) {
+  t->slots[reg] |= (unsigned char)(1u << type);
+  fprintf(t->out, "  store %s %%t%u, ptr %%r%u_%u\n", typed_ir(type), v, reg, type);
+}
+
+static uint32_t typed_temp(TypedEmitter *t) {
+  return t->next++;
+}
+
+/* LLVM spells float and double constants by their exact double value. */
+static void typed_constant(TypedEmitter *t, uint32_t reg, uint32_t type,
+                           uint64_t bits) {
+  t->slots[reg] |= (unsigned char)(1u << type);
+  fprintf(t->out, "  store %s ", typed_ir(type));
+  if (type == V3_F32 || type == V3_F64) {
+    double value;
+    if (type == V3_F32) {
+      uint32_t word = (uint32_t)bits;
+      float single;
+      memcpy(&single, &word, sizeof single);
+      value = single;
+    } else {
+      memcpy(&value, &bits, sizeof value);
+    }
+    uint64_t exact;
+    memcpy(&exact, &value, sizeof exact);
+    fprintf(t->out, "0x%016" PRIX64, exact);
+  } else if (type == V3_BOOL) {
+    fputs(bits ? "true" : "false", t->out);
+  } else {
+    fprintf(t->out, "%" PRIu64, type == V3_I32 ? (uint64_t)(uint32_t)bits : bits);
+  }
+  fprintf(t->out, ", ptr %%r%u_%u\n", reg, type);
+}
+
+static void typed_trap(TypedEmitter *t, uint32_t condition, uint32_t code) {
+  fprintf(t->out,
+          "  br i1 %%t%u, label %%trap%u_%u, label %%ok%u_%u\n"
+          "trap%u_%u:\n  call void @zx_ir_typed_trap(ptr %%depth, i32 %u, i32 %u)\n"
+          "  unreachable\nok%u_%u:\n",
+          condition, t->pc, code, t->pc, code, t->pc, code, code, t->line, t->pc, code);
+}
+
+/* Integer division traps on zero. The minimum value divided by minus one
+   yields that minimum with a zero remainder, as in the executor. */
+static uint32_t typed_divide(TypedEmitter *t, uint32_t type, uint32_t op, uint32_t x,
+                             uint32_t y) {
+  const char *ir = typed_ir(type);
+  uint32_t zero = typed_temp(t);
+  fprintf(t->out, "  %%t%u = icmp eq %s %%t%u, 0\n", zero, ir, y);
+  typed_trap(t, zero, type == V3_I64 ? 2 : 1);
+  uint32_t result = typed_temp(t);
+  if (op == V3_UDIV || op == V3_UREM) {
+    fprintf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result,
+            op == V3_UDIV ? "udiv" : "urem", ir, x, y);
+    return result;
+  }
+  const char *minimum = type == V3_I64 ? "-9223372036854775808" : "-2147483648";
+  uint32_t low = typed_temp(t), minus = typed_temp(t), both = typed_temp(t),
+           safe = typed_temp(t), raw = typed_temp(t);
+  fprintf(t->out,
+          "  %%t%u = icmp eq %s %%t%u, %s\n  %%t%u = icmp eq %s %%t%u, -1\n"
+          "  %%t%u = and i1 %%t%u, %%t%u\n  %%t%u = select i1 %%t%u, %s 1, %s %%t%u\n"
+          "  %%t%u = %s %s %%t%u, %%t%u\n",
+          low, ir, x, minimum, minus, ir, y, both, low, minus, safe, both, ir, ir, y,
+          raw, op == V3_SDIV ? "sdiv" : "srem", ir, x, safe);
+  fprintf(t->out, "  %%t%u = select i1 %%t%u, %s %s, %s %%t%u\n", result, both, ir,
+          op == V3_SDIV ? minimum : "0", ir, raw);
+  return result;
+}
+
+static uint32_t typed_integer_op(TypedEmitter *t, uint32_t type, uint32_t op,
+                                 uint32_t x, uint32_t y) {
+  const char *ir = typed_ir(type);
+  uint32_t result = typed_temp(t);
+  switch (op) {
+  case V3_SDIV:
+  case V3_UDIV:
+  case V3_SREM:
+  case V3_UREM:
+    t->next--;
+    return typed_divide(t, type, op, x, y);
+  case V3_NEG:
+    fprintf(t->out, "  %%t%u = sub %s 0, %%t%u\n", result, ir, x);
+    return result;
+  case V3_SHL:
+  case V3_LSHR:
+  case V3_ASHR: {
+    uint32_t count = typed_temp(t);
+    fprintf(t->out, "  %%t%u = and %s %%t%u, %u\n", count, ir, y,
+            type == V3_I64 ? 63 : 31);
+    result = typed_temp(t);
+    fprintf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result,
+            op == V3_SHL    ? "shl"
+            : op == V3_LSHR ? "lshr"
+                            : "ashr",
+            ir, x, count);
+    return result;
+  }
+  default: {
+    const char *name = op == V3_ADD    ? "add"
+                       : op == V3_SUB  ? "sub"
+                       : op == V3_MUL  ? "mul"
+                       : op == V3_BAND ? "and"
+                       : op == V3_BOR  ? "or"
+                       : op == V3_XOR  ? "xor"
+                                       : NULL;
+    if (!name) {
+      zx_error("unknown typed integer operation");
+    }
+    fprintf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result, name, ir, x, y);
+    return result;
+  }
+  }
+}
+
+static uint32_t typed_float_op(TypedEmitter *t, uint32_t type, uint32_t op, uint32_t x,
+                               uint32_t y) {
+  const char *ir = typed_ir(type);
+  uint32_t result = typed_temp(t);
+  if (op == V3_NEG) {
+    fprintf(t->out, "  %%t%u = fneg %s %%t%u\n", result, ir, x);
+    return result;
+  }
+  const char *name = op == V3_ADD   ? "fadd"
+                     : op == V3_SUB ? "fsub"
+                     : op == V3_MUL ? "fmul"
+                     : op == V3_DIV ? "fdiv"
+                                    : "frem";
+  fprintf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result, name, ir, x, y);
+  return result;
+}
+
+static uint32_t typed_compare(TypedEmitter *t, uint32_t type, uint32_t predicate,
+                              uint32_t x, uint32_t y) {
+  static const char *const integer[] = {"eq",  "ne",  "slt", "sle", "sgt",
+                                        "sge", "ult", "ule", "ugt", "uge"};
+  static const char *const floating[] = {"olt", "ole", "ogt", "oge"};
+  uint32_t result = typed_temp(t);
+  if (type == V3_F32 || type == V3_F64) {
+    const char *name = predicate == 0   ? "oeq"
+                       : predicate == 1 ? "une"
+                                        : floating[predicate - 10];
+    fprintf(t->out, "  %%t%u = fcmp %s %s %%t%u, %%t%u\n", result, name, typed_ir(type),
+            x, y);
+  } else {
+    fprintf(t->out, "  %%t%u = icmp %s %s %%t%u, %%t%u\n", result, integer[predicate],
+            typed_ir(type), x, y);
+  }
+  return result;
+}
+
+/* Truncate toward zero and trap unless the result is representable. */
+static uint32_t typed_float_integer(TypedEmitter *t, uint32_t from, uint32_t x,
+                                    uint32_t to, int is_signed, uint32_t code) {
+  uint32_t wide = x;
+  if (from == V3_F32) {
+    wide = typed_temp(t);
+    fprintf(t->out, "  %%t%u = fpext float %%t%u to double\n", wide, x);
+  }
+  const char *low =
+      is_signed ? (to == V3_I64 ? "0xC3E0000000000000" : "0xC1E0000000000000") : "0.0";
+  const char *high = to == V3_I64
+                         ? (is_signed ? "0x43E0000000000000" : "0x43F0000000000000")
+                         : (is_signed ? "0x41E0000000000000" : "0x41F0000000000000");
+  uint32_t whole = typed_temp(t), above = typed_temp(t), below = typed_temp(t),
+           valid = typed_temp(t), invalid = typed_temp(t), result = typed_temp(t);
+  fprintf(t->out,
+          "  %%t%u = call double @llvm.trunc.f64(double %%t%u)\n"
+          "  %%t%u = fcmp oge double %%t%u, %s\n  %%t%u = fcmp olt double %%t%u, %s\n"
+          "  %%t%u = and i1 %%t%u, %%t%u\n  %%t%u = xor i1 %%t%u, true\n",
+          whole, wide, above, whole, low, below, whole, high, valid, above, below,
+          invalid, valid);
+  typed_trap(t, invalid, code);
+  fprintf(t->out, "  %%t%u = %s double %%t%u to %s\n", result,
+          is_signed ? "fptosi" : "fptoui", whole, typed_ir(to));
+  return result;
+}
+
+static uint32_t typed_convert(TypedEmitter *t, uint32_t mode, uint32_t from,
+                              uint32_t to, uint32_t x, uint32_t code) {
+  if (mode == 5 || mode == 6) {
+    return typed_float_integer(t, from, x, to, mode == 5, code);
+  }
+  static const char *const casts[] = {"trunc", "sext", "zext",  "sitofp",  "uitofp",
+                                      "",      "",     "fpext", "fptrunc", "bitcast"};
+  uint32_t result = typed_temp(t);
+  fprintf(t->out, "  %%t%u = %s %s %%t%u to %s\n", result, casts[mode], typed_ir(from),
+          x, typed_ir(to));
+  return result;
+}
+
+static void typed_depth_return(TypedEmitter *t) {
+  fputs("  store i32 %depth0, ptr %depth\n", t->out);
+}
+
+static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
+                       uint32_t id) {
+  const unsigned char *types = f->types, *results = f->types + f->arity + 1;
+  uint32_t result_type = types[f->arity];
+  unsigned char *label = calloc((size_t)f->length + 1, 1);
+  unsigned char *slots = calloc(f->registers ? f->registers : 1, 1);
+  if (!label || !slots) {
+    zx_error("out of memory");
+  }
+  for (uint32_t pc = 0; pc < f->length; pc++) {
+    const ZxInstruction *op = f->code + pc;
+    if (op->op == ZX_OP_JUMP || op->op == ZX_OP_BRANCH) {
+      label[op->args[op->op == ZX_OP_BRANCH]] = 1;
+      label[pc + 1] = 1;
+    }
+    if (op->op == ZX_OP_RETURN) {
+      label[pc + 1] = 1;
+    }
+  }
+  /* Emit the body to memory first: the entry block declares every slot. */
+  char *text = NULL;
+  size_t size = 0;
+  FILE *body = open_memstream(&text, &size);
+  if (!body) {
+    zx_error("out of memory");
+  }
+  TypedEmitter t = {.out = body, .f = f, .p = p, .slots = slots};
+  int terminated = 0;
+  for (uint32_t pc = 0; pc < f->length; pc++) {
+    const ZxInstruction *op = f->code + pc;
+    const uint32_t *a = op->args;
+    uint32_t type = results[pc];
+    t.pc = pc;
+    if (label[pc]) {
+      if (!terminated) {
+        fprintf(body, "  br label %%L%u\n", pc);
+      }
+      fprintf(body, "L%u:\n", pc);
+    }
+    terminated = 0;
+    switch (op->op) {
+    case ZX_OP_LINE:
+      t.line = a[0];
+      break;
+    case ZX_OP_CLEAR:
+    case ZX_OP_UNDEFINED:
+      break;
+    case ZX_OP_NUMBER: {
+      uint64_t bits = (uint64_t)a[1] | ((uint64_t)a[2] << 32);
+      if (type == V3_I32) {
+        double value;
+        memcpy(&value, &bits, sizeof value);
+        bits = (uint32_t)value;
+      } else if (type != V3_F64) {
+        zx_error("untyped native constant");
+      }
+      typed_constant(&t, a[0], type, bits);
+      break;
+    }
+    case ZX_OP_BOOLEAN:
+      typed_constant(&t, a[0], V3_BOOL, a[1]);
+      break;
+    case ZX_OP_TYPED_CONST:
+      typed_constant(&t, a[0], a[1], (uint64_t)a[2] | ((uint64_t)a[3] << 32));
+      break;
+    case ZX_OP_ARGUMENT:
+    case ZX_OP_I32_ARGUMENT:
+    case ZX_OP_TYPED_ARGUMENT:
+      t.slots[a[0]] |= (unsigned char)(1u << types[a[1]]);
+      fprintf(body, "  store %s %%a%u, ptr %%r%u_%u\n", typed_ir(types[a[1]]), a[1],
+              a[0], types[a[1]]);
+      break;
+    case ZX_OP_MOVE:
+      if (!type) {
+        zx_error("untyped native move");
+      }
+      typed_store(&t, a[0], type, typed_load(&t, a[1], type));
+      break;
+    case ZX_OP_I32: {
+      uint32_t x =
+          typed_load(&t, a[3], a[1] == V3_CONVERT && a[2] >= 5 ? V3_F64 : V3_I32);
+      uint32_t v;
+      if (a[1] == V3_CONVERT) {
+        v = a[2] >= 5 ? typed_convert(&t, a[2], V3_F64, V3_I32, x, 3)
+                      : typed_convert(&t, a[2], V3_I32, V3_F64, x, 3);
+      } else if (a[1] == V3_COMPARE) {
+        v = typed_compare(&t, V3_I32, a[2], x, typed_load(&t, a[4], V3_I32));
+      } else {
+        uint32_t y = a[1] == V3_NEG ? x : typed_load(&t, a[4], V3_I32);
+        v = typed_integer_op(&t, V3_I32, a[1], x, y);
+      }
+      typed_store(&t, a[0], type, v);
+      break;
+    }
+    case ZX_OP_TYPED: {
+      uint32_t x = typed_load(&t, a[3], a[1]);
+      uint32_t y = a[2] == V3_NEG ? x : typed_load(&t, a[4], a[1]);
+      uint32_t v = a[1] == V3_F32 || a[1] == V3_F64
+                       ? typed_float_op(&t, a[1], a[2], x, y)
+                       : typed_integer_op(&t, a[1], a[2], x, y);
+      typed_store(&t, a[0], a[1], v);
+      break;
+    }
+    case ZX_OP_TYPED_COMPARE: {
+      uint32_t x = typed_load(&t, a[3], a[1]), y = typed_load(&t, a[4], a[1]);
+      typed_store(&t, a[0], V3_BOOL, typed_compare(&t, a[1], a[2], x, y));
+      break;
+    }
+    case ZX_OP_TYPED_CONVERT: {
+      uint32_t x = typed_load(&t, a[4], a[2]);
+      typed_store(&t, a[0], a[3], typed_convert(&t, a[1], a[2], a[3], x, 4));
+      break;
+    }
+    case ZX_OP_TYPED_SELECT: {
+      uint32_t c = typed_load(&t, a[1], V3_BOOL);
+      uint32_t x = typed_load(&t, a[2], type), y = typed_load(&t, a[3], type);
+      uint32_t v = typed_temp(&t);
+      fprintf(body, "  %%t%u = select i1 %%t%u, %s %%t%u, %s %%t%u\n", v, c,
+              typed_ir(type), x, typed_ir(type), y);
+      typed_store(&t, a[0], type, v);
+      break;
+    }
+    case ZX_OP_BINARY: {
+      uint32_t x = typed_load(&t, a[2], V3_F64), y = typed_load(&t, a[3], V3_F64);
+      if (a[1] <= 4) {
+        static const uint32_t ops[] = {V3_ADD, V3_SUB, V3_MUL, V3_DIV, V3_FREM};
+        typed_store(&t, a[0], V3_F64, typed_float_op(&t, V3_F64, ops[a[1]], x, y));
+      } else {
+        static const uint32_t predicates[] = {0, 1, 10, 11, 12, 13};
+        typed_store(&t, a[0], V3_BOOL,
+                    typed_compare(&t, V3_F64, predicates[a[1] - 6], x, y));
+      }
+      break;
+    }
+    case ZX_OP_UNARY: {
+      uint32_t operand = a[1] == 1 ? V3_F64 : V3_BOOL;
+      uint32_t x = typed_load(&t, a[2], operand), v = typed_temp(&t);
+      if (a[1] == 1) {
+        fprintf(body, "  %%t%u = fneg double %%t%u\n", v, x);
+      } else {
+        fprintf(body, "  %%t%u = xor i1 %%t%u, true\n", v, x);
+      }
+      typed_store(&t, a[0], operand, v);
+      break;
+    }
+    case ZX_OP_DIRECT: {
+      const ZxFunction *callee = p->functions + a[1];
+      uint32_t args[64];
+      for (uint32_t k = 0; k < callee->arity; k++) {
+        args[k] = typed_load(&t, a[k + 2], callee->types[k]);
+      }
+      uint32_t callee_result = callee->types[callee->arity];
+      uint32_t v = typed_temp(&t);
+      if (callee_result) {
+        fprintf(body, "  %%t%u = call %s @zx_t%u(ptr %%depth", v,
+                typed_ir(callee_result), a[1]);
+      } else {
+        fprintf(body, "  call void @zx_t%u(ptr %%depth", a[1]);
+      }
+      for (uint32_t k = 0; k < callee->arity; k++) {
+        fprintf(body, ", %s %%t%u", typed_ir(callee->types[k]), args[k]);
+      }
+      fputs(")\n", body);
+      if (callee_result) {
+        typed_store(&t, a[0], callee_result, v);
+      }
+      break;
+    }
+    case ZX_OP_JUMP:
+      fprintf(body, "  br label %%L%u\n", a[0]);
+      terminated = 1;
+      break;
+    case ZX_OP_BRANCH: {
+      uint32_t c = typed_load(&t, a[0], V3_BOOL);
+      fprintf(body, "  br i1 %%t%u, label %%L%u, label %%L%u\n", c, pc + 1, a[1]);
+      terminated = 1;
+      break;
+    }
+    case ZX_OP_RETURN:
+      if (result_type) {
+        uint32_t v = typed_load(&t, a[0], result_type);
+        typed_depth_return(&t);
+        fprintf(body, "  ret %s %%t%u\n", typed_ir(result_type), v);
+      } else {
+        typed_depth_return(&t);
+        fputs("  ret void\n", body);
+      }
+      terminated = 1;
+      break;
+    default:
+      zx_error("unsupported typed native instruction");
+    }
+  }
+  if (!terminated) {
+    fputs("  call void @zx_ir_missing_return()\n  unreachable\n", body);
+  }
+  fclose(body);
+  fprintf(out, "define internal %s @zx_t%u(ptr %%depth", typed_ir(result_type), id);
+  for (uint32_t k = 0; k < f->arity; k++) {
+    fprintf(out, ", %s %%a%u", typed_ir(types[k]), k);
+  }
+  fputs(") {\nentry:\n", out);
+  for (uint32_t reg = 0; reg < f->registers; reg++) {
+    for (uint32_t type = 0; type < 8; type++) {
+      if (slots[reg] & (1u << type)) {
+        fprintf(out, "  %%r%u_%u = alloca %s\n", reg, type, typed_ir(type));
+      }
+    }
+  }
+  uint32_t first_line = 0;
+  for (uint32_t pc = 0; pc < f->length && !first_line; pc++) {
+    if (f->code[pc].op == ZX_OP_LINE) {
+      first_line = f->code[pc].args[0];
+    }
+  }
+  fprintf(
+      out,
+      "  %%depth0 = load i32, ptr %%depth\n  %%depth1 = add i32 %%depth0, 1\n"
+      "  store i32 %%depth1, ptr %%depth\n  %%deep = icmp ugt i32 %%depth1, 512\n"
+      "  br i1 %%deep, label %%overflow, label %%L0\noverflow:\n"
+      "  call void @zx_ir_typed_trap(ptr %%depth, i32 0, i32 %u)\n  unreachable\nL0:\n",
+      first_line);
+  fwrite(text, 1, size, out);
+  fputs("}\n", out);
+  free(text);
+  free(label);
+  free(slots);
+}
+
+/* The managed entry used by the executor and dynamic callers. Arguments keep
+ * the executor's checks; the result returns in the first register. */
+static void typed_entry(FILE *out, const ZxFunction *f, uint32_t id) {
+  const unsigned char *types = f->types;
+  uint32_t result = types[f->arity];
+  fprintf(
+      out,
+      "define internal i32 @fn_zx_%u(ptr %%ctx, ptr %%regs, ptr %%args, ptr %%locals, "
+      "i32 %%argc) {\nentry:\n  %%depth = call ptr @zx_ir_typed_depth(ptr %%ctx)\n",
+      id);
+  for (uint32_t k = 0; k < f->arity; k++) {
+    switch (types[k]) {
+    case V3_I32:
+      fprintf(out, "  %%a%u = call i32 @zx_ir_typed_i32(ptr %%args, i32 %u)\n", k, k);
+      break;
+    case V3_I64:
+      fprintf(out, "  %%a%u = call i64 @zx_ir_typed_i64(ptr %%args, i32 %u)\n", k, k);
+      break;
+    default:
+      fprintf(out, "  %%p%u = getelementptr %%Value, ptr %%args, i32 %u, i32 1\n", k,
+              k);
+      if (types[k] == V3_F32) {
+        fprintf(out,
+                "  %%n%u = load double, ptr %%p%u\n"
+                "  %%a%u = fptrunc double %%n%u to float\n",
+                k, k, k, k);
+      } else if (types[k] == V3_BOOL) {
+        fprintf(
+            out,
+            "  %%n%u = load double, ptr %%p%u\n  %%a%u = fcmp une double %%n%u, 0.0\n",
+            k, k, k, k);
+      } else {
+        fprintf(out, "  %%a%u = load double, ptr %%p%u\n", k, k);
+      }
+    }
+  }
+  if (result) {
+    fprintf(out, "  %%v = call %s @zx_t%u(ptr %%depth", typed_ir(result), id);
+  } else {
+    fprintf(out, "  call void @zx_t%u(ptr %%depth", id);
+  }
+  for (uint32_t k = 0; k < f->arity; k++) {
+    fprintf(out, ", %s %%a%u", typed_ir(types[k]), k);
+  }
+  fputs(")\n", out);
+  int tag = ZX_VOID;
+  const char *payload = "0.0";
+  switch (result) {
+  case V3_I32:
+    fputs("  %n = uitofp i32 %v to double\n", out);
+    tag = ZX_NUMBER;
+    payload = "%n";
+    break;
+  case V3_I64:
+    fputs("  %n = bitcast i64 %v to double\n", out);
+    tag = ZX_WORD;
+    payload = "%n";
+    break;
+  case V3_F32:
+    fputs("  %n = fpext float %v to double\n", out);
+    tag = ZX_NUMBER;
+    payload = "%n";
+    break;
+  case V3_F64:
+    tag = ZX_NUMBER;
+    payload = "%v";
+    break;
+  case V3_BOOL:
+    fputs("  %n = uitofp i1 %v to double\n", out);
+    tag = ZX_BOOLEAN;
+    payload = "%n";
+    break;
+  }
+  fprintf(out,
+          "  %%boxed = insertvalue %%Value {i32 %d, double 0.0}, double %s, 1\n"
+          "  store %%Value %%boxed, ptr %%regs\n  ret i32 0\n}\n",
+          tag, payload);
+}
+
 static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int exported,
                 const NativeCalls *calls) {
   uint32_t *operand_ops = calloc(f->length ? f->length : 1, sizeof *operand_ops);
@@ -2302,7 +2907,11 @@ static void declarations(FILE *out) {
       "declare hidden ptr @zx_ir_byte_get(ptr,ptr)\n"
       "declare hidden i32 @zx_ir_truth(ptr, i32)\ndeclare hidden void "
       "@zx_ir_poll(ptr)\ndeclare hidden void @zx_ir_backedge(ptr,i32,i32)\ndeclare "
-      "hidden void @zx_ir_missing_return()\n",
+      "hidden void @zx_ir_missing_return()\n"
+      "declare hidden ptr @zx_ir_typed_depth(ptr)\n"
+      "declare hidden i32 @zx_ir_typed_i32(ptr,i32)\n"
+      "declare hidden i64 @zx_ir_typed_i64(ptr,i32)\n"
+      "declare hidden void @zx_ir_typed_trap(ptr,i32,i32) noreturn\n",
       out);
 #define ZX_COMPILED_OPS
 #define ZX_INSTRUCTION(name, id, count, ...)                                           \
@@ -2402,6 +3011,12 @@ void compiler_llvm(FILE *out, const ZxProgram *p, CompilerImage image,
   }
   declarations(out);
   NativeCalls calls = native_calls(p, selected);
+  unsigned char *typed = typed_functions(p, selected);
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    if (typed[i]) {
+      typed_body(out, p, p->functions + i, i);
+    }
+  }
   for (uint32_t i = 0; i < p->function_count; i++) {
     if (calls.scalar[i]) {
       scalar_entry(out, p->functions + i, i, i, 0, calls.number_result[i]);
@@ -2410,7 +3025,9 @@ void compiler_llvm(FILE *out, const ZxProgram *p, CompilerImage image,
   int uses_dense_slot = 0;
   for (int level = heat ? 1 : 0; level >= (heat ? -1 : 0); --level) {
     for (uint32_t i = 0; i < p->function_count; i++) {
-      if ((!selected || selected[i]) && (!heat || heat[i] == level)) {
+      if (typed[i] && (!heat || heat[i] == level)) {
+        typed_entry(out, p->functions + i, i);
+      } else if ((!selected || selected[i]) && (!heat || heat[i] == level)) {
         uses_dense_slot |= body(out, p->functions + i, i, level, 0, &calls);
       }
     }
@@ -2436,5 +3053,6 @@ void compiler_llvm(FILE *out, const ZxProgram *p, CompilerImage image,
   free(calls.bindings);
   free(calls.scalar);
   free(calls.number_result);
+  free(typed);
   free(selected);
 }

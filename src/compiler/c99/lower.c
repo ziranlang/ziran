@@ -2,6 +2,7 @@
 #include "../emit.h"
 #include "../../zx/numeric_views.h"
 #include "../../zx/opcodes.h"
+#include "../../zx/ops03.h"
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -184,6 +185,9 @@ struct Emit {
   CWords unwind, continuations;
   int *parents;
   int block, blocks, block_capacity;
+  /* Lowering a scalar body: every C value lives in a typed register. A
+     dynamic entry copy converts canonical Numbers on entry and return. */
+  int typed, dynamic_entry;
 };
 
 static ZxFunction *output(Emit *e) {
@@ -2774,7 +2778,12 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
 /* A condition consumes truth directly. Only a comparison used as a C value
  * must materialize a numeric 0 or 1. Floating conditions still compare with
  * zero explicitly because C treats NaN as true. */
+static uint32_t typed_condition(Emit *e, CExpr *expr);
+
 static uint32_t branch_condition(Emit *e, CExpr *expr) {
+  if (e->typed) {
+    return typed_condition(e, expr);
+  }
   if (expr->kind == CX_BINARY && c99_is_arithmetic(expr->a->type) &&
       c99_is_arithmetic(expr->b->type) && !c99_is_wide_integer(expr->a->type) &&
       !c99_is_wide_integer(expr->b->type) && !c99_is_complex(expr->a->type) &&
@@ -2908,7 +2917,401 @@ static int inline_wide_call(Emit *e, CFn *fn, CExpr *args, uint32_t *result) {
   return 1;
 }
 
+/* ---------- typed scalar lowering ---------- */
+
+/* A C arithmetic value in a typed register. Integers narrower than a word
+ * keep their canonical sign- or zero-extended value in an i32. */
+static uint32_t typed_kind(CType *t) {
+  switch (t->kind) {
+  case C_LONG:
+  case C_ULONG:
+  case C_LLONG:
+  case C_ULLONG:
+    return V3_I64;
+  case C_FLOAT:
+    return V3_F32;
+  case C_DOUBLE:
+    return V3_F64;
+  default:
+    return V3_I32;
+  }
+}
+
+static int typed_float(CType *t) {
+  return t->kind == C_FLOAT || t->kind == C_DOUBLE;
+}
+
+static int typed_signed(CType *t) {
+  return !t->is_unsigned && t->kind != C_BOOL;
+}
+
+static uint32_t typed_const(Emit *e, uint32_t type, uint64_t bits) {
+  return TEMP(e, TYPED_CONST, type, (uint32_t)bits, (uint32_t)(bits >> 32));
+}
+
+static uint32_t typed_integer(Emit *e, CType *t, uint64_t bits) {
+  size_t width = c99_width(t);
+  if (t->kind == C_BOOL) {
+    bits = bits != 0;
+  } else if (width < 8) {
+    uint64_t mask = (UINT64_C(1) << (width * 8)) - 1;
+    bits &= mask;
+    if (typed_signed(t) && ((bits >> (width * 8 - 1)) & 1)) {
+      bits |= ~mask;
+    }
+    bits = (uint32_t)bits;
+  }
+  return typed_const(e, typed_kind(t), bits);
+}
+
+static uint32_t typed_number(Emit *e, CType *t, double value) {
+  if (t->kind == C_FLOAT) {
+    float f = (float)value;
+    uint32_t bits;
+    memcpy(&bits, &f, sizeof bits);
+    return typed_const(e, V3_F32, bits);
+  }
+  if (t->kind == C_DOUBLE) {
+    uint64_t bits;
+    memcpy(&bits, &value, sizeof bits);
+    return typed_const(e, V3_F64, bits);
+  }
+  return typed_integer(e, t, (uint64_t)(int64_t)value);
+}
+
+static uint32_t typed_zero(Emit *e, CType *t) {
+  return typed_const(e, typed_kind(t), 0);
+}
+
+static uint32_t typed_op(Emit *e, uint32_t type, uint32_t op, uint32_t a, uint32_t b) {
+  return TEMP(e, TYPED, type, op, a, b);
+}
+
+static uint32_t typed_compare(Emit *e, uint32_t type, uint32_t predicate, uint32_t a,
+                              uint32_t b) {
+  return TEMP(e, TYPED_COMPARE, type, predicate, a, b);
+}
+
+static uint32_t typed_convert(Emit *e, uint32_t mode, uint32_t from, uint32_t to,
+                              uint32_t v) {
+  return TEMP(e, TYPED_CONVERT, mode, from, to, v);
+}
+
+/* A comparison or truth value as the C int 0 or 1. */
+static uint32_t typed_truth(Emit *e, uint32_t condition) {
+  return TEMP(e, TYPED_SELECT, condition, typed_const(e, V3_I32, 1),
+              typed_const(e, V3_I32, 0));
+}
+
+static uint32_t typed_nonzero(Emit *e, uint32_t v, CType *t) {
+  uint32_t type = typed_kind(t);
+  return typed_compare(e, type, 1, v, typed_const(e, type, 0));
+}
+
+static uint32_t typed_narrow(Emit *e, uint32_t v, CType *to) {
+  if (to->kind == C_BOOL) {
+    return typed_truth(e, typed_compare(e, V3_I32, 1, v, typed_const(e, V3_I32, 0)));
+  }
+  size_t width = c99_width(to);
+  if (width >= 4) {
+    return v;
+  }
+  uint32_t bits = (uint32_t)width * 8;
+  if (to->is_unsigned) {
+    return typed_op(e, V3_I32, V3_BAND, v,
+                    typed_const(e, V3_I32, (UINT32_C(1) << bits) - 1));
+  }
+  uint32_t shift = typed_const(e, V3_I32, 32 - bits);
+  return typed_op(e, V3_I32, V3_ASHR, typed_op(e, V3_I32, V3_SHL, v, shift), shift);
+}
+
+/* C conversions between arithmetic types. Out-of-range floating conversions
+ * trap where C leaves them undefined. */
+static uint32_t typed_cast(Emit *e, uint32_t v, CType *from, CType *to) {
+  if (to->kind == C_BOOL) {
+    return from->kind == C_BOOL ? v : typed_truth(e, typed_nonzero(e, v, from));
+  }
+  uint32_t source = typed_kind(from), target = typed_kind(to);
+  if (typed_float(from)) {
+    if (typed_float(to)) {
+      return source == target
+                 ? v
+                 : typed_convert(e, target == V3_F64 ? 7 : 8, source, target, v);
+    }
+    if (target == V3_I64) {
+      return typed_convert(e, to->is_unsigned ? 6 : 5, source, V3_I64, v);
+    }
+    int word = to->is_unsigned && c99_width(to) == 4;
+    return typed_narrow(e, typed_convert(e, word ? 6 : 5, source, V3_I32, v), to);
+  }
+  if (typed_float(to)) {
+    return typed_convert(e, typed_signed(from) ? 3 : 4, source, target, v);
+  }
+  if (target == V3_I64) {
+    return source == V3_I64
+               ? v
+               : typed_convert(e, typed_signed(from) ? 1 : 2, V3_I32, V3_I64, v);
+  }
+  if (source == V3_I64) {
+    return typed_narrow(e, typed_convert(e, 0, V3_I64, V3_I32, v), to);
+  }
+  if (c99_width(to) < c99_width(from) || to->is_unsigned != from->is_unsigned) {
+    return typed_narrow(e, v, to);
+  }
+  return v;
+}
+
+static int typed_comparison(int op) {
+  return op == C_TOK_EQUAL || op == C_TOK_NOT_EQUAL || op == '<' || op == '>' ||
+         op == C_TOK_LESS_EQUAL || op == C_TOK_GREATER_EQUAL;
+}
+
+/* Operands already share the usual arithmetic type. A comparison yields a
+ * bool register; every other operator yields a value of that type. */
+static uint32_t typed_binary(Emit *e, int op, uint32_t a, uint32_t b, CType *type) {
+  uint32_t kind = typed_kind(type);
+  int floating = typed_float(type), u = type->is_unsigned;
+  uint32_t code;
+  switch (op) {
+  case '+':
+    code = V3_ADD;
+    break;
+  case '-':
+    code = V3_SUB;
+    break;
+  case '*':
+    code = V3_MUL;
+    break;
+  case '/':
+    code = floating ? V3_DIV : u ? V3_UDIV : V3_SDIV;
+    break;
+  case '%':
+    code = u ? V3_UREM : V3_SREM;
+    break;
+  case '&':
+    code = V3_BAND;
+    break;
+  case '|':
+    code = V3_BOR;
+    break;
+  case '^':
+    code = V3_XOR;
+    break;
+  case C_TOK_SHIFT_LEFT:
+    code = V3_SHL;
+    break;
+  case C_TOK_SHIFT_RIGHT:
+    code = u ? V3_LSHR : V3_ASHR;
+    break;
+  default: {
+    uint32_t base = floating ? 10 : u ? 6 : 2;
+    uint32_t predicate = op == C_TOK_EQUAL           ? 0
+                         : op == C_TOK_NOT_EQUAL     ? 1
+                         : op == '<'                 ? base
+                         : op == C_TOK_LESS_EQUAL    ? base + 1
+                         : op == '>'                 ? base + 2
+                         : op == C_TOK_GREATER_EQUAL ? base + 3
+                                                     : UINT32_MAX;
+    if (predicate == UINT32_MAX) {
+      c99_error(e->m->c, 0, e->m->module->path, "binary operator %d is not typed", op);
+    }
+    return typed_compare(e, kind, predicate, a, b);
+  }
+  }
+  return typed_op(e, kind, code, a, b);
+}
+
+static uint32_t typed_increment(Emit *e, uint32_t v, CType *type, int up) {
+  uint32_t kind = typed_kind(type);
+  uint32_t one =
+      typed_float(type) ? typed_number(e, type, 1.0) : typed_const(e, kind, 1);
+  uint32_t value = typed_op(e, kind, up ? V3_ADD : V3_SUB, v, one);
+  return kind == V3_I32 ? typed_narrow(e, value, type) : value;
+}
+
+static uint32_t typed_value(Emit *e, CExpr *expr);
+
+static uint32_t typed_condition(Emit *e, CExpr *expr) {
+  if (expr->kind == CX_BINARY && typed_comparison(expr->op)) {
+    uint32_t a = typed_value(e, expr->a);
+    uint32_t b = typed_value(e, expr->b);
+    return typed_binary(e, expr->op, a, b, expr->a->type);
+  }
+  return typed_nonzero(e, typed_value(e, expr), expr->type);
+}
+
+static uint32_t typed_value(Emit *e, CExpr *expr) {
+  switch (expr->kind) {
+  case CX_INT:
+    return typed_integer(e, expr->type, expr->integer);
+  case CX_FLOAT:
+    return typed_number(e, expr->type, expr->number);
+  case CX_NAME: {
+    CVar *var = (CVar *)expr->cast;
+    if (var->storage == 4) {
+      return typed_integer(e, expr->type, (uint64_t)var->enum_value);
+    }
+    return var->reg;
+  }
+  case CX_UNARY: {
+    if (expr->op == '!') {
+      return typed_truth(e, typed_compare(e, typed_kind(expr->a->type), 0,
+                                          typed_value(e, expr->a),
+                                          typed_zero(e, expr->a->type)));
+    }
+    if (expr->op == C_TOK_INCREMENT || expr->op == C_TOK_DECREMENT) {
+      CVar *var = (CVar *)expr->a->cast;
+      uint32_t updated =
+          typed_increment(e, var->reg, expr->type, expr->op == C_TOK_INCREMENT);
+      move(e, var->reg, updated);
+      return updated;
+    }
+    uint32_t v = typed_cast(e, typed_value(e, expr->a), expr->a->type, expr->type);
+    uint32_t kind = typed_kind(expr->type);
+    if (expr->op == '-') {
+      return typed_op(e, kind, V3_NEG, v, v);
+    }
+    if (expr->op == '~') {
+      uint32_t ones = typed_const(e, kind, kind == V3_I64 ? UINT64_MAX : UINT32_MAX);
+      return typed_narrow(e, typed_op(e, kind, V3_XOR, v, ones), expr->type);
+    }
+    return v;
+  }
+  case CX_POSTFIX: {
+    CVar *var = (CVar *)expr->a->cast;
+    uint32_t old = fresh(e);
+    move(e, old, var->reg);
+    move(e, var->reg, typed_increment(e, old, expr->type, expr->op == C_TOK_INCREMENT));
+    return old;
+  }
+  case CX_BINARY: {
+    uint32_t a = typed_value(e, expr->a);
+    uint32_t b = typed_value(e, expr->b);
+    if (typed_comparison(expr->op)) {
+      return typed_truth(e, typed_binary(e, expr->op, a, b, expr->a->type));
+    }
+    if (expr->op == C_TOK_SHIFT_LEFT || expr->op == C_TOK_SHIFT_RIGHT) {
+      b = typed_cast(e, b, expr->b->type, expr->a->type);
+    }
+    return typed_binary(e, expr->op, a, b, expr->type);
+  }
+  case CX_LOGICAL: {
+    int is_and = expr->op == C_TOK_LOGICAL_AND;
+    uint32_t result = fresh(e);
+    move(e, result, typed_const(e, V3_I32, is_and ? 0 : 1));
+    uint32_t left = typed_condition(e, expr->a);
+    uint32_t left_decides = EMIT(e, BRANCH, left, 0);
+    uint32_t done = 0;
+    if (!is_and) {
+      done = jump(e);
+      patch(e, left_decides, 1, here(e));
+    }
+    move(e, result, typed_truth(e, typed_condition(e, expr->b)));
+    if (is_and) {
+      patch(e, left_decides, 1, here(e));
+    } else {
+      patch(e, done, 0, here(e));
+    }
+    return result;
+  }
+  case CX_CONDITIONAL: {
+    uint32_t condition = typed_condition(e, expr->a);
+    uint32_t result = fresh(e);
+    uint32_t skip_then = EMIT(e, BRANCH, condition, 0);
+    if (expr->type->kind == C_VOID) {
+      typed_value(e, expr->b);
+      uint32_t done = jump(e);
+      patch(e, skip_then, 1, here(e));
+      typed_value(e, expr->c);
+      patch(e, done, 0, here(e));
+      return result;
+    }
+    move(e, result, typed_value(e, expr->b));
+    uint32_t done = jump(e);
+    patch(e, skip_then, 1, here(e));
+    move(e, result, typed_value(e, expr->c));
+    patch(e, done, 0, here(e));
+    return result;
+  }
+  case CX_ASSIGN: {
+    CVar *var = (CVar *)expr->a->cast;
+    CType *target = expr->a->type;
+    if (expr->op == '=') {
+      move(e, var->reg, typed_cast(e, typed_value(e, expr->b), expr->b->type, target));
+      return var->reg;
+    }
+    int shift = expr->op == C_TOK_SHIFT_LEFT || expr->op == C_TOK_SHIFT_RIGHT;
+    CType *operation = shift ? c99_promote(e->m->c, target) : expr->b->type;
+    uint32_t old = typed_cast(e, var->reg, target, operation);
+    uint32_t right = typed_value(e, expr->b);
+    if (shift) {
+      right = typed_cast(e, right, expr->b->type, operation);
+    }
+    uint32_t updated = typed_binary(e, expr->op, old, right, operation);
+    move(e, var->reg, typed_cast(e, updated, operation, target));
+    return var->reg;
+  }
+  case CX_CAST:
+    if (expr->cast->kind == C_VOID) {
+      typed_value(e, expr->a);
+      return undefined_value(e);
+    }
+    return typed_cast(e, typed_value(e, expr->a), expr->a->type, expr->cast);
+  case CX_COMMA:
+    typed_value(e, expr->a);
+    return typed_value(e, expr->b);
+  case CX_CALL: {
+    CFn *callee = ((CVar *)expr->a->cast)->function;
+    CWords args = {0};
+    words_push(&args, callee->typed_index);
+    size_t i = 0;
+    for (CExpr *item = expr->args; item; item = item->next, ++i) {
+      uint32_t v = typed_value(e, item);
+      words_push(&args, typed_cast(e, v, item->type, callee->type->params[i]));
+    }
+    uint32_t value = temporary(e, ZX_OP_DIRECT, args.data, args.count);
+    words_free(&args);
+    return value;
+  }
+  default:
+    c99_error(e->m->c, expr->line, expr->file, "internal: untyped expression kind %d",
+              expr->kind);
+  }
+}
+
+static int typed_unit_function(C99 *c, CFn *fn) {
+  for (CFn *other = c->functions; other; other = other->next) {
+    if (other == fn) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* A caller in this unit enters a typed body directly. Each argument converts
+ * from its canonical Number exactly as the entry adapter would. */
+static uint32_t typed_direct(Emit *e, CFn *fn, CExpr *args) {
+  CType *real = c99_int_type(C_DOUBLE);
+  CWords words = {0};
+  words_push(&words, fn->typed_index);
+  size_t i = 0;
+  for (CExpr *item = args; item; item = item->next, ++i) {
+    CType *parameter = fn->type->params[i];
+    uint32_t v = convert(e, expression(e, item), item->type, parameter);
+    uint32_t number = TEMP(e, TYPED_UNBOX, V3_F64, v);
+    words_push(&words, typed_cast(e, number, real, parameter));
+  }
+  uint32_t value = temporary(e, ZX_OP_DIRECT, words.data, words.count);
+  words_free(&words);
+  CType *result = fn->type->base;
+  return result->kind == C_VOID ? undefined_value(e)
+                                : typed_cast(e, value, result, real);
+}
+
 static uint32_t expression(Emit *e, CExpr *expr) {
+  if (e->typed) {
+    return typed_value(e, expr);
+  }
   switch (expr->kind) {
   case CX_INT:
     return integer_literal(e, expr->integer, expr->type);
@@ -3226,6 +3629,10 @@ static uint32_t expression(Emit *e, CExpr *expr) {
         c99_error(e->m->c, expr->line, expr->file, "'%s' is not a function", name);
       }
     }
+    CFn *typed = callee->kind == CX_NAME ? ((CVar *)callee->cast)->function : NULL;
+    if (typed && typed->typed && typed_unit_function(e->m->c, typed)) {
+      return typed_direct(e, typed, expr->args);
+    }
     uint32_t fn = expression(e, callee);
     CType *signature =
         callee->type->kind == C_POINTER ? callee->type->base : callee->type;
@@ -3320,6 +3727,13 @@ static void declare_variable(Emit *e, CVar *var) {
   }
   int aggregate = var->type->kind == C_RECORD || var->type->kind == C_ARRAY;
   var->reg = fresh(e);
+  if (e->typed) {
+    move(e, var->reg,
+         var->init
+             ? typed_cast(e, typed_value(e, var->init), var->init->type, var->type)
+             : typed_zero(e, var->type));
+    return;
+  }
   if (aggregate || var->address_taken) {
     size_t slots = (c99_sizeof(e->m->c, var->type) + 3) / 4;
     uint32_t block = new_block(e, slots);
@@ -3545,6 +3959,14 @@ static void statement(Emit *e, CStmt *stmt) {
     CLoopCtx *previous_switch = e->switch_ctx;
     e->switch_ctx = &ctx;
     for (size_t i = 0; i < ctx.case_count; i++) {
+      if (e->typed) {
+        uint32_t label = typed_integer(e, ctx.switch_type, ctx.case_values[i]);
+        uint32_t eq = typed_compare(e, typed_kind(ctx.switch_type), 0, value, label);
+        uint32_t at = EMIT(e, BRANCH, eq, 0);
+        ctx.case_jumps[i] = jump(e);
+        patch(e, at, 1, here(e));
+        continue;
+      }
       uint32_t label = integer_literal(e, ctx.case_values[i], ctx.switch_type);
       uint32_t eq =
           c99_is_wide_integer(ctx.switch_type)
@@ -3616,6 +4038,22 @@ static void statement(Emit *e, CStmt *stmt) {
   }
   case CS_RETURN: {
     CType *result = e->fn->type->base;
+    if (e->typed) {
+      uint32_t v;
+      if (stmt->expr && result->kind != C_VOID) {
+        v = typed_cast(e, typed_value(e, stmt->expr), stmt->expr->type, result);
+      } else {
+        if (stmt->expr) {
+          typed_value(e, stmt->expr);
+        }
+        v = result->kind == C_VOID ? undefined_value(e) : typed_zero(e, result);
+      }
+      if (e->dynamic_entry && result->kind != C_VOID) {
+        v = typed_cast(e, v, result, c99_int_type(C_DOUBLE));
+      }
+      EMIT(e, RETURN, v);
+      break;
+    }
     if (!stmt->expr) {
       normal_termination(e);
       if (c99_is_integer(result)) {
@@ -4881,6 +5319,184 @@ static void emit_static_strings(Emit *e) {
 }
 
 /* Reserve image-wide indices before any unit emits references to another. */
+/* ---------- typed scalar functions ---------- */
+
+/* A body qualifies when every value it touches is a C arithmetic scalar held
+ * in an automatic variable, and every call reaches another qualifying body in
+ * this unit. Signatures exclude wide integers, whose portable ABI differs. */
+static int typed_scalar(CType *t) {
+  return t && c99_is_arithmetic(t) && !c99_is_complex(t);
+}
+
+static int typed_local(CVar *var) {
+  return var->storage == 0 && !var->is_global && !var->address_taken &&
+         typed_scalar(var->type);
+}
+
+static int typed_expr_ok(C99 *c, CExpr *x);
+
+static int typed_assignable(CExpr *x) {
+  return x->kind == CX_NAME && typed_local((CVar *)x->cast);
+}
+
+static int typed_call_ok(C99 *c, CExpr *x) {
+  if (x->a->kind != CX_NAME) {
+    return 0;
+  }
+  CFn *fn = ((CVar *)x->a->cast)->function;
+  if (!fn || !typed_unit_function(c, fn) || !fn->typed || fn->type->variadic) {
+    return 0;
+  }
+  size_t count = 0;
+  for (CExpr *arg = x->args; arg; arg = arg->next, ++count) {
+    if (count >= fn->type->param_count || !typed_scalar(arg->type) ||
+        !typed_expr_ok(c, arg)) {
+      return 0;
+    }
+  }
+  return count == fn->type->param_count;
+}
+
+static int typed_expr_ok(C99 *c, CExpr *x) {
+  if (!x || !x->type) {
+    return 0;
+  }
+  int value = typed_scalar(x->type);
+  switch (x->kind) {
+  case CX_INT:
+  case CX_FLOAT:
+    return value;
+  case CX_NAME: {
+    CVar *var = (CVar *)x->cast;
+    return value && var && (var->storage == 4 || typed_local(var));
+  }
+  case CX_UNARY:
+    if (x->op == C_TOK_INCREMENT || x->op == C_TOK_DECREMENT) {
+      return value && typed_assignable(x->a);
+    }
+    return value && (x->op == '-' || x->op == '+' || x->op == '~' || x->op == '!') &&
+           typed_scalar(x->a->type) && typed_expr_ok(c, x->a);
+  case CX_POSTFIX:
+    return value && typed_assignable(x->a);
+  case CX_BINARY:
+    return value && typed_scalar(x->a->type) && typed_scalar(x->b->type) &&
+           (x->op != '%' || !typed_float(x->type)) && typed_expr_ok(c, x->a) &&
+           typed_expr_ok(c, x->b);
+  case CX_LOGICAL:
+    return value && typed_scalar(x->a->type) && typed_scalar(x->b->type) &&
+           typed_expr_ok(c, x->a) && typed_expr_ok(c, x->b);
+  case CX_CONDITIONAL:
+    return (value || x->type->kind == C_VOID) && typed_scalar(x->a->type) &&
+           typed_expr_ok(c, x->a) && typed_expr_ok(c, x->b) && typed_expr_ok(c, x->c);
+  case CX_ASSIGN:
+    return value && typed_assignable(x->a) && typed_scalar(x->b->type) &&
+           (x->op != '%' || !typed_float(x->a->type)) && typed_expr_ok(c, x->b);
+  case CX_CAST:
+    return x->cast && (x->cast->kind == C_VOID || typed_scalar(x->cast)) &&
+           typed_scalar(x->a->type) && typed_expr_ok(c, x->a);
+  case CX_COMMA:
+    return typed_expr_ok(c, x->a) && typed_expr_ok(c, x->b);
+  case CX_CALL:
+    return (value || x->type->kind == C_VOID) && typed_call_ok(c, x);
+  default:
+    return 0;
+  }
+}
+
+static int typed_stmt_ok(C99 *c, CStmt *s) {
+  if (!s) {
+    return 1;
+  }
+  switch (s->kind) {
+  case CS_BLOCK:
+    for (CStmt *n = s->list; n; n = n->next) {
+      if (!typed_stmt_ok(c, n)) {
+        return 0;
+      }
+    }
+    return 1;
+  case CS_DECL:
+    for (CStmt *n = s->list; n; n = n->next) {
+      CVar *var = (CVar *)n->expr;
+      if (var && var->storage != 3 &&
+          !(typed_local(var) && (!var->init || (typed_scalar(var->init->type) &&
+                                                typed_expr_ok(c, var->init))))) {
+        return 0;
+      }
+    }
+    return 1;
+  case CS_EXPR:
+    return !s->expr || typed_expr_ok(c, s->expr);
+  case CS_IF:
+  case CS_WHILE:
+  case CS_DO:
+    return typed_scalar(s->expr->type) && typed_expr_ok(c, s->expr) &&
+           typed_stmt_ok(c, s->body) && typed_stmt_ok(c, s->else_body);
+  case CS_FOR:
+    return (!s->list || typed_stmt_ok(c, s->list)) &&
+           (!s->expr || (typed_scalar(s->expr->type) && typed_expr_ok(c, s->expr))) &&
+           (!s->else_body || !s->else_body->expr ||
+            typed_expr_ok(c, s->else_body->expr)) &&
+           typed_stmt_ok(c, s->body);
+  case CS_SWITCH:
+    return typed_scalar(s->expr->type) && !typed_float(s->expr->type) &&
+           typed_expr_ok(c, s->expr) && typed_stmt_ok(c, s->body);
+  case CS_RETURN:
+    return !s->expr || typed_expr_ok(c, s->expr);
+  case CS_LABEL:
+  case CS_CASE:
+  case CS_DEFAULT:
+    return typed_stmt_ok(c, s->body);
+  case CS_BREAK:
+  case CS_CONTINUE:
+  case CS_GOTO:
+  case CS_EMPTY:
+    return 1;
+  default:
+    return 0;
+  }
+}
+
+static int typed_signature(CFn *fn) {
+  CType *t = fn->type, *result = t->base;
+  if (t->variadic || !fn->body || !strcmp(fn->name, "main") ||
+      (result->kind != C_VOID &&
+       (!typed_scalar(result) || c99_is_wide_integer(result)))) {
+    return 0;
+  }
+  size_t count = 0;
+  for (CVar *v = fn->params; v; v = v->next, ++count) {
+    if (!typed_scalar(v->type) || c99_is_wide_integer(v->type) || v->address_taken) {
+      return 0;
+    }
+  }
+  return count == t->param_count;
+}
+
+/* Assume every eligible signature qualifies, then drop bodies that fail or
+ * call one that failed until nothing changes. */
+static uint32_t typed_functions(C99 *c, uint32_t first) {
+  for (CFn *fn = c->functions; fn; fn = fn->next) {
+    fn->typed = fn->defined && typed_signature(fn);
+  }
+  for (int changed = 1; changed;) {
+    changed = 0;
+    for (CFn *fn = c->functions; fn; fn = fn->next) {
+      if (fn->typed && !typed_stmt_ok(c, fn->body)) {
+        fn->typed = 0;
+        changed = 1;
+      }
+    }
+  }
+  uint32_t count = 0;
+  for (CFn *fn = c->functions; fn; fn = fn->next) {
+    if (fn->typed) {
+      fn->typed_index = first + count++;
+    }
+  }
+  return count;
+}
+
 void c99_prepare(C99 *c) {
   c->module->tagged_block = source_alloc(&c->frontend->arena, sizeof(StaticInit));
   ZxProgram *p = &c->frontend->runtime->program;
@@ -4906,8 +5522,62 @@ void c99_prepare(C99 *c) {
       }
     }
   }
-  p->function_count += c->function_count + 1;
+  uint32_t first = c->function_base + c->function_count + 1;
+  p->function_count += c->function_count + 1 + typed_functions(c, first);
   p->functions = resize_array(p->functions, p->function_count, sizeof *p->functions);
+}
+
+/* A typed body receives and returns typed registers and is entered by direct
+ * typed calls. Dynamic callers, closures and exports enter a second copy at
+ * the original index, which keeps the canonical Number ABI: it checks each
+ * Number, converts it as C does, and returns the result as a Number. */
+static void emit_typed_body(CModule *m, CFn *fn, int dynamic_entry) {
+  Emit e = {0};
+  e.frontend = m->frontend;
+  e.module = m->module;
+  e.m = m;
+  e.fn = fn;
+  e.index = dynamic_entry ? (uint32_t)fn->index : fn->typed_index;
+  e.block = -1;
+  e.typed = 1;
+  e.dynamic_entry = dynamic_entry;
+  enter_block(&e);
+  ZxFunction *out = &m->program->functions[e.index];
+  CType *result = fn->type->base, *real = c99_int_type(C_DOUBLE);
+  unsigned char tag =
+      (unsigned char)(ZX03_TYPED_TAG |
+                      (result->kind == C_VOID ? V3_VOID : typed_kind(result)));
+  *out = (ZxFunction){.name = frontend_name(m->frontend, fn->name),
+                      .module = (uint32_t)m->module->index,
+                      .source_line = (uint32_t)fn->line,
+                      .result = dynamic_entry ? 255 : tag};
+  size_t arity = fn->type->param_count;
+  out->arity = out->locals = (uint32_t)arity;
+  out->parameters = resize_array(NULL, arity ? arity : 1, 1);
+  uint32_t position = 0;
+  for (CVar *v = fn->params; v; v = v->next, position++) {
+    v->reg = fresh(&e);
+    uint32_t incoming = TEMP(&e, LOCAL_GET, position);
+    if (dynamic_entry) {
+      out->parameters[position] = ZX_NUMBER;
+      incoming = typed_cast(&e, TEMP(&e, TYPED_UNBOX, V3_F64, incoming), real, v->type);
+    } else {
+      out->parameters[position] = (unsigned char)(ZX03_TYPED_TAG | typed_kind(v->type));
+    }
+    move(&e, v->reg, incoming);
+  }
+  e.reserved = e.registers;
+  statement(&e, fn->body);
+  uint32_t fallback =
+      result->kind == C_VOID ? undefined_value(&e) : typed_zero(&e, result);
+  if (dynamic_entry && result->kind != C_VOID) {
+    fallback = typed_cast(&e, fallback, result, real);
+  }
+  EMIT(&e, RETURN, fallback);
+  resolve_gotos(&e);
+  out->registers = e.peak;
+  free(e.wide_defs);
+  free(e.parents);
 }
 
 void c99_lower(C99 *c) {
@@ -4988,7 +5658,10 @@ void c99_lower(C99 *c) {
     emit_helper(mod, helper, index);
   }
   for (CFn *fn = c->functions; fn; fn = fn->next) {
-    if (fn->defined) {
+    if (fn->typed) {
+      emit_typed_body(mod, fn, 0);
+      emit_typed_body(mod, fn, 1);
+    } else if (fn->defined) {
       emit_function(mod, fn, (uint32_t)fn->index);
     }
   }

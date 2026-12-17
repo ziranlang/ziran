@@ -29,6 +29,12 @@ if not wire or len(set(key for key, _ in wire)) != len(wire):
     raise SystemExit('Unrecognized ZX03 operations')
 text += ('\nexport const V3 = {\n' +
          ',\n'.join(f'  {key}: {value}' for key, value in wire) + '\n} as const;\n')
+types = (zx / 'ops03.h').read_text().split('#define ZX03_TYPES(X)')[1].split('#define ZX03_OPERATIONS')[0]
+typed = re.findall(r'X\((\w+), (\d+),', types)
+if not typed or len(set(key for key, _ in typed)) != len(typed):
+    raise SystemExit('Unrecognized ZX03 types')
+text += ('\nexport const V3_TYPE = {\n' +
+         ',\n'.join(f'  {key}: {value}' for key, value in typed) + '\n} as const;\n')
 if '--check' in sys.argv:
     if output.read_text() != text:
         raise SystemExit('Update browser opcodes with python3 tools/zx-opcodes.py')

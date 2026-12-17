@@ -233,3 +233,298 @@ export function typedArgument(type: number, value: unknown): Typed {
   }
   return type === V3_TYPE.F32 ? Math.fround(value as number) : (value as Typed);
 }
+
+// ---------- linear C memory ----------
+
+const RESERVED = 16;
+const STACK = 1 << 20;
+const MARK = 0x9e3779b9;
+
+// Mirrors ZX_LOAD_*, ZX_STORE_* and ZX_MEMORY_* in src/zx/ops03.h.
+const Load = { U8: 0, S8: 1, U16: 2, S16: 3, I32: 4, I64: 5, F32: 6, F64: 7, Pointer: 8, Value: 9 } as const;
+
+const Store = { I8: 0, I16: 1, I32: 2, I64: 3, F32: 4, F64: 5, Pointer: 6, Value: 7 } as const;
+
+const Memory = {
+  Alloc: 0,
+  Free: 1,
+  Resize: 2,
+  Copy: 3,
+  Fill: 4,
+  Compare: 5,
+  Zeroed: 6,
+  Text: 7,
+  Enter: 8,
+  Leave: 9,
+  Length: 10,
+  Data: 11,
+  Utf8: 12
+} as const;
+
+function sizeClass(bytes: number) {
+  let c = 4;
+  while (c < 31 && 2 ** c < bytes) {
+    c++;
+  }
+  return c;
+}
+
+// One linear byte array per runtime, as in the native runtime: power-of-two
+// size classes behind eight-byte headers, a shadow stack, and dynamic values
+// held in a table keyed by address and validated by a marker word.
+export class LinearMemory {
+  bytes = new Uint8Array(0);
+  view = new DataView(this.bytes.buffer);
+  top = RESERVED;
+  stack = 0;
+  stackLimit = 0;
+  bins = new Uint32Array(32);
+  refs = new Map<number, unknown>();
+
+  grow(needed: number) {
+    let size = this.bytes.length || 65536;
+    while (size < needed) {
+      size *= 2;
+    }
+    if (size > 0xfffff000) {
+      throw Error("out of memory");
+    }
+    const bytes = new Uint8Array(size);
+    bytes.set(this.bytes);
+    this.bytes = bytes;
+    this.view = new DataView(bytes.buffer);
+  }
+
+  alloc(bytes: number) {
+    if (bytes > 2 ** 31) {
+      return 0;
+    }
+    const c = sizeClass(bytes || 1);
+    let address = this.bins[c];
+    if (address) {
+      this.bins[c] = this.view.getUint32(address - 4, true);
+    } else {
+      const end = this.top + 8 + 2 ** c;
+      if (end > this.bytes.length) {
+        this.grow(end);
+      }
+      address = this.top + 8;
+      this.top = end;
+    }
+    this.view.setUint32(address - 8, c, true);
+    this.view.setUint32(address - 4, 0, true);
+    return address;
+  }
+
+  capacity(address: number) {
+    return 2 ** (this.view.getUint32(address - 8, true) & 31);
+  }
+
+  free(address: number) {
+    if (!address) {
+      return;
+    }
+    const c = this.view.getUint32(address - 8, true) & 31;
+    this.dropRefs(address, address + 2 ** c);
+    this.view.setUint32(address - 4, this.bins[c], true);
+    this.bins[c] = address;
+  }
+
+  resize(address: number, bytes: number) {
+    if (!address) {
+      return this.alloc(bytes);
+    }
+    const capacity = this.capacity(address);
+    if (bytes <= capacity) {
+      return address;
+    }
+    const next = this.alloc(bytes);
+    if (next) {
+      this.copy(next, address, capacity);
+      this.free(address);
+    }
+    return next;
+  }
+
+  zeroed(count: number, size: number) {
+    const bytes = count * size;
+    if (bytes > 2 ** 31) {
+      return 0;
+    }
+    const address = this.alloc(bytes);
+    this.bytes.fill(0, address, address + bytes);
+    return address;
+  }
+
+  enter(bytes: number) {
+    if (!this.stackLimit) {
+      this.stackLimit = this.alloc(STACK);
+      this.stack = this.stackLimit + STACK;
+    }
+    this.stack -= (bytes + 15) & ~15;
+    this.bytes.fill(0, this.stack, this.stack + bytes);
+    return this.stack;
+  }
+
+  leave(bytes: number) {
+    this.stack += (bytes + 15) & ~15;
+  }
+
+  dropRefs(first: number, end: number) {
+    for (const address of this.refs.keys()) {
+      if (address >= first && address < end) {
+        this.refs.delete(address);
+      }
+    }
+  }
+
+  storeValue(address: number, value: unknown) {
+    this.refs.set(address, value);
+    this.view.setUint32(address, (address ^ MARK) >>> 0, true);
+  }
+
+  // Memory never given a dynamic value reads as the Number 0, the C null.
+  loadValue(address: number) {
+    return this.refs.has(address) && this.view.getUint32(address, true) === (address ^ MARK) >>> 0
+      ? this.refs.get(address)
+      : 0;
+  }
+
+  copy(to: number, from: number, bytes: number) {
+    const moved: [number, unknown][] = [];
+    for (const [address, value] of this.refs) {
+      if (
+        address >= from &&
+        address < from + bytes &&
+        this.view.getUint32(address, true) === (address ^ MARK) >>> 0
+      ) {
+        moved.push([to + address - from, value]);
+      }
+    }
+    this.bytes.copyWithin(to, from, from + bytes);
+    for (const [address, value] of moved) {
+      this.storeValue(address, value);
+    }
+  }
+
+  load(kind: number, address: number): unknown {
+    const view = this.view;
+    switch (kind) {
+      case Load.U8:
+        return this.bytes[address];
+      case Load.S8:
+        return view.getInt8(address) >>> 0;
+      case Load.U16:
+        return view.getUint16(address, true);
+      case Load.S16:
+        return view.getInt16(address, true) >>> 0;
+      case Load.I32:
+      case Load.Pointer:
+        return view.getUint32(address, true);
+      case Load.I64:
+        return view.getBigUint64(address, true);
+      case Load.F32:
+        return view.getFloat32(address, true);
+      case Load.F64:
+        return view.getFloat64(address, true);
+      default:
+        return this.loadValue(address);
+    }
+  }
+
+  store(kind: number, address: number, value: unknown) {
+    const view = this.view;
+    switch (kind) {
+      case Store.I8:
+        this.bytes[address] = value as number;
+        return;
+      case Store.I16:
+        view.setUint16(address, value as number, true);
+        return;
+      case Store.I32:
+        view.setUint32(address, value as number, true);
+        return;
+      case Store.Pointer:
+        view.setBigUint64(address, BigInt(value as number), true);
+        return;
+      case Store.I64:
+        view.setBigUint64(address, value as bigint, true);
+        return;
+      case Store.F32:
+        view.setFloat32(address, value as number, true);
+        return;
+      case Store.F64:
+        view.setFloat64(address, value as number, true);
+        return;
+      default:
+        this.storeValue(address, value);
+    }
+  }
+
+  // a, b and c are i32 except a text value for Utf8 and a byte string for Data.
+  operation(op: number, a: unknown, b: unknown, c: unknown): unknown {
+    const x = a as number,
+      y = b as number,
+      z = c as number;
+    switch (op) {
+      case Memory.Alloc:
+        return this.alloc(x);
+      case Memory.Free:
+        this.free(x);
+        return undefined;
+      case Memory.Resize:
+        return this.resize(x, y);
+      case Memory.Copy:
+        this.copy(x, y, z);
+        return undefined;
+      case Memory.Fill:
+        this.bytes.fill(y & 255, x, x + z);
+        return undefined;
+      case Memory.Compare: {
+        for (let i = 0; i < z; i++) {
+          const left = this.bytes[x + i],
+            right = this.bytes[y + i];
+          if (left !== right) {
+            return left < right ? 0xffffffff : 1;
+          }
+        }
+        return 0;
+      }
+      case Memory.Zeroed:
+        return this.zeroed(x, y);
+      case Memory.Text:
+        return new TextDecoder().decode(this.bytes.subarray(x, x + this.length(x)));
+      case Memory.Enter:
+        return this.enter(x);
+      case Memory.Leave:
+        this.leave(x);
+        return undefined;
+      case Memory.Length:
+        return this.length(x);
+      case Memory.Data: {
+        const text = b as string;
+        for (let i = 0; i < text.length; i++) {
+          this.bytes[x + i] = text.charCodeAt(i);
+        }
+        return undefined;
+      }
+      case Memory.Utf8: {
+        const encoded = new TextEncoder().encode(a as string);
+        const address = this.alloc(encoded.length + 1);
+        this.bytes.set(encoded, address);
+        this.bytes[address + encoded.length] = 0;
+        return address;
+      }
+      default:
+        throw Error("invalid memory operation");
+    }
+  }
+
+  length(address: number) {
+    let end = address;
+    while (this.bytes[end]) {
+      end++;
+    }
+    return end - address;
+  }
+}

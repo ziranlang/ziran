@@ -779,6 +779,7 @@ static void compact(Link *link, int library) {
     if (!m->live) {
       free(module->exports);
       free(module->globals);
+      free(module->types);
       continue;
     }
     if (m->package) {
@@ -848,6 +849,7 @@ ZxProgram frontend_script_image(Arena *arena, const ZxProgram *source,
     ZxModule *m = &p.modules[p.module_count++];
     *m = source->modules[i];
     m->exports = copy_table(arena, m->exports, m->export_count * sizeof *m->exports);
+    m->types = copy_table(arena, m->types, m->types ? m->slots : 0);
     m->globals = NULL;
   }
   p.functions = source_alloc(arena, source->function_count * sizeof *p.functions);

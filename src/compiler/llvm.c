@@ -1986,8 +1986,17 @@ static int typed_operation(const ZxFunction *f, const unsigned char *typed,
     return 1;
   case ZX_OP_BINARY:
     return op->args[1] <= 4 || (op->args[1] >= 6 && op->args[1] <= 11);
+  case ZX_OP_TYPED_LOAD:
+    return op->args[1] != ZX_LOAD_VALUE;
+  case ZX_OP_TYPED_STORE:
+    return op->args[0] != ZX_STORE_VALUE;
+  case ZX_OP_TYPED_MEMORY:
+    return op->args[1] != ZX_MEMORY_TEXT && op->args[1] != ZX_MEMORY_DATA &&
+           op->args[1] != ZX_MEMORY_UTF8 && op->args[1] < ZX_MEMORY_OPERATIONS;
   case ZX_OP_DIRECT:
     return typed[op->args[1]];
+  case ZX_OP_GLOBAL_GET:
+    return 1;
   default:
     return 0;
   }
@@ -2227,6 +2236,46 @@ static uint32_t typed_convert(TypedEmitter *t, uint32_t mode, uint32_t from,
   return result;
 }
 
+/* An address is an unsigned offset from the memory's current base. The
+   base is reread after any call that may grow the memory; the TBAA tags let
+   LLVM keep it across ordinary loads and stores of C data. */
+static uint32_t typed_pointer(TypedEmitter *t, uint32_t address) {
+  uint32_t base = typed_temp(t), offset = typed_temp(t), pointer = typed_temp(t);
+  fprintf(t->out,
+          "  %%t%u = load ptr, ptr %%mem, !tbaa !2\n  %%t%u = zext i32 %%t%u to i64\n"
+          "  %%t%u = getelementptr i8, ptr %%t%u, i64 %%t%u\n",
+          base, offset, address, pointer, base, offset);
+  return pointer;
+}
+
+static uint32_t typed_load_memory(TypedEmitter *t, uint32_t kind, uint32_t address) {
+  static const char *const stored[] = {"i8",  "i8",    "i16",    "i16", "i32",
+                                       "i64", "float", "double", "i32"};
+  uint32_t pointer = typed_pointer(t, address), raw = typed_temp(t);
+  fprintf(t->out, "  %%t%u = load %s, ptr %%t%u, align 1, !tbaa !4\n", raw, stored[kind],
+          pointer);
+  if (kind > ZX_LOAD_S16) {
+    return raw;
+  }
+  uint32_t value = typed_temp(t);
+  fprintf(t->out, "  %%t%u = %s %s %%t%u to i32\n", value,
+          kind == ZX_LOAD_U8 || kind == ZX_LOAD_U16 ? "zext" : "sext", stored[kind], raw);
+  return value;
+}
+
+static void typed_store_memory(TypedEmitter *t, uint32_t kind, uint32_t address,
+                               uint32_t value) {
+  static const char *const stored[] = {"i8", "i16", "i32", "i64", "float", "double", "i64"};
+  uint32_t pointer = typed_pointer(t, address), raw = value;
+  if (kind == ZX_STORE_I8 || kind == ZX_STORE_I16 || kind == ZX_STORE_POINTER) {
+    raw = typed_temp(t);
+    fprintf(t->out, "  %%t%u = %s i32 %%t%u to %s\n", raw,
+            kind == ZX_STORE_POINTER ? "zext" : "trunc", value, stored[kind]);
+  }
+  fprintf(t->out, "  store %s %%t%u, ptr %%t%u, align 1, !tbaa !4\n", stored[kind], raw,
+          pointer);
+}
+
 static void typed_depth_return(TypedEmitter *t) {
   fputs("  store i32 %depth0, ptr %depth\n", t->out);
 }
@@ -2376,6 +2425,52 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       typed_store(&t, a[0], operand, v);
       break;
     }
+    case ZX_OP_GLOBAL_GET: {
+      /* A scalar function reads only typed slots, kept as Numbers or i64 words. */
+      uint32_t globals = typed_temp(&t), slot = typed_temp(&t), raw = typed_temp(&t);
+      size_t at = (size_t)a[2] * sizeof(ZxValue) + offsetof(ZxValue, number);
+      const char *stored = type == V3_I64 ? "i64" : "double";
+      fprintf(body,
+              "  %%t%u = call ptr @zx_ir_typed_globals(ptr %%mem, i32 %u)\n"
+              "  %%t%u = getelementptr i8, ptr %%t%u, i64 %zu\n"
+              "  %%t%u = load %s, ptr %%t%u, !tbaa !6\n",
+              globals, a[1], slot, globals, at, raw, stored, slot);
+      uint32_t v = raw;
+      if (type == V3_I32 || type == V3_F32) {
+        v = typed_temp(&t);
+        fprintf(body, "  %%t%u = %s double %%t%u to %s\n", v,
+                type == V3_I32 ? "fptoui" : "fptrunc", raw, typed_ir(type));
+      } else if (type != V3_I64 && type != V3_F64) {
+        zx_error("unsupported typed global");
+      }
+      typed_store(&t, a[0], type, v);
+      break;
+    }
+    case ZX_OP_TYPED_LOAD:
+      typed_store(&t, a[0], zx03_load_type(a[1]),
+                  typed_load_memory(&t, a[1], typed_load(&t, a[2], V3_I32)));
+      break;
+    case ZX_OP_TYPED_STORE: {
+      uint32_t address = typed_load(&t, a[1], V3_I32);
+      typed_store_memory(&t, a[0], address, typed_load(&t, a[2], zx03_store_type(a[0])));
+      break;
+    }
+    case ZX_OP_TYPED_MEMORY: {
+      uint32_t types[3], result, operands[3];
+      uint32_t count = zx03_memory_shape(a[1], types, &result);
+      for (uint32_t k = 0; k < 3; k++) {
+        operands[k] = k < count ? typed_load(&t, a[k + 2], V3_I32) : operands[0];
+      }
+      uint32_t v = typed_temp(&t);
+      fprintf(body,
+              "  %%t%u = call i32 @zx_ir_memory(ptr %%mem, i32 %u, i32 %%t%u, i32 %%t%u, "
+              "i32 %%t%u)\n",
+              v, a[1], operands[0], operands[1], operands[2]);
+      if (result) {
+        typed_store(&t, a[0], V3_I32, v);
+      }
+      break;
+    }
     case ZX_OP_DIRECT: {
       const ZxFunction *callee = p->functions + a[1];
       uint32_t args[64];
@@ -2385,10 +2480,10 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       uint32_t callee_result = callee->types[callee->arity];
       uint32_t v = typed_temp(&t);
       if (callee_result) {
-        fprintf(body, "  %%t%u = call %s @zx_t%u(ptr %%depth", v,
+        fprintf(body, "  %%t%u = call %s @zx_t%u(ptr %%depth, ptr %%mem", v,
                 typed_ir(callee_result), a[1]);
       } else {
-        fprintf(body, "  call void @zx_t%u(ptr %%depth", a[1]);
+        fprintf(body, "  call void @zx_t%u(ptr %%depth, ptr %%mem", a[1]);
       }
       for (uint32_t k = 0; k < callee->arity; k++) {
         fprintf(body, ", %s %%t%u", typed_ir(callee->types[k]), args[k]);
@@ -2428,7 +2523,7 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
     fputs("  call void @zx_ir_missing_return()\n  unreachable\n", body);
   }
   fclose(body);
-  fprintf(out, "define internal %s @zx_t%u(ptr %%depth", typed_ir(result_type), id);
+  fprintf(out, "define internal %s @zx_t%u(ptr %%depth, ptr %%mem", typed_ir(result_type), id);
   for (uint32_t k = 0; k < f->arity; k++) {
     fprintf(out, ", %s %%a%u", typed_ir(types[k]), k);
   }
@@ -2468,7 +2563,8 @@ static void typed_entry(FILE *out, const ZxFunction *f, uint32_t id) {
   fprintf(
       out,
       "define internal i32 @fn_zx_%u(ptr %%ctx, ptr %%regs, ptr %%args, ptr %%locals, "
-      "i32 %%argc) {\nentry:\n  %%depth = call ptr @zx_ir_typed_depth(ptr %%ctx)\n",
+      "i32 %%argc) {\nentry:\n  %%depth = call ptr @zx_ir_typed_depth(ptr %%ctx)\n"
+      "  %%mem = call ptr @zx_ir_typed_memory(ptr %%ctx)\n",
       id);
   for (uint32_t k = 0; k < f->arity; k++) {
     switch (types[k]) {
@@ -2497,9 +2593,9 @@ static void typed_entry(FILE *out, const ZxFunction *f, uint32_t id) {
     }
   }
   if (result) {
-    fprintf(out, "  %%v = call %s @zx_t%u(ptr %%depth", typed_ir(result), id);
+    fprintf(out, "  %%v = call %s @zx_t%u(ptr %%depth, ptr %%mem", typed_ir(result), id);
   } else {
-    fprintf(out, "  call void @zx_t%u(ptr %%depth", id);
+    fprintf(out, "  call void @zx_t%u(ptr %%depth, ptr %%mem", id);
   }
   for (uint32_t k = 0; k < f->arity; k++) {
     fprintf(out, ", %s %%a%u", typed_ir(types[k]), k);
@@ -2911,7 +3007,15 @@ static void declarations(FILE *out) {
       "declare hidden ptr @zx_ir_typed_depth(ptr)\n"
       "declare hidden i32 @zx_ir_typed_i32(ptr,i32)\n"
       "declare hidden i64 @zx_ir_typed_i64(ptr,i32)\n"
-      "declare hidden void @zx_ir_typed_trap(ptr,i32,i32) noreturn\n",
+      "declare hidden void @zx_ir_typed_trap(ptr,i32,i32) noreturn\n"
+      "declare hidden ptr @zx_ir_typed_memory(ptr)\n"
+      "declare hidden i32 @zx_ir_memory(ptr,i32,i32,i32,i32)\n"
+      "declare hidden ptr @zx_ir_typed_globals(ptr,i32) nounwind willreturn "
+      "memory(read)\n"
+      "!0 = !{!\"zx linear memory\"}\n!1 = !{!\"zx memory base\", !0, i64 0}\n"
+      "!2 = !{!1, !1, i64 0}\n!3 = !{!\"zx memory data\", !0, i64 0}\n"
+      "!4 = !{!3, !3, i64 0}\n!5 = !{!\"zx module slot\", !0, i64 0}\n"
+      "!6 = !{!5, !5, i64 0}\n",
       out);
 #define ZX_COMPILED_OPS
 #define ZX_INSTRUCTION(name, id, count, ...)                                           \

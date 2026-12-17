@@ -116,6 +116,20 @@ unsigned *zx_ir_typed_depth(Invocation *ctx) {
   return &ctx->runtime->depth;
 }
 
+ZxMemory *zx_ir_typed_memory(Invocation *ctx) {
+  return &ctx->runtime->memory;
+}
+
+/* Native typed code reads typed module slots through the memory's runtime. */
+ZxValue *zx_ir_typed_globals(ZxMemory *m, uint32_t module) {
+  ZxRuntime *r = (ZxRuntime *)(void *)((char *)m - offsetof(ZxRuntime, memory));
+  return r->program.modules[module].globals;
+}
+
+uint32_t zx_ir_memory(ZxMemory *m, uint32_t op, uint32_t a, uint32_t b, uint32_t c) {
+  return zx_memory_operation(m, op, a, b, c);
+}
+
 uint32_t zx_ir_typed_i32(const ZxValue *arguments, uint32_t index) {
   return (uint32_t)zx_i32_argument(arguments[index]).number;
 }
@@ -338,6 +352,9 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_truth),
                                           SYMBOL(zx_ir_poll),
                                           SYMBOL(zx_ir_typed_depth),
+                                          SYMBOL(zx_ir_typed_memory),
+                                          SYMBOL(zx_ir_memory),
+                                          SYMBOL(zx_ir_typed_globals),
                                           SYMBOL(zx_ir_typed_i32),
                                           SYMBOL(zx_ir_typed_i64),
                                           SYMBOL(zx_ir_typed_trap),

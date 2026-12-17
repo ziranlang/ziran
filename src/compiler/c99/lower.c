@@ -139,6 +139,7 @@ typedef struct {
   CFn *scanning;
   CWideCall *wide;
   CVar *deferred; /* static locals found while lowering bodies */
+  int linear;
 } CModule;
 
 typedef struct CLoopCtx CLoopCtx;
@@ -188,6 +189,11 @@ struct Emit {
   /* Lowering a scalar body: every C value lives in a typed register. A
      dynamic entry copy converts canonical Numbers on entry and return. */
   int typed, dynamic_entry;
+  /* Linear memory: the static base and frame registers, the aggregate
+     result address and the frame size, all defined by the prologue. */
+  uint32_t static_reg, frame_reg, sret_reg;
+  size_t frame_bytes;
+  int static_used;
 };
 
 static ZxFunction *output(Emit *e) {
@@ -2349,8 +2355,13 @@ static uint32_t callback_value(Emit *e, CExpr *fn) {
 
 /* Keep conversions local to <zx.h> calls. C assignments, other variadic
  * calls and the explicit <ziran_value.h> interface retain their types. */
+static uint32_t linear_argument_value(Emit *e, CExpr *item);
+
 static uint32_t value_argument(Emit *e, CExpr *item) {
   CType *type = item->type;
+  if (e->m->linear) {
+    return linear_argument_value(e, item);
+  }
   if (type->kind == C_VALUE) {
     return expression(e, item);
   }
@@ -3027,7 +3038,13 @@ static uint32_t typed_narrow(Emit *e, uint32_t v, CType *to) {
 
 /* C conversions between arithmetic types. Out-of-range floating conversions
  * trap where C leaves them undefined. */
+static int linear_cast(Emit *e, uint32_t v, CType *from, CType *to, uint32_t *out);
+
 static uint32_t typed_cast(Emit *e, uint32_t v, CType *from, CType *to) {
+  uint32_t linear;
+  if (e->m->linear && linear_cast(e, v, from, to, &linear)) {
+    return linear;
+  }
   if (to->kind == C_BOOL) {
     return from->kind == C_BOOL ? v : typed_truth(e, typed_nonzero(e, v, from));
   }
@@ -3130,8 +3147,21 @@ static uint32_t typed_increment(Emit *e, uint32_t v, CType *type, int up) {
 }
 
 static uint32_t typed_value(Emit *e, CExpr *expr);
+static int linear_special(Emit *e, CExpr *x, uint32_t *out);
+static int linear_dynamic(CType *t);
+static int linear_pointer_operands(CExpr *x);
+static uint32_t linear_compare(Emit *e, CExpr *x);
+static uint32_t linear_dynamic_truth(Emit *e, uint32_t v);
 
 static uint32_t typed_condition(Emit *e, CExpr *expr) {
+  if (e->m->linear && linear_dynamic(expr->type)) {
+    uint32_t truth = linear_dynamic_truth(e, typed_value(e, expr));
+    return typed_compare(e, V3_I32, 1, truth, typed_const(e, V3_I32, 0));
+  }
+  if (e->m->linear && expr->kind == CX_BINARY && typed_comparison(expr->op) &&
+      linear_pointer_operands(expr)) {
+    return linear_compare(e, expr);
+  }
   if (expr->kind == CX_BINARY && typed_comparison(expr->op)) {
     uint32_t a = typed_value(e, expr->a);
     uint32_t b = typed_value(e, expr->b);
@@ -3141,6 +3171,10 @@ static uint32_t typed_condition(Emit *e, CExpr *expr) {
 }
 
 static uint32_t typed_value(Emit *e, CExpr *expr) {
+  uint32_t linear;
+  if (e->m->linear && linear_special(e, expr, &linear)) {
+    return linear;
+  }
   switch (expr->kind) {
   case CX_INT:
     return typed_integer(e, expr->type, expr->integer);
@@ -3308,7 +3342,1304 @@ static uint32_t typed_direct(Emit *e, CFn *fn, CExpr *args) {
                                 : typed_cast(e, value, result, real);
 }
 
+/* ---------- linear C memory ---------- */
+
+/* In linear mode every C function has a typed body over the runtime's linear
+   memory. A pointer is an i32 byte offset and an aggregate value is the
+   address of its first byte. Only zx_value and function values stay
+   dynamic; a null function pointer is the Number 0. */
+
+static uint32_t linear_value(Emit *e, CExpr *x);
+static uint32_t linear_address(Emit *e, CExpr *x);
+static void linear_init(Emit *e, uint32_t base, CType *type, CExpr *init);
+static void normal_termination(Emit *e);
+static void clear_above(Emit *e, uint32_t watermark);
+
+static _Noreturn void linear_unsupported(Emit *e, CExpr *x, const char *what) {
+  c99_error(e->m->c, x ? x->line : e->line, x ? x->file : e->m->module->path,
+            "%s is not supported in linear C memory yet", what);
+}
+
+static int linear_dynamic(CType *t) {
+  return t->kind == C_VALUE || function_pointer(t);
+}
+
+static int linear_aggregate(CType *t) {
+  return t->kind == C_RECORD || t->kind == C_ARRAY;
+}
+
+static int linear_address_type(CType *t) {
+  return (t->kind == C_POINTER && !function_pointer(t)) || linear_aggregate(t);
+}
+
+static CType *linear_word(void) {
+  return c99_int_type(C_UINT);
+}
+
+static uint32_t linear_kind(Emit *e, CType *t) {
+  if (linear_dynamic(t)) {
+    return V3_DYN;
+  }
+  if (c99_is_complex(t)) {
+    linear_unsupported(e, NULL, "a complex value");
+  }
+  return linear_address_type(t) ? V3_I32 : typed_kind(t);
+}
+
+static uint32_t linear_word_const(Emit *e, uint32_t value) {
+  return typed_const(e, V3_I32, value);
+}
+
+static uint32_t linear_offset(Emit *e, uint32_t address, size_t offset) {
+  return offset ? typed_op(e, V3_I32, V3_ADD, address,
+                           linear_word_const(e, (uint32_t)offset))
+                : address;
+}
+
+static uint32_t linear_memory(Emit *e, unsigned op, uint32_t a, uint32_t b,
+                              uint32_t c) {
+  return TEMP(e, TYPED_MEMORY, op, a, b, c);
+}
+
+static uint32_t linear_zero(Emit *e, CType *t) {
+  if (linear_dynamic(t)) {
+    return undefined_value(e);
+  }
+  return typed_zero(e, linear_address_type(t) ? linear_word() : t);
+}
+
+/* Automatic objects in memory live in the function's shadow stack frame. */
+static uint32_t linear_frame(Emit *e, CType *type) {
+  if (!e->frame_reg) {
+    linear_unsupported(e, NULL, "an object with automatic storage here");
+  }
+  size_t bytes = c99_sizeof(e->m->c, type), align = c99_align(type);
+  if (align > 16) {
+    align = 16;
+  }
+  size_t offset = (e->frame_bytes + align - 1) / align * align;
+  e->frame_bytes = offset + (bytes ? bytes : 1);
+  return linear_offset(e, e->frame_reg, offset);
+}
+
+/* Another unit's static area exists once its initializer has run. */
+static uint32_t linear_unit_base(Emit *e, C99 *unit) {
+  if (!unit || unit == e->m->c) {
+    e->static_used = 1;
+    return e->static_reg;
+  }
+  return TEMP(e, DIRECT, unit->function_base + unit->function_count + 1);
+}
+
+static uint32_t linear_static(Emit *e, CVar *var) {
+  CVar *def = var->definition ? var->definition : var;
+  if (def->slot < 0) {
+    c99_error(e->m->c, var->line, var->file,
+              "undefined reference to data symbol '%s' in portable ZX image",
+              var->name);
+  }
+  return linear_offset(e, linear_unit_base(e, def->unit), (size_t)def->slot);
+}
+
+static uint32_t linear_load_kind(Emit *e, CType *t) {
+  if (linear_dynamic(t)) {
+    return ZX_LOAD_VALUE;
+  }
+  if (c99_is_complex(t)) {
+    linear_unsupported(e, NULL, "a complex value");
+  }
+  if (t->kind == C_POINTER) {
+    return ZX_LOAD_POINTER;
+  }
+  if (t->kind == C_FLOAT || t->kind == C_DOUBLE) {
+    return t->kind == C_FLOAT ? ZX_LOAD_F32 : ZX_LOAD_F64;
+  }
+  size_t width = c99_width(t);
+  int u = t->is_unsigned || t->kind == C_BOOL;
+  return width == 1   ? (u ? ZX_LOAD_U8 : ZX_LOAD_S8)
+         : width == 2 ? (u ? ZX_LOAD_U16 : ZX_LOAD_S16)
+         : width == 8 ? ZX_LOAD_I64
+                      : ZX_LOAD_I32;
+}
+
+static uint32_t linear_store_kind(Emit *e, CType *t) {
+  if (linear_dynamic(t)) {
+    return ZX_STORE_VALUE;
+  }
+  if (c99_is_complex(t)) {
+    linear_unsupported(e, NULL, "a complex value");
+  }
+  if (t->kind == C_POINTER) {
+    return ZX_STORE_POINTER;
+  }
+  if (t->kind == C_FLOAT || t->kind == C_DOUBLE) {
+    return t->kind == C_FLOAT ? ZX_STORE_F32 : ZX_STORE_F64;
+  }
+  size_t width = c99_width(t);
+  return width == 1   ? ZX_STORE_I8
+         : width == 2 ? ZX_STORE_I16
+         : width == 8 ? ZX_STORE_I64
+                      : ZX_STORE_I32;
+}
+
+static uint32_t linear_load(Emit *e, uint32_t address, CType *t) {
+  if (linear_aggregate(t)) {
+    return address;
+  }
+  if (t->kind == C_FUNCTION || t->kind == C_VOID) {
+    linear_unsupported(e, NULL, "loading a function or void object");
+  }
+  return TEMP(e, TYPED_LOAD, linear_load_kind(e, t), address);
+}
+
+/* Dynamic values carry their side-table entries to the destination. */
+static void linear_copy(Emit *e, uint32_t to, uint32_t from, size_t bytes) {
+  uint32_t size = linear_word_const(e, (uint32_t)bytes);
+  linear_memory(e, ZX_MEMORY_COPY, to, from, size);
+}
+
+static void linear_store(Emit *e, uint32_t address, uint32_t v, CType *t) {
+  if (t->kind == C_RECORD) {
+    linear_copy(e, address, v, c99_sizeof(e->m->c, t));
+    return;
+  }
+  if (t->kind == C_ARRAY) {
+    c99_error(e->m->c, 0, e->m->module->path, "arrays are not assignable");
+  }
+  EMIT(e, TYPED_STORE, linear_store_kind(e, t), address, v);
+}
+
+/* An int 0 or 1 from the truth of a dynamic value. */
+static uint32_t linear_dynamic_truth(Emit *e, uint32_t v) {
+  uint32_t result = fresh(e);
+  move(e, result, linear_word_const(e, 0));
+  uint32_t at = EMIT(e, BRANCH, v, 0);
+  move(e, result, linear_word_const(e, 1));
+  patch(e, at, 1, here(e));
+  return result;
+}
+
+/* Conversions involving addresses and dynamic values. Arithmetic
+   conversions return 0 and use the scalar rules. */
+static int linear_cast(Emit *e, uint32_t v, CType *from, CType *to, uint32_t *out) {
+  if (to->kind == C_VOID) {
+    *out = v;
+    return 1;
+  }
+  int fd = linear_dynamic(from), td = linear_dynamic(to);
+  if (fd || td) {
+    if (fd && td) {
+      *out = v;
+    } else if (td) {
+      *out = number(e, 0.0);
+    } else if (to->kind == C_BOOL) {
+      *out = linear_dynamic_truth(e, v);
+    } else {
+      linear_unsupported(e, NULL, "converting a function or zx_value to an object");
+    }
+    return 1;
+  }
+  int fa = linear_address_type(from), ta = linear_address_type(to);
+  if (!fa && !ta) {
+    return 0;
+  }
+  if (fa && ta) {
+    *out = v;
+  } else if (fa) {
+    *out = typed_cast(e, v, linear_word(), to);
+  } else {
+    *out = typed_cast(e, v, from, linear_word());
+  }
+  return 1;
+}
+
+/* A C value as a dynamic operand: numbers and addresses become f64. */
+static uint32_t linear_box(Emit *e, uint32_t v, CType *t) {
+  if (t->kind == C_VOID || linear_dynamic(t)) {
+    return v;
+  }
+  CType *source = linear_address_type(t) ? linear_word() : t;
+  return typed_cast(e, v, source, c99_int_type(C_DOUBLE));
+}
+
+static uint32_t linear_unbox(Emit *e, uint32_t v, CType *t) {
+  if (t->kind == C_VOID || linear_dynamic(t)) {
+    return v;
+  }
+  uint32_t real = TEMP(e, TYPED_UNBOX, V3_F64, v);
+  CType *target = linear_address_type(t) ? linear_word() : t;
+  return typed_cast(e, real, c99_int_type(C_DOUBLE), target);
+}
+
+/* Dynamic calls pass 64-bit integers as {lo, hi} words, as declared. */
+static uint32_t linear_abi_box(Emit *e, uint32_t v, CType *t) {
+  if (!c99_is_wide_integer(t)) {
+    return linear_box(e, v, t);
+  }
+  CType *real = c99_int_type(C_DOUBLE);
+  uint32_t shift = typed_const(e, V3_I64, 32);
+  uint32_t lo = typed_convert(e, 0, V3_I64, V3_I32, v);
+  uint32_t hi =
+      typed_convert(e, 0, V3_I64, V3_I32, typed_op(e, V3_I64, V3_LSHR, v, shift));
+  uint32_t parts[] = {name_index(e, "lo"), typed_cast(e, lo, linear_word(), real),
+                      name_index(e, "hi"), typed_cast(e, hi, linear_word(), real)};
+  return temporary(e, ZX_OP_OBJECT, parts, 4);
+}
+
+static uint32_t linear_abi_unbox(Emit *e, uint32_t v, CType *t) {
+  if (!c99_is_wide_integer(t)) {
+    return linear_unbox(e, v, t);
+  }
+  CType *real = c99_int_type(C_DOUBLE), *word = c99_int_type(C_ULLONG);
+  uint32_t lo = typed_cast(e, TEMP(e, TYPED_UNBOX, V3_F64, component(e, v, "lo")), real,
+                           word);
+  uint32_t hi = typed_cast(e, TEMP(e, TYPED_UNBOX, V3_F64, component(e, v, "hi")), real,
+                           word);
+  uint32_t shift = typed_const(e, V3_I64, 32);
+  return typed_op(e, V3_I64, V3_BOR, lo, typed_op(e, V3_I64, V3_SHL, hi, shift));
+}
+
+static uint32_t linear_text(Emit *e, CExpr *arg) {
+  size_t length;
+  const char *text = constant_ascii(arg, &length);
+  if (text) {
+    return TEMP(e, STRING, frontend_string(e->frontend, text, length));
+  }
+  uint32_t address = linear_value(e, arg);
+  return linear_memory(e, ZX_MEMORY_TEXT, address, address, address);
+}
+
+/* A <zx.h> argument converted by its C type. */
+static uint32_t linear_argument_value(Emit *e, CExpr *item) {
+  CType *type = item->type;
+  if (type->kind == C_VALUE) {
+    return linear_value(e, item);
+  }
+  if (c99_is_arithmetic(type) && !c99_is_complex(type)) {
+    return linear_box(e, linear_value(e, item), type);
+  }
+  if (function_pointer(type)) {
+    return callback_value(e, item);
+  }
+  if (type->kind == C_POINTER && type->base->kind == C_CHAR) {
+    return linear_text(e, item);
+  }
+  c99_error(e->m->c, item->line, item->file,
+            "expected a ZX value, number, UTF-8 string or callback function");
+}
+
+static uint32_t linear_function(Emit *e, CVar *var) {
+  CFn *fn = var->function;
+  SourceModule *owner = e->m->module;
+  if (!fn && var->storage != 1) {
+    fn = linked_function(e->m->c, var->name, var->type, &owner);
+  }
+  if (!fn) {
+    c99_error(e->m->c, 0, e->m->module->path,
+              "undefined reference to '%s' in portable ZX image", var->name);
+  }
+  if (owner != e->m->module) {
+    linear_unit_base(e, owner->c99);
+  }
+  return TEMP(e, GLOBAL_GET, (uint32_t)owner->index, (uint32_t)fn->slot);
+}
+
+static uint32_t linear_variable(Emit *e, CVar *var) {
+  if (var->storage == 0) {
+    return var->reg;
+  }
+  if (var->storage == 1 || var->storage == 2) {
+    return linear_static(e, var);
+  }
+  c99_error(e->m->c, var->line, var->file, "'%s' has no storage", var->name);
+}
+
+/* Bit-fields share a little-endian storage unit. */
+static uint32_t linear_bits(Emit *e, uint32_t bits, CMember *member) {
+  unsigned width = member->bit_width;
+  if (width < 32) {
+    bits = typed_op(e, V3_I32, V3_BAND, bits,
+                    linear_word_const(e, UINT32_MAX >> (32 - width)));
+    if (typed_signed(member->type)) {
+      uint32_t shift = linear_word_const(e, 32 - width);
+      bits = typed_op(e, V3_I32, V3_ASHR, typed_op(e, V3_I32, V3_SHL, bits, shift), shift);
+    }
+  }
+  CType *source = typed_signed(member->type) ? c99_int_type(C_INT) : linear_word();
+  return typed_cast(e, bits, source, member->type);
+}
+
+static uint32_t linear_bit_load(Emit *e, uint32_t address, CMember *member) {
+  uint32_t raw = linear_load(e, address, bit_storage(member));
+  uint32_t shift = linear_word_const(e, member->bit_offset);
+  return linear_bits(e, typed_op(e, V3_I32, V3_LSHR, raw, shift), member);
+}
+
+static uint32_t linear_bit_store(Emit *e, uint32_t address, uint32_t value,
+                                 CMember *member) {
+  CType *storage = bit_storage(member);
+  uint32_t bits = typed_cast(e, value, member->type, linear_word());
+  uint32_t mask = (UINT32_MAX >> (32 - member->bit_width)) << member->bit_offset;
+  uint32_t old = typed_op(e, V3_I32, V3_BAND, linear_load(e, address, storage),
+                          linear_word_const(e, ~mask));
+  uint32_t shifted = typed_op(e, V3_I32, V3_SHL, bits,
+                              linear_word_const(e, member->bit_offset));
+  shifted = typed_op(e, V3_I32, V3_BAND, shifted, linear_word_const(e, mask));
+  linear_store(e, address, typed_op(e, V3_I32, V3_BOR, old, shifted), storage);
+  return linear_bits(e, bits, member);
+}
+
+static uint32_t linear_scale(Emit *e, uint32_t index, CType *from, size_t stride) {
+  index = typed_cast(e, index, from, linear_word());
+  return stride == 1 ? index
+                     : typed_op(e, V3_I32, V3_MUL, index,
+                                linear_word_const(e, (uint32_t)stride));
+}
+
+static size_t linear_stride(Emit *e, CType *pointer) {
+  size_t stride = c99_sizeof(e->m->c, pointer->base);
+  return stride ? stride : 1;
+}
+
+/* Array decay changes an expression's type. The object itself has the
+   declared member type or the element type of the indexed operand. */
+static CExpr *linear_indexed(CExpr *x, CExpr **index) {
+  int swap = !linear_address_type(x->a->type);
+  *index = swap ? x->a : x->b;
+  return swap ? x->b : x->a;
+}
+
+static CType *linear_object(CExpr *x) {
+  CExpr *index;
+  switch (x->kind) {
+  case CX_MEMBER:
+    return ((CMember *)x->b)->type;
+  case CX_INDEX:
+    return linear_indexed(x, &index)->type->base;
+  case CX_UNARY:
+    return x->op == '*' && (x->a->type->kind == C_POINTER || x->a->type->kind == C_ARRAY)
+               ? x->a->type->base
+               : x->type;
+  default:
+    return x->type;
+  }
+}
+
+static uint32_t linear_address(Emit *e, CExpr *x) {
+  switch (x->kind) {
+  case CX_NAME: {
+    CVar *var = (CVar *)x->cast;
+    if (var->type->kind == C_FUNCTION) {
+      break;
+    }
+    if (var->storage == 0 && !variable_memory(var)) {
+      break;
+    }
+    return linear_variable(e, var);
+  }
+  case CX_STRING:
+    return linear_value(e, x);
+  case CX_UNARY:
+    if (x->op != '*') {
+      break;
+    }
+    return linear_value(e, x->a);
+  case CX_INDEX: {
+    CExpr *index, *pointer = linear_indexed(x, &index);
+    uint32_t base = linear_value(e, pointer);
+    uint32_t delta = linear_value(e, index);
+    return typed_op(e, V3_I32, V3_ADD, base,
+                    linear_scale(e, delta, index->type, linear_stride(e, pointer->type)));
+  }
+  case CX_MEMBER: {
+    CMember *member = (CMember *)x->b;
+    return linear_offset(e, linear_value(e, x->a), member->offset);
+  }
+  case CX_COMPOUND: {
+    uint32_t address = linear_frame(e, x->cast);
+    uint32_t zero = linear_word_const(e, 0);
+    uint32_t size = linear_word_const(e, (uint32_t)c99_sizeof(e->m->c, x->cast));
+    linear_memory(e, ZX_MEMORY_FILL, address, zero, size);
+    linear_init(e, address, x->cast, x->b);
+    return address;
+  }
+  default:
+    if (linear_aggregate(x->type)) {
+      return linear_value(e, x);
+    }
+    break;
+  }
+  c99_error(e->m->c, x->line, x->file, "expression has no address in linear C memory");
+}
+
+/* Pointer and function comparisons as a bool register. */
+static uint32_t linear_compare(Emit *e, CExpr *x) {
+  if (linear_dynamic(x->a->type) || linear_dynamic(x->b->type)) {
+    if (x->op != C_TOK_EQUAL && x->op != C_TOK_NOT_EQUAL) {
+      linear_unsupported(e, x, "ordering function pointers");
+    }
+    uint32_t a = linear_value(e, x->a), b = linear_value(e, x->b);
+    a = linear_dynamic(x->a->type) ? a : number(e, 0.0);
+    b = linear_dynamic(x->b->type) ? b : number(e, 0.0);
+    uint32_t equal = TEMP(e, BINARY, BIN_EQ, a, b);
+    uint32_t truth = linear_dynamic_truth(e, equal);
+    return typed_compare(e, V3_I32, x->op == C_TOK_EQUAL ? 1 : 0, truth,
+                         linear_word_const(e, 0));
+  }
+  uint32_t a = typed_cast(e, linear_value(e, x->a), x->a->type, linear_word());
+  uint32_t b = typed_cast(e, linear_value(e, x->b), x->b->type, linear_word());
+  return typed_binary(e, x->op, a, b, linear_word());
+}
+
+static int linear_pointer_operands(CExpr *x) {
+  return linear_address_type(x->a->type) || linear_address_type(x->b->type) ||
+         linear_dynamic(x->a->type) || linear_dynamic(x->b->type);
+}
+
+static uint32_t linear_binary(Emit *e, CExpr *x) {
+  if (typed_comparison(x->op)) {
+    return typed_truth(e, linear_compare(e, x));
+  }
+  int pa = linear_address_type(x->a->type), pb = linear_address_type(x->b->type);
+  if (x->op == '-' && pa && pb) {
+    uint32_t a = linear_value(e, x->a), b = linear_value(e, x->b);
+    uint32_t difference = typed_op(e, V3_I32, V3_SUB, a, b);
+    size_t stride = linear_stride(e, x->a->type);
+    if (stride != 1) {
+      difference = typed_op(e, V3_I32, V3_SDIV, difference,
+                            linear_word_const(e, (uint32_t)stride));
+    }
+    return typed_cast(e, difference, c99_int_type(C_INT), x->type);
+  }
+  if ((x->op == '+' || x->op == '-') && (pa || pb)) {
+    CExpr *pointer = pa ? x->a : x->b, *index = pa ? x->b : x->a;
+    uint32_t base = linear_value(e, pointer);
+    uint32_t delta = linear_scale(e, linear_value(e, index), index->type,
+                                  linear_stride(e, x->type));
+    return typed_op(e, V3_I32, x->op == '-' ? V3_SUB : V3_ADD, base, delta);
+  }
+  linear_unsupported(e, x, "this pointer operation");
+}
+
+/* The value after a compound assignment, from the old value. */
+static uint32_t linear_combine(Emit *e, CExpr *x, uint32_t old, CType *type) {
+  if (x->op == '=') {
+    return typed_cast(e, linear_value(e, x->b), x->b->type, type);
+  }
+  if (linear_address_type(type)) {
+    uint32_t delta = linear_scale(e, linear_value(e, x->b), x->b->type,
+                                  linear_stride(e, type));
+    return typed_op(e, V3_I32, x->op == '-' ? V3_SUB : V3_ADD, old, delta);
+  }
+  int shift = x->op == C_TOK_SHIFT_LEFT || x->op == C_TOK_SHIFT_RIGHT;
+  CType *operation = shift ? c99_promote(e->m->c, type) : x->b->type;
+  uint32_t left = typed_cast(e, old, type, operation);
+  uint32_t right = linear_value(e, x->b);
+  if (shift) {
+    right = typed_cast(e, right, x->b->type, operation);
+  }
+  return typed_cast(e, typed_binary(e, x->op, left, right, operation), operation, type);
+}
+
+static uint32_t linear_assign(Emit *e, CExpr *x) {
+  CExpr *target = x->a;
+  CType *type = target->type;
+  if (target->kind == CX_NAME) {
+    CVar *var = (CVar *)target->cast;
+    if (var->storage == 0 && !variable_memory(var)) {
+      uint32_t updated = linear_combine(e, x, var->reg, type);
+      move(e, var->reg, updated);
+      return var->reg;
+    }
+  }
+  CMember *member = bit_member(target);
+  uint32_t address = linear_address(e, target);
+  if (member) {
+    uint32_t old = x->op == '=' ? 0 : linear_bit_load(e, address, member);
+    return linear_bit_store(e, address, linear_combine(e, x, old, member->type), member);
+  }
+  if (type->kind == C_RECORD) {
+    linear_copy(e, address, linear_value(e, x->b), c99_sizeof(e->m->c, type));
+    return address;
+  }
+  uint32_t old = x->op == '=' ? 0 : linear_load(e, address, type);
+  uint32_t updated = linear_combine(e, x, old, type);
+  linear_store(e, address, updated, type);
+  return updated;
+}
+
+static uint32_t linear_step(Emit *e, uint32_t v, CType *type, int up) {
+  if (linear_address_type(type)) {
+    return typed_op(e, V3_I32, up ? V3_ADD : V3_SUB, v,
+                    linear_word_const(e, (uint32_t)linear_stride(e, type)));
+  }
+  return typed_increment(e, v, type, up);
+}
+
+static uint32_t linear_update(Emit *e, CExpr *target, int up, int postfix) {
+  CType *type = target->type;
+  if (target->kind == CX_NAME) {
+    CVar *var = (CVar *)target->cast;
+    if (var->storage == 0 && !variable_memory(var)) {
+      if (!postfix) {
+        move(e, var->reg, linear_step(e, var->reg, type, up));
+        return var->reg;
+      }
+      uint32_t old = fresh(e);
+      move(e, old, var->reg);
+      move(e, var->reg, linear_step(e, old, type, up));
+      return old;
+    }
+  }
+  CMember *member = bit_member(target);
+  uint32_t address = linear_address(e, target);
+  if (member) {
+    uint32_t old = linear_bit_load(e, address, member);
+    uint32_t updated = linear_bit_store(e, address, linear_step(e, old, type, up), member);
+    return postfix ? old : updated;
+  }
+  uint32_t old = linear_load(e, address, type);
+  uint32_t updated = linear_step(e, old, type, up);
+  linear_store(e, address, updated, type);
+  return postfix ? old : updated;
+}
+
+/* strcmp and strncmp compare unsigned bytes up to the first difference. */
+static uint32_t linear_string_compare(Emit *e, uint32_t a, uint32_t b, uint32_t limit) {
+  uint32_t result = fresh(e), i = fresh(e);
+  move(e, result, linear_word_const(e, 0));
+  move(e, i, linear_word_const(e, 0));
+  uint32_t top = here(e);
+  uint32_t bounded = 0;
+  if (limit) {
+    bounded = EMIT(e, BRANCH, typed_compare(e, V3_I32, 6, i, limit), 0);
+  }
+  uint32_t ca = TEMP(e, TYPED_LOAD, ZX_LOAD_U8, typed_op(e, V3_I32, V3_ADD, a, i));
+  uint32_t cb = TEMP(e, TYPED_LOAD, ZX_LOAD_U8, typed_op(e, V3_I32, V3_ADD, b, i));
+  uint32_t differ = EMIT(e, BRANCH, typed_compare(e, V3_I32, 0, ca, cb), 0);
+  uint32_t end = EMIT(e, BRANCH, typed_compare(e, V3_I32, 1, ca, linear_word_const(e, 0)), 0);
+  move(e, i, typed_op(e, V3_I32, V3_ADD, i, linear_word_const(e, 1)));
+  EMIT(e, JUMP, top);
+  patch(e, differ, 1, here(e));
+  uint32_t less = typed_compare(e, V3_I32, 6, ca, cb);
+  move(e, result, TEMP(e, TYPED_SELECT, less, linear_word_const(e, UINT32_MAX),
+                       linear_word_const(e, 1)));
+  patch(e, end, 1, here(e));
+  if (bounded) {
+    patch(e, bounded, 1, here(e));
+  }
+  return result;
+}
+
+static uint32_t linear_argument(Emit *e, CExpr *args, size_t index, CType *type) {
+  CExpr *arg = argument_at(args, index);
+  if (!arg) {
+    c99_error(e->m->c, e->line, e->m->module->path, "missing builtin argument");
+  }
+  return typed_cast(e, linear_value(e, arg), arg->type, type);
+}
+
+static uint32_t linear_intrinsic(Emit *e, CExpr *x, const char *name) {
+  const char *op = name + 6;
+  if (!strcmp(op, "literal_string")) {
+    return linear_text(e, x->args);
+  }
+  if (!strcmp(op, "copy_words") || !strcmp(op, "c_setjmp") || !strcmp(op, "c_longjmp") ||
+      !strcmp(op, "complex") || !strcmp(op, "imag")) {
+    linear_unsupported(e, x, name);
+  }
+  uint32_t v = value_intrinsic(e, x, name);
+  if (x->type->kind != C_VALUE) {
+    return linear_unbox(e, v, x->type);
+  }
+  CExpr *boxed = !strcmp(op, "number") ? x->args
+                 : !strcmp(op, "box")  ? (x->args ? x->args->next : NULL)
+                                       : NULL;
+  if (boxed && c99_is_arithmetic(boxed->type)) {
+    v = TEMP(e, UNARY, UNARY_POS, v);
+  }
+  return v;
+}
+
+/* Library and ZX value builtins. Returns 0 for an ordinary C function. */
+static int linear_builtin(Emit *e, CExpr *x, CVar *var, uint32_t *out) {
+  const char *name = var->name;
+  if (var->function && !strcmp(name, "__zxv_decode_utf8") && x->args && !x->args->next) {
+    *out = linear_text(e, x->args);
+    return 1;
+  }
+  if (var->function ||
+      !(var->storage == 1 || !linked_function(e->m->c, name, var->type, NULL))) {
+    return 0;
+  }
+  int special = builtin_special(name);
+  int math = special == SPECIAL_NONE ? math_builtin(name) : -1;
+  CType *word = linear_word(), *real = c99_int_type(C_DOUBLE);
+  CExpr *args = x->args;
+  switch (special) {
+  case SPECIAL_NONE: {
+    if (math < 0) {
+      c99_error(e->m->c, x->line, x->file,
+                "undefined reference to '%s' in portable ZX image", name);
+    }
+    CWords values = {0};
+    for (CExpr *item = args; item; item = item->next) {
+      words_push(&values, linear_box(e, linear_value(e, item), item->type));
+    }
+    uint32_t v = call_closure(e, TEMP(e, BUILTIN, (uint32_t)math), &values);
+    words_free(&values);
+    *out = linear_unbox(e, v, x->type);
+    return 1;
+  }
+  case SPECIAL_ZX_VALUE:
+    *out = linear_intrinsic(e, x, name);
+    return 1;
+  case SPECIAL_FABS: {
+    uint32_t bits =
+        typed_convert(e, 9, V3_F64, V3_I64, linear_argument(e, args, 0, real));
+    uint32_t mask = typed_const(e, V3_I64, UINT64_MAX >> 1);
+    *out = typed_convert(e, 9, V3_I64, V3_F64, typed_op(e, V3_I64, V3_BAND, bits, mask));
+    return 1;
+  }
+  case SPECIAL_FMOD:
+    *out = typed_op(e, V3_F64, V3_FREM, linear_argument(e, args, 0, real),
+                    linear_argument(e, args, 1, real));
+    return 1;
+  case HELPER_MEMCPY:
+  case HELPER_MEMMOVE:
+  case HELPER_MEMSET: {
+    uint32_t to = linear_argument(e, args, 0, word);
+    uint32_t from = linear_argument(e, args, 1, word);
+    uint32_t bytes = linear_argument(e, args, 2, word);
+    linear_memory(e, special == HELPER_MEMSET ? ZX_MEMORY_FILL : ZX_MEMORY_COPY, to, from,
+                  bytes);
+    *out = to;
+    return 1;
+  }
+  case HELPER_STRLEN: {
+    uint32_t text = linear_argument(e, args, 0, word);
+    uint32_t length = linear_memory(e, ZX_MEMORY_LENGTH, text, text, text);
+    *out = typed_cast(e, length, word, x->type);
+    return 1;
+  }
+  case HELPER_STRCMP:
+  case HELPER_STRNCMP: {
+    uint32_t a = linear_argument(e, args, 0, word);
+    uint32_t b = linear_argument(e, args, 1, word);
+    uint32_t limit = special == HELPER_STRNCMP ? linear_argument(e, args, 2, word) : 0;
+    *out = linear_string_compare(e, a, b, limit);
+    return 1;
+  }
+  case HELPER_ASSERT_FAIL:
+    EMIT(e, THROW, TEMP(e, STRING, name_index(e, "assertion failed")));
+    *out = undefined_value(e);
+    return 1;
+  case HELPER_MALLOC: {
+    uint32_t bytes = linear_argument(e, args, 0, word);
+    *out = linear_memory(e, ZX_MEMORY_ALLOC, bytes, bytes, bytes);
+    return 1;
+  }
+  case HELPER_CALLOC: {
+    uint32_t count = linear_argument(e, args, 0, word);
+    uint32_t size = linear_argument(e, args, 1, word);
+    *out = linear_memory(e, ZX_MEMORY_ZEROED, count, size, size);
+    return 1;
+  }
+  case HELPER_REALLOC: {
+    uint32_t pointer = linear_argument(e, args, 0, word);
+    uint32_t bytes = linear_argument(e, args, 1, word);
+    *out = linear_memory(e, ZX_MEMORY_RESIZE, pointer, bytes, bytes);
+    return 1;
+  }
+  case HELPER_FREE: {
+    uint32_t pointer = linear_argument(e, args, 0, word);
+    linear_memory(e, ZX_MEMORY_FREE, pointer, pointer, pointer);
+    *out = undefined_value(e);
+    return 1;
+  }
+  case SPECIAL_ZX_PRINT:
+  case SPECIAL_ZX_SERVICE: {
+    CExpr *item = argument_at(args, 0);
+    if (!item || argument_count(args) != 1 || item->kind != CX_STRING) {
+      c99_error(e->m->c, x->line, x->file, "%s takes one string literal", name);
+    }
+    uint32_t text = string_index(e, item->text, item->length);
+    uint32_t v;
+    if (special == SPECIAL_ZX_SERVICE) {
+      v = TEMP(e, SERVICE, text);
+    } else {
+      CWords values = {0};
+      words_push(&values, TEMP(e, STRING, text));
+      v = call_closure(e, TEMP(e, BUILTIN, 0), &values);
+      words_free(&values);
+    }
+    *out = linear_unbox(e, v, x->type);
+    return 1;
+  }
+  default:
+    linear_unsupported(e, x, name);
+  }
+}
+
+static uint32_t linear_call(Emit *e, CExpr *x) {
+  CExpr *callee = x->a;
+  CType *signature = callee->type->kind == C_POINTER ? callee->type->base : callee->type;
+  CFn *direct = NULL;
+  SourceModule *owner = e->m->module;
+  if (callee->kind == CX_NAME && ((CVar *)callee->cast)->type->kind == C_FUNCTION) {
+    CVar *var = (CVar *)callee->cast;
+    uint32_t result;
+    if (linear_builtin(e, x, var, &result)) {
+      return result;
+    }
+    direct = var->function;
+    if (!direct) {
+      direct = linked_function(e->m->c, var->name, var->type, &owner);
+    }
+    if (!direct) {
+      c99_error(e->m->c, x->line, x->file,
+                "undefined reference to '%s' in portable ZX image", var->name);
+    }
+  }
+  CType *result = signature->base;
+  int sret = result->kind == C_RECORD;
+  uint32_t destination = sret ? linear_frame(e, result) : 0;
+  uint32_t function = 0;
+  CWords words = {0};
+  if (direct) {
+    if (owner != e->m->module) {
+      linear_unit_base(e, owner->c99);
+    }
+    words_push(&words, direct->typed_index);
+  } else {
+    function = linear_value(e, callee);
+  }
+  if (sret) {
+    words_push(&words, direct ? destination : linear_box(e, destination, linear_word()));
+  }
+  CExpr *item = x->args;
+  for (size_t i = 0; item && i < signature->param_count; ++i, item = item->next) {
+    CType *parameter = signature->params[i];
+    uint32_t v = linear_value(e, item);
+    if (parameter->kind == C_RECORD) {
+      uint32_t copy = linear_frame(e, parameter);
+      linear_copy(e, copy, v, c99_sizeof(e->m->c, parameter));
+      v = copy;
+    } else {
+      v = typed_cast(e, v, item->type, parameter);
+    }
+    words_push(&words, direct ? v : linear_abi_box(e, v, parameter));
+  }
+  if (signature->variadic) {
+    /* Each argument starts at an eight-byte boundary, as stdarg.h expects. */
+    size_t bytes = 0;
+    for (CExpr *arg = item; arg; arg = arg->next) {
+      bytes += (c99_sizeof(e->m->c, arg->type) + 7) & ~(size_t)7;
+    }
+    CType *buffer = c99_new_type(e->m->c, C_ARRAY);
+    buffer->base = c99_int_type(C_ULLONG);
+    buffer->count = bytes ? bytes / 8 : 1;
+    uint32_t base = linear_frame(e, buffer);
+    size_t offset = 0;
+    for (; item; item = item->next) {
+      linear_store(e, linear_offset(e, base, offset), linear_value(e, item), item->type);
+      offset += (c99_sizeof(e->m->c, item->type) + 7) & ~(size_t)7;
+    }
+    words_push(&words, direct ? base : linear_box(e, base, linear_word()));
+  }
+  uint32_t value;
+  if (direct) {
+    value = temporary(e, ZX_OP_DIRECT, words.data, words.count);
+  } else {
+    value = call_closure(e, function, &words);
+    if (!sret) {
+      value = linear_abi_unbox(e, value, result);
+    }
+  }
+  words_free(&words);
+  return sret ? destination : value;
+}
+
+static uint32_t linear_name(Emit *e, CVar *var) {
+  if (var->type->kind == C_FUNCTION) {
+    return linear_function(e, var);
+  }
+  if (var->storage == 0 && !variable_memory(var)) {
+    return var->reg;
+  }
+  return linear_load(e, linear_variable(e, var), var->type);
+}
+
+/* Expression kinds whose linear lowering differs from scalar typed code.
+   Returns 0 when the scalar rules apply unchanged. */
+static int linear_special(Emit *e, CExpr *x, uint32_t *out) {
+  switch (x->kind) {
+  case CX_NAME: {
+    CVar *var = (CVar *)x->cast;
+    if (var->storage == 4) {
+      return 0;
+    }
+    *out = linear_name(e, var);
+    return 1;
+  }
+  case CX_STRING: {
+    CStatic *s = static_intern_string(e->m, x);
+    *out = linear_offset(e, linear_unit_base(e, NULL), s->offset);
+    return 1;
+  }
+  case CX_CALL:
+    *out = linear_call(e, x);
+    return 1;
+  case CX_INDEX:
+  case CX_MEMBER: {
+    CMember *member = bit_member(x);
+    uint32_t address = linear_address(e, x);
+    *out = member ? linear_bit_load(e, address, member)
+                  : linear_load(e, address, linear_object(x));
+    return 1;
+  }
+  case CX_COMPOUND: {
+    uint32_t address = linear_address(e, x);
+    *out = linear_load(e, address, x->cast);
+    return 1;
+  }
+  case CX_ASSIGN:
+    *out = linear_assign(e, x);
+    return 1;
+  case CX_POSTFIX:
+    *out = linear_update(e, x->a, x->op == C_TOK_INCREMENT, 1);
+    return 1;
+  case CX_UNARY:
+    if (x->op == C_TOK_INCREMENT || x->op == C_TOK_DECREMENT) {
+      *out = linear_update(e, x->a, x->op == C_TOK_INCREMENT, 0);
+      return 1;
+    }
+    if (x->op == '&') {
+      *out = x->a->type->kind == C_FUNCTION ? linear_value(e, x->a)
+                                            : linear_address(e, x->a);
+      return 1;
+    }
+    if (x->op == '*') {
+      uint32_t pointer = linear_value(e, x->a);
+      CType *object = linear_object(x);
+      *out = object->kind == C_FUNCTION ? pointer : linear_load(e, pointer, object);
+      return 1;
+    }
+    if (x->op == '!' && linear_dynamic(x->a->type)) {
+      uint32_t truth = linear_dynamic_truth(e, linear_value(e, x->a));
+      *out = typed_op(e, V3_I32, V3_XOR, truth, linear_word_const(e, 1));
+      return 1;
+    }
+    return 0;
+  case CX_BINARY:
+    if (!linear_pointer_operands(x)) {
+      return 0;
+    }
+    *out = linear_binary(e, x);
+    return 1;
+  case CX_SIZEOF_TYPE:
+  case CX_ALIGNOF_TYPE: {
+    size_t value = x->kind == CX_SIZEOF_TYPE ? c99_sizeof(e->m->c, x->cast)
+                                             : c99_align(x->cast);
+    *out = typed_integer(e, x->type, value);
+    return 1;
+  }
+  default:
+    return 0;
+  }
+}
+
+static uint32_t linear_value(Emit *e, CExpr *x) {
+  return typed_value(e, x);
+}
+
+static void linear_init(Emit *e, uint32_t base, CType *type, CExpr *init) {
+  if (!init) {
+    return;
+  }
+  CExpr *string = c99_string_initializer(type, init);
+  if (string) {
+    size_t unit = c99_width(type->base);
+    size_t bytes = type->count * unit;
+    if (string->length > bytes) {
+      c99_error(e->m->c, string->line, string->file, "string initializer exceeds the array");
+    }
+    uint32_t data = byte_string(e, string->text, string->length,
+                                string->length < bytes ? unit : 0);
+    linear_memory(e, ZX_MEMORY_DATA, base, data, base);
+    return;
+  }
+  if (!linear_aggregate(type)) {
+    while (init->kind == CX_INITIALIZER) {
+      if (!init->args || init->args->next || init->args->kind == CX_DESIGNATED) {
+        c99_error(e->m->c, init->line, init->file, "scalar requires a single initializer");
+      }
+      init = init->args;
+    }
+    linear_store(e, base, typed_cast(e, linear_value(e, init), init->type, type), type);
+    return;
+  }
+  if (init->kind != CX_INITIALIZER) {
+    if (type->kind == C_RECORD) {
+      linear_copy(e, base, linear_value(e, init), c99_sizeof(e->m->c, type));
+      return;
+    }
+    c99_error(e->m->c, init->line, init->file,
+              "aggregate initializers require a brace list (documented limitation)");
+  }
+  size_t position = 0;
+  uint32_t watermark = e->registers;
+  for (CExpr *item = init->args; item; item = item->next) {
+    CExpr *value = item;
+    CMember *member = NULL;
+    if (item->kind == CX_DESIGNATED && item->a == (CExpr *)1) {
+      if (type->kind != C_ARRAY) {
+        c99_error(e->m->c, item->line, item->file, "array designator requires an array");
+      }
+      position = (size_t)item->b;
+      value = item->c;
+      if (position >= type->count && type->count) {
+        c99_error(e->m->c, item->line, item->file,
+                  "array designator index %zu exceeds the array", position);
+      }
+    } else if (item->kind == CX_DESIGNATED) {
+      if (type->kind != C_RECORD) {
+        c99_error(e->m->c, item->line, item->file, "member designator requires a struct");
+      }
+      for (CMember *scan = type->record->members; scan; scan = scan->next) {
+        if (scan->name && !strcmp(scan->name, item->text)) {
+          member = scan;
+          break;
+        }
+      }
+      if (!member) {
+        c99_error(e->m->c, item->line, item->file, "no member named %s", item->text);
+      }
+      value = item->c;
+    } else if (type->kind == C_RECORD) {
+      member = type->record->members;
+      size_t skip = position;
+      while (member && (!member->name || skip)) {
+        if (member->name) {
+          skip--;
+        }
+        member = member->next;
+      }
+      if (!member) {
+        c99_error(e->m->c, item->line, item->file, "too many initializers");
+      }
+    }
+    if (member) {
+      uint32_t at = linear_offset(e, base, member->offset);
+      if (member->bit_field) {
+        linear_bit_store(e, at, typed_cast(e, linear_value(e, value), value->type,
+                                           member->type),
+                         member);
+      } else {
+        linear_init(e, at, member->type, value);
+      }
+    } else {
+      if (type->count && position >= type->count) {
+        c99_error(e->m->c, item->line, item->file, "too many initializers");
+      }
+      size_t stride = c99_sizeof(e->m->c, type->base);
+      linear_init(e, linear_offset(e, base, position * stride), type->base, value);
+    }
+    clear_above(e, watermark);
+    if (item->kind != CX_DESIGNATED || item->a == (CExpr *)1) {
+      position++;
+    }
+  }
+}
+
+static void linear_declare(Emit *e, CVar *var) {
+  var->reg = fresh(e);
+  if (!variable_memory(var)) {
+    move(e, var->reg,
+         var->init ? typed_cast(e, linear_value(e, var->init), var->init->type, var->type)
+                   : linear_zero(e, var->type));
+    return;
+  }
+  if (linear_aggregate(var->type) && !var->type->count && var->type->kind == C_ARRAY) {
+    linear_unsupported(e, var->init, "a variable-length array");
+  }
+  move(e, var->reg, linear_frame(e, var->type));
+  if (!var->init) {
+    return;
+  }
+  if (linear_aggregate(var->type)) {
+    uint32_t zero = linear_word_const(e, 0);
+    uint32_t size = linear_word_const(e, (uint32_t)c99_sizeof(e->m->c, var->type));
+    linear_memory(e, ZX_MEMORY_FILL, var->reg, zero, size);
+  }
+  linear_init(e, var->reg, var->type, var->init);
+}
+
+static void linear_return(Emit *e, CExpr *expr) {
+  CType *result = e->fn->type->base;
+  uint32_t v;
+  if (expr && result->kind != C_VOID) {
+    v = linear_value(e, expr);
+    if (result->kind == C_RECORD) {
+      linear_copy(e, e->sret_reg, v, c99_sizeof(e->m->c, result));
+      v = e->sret_reg;
+    } else {
+      v = typed_cast(e, v, expr->type, result);
+    }
+  } else {
+    if (expr) {
+      linear_value(e, expr);
+    }
+    v = result->kind == C_VOID     ? undefined_value(e)
+        : result->kind == C_RECORD ? e->sret_reg
+                                   : linear_zero(e, result);
+  }
+  normal_termination(e);
+  EMIT(e, RETURN, v);
+}
+
+/* Enter the frame and read the static base once per call, then leave the
+   frame before every return. Branch targets shift past the prologue. */
+static void linear_prologue(Emit *e) {
+  if (!e->static_used && !e->frame_bytes) {
+    return;
+  }
+  ZxFunction *out = output(e);
+  ZxInstruction *body = out->code;
+  uint32_t length = out->length;
+  out->code = NULL;
+  out->length = 0;
+  e->code = (CodeBuffer){0};
+  e->registers = e->peak;
+  if (e->static_used) {
+    EMIT(e, GLOBAL_GET, e->static_reg, (uint32_t)e->m->module->index, SLOT_STATIC_BLOCK);
+  }
+  uint32_t size = 0, left = 0;
+  if (e->frame_bytes) {
+    size = linear_word_const(e, (uint32_t)((e->frame_bytes + 15) & ~(size_t)15));
+    EMIT(e, TYPED_MEMORY, e->frame_reg, ZX_MEMORY_ENTER, size, size, size);
+    left = fresh(e);
+  }
+  uint32_t *map = resize_array(NULL, (size_t)length + 1, sizeof *map);
+  uint32_t at = here(e);
+  for (uint32_t i = 0; i < length; i++) {
+    map[i] = at;
+    at += body[i].op == ZX_OP_RETURN && size ? 2 : 1;
+  }
+  map[length] = at;
+  for (uint32_t i = 0; i < length; i++) {
+    ZxInstruction *op = &body[i];
+    if (op->op == ZX_OP_RETURN && size) {
+      EMIT(e, TYPED_MEMORY, left, ZX_MEMORY_LEAVE, size, size, size);
+    }
+    if (op->op == ZX_OP_JUMP) {
+      EMIT(e, JUMP, map[op->args[0]]);
+    } else if (op->op == ZX_OP_BRANCH) {
+      EMIT(e, BRANCH, op->args[0], map[op->args[1]]);
+    } else {
+      emit_words(e, op->op, op->args, op->count);
+    }
+  }
+  free(map);
+  free(body);
+}
+
+static void linear_emitter(Emit *e, CModule *m, CFn *fn, uint32_t index) {
+  *e = (Emit){0};
+  e->frontend = m->frontend;
+  e->module = m->module;
+  e->m = m;
+  e->fn = fn;
+  e->index = index;
+  e->block = -1;
+  e->typed = 1;
+  enter_block(e);
+}
+
+static unsigned char linear_tag(Emit *e, CType *t) {
+  if (t->kind == C_VOID) {
+    return ZX03_TYPED_TAG | V3_VOID;
+  }
+  uint32_t kind = linear_kind(e, t);
+  return kind == V3_DYN ? 255 : (unsigned char)(ZX03_TYPED_TAG | kind);
+}
+
+static size_t linear_arity(CFn *fn) {
+  size_t count = fn->type->base->kind == C_RECORD;
+  for (CVar *v = fn->params; v; v = v->next) {
+    count++;
+  }
+  return count;
+}
+
+/* The typed body: an aggregate result goes to the caller's address, passed
+   first, and variadic arguments arrive as the address of their buffer. */
+static void emit_linear_body(CModule *m, CFn *fn) {
+  Emit e;
+  linear_emitter(&e, m, fn, fn->typed_index);
+  if (m->nonlocal_jumps) {
+    linear_unsupported(&e, NULL, "setjmp and longjmp");
+  }
+  ZxFunction *out = &m->program->functions[e.index];
+  CType *result = fn->type->base;
+  *out = (ZxFunction){.name = frontend_name(m->frontend, fn->name),
+                      .module = (uint32_t)m->module->index,
+                      .source_line = (uint32_t)fn->line,
+                      .result = linear_tag(&e, result)};
+  e.static_reg = fresh(&e);
+  e.frame_reg = fresh(&e);
+  size_t arity = linear_arity(fn);
+  out->arity = out->locals = (uint32_t)arity;
+  out->parameters = resize_array(NULL, arity ? arity : 1, 1);
+  uint32_t position = 0;
+  if (result->kind == C_RECORD) {
+    out->parameters[position] = ZX03_TYPED_TAG | V3_I32;
+    e.sret_reg = fresh(&e);
+    move(&e, e.sret_reg, TEMP(&e, LOCAL_GET, position++));
+  }
+  for (CVar *v = fn->params; v; v = v->next, position++) {
+    out->parameters[position] = linear_tag(&e, v->type);
+    uint32_t incoming = TEMP(&e, LOCAL_GET, position);
+    v->reg = fresh(&e);
+    if (v->type->kind != C_RECORD && variable_memory(v)) {
+      move(&e, v->reg, linear_frame(&e, v->type));
+      linear_store(&e, v->reg, incoming, v->type);
+    } else {
+      move(&e, v->reg, incoming);
+    }
+  }
+  e.reserved = e.registers;
+  statement(&e, fn->body);
+  linear_return(&e, NULL);
+  resolve_gotos(&e);
+  linear_prologue(&e);
+  out->registers = e.peak;
+  free(e.wide_defs);
+  free(e.parents);
+}
+
+/* Closures, exports and calls through function pointers enter here with
+   dynamic values, which convert to and from the typed body's ABI. */
+static void emit_linear_entry(CModule *m, CFn *fn) {
+  Emit e;
+  linear_emitter(&e, m, fn, (uint32_t)fn->index);
+  ZxFunction *out = &m->program->functions[e.index];
+  CType *result = fn->type->base;
+  *out = (ZxFunction){.name = frontend_name(m->frontend, fn->name),
+                      .module = (uint32_t)m->module->index,
+                      .source_line = (uint32_t)fn->line,
+                      .result = 255};
+  size_t arity = linear_arity(fn);
+  out->arity = out->locals = (uint32_t)arity;
+  out->parameters = resize_array(NULL, arity ? arity : 1, 1);
+  CWords words = {0};
+  words_push(&words, fn->typed_index);
+  uint32_t position = 0;
+  if (result->kind == C_RECORD) {
+    out->parameters[position] = ZX_NUMBER;
+    uint32_t incoming = TEMP(&e, LOCAL_GET, position++);
+    words_push(&words, linear_unbox(&e, incoming, linear_word()));
+  }
+  for (CVar *v = fn->params; v; v = v->next, position++) {
+    out->parameters[position] = linear_dynamic(v->type)          ? 255
+                                : c99_is_wide_integer(v->type) ? ZX_OBJECT
+                                                               : ZX_NUMBER;
+    uint32_t incoming = TEMP(&e, LOCAL_GET, position);
+    words_push(&words, linear_abi_unbox(&e, incoming, v->type));
+  }
+  uint32_t value = temporary(&e, ZX_OP_DIRECT, words.data, words.count);
+  words_free(&words);
+  value = result->kind == C_VOID     ? undefined_value(&e)
+          : result->kind == C_RECORD ? linear_box(&e, value, linear_word())
+                                     : linear_abi_box(&e, value, result);
+  EMIT(&e, RETURN, value);
+  out->registers = e.peak;
+  free(e.wide_defs);
+  free(e.parents);
+}
+
+/* The unit's static base, running its initializer first when needed. */
+static void emit_linear_static(CModule *m, CFn *base, uint32_t index, uint32_t init) {
+  Emit e;
+  linear_emitter(&e, m, base, index);
+  ZxFunction *out = &m->program->functions[index];
+  *out = (ZxFunction){.name = frontend_name(m->frontend, "__c_static"),
+                      .module = (uint32_t)m->module->index,
+                      .source_line = 1,
+                      .result = ZX03_TYPED_TAG | V3_I32};
+  out->parameters = resize_array(NULL, 1, 1);
+  out->parameters[0] = ZX_VOID;
+  uint32_t module = (uint32_t)m->module->index;
+  uint32_t value = fresh(&e);
+  EMIT(&e, GLOBAL_GET, value, module, SLOT_STATIC_BLOCK);
+  uint32_t missing = typed_compare(&e, V3_I32, 0, value, linear_word_const(&e, 0));
+  uint32_t ready = EMIT(&e, BRANCH, missing, 0);
+  TEMP(&e, DIRECT, init);
+  EMIT(&e, GLOBAL_GET, value, module, SLOT_STATIC_BLOCK);
+  patch(&e, ready, 1, here(&e));
+  EMIT(&e, RETURN, value);
+  out->registers = e.peak;
+  free(e.wide_defs);
+  free(e.parents);
+}
+
+/* Publish closures, then allocate and fill the static area once. */
+static void emit_linear_init(CModule *m, CFn *init, uint32_t index) {
+  C99 *c = m->c;
+  Emit e;
+  linear_emitter(&e, m, init, index);
+  ZxFunction *out = &m->program->functions[index];
+  *out = (ZxFunction){.name = frontend_name(m->frontend, "__c_init"),
+                      .module = (uint32_t)m->module->index,
+                      .source_line = 1,
+                      .result = 255};
+  out->parameters = resize_array(NULL, 1, 1);
+  out->parameters[0] = ZX_VOID;
+  uint32_t module = (uint32_t)m->module->index;
+  uint32_t current = TEMP(&e, GLOBAL_GET, module, SLOT_STATIC_BLOCK);
+  uint32_t missing = typed_compare(&e, V3_I32, 0, current, linear_word_const(&e, 0));
+  uint32_t ready = EMIT(&e, BRANCH, missing, 0);
+  static const int helpers[] = {HELPER_VALUE_BIND, HELPER_VALUE_PARTIAL};
+  for (size_t i = 0; i < sizeof helpers / sizeof *helpers; i++) {
+    uint32_t closure = TEMP(&e, CLOSURE, c->function_base + (uint32_t)helpers[i]);
+    EMIT(&e, GLOBAL_SET, module, SLOT_HELPERS + (uint32_t)helpers[i], closure);
+  }
+  for (CFn *fn = c->functions; fn; fn = fn->next) {
+    if (fn->defined) {
+      uint32_t closure = TEMP(&e, CLOSURE, (uint32_t)fn->index);
+      EMIT(&e, GLOBAL_SET, module, (uint32_t)fn->slot, closure);
+    }
+  }
+  uint32_t one = linear_word_const(&e, 1);
+  uint32_t bytes = linear_word_const(&e, (uint32_t)m->static_bytes);
+  e.static_reg = fresh(&e);
+  EMIT(&e, TYPED_MEMORY, e.static_reg, ZX_MEMORY_ZEROED, one, bytes, one);
+  EMIT(&e, GLOBAL_SET, module, SLOT_STATIC_BLOCK, e.static_reg);
+  e.reserved = e.registers;
+  for (CStatic *s = m->statics; s; s = s->next) {
+    uint32_t at = linear_offset(&e, e.static_reg, s->offset);
+    if (!s->var) {
+      uint32_t data = byte_string(&e, s->text, s->length, s->unit);
+      linear_memory(&e, ZX_MEMORY_DATA, at, data, at);
+    } else if (s->init) {
+      linear_init(&e, at, s->var->type, s->init);
+    }
+    clear_above(&e, e.reserved);
+  }
+  if (c->initializer) {
+    TEMP(&e, DIRECT, c->initializer->typed_index);
+  }
+  patch(&e, ready, 1, here(&e));
+  EMIT(&e, RETURN, undefined_value(&e));
+  out->registers = e.peak;
+  free(e.wide_defs);
+  free(e.parents);
+}
+
 static uint32_t expression(Emit *e, CExpr *expr) {
+  if (e->typed && e->m->linear) {
+    return linear_box(e, linear_value(e, expr), expr->type);
+  }
   if (e->typed) {
     return typed_value(e, expr);
   }
@@ -3725,6 +5056,10 @@ static void declare_variable(Emit *e, CVar *var) {
   if (var->storage == 1 || var->storage == 2) {
     return; /* static storage initializes in the module init function */
   }
+  if (e->m->linear) {
+    linear_declare(e, var);
+    return;
+  }
   int aggregate = var->type->kind == C_RECORD || var->type->kind == C_ARRAY;
   var->reg = fresh(e);
   if (e->typed) {
@@ -3855,7 +5190,7 @@ static void statement(Emit *e, CStmt *stmt) {
   }
   case CS_EXPR:
     if (stmt->expr) {
-      expression(e, stmt->expr);
+      e->typed ? typed_value(e, stmt->expr) : expression(e, stmt->expr);
     }
     break;
   case CS_IF: {
@@ -3931,7 +5266,8 @@ static void statement(Emit *e, CStmt *stmt) {
     statement(e, stmt->body);
     uint32_t step = here(e);
     if (stmt->else_body && stmt->else_body->expr) {
-      expression(e, stmt->else_body->expr);
+      e->typed ? typed_value(e, stmt->else_body->expr)
+               : expression(e, stmt->else_body->expr);
     }
     EMIT(e, JUMP, top);
     if (exit_patch) {
@@ -3949,7 +5285,7 @@ static void statement(Emit *e, CStmt *stmt) {
     break;
   }
   case CS_SWITCH: {
-    uint32_t value = expression(e, stmt->expr);
+    uint32_t value = e->typed ? typed_value(e, stmt->expr) : expression(e, stmt->expr);
     CLoopCtx ctx = {0};
     ctx.parent = e->loops;
     ctx.is_switch = 1;
@@ -4038,6 +5374,10 @@ static void statement(Emit *e, CStmt *stmt) {
   }
   case CS_RETURN: {
     CType *result = e->fn->type->base;
+    if (e->m->linear) {
+      linear_return(e, stmt->expr);
+      break;
+    }
     if (e->typed) {
       uint32_t v;
       if (stmt->expr && result->kind != C_VOID) {
@@ -5477,12 +6817,12 @@ static int typed_signature(CFn *fn) {
  * call one that failed until nothing changes. */
 static uint32_t typed_functions(C99 *c, uint32_t first) {
   for (CFn *fn = c->functions; fn; fn = fn->next) {
-    fn->typed = fn->defined && typed_signature(fn);
+    fn->typed = fn->defined && (c->linear ? fn->body != NULL : typed_signature(fn));
   }
   for (int changed = 1; changed;) {
     changed = 0;
     for (CFn *fn = c->functions; fn; fn = fn->next) {
-      if (fn->typed && !typed_stmt_ok(c, fn->body)) {
+      if (fn->typed && !c->linear && !typed_stmt_ok(c, fn->body)) {
         fn->typed = 0;
         changed = 1;
       }
@@ -5498,6 +6838,8 @@ static uint32_t typed_functions(C99 *c, uint32_t first) {
 }
 
 void c99_prepare(C99 *c) {
+  const char *linear = getenv("ZIRAN_C99_LINEAR");
+  c->linear = linear && !strcmp(linear, "1");
   c->module->tagged_block = source_alloc(&c->frontend->arena, sizeof(StaticInit));
   ZxProgram *p = &c->frontend->runtime->program;
   for (CVar *var = c->file_scope->vars; var; var = var->next) {
@@ -5522,8 +6864,10 @@ void c99_prepare(C99 *c) {
       }
     }
   }
-  uint32_t first = c->function_base + c->function_count + 1;
-  p->function_count += c->function_count + 1 + typed_functions(c, first);
+  /* The initializer follows the functions, then the linear static base. */
+  uint32_t first = c->function_base + c->function_count + 1 + (uint32_t)c->linear;
+  p->function_count +=
+      c->function_count + 1 + (uint32_t)c->linear + typed_functions(c, first);
   p->functions = resize_array(p->functions, p->function_count, sizeof *p->functions);
 }
 
@@ -5580,6 +6924,8 @@ static void emit_typed_body(CModule *m, CFn *fn, int dynamic_entry) {
   free(e.parents);
 }
 
+static void c99_exports(C99 *c, CModule *mod);
+
 void c99_lower(C99 *c) {
   Frontend *f = c->frontend;
   SourceModule *m = c->module;
@@ -5592,6 +6938,7 @@ void c99_lower(C99 *c) {
                 .zm = zm,
                 .static_bytes = c->file_static_bytes};
   CModule *mod = &cm;
+  mod->linear = c->linear;
   mod->shared_module = (uint32_t)m->index;
   for (SourceModule *unit = f->modules; unit; unit = unit->next) {
     if (!unit->c99) {
@@ -5644,7 +6991,7 @@ void c99_lower(C99 *c) {
   /* A private zero-initialized pointer whose own address never escapes can
    * keep its two components in module slots. Keep the static layout intact
    * for every addressable neighbour, including integer/pointer round trips. */
-  for (CVar *var = c->file_scope->vars; var; var = var->next) {
+  for (CVar *var = c->file_scope->vars; var && !mod->linear; var = var->next) {
     if (var->storage == 1 && var->defined && !var->init && !var->address_taken &&
         var->type->kind == C_POINTER && !function_pointer(var->type) &&
         !(var->type->qualifiers & C_QUAL_VOLATILE)) {
@@ -5658,7 +7005,10 @@ void c99_lower(C99 *c) {
     emit_helper(mod, helper, index);
   }
   for (CFn *fn = c->functions; fn; fn = fn->next) {
-    if (fn->typed) {
+    if (fn->typed && mod->linear) {
+      emit_linear_body(mod, fn);
+      emit_linear_entry(mod, fn);
+    } else if (fn->typed) {
       emit_typed_body(mod, fn, 0);
       emit_typed_body(mod, fn, 1);
     } else if (fn->defined) {
@@ -5681,6 +7031,17 @@ void c99_lower(C99 *c) {
   init.base.defined = 1;
   init.base.index = (int)init_index;
   init.base.next = NULL;
+  if (mod->linear) {
+    emit_linear_init(mod, &init.base, init_index);
+    emit_linear_static(mod, &init.base, init_index + 1, init_index);
+    zm->init = init_index;
+    zm->slots = mod->slots;
+    zm->types = resize_array(NULL, zm->slots, 1);
+    memset(zm->types, 0, zm->slots);
+    zm->types[SLOT_STATIC_BLOCK] = V3_I32;
+    c99_exports(c, mod);
+    return;
+  }
   Emit e = {0};
   e.frontend = f;
   e.module = m;
@@ -5755,6 +7116,13 @@ void c99_lower(C99 *c) {
   free(e.parents);
   zm->init = init_index;
   zm->slots = mod->slots;
+  c99_exports(c, mod);
+}
+
+static void c99_exports(C99 *c, CModule *mod) {
+  Frontend *f = c->frontend;
+  SourceModule *m = c->module;
+  ZxModule *zm = mod->zm;
   if (c->exports) {
     for (CFn *fn = c->functions; fn; fn = fn->next) {
       if (fn->defined && !fn->is_static) {

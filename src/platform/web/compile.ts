@@ -429,6 +429,15 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
       case OP.TYPED_ARGUMENT:
         expression = `vm.typedArgument(${c},arguments[${b}])`;
         break;
+      case OP.TYPED_LOAD:
+        expression = `vm.load(${b},${reg(c)})`;
+        break;
+      case OP.TYPED_STORE:
+        out.push(`vm.store(${a},${reg(b)},${reg(c)});`);
+        continue;
+      case OP.TYPED_MEMORY:
+        expression = `vm.memoryOperation(${b},${reg(c)},${reg(d)},${reg(instruction[5])})`;
+        break;
       case OP.ARGUMENT:
         expression = `arguments[${b}]`;
         break;

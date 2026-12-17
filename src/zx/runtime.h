@@ -401,6 +401,8 @@ struct ZxModule {
   uint32_t id, init, slots, export_count;
   ZxExport *exports;
   ZxValue *globals;
+  /* Portable type of each slot, or NULL when every slot is dynamic. */
+  unsigned char *types;
 };
 
 struct ZxProgram {
@@ -437,6 +439,18 @@ struct ZxRoots {
   size_t count;
 };
 
+/* One linear C memory per runtime; see memory.h. base and size lead the
+   structure so native code can read them with a fixed two-field type. */
+typedef struct ZxMemoryRef ZxMemoryRef;
+typedef struct {
+  unsigned char *base;
+  uint32_t size, top, stack, stack_limit;
+  uint32_t bins[32];
+  unsigned char *ref_pages;
+  ZxMemoryRef *refs;
+  uint32_t ref_count, ref_capacity;
+} ZxMemory;
+
 struct ZxRuntime {
   ZxProgram program;
   ZxHeap *heap;
@@ -461,6 +475,7 @@ struct ZxRuntime {
      pending work have finished. A host service sets it for the program. */
   int exit_status;
   unsigned depth;
+  ZxMemory memory;
   int initialized;
   void (*write)(void *, const char *, size_t);
   double (*now)(void *);

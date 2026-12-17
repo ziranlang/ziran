@@ -1,13 +1,18 @@
 #include "images.h"
+#include "../../runtime/threading.h"
 #include "../../ui/layout/images.h"
 #include <gdk-pixbuf/gdk-pixbuf.h>
 #include <png.h>
 #include <webp/decode.h>
+#include <errno.h>
 #include <math.h>
+#include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/eventfd.h>
+#include <unistd.h>
 
 /* Encoded resources belong to the program; decoded images belong to this
  * cache and the scenes that retain them. A source sheet is decoded once,
@@ -29,9 +34,29 @@ static int pending_count;
 
 static int measure(const AppImage *, int *, int *);
 
+typedef struct Job {
+  AppImage source;
+  char mime[64];
+  GpuImage *pixels;
+  int w, h, original_w, original_h, edge, failed;
+  struct Job *next;
+} Job;
+
+static struct {
+  ZxExecutor *pool;
+  int wake;
+  pthread_mutex_t lock;
+  Job *done;
+  Job *running;
+} decoder = {.wake = -1, .lock = PTHREAD_MUTEX_INITIALIZER};
+
+static int collect(void);
+static int wake_descriptor(void);
+
 void x11_images_prepare(void) {
   layout_image_measure_host(measure);
-  x11_image_host(x11_image_capture, prune, prepare_page, x11_images_close);
+  x11_image_host(x11_image_capture, prune, prepare_page, x11_images_close,
+                 wake_descriptor, collect);
 }
 
 static _Noreturn void fail(const char *message) {
@@ -416,7 +441,44 @@ static unsigned char *decoded(const AppImage *source, int *w, int *h, int *origi
   return rgba;
 }
 
-static Image *load(const AppImage *source) {
+static GpuImage *premultiplied(unsigned char *rgba, int w, int h) {
+  size_t length = (size_t)w * h * 4;
+  for (size_t i = 0; i < length; i += 4) {
+    unsigned char *p = rgba + i;
+    unsigned a = p[3];
+    p[0] = (unsigned char)((p[0] * a + 127) / 255);
+    p[1] = (unsigned char)((p[1] * a + 127) / 255);
+    p[2] = (unsigned char)((p[2] * a + 127) / 255);
+  }
+  GpuPixels pixels = {rgba, w, h, (size_t)w * 4, 0};
+  GpuImage *image = gpu_image_create(&pixels);
+  free(rgba);
+  return image;
+}
+
+static Image *insert(const AppImage *source, GpuImage *pixels, int w, int h,
+                     int original_w, int original_h, int edge) {
+  Image *image = calloc(1, sizeof *image);
+  if (!image) {
+    gpu_image_release(pixels);
+    return NULL;
+  }
+  image->original_w = original_w;
+  image->original_h = original_h;
+  image->edge = edge;
+  image->bytes = source->bytes;
+  image->resource = source->resource;
+  image->paged = source->paged;
+  image->w = w;
+  image->h = h;
+  image->pixels = pixels;
+  Image **cache = source->resource < 0 ? &dynamic_images : &images;
+  image->next = *cache;
+  *cache = image;
+  return image;
+}
+
+static Image *cached(const AppImage *source) {
   int dynamic = source->resource < 0;
   Image **cache = dynamic ? &dynamic_images : &images;
   for (Image **slot = cache; *slot; slot = &(*slot)->next) {
@@ -430,53 +492,183 @@ static Image *load(const AppImage *source) {
       return image;
     }
   }
+  return NULL;
+}
+
+static Image *load_now(const AppImage *source) {
   int w = 0, h = 0, original_w = 0, original_h = 0, edge = 0;
   unsigned char *rgba = decoded(source, &w, &h, &original_w, &original_h, &edge);
-  if (!rgba) {
-    if (dynamic) {
-      return NULL;
-    }
-    fail("cannot decode imported image resource");
+  GpuImage *pixels = rgba ? premultiplied(rgba, w, h) : NULL;
+  Image *image =
+      pixels ? insert(source, pixels, w, h, original_w, original_h, edge) : NULL;
+  if (!image && source->resource >= 0) {
+    fail(rgba ? "out of memory" : "cannot decode imported image resource");
   }
-  size_t length = (size_t)w * h * 4;
-  for (size_t i = 0; i < length; i += 4) {
-    unsigned char *p = rgba + i;
-    unsigned a = p[3];
-    p[0] = (unsigned char)((p[0] * a + 127) / 255);
-    p[1] = (unsigned char)((p[1] * a + 127) / 255);
-    p[2] = (unsigned char)((p[2] * a + 127) / 255);
-  }
-  GpuPixels pixels = {rgba, w, h, (size_t)w * 4, 0};
-  GpuImage *uploaded = gpu_image_create(&pixels);
-  free(rgba);
-  Image *image = uploaded ? calloc(1, sizeof *image) : NULL;
-  if (!image) {
-    gpu_image_release(uploaded);
-    if (dynamic) {
-      return NULL;
-    }
-    fail("out of memory");
-  }
-  image->original_w = original_w;
-  image->original_h = original_h;
-  image->edge = edge;
-  image->bytes = source->bytes;
-  image->resource = source->resource;
-  image->paged = source->paged;
-  image->w = w;
-  image->h = h;
-  image->pixels = uploaded;
-  image->next = *cache;
-  *cache = image;
   return image;
 }
 
-static int prepare_page(void) {
-  if (!pending_count) {
+static void decode_job(void *payload) {
+  Job *job = payload;
+  unsigned char *rgba = decoded(&job->source, &job->w, &job->h, &job->original_w,
+                                &job->original_h, &job->edge);
+  job->pixels = rgba ? premultiplied(rgba, job->w, job->h) : NULL;
+  job->failed = !job->pixels;
+}
+
+static void decode_done(void *payload) {
+  Job *job = payload;
+  pthread_mutex_lock(&decoder.lock);
+  job->next = decoder.done;
+  decoder.done = job;
+  pthread_mutex_unlock(&decoder.lock);
+  uint64_t one = 1;
+  ssize_t written = write(decoder.wake, &one, sizeof one);
+  (void)written;
+}
+
+static int decode_start(void) {
+  if (decoder.pool) {
+    return 1;
+  }
+  decoder.wake = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+  if (decoder.wake < 0) {
     return 0;
   }
-  load(&pending[--pending_count]);
-  return 1;
+  long cores = sysconf(_SC_NPROCESSORS_ONLN);
+  unsigned workers = cores > 8 ? 4 : cores > 2 ? (unsigned)cores / 2 : 1;
+  ZxExecutorConfig config = {.workers = workers, .capacity = 64, .name = "ZX decode"};
+  decoder.pool = zx_executor_create(&config);
+  if (!decoder.pool) {
+    close(decoder.wake);
+    decoder.wake = -1;
+  }
+  return decoder.pool != NULL;
+}
+
+static int running(const AppImage *source) {
+  for (Job *job = decoder.running; job; job = job->next) {
+    const AppImage *other = &job->source;
+    if (other->bytes == source->bytes && other->w == source->w &&
+        other->h == source->h && other->decode_edge == source->decode_edge &&
+        other->sx == source->sx && other->sy == source->sy && other->sw == source->sw &&
+        other->sh == source->sh && other->html == source->html &&
+        other->paged == source->paged) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void decode_later(const AppImage *source) {
+  if (running(source)) {
+    return;
+  }
+  if (!decode_start()) {
+    load_now(source);
+    return;
+  }
+  Job *job = calloc(1, sizeof *job);
+  if (!job) {
+    fail("out of memory");
+  }
+  job->source = *source;
+  snprintf(job->mime, sizeof job->mime, "%s", source->mime ? source->mime : "");
+  job->source.mime = job->mime;
+  job->source.load = NULL;
+  job->source.result = NULL;
+  job->source.source = NULL;
+  if (zx_executor_submit(
+          decoder.pool,
+          (ZxTask){.run = decode_job, .finish = decode_done, .payload = job})) {
+    free(job);
+    return;
+  }
+  Job *tracked = calloc(1, sizeof *tracked);
+  if (!tracked) {
+    fail("out of memory");
+  }
+  tracked->source = job->source;
+  tracked->next = decoder.running;
+  decoder.running = tracked;
+}
+
+static void forget_running(const AppImage *source) {
+  for (Job **slot = &decoder.running; *slot; slot = &(*slot)->next) {
+    const AppImage *other = &(*slot)->source;
+    if (other->bytes == source->bytes && other->w == source->w &&
+        other->h == source->h && other->decode_edge == source->decode_edge &&
+        other->sx == source->sx && other->sy == source->sy && other->sw == source->sw &&
+        other->sh == source->sh && other->html == source->html &&
+        other->paged == source->paged) {
+      Job *job = *slot;
+      *slot = job->next;
+      free(job);
+      return;
+    }
+  }
+}
+
+static int collect(void) {
+  if (decoder.wake < 0) {
+    return 0;
+  }
+  uint64_t count;
+  ssize_t drained = read(decoder.wake, &count, sizeof count);
+  (void)drained;
+  pthread_mutex_lock(&decoder.lock);
+  Job *done = decoder.done;
+  decoder.done = NULL;
+  pthread_mutex_unlock(&decoder.lock);
+  int ready = 0;
+  while (done) {
+    Job *job = done;
+    done = job->next;
+    forget_running(&job->source);
+    if (job->failed) {
+      fail("cannot decode imported image resource");
+    }
+    if (!cached(&job->source)) {
+      if (!insert(&job->source, job->pixels, job->w, job->h, job->original_w,
+                  job->original_h, job->edge)) {
+        fail("out of memory");
+      }
+      ready++;
+    } else {
+      gpu_image_release(job->pixels);
+    }
+    free(job);
+  }
+  return ready;
+}
+
+static int wake_descriptor(void) {
+  return decoder.wake;
+}
+
+static int asynchronous(const AppImage *source) {
+  return source->resource >= 0 && !source->load && source->bytes;
+}
+
+static Image *load(const AppImage *source) {
+  Image *image = cached(source);
+  if (image) {
+    return image;
+  }
+  if (asynchronous(source)) {
+    decode_later(source);
+    return NULL;
+  }
+  return load_now(source);
+}
+
+static int prepare_page(void) {
+  while (pending_count) {
+    const AppImage *page = &pending[--pending_count];
+    if (!cached(page)) {
+      decode_later(page);
+    }
+  }
+  return 0;
 }
 
 static GpuImage *coverage(Image *image, const AppImage *source) {
@@ -505,6 +697,9 @@ int x11_image_capture(GpuBuilder *builder, const AppImage *source) {
   }
   source = &resolved;
   Image *image = load(source);
+  if (!image && asynchronous(source)) {
+    return 1;
+  }
   app_image_result(source, image != NULL);
   if (!image) {
     return 1;
@@ -562,6 +757,25 @@ int x11_image_capture(GpuBuilder *builder, const AppImage *source) {
 }
 
 void x11_images_close(void) {
+  if (decoder.pool) {
+    zx_executor_destroy(decoder.pool);
+    decoder.pool = NULL;
+  }
+  while (decoder.done) {
+    Job *job = decoder.done;
+    decoder.done = job->next;
+    gpu_image_release(job->pixels);
+    free(job);
+  }
+  while (decoder.running) {
+    Job *job = decoder.running;
+    decoder.running = job->next;
+    free(job);
+  }
+  if (decoder.wake >= 0) {
+    close(decoder.wake);
+    decoder.wake = -1;
+  }
   memset(metadata, 0, sizeof metadata);
   metadata_next = 0;
   pending_count = 0;

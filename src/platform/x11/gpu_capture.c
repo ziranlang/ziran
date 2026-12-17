@@ -18,6 +18,8 @@ static struct {
   void (*prune)(const App *);
   int (*prepare)(void);
   void (*close)(void);
+  int (*descriptor)(void);
+  int (*collect)(void);
   X11Three three;
   GpuCapture capture;
   GpuRenderHost render;
@@ -39,11 +41,22 @@ void x11_scene3d_host(const X11Three *three) {
 
 void x11_image_host(int (*capture)(GpuBuilder *, const AppImage *),
                     void (*prune)(const App *), int (*prepare)(void),
-                    void (*close)(void)) {
+                    void (*close)(void), int (*descriptor)(void),
+                    int (*collect)(void)) {
   host.image = capture;
   host.prune = prune;
   host.prepare = prepare;
   host.close = close;
+  host.descriptor = descriptor;
+  host.collect = collect;
+}
+
+int x11_gpu_images_descriptor(void) {
+  return host.descriptor ? host.descriptor() : -1;
+}
+
+int x11_gpu_images_collect(void) {
+  return host.collect && host.collect();
 }
 
 void x11_gpu_images_prune(const App *app) {

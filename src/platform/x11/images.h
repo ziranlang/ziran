@@ -13,5 +13,5 @@ void x11_image_decoder(const char *mime, X11ImageDecoder decode);
 /* The X11 window host can link without any image decoder. */
 void x11_image_host(int (*capture)(GpuBuilder *, const AppImage *),
                     void (*prune)(const App *), int (*prepare)(void),
-                    void (*close)(void));
+                    void (*close)(void), int (*descriptor)(void), int (*collect)(void));
 #endif

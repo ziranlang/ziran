@@ -13,6 +13,7 @@
     "math": "ziran_linalg.h",
     "namespace": "path-codec.h",
     "ocr": "core.c",
+    "pcre2": "ziran/pcre2.c",
     "qr": "encode.c",
     "records": "keymap.c",
     "rpc": "reply.c",

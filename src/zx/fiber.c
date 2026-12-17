@@ -1,4 +1,4 @@
-#include "lua/context.h"
+#include "context.h"
 #ifdef ZIRAN_POSIX_RUNNER
 #include "execution_profile.h"
 #endif

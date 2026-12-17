@@ -1,6 +1,6 @@
-#ifndef ZIRAN_ZX_LUA_CONTEXT_H
-#define ZIRAN_ZX_LUA_CONTEXT_H
-#include "../runtime.h"
+#ifndef ZIRAN_ZX_CONTEXT_H
+#define ZIRAN_ZX_CONTEXT_H
+#include "runtime.h"
 
 /* Port interface. A new stack starts at entry, which never returns. Switch
    saves the outgoing continuation at *save and resumes load. The two dispose

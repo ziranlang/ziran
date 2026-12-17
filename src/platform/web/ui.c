@@ -15,6 +15,7 @@ void web_open_url(const char *);
 void web_clipboard_write(const char *);
 void web_clipboard_read(void);
 void web_wake(void);
+void web_editor(int, int, int, int, int);
 
 ZxRuntime *zx_web_runtime(void);
 
@@ -40,6 +41,7 @@ static struct {
   char fontstacks[FONT_STACKS][8][64];
   char families[FONT_STACKS][FAMILY_LENGTH];
   Height heights[HEIGHTS];
+  int editor[5];
   char error[512];
 } web = {.density = 1, .cursor = -1};
 
@@ -223,10 +225,19 @@ int platform_apply(const App *a) {
   return 0;
 }
 
+static void present_editor(const AppEditor *e) {
+  int state[5] = {e->visible, e->x, e->y, e->w, e->h};
+  if (memcmp(state, web.editor, sizeof state)) {
+    memcpy(web.editor, state, sizeof state);
+    web_editor(state[0], state[1], state[2], state[3], state[4]);
+  }
+}
+
 void platform_redraw(const App *a) {
   if (!web.gpu) {
     return;
   }
+  present_editor(&a->editor);
   AppClip damage;
   int changed = ui_damage_update(&web.damage, a, &damage);
   if (!changed && !web.exposed) {
@@ -491,6 +502,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_close(void) {
   free(web.clipboard);
   web.selector = web.title = web.clipboard = NULL;
   web.cursor = -1;
+  memset(web.editor, 0, sizeof web.editor);
   web.nfontstacks = 0;
   return ok;
 }

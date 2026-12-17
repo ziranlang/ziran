@@ -731,8 +731,11 @@
                 </tr>
                 <tr>
                   <td>13</td>
-                  <td><code>ptr</code></td>
-                  <td>Portable C block handle and byte offset</td>
+                  <td>reserved</td>
+                  <td>
+                    Formerly <code>ptr</code>. A C address is an <code>i32</code> byte
+                    offset into linear memory
+                  </td>
                 </tr>
                 <tr>
                   <td>14</td>
@@ -1046,70 +1049,25 @@
                   <td>Closed semantic operation table below</td>
                 </tr>
                 <tr>
-                  <td>42</td>
-                  <td><code>ptr.null</code></td>
-                  <td>empty</td>
-                  <td><code>ptr</code> with block and offset zero</td>
-                </tr>
-                <tr>
-                  <td>43</td>
-                  <td><code>alloc</code></td>
-                  <td><code>x</code></td>
-                  <td>
-                    <code>i32 → ptr</code>, unsigned byte count, uninitialized, null on
-                    allocation failure
-                  </td>
-                </tr>
-                <tr>
-                  <td>44</td>
-                  <td><code>free</code></td>
-                  <td><code>p</code></td>
-                  <td><code>ptr → void</code>, only live allocation bases or null</td>
-                </tr>
-                <tr>
-                  <td>45</td>
-                  <td><code>ptr.add</code></td>
-                  <td><code>p x</code></td>
-                  <td>
-                    <code>ptr, i32 → ptr</code>, signed byte displacement, check range
-                    including one past end
-                  </td>
-                </tr>
-                <tr>
-                  <td>46</td>
-                  <td><code>ptr.diff</code></td>
-                  <td><code>p x</code></td>
-                  <td>
-                    <code>ptr, ptr → i32</code>, same live block, signed byte
-                    difference, trap if unrepresentable
-                  </td>
+                  <td>42–46</td>
+                  <td>reserved</td>
+                  <td></td>
+                  <td>Retired block-handle pointer operations</td>
                 </tr>
                 <tr>
                   <td>47, 48</td>
                   <td><code>load, store</code></td>
-                  <td><code>p</code> or <code>p x</code></td>
+                  <td><code>kind x</code> or <code>kind x y</code></td>
                   <td>
-                    <code>ptr → T</code> or <code>ptr, T → void</code> for numeric types
-                    and <code>ptr</code>
+                    <code>i32 → T</code> or <code>i32, T → void</code> at byte address
+                    x. Kinds are listed under linear memory
                   </td>
                 </tr>
                 <tr>
-                  <td>49</td>
-                  <td><code>copy</code></td>
-                  <td><code>p x y</code></td>
-                  <td>
-                    <code>ptr, ptr, i32 → void</code>, destination, source, unsigned
-                    bytes, overlap-safe
-                  </td>
-                </tr>
-                <tr>
-                  <td>50, 51</td>
-                  <td><code>ptr.encode, ptr.decode</code></td>
-                  <td><code>x</code></td>
-                  <td>
-                    <code>ptr → i64</code> or <code>i64 → ptr</code>, checked
-                    image-local round trip
-                  </td>
+                  <td>49–51</td>
+                  <td>reserved</td>
+                  <td></td>
+                  <td>Retired block-handle pointer operations</td>
                 </tr>
                 <tr>
                   <td>52</td>
@@ -1152,27 +1110,10 @@
                   </td>
                 </tr>
                 <tr>
-                  <td>57</td>
-                  <td><code>ptr.resize</code></td>
-                  <td><code>p x</code></td>
-                  <td>
-                    <code>ptr, i32 → ptr</code>, standard portable
-                    <code>realloc</code> behavior
-                  </td>
-                </tr>
-                <tr>
-                  <td>58</td>
-                  <td><code>ptr.clear</code></td>
-                  <td><code>p x</code></td>
-                  <td><code>ptr, i32 → void</code>, set x bytes at p to zero</td>
-                </tr>
-                <tr>
-                  <td>59</td>
-                  <td><code>ptr.fill</code></td>
-                  <td><code>p x y</code></td>
-                  <td>
-                    <code>ptr, i8, i32 → void</code>, fill unsigned byte count with x
-                  </td>
+                  <td>57–59</td>
+                  <td>reserved</td>
+                  <td></td>
+                  <td>Retired block-handle pointer operations</td>
                 </tr>
                 <tr>
                   <td>60</td>
@@ -1214,6 +1155,15 @@
                     initializer entry block. It aliases the implicit environment on the
                     initializer closure and leaves the public
                     <code>() → void</code> signature unchanged
+                  </td>
+                </tr>
+                <tr>
+                  <td>65</td>
+                  <td><code>memory</code></td>
+                  <td><code>operation x y z</code></td>
+                  <td>
+                    Linear memory operation from the rules below. Unused operands repeat
+                    x
                   </td>
                 </tr>
               </tbody>
@@ -1326,8 +1276,8 @@
               <code>2..5</code> are signed less, less-or-equal, greater,
               greater-or-equal. <code>6..9</code> are their unsigned counterparts.
               <code>10..13</code> are the ordered float counterparts. With NaN only
-              unequal is true. Compare references by identity and pointers by block and
-              offset.
+              unequal is true. Compare references by identity. C addresses compare as
+              unsigned <code>i32</code>.
             </li>
             <li>
               Conversion modes <code>0..8</code> are truncate integer, sign-extend,
@@ -1339,14 +1289,49 @@
               explicitly.
             </li>
             <li>
-              Memory is little-endian, byte-addressed, with unaligned loads and stores.
-              A portable pointer encodes the block identity in the high word and offset
-              in the low word. Do not reuse a stale identity. Validate block, lifetime
-              and entire range before access. Never expose a machine address. A one-past
-              pointer cannot be dereferenced. Reject cross-block subtraction, double
-              free and forged or stale handles. Preserve bytes and aliasing on copies.
-              Zero-length bulk operations touch no memory. Apply the
-              <a href="c99.html">C99 data model</a> for layouts and library behavior.
+              Memory is one linear byte array per runtime, little-endian, with unaligned
+              loads and stores, as in Wasm. An address is an unsigned
+              <code>i32</code> byte offset. The first 16 bytes are reserved, so address
+              zero is the C null pointer. Accesses are not checked; a frontend that
+              wants bounds, lifetime or alias checks emits them explicitly. Memory grows
+              on allocation and never moves an address. Zero-length bulk operations
+              touch no memory. Apply the <a href="c99.html">C99 data model</a> for
+              layouts and library behavior.
+            </li>
+            <li>
+              Load kinds <code>0..9</code> are u8, s8, u16, s16, i32, i64, f32, f64,
+              pointer and dyn. Narrow integers extend to <code>i32</code>. A pointer
+              load reads the low four bytes of an eight-byte pointer slot. Store kinds
+              <code>0..7</code> are i8, i16, i32, i64, f32, f64, pointer and dyn. A
+              pointer store writes the address and four zero bytes.
+            </li>
+            <li>
+              A <code>dyn</code> value stored in memory occupies four bytes holding a
+              marker derived from its address, and the value itself lives in a side
+              table keyed by that address. A later byte write over the marker makes the
+              entry stale. The collector drops stale entries and traces the rest.
+              <code>copy</code> moves live entries with their bytes. A
+              <code>dyn</code> load of memory without a live entry yields the Number
+              zero.
+            </li>
+            <li>
+              Memory operations <code>0..12</code>: alloc (bytes → address, zero on
+              failure), free (address), resize (address bytes → address, C
+              <code>realloc</code>), copy (to from bytes, overlap-safe), fill (address
+              byte bytes), compare (left right bytes → −1, 0 or 1 by unsigned bytes),
+              zeroed (count size → address), text (address → <code>dyn</code> text of
+              NUL-terminated UTF-8), enter (bytes → frame address on the shadow stack),
+              leave (bytes), length (address → bytes before NUL), data (address,
+              <code>dyn</code> byte string: copy its units as bytes) and utf8 (<code
+                >dyn</code
+              >
+              text → new NUL-terminated allocation). Operands are
+              <code>i32</code> unless noted; free, copy, fill, leave and data return
+              <code>void</code>.
+            </li>
+            <li>
+              A module slot is <code>dyn</code> or <code>i32</code>. Only the owning
+              module reads or writes an <code>i32</code> slot, which starts at zero.
             </li>
           </ul>
           <h3 id="effects-and-code-motion">Effects and code motion</h3>
@@ -1376,8 +1361,8 @@
                 </tr>
                 <tr>
                   <td>
-                    Checked unboxing, conversions, integer division and remainder,
-                    pointer checks and signature checks
+                    Checked unboxing, conversions, integer division and remainder and
+                    signature checks
                   </td>
                   <td>May throw. Prove safety before speculation</td>
                 </tr>

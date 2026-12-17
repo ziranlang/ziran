@@ -1,8 +1,8 @@
 # Python-compatible SDK libraries in six languages
 
-These runnable examples exercise all **68 Python import-table rows**, including
+These runnable examples exercise all **70 Python import-table rows**, including
 aliases and submodules, plus the six builtin support entries. Together they
-reach **59 library entries in 28 SDK packages**. The inventory is extracted from
+reach **61 library entries in 28 SDK packages**. The inventory is extracted from
 `stdlib_module` in `src/compiler/python/parser.c` and checked against actual
 `zx-package.json` library entries. Compiler intrinsic modules without SDK library
 entries are outside this inventory.
@@ -68,6 +68,9 @@ six-frontend check. Their rows retain their own input hashes in
 were not rerun for either addition. Current aggregate sources include the new
 entries; those complete programs remain unverified at their current hashes.
 The dictionary entry exercises the shared C99 factory with frontend callbacks.
+The `_compat_pickle` and `_opcode_metadata` entries each have their own focused
+six-frontend checks. Their complete CPython 3.13.5 tables and mutation behavior
+are compared separately by the reference fixtures.
 CPython dictionary behavior is compared separately by the reference fixtures
 under `tests/coverage/python/programs/dict_*.py`.
 

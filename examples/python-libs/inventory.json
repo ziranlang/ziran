@@ -98,6 +98,20 @@
     "limit": null
   },
   {
+    "module": "_compat_pickle",
+    "source": "python/compat_pickle.c",
+    "package": "ziran/python",
+    "entry": "compat_pickle",
+    "limit": null
+  },
+  {
+    "module": "_opcode_metadata",
+    "source": "python/opcode_metadata.c",
+    "package": "ziran/python",
+    "entry": "opcode_metadata",
+    "limit": null
+  },
+  {
     "module": "keyword",
     "source": "python-keyword/keyword.c",
     "package": "ziran/python-keyword",

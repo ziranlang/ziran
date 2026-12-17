@@ -114,127 +114,161 @@ print("PASS html -> modules/python-html/html.c")
 end
 
 do
-local m14 = require("../../modules/python-keyword/keyword.c")
-assert(m14.iskeyword("while") == true, "m14.iskeyword(\"while\")")
-assert(m14.iskeyword("ziran") == false, "m14.iskeyword(\"ziran\")")
+local m14 = require("../../modules/python/compat_pickle.c")
+assert(values.get(m14.IMPORT_MAPPING, "size") == 54, "map_size(m14.IMPORT_MAPPING)")
+assert(values.get(m14.REVERSE_IMPORT_MAPPING, "size") == 46, "map_size(m14.REVERSE_IMPORT_MAPPING)")
+assert(values.get(m14.NAME_MAPPING, "size") == 88, "map_size(m14.NAME_MAPPING)")
+assert(values.get(m14.REVERSE_NAME_MAPPING, "size") == 112, "map_size(m14.REVERSE_NAME_MAPPING)")
+assert(values.mapGet(m14.IMPORT_MAPPING, "StringIO") == "io", "map_item(m14.IMPORT_MAPPING, \"StringIO\")")
+assert(values.mapGet(m14.IMPORT_MAPPING, "__builtin__") == "builtins", "map_item(m14.IMPORT_MAPPING, \"__builtin__\")")
+assert(values.mapGet(m14.REVERSE_IMPORT_MAPPING, "_bz2") == "bz2", "map_item(m14.REVERSE_IMPORT_MAPPING, \"_bz2\")")
+assert(values.get(m14.PYTHON2_EXCEPTIONS, 0) == "ArithmeticError", "m14.PYTHON2_EXCEPTIONS[0]")
+assert(values.get(m14.PYTHON2_EXCEPTIONS, 46) == "ZeroDivisionError", "m14.PYTHON2_EXCEPTIONS[46]")
+assert(values.get(m14.MULTIPROCESSING_EXCEPTIONS, 3) == "TimeoutError", "m14.MULTIPROCESSING_EXCEPTIONS[3]")
+assert(values.get(m14.PYTHON3_OSERROR_EXCEPTIONS, 7) == "FileNotFoundError", "m14.PYTHON3_OSERROR_EXCEPTIONS[7]")
+assert(values.get(m14.PYTHON3_IMPORTERROR_EXCEPTIONS, 0) == "ModuleNotFoundError", "m14.PYTHON3_IMPORTERROR_EXCEPTIONS[0]")
+print("PASS _compat_pickle -> modules/python/compat_pickle.c")
+end
+
+do
+local m15 = require("../../modules/python/opcode_metadata.c")
+assert(m15.HAVE_ARGUMENT == 44, "m15.HAVE_ARGUMENT")
+assert(m15.MIN_INSTRUMENTED_OPCODE == 236, "m15.MIN_INSTRUMENTED_OPCODE")
+assert(values.get(m15._specializations, "size") == 15, "map_size(m15._specializations)")
+assert(values.get(m15._specialized_opmap, "size") == 74, "map_size(m15._specialized_opmap)")
+assert(values.get(m15.opmap, "size") == 150, "map_size(m15.opmap)")
+assert(values.mapGet(m15.opmap, "RESUME") == 149, "map_item(m15.opmap, \"RESUME\")")
+assert(values.mapGet(m15._specialized_opmap, "RESUME_CHECK") == 207, "map_item(m15._specialized_opmap, \"RESUME_CHECK\")")
+local family = values.mapGet(m15._specializations, "BINARY_OP")
+assert(values.get(family, 0) == "BINARY_OP_MULTIPLY_INT", "family[0]")
+values.Values.set(family, 0, "PROBE")
+assert(values.get(values.mapGet(m15._specializations, "BINARY_OP"), 0) == "PROBE", "map_item(m15._specializations, \"BINARY_OP\")[0]")
+values.Values.set(family, 0, "BINARY_OP_MULTIPLY_INT")
+print("PASS _opcode_metadata -> modules/python/opcode_metadata.c")
+end
+
+do
+local m16 = require("../../modules/python-keyword/keyword.c")
+assert(m16.iskeyword("while") == true, "m16.iskeyword(\"while\")")
+assert(m16.iskeyword("ziran") == false, "m16.iskeyword(\"ziran\")")
 print("PASS keyword -> modules/python-keyword/keyword.c")
 end
 
 do
-local m15 = require("../../modules/python-colorsys/colorsys.c")
-assert(values.get(m15.hsv_to_rgb(0, 1, 1), 0) == 1, "m15.hsv_to_rgb(0, 1, 1)[0]")
+local m17 = require("../../modules/python-colorsys/colorsys.c")
+assert(values.get(m17.hsv_to_rgb(0, 1, 1), 0) == 1, "m17.hsv_to_rgb(0, 1, 1)[0]")
 print("PASS colorsys -> modules/python-colorsys/colorsys.c")
 end
 
 do
-local m16 = require("../../modules/python-pathlib/fnmatch.c")
-assert(values.get(m16.filter(table.array("log.txt", "image.png"), "*.txt"), 0) == "log.txt", "m16.filter([\"log.txt\", \"image.png\"], \"*.txt\")[0]")
+local m18 = require("../../modules/python-pathlib/fnmatch.c")
+assert(values.get(m18.filter(table.array("log.txt", "image.png"), "*.txt"), 0) == "log.txt", "m18.filter([\"log.txt\", \"image.png\"], \"*.txt\")[0]")
 print("PASS fnmatch -> modules/python-pathlib/fnmatch.c")
 end
 
 do
-local m17 = require("../../modules/python-shlex/shlex.c")
-assert(values.get(m17.split("echo 'a b'"), 1) == "a b", "m17.split(\"echo 'a b'\")[1]")
-assert(m17.join(table.array("echo", "a b")) == "echo 'a b'", "m17.join([\"echo\", \"a b\"])")
+local m19 = require("../../modules/python-shlex/shlex.c")
+assert(values.get(m19.split("echo 'a b'"), 1) == "a b", "m19.split(\"echo 'a b'\")[1]")
+assert(m19.join(table.array("echo", "a b")) == "echo 'a b'", "m19.join([\"echo\", \"a b\"])")
 print("PASS shlex -> modules/python-shlex/shlex.c")
 end
 
 do
-local m18 = require("../../modules/python-difflib/difflib.c")
-assert(m18.SequenceMatcher(values.nullValue, "abcd", "abXY").ratio() == 0.5, "m18.SequenceMatcher(None, \"abcd\", \"abXY\").ratio()")
+local m20 = require("../../modules/python-difflib/difflib.c")
+assert(m20.SequenceMatcher(values.nullValue, "abcd", "abXY").ratio() == 0.5, "m20.SequenceMatcher(None, \"abcd\", \"abXY\").ratio()")
 print("PASS difflib -> modules/python-difflib/difflib.c")
 end
 
 do
-local m19 = require("../../modules/python-string/formatter.c")
-assert(values.get(m19.formatter_field_name_split("user.name"), 0) == "user", "m19.formatter_field_name_split(\"user.name\")[0]")
+local m21 = require("../../modules/python-string/formatter.c")
+assert(values.get(m21.formatter_field_name_split("user.name"), 0) == "user", "m21.formatter_field_name_split(\"user.name\")[0]")
 print("PASS _string -> modules/python-string/formatter.c")
 end
 
 do
-local m20 = require("../../modules/python/json_strings.c")
-assert(m20.encode_basestring("ZX\n") == "\"ZX\\n\"", "m20.encode_basestring(\"ZX\\n\")")
-assert(m20.encode_basestring("café 😀") == "\"café 😀\"", "m20.encode_basestring(\"café 😀\")")
-assert(m20.encode_basestring_ascii("café 😀") == "\"caf\\u00e9 \\ud83d\\ude00\"", "m20.encode_basestring_ascii(\"café 😀\")")
-assert(values.get(m20.scanstring("\"café 😀\"", 1), 0) == "café 😀", "m20.scanstring('\"café 😀\"', 1)[0]")
-assert(values.get(m20.scanstring("\"a\nb\"", 1, false), 0) == "a\nb", "m20.scanstring('\"a\\nb\"', 1, False)[0]")
-assert(values.get(m20.scanstring("\"a\nb\"", 1, table.array()), 0) == "a\nb", "m20.scanstring('\"a\\nb\"', 1, [])[0]")
+local m22 = require("../../modules/python/json_strings.c")
+assert(m22.encode_basestring("ZX\n") == "\"ZX\\n\"", "m22.encode_basestring(\"ZX\\n\")")
+assert(m22.encode_basestring("café 😀") == "\"café 😀\"", "m22.encode_basestring(\"café 😀\")")
+assert(m22.encode_basestring_ascii("café 😀") == "\"caf\\u00e9 \\ud83d\\ude00\"", "m22.encode_basestring_ascii(\"café 😀\")")
+assert(values.get(m22.scanstring("\"café 😀\"", 1), 0) == "café 😀", "m22.scanstring('\"café 😀\"', 1)[0]")
+assert(values.get(m22.scanstring("\"a\nb\"", 1, false), 0) == "a\nb", "m22.scanstring('\"a\\nb\"', 1, False)[0]")
+assert(values.get(m22.scanstring("\"a\nb\"", 1, table.array()), 0) == "a\nb", "m22.scanstring('\"a\\nb\"', 1, [])[0]")
 print("PASS _json -> modules/python/json_strings.c")
 end
 
 do
-local m21 = require("../../modules/python-string/textwrap.c")
-assert(m21.fill("shared C99 text", 10) == "shared C99\ntext", "m21.fill(\"shared C99 text\", 10)")
+local m23 = require("../../modules/python-string/textwrap.c")
+assert(m23.fill("shared C99 text", 10) == "shared C99\ntext", "m23.fill(\"shared C99 text\", 10)")
 print("PASS textwrap -> modules/python-string/textwrap.c")
 end
 
 do
-local m22 = require("../../modules/python-pathlib/genericpath.c")
-assert(m22.commonprefix(table.array("/var/log", "/var/lib")) == "/var/l", "m22.commonprefix([\"/var/log\", \"/var/lib\"])")
+local m24 = require("../../modules/python-pathlib/genericpath.c")
+assert(m24.commonprefix(table.array("/var/log", "/var/lib")) == "/var/l", "m24.commonprefix([\"/var/log\", \"/var/lib\"])")
 print("PASS genericpath -> modules/python-pathlib/genericpath.c")
 end
 
 do
-local m23 = require("../../modules/python-collections/bisect.c")
-assert(m23.bisect_left(table.array(1, 3, 3, 7), 3) == 1, "m23.bisect_left([1, 3, 3, 7], 3)")
-assert(m23.bisect_right(table.array(1, 3, 3, 7), 3) == 3, "m23.bisect_right([1, 3, 3, 7], 3)")
+local m25 = require("../../modules/python-collections/bisect.c")
+assert(m25.bisect_left(table.array(1, 3, 3, 7), 3) == 1, "m25.bisect_left([1, 3, 3, 7], 3)")
+assert(m25.bisect_right(table.array(1, 3, 3, 7), 3) == 3, "m25.bisect_right([1, 3, 3, 7], 3)")
 print("PASS _bisect -> modules/python-collections/bisect.c")
 end
 
 do
-local m24 = require("../../modules/python-collections/collections.c")
-assert(m24.Counter("banana").total() == 6, "m24.Counter(\"banana\").total()")
-local q = m24.deque(table.array(1, 2), 2)
+local m26 = require("../../modules/python-collections/collections.c")
+assert(m26.Counter("banana").total() == 6, "m26.Counter(\"banana\").total()")
+local q = m26.deque(table.array(1, 2), 2)
 q.append(3)
 assert(q.popleft() == 2, "q.popleft()")
 print("PASS _collections -> modules/python-collections/collections.c")
 end
 
 do
-local m25 = require("../../modules/python-csv/csv.c")
-local rows = m25.reader(table.array("alpha,\"b,c\""))
+local m27 = require("../../modules/python-csv/csv.c")
+local rows = m27.reader(table.array("alpha,\"b,c\""))
 assert(values.get(rows.next().value, 1) == "b,c", "next_item(rows)[1]")
 print("PASS _csv -> modules/python-csv/csv.c")
 end
 
 do
-local m26 = require("../../modules/python-datetime/datetime.c")
-assert(m26.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m26.datetime(2026, 12, 14, 15, 0, 0).isoformat()")
+local m28 = require("../../modules/python-datetime/datetime.c")
+assert(m28.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m28.datetime(2026, 12, 14, 15, 0, 0).isoformat()")
 print("PASS _datetime -> modules/python-datetime/datetime.c")
 end
 
 do
-local m27 = require("../../modules/python-itertools/functools.c")
-local f = m27.partial(add, 7)
+local m29 = require("../../modules/python-itertools/functools.c")
+local f = m29.partial(add, 7)
 assert(f(5) == 12, "f(5)")
 print("PASS _functools -> modules/python-itertools/functools.c")
 end
 
 do
-local m28 = require("../../modules/python-collections/heapq.c")
+local m30 = require("../../modules/python-collections/heapq.c")
 local h = table.array(4, 1, 3)
-m28.heapify(h)
-assert(m28.heappop(h) == 1, "m28.heappop(h)")
-assert(m28.heappop(h) == 3, "m28.heappop(h)")
+m30.heapify(h)
+assert(m30.heappop(h) == 1, "m30.heappop(h)")
+assert(m30.heappop(h) == 3, "m30.heappop(h)")
 print("PASS _heapq -> modules/python-collections/heapq.c")
 end
 
 do
-local m29 = require("../../modules/python-itertools/operator.c")
-assert(m29.mul(6, 7) == 42, "m29.mul(6, 7)")
-assert(m29.itemgetter(1)(table.array(3, 7)) == 7, "m29.itemgetter(1)([3, 7])")
+local m31 = require("../../modules/python-itertools/operator.c")
+assert(m31.mul(6, 7) == 42, "m31.mul(6, 7)")
+assert(m31.itemgetter(1)(table.array(3, 7)) == 7, "m31.itemgetter(1)([3, 7])")
 print("PASS _operator -> modules/python-itertools/operator.c")
 end
 
 do
-local m30 = require("../../modules/python-datetime/datetime.c")
-assert(m30.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m30.datetime(2026, 12, 14, 15, 0, 0).isoformat()")
+local m32 = require("../../modules/python-datetime/datetime.c")
+assert(m32.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m32.datetime(2026, 12, 14, 15, 0, 0).isoformat()")
 print("PASS _pydatetime -> modules/python-datetime/datetime.c")
 end
 
 do
-local m31 = require("../../modules/python-random/random.c")
-local r = m31.Random(42)
+local m33 = require("../../modules/python-random/random.c")
+local r = m33.Random(42)
 assert(r.random() == 0.6394267984578837, "r.random()")
 assert(r.randint(7, 7) == 7, "r.randint(7, 7)")
 assert(r.choice(table.array("only")) == "only", "r.choice([\"only\"])")
@@ -242,133 +276,133 @@ print("PASS _random -> modules/python-random/random.c")
 end
 
 do
-local m32 = require("../../modules/python-struct/struct.c")
-local blob = m32.pack(">HI", 7, 1024)
-assert(values.get(m32.unpack(">HI", blob), 1) == 1024, "m32.unpack(\">HI\", blob)[1]")
-assert(m32.calcsize(">HI") == 6, "m32.calcsize(\">HI\")")
+local m34 = require("../../modules/python-struct/struct.c")
+local blob = m34.pack(">HI", 7, 1024)
+assert(values.get(m34.unpack(">HI", blob), 1) == 1024, "m34.unpack(\">HI\", blob)[1]")
+assert(m34.calcsize(">HI") == 6, "m34.calcsize(\">HI\")")
 print("PASS _struct -> modules/python-struct/struct.c")
 end
 
 do
-local m33 = require("../../modules/python-itertools/operator.c")
-assert(m33.mul(6, 7) == 42, "m33.mul(6, 7)")
-assert(m33.itemgetter(1)(table.array(3, 7)) == 7, "m33.itemgetter(1)([3, 7])")
+local m35 = require("../../modules/python-itertools/operator.c")
+assert(m35.mul(6, 7) == 42, "m35.mul(6, 7)")
+assert(m35.itemgetter(1)(table.array(3, 7)) == 7, "m35.itemgetter(1)([3, 7])")
 print("PASS operator -> modules/python-itertools/operator.c")
 end
 
 do
-local m34 = require("../../modules/python-csv/csv.c")
-local rows = m34.reader(table.array("alpha,\"b,c\""))
+local m36 = require("../../modules/python-csv/csv.c")
+local rows = m36.reader(table.array("alpha,\"b,c\""))
 assert(values.get(rows.next().value, 1) == "b,c", "next_item(rows)[1]")
 print("PASS csv -> modules/python-csv/csv.c")
 end
 
 do
-local m35 = require("../../modules/python-compression/zlib.c")
-local blob = m35.compress(values.bytes(table.array(90, 88, 90)))
-assert(values.get(m35.decompress(blob), 2) == 90, "m35.decompress(blob)[2]")
+local m37 = require("../../modules/python-compression/zlib.c")
+local blob = m37.compress(values.bytes(table.array(90, 88, 90)))
+assert(values.get(m37.decompress(blob), 2) == 90, "m37.decompress(blob)[2]")
 print("PASS zlib -> modules/python-compression/zlib.c")
 end
 
 do
-local m36 = require("../../modules/python-compression/gzip.c")
-local blob = m36.compress(values.bytes(table.array(90, 88, 90)))
-assert(values.get(m36.decompress(blob), 1) == 88, "m36.decompress(blob)[1]")
+local m38 = require("../../modules/python-compression/gzip.c")
+local blob = m38.compress(values.bytes(table.array(90, 88, 90)))
+assert(values.get(m38.decompress(blob), 1) == 88, "m38.decompress(blob)[1]")
 print("PASS gzip -> modules/python-compression/gzip.c")
 end
 
 do
-local m37 = require("../../modules/python-binascii/binascii.c")
-assert(values.get(m37.unhexlify("5a58"), 0) == 90, "m37.unhexlify(\"5a58\")[0]")
+local m39 = require("../../modules/python-binascii/binascii.c")
+assert(values.get(m39.unhexlify("5a58"), 0) == 90, "m39.unhexlify(\"5a58\")[0]")
 print("PASS binascii -> modules/python-binascii/binascii.c")
 end
 
 do
-local m38 = require("../../modules/pillow/pil.c")
-local im = m38.Image.new("L", table.array(2, 2), 17)
+local m40 = require("../../modules/pillow/pil.c")
+local im = m40.Image.new("L", table.array(2, 2), 17)
 im.putpixel(table.array(1, 1), 42)
 assert(im.getpixel(table.array(1, 1)) == 42, "im.getpixel([1, 1])")
 print("PASS PIL -> modules/pillow/pil.c")
 end
 
 do
-local m39 = require("../../modules/pyyaml/yaml.c")
-assert(values.get(m39.safe_load("count: 42\n"), "count") == 42, "m39.safe_load(\"count: 42\\n\")[\"count\"]")
+local m41 = require("../../modules/pyyaml/yaml.c")
+assert(values.get(m41.safe_load("count: 42\n"), "count") == 42, "m41.safe_load(\"count: 42\\n\")[\"count\"]")
 print("PASS yaml -> modules/pyyaml/yaml.c")
 end
 
 do
-local m40 = require("../../modules/python-re/re.c")
-assert(values.get(m40.findall("[0-9]+", "ports 8080 443"), 1) == "443", "m40.findall(\"[0-9]+\", \"ports 8080 443\")[1]")
+local m42 = require("../../modules/python-re/re.c")
+assert(values.get(m42.findall("[0-9]+", "ports 8080 443"), 1) == "443", "m42.findall(\"[0-9]+\", \"ports 8080 443\")[1]")
 print("PASS re -> modules/python-re/re.c")
 end
 
 do
-local m41 = require("../../modules/python-pathlib/pathlib.c")
-assert(m41.Path("/var/log").joinpath("server.log").stem == "server", "m41.Path(\"/var/log\").joinpath(\"server.log\").stem")
+local m43 = require("../../modules/python-pathlib/pathlib.c")
+assert(m43.Path("/var/log").joinpath("server.log").stem == "server", "m43.Path(\"/var/log\").joinpath(\"server.log\").stem")
 print("PASS pathlib -> modules/python-pathlib/pathlib.c")
 end
 
 do
-local m42 = require("../../modules/python-pathlib/os_path.c")
-assert(m42.normpath("/var/./log/../lib") == "/var/lib", "m42.normpath(\"/var/./log/../lib\")")
+local m44 = require("../../modules/python-pathlib/os_path.c")
+assert(m44.normpath("/var/./log/../lib") == "/var/lib", "m44.normpath(\"/var/./log/../lib\")")
 print("PASS os.path -> modules/python-pathlib/os_path.c")
 end
 
 do
-local m43 = require("../../modules/python-pathlib/os_path.c")
-assert(m43.normpath("/var/./log/../lib") == "/var/lib", "m43.normpath(\"/var/./log/../lib\")")
+local m45 = require("../../modules/python-pathlib/os_path.c")
+assert(m45.normpath("/var/./log/../lib") == "/var/lib", "m45.normpath(\"/var/./log/../lib\")")
 print("PASS posixpath -> modules/python-pathlib/os_path.c")
 end
 
 do
-local m44 = require("../../modules/python-collections/collections.c")
-assert(m44.Counter("banana").total() == 6, "m44.Counter(\"banana\").total()")
-local q = m44.deque(table.array(1, 2), 2)
+local m46 = require("../../modules/python-collections/collections.c")
+assert(m46.Counter("banana").total() == 6, "m46.Counter(\"banana\").total()")
+local q = m46.deque(table.array(1, 2), 2)
 q.append(3)
 assert(q.popleft() == 2, "q.popleft()")
 print("PASS collections -> modules/python-collections/collections.c")
 end
 
 do
-local m45 = require("../../modules/python-collections/heapq.c")
+local m47 = require("../../modules/python-collections/heapq.c")
 local h = table.array(4, 1, 3)
-m45.heapify(h)
-assert(m45.heappop(h) == 1, "m45.heappop(h)")
-assert(m45.heappop(h) == 3, "m45.heappop(h)")
+m47.heapify(h)
+assert(m47.heappop(h) == 1, "m47.heappop(h)")
+assert(m47.heappop(h) == 3, "m47.heappop(h)")
 print("PASS heapq -> modules/python-collections/heapq.c")
 end
 
 do
-local m46 = require("../../modules/python-collections/bisect.c")
-assert(m46.bisect_left(table.array(1, 3, 3, 7), 3) == 1, "m46.bisect_left([1, 3, 3, 7], 3)")
-assert(m46.bisect_right(table.array(1, 3, 3, 7), 3) == 3, "m46.bisect_right([1, 3, 3, 7], 3)")
+local m48 = require("../../modules/python-collections/bisect.c")
+assert(m48.bisect_left(table.array(1, 3, 3, 7), 3) == 1, "m48.bisect_left([1, 3, 3, 7], 3)")
+assert(m48.bisect_right(table.array(1, 3, 3, 7), 3) == 3, "m48.bisect_right([1, 3, 3, 7], 3)")
 print("PASS bisect -> modules/python-collections/bisect.c")
 end
 
 do
-local m47 = require("../../modules/python-datetime/datetime.c")
-assert(m47.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m47.datetime(2026, 12, 14, 15, 0, 0).isoformat()")
+local m49 = require("../../modules/python-datetime/datetime.c")
+assert(m49.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m49.datetime(2026, 12, 14, 15, 0, 0).isoformat()")
 print("PASS datetime -> modules/python-datetime/datetime.c")
 end
 
 do
-local m48 = require("../../modules/python-struct/struct.c")
-local blob = m48.pack(">HI", 7, 1024)
-assert(values.get(m48.unpack(">HI", blob), 1) == 1024, "m48.unpack(\">HI\", blob)[1]")
-assert(m48.calcsize(">HI") == 6, "m48.calcsize(\">HI\")")
+local m50 = require("../../modules/python-struct/struct.c")
+local blob = m50.pack(">HI", 7, 1024)
+assert(values.get(m50.unpack(">HI", blob), 1) == 1024, "m50.unpack(\">HI\", blob)[1]")
+assert(m50.calcsize(">HI") == 6, "m50.calcsize(\">HI\")")
 print("PASS struct -> modules/python-struct/struct.c")
 end
 
 do
-local m49 = require("../../modules/python-binascii/base64.c")
-assert(values.get(m49.b64decode(m49.b64encode(values.bytes(table.array(90, 88)))), 1) == 88, "m49.b64decode(m49.b64encode(raw([90, 88])))[1]")
+local m51 = require("../../modules/python-binascii/base64.c")
+assert(values.get(m51.b64decode(m51.b64encode(values.bytes(table.array(90, 88)))), 1) == 88, "m51.b64decode(m51.b64encode(raw([90, 88])))[1]")
 print("PASS base64 -> modules/python-binascii/base64.c")
 end
 
 do
-local m50 = require("../../modules/python-random/random.c")
-local r = m50.Random(42)
+local m52 = require("../../modules/python-random/random.c")
+local r = m52.Random(42)
 assert(r.random() == 0.6394267984578837, "r.random()")
 assert(r.randint(7, 7) == 7, "r.randint(7, 7)")
 assert(r.choice(table.array("only")) == "only", "r.choice([\"only\"])")
@@ -376,63 +410,63 @@ print("PASS random -> modules/python-random/random.c")
 end
 
 do
-local m51 = require("../../modules/python-statistics/statistics.c")
-assert(m51.mean(table.array(2, 4, 6, 8)) == 5, "m51.mean([2, 4, 6, 8])")
+local m53 = require("../../modules/python-statistics/statistics.c")
+assert(m53.mean(table.array(2, 4, 6, 8)) == 5, "m53.mean([2, 4, 6, 8])")
 print("PASS statistics -> modules/python-statistics/statistics.c")
 end
 
 do
-local m52 = require("../../modules/requests/requests.c")
-local prepared = m52.Request("GET", "https://ziran-lang.org/api").prepare()
+local m54 = require("../../modules/requests/requests.c")
+local prepared = m54.Request("GET", "https://ziran-lang.org/api").prepare()
 assert(prepared.method == "GET", "prepared.method")
 assert(prepared.url == "https://ziran-lang.org/api", "prepared.url")
-assert(m52.codes.ok == 200, "m52.codes.ok")
-assert(m52.codes.not_found == 404, "m52.codes.not_found")
+assert(m54.codes.ok == 200, "m54.codes.ok")
+assert(m54.codes.not_found == 404, "m54.codes.not_found")
 print("PASS requests -> modules/requests/requests.c")
 end
 
 do
-local m53 = require("../../modules/python-urllib/urllib_parse.c")
-assert(m53.quote("c99 rocks", "") == "c99%20rocks", "m53.quote(\"c99 rocks\", \"\")")
+local m55 = require("../../modules/python-urllib/urllib_parse.c")
+assert(m55.quote("c99 rocks", "") == "c99%20rocks", "m55.quote(\"c99 rocks\", \"\")")
 print("PASS urllib.parse -> modules/python-urllib/urllib_parse.c")
 end
 
 do
-local m54 = require("../../modules/numpy/numpy.c")
-assert(values.get(values.get(m54.matmul(m54.array(table.array(table.array(1, 2), table.array(3, 4))), m54.array(table.array(table.array(2, 0), table.array(1, 2)))).tolist(), 1), 0) == 10, "m54.matmul(m54.array([[1, 2], [3, 4]]), m54.array([[2, 0], [1, 2]])).tolist()[1][0]")
+local m56 = require("../../modules/numpy/numpy.c")
+assert(values.get(values.get(m56.matmul(m56.array(table.array(table.array(1, 2), table.array(3, 4))), m56.array(table.array(table.array(2, 0), table.array(1, 2)))).tolist(), 1), 0) == 10, "m56.matmul(m56.array([[1, 2], [3, 4]]), m56.array([[2, 0], [1, 2]])).tolist()[1][0]")
 print("PASS numpy -> modules/numpy/numpy.c")
 end
 
 do
-local m55 = require("../../modules/numpy/numpy_linalg.c")
-assert(math.abs(m55.det(table.array(table.array(1, 2), table.array(3, 4))) - (-2)) < 1e-9)
+local m57 = require("../../modules/numpy/numpy_linalg.c")
+assert(math.abs(m57.det(table.array(table.array(1, 2), table.array(3, 4))) - (-2)) < 1e-9)
 print("PASS numpy.linalg -> modules/numpy/numpy_linalg.c")
 end
 
 do
-local m56 = require("../../modules/python-itertools/itertools.c")
-assert(values.get(values.get(m56.combinations(table.array(1, 2, 3), 2), 2), 1) == 3, "m56.combinations([1, 2, 3], 2)[2][1]")
+local m58 = require("../../modules/python-itertools/itertools.c")
+assert(values.get(values.get(m58.combinations(table.array(1, 2, 3), 2), 2), 1) == 3, "m58.combinations([1, 2, 3], 2)[2][1]")
 print("PASS itertools -> modules/python-itertools/itertools.c")
 end
 
 do
-local m57 = require("../../modules/python-itertools/functools.c")
-local f = m57.partial(add, 7)
+local m59 = require("../../modules/python-itertools/functools.c")
+local f = m59.partial(add, 7)
 assert(f(5) == 12, "f(5)")
 print("PASS functools -> modules/python-itertools/functools.c")
 end
 
 do
-local m58 = require("../../modules/python-argparse/argparse.c")
-local p = m58.ArgumentParser("demo")
+local m60 = require("../../modules/python-argparse/argparse.c")
+local p = m60.ArgumentParser("demo")
 p.add_argument("target")
 assert(p.parse_args(table.array("build")).target == "build", "p.parse_args([\"build\"]).target")
 print("PASS argparse -> modules/python-argparse/argparse.c")
 end
 
 do
-local m59 = require("../../modules/tkinter/tkinter.c")
-local root = m59.Tk()
+local m61 = require("../../modules/tkinter/tkinter.c")
+local root = m61.Tk()
 root.title("Ziran example")
 root.update_idletasks()
 assert(root.title() == "Ziran example", "root.title()")
@@ -441,9 +475,9 @@ print("PASS tkinter -> modules/tkinter/tkinter.c")
 end
 
 do
-local m60 = require("../../modules/tkinter/tkinter_ttk.c")
+local m62 = require("../../modules/tkinter/tkinter_ttk.c")
 local root = tk.Tk()
-local b = m60.Button(root, table.torecord({["text"] = "Build"}))
+local b = m62.Button(root, table.torecord({["text"] = "Build"}))
 b.pack()
 root.update_idletasks()
 assert(b.cget("text") == "Build", "b.cget(\"text\")")
@@ -452,44 +486,44 @@ print("PASS tkinter.ttk -> modules/tkinter/tkinter_ttk.c")
 end
 
 do
-local m61 = require("../../modules/tkinter/tkinter_messagebox.c")
-assert(m61.OK == "ok", "m61.OK")
-assert(m61.CANCEL == "cancel", "m61.CANCEL")
-assert(m61.askquestion("ZX question", "Choose No to continue.") == "no", "m61.askquestion(\"ZX question\", \"Choose No to continue.\")")
-assert(m61.askokcancel("ZX confirmation", "Choose Cancel to finish.") == false, "m61.askokcancel(\"ZX confirmation\", \"Choose Cancel to finish.\")")
+local m63 = require("../../modules/tkinter/tkinter_messagebox.c")
+assert(m63.OK == "ok", "m63.OK")
+assert(m63.CANCEL == "cancel", "m63.CANCEL")
+assert(m63.askquestion("ZX question", "Choose No to continue.") == "no", "m63.askquestion(\"ZX question\", \"Choose No to continue.\")")
+assert(m63.askokcancel("ZX confirmation", "Choose Cancel to finish.") == false, "m63.askokcancel(\"ZX confirmation\", \"Choose Cancel to finish.\")")
 print("PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c")
 end
 
 do
-local m62 = require("../../modules/python/hashlib.c")
-local s = m62.sha256(values.bytes(table.array(97)))
+local m64 = require("../../modules/python/hashlib.c")
+local s = m64.sha256(values.bytes(table.array(97)))
 s.update(values.bytes(table.array(98, 99)))
 assert(s.hexdigest() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "s.hexdigest()")
 print("PASS hashlib -> modules/python/hashlib.c")
 end
 
 do
-local m63 = require("../../modules/python/sha3.c")
-local s = m63.sha3_256(values.bytes(table.array(97)))
+local m65 = require("../../modules/python/sha3.c")
+local s = m65.sha3_256(values.bytes(table.array(97)))
 s.update(values.bytes(table.array(98, 99)))
 assert(s.hexdigest() == "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532", "s.hexdigest()")
 local fork = s.copy()
 fork.update(values.bytes(table.array(100)))
 assert(s.hexdigest() == "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532", "s.hexdigest()")
-local x = m63.shake_128(values.bytes(table.array(97, 98, 99)))
+local x = m65.shake_128(values.bytes(table.array(97, 98, 99)))
 assert(x.hexdigest(32) == "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8", "x.hexdigest(32)")
 assert(values.get(x.digest(200), 0) == 88, "x.digest(200)[0]")
 print("PASS _sha3 -> modules/python/sha3.c")
 end
 
 do
-local m64 = require("../../modules/python/mimetypes.c")
-local db = m64.MimeTypes()
-local other = m64.MimeTypes()
-assert(values.get(m64.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part"), 0) == "application/x-tar", "m64.guess_type(\"https://ziran-lang.org/files/BOOK.TGZ?x=1#part\")[0]")
-assert(values.get(m64.guess_file_type("BOOK.TGZ"), 1) == "gzip", "m64.guess_file_type(\"BOOK.TGZ\")[1]")
-assert(values.get(m64.guess_type("data:text/café😀;charset=utf-8,body"), 0) == "text/café😀", "m64.guess_type(\"data:text/café😀;charset=utf-8,body\")[0]")
-assert(values.get(m64.guess_type("data:,hello"), 0) == "text/plain", "m64.guess_type(\"data:,hello\")[0]")
+local m66 = require("../../modules/python/mimetypes.c")
+local db = m66.MimeTypes()
+local other = m66.MimeTypes()
+assert(values.get(m66.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part"), 0) == "application/x-tar", "m66.guess_type(\"https://ziran-lang.org/files/BOOK.TGZ?x=1#part\")[0]")
+assert(values.get(m66.guess_file_type("BOOK.TGZ"), 1) == "gzip", "m66.guess_file_type(\"BOOK.TGZ\")[1]")
+assert(values.get(m66.guess_type("data:text/café😀;charset=utf-8,body"), 0) == "text/café😀", "m66.guess_type(\"data:text/café😀;charset=utf-8,body\")[0]")
+assert(values.get(m66.guess_type("data:,hello"), 0) == "text/plain", "m66.guess_type(\"data:,hello\")[0]")
 assert(values.get(db.guess_type("file.pic", false), 0) == "image/pict", "db.guess_type(\"file.pic\", False)[0]")
 assert(values.get(db.guess_type("file.txt.Z", true), 1) == "compress", "db.guess_type(\"file.txt.Z\", True)[1]")
 db.add_type("text/café😀", ".café😀")
@@ -508,60 +542,60 @@ assert(values.get(exts, 0) == ".txt", "exts[0]")
 assert(values.get(exts, 1) == ".second", "exts[1]")
 assert(values.get(exts, 2) == ".common", "exts[2]")
 assert(values.get(other.guess_file_type("a.TXT"), 0) == "text/plain", "other.guess_file_type(\"a.TXT\")[0]")
-assert(values.get(m64.guess_file_type("a.TXT"), 0) == "text/plain", "m64.guess_file_type(\"a.TXT\")[0]")
+assert(values.get(m66.guess_file_type("a.TXT"), 0) == "text/plain", "m66.guess_file_type(\"a.TXT\")[0]")
 print("PASS mimetypes -> modules/python/mimetypes.c")
 end
 
 do
-local m65 = require("../../modules/python/blake2.c")
-assert(m65.BLAKE2B_MAX_DIGEST_SIZE == 64, "m65.BLAKE2B_MAX_DIGEST_SIZE")
-assert(m65.BLAKE2S_SALT_SIZE == 8, "m65.BLAKE2S_SALT_SIZE")
-local s = m65.blake2b(values.bytes(table.array(97)))
+local m67 = require("../../modules/python/blake2.c")
+assert(m67.BLAKE2B_MAX_DIGEST_SIZE == 64, "m67.BLAKE2B_MAX_DIGEST_SIZE")
+assert(m67.BLAKE2S_SALT_SIZE == 8, "m67.BLAKE2S_SALT_SIZE")
+local s = m67.blake2b(values.bytes(table.array(97)))
 s.update(values.bytes(table.array(98, 99)))
 assert(s.hexdigest() == "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923", "s.hexdigest()")
 local fork = s.copy()
 fork.update(values.bytes(table.array(100)))
 assert(values.get(s.digest(), 0) == 186, "s.digest()[0]")
 assert(fork.digest_size == 64, "fork.digest_size")
-local x = m65.blake2s(values.bytes(table.array(97, 98, 99)))
+local x = m67.blake2s(values.bytes(table.array(97, 98, 99)))
 assert(x.hexdigest() == "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982", "x.hexdigest()")
 assert(x.block_size == 64, "x.block_size")
 assert(x.digest_size == 32, "x.digest_size")
-assert(m65.blake2s(values.bytes(table.array(99, 97, 102, 195, 169, 32, 240, 159, 152, 128))).hexdigest() == "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7", "m65.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()")
+assert(m67.blake2s(values.bytes(table.array(99, 97, 102, 195, 169, 32, 240, 159, 152, 128))).hexdigest() == "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7", "m67.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()")
 print("PASS _blake2 -> modules/python/blake2.c")
 end
 
 do
-local m66 = require("../../modules/python/hmac.c")
-local mac = m66.HMAC(values.bytes(table.array(107, 101, 121)), values.bytes(table.array(97, 98, 99)), "sha256")
-assert(m66.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == true, "m66.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")")
+local m68 = require("../../modules/python/hmac.c")
+local mac = m68.HMAC(values.bytes(table.array(107, 101, 121)), values.bytes(table.array(97, 98, 99)), "sha256")
+assert(m68.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == true, "m68.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")")
 print("PASS hmac -> modules/python/hmac.c")
 end
 
 do
-local m67 = require("../../modules/python-random/secrets.c")
-assert(m67.randbelow(1) == 0, "m67.randbelow(1)")
-assert(m67.choice(table.array(7)) == 7, "m67.choice([7])")
-local token = m67.token_urlsafe(24)
-assert(m67.compare_digest(token, token) == true, "m67.compare_digest(token, token)")
-assert(m67.compare_digest(token, "") == false, "m67.compare_digest(token, \"\")")
-assert(m67.token_hex(0) == "", "m67.token_hex(0)")
+local m69 = require("../../modules/python-random/secrets.c")
+assert(m69.randbelow(1) == 0, "m69.randbelow(1)")
+assert(m69.choice(table.array(7)) == 7, "m69.choice([7])")
+local token = m69.token_urlsafe(24)
+assert(m69.compare_digest(token, token) == true, "m69.compare_digest(token, token)")
+assert(m69.compare_digest(token, "") == false, "m69.compare_digest(token, \"\")")
+assert(m69.token_hex(0) == "", "m69.token_hex(0)")
 print("PASS secrets -> modules/python-random/secrets.c")
 end
 
 do
-local m68 = require("../../modules/python/buffers.c")
-local buffer = m68.bytearray(table.array(65))
+local m70 = require("../../modules/python/buffers.c")
+local buffer = m70.bytearray(table.array(65))
 buffer.append(66)
-local view = m68.memoryview(buffer)
+local view = m70.memoryview(buffer)
 assert(view.__getitem__(1) == 66, "view.__getitem__(1)")
 view.release()
 print("PASS builtins.buffers -> modules/python/buffers.c")
 end
 
 do
-local m69 = require("../../modules/python/builtin_io.c")
-local stream = m69.open("sdk-example.txt", "w+")
+local m71 = require("../../modules/python/builtin_io.c")
+local stream = m71.open("sdk-example.txt", "w+")
 assert(stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")")
 assert(stream.seek(0) == 0, "stream.seek(0)")
 assert(stream.read() == "ZX shared file example\n", "stream.read()")
@@ -570,41 +604,41 @@ print("PASS builtins.io -> modules/python/builtin_io.c")
 end
 
 do
-local m70 = require("../../modules/python/exceptions.c")
-assert(values.get(m70.types.ValueError("example").args, 0) == "example", "m70.types.ValueError(\"example\").args[0]")
+local m72 = require("../../modules/python/exceptions.c")
+assert(values.get(m72.types.ValueError("example").args, 0) == "example", "m72.types.ValueError(\"example\").args[0]")
 print("PASS builtins.exceptions -> modules/python/exceptions.c")
 end
 
 do
-local m71 = require("../../modules/python/slices.c")
-local s = m71.slice(1, 7, 2)
+local m73 = require("../../modules/python/slices.c")
+local s = m73.slice(1, 7, 2)
 assert(s.start == 1, "s.start")
 assert(s.stop == 7, "s.stop")
 assert(s.step == 2, "s.step")
 assert(values.get(s.indices(8), 1) == 7, "s.indices(8)[1]")
 assert(values.get(s.indices(4), 1) == 4, "s.indices(4)[1]")
-assert((m71.slice(5).start == values.nullValue) == true, "m71.slice(5).start is None")
-assert(m71.slice(5).stop == 5, "m71.slice(5).stop")
-assert(values.get(m71.slice(values.nullValue, values.nullValue, -1).indices(5), 0) == 4, "m71.slice(None, None, -1).indices(5)[0]")
-assert(m71.slice("café 😀").stop == "café 😀", "m71.slice(\"café 😀\").stop")
+assert((m73.slice(5).start == values.nullValue) == true, "m73.slice(5).start is None")
+assert(m73.slice(5).stop == 5, "m73.slice(5).stop")
+assert(values.get(m73.slice(values.nullValue, values.nullValue, -1).indices(5), 0) == 4, "m73.slice(None, None, -1).indices(5)[0]")
+assert(m73.slice("café 😀").stop == "café 😀", "m73.slice(\"café 😀\").stop")
 print("PASS builtins.slices -> modules/python/slices.c")
 end
 
 do
-local m72 = require("../../modules/python/descriptors.c")
-local p = m72.property(add)
+local m74 = require("../../modules/python/descriptors.c")
+local p = m74.property(add)
 assert(p.fget(6, 7) == 13, "p.fget(6, 7)")
 local q = p.setter(add)
 assert(q.fset(7, 8) == 15, "q.fset(7, 8)")
 assert((p.fset == values.nullValue) == true, "p.fset is None")
-assert(m72.staticmethod(add).__func__(3, 4) == 7, "m72.staticmethod(add).__func__(3, 4)")
-assert(m72.classmethod(add).__func__(4, 5) == 9, "m72.classmethod(add).__func__(4, 5)")
+assert(m74.staticmethod(add).__func__(3, 4) == 7, "m74.staticmethod(add).__func__(3, 4)")
+assert(m74.classmethod(add).__func__(4, 5) == 9, "m74.classmethod(add).__func__(4, 5)")
 print("PASS builtins.descriptors -> modules/python/descriptors.c")
 end
 
 do
-local m73 = require("../../modules/python/dictionary.c")
-local d = m73.create((function(key) return key end), (function(stored, query) return (stored == query) end), values.nullValue, (function(value) return "value" end), (function(value) return value end), values.nullValue, (function(source) return source end), (function(source, key) return values.get(source, key) end))
+local m75 = require("../../modules/python/dictionary.c")
+local d = m75.create((function(key) return key end), (function(stored, query) return (stored == query) end), values.nullValue, (function(value) return "value" end), (function(value) return value end), values.nullValue, (function(source) return source end), (function(source, key) return values.get(source, key) end))
 d.__setitem__(7, values.nullValue)
 assert(d.__len__() == 1, "d.__len__()")
 assert(d.__contains__(7) == true, "d.__contains__(7)")
@@ -617,8 +651,8 @@ assert(iterator.__next__() == 7, "iterator.__next__()")
 local copy = d.copy()
 d.__setitem__(7, 19)
 assert((copy.get(7) == values.nullValue) == true, "copy.get(7) is None")
-local mapping = m73.mapping(d)
-local alias = m73.adopt(m73.create((function(key) return key end), (function(stored, query) return (stored == query) end), values.nullValue, (function(value) return "value" end), (function(value) return value end), values.nullValue, (function(source) return source end), (function(source, key) return values.get(source, key) end)), mapping)
+local mapping = m75.mapping(d)
+local alias = m75.adopt(m75.create((function(key) return key end), (function(stored, query) return (stored == query) end), values.nullValue, (function(value) return "value" end), (function(value) return value end), values.nullValue, (function(source) return source end), (function(source, key) return values.get(source, key) end)), mapping)
 alias.__setitem__(7, 41)
 assert(d.get(7) == 41, "d.get(7)")
 assert(d.pop(7) == 41, "d.pop(7)")

@@ -1,5 +1,31 @@
 """Observable module operations rendered into each frontend, not a demo bridge."""
 CASES = {
+    'compat_pickle.c': [
+        ('map_size(m.IMPORT_MAPPING)', 54),
+        ('map_size(m.REVERSE_IMPORT_MAPPING)', 46),
+        ('map_size(m.NAME_MAPPING)', 88),
+        ('map_size(m.REVERSE_NAME_MAPPING)', 112),
+        ('map_item(m.IMPORT_MAPPING, "StringIO")', 'io'),
+        ('map_item(m.IMPORT_MAPPING, "__builtin__")', 'builtins'),
+        ('map_item(m.REVERSE_IMPORT_MAPPING, "_bz2")', 'bz2'),
+        ('m.PYTHON2_EXCEPTIONS[0]', 'ArithmeticError'),
+        ('m.PYTHON2_EXCEPTIONS[46]', 'ZeroDivisionError'),
+        ('m.MULTIPROCESSING_EXCEPTIONS[3]', 'TimeoutError'),
+        ('m.PYTHON3_OSERROR_EXCEPTIONS[7]', 'FileNotFoundError'),
+        ('m.PYTHON3_IMPORTERROR_EXCEPTIONS[0]', 'ModuleNotFoundError'),
+    ],
+    'opcode_metadata.c': [
+        ('m.HAVE_ARGUMENT', 44), ('m.MIN_INSTRUMENTED_OPCODE', 236),
+        ('map_size(m._specializations)', 15),
+        ('map_size(m._specialized_opmap)', 74), ('map_size(m.opmap)', 150),
+        ('map_item(m.opmap, "RESUME")', 149),
+        ('map_item(m._specialized_opmap, "RESUME_CHECK")', 207),
+        ('family = map_item(m._specializations, "BINARY_OP")', None),
+        ('family[0]', 'BINARY_OP_MULTIPLY_INT'),
+        ('family[0] = "PROBE"', None),
+        ('map_item(m._specializations, "BINARY_OP")[0]', 'PROBE'),
+        ('family[0] = "BINARY_OP_MULTIPLY_INT"', None),
+    ],
     'dictionary.c': [
         ('d = m.create(lambda key: key, lambda stored, query: stored == query, '
          'None, lambda value: "value", lambda value: value, None, '

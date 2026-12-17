@@ -50,7 +50,7 @@ cases.push([
   "font-shorthand-reset",
   "properties/font",
   "font:italic bold 20px/2 serif;font:16px monospace",
-  { size: 16, weight: 40, italic: 0, line_height: 0, font_families: ["monospace"] }
+  { size: 16, weight: 40, italic: 0, line_height: -1, font_families: ["monospace"] }
 ]);
 cases.push([
   "font-size-absolute",
@@ -135,4 +135,33 @@ cases.push([
   "properties/font",
   "width:2em;font:20px serif;font:bogus!important",
   { size: 20, width: 40 }
+]);
+
+for (const keyword of ["initial", "unset"]) {
+  cases.push([
+    "font-normal-" + keyword,
+    "properties/font",
+    "font:20px/2 serif;font:" + keyword,
+    { line_height: -1, line_height_relative: 0 }
+  ]);
+}
+cases.push([
+  "font-inherit-normal-line-height",
+  "properties/font",
+  "main{font-size:20px}#target{font:inherit}",
+  { size: 20, line_height: -1 },
+  "sheet"
+]);
+cases.push([
+  "font-inherit-zero-line-height",
+  "properties/font",
+  "main{line-height:0}#target{font:inherit}",
+  { line_height: 0, line_height_relative: 1 },
+  "sheet"
+]);
+cases.push([
+  "font-explicit-normal-line-height",
+  "properties/font",
+  "font:20px/normal serif",
+  { line_height: -1, line_height_relative: 0 }
 ]);

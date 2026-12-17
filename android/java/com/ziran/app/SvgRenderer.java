@@ -13,22 +13,24 @@ final class SvgRenderer {
     private final Path scratch = new Path();
     private final float[][] geometryKeys = new float[16][];
     private final Path[] icons = new Path[geometryKeys.length];
+    private final int[] offsets = new int[geometryKeys.length];
     private int next;
 
-    // The native painter supplies fresh, fully transformed coordinates.
-    // Keep small, single-path icons across frames. Tint and placement are
-    // still supplied independently for each draw.
+    // The native painter reuses immutable coordinate arrays for small icons.
+    // An offset selects one path within a compound icon. Tint and placement
+    // are still supplied independently for each draw.
     private Path path(
         float[] geometry, int offset, int count, boolean ellipse, boolean closed) {
         Path path = scratch;
-        if (offset == 4 && count <= 96 && offset + count * 3 == geometry.length) {
+        if (geometry.length <= 320) {
             for (int i = 0; i < geometryKeys.length; i++) {
-                if (Arrays.equals(geometryKeys[i], geometry))
+                if (offsets[i] == offset && Arrays.equals(geometryKeys[i], geometry))
                     return icons[i];
             }
             if (icons[next] == null)
                 icons[next] = new Path();
             geometryKeys[next] = geometry;
+            offsets[next] = offset;
             path = icons[next];
             next = (next + 1) % icons.length;
         }

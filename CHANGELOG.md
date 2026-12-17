@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Reuse Android label paints, font metrics and small SVG drawing data across
+  frames. Skip empty box calls while preserving shadows, fills and borders.
+
 - Keep persistent floating popovers above dialogs and transient menus on native
   and web, with pointer access and the dialog's keyboard focus boundary preserved.
 

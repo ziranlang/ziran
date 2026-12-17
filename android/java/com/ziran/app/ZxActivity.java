@@ -847,6 +847,9 @@ public class ZxActivity extends ResultActivity {
     private void font(int size, int weight, int italic) {
         paint.setTextSize(size);
         paint.setLetterSpacing(0);
+        paint.setTypeface(typeface(weight, italic));
+    }
+    private Typeface typeface(int weight, int italic) {
         int actual = weight == 1 ? 700 : weight >= 10 ? weight * 10 : 400;
         int key = actual * 2 + (italic != 0 ? 1 : 0);
         Typeface typeface = fonts.get(key);
@@ -867,7 +870,7 @@ public class ZxActivity extends ResultActivity {
             }
             fonts.put(key, typeface);
         }
-        paint.setTypeface(typeface);
+        return typeface;
     }
     public void drawBackdrop(Canvas canvas, int rgba) {
         canvas.drawColor((rgba << 24) | (rgba >>> 8));
@@ -1036,27 +1039,58 @@ public class ZxActivity extends ResultActivity {
             tile.recycle();
         }
     }
+    // Drawing revisits the same styles in interleaved order. Keep the measured
+    // paint separate from boxes, layout measurements and the system editor.
+    private static final class LabelPaint {
+        final Paint paint;
+        final Paint.FontMetrics metrics = new Paint.FontMetrics();
+        int size, weight, italic;
+        float spacing;
+
+        LabelPaint(Paint base) {
+            // Preserve the activity's text locales and default rendering flags.
+            paint = new Paint(base);
+        }
+    }
+    private final LabelPaint[] labels = new LabelPaint[32];
+    private LabelPaint paintLabel(Canvas canvas, String text, int x, int y, int size,
+        int color, int weight, int italic, float spacing) {
+        int slot = (size * 31 + weight * 7 + italic) & (labels.length - 1);
+        LabelPaint label = labels[slot];
+        if (label == null || label.size != size || label.weight != weight
+            || label.italic != italic || label.spacing != spacing) {
+            if (label == null)
+                labels[slot] = label = new LabelPaint(paint);
+            label.paint.setTextSize(size);
+            label.paint.setTypeface(typeface(weight, italic));
+            label.paint.setLetterSpacing(size > 0 ? spacing / size : 0);
+            label.paint.getFontMetrics(label.metrics);
+            label.size = size;
+            label.weight = weight;
+            label.italic = italic;
+            label.spacing = spacing;
+        }
+        label.paint.setColor(0xff000000 | color);
+        canvas.drawText(text, x, y - label.metrics.ascent, label.paint);
+        return label;
+    }
     public void drawLabel(Canvas canvas, String text, int x, int y, int size, int color,
         int weight, int italic, float spacing) {
-        font(size, weight, italic);
-        paint.setColor(0xff000000 | color);
-        paint.setLetterSpacing(size > 0 ? spacing / size : 0);
-        paint.getFontMetrics(labelMetrics);
-        canvas.drawText(text, x, y - labelMetrics.ascent, paint);
+        paintLabel(canvas, text, x, y, size, color, weight, italic, spacing);
     }
     public void drawClippedLabel(Canvas canvas, String text, int x, int y, int size,
         int color, int weight, int italic, int clipX, int clipY, int clipW, int clipH,
         float spacing, int decoration, int decorationColor) {
-        if (clipW <= 0 && decoration == 0) {
-            drawLabel(canvas, text, x, y, size, color, weight, italic, spacing);
-            return;
-        }
-        int saved = canvas.save();
-        if (clipW > 0)
+        int saved = 0;
+        if (clipW > 0) {
+            saved = canvas.save();
             canvas.clipRect(clipX, clipY, clipX + clipW, clipY + clipH);
-        drawLabel(canvas, text, x, y, size, color, weight, italic, spacing);
+        }
+        LabelPaint label =
+            paintLabel(canvas, text, x, y, size, color, weight, italic, spacing);
         if (decoration != 0) {
-            Paint.FontMetrics metrics = labelMetrics;
+            Paint.FontMetrics metrics = label.metrics;
+            Paint paint = label.paint;
             float baseline = y - metrics.ascent;
             float width = paint.measureText(text);
             paint.setColor(0xff000000 | decorationColor);
@@ -1069,7 +1103,8 @@ public class ZxActivity extends ResultActivity {
                 canvas.drawRect(x, top, x + width, top + 1, paint);
             }
         }
-        canvas.restoreToCount(saved);
+        if (clipW > 0)
+            canvas.restoreToCount(saved);
     }
 
     // Query before JNI allocates or copies any compressed bytes.

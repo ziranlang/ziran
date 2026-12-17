@@ -152,6 +152,7 @@ static void snapshot_test(void) {
   Scene3dMaterial material = {.has_map = 1,
                               .map = {.bytes = encoded, .length = 4, .resource = 3},
                               .vertex_shader = "void main(){}",
+                              .fragment_shader = "void main(){}",
                               .uniforms = uniforms,
                               .uniform_count = 3};
   Scene3dDraw d[2] = {{.geometry = &geometry, .material = &material},
@@ -189,6 +190,22 @@ static void snapshot_test(void) {
   gpu_three_snapshot_destroy(copy);
   assert(next->draws[0].geometry->positions[0] == 1);
   gpu_three_snapshot_destroy(next);
+  cache = gpu_three_cache_create(decode);
+  GpuThreeFrame *frame = gpu_three_frame(cache, &original);
+  int decoded = decodes;
+  assert(frame && gpu_three_frame(cache, &original) == frame);
+  gpu_three_frame_release(frame);
+  gpu_three_frame_release(frame);
+  d[0].world[12] = 1;
+  GpuThreeFrame *moved = gpu_three_frame(cache, &original);
+  assert(moved && moved != frame && decodes == decoded);
+  d[0].world[12] = 0;
+  assert(gpu_three_frame(cache, &original) == frame);
+  gpu_three_cache_destroy(cache);
+  assert(gpu_three_frame_scene(moved)->draws[0].world[12] == 1);
+  assert(gpu_three_frame_scene(frame)->draws[0].world[12] == 0);
+  gpu_three_frame_release(moved);
+  gpu_three_frame_release(frame);
   cache = gpu_three_cache_create(decode);
   material.map.bytes = broken;
   assert(!gpu_three_snapshot(cache, &original));

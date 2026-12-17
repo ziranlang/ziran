@@ -1,0 +1,313 @@
+#include "platform/gpu/renderer.h"
+#include "platform/gpu/three_snapshot.h"
+#include "platform/gpu/internal.h"
+#include <EGL/egl.h>
+#include <GLES3/gl3.h>
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+static int draws, uploads, textures, retained, released, three_draws, three_width;
+void __real_glDrawArrays(GLenum, GLint, GLsizei);
+
+void __wrap_glDrawArrays(GLenum m, GLint f, GLsizei n) {
+  draws++;
+  __real_glDrawArrays(m, f, n);
+}
+
+void __real_glBufferData(GLenum, GLsizeiptr, const void *, GLenum);
+
+void __wrap_glBufferData(GLenum t, GLsizeiptr n, const void *p, GLenum u) {
+  uploads++;
+  __real_glBufferData(t, n, p, u);
+}
+
+void __real_glTexImage2D(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum,
+                         const void *);
+
+void __wrap_glTexImage2D(GLenum t, GLint l, GLint i, GLsizei w, GLsizei h, GLint b,
+                         GLenum f, GLenum y, const void *p) {
+  textures++;
+  __real_glTexImage2D(t, l, i, w, h, b, f, y, p);
+}
+
+static int text(void *u, GpuBuilder *b, const AppText *t) {
+  (void)u;
+  assert(!strcmp(t->text, "owned"));
+  unsigned char mask[64];
+  memset(mask, 255, sizeof mask);
+  GpuPixels p = {mask, 8, 8, 8, 1};
+  return gpu_builder_glyph(b, &p, 50, 5, 0xffffff) &&
+         gpu_builder_glyph(b, &p, 58, 5, 0xffffff);
+}
+
+static int image(void *u, GpuBuilder *b, const AppImage *im) {
+  (void)u;
+  unsigned char pixels[16];
+  for (int i = 0; i < 4; i++) {
+    pixels[i * 4] = pixels[i * 4 + 1] = 0;
+    pixels[i * 4 + 2] = pixels[i * 4 + 3] = 255;
+  }
+  GpuPixels p = {pixels, 2, 2, 8, 0};
+  return gpu_builder_texture(b, &p, im->x, im->y, im->w, im->h, 0, 0xffffffff);
+}
+
+static void *retain(void *u, const AppImage *im) {
+  (void)u;
+  (void)im;
+  retained++;
+  int *p = malloc(sizeof *p);
+  assert(p);
+  *p = 42;
+  return p;
+}
+
+static void release(void *u, void *p) {
+  (void)u;
+  assert(*(int *)p == 42);
+  released++;
+  free(p);
+}
+
+static int failing_text(void *u, GpuBuilder *b, const AppText *t) {
+  (void)u;
+  (void)b;
+  (void)t;
+  return 0;
+}
+
+static int three(void *u, void *p, unsigned fbo, int w, int h) {
+  (void)u;
+  assert(*(int *)p == 42);
+  assert(w == three_width && h == three_width);
+  three_draws++;
+  glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+  glViewport(0, 0, w, h);
+  glClearColor(0, 1, 0, 1);
+  glClear(GL_COLOR_BUFFER_BIT);
+  glEnable(GL_SCISSOR_TEST);
+  glScissor(0, 0, 0, 0);
+  glDisable(GL_BLEND);
+  glUseProgram(0);
+  glBindVertexArray(0);
+  return 1;
+}
+
+static void pixel(int x, int y, int r, int g, int b) {
+  unsigned char p[4];
+  glReadPixels(x, 127 - y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, p);
+  if (abs(p[0] - r) > 3 || abs(p[1] - g) > 3 || abs(p[2] - b) > 3) {
+    fprintf(stderr, "pixel %d,%d: %u %u %u expected %d %d %d\n", x, y, p[0], p[1], p[2],
+            r, g, b);
+    abort();
+  }
+}
+
+static void rect(App *a, int x, int y, int w, int h, int radius, unsigned long color) {
+  int n = a->nrect++;
+  a->rect[n] =
+      (AppRect){.x = x, .y = y, .w = w, .h = h, .radius = radius, .color = color};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintRect, .index = n};
+}
+
+static unsigned char *decode(const AppImage *im, int *w, int *h) {
+  assert(im->source == (void *)42);
+  *w = *h = 2;
+  unsigned char *p = malloc(16);
+  memset(p, 127, 16);
+  return p;
+}
+
+static void snapshot_test(void) {
+  float pos[] = {1, 2, 3};
+  Scene3dGeometry geometry = {.positions = pos, .vertex_count = 1};
+  Scene3dUniform uniform = {.name = "texture",
+                            .type = Scene3dUniformTexture,
+                            .image = {.source = (void *)42}};
+  Scene3dMaterial material = {.has_map = 1,
+                              .map = {.source = (void *)42},
+                              .vertex_shader = "void main(){}",
+                              .uniforms = &uniform,
+                              .uniform_count = 1};
+  Scene3dDraw d = {.geometry = &geometry, .material = &material};
+  Scene3d original = {.width = 1, .height = 1, .draws = &d, .draw_count = 1};
+  Scene3d *copy = gpu_three_snapshot(&original, decode);
+  assert(copy);
+  pos[0] = 99;
+  uniform.name = "gone";
+  assert(copy->draws[0].geometry->positions[0] == 1);
+  assert(!strcmp(copy->draws[0].material->uniforms[0].name, "texture"));
+  int w, h;
+  unsigned char *p = gpu_three_snapshot_decode(&copy->draws[0].material->map, &w, &h);
+  assert(p && w == 2 && h == 2 && p[0] == 127);
+  free(p);
+  gpu_three_snapshot_destroy(copy);
+  assert(!gpu_three_snapshot(&original, NULL));
+}
+
+static App *scene_app(void) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  rect(a, 4, 4, 40, 40, 10, 0xff0000);
+  a->ntext = 1;
+  a->text[0].text = "owned";
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintText};
+  a->nimage = 2;
+  a->image[0] = (AppImage){.x = 70, .y = 5, .w = 8, .h = 8};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintImage};
+  a->image[1] = (AppImage){.x = 100, .y = 5, .w = 12, .h = 12, .scene3d = (void *)1};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintImage, .index = 1};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintOpacityBegin, .index = 32768};
+  rect(a, 4, 60, 20, 20, 0, 0xff0000);
+  rect(a, 14, 60, 20, 20, 0, 0xff0000);
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintOpacityEnd};
+  rect(a, 90, 60, 30, 30, 0, 0xff0000);
+  a->paint[a->npaint - 1].shape_count = 1;
+  a->paint[a->npaint - 1].shape =
+      (AppShape){.kind = APP_SHAPE_CIRCLE, .x = 90, .y = 60, .w = 20, .h = 20};
+  a->paint[a->npaint++] = (AppPaint){
+      .kind = PaintTransformBegin, .index = 1, .transform = {1, 0, 0, 1, 30, 0}};
+  rect(a, 2, 90, 10, 10, 0, 0xff0000);
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintTransformEnd};
+  rect(a, 50, 90, 20, 20, 4, 0xffffff);
+  a->rect[a->nrect - 1].shadows = (BoxShadows){
+      .count = 1, .layers = {{.x = 3, .y = 3, .blur = 4, .color = 0x800000ff}}};
+  return a;
+}
+
+static void failure_test(void) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 32;
+  a->nimage = 1;
+  a->image[0] = (AppImage){.x = 1, .y = 1, .w = 8, .h = 8, .scene3d = (void *)1};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintImage};
+  a->ntext = 1;
+  a->text[0].text = "owned";
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintText};
+  GpuCapture capture = {
+      .text = failing_text, .retain_three = retain, .release_three = release};
+  char error[128];
+  int before = released;
+  assert(!gpu_scene_capture(a, &capture, error, sizeof error));
+  assert(!strcmp(error, "capture provider failed"));
+  assert(released == before + 1 && retained == released);
+  a->npaint = 0;
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintOpacityEnd};
+  assert(!gpu_scene_capture(a, &capture, error, sizeof error));
+  assert(!strcmp(error, "unbalanced opacity end"));
+  a->paint[0] = (AppPaint){.kind = PaintOpacityBegin, .index = 65535};
+  assert(!gpu_scene_capture(a, &capture, error, sizeof error));
+  assert(!strcmp(error, "unclosed scene group"));
+  free(a);
+}
+
+int main(void) {
+  snapshot_test();
+  failure_test();
+  EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+  EGLint major, minor;
+  assert(eglInitialize(display, &major, &minor));
+  assert(eglBindAPI(EGL_OPENGL_ES_API));
+  EGLint attrs[] = {EGL_SURFACE_TYPE,
+                    EGL_PBUFFER_BIT,
+                    EGL_RENDERABLE_TYPE,
+                    EGL_OPENGL_ES3_BIT,
+                    EGL_RED_SIZE,
+                    8,
+                    EGL_GREEN_SIZE,
+                    8,
+                    EGL_BLUE_SIZE,
+                    8,
+                    EGL_ALPHA_SIZE,
+                    8,
+                    EGL_NONE};
+  EGLConfig config;
+  EGLint count;
+  assert(eglChooseConfig(display, attrs, &config, 1, &count) && count);
+  EGLint context_attrs[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE},
+         surface_attrs[] = {EGL_WIDTH, 256, EGL_HEIGHT, 256, EGL_NONE};
+  EGLContext context = eglCreateContext(display, config, EGL_NO_CONTEXT, context_attrs);
+  EGLSurface surface = eglCreatePbufferSurface(display, config, surface_attrs);
+  assert(eglMakeCurrent(display, surface, surface, context));
+  printf("GPU test GLES: %s / %s\n", glGetString(GL_VERSION), glGetString(GL_RENDERER));
+  App *a = scene_app();
+  GpuCapture capture = {
+      .text = text, .image = image, .retain_three = retain, .release_three = release};
+  char error[512];
+  GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+  if (!s) {
+    fprintf(stderr, "capture: %s\n", error);
+    abort();
+  }
+  assert(retained == released + 1);
+  assert(s->texture_count == 2);
+  assert(gpu_scene_batch_count(s) == 8);
+  for (size_t i = 0; i < s->texture_count; i++) {
+    assert(s->textures[i].width == 1024 && s->textures[i].height < 64);
+  }
+  a->rect[0].color = 0x00ff00;
+  free(a);
+  GpuRenderHost host = {.three = three};
+  GpuRenderer *renderer = gpu_renderer_create(&host, error, sizeof error);
+  if (!renderer) {
+    fprintf(stderr, "create: %s\n", error);
+    abort();
+  }
+  three_width = 12;
+  if (gpu_renderer_draw(renderer, s, 0, 0) != 1) {
+    fprintf(stderr, "draw: %s\n", gpu_renderer_error(renderer));
+    abort();
+  }
+  pixel(20, 20, 255, 0, 0);
+  pixel(4, 4, 0, 0, 0);
+  pixel(52, 7, 255, 255, 255);
+  pixel(60, 7, 255, 255, 255);
+  pixel(72, 7, 0, 0, 255);
+  pixel(105, 10, 0, 255, 0);
+  pixel(6, 65, 128, 0, 0);
+  pixel(18, 65, 128, 0, 0);
+  pixel(90, 60, 0, 0, 0);
+  pixel(100, 70, 255, 0, 0);
+  pixel(35, 95, 255, 0, 0);
+  pixel(4, 95, 0, 0, 0);
+  assert(three_draws == 1);
+  int previous_draws = draws, previous_uploads = uploads;
+  glEnable(0xdead);
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 0);
+  assert(glGetError() == GL_INVALID_ENUM);
+  assert(draws == previous_draws && uploads == previous_uploads);
+  assert(gpu_renderer_draw(renderer, s, 0, 1) == 1);
+  assert(uploads == previous_uploads);
+  assert(three_draws == 2);
+  int previous_textures = textures;
+  App *again = scene_app();
+  GpuScene *same = gpu_scene_capture(again, &capture, error, sizeof error);
+  free(again);
+  assert(same && gpu_renderer_draw(renderer, same, 0, 0) == 1);
+  assert(textures == previous_textures && uploads == previous_uploads + 1);
+  pixel(72, 7, 0, 0, 255);
+  gpu_scene_destroy(s);
+  s = same;
+  gpu_renderer_viewport(renderer, 256, 256);
+  three_width = 24;
+  previous_uploads = uploads;
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  assert(uploads == previous_uploads);
+  unsigned char physical[4];
+  glReadPixels(40, 215, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, physical);
+  assert(physical[0] == 255 && physical[1] == 0);
+  gpu_renderer_forget(renderer);
+  gpu_scene_destroy(s);
+  assert(released == retained);
+  gpu_renderer_destroy(renderer);
+  eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+  eglDestroySurface(display, surface);
+  eglDestroyContext(display, context);
+  eglTerminate(display);
+  puts("gpu_scene_test: passed immutable capture, batching, glyph atlas, textures, "
+       "rounded/ellipse clips, opacity, transform, shadow, Three, density and idle "
+       "submission");
+  return 0;
+}

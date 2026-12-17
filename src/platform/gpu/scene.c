@@ -1,0 +1,680 @@
+#include "internal.h"
+#include "../../ui/masks.h"
+#include <limits.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+  float matrix[6];
+  int clip_count;
+  GpuClip clips[GPU_MAX_CLIPS];
+} State;
+
+typedef struct {
+  int page, x, y, row;
+} Atlas;
+
+struct GpuBuilder {
+  GpuScene *scene;
+  State state;
+  char *error;
+  size_t error_size;
+  int failed;
+  Atlas atlas[2];
+  int group_count;
+  int groups[GPU_MAX_GROUPS];
+  float alpha[GPU_MAX_GROUPS];
+  float bounds[GPU_MAX_GROUPS][4];
+};
+
+static const float identity[6] = {1, 0, 0, 1, 0, 0};
+
+static int fail(GpuBuilder *b, const char *s) {
+  if (!b->failed && b->error_size) {
+    snprintf(b->error, b->error_size, "%s", s);
+  }
+  b->failed = 1;
+  return 0;
+}
+
+static int grow(void **p, size_t *cap, size_t n, size_t size) {
+  if (n <= *cap) {
+    return 1;
+  }
+  size_t c = *cap ? *cap * 2 : 16;
+  if (c < n) {
+    c = n;
+  }
+  if (c > SIZE_MAX / size) {
+    return 0;
+  }
+  void *q = realloc(*p, c * size);
+  if (!q) {
+    return 0;
+  }
+  *p = q;
+  *cap = c;
+  return 1;
+}
+
+static void rgb(unsigned long c, float *o) {
+  float a = c == STYLE_TRANSPARENT ? 0 : style_background_alpha(c) / 255.f;
+  o[0] = ((c >> 16) & 255) / 255.f * a;
+  o[1] = ((c >> 8) & 255) / 255.f * a;
+  o[2] = (c & 255) / 255.f * a;
+  o[3] = a;
+}
+
+static void rgba(uint32_t c, float *o) {
+  float a = (c & 255) / 255.f;
+  o[0] = ((c >> 24) & 255) / 255.f * a;
+  o[1] = ((c >> 16) & 255) / 255.f * a;
+  o[2] = ((c >> 8) & 255) / 255.f * a;
+  o[3] = a;
+}
+
+static GpuBatch *batch(GpuBuilder *b, int kind, int texture) {
+  GpuScene *s = b->scene;
+  GpuBatch *p = s->batch_count ? &s->batches[s->batch_count - 1] : NULL;
+  if (kind == GPU_DRAW && p && p->kind == GPU_DRAW &&
+      p->clip_count == b->state.clip_count &&
+      !memcmp(p->clips, b->state.clips, p->clip_count * sizeof(GpuClip))) {
+    if (texture < 0 || p->texture == texture) {
+      return p;
+    }
+    if (p->texture < 0) {
+      p->texture = texture;
+      return p;
+    }
+  }
+  if (!grow((void **)&s->batches, &s->batch_capacity, s->batch_count + 1, sizeof *p)) {
+    fail(b, "batch allocation failed");
+    return NULL;
+  }
+  p = &s->batches[s->batch_count++];
+  memset(p, 0, sizeof *p);
+  p->kind = kind;
+  p->texture = texture;
+  p->first = (int)s->vertex_count;
+  p->clip_count = b->state.clip_count;
+  memcpy(p->clips, b->state.clips, p->clip_count * sizeof(GpuClip));
+  return p;
+}
+
+static int emit(GpuBuilder *b, const float *m, float x, float y, float w, float h,
+                float radius, float border, float mode, const float *color,
+                const float *uv) {
+  GpuScene *s = b->scene;
+  if (s->vertex_count > INT_MAX - 6) {
+    return fail(b, "vertex limit exceeded");
+  }
+  if (!grow((void **)&s->vertices, &s->vertex_capacity, s->vertex_count + 6,
+            sizeof(GpuVertex))) {
+    return fail(b, "vertex allocation failed");
+  }
+  static const int corners[6] = {0, 1, 2, 2, 1, 3};
+  float r = fmaxf(0, fminf(radius, fminf(w, h) * .5f));
+  float *g = b->group_count ? b->bounds[b->group_count - 1] : NULL;
+  for (int i = 0; i < 6; i++) {
+    int k = corners[i];
+    GpuVertex *v = &s->vertices[s->vertex_count++];
+    float px = x + (k & 1 ? w : 0), py = y + (k & 2 ? h : 0);
+    v->position[0] = m[0] * px + m[2] * py + m[4];
+    v->position[1] = m[1] * px + m[3] * py + m[5];
+    v->local[0] = px;
+    v->local[1] = py;
+    v->uv[0] = uv[k & 1 ? 2 : 0];
+    v->uv[1] = uv[k & 2 ? 3 : 1];
+    memcpy(v->color, color, sizeof v->color);
+    v->box[0] = x;
+    v->box[1] = y;
+    v->box[2] = w;
+    v->box[3] = h;
+    v->params[0] = r;
+    v->params[1] = border;
+    v->params[2] = mode;
+    v->params[3] = 0;
+    if (g) {
+      g[0] = fminf(g[0], v->position[0]);
+      g[1] = fminf(g[1], v->position[1]);
+      g[2] = fmaxf(g[2], v->position[0]);
+      g[3] = fmaxf(g[3], v->position[1]);
+    }
+  }
+  return 1;
+}
+
+static int quad(GpuBuilder *b, int texture, float x, float y, float w, float h,
+                float radius, float border, float mode, const float *color,
+                const float *uv) {
+  if (b->failed) {
+    return 0;
+  }
+  if (!(isfinite(x) && isfinite(y) && isfinite(w) && isfinite(h) && isfinite(radius) &&
+        isfinite(border))) {
+    return fail(b, "non-finite geometry");
+  }
+  if (w <= 0 || h <= 0) {
+    return 1;
+  }
+  GpuBatch *p = batch(b, GPU_DRAW, texture);
+  if (!p || !emit(b, b->state.matrix, x, y, w, h, radius, border, mode, color, uv)) {
+    return 0;
+  }
+  p->count += 6;
+  return 1;
+}
+
+int gpu_builder_rect(GpuBuilder *b, float x, float y, float w, float h, float r,
+                     float line, unsigned long color, unsigned long edge) {
+  static const float uv[4] = {0, 0, 1, 1};
+  float c[4];
+  rgb(color, c);
+  if (c[3] && !quad(b, -1, x, y, w, h, r, 0, 0, c, uv)) {
+    return 0;
+  }
+  rgb(edge, c);
+  return line <= 0 || !c[3] || quad(b, -1, x, y, w, h, r, line, 0, c, uv);
+}
+
+static int texture_add(GpuBuilder *b, unsigned char *pixels, int w, int h, int mask) {
+  GpuScene *s = b->scene;
+  if (!grow((void **)&s->textures, &s->texture_capacity, s->texture_count + 1,
+            sizeof(GpuTexture))) {
+    free(pixels);
+    fail(b, "texture allocation failed");
+    return -1;
+  }
+  s->textures[s->texture_count] = (GpuTexture){pixels, w, h, mask, 0};
+  return (int)s->texture_count++;
+}
+
+static int pixels_valid(GpuBuilder *b, const GpuPixels *p) {
+  size_t channels = p && p->mask ? 1 : 4;
+  if (!p || !p->pixels || p->width <= 0 || p->height <= 0 || p->width > 16384 ||
+      p->height > 16384 || p->stride < (size_t)p->width * channels) {
+    return fail(b, "invalid texture pixels");
+  }
+  return 1;
+}
+
+static void page_close(GpuBuilder *b, Atlas *a) {
+  if (a->page < 0) {
+    return;
+  }
+  GpuScene *s = b->scene;
+  GpuTexture *t = &s->textures[a->page];
+  int height = a->y + a->row;
+  unsigned char *p =
+      realloc(t->pixels, (size_t)GPU_ATLAS_EDGE * height * (t->mask ? 1 : 4));
+  if (p) {
+    t->pixels = p;
+  }
+  t->height = height;
+  for (size_t i = 0; i < s->batch_count; i++) {
+    const GpuBatch *g = &s->batches[i];
+    if (g->kind == GPU_DRAW && g->texture == a->page) {
+      for (int j = g->first; j < g->first + g->count; j++) {
+        s->vertices[j].uv[1] /= height;
+      }
+    }
+  }
+  a->page = -1;
+}
+
+static int atlas_place(GpuBuilder *b, const GpuPixels *p, int *x, int *y) {
+  Atlas *a = &b->atlas[p->mask ? 1 : 0];
+  int w = p->width + 2, h = p->height + 2, c = p->mask ? 1 : 4;
+  if (a->page >= 0 && a->x + w > GPU_ATLAS_EDGE) {
+    a->x = 0;
+    a->y += a->row;
+    a->row = 0;
+  }
+  if (a->page >= 0 && a->y + h > GPU_ATLAS_EDGE) {
+    page_close(b, a);
+  }
+  if (a->page < 0) {
+    unsigned char *page = calloc((size_t)GPU_ATLAS_EDGE * GPU_ATLAS_EDGE, c);
+    if (!page) {
+      fail(b, "atlas allocation failed");
+      return -1;
+    }
+    a->page = texture_add(b, page, GPU_ATLAS_EDGE, GPU_ATLAS_EDGE, p->mask != 0);
+    if (a->page < 0) {
+      return -1;
+    }
+    a->x = a->y = a->row = 0;
+  }
+  unsigned char *page = b->scene->textures[a->page].pixels;
+  size_t pitch = (size_t)GPU_ATLAS_EDGE * c, span = (size_t)p->width * c;
+  for (int row = -1; row <= p->height; row++) {
+    int from = row < 0 ? 0 : row < p->height ? row : p->height - 1;
+    const unsigned char *in = p->pixels + (size_t)from * p->stride;
+    unsigned char *out = page + (size_t)(a->y + 1 + row) * pitch + (size_t)a->x * c;
+    memcpy(out, in, c);
+    memcpy(out + c, in, span);
+    memcpy(out + c + span, in + span - c, c);
+  }
+  *x = a->x + 1;
+  *y = a->y + 1;
+  a->x += w;
+  if (h > a->row) {
+    a->row = h;
+  }
+  return a->page;
+}
+
+static int atlas_quad(GpuBuilder *b, const GpuPixels *p, float x, float y, float w,
+                      float h, float radius, const float *color, const float *uv) {
+  int tx, ty, page = atlas_place(b, p, &tx, &ty);
+  if (page < 0) {
+    return 0;
+  }
+  float mapped[4] = {(tx + uv[0] * p->width) / GPU_ATLAS_EDGE, ty + uv[1] * p->height,
+                     (tx + uv[2] * p->width) / GPU_ATLAS_EDGE, ty + uv[3] * p->height};
+  return quad(b, page, x, y, w, h, radius, 0, p->mask ? 2 : 1, color, mapped);
+}
+
+static int texture_copy(GpuBuilder *b, const GpuPixels *p) {
+  size_t stride = (size_t)p->width * (p->mask ? 1 : 4);
+  unsigned char *copy = malloc(stride * p->height);
+  if (!copy) {
+    fail(b, "pixel allocation failed");
+    return -1;
+  }
+  for (int y = 0; y < p->height; y++) {
+    memcpy(copy + y * stride, p->pixels + y * p->stride, stride);
+  }
+  return texture_add(b, copy, p->width, p->height, p->mask != 0);
+}
+
+int gpu_builder_texture_uv(GpuBuilder *b, const GpuPixels *p, float x, float y, float w,
+                           float h, float r, uint32_t tint, float u0, float v0,
+                           float u1, float v1) {
+  if (b->failed || !pixels_valid(b, p)) {
+    return 0;
+  }
+  if (!(w > 0 && h > 0)) {
+    return isfinite(w) && isfinite(h) ? 1 : fail(b, "non-finite geometry");
+  }
+  float c[4], uv[4] = {u0, v0, u1, v1};
+  rgba(tint, c);
+  if (p->width <= GPU_ATLAS_EDGE - 2 && p->height <= GPU_ATLAS_ITEM) {
+    return atlas_quad(b, p, x, y, w, h, r, c, uv);
+  }
+  int id = texture_copy(b, p);
+  return id >= 0 && quad(b, id, x, y, w, h, r, 0, p->mask ? 2 : 1, c, uv);
+}
+
+int gpu_builder_texture(GpuBuilder *b, const GpuPixels *p, float x, float y, float w,
+                        float h, float r, uint32_t tint) {
+  return gpu_builder_texture_uv(b, p, x, y, w, h, r, tint, 0, 0, 1, 1);
+}
+
+int gpu_builder_glyph(GpuBuilder *b, const GpuPixels *p, float x, float y,
+                      unsigned long color) {
+  static const float uv[4] = {0, 0, 1, 1};
+  if (b->failed) {
+    return 0;
+  }
+  if (!p || !p->mask) {
+    return fail(b, "glyph must be a mask");
+  }
+  if (p->width <= 0 || p->height <= 0) {
+    return 1;
+  }
+  if (!pixels_valid(b, p)) {
+    return 0;
+  }
+  if (p->width > GPU_ATLAS_EDGE - 2 || p->height > GPU_ATLAS_EDGE - 2) {
+    return fail(b, "glyph exceeds atlas page");
+  }
+  float c[4];
+  rgb(color, c);
+  return atlas_quad(b, p, x, y, p->width, p->height, 0, c, uv);
+}
+
+static int clip(GpuBuilder *b, float x, float y, float w, float h, float r, int kind) {
+  if (b->state.clip_count == GPU_MAX_CLIPS) {
+    return fail(b, "clip nesting exceeds GPU_MAX_CLIPS");
+  }
+  GpuClip *c = &b->state.clips[b->state.clip_count++];
+  memset(c, 0, sizeof *c);
+  float *m = b->state.matrix;
+  double d = app_transform_determinant(m);
+  if (!d) {
+    c->box[2] = c->box[3] = -1;
+    return 1;
+  }
+  c->inverse[0] = m[3] / d;
+  c->inverse[1] = -m[1] / d;
+  c->inverse[2] = -m[2] / d;
+  c->inverse[3] = m[0] / d;
+  c->inverse[4] = -(c->inverse[0] * m[4] + c->inverse[2] * m[5]);
+  c->inverse[5] = -(c->inverse[1] * m[4] + c->inverse[3] * m[5]);
+  c->box[0] = x;
+  c->box[1] = y;
+  c->box[2] = w;
+  c->box[3] = h;
+  c->radius = fmaxf(0, fminf(r, fminf(w, h) * .5f));
+  c->kind = kind;
+  return 1;
+}
+
+static int command_clip(GpuBuilder *b, const AppPaint *p) {
+  if (p->clipped && !clip(b, p->clip.x, p->clip.y, p->clip.w, p->clip.h, 0, 0)) {
+    return 0;
+  }
+  const AppShape *s = &p->shape;
+  return !p->shape_count || clip(b, s->x, s->y, s->w, s->h, s->radius,
+                                 s->kind == APP_SHAPE_CIRCLE ? 2 : 1);
+}
+
+static int box(GpuBuilder *b, const AppRect *r) {
+  for (int i = r->shadows.count - 1; i >= 0; i--) {
+    const BoxShadow *s = &r->shadows.layers[i];
+    int w, h;
+    unsigned char *mask =
+        ui_mask_shadow(r->w, r->h, r->radius, s, UI_MASK_SAMPLES_4, &w, &h);
+    if (!mask) {
+      return fail(b, "shadow mask failed");
+    }
+    int pad = ui_mask_shadow_pad(s->blur, s->spread);
+    GpuPixels p = {mask, w, h, (size_t)w, 1};
+    uint32_t c = (uint32_t)(s->color << 8) | (s->color >> 24);
+    int ok =
+        gpu_builder_texture(b, &p, r->x + s->x - pad, r->y + s->y - pad, w, h, 0, c);
+    free(mask);
+    if (!ok) {
+      return 0;
+    }
+  }
+  if (r->appearance.kind || r->css_box.active || r->background_gradient) {
+    return b->scene->capture.box ? b->scene->capture.box(b->scene->capture.user, b, r)
+                                 : fail(b, "CSS/native box provider unavailable");
+  }
+  return gpu_builder_rect(b, r->x, r->y, r->w, r->h, r->radius, r->border, r->color,
+                          r->border_color);
+}
+
+static int group_begin(GpuBuilder *b, int opacity) {
+  if (b->group_count == GPU_MAX_GROUPS) {
+    return fail(b, "opacity nesting exceeded");
+  }
+  GpuBatch *g = batch(b, GPU_GROUP_BEGIN, -1);
+  if (!g) {
+    return 0;
+  }
+  int top = b->group_count++;
+  b->groups[top] = (int)(g - b->scene->batches);
+  b->alpha[top] = fmaxf(0, fminf(1, opacity / 65535.f));
+  b->bounds[top][0] = b->bounds[top][1] = INFINITY;
+  b->bounds[top][2] = b->bounds[top][3] = -INFINITY;
+  return 1;
+}
+
+static int group_end(GpuBuilder *b) {
+  if (!b->group_count) {
+    return fail(b, "unbalanced opacity end");
+  }
+  GpuScene *s = b->scene;
+  int top = --b->group_count;
+  GpuBatch *begin = &s->batches[b->groups[top]];
+  const float *g = b->bounds[top];
+  float x0 = fmaxf(0, floorf(g[0]) - 1), y0 = fmaxf(0, floorf(g[1]) - 1);
+  float x1 = fminf(s->width, ceilf(g[2]) + 1), y1 = fminf(s->height, ceilf(g[3]) + 1);
+  if (!(x1 > x0 && y1 > y0)) {
+    x0 = y0 = x1 = y1 = 0;
+  }
+  begin->bounds[0] = x0;
+  begin->bounds[1] = y0;
+  begin->bounds[2] = x1;
+  begin->bounds[3] = y1;
+  State outer = b->state;
+  b->state.clip_count = begin->clip_count;
+  memcpy(b->state.clips, begin->clips, begin->clip_count * sizeof(GpuClip));
+  GpuBatch *end = batch(b, GPU_GROUP_END, -1);
+  b->state = outer;
+  if (!end) {
+    return 0;
+  }
+  if (x1 <= x0) {
+    return 1;
+  }
+  float a = b->alpha[top], c[4] = {a, a, a, a};
+  float uv[4] = {x0 / s->width, 1 - y0 / s->height, x1 / s->width, 1 - y1 / s->height};
+  if (!emit(b, identity, x0, y0, x1 - x0, y1 - y0, 0, 0, 1, c, uv)) {
+    return 0;
+  }
+  s->batches[s->batch_count - 1].count = 6;
+  return 1;
+}
+
+static int three(GpuBuilder *b, const AppImage *im) {
+  static const float white[4] = {1, 1, 1, 1}, uv[4] = {0, 1, 1, 0};
+  GpuScene *s = b->scene;
+  if (!s->capture.retain_three || !s->capture.release_three) {
+    return fail(b, "Three lifetime provider unavailable");
+  }
+  if (im->w <= 0 || im->h <= 0) {
+    return 1;
+  }
+  GpuBatch *g = batch(b, GPU_THREE, -1);
+  if (!g) {
+    return 0;
+  }
+  g->width = im->w;
+  g->height = im->h;
+  g->three = s->capture.retain_three(s->capture.user, im);
+  if (!g->three) {
+    return fail(b, "Three scene capture failed");
+  }
+  if (!emit(b, b->state.matrix, im->x, im->y, im->w, im->h, im->radius, 0, 1, white,
+            uv)) {
+    return 0;
+  }
+  s->batches[s->batch_count - 1].count = 6;
+  return 1;
+}
+
+static uint64_t hash(const unsigned char *p, size_t n) {
+  uint64_t h = 0x9e3779b97f4a7c15ull ^ n, v;
+  size_t i = 0;
+  for (; i + 8 <= n; i += 8) {
+    memcpy(&v, p + i, 8);
+    v *= 0xff51afd7ed558ccdull;
+    v ^= v >> 33;
+    h = (h ^ v) * 0xc4ceb9fe1a85ec53ull;
+    h ^= h >> 29;
+  }
+  v = 0;
+  memcpy(&v, p + i, n - i);
+  h = (h ^ v) * 0xff51afd7ed558ccdull;
+  h ^= h >> 33;
+  h *= 0xc4ceb9fe1a85ec53ull;
+  return h ^ (h >> 33);
+}
+
+void gpu_scene_destroy(GpuScene *s) {
+  if (!s) {
+    return;
+  }
+  for (size_t i = 0; i < s->batch_count; i++) {
+    if (s->batches[i].three) {
+      s->capture.release_three(s->capture.user, s->batches[i].three);
+    }
+  }
+  for (size_t i = 0; i < s->texture_count; i++) {
+    free(s->textures[i].pixels);
+  }
+  free(s->vertices);
+  free(s->batches);
+  free(s->textures);
+  free(s);
+}
+
+int gpu_scene_width(const GpuScene *s) {
+  return s ? s->width : 0;
+}
+
+int gpu_scene_height(const GpuScene *s) {
+  return s ? s->height : 0;
+}
+
+size_t gpu_scene_vertex_count(const GpuScene *s) {
+  return s ? s->vertex_count : 0;
+}
+
+size_t gpu_scene_batch_count(const GpuScene *s) {
+  return s ? s->batch_count : 0;
+}
+
+static int paint(GpuBuilder *b, const App *a, const AppPaint *p) {
+  GpuScene *s = b->scene;
+  int n = p->index;
+  switch (p->kind) {
+  case PaintRect:
+    return n >= 0 && n < a->nrect ? box(b, &a->rect[n])
+                                  : fail(b, "invalid rect paint index");
+  case PaintText:
+    if (n < 0 || n >= a->ntext) {
+      return fail(b, "invalid text paint index");
+    }
+    if (!s->capture.text) {
+      return fail(b, "text provider unavailable");
+    }
+    return s->capture.text(s->capture.user, b, &a->text[n]);
+  case PaintButton: {
+    if (n < 0 || n >= a->nbutton) {
+      return fail(b, "invalid button paint index");
+    }
+    if (!s->capture.button) {
+      return fail(b, "button provider unavailable");
+    }
+    const AppButton *btn = &a->button[n];
+    AppRect face = {.x = btn->x,
+                    .y = btn->y,
+                    .w = btn->w,
+                    .h = btn->h,
+                    .radius = btn->radius,
+                    .color = STYLE_TRANSPARENT,
+                    .border_color = STYLE_TRANSPARENT,
+                    .shadows = btn->shadows};
+    return box(b, &face) && s->capture.button(s->capture.user, b, btn);
+  }
+  case PaintImage:
+    if (n < 0 || n >= a->nimage) {
+      return fail(b, "invalid image paint index");
+    }
+    if (a->image[n].scene3d) {
+      return three(b, &a->image[n]);
+    }
+    if (!s->capture.image) {
+      return fail(b, "image/SVG provider unavailable");
+    }
+    return s->capture.image(s->capture.user, b, &a->image[n]);
+  case PaintBackdrop: {
+    static const float uv[4] = {0, 0, 1, 1};
+    float alpha = (n & 255) / 255.f, c[4] = {((unsigned)n >> 24) / 255.f * alpha,
+                                             ((n >> 16) & 255) / 255.f * alpha,
+                                             ((n >> 8) & 255) / 255.f * alpha, alpha};
+    return quad(b, -1, 0, 0, a->w, a->h, 0, 0, 0, c, uv);
+  }
+  default:
+    return fail(b, "unknown paint kind");
+  }
+}
+
+GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error,
+                            size_t capacity) {
+  if (capacity) {
+    error[0] = 0;
+  }
+  if (!a || a->nrect < 0 || a->nrect > MAX_RECT || a->nbutton < 0 ||
+      a->nbutton > MAX_BUTTON || a->ntext < 0 || a->ntext > MAX_TEXT || a->nimage < 0 ||
+      a->nimage > MAX_IMAGE || a->w <= 0 || a->h <= 0 || a->npaint < 0 ||
+      a->npaint > MAX_PAINT) {
+    if (capacity) {
+      snprintf(error, capacity, "invalid App scene");
+    }
+    return NULL;
+  }
+  GpuScene *s = calloc(1, sizeof *s);
+  if (!s) {
+    if (capacity) {
+      snprintf(error, capacity, "scene allocation failed");
+    }
+    return NULL;
+  }
+  s->width = a->w;
+  s->height = a->h;
+  rgb(a->bg, s->background);
+  if (capture) {
+    s->capture = *capture;
+  }
+  GpuBuilder b = {.scene = s, .error = error, .error_size = capacity};
+  b.atlas[0].page = b.atlas[1].page = -1;
+  memcpy(b.state.matrix, identity, sizeof identity);
+  State stack[GPU_MAX_GROUPS];
+  int depth = 0;
+  for (int i = 0; i <= a->npaint && !b.failed; i++) {
+    if (a->editor.visible && i == a->editor.paint_after &&
+        (!s->capture.editor || !s->capture.editor(s->capture.user, &b, &a->editor))) {
+      fail(&b, "editor provider failed or unavailable");
+      break;
+    }
+    if (i == a->npaint) {
+      break;
+    }
+    const AppPaint *p = &a->paint[i];
+    State saved = b.state;
+    if (p->kind == PaintTransformEnd) {
+      if (!depth) {
+        fail(&b, "unbalanced transform end");
+        break;
+      }
+      b.state = stack[--depth];
+      continue;
+    }
+    if (p->kind == PaintOpacityEnd) {
+      group_end(&b);
+      continue;
+    }
+    if (!command_clip(&b, p)) {
+      break;
+    }
+    if (p->kind == PaintTransformBegin) {
+      if (depth == GPU_MAX_GROUPS) {
+        fail(&b, "transform nesting exceeded");
+        break;
+      }
+      stack[depth++] = saved;
+      if (app_transform_group(p)) {
+        app_transform_multiply(saved.matrix, p->transform, b.state.matrix);
+      }
+      continue;
+    }
+    if (p->kind == PaintOpacityBegin) {
+      group_begin(&b, p->index);
+    } else if (!paint(&b, a, p)) {
+      fail(&b, "capture provider failed");
+    }
+    b.state = saved;
+  }
+  if (!b.failed && (depth || b.group_count)) {
+    fail(&b, "unclosed scene group");
+  }
+  page_close(&b, &b.atlas[0]);
+  page_close(&b, &b.atlas[1]);
+  if (b.failed) {
+    gpu_scene_destroy(s);
+    return NULL;
+  }
+  for (size_t i = 0; i < s->texture_count; i++) {
+    GpuTexture *t = &s->textures[i];
+    t->hash = hash(t->pixels, (size_t)t->width * t->height * (t->mask ? 1 : 4));
+  }
+  return s;
+}

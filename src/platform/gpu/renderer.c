@@ -84,8 +84,9 @@ static void info_log(GpuRenderer *r, GLuint object, int program) {
   } else {
     glGetShaderInfoLog(object, length, NULL, log);
   }
-  size_t n = strlen(log), keep = sizeof r->error - 1;
-  fail(r, n > keep ? log + n - keep : log);
+  size_t n = strlen(log), from = n >= sizeof r->error ? n - (sizeof r->error - 1) : 0;
+  memcpy(r->error, log + from, n - from);
+  r->error[n - from] = 0;
   free(log);
 }
 

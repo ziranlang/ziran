@@ -152,3 +152,9 @@ momentarily broken by zx_digest_verified references from
 zx-load-time): make check, coverage:typescript, coverage:javascript,
 four app builds, and — new per coordinator — launching all four apps for a
 few frames each.
+
+Note for the owner: while bisecting the crash earlier today I accidentally
+overwrote the untracked root ziran.toml with a scratch manifest and could
+not recover the original content; I removed the file rather than leave
+scratch config behind. Untracked, so nothing in git history was affected;
+if the file held something wanted, say so and it goes back in.

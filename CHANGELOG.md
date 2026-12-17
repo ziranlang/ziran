@@ -10,8 +10,9 @@
   and skip zero-weight skin influences. Reduce first-use shader work while
   preserving lighting order, rendered pixels and synchronous GLES/WebGL frames.
 
-- Remove superseded ZX03 backend planning guides and document the comparison
-  harness against the current ZX04 LLVM pipeline.
+- Remove superseded ZX03 backend and benchmark guides and document the
+  comparison harness against the current ZX04 LLVM pipeline. Keep historical
+  changelog evidence linked to its original revision.
 
 - Upload Three camera, lighting and fog state once per shader program in each
   frame. Preserve per-object matrices, materials and custom uniform overrides
@@ -333,7 +334,7 @@
   pinned module commits.
 
 - Reuse caller storage for 64-bit results from eligible private C99 functions.
-  [Paired runs](plans/zx04/migration.md#private-c99-return-words) reduced warm
+  [Paired runs](https://git.waozi.xyz/ziran/ziran/src/commit/fe4ec5dc777f15f695c3f72eafae9c6df887b7cc/plans/zx04/migration.md#private-c99-return-words) reduced warm
   medians by 28.9% for 128-bit division and 19.1% for 256-bit arithmetic.
 
 - Pass 64-bit arguments to eligible private C99 functions as two words.
@@ -586,7 +587,7 @@
   native packages from source. Use `--target zx04` or the default `zx` and
   the `ZIRAN_ZX04_` prefix for JIT, training, profile and AOT cache settings.
 - Reuse validated Lua predicate results across identical consecutive numbers
-  in read-only scans. In the [176-level replay](plans/zx04/migration.md#repeated-lua-predicate-inputs),
+  in read-only scans. In the [176-level replay](https://git.waozi.xyz/ziran/ziran/src/commit/fe4ec5dc777f15f695c3f72eafae9c6df887b7cc/plans/zx04/migration.md#repeated-lua-predicate-inputs),
   median move CPU time fell 1.9% with all final boards unchanged.
 
 - Speed up read-only numeric table scans in portable and compiled execution.

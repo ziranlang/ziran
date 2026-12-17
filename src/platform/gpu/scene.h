@@ -41,6 +41,8 @@ int gpu_builder_glyph(GpuBuilder *, const GpuPixels *, float, float, unsigned lo
 GpuImage *gpu_image_create(const GpuPixels *);
 void gpu_image_retain(GpuImage *);
 void gpu_image_release(GpuImage *);
+int gpu_image_width(const GpuImage *);
+int gpu_image_height(const GpuImage *);
 int gpu_builder_image(GpuBuilder *, GpuImage *, float x, float y, float w, float h,
                       float radius, uint32_t tint, float u0, float v0, float u1,
                       float v1);

@@ -186,6 +186,7 @@ static int protected_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   ZxProtection frame = {.parent = protection, .handler = handler};
   ZxFrame *saved_frame = r->frame;
   unsigned saved_depth = r->depth;
+  uint32_t saved_stack_pointer = r->memory.stack;
   ZxStackChunk *saved_stack = r->stack;
   size_t saved_used = saved_stack ? saved_stack->used : 0;
   ZxRoots *saved_roots = r->roots;
@@ -207,6 +208,7 @@ static int protected_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
 #endif
   r->frame = saved_frame;
   r->depth = saved_depth;
+  r->memory.stack = saved_stack_pointer;
   r->stack = saved_stack;
   if (saved_stack) {
     saved_stack->used = saved_used;

@@ -868,6 +868,39 @@ static void decode_op03(Decode03 *d, int last) {
   case V3_BITS:
     require03(in, typed03(d, op, type, a, n, &v), "invalid bit cast");
     break;
+  case V3_LOAD: {
+    require03(in, n == 2 && a[0] < ZX_LOAD_KINDS && type == zx03_load_type(a[0]),
+              "invalid load");
+    uint32_t address = VALUE(1, I32).slot;
+    out = emit03(d, ZX_OP_TYPED_LOAD, 3);
+    out[0] = v.slot = reg03(d);
+    out[1] = a[0];
+    out[2] = address;
+    break;
+  }
+  case V3_STORE: {
+    require03(in, n == 3 && !type && a[0] < ZX_STORE_KINDS, "invalid store");
+    uint32_t address = VALUE(1, I32).slot;
+    uint32_t value = input03(d, a[2], zx03_store_type(a[0])).slot;
+    out = emit03(d, ZX_OP_TYPED_STORE, 3);
+    out[0] = a[0];
+    out[1] = address;
+    out[2] = value;
+    break;
+  }
+  case V3_MEMORY: {
+    uint32_t types[3], result, operands[3];
+    uint32_t count = n ? zx03_memory_shape(a[0], types, &result) : 0;
+    require03(in, count && n == count + 1 && type == result, "invalid memory operation");
+    for (uint32_t k = 0; k < 3; k++) {
+      operands[k] = k < count ? input03(d, a[k + 1], types[k]).slot : operands[0];
+    }
+    out = emit03(d, ZX_OP_TYPED_MEMORY, 5);
+    out[0] = v.slot = reg03(d);
+    out[1] = a[0];
+    memcpy(out + 2, operands, sizeof operands);
+    break;
+  }
   case V3_SELECT: {
     require03(in, n == 3 && type && type != V3_CELL, "invalid select");
     uint32_t c = VALUE(0, BOOL).slot;
@@ -974,12 +1007,11 @@ static void decode_op03(Decode03 *d, int last) {
   case V3_GLOBAL_GET:
   case V3_GLOBAL_SET: {
     int set = op == V3_GLOBAL_SET;
-    require03(in,
-              n == (set ? 3 : 2) && type == (set ? V3_VOID : V3_DYN) &&
-                  a[0] < d->program->module_count,
-              "invalid global");
+    require03(in, n == (set ? 3 : 2) && a[0] < d->program->module_count, "invalid global");
     ZxModule *m = &d->program->modules[a[0]];
     require03(in, a[1] < m->slots, "invalid global slot");
+    uint32_t slot_type = m->types ? m->types[a[1]] : V3_DYN;
+    require03(in, type == (set ? V3_VOID : slot_type), "invalid global type");
     if (a[0] != d->fn->module) {
       uint32_t i = 0;
       while (i < m->export_count && m->exports[i].slot != a[1]) {
@@ -997,7 +1029,7 @@ static void decode_op03(Decode03 *d, int last) {
     out[0] = a[0];
     out[1] = a[1];
     if (set) {
-      out[2] = VALUE(2, DYN).slot;
+      out[2] = input03(d, a[2], slot_type).slot;
     }
     break;
   }
@@ -1135,7 +1167,7 @@ static void decode_op03(Decode03 *d, int last) {
   if (type) {
     define03(d, v);
   } else if (op != V3_JUMP && op != V3_BRANCH && op != V3_RETURN && op != V3_LINE &&
-             op != V3_SCOPE_EXIT && op != V3_CALL) {
+             op != V3_SCOPE_EXIT && op != V3_CALL && op != V3_STORE && op != V3_MEMORY) {
     d->nonscalar = 1;
   }
   if (a != small) {
@@ -1566,7 +1598,15 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     m->slots = vector03(in, 4);
     m->globals = alloc(m->slots, sizeof *m->globals);
     for (uint32_t k = 0; k < m->slots; k++) {
-      require03(in, word(in) == V3_DYN, "unsupported global type");
+      uint32_t type = word(in);
+      require03(in, type == V3_DYN || type == V3_I32, "unsupported global type");
+      if (type != V3_DYN) {
+        if (!m->types) {
+          m->types = alloc(m->slots, 1);
+          memset(m->types, V3_DYN, m->slots);
+        }
+        m->types[k] = (unsigned char)type;
+      }
     }
     m->export_count = vector03(in, 12);
     m->exports = alloc(m->export_count, sizeof *m->exports);

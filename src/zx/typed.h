@@ -2,6 +2,7 @@
 #define ZIRAN_ZX_TYPED_H
 
 #include "i32.h"
+#include "memory.h"
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
@@ -310,6 +311,133 @@ static inline ZxValue zx_typed_unbox(unsigned type, ZxValue v) {
     zx_error("unbox type mismatch");
   }
   return v;
+}
+
+/* ---------- linear C memory ---------- */
+
+static inline uint32_t zx_typed_address(ZxValue v) {
+  return (uint32_t)v.number;
+}
+
+static inline ZxValue zx_typed_load(ZxRuntime *r, unsigned kind, ZxValue address) {
+  ZxMemory *m = &r->memory;
+  uint32_t at = zx_typed_address(address);
+  const unsigned char *p = m->base + at;
+  switch (kind) {
+  case ZX_LOAD_U8:
+    return zx_typed_value(V3_I32, p[0]);
+  case ZX_LOAD_S8:
+    return zx_typed_value(V3_I32, (uint32_t)(int32_t)(int8_t)p[0]);
+  case ZX_LOAD_U16:
+  case ZX_LOAD_S16: {
+    uint16_t v;
+    memcpy(&v, p, sizeof v);
+    return zx_typed_value(V3_I32, kind == ZX_LOAD_U16 ? v : (uint32_t)(int32_t)(int16_t)v);
+  }
+  case ZX_LOAD_I32:
+  case ZX_LOAD_POINTER: {
+    uint32_t v;
+    memcpy(&v, p, sizeof v);
+    return zx_typed_value(V3_I32, v);
+  }
+  case ZX_LOAD_I64: {
+    uint64_t v;
+    memcpy(&v, p, sizeof v);
+    return zx_typed_value(V3_I64, v);
+  }
+  case ZX_LOAD_F32: {
+    float v;
+    memcpy(&v, p, sizeof v);
+    return (ZxValue){ZX_NUMBER, .number = v};
+  }
+  case ZX_LOAD_F64: {
+    double v;
+    memcpy(&v, p, sizeof v);
+    return (ZxValue){ZX_NUMBER, .number = v};
+  }
+  case ZX_LOAD_VALUE:
+    return zx_memory_load_value(m, at);
+  default:
+    zx_error("invalid load");
+  }
+}
+
+static inline void zx_typed_store(ZxRuntime *r, unsigned kind, ZxValue address,
+                                  ZxValue value) {
+  ZxMemory *m = &r->memory;
+  uint32_t at = zx_typed_address(address);
+  unsigned char *p = m->base + at;
+  switch (kind) {
+  case ZX_STORE_I8:
+    p[0] = (unsigned char)zx_typed_bits(V3_I32, value);
+    return;
+  case ZX_STORE_I16: {
+    uint16_t v = (uint16_t)zx_typed_bits(V3_I32, value);
+    memcpy(p, &v, sizeof v);
+    return;
+  }
+  case ZX_STORE_I32: {
+    uint32_t v = (uint32_t)zx_typed_bits(V3_I32, value);
+    memcpy(p, &v, sizeof v);
+    return;
+  }
+  case ZX_STORE_POINTER: {
+    uint64_t v = (uint32_t)zx_typed_bits(V3_I32, value);
+    memcpy(p, &v, sizeof v);
+    return;
+  }
+  case ZX_STORE_I64:
+    memcpy(p, &value.word, sizeof value.word);
+    return;
+  case ZX_STORE_F32: {
+    float v = (float)value.number;
+    memcpy(p, &v, sizeof v);
+    return;
+  }
+  case ZX_STORE_F64:
+    memcpy(p, &value.number, sizeof value.number);
+    return;
+  case ZX_STORE_VALUE:
+    zx_memory_store_value(m, at, value);
+    return;
+  default:
+    zx_error("invalid store");
+  }
+}
+
+static inline ZxValue zx_typed_memory(ZxRuntime *r, unsigned op, ZxValue x, ZxValue y,
+                                      ZxValue z) {
+  ZxMemory *m = &r->memory;
+  switch (op) {
+  case ZX_MEMORY_TEXT:
+    return zx_utf8(r, (const char *)m->base + zx_typed_address(x));
+  case ZX_MEMORY_DATA: {
+    uint32_t a = zx_typed_address(x);
+    ZxHeap *bytes = y.heap;
+    for (uint32_t i = 0; i < bytes->length; i++) {
+      m->base[a + i] = (unsigned char)bytes->text[i];
+    }
+    return zx_void();
+  }
+  case ZX_MEMORY_UTF8: {
+    size_t length;
+    char *text = zx_to_utf8_bytes(r, x, &length);
+    uint32_t address = length < UINT32_MAX ? zx_memory_alloc(m, (uint32_t)length + 1) : 0;
+    if (address) {
+      memcpy(m->base + address, text, length);
+      m->base[address + length] = 0;
+    }
+    free(text);
+    return zx_typed_value(V3_I32, address);
+  }
+  default: {
+    uint32_t types[3], result;
+    zx03_memory_shape(op, types, &result);
+    uint32_t value = zx_memory_operation(m, op, zx_typed_address(x), zx_typed_address(y),
+                                         zx_typed_address(z));
+    return result ? zx_typed_value(V3_I32, value) : zx_void();
+  }
+  }
 }
 
 #endif

@@ -373,6 +373,11 @@ static void write_value(Lower *l, uint32_t reg, uint32_t id) {
   l->dirty[reg] = 1;
 }
 
+static uint32_t slot_type(const Lower *l, uint32_t module, uint32_t slot) {
+  const ZxModule *m = &l->link->program->modules[module];
+  return m->types && m->types[slot] ? m->types[slot] : V3_DYN;
+}
+
 static uint32_t typed_result(const ZxFunction *fn) {
   return zx03_typed_tag(fn->result) ? fn->result & ~ZX03_TYPED_TAG : V3_DYN;
 }
@@ -453,6 +458,15 @@ static uint32_t defined_type(const Lower *l, const ZxInstruction *op,
     return V3_BOOL;
   case ZX_OP_TYPED_CONVERT:
     return a[3];
+  case ZX_OP_TYPED_LOAD:
+    return zx03_load_type(a[1]);
+  case ZX_OP_GLOBAL_GET:
+    return slot_type(l, a[1], a[2]);
+  case ZX_OP_TYPED_MEMORY: {
+    uint32_t types[3], result;
+    zx03_memory_shape(a[1], types, &result);
+    return result;
+  }
   case ZX_OP_TYPED_SELECT:
     return state[a[2]];
   case ZX_OP_MOVE:
@@ -472,6 +486,7 @@ static uint32_t defined_type(const Lower *l, const ZxInstruction *op,
 
 static int defines_register(uint32_t code) {
   return !ends_block(code) && !zx03_setter(code) && code != ZX_OP_LINE &&
+         code != ZX_OP_TYPED_STORE &&
          code != ZX_OP_LOCAL_SET && code != ZX_OP_LOCAL_NEW &&
          code != ZX_OP_CAPTURE_SET && code != ZX_OP_GLOBAL_SET &&
          code != ZX_OP_LUA_DEBUG_INFO && code != ZX_OP_LUA_DEBUG_SCOPE &&
@@ -487,7 +502,7 @@ static void typed_flow(Lower *l, uint32_t count, const uint32_t *end) {
   int any = 0;
   for (uint32_t i = 0; i < f->length && !any; ++i) {
     const ZxInstruction *op = &f->code[i];
-    any = (op->op >= ZX_OP_TYPED && op->op <= ZX_OP_TYPED_ARGUMENT) ||
+    any = (op->op >= ZX_OP_TYPED && op->op <= ZX_OP_TYPED_MEMORY) ||
           ((op->op == ZX_OP_LOCAL_GET || op->op == ZX_OP_DIRECT) &&
            zx03_scalar(defined_type(l, op, NULL)));
   }
@@ -747,7 +762,18 @@ static uint32_t *analyze(Lower *l) {
         READ(a[3]);
         break;
       case ZX_OP_TYPED_UNBOX:
+      case ZX_OP_TYPED_LOAD:
         READ(a[2]);
+        break;
+      case ZX_OP_TYPED_STORE:
+        READ(a[1]);
+        READ(a[2]);
+        dest = 0;
+        break;
+      case ZX_OP_TYPED_MEMORY:
+        READ(a[2]);
+        READ(a[3]);
+        READ(a[4]);
         break;
       case ZX_OP_TYPED_CONST:
         break;
@@ -1353,6 +1379,15 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       number = l->numbers[a[1]];
       break;
     case ZX_OP_GLOBAL_GET: {
+      uint32_t type = slot_type(l, a[1], a[2]);
+      if (type != V3_DYN) {
+        if (a[1] != f->module) {
+          zx_error("ZX04 typed global %u.%u read from module %u", a[1], a[2], f->module);
+        }
+        uint32_t words[2] = {a[1], a[2]};
+        write_typed(l, a[0], instruction(l, V3_GLOBAL_GET, type, 2, words), type);
+        continue;
+      }
       number = inline_number(l, &i, &inline_budget);
       if (number) {
         a = f->code[i].args;
@@ -1364,6 +1399,15 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       break;
     }
     case ZX_OP_GLOBAL_SET: {
+      uint32_t type = slot_type(l, a[0], a[1]);
+      if (type != V3_DYN) {
+        if (a[0] != f->module) {
+          zx_error("ZX04 typed global %u.%u written from module %u", a[0], a[1], f->module);
+        }
+        uint32_t words[3] = {a[0], a[1], read_typed(l, a[2], type)};
+        instruction(l, V3_GLOBAL_SET, V3_VOID, 3, words);
+        continue;
+      }
       uint32_t id = accessor(l->link, f->module, a[0], a[1], 1);
       v = read_value(l, a[2]);
       if (id == NONE) {
@@ -1520,6 +1564,43 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     case ZX_OP_TYPED_UNBOX: {
       uint32_t x = read_value(l, a[2]);
       write_typed(l, a[0], instruction(l, V3_UNBOX, a[1], 1, &x), a[1]);
+      continue;
+    }
+    case ZX_OP_TYPED_LOAD: {
+      uint32_t type = zx03_load_type(a[1]);
+      uint32_t words[2] = {a[1], read_typed(l, a[2], V3_I32)};
+      uint32_t id = instruction(l, V3_LOAD, type, 2, words);
+      if (type == V3_DYN) {
+        v = id;
+        break;
+      }
+      write_typed(l, a[0], id, type);
+      continue;
+    }
+    case ZX_OP_TYPED_STORE: {
+      uint32_t type = zx03_store_type(a[0]);
+      uint32_t words[3] = {a[0], read_typed(l, a[1], V3_I32), 0};
+      words[2] = type == V3_DYN ? read_value(l, a[2]) : read_typed(l, a[2], type);
+      instruction(l, V3_STORE, V3_VOID, 3, words);
+      continue;
+    }
+    case ZX_OP_TYPED_MEMORY: {
+      uint32_t types[3], result, words[4] = {a[1]};
+      uint32_t count = zx03_memory_shape(a[1], types, &result);
+      for (uint32_t k = 0; k < count; k++) {
+        words[k + 1] =
+            types[k] == V3_DYN ? read_value(l, a[k + 2]) : read_typed(l, a[k + 2], types[k]);
+      }
+      uint32_t id = instruction(l, V3_MEMORY, result, count + 1, words);
+      if (result == V3_DYN) {
+        v = id;
+        break;
+      }
+      if (result) {
+        write_typed(l, a[0], id, result);
+      } else {
+        write_value(l, a[0], l->nil);
+      }
       continue;
     }
     case ZX_OP_JUMP:
@@ -1848,7 +1929,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     }
     push(g, m->slots);
     for (uint32_t j = 0; j < m->slots; j++) {
-      push(g, V3_DYN);
+      push(g, m->types && m->types[j] ? m->types[j] : V3_DYN);
     }
     push(g, m->export_count);
     for (uint32_t j = 0; j < m->export_count; j++) {

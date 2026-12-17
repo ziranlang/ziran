@@ -11,6 +11,7 @@ _Thread_local ZxHeapProfile *zx_heap_profile;
 #endif
 #include "heap.h"
 #include "i32.h"
+#include "memory.h"
 #include "small_heap.h"
 #include "json.h"
 #include "lua_ops.h"
@@ -3132,6 +3133,7 @@ void zx_collect(ZxRuntime *r) {
   mark(r->atomics);
   mark(r->atomic_waiters);
   mark_values(r->builtins, ZX_BUILTIN_COUNT);
+  zx_memory_mark(&r->memory, mark);
   zx_natives_mark(r, mark);
   mark(r->lua);
   mark(r->empty_pack);
@@ -3281,6 +3283,7 @@ void zx_dispose(ZxRuntime *r) {
   for (uint32_t i = 0; i < r->program.module_count; i++) {
     free(r->program.modules[i].exports);
     free(r->program.modules[i].globals);
+    free(r->program.modules[i].types);
   }
   free(r->program.modules);
   free(r->lua_string_table);
@@ -3296,6 +3299,7 @@ void zx_dispose(ZxRuntime *r) {
     release(NULL, h);
     h = next;
   }
+  zx_memory_dispose(&r->memory);
   zx_heap_drop(r->spare_string);
   free(r->heap_pool);
   zx_natives_dispose(r);

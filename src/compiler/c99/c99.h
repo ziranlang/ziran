@@ -337,6 +337,8 @@ struct C99 {
   const char *file;
   CVar *return_slot;
   CScope *file_scope; /* set by c99_parse; lowering walks it for globals */
+  /* Lower every function to typed code over linear memory. */
+  int linear;
 };
 
 void c99_frontend(C99 *c);

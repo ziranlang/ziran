@@ -151,3 +151,9 @@ ZX_INSTRUCTION(TYPED_SELECT, 100, 4,
 ZX_INSTRUCTION(TYPED_UNBOX, 101, 3, R(a[0]) = zx_typed_unbox(a[1], R(a[2]));)
 ZX_INSTRUCTION(TYPED_ARGUMENT, 102, 3,
                R(a[0]) = zx_typed_argument(a[2], a[1] < argc ? args[a[1]] : zx_void());)
+/* Linear C memory: a load or store kind, an i32 address and, for a store,
+   the value; a memory operation with up to three operands. */
+ZX_INSTRUCTION(TYPED_LOAD, 103, 3, R(a[0]) = zx_typed_load(r, a[1], R(a[2]));)
+ZX_INSTRUCTION(TYPED_STORE, 104, 3, zx_typed_store(r, a[0], R(a[1]), R(a[2]));)
+ZX_INSTRUCTION(TYPED_MEMORY, 105, 5,
+               R(a[0]) = zx_typed_memory(r, a[1], R(a[2]), R(a[3]), R(a[4]));)

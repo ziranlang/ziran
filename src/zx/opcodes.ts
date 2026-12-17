@@ -70,7 +70,10 @@ export const schema: [string, number, number][] = [
   ["TYPED_CONST", 99, 4],
   ["TYPED_SELECT", 100, 4],
   ["TYPED_UNBOX", 101, 3],
-  ["TYPED_ARGUMENT", 102, 3]
+  ["TYPED_ARGUMENT", 102, 3],
+  ["TYPED_LOAD", 103, 3],
+  ["TYPED_STORE", 104, 3],
+  ["TYPED_MEMORY", 105, 5]
 ];
 
 export const GUARD = {
@@ -152,6 +155,9 @@ export const V3 = {
   CALL: 37,
   RESOURCE: 40,
   INTRINSIC: 41,
+  LOAD: 47,
+  STORE: 48,
+  MEMORY: 65,
   HOST_BIND: 52,
   ARGUMENT: 54,
   REST: 55,

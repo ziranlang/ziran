@@ -7,6 +7,7 @@ import {
 } from "../../zx/format.ts";
 import { GUARD, V3, V3_TYPE } from "../../zx/opcodes.ts";
 import {
+  LinearMemory,
   type Typed,
   typedArgument,
   typedCompare,
@@ -459,6 +460,8 @@ for (const name of ["replace", "replaceAll", "search"]) {
 declare const __ZIRAN_INCLUDE_NUMERIC__: boolean;
 
 export class Runtime {
+  // Raw C memory, created on first use and owned by this runtime.
+  private linear?: LinearMemory;
   private mapping?: ReturnType<typeof mappingProtocol>;
   private readonly createRealm?: () => object;
   private shadowRealm?: ReturnType<typeof shadowRealmIntrinsic>;
@@ -1932,6 +1935,22 @@ export class Runtime {
     return typedArgument(type, value);
   }
 
+  get memory() {
+    return (this.linear ??= new LinearMemory());
+  }
+
+  load(kind: number, address: number) {
+    return this.memory.load(kind, address);
+  }
+
+  store(kind: number, address: number, value: unknown) {
+    this.memory.store(kind, address, value);
+  }
+
+  memoryOperation(op: number, a: unknown, b: unknown, c: unknown) {
+    return this.memory.operation(op, a, b, c);
+  }
+
   // Store bit patterns as unsigned Numbers, as in the native runtime.
   i32(op: number, mode: number, x: number, y: number) {
     switch (op) {
@@ -2570,6 +2589,15 @@ export class Runtime {
           break;
         case OP.TYPED_ARGUMENT:
           write(a[1], typedArgument(a[3], args[a[2]]));
+          break;
+        case OP.TYPED_LOAD:
+          write(a[1], this.memory.load(a[2], read(a[3])));
+          break;
+        case OP.TYPED_STORE:
+          this.memory.store(a[1], read(a[2]), read(a[3]));
+          break;
+        case OP.TYPED_MEMORY:
+          write(a[1], this.memory.operation(a[2], read(a[3]), read(a[4]), read(a[5])));
           break;
         case OP.ARGUMENT:
           write(a[1], args[a[2]]);

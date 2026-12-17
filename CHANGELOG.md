@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Include native image decoders for UI programs using the dynamic assets service
+  or explicit AVIF decoding, so runtime AVIF resources paint without static imports.
+  Keep headless assets consumers free of UI dependencies.
+
 - Reuse optimized Android ThinLTO objects across builds with a bounded per-project,
   per-ABI cache. Invalidate changed code and options without reducing optimization.
 

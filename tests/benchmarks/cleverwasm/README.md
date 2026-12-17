@@ -27,7 +27,6 @@ not modify their prototypes.
 The adapter still requires trusted
 input and does not implement general Wasm traps or NaN payload handling.
 
-
 The harness verifies the compiler and runner hashes, compares the packaged image to the compiler output and checks its ZX04 header and byte length. Each package gets a separate execution profile. The report records the image and native library hashes even when a completed build fails validation. A translated case needs at least one compiled body and zero interpreted entries. Native bodies may still call generic runtime helpers; compilation coverage alone does not establish efficient typed operations or memory access. The body count covers distinct image functions entered during validation, including the C99 adapter. It excludes the native runner and the aggregate counter for dynamically loaded code. Each measured pair starts fresh processes on the same logical CPU, reversing order across four pairs. Each process times three warmups and five samples with a monotonic clock. The ZX clock uses its Linux syscall interface. The cleverWASM host calls `clock_gettime` directly. The timed intervals include call and timing overhead. They exclude translation, compilation, process startup, module instantiation, output and validation. Every warmup and every measured call must match the expected i32. A process has a 15-second budget including startup and warmups.
 
 The report retains every workload. Missing builds, unsupported operations, timeouts, non-native execution and wrong results remain unpaired. No time is imputed. Compare the median of each side's 20 measured calls and aggregate only complete pairs. A ratio above one for ZX04 time divided by cleverWASM time means cleverWASM was faster. These results describe this translation path on this machine. They do not rank the engines on other applications.
@@ -74,7 +73,14 @@ Run through the managed project command service and shared performance lock,
 with `MAKEFLAGS=-j1` and `JOBS=1`. The refresh preserves the pinned CPU and
 experiment settings. It requires a 4 GiB task memory allowance plus 2 GiB of
 available host headroom, and 4 GiB of free scratch storage. It freezes the
-harness, SDK and tool hashes and verifies them after capture.
+harness, SDK, baseline and tool hashes and verifies them after capture. The
+canonical compiler build and input-copy window must be unchanged. After that
+window, every workload consumes the captured compiler, runner, SDK and harness;
+the final comparison also uses the captured harness and baseline. Work in the
+canonical checkout may continue. The receipt records any later canonical source
+changes separately, without treating those edits as changes to the measured
+inputs. Changed, missing or additional files in the captured SDK or harness
+invalidate the capture.
 
 `submitted.json` identifies the attempt. Inspect its saved job and receipts before
 retrying. A completed capture writes `fixed.json`, `expanded.json` and a verified

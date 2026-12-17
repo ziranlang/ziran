@@ -48,6 +48,16 @@ def save(path, data):
     temporary.replace(path)
 
 
+def manifest(folder):
+    return {str(p.relative_to(folder)): digest(p)
+            for p in sorted(folder.rglob('*')) if p.is_file()}
+
+
+def verify_manifest(folder, expected):
+    if manifest(folder) != expected:
+        raise ValueError('Frozen capture inputs changed: ' + str(folder))
+
+
 def git(*args):
     return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
 
@@ -90,6 +100,8 @@ def record_source(folder, build, previous):
 
 
 def main(options):
+    # Import the captured harness without adding bytecode files to its manifest.
+    sys.dont_write_bytecode = True
     work = options.work.resolve()
     retained = options.inputs.resolve()
     if work.exists():
@@ -144,26 +156,35 @@ def main(options):
             if source.is_file() and (source.suffix in {'.h', '.inc', '.def'} or
                                      source.name in {'compiled.c', 'provider_abi.c'}):
                 copy_file(source, sdk / source.relative_to(ROOT))
-    sdk_inputs = {str(p.relative_to(sdk)): digest(p) for p in sorted(sdk.rglob('*')) if p.is_file()}
+    sdk_inputs = manifest(sdk)
     save(work / 'sdk.json', sdk_inputs)
-    copy_file(baseline_path, work / 'baseline.json')
+    frozen_baseline = work / 'baseline.json'
+    copy_file(baseline_path, frozen_baseline)
+    assert read(frozen_baseline) == baseline, 'Baseline changed during capture'
     save(work / 'previous-fixed.json', previous)
     save(work / 'previous-expanded.json', previous_expanded)
+    # Canonical sources need to be stable only through this build/freeze window.
+    # All later translation, packaging and comparison use the captured inputs.
+    assert snapshot() == before, 'Inputs changed while freezing the capture'
+    assert all(before[name] == value for name, value in sdk_inputs.items())
+    harness_inputs = manifest(frozen)
+    assert all(before[str((HARNESS / name).relative_to(ROOT))] == value
+               for name, value in harness_inputs.items())
     toolchains = {}
     for tool in ['clang-19', 'clang', 'opt-19', 'llc-19', 'ld', 'cc', 'python3']:
         file = Path(shutil.which(tool)).resolve()
         toolchains[tool] = {'path': str(file), 'sha256': digest(file)}
     wasm2c = retained / 'tooling/node_modules/.bin/wasm2c'
     revision = dict(base=git('rev-parse', 'HEAD'), modified=bool(git('status', '--porcelain', '--', 'src', 'Makefile')),
-        source_status='Canonical inputs and frozen SDK verified before and after capture.',
+        source_status='Canonical build and freeze verified stable; consumed frozen inputs verified after capture.',
         source_changes={p: before.get(p) for p in git('diff', '--name-only', 'HEAD', '--', 'src', 'Makefile', 'tests/benchmarks/cleverwasm').splitlines()},
         source_snapshot_sha256=digest(work / 'inputs-before.json'), source_files=len(before),
         compiler=digest(work / 'ziran-compile'), runner=digest(work / 'ziran-run'), format='ZX04',
         sdk_sha256=digest(work / 'sdk.json'), manifest_sha256=digest(work / 'cases.json'),
         host_revision=git('-C', 'modules/host', 'rev-parse', 'HEAD'),
-        harness={p.name: digest(p) for p in sorted(frozen.iterdir())},
+        harness=harness_inputs, baseline_sha256=digest(frozen_baseline),
         captured=now(), wabt='1.0.39', wasm2c=digest(wasm2c), toolchains=toolchains,
-        refresh_driver_sha256=digest(Path(__file__)))
+        refresh_driver_sha256=harness_inputs['refresh.py'])
     save(work / 'revision.json', revision)
     print(now(), 'frozen', revision['base'], revision['compiler'], revision['runner'], flush=True)
     sys.path.insert(0, str(frozen))
@@ -204,15 +225,15 @@ def main(options):
         print(now(), 'measured', index, case['id'], medians(row, zx04=True, phases=True),
               row['build'].get('error', ''), flush=True)
         if len(measured) == 65:
-            assemble(work / 'fixed.json', baseline, baseline_path, measured, revision, 'fixed65')
+            assemble(work / 'fixed.json', baseline, frozen_baseline, measured, revision, 'fixed65')
         if len(measured) == len(expanded_indices):
-            assemble(work / 'expanded.json', baseline, baseline_path, measured, revision, 'expanded76')
+            assemble(work / 'expanded.json', baseline, frozen_baseline, measured, revision, 'expanded76')
             expanded = read(work / 'expanded.json')
             expanded['extension'] = {'fixed_sha256': digest(work / 'fixed.json'), 'added_indices': ADDITIONAL}
             save(work / 'expanded.json', expanded)
     reports = ['fixed', 'expanded']
     if options.all:
-        assemble(work / 'full.json', baseline, baseline_path, measured, revision, 'full162')
+        assemble(work / 'full.json', baseline, frozen_baseline, measured, revision, 'full162')
         full = read(work / 'full.json')
         full['extension'] = {'fixed_sha256': digest(work / 'fixed.json'),
                              'expanded_sha256': digest(work / 'expanded.json'),
@@ -221,9 +242,17 @@ def main(options):
         reports.append('full')
     after = snapshot()
     save(work / 'inputs-after.json', after)
-    assert after == before, 'Canonical source changed during capture'
-    assert all(digest(sdk / name) == value for name, value in sdk_inputs.items())
-    assert all(digest(frozen / name) == value for name, value in revision['harness'].items())
+    changed = {name: {'before': before.get(name), 'after': after.get(name)}
+               for name in sorted(before.keys() | after.keys())
+               if before.get(name) != after.get(name)}
+    save(work / 'canonical-changes.json', changed)
+    for name in reports:
+        result = subprocess.check_output([sys.executable, '-B', frozen / 'compare.py', '--zx04', '--baseline', frozen_baseline, work / (name + '.json')], cwd=work)
+        (work / (name + '-comparison.json')).write_bytes(result)
+    verify_manifest(sdk, sdk_inputs)
+    verify_manifest(frozen, revision['harness'])
+    assert digest(work / 'sdk.json') == revision['sdk_sha256']
+    assert digest(frozen_baseline) == revision['baseline_sha256']
     assert digest(work / 'ziran-compile') == revision['compiler']
     assert digest(work / 'ziran-run') == revision['runner']
     assert digest(work / 'clever-jit') == baseline['host_sha256']
@@ -231,13 +260,12 @@ def main(options):
     assert all(digest(work / case['wasm']) == case['sha256'] for case in cases)
     assert digest(wasm2c) == revision['wasm2c']
     assert all(digest(Path(value['path'])) == value['sha256'] for value in toolchains.values())
-    for name in reports:
-        result = subprocess.check_output([sys.executable, '-B', HARNESS / 'compare.py', '--zx04', work / (name + '.json')], cwd=ROOT)
-        (work / (name + '-comparison.json')).write_bytes(result)
     receipt = read(work / 'submitted.json')
     receipt.update(status='verified', finished=now(), compiler=revision['compiler'], runner=revision['runner'],
         source_snapshot_sha256=revision['source_snapshot_sha256'],
-        canonical_sources_unchanged=True, fixed_sha256=digest(work / 'fixed.json'),
+        canonical_sources_unchanged=not changed,
+        canonical_changes_sha256=digest(work / 'canonical-changes.json'),
+        consumed_inputs_unchanged=True, fixed_sha256=digest(work / 'fixed.json'),
         expanded_sha256=digest(work / 'expanded.json'),
         peak_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
     if options.all:

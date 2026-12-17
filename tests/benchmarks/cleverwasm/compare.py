@@ -207,8 +207,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('report', type=Path)
     parser.add_argument('--zx04', action='store_true', help='Use the published 65-pair ZX04 baseline')
+    parser.add_argument('--baseline', type=Path,
+                        help='Use this captured ZX04 baseline instead of the checkout copy')
     args = parser.parse_args()
-    raw = ZX04.read_bytes() if args.zx04 else subprocess.check_output(
+    if args.baseline and not args.zx04:
+        parser.error('--baseline requires --zx04')
+    raw = (args.baseline or ZX04).read_bytes() if args.zx04 else subprocess.check_output(
         ['git', 'show', f'{BASE}:{ASSET}'], cwd=ROOT)
     baseline = hashlib.sha256(raw).hexdigest() if args.zx04 else BASE
     print(json.dumps(compare(json.loads(raw), json.loads(args.report.read_text()),

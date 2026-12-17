@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- Compile guarded numeric calls directly between ZX04 native bodies while
+  preserving closure identity, boxed return values, GC roots and call counters.
+
+- Present Android touch and contact changes before the same frame service update.
+  Preserve continuous update cadence and cancel deferred updates on lifecycle changes.
+
+- Reuse immutable embedded Three image handles when a model is opened again,
+  avoiding repeated texture decoding and upload while keeping poses independent.
+
 - Limit unlit skinned Three meshes to active texture coordinates when their
   materials need no vertex colors, fog, dashes or tone mapping. Preserve alpha
   masks, blending and color conversion while reducing Practice frame time.

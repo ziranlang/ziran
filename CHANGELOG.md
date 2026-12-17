@@ -10,7 +10,8 @@
   immutable, self-owned GPU batches with glyph and image atlases, rounded and
   elliptical clips, shadows, bounded opacity layers and Three views composited
   in the same context without readback. Unchanged scenes submit no GL work and
-  textures are reused across scenes by content.
+  textures are reused across scenes by content. Hosts can share refcounted
+  images between scenes without copying, hashing or uploading them again.
 
 - Add bounded runtime/render executors and independent pure worker queues with
   explicit task ownership, ordered calls, drain/join teardown and desktop TSan

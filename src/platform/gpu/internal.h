@@ -24,10 +24,17 @@ typedef struct {
   int width, height;
 } GpuBatch;
 
+struct GpuImage {
+  unsigned char *pixels;
+  int width, height, mask, references;
+  uint64_t id;
+};
+
 typedef struct {
   unsigned char *pixels;
   int width, height, mask;
-  uint64_t hash;
+  uint64_t hash, id;
+  GpuImage *image;
 } GpuTexture;
 
 struct GpuScene {

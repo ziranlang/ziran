@@ -187,17 +187,28 @@ static int texture_add(GpuBuilder *b, unsigned char *pixels, int w, int h, int m
     fail(b, "texture allocation failed");
     return -1;
   }
-  s->textures[s->texture_count] = (GpuTexture){pixels, w, h, mask, 0};
+  s->textures[s->texture_count] = (GpuTexture){pixels, w, h, mask, 0, 0, NULL};
   return (int)s->texture_count++;
 }
 
+static int pixels_ok(const GpuPixels *p) {
+  return p && p->pixels && p->width > 0 && p->height > 0 && p->width <= 16384 &&
+         p->height <= 16384 && p->stride >= (size_t)p->width * (p->mask ? 1 : 4);
+}
+
 static int pixels_valid(GpuBuilder *b, const GpuPixels *p) {
-  size_t channels = p && p->mask ? 1 : 4;
-  if (!p || !p->pixels || p->width <= 0 || p->height <= 0 || p->width > 16384 ||
-      p->height > 16384 || p->stride < (size_t)p->width * channels) {
-    return fail(b, "invalid texture pixels");
+  return pixels_ok(p) || fail(b, "invalid texture pixels");
+}
+
+static unsigned char *pixels_copy(const GpuPixels *p) {
+  size_t stride = (size_t)p->width * (p->mask ? 1 : 4);
+  unsigned char *copy = malloc(stride * p->height);
+  if (copy) {
+    for (int y = 0; y < p->height; y++) {
+      memcpy(copy + y * stride, p->pixels + y * p->stride, stride);
+    }
   }
-  return 1;
+  return copy;
 }
 
 static void page_close(GpuBuilder *b, Atlas *a) {
@@ -278,14 +289,10 @@ static int atlas_quad(GpuBuilder *b, const GpuPixels *p, float x, float y, float
 }
 
 static int texture_copy(GpuBuilder *b, const GpuPixels *p) {
-  size_t stride = (size_t)p->width * (p->mask ? 1 : 4);
-  unsigned char *copy = malloc(stride * p->height);
+  unsigned char *copy = pixels_copy(p);
   if (!copy) {
     fail(b, "pixel allocation failed");
     return -1;
-  }
-  for (int y = 0; y < p->height; y++) {
-    memcpy(copy + y * stride, p->pixels + y * p->stride, stride);
   }
   return texture_add(b, copy, p->width, p->height, p->mask != 0);
 }
@@ -311,6 +318,67 @@ int gpu_builder_texture_uv(GpuBuilder *b, const GpuPixels *p, float x, float y, 
 int gpu_builder_texture(GpuBuilder *b, const GpuPixels *p, float x, float y, float w,
                         float h, float r, uint32_t tint) {
   return gpu_builder_texture_uv(b, p, x, y, w, h, r, tint, 0, 0, 1, 1);
+}
+
+GpuImage *gpu_image_create(const GpuPixels *p) {
+  static uint64_t next_id;
+  if (!pixels_ok(p)) {
+    return NULL;
+  }
+  GpuImage *image = malloc(sizeof *image);
+  unsigned char *pixels = image ? pixels_copy(p) : NULL;
+  if (!pixels) {
+    free(image);
+    return NULL;
+  }
+  *image = (GpuImage){pixels,    p->width,
+                      p->height, p->mask != 0,
+                      1,         __atomic_add_fetch(&next_id, 1, __ATOMIC_RELAXED)};
+  return image;
+}
+
+void gpu_image_retain(GpuImage *image) {
+  if (image) {
+    __atomic_add_fetch(&image->references, 1, __ATOMIC_RELAXED);
+  }
+}
+
+void gpu_image_release(GpuImage *image) {
+  if (image && !__atomic_sub_fetch(&image->references, 1, __ATOMIC_ACQ_REL)) {
+    free(image->pixels);
+    free(image);
+  }
+}
+
+int gpu_builder_image(GpuBuilder *b, GpuImage *image, float x, float y, float w,
+                      float h, float r, uint32_t tint, float u0, float v0, float u1,
+                      float v1) {
+  if (b->failed) {
+    return 0;
+  }
+  if (!image) {
+    return fail(b, "invalid GPU image");
+  }
+  if (!(w > 0 && h > 0)) {
+    return isfinite(w) && isfinite(h) ? 1 : fail(b, "non-finite geometry");
+  }
+  GpuScene *s = b->scene;
+  int id = (int)s->texture_count;
+  while (id-- > 0 && s->textures[id].image != image) {
+  }
+  if (id < 0) {
+    if (!grow((void **)&s->textures, &s->texture_capacity, s->texture_count + 1,
+              sizeof(GpuTexture))) {
+      return fail(b, "texture allocation failed");
+    }
+    gpu_image_retain(image);
+    id = (int)s->texture_count++;
+    s->textures[id] = (GpuTexture){NULL, image->width, image->height, image->mask,
+                                   0,    image->id,    image};
+  }
+  float c[4], uv[4] = {u0, v0, u1, v1};
+  rgba(tint, c);
+  return quad(b, id, x, y, w, h, r, 0, image->mask ? 2 : 1, c, uv);
 }
 
 int gpu_builder_glyph(GpuBuilder *b, const GpuPixels *p, float x, float y,
@@ -508,6 +576,7 @@ void gpu_scene_destroy(GpuScene *s) {
   }
   for (size_t i = 0; i < s->texture_count; i++) {
     free(s->textures[i].pixels);
+    gpu_image_release(s->textures[i].image);
   }
   free(s->vertices);
   free(s->batches);
@@ -674,7 +743,9 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   }
   for (size_t i = 0; i < s->texture_count; i++) {
     GpuTexture *t = &s->textures[i];
-    t->hash = hash(t->pixels, (size_t)t->width * t->height * (t->mask ? 1 : 4));
+    if (!t->image) {
+      t->hash = hash(t->pixels, (size_t)t->width * t->height * (t->mask ? 1 : 4));
+    }
   }
   return s;
 }

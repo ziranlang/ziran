@@ -291,8 +291,8 @@ export const cases = [
   [
     "object-spread",
     "syntax/SpreadAssignment",
-    "export function main(){const a={x:2};print({...a,y:3}.x);}",
-    "2"
+    "type P={id:string;py:string;ts:string};type E=Pick<P,'py'|'ts'>;function over(v:E){return {...v,py:'p'};}function need(x:E){return x.py+x.ts;}const k=need(over({py:'',ts:'t'}));export function main(){const a={x:2};print({...a,y:3}.x,k);}",
+    "2 pt"
   ],
   [
     "optional-chain",

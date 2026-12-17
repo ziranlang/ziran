@@ -4,6 +4,18 @@ The Canvas host uses Choreographer for foreground frames and a separate timer
 for active background playback. Both execute the same portable ZX image.
 Frame updates and display-list recording run on the Android UI thread.
 
+When a touch handler publishes a scene, the host invalidates during input and
+posts that display timestamp's service/frame update after traversal so the input
+scene can be presented first, without dropping an animation update.
+This applies to pointer down, movement, release, cancellation and intermediate
+multi-touch contacts. A later input event that publishes no scene does not clear
+the pending presentation. Only one update can be pending, and it runs even if
+Android skips drawing. Detach and visibility changes cancel the posted update
+along with the Choreographer callback; services and animations keep their normal
+frame scheduling.
+This ordering guarantee does not remove synchronous GLES readback or establish
+a measured improvement in device latency.
+
 The host exposes these Android trace sections when application tracing is
 enabled:
 

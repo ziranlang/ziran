@@ -1795,6 +1795,12 @@ public class ZxActivity extends ResultActivity {
         private final Choreographer displayClock = Choreographer.getInstance();
         private final Choreographer.FrameCallback frameCallback = this::dispatchFrame;
         private boolean attached, callbackPending, delayed, presentingInput;
+        private long inputFrameTime;
+        private final Runnable inputFrame = () -> {
+            callbackPending = false;
+            if (canDispatchFrame())
+                updateFrame(inputFrameTime);
+        };
         private int unchanged;
 
         private void drawNative(Canvas canvas, int part, int padding) {
@@ -1912,30 +1918,40 @@ public class ZxActivity extends ResultActivity {
 
         private void cancelFrameCallback() {
             displayClock.removeFrameCallback(frameCallback);
+            removeCallbacks(inputFrame);
             callbackPending = delayed = false;
         }
 
-        // Back and touch handlers have already published their destination.
+        // Input handlers have already published their destination.
         // Invalidate during input so root.post cannot miss this traversal.
         void presentInput() {
-            presentingInput = framePending;
-            if (presentingInput)
+            if (framePending) {
+                presentingInput = true;
                 invalidate();
+            }
         }
 
         private void dispatchFrame(long frameTimeNanos) {
             callbackPending = delayed = false;
+            if (!canDispatchFrame())
+                return;
+            if (presentingInput) {
+                presentingInput = false;
+                inputFrameTime = frameTimeNanos;
+                callbackPending = true;
+                // Choreographer runs traversal before returning to the Looper.
+                // Keep this timestamp's update, but let input draw before it.
+                post(inputFrame);
+                return;
+            }
+            updateFrame(frameTimeNanos);
+        }
+
+        private void updateFrame(long frameTimeNanos) {
             // Sample the display timestamp. Callback arrival varies with input
             // and other main-thread work, especially in picture-in-picture.
             double now = frameTimeNanos / 1_000_000.0;
             if (!canDispatchFrame()) {
-                return;
-            }
-            // Let completed input reach the display before polling services. Defer
-            // once only, even when the platform skips this frame's draw.
-            if (presentingInput) {
-                presentingInput = false;
-                scheduleFrameCallback();
                 return;
             }
             // Frame handlers can poll services without changing the scene.
@@ -2199,9 +2215,8 @@ public class ZxActivity extends ResultActivity {
                     || action == MotionEvent.ACTION_UP) {
                     multiple = false;
                     captured = false;
-                    presentInput();
-                } else if (framePending)
-                    invalidate();
+                }
+                presentInput();
                 return true;
             }
             if (action == MotionEvent.ACTION_DOWN) {
@@ -2231,21 +2246,19 @@ public class ZxActivity extends ResultActivity {
                     lastX = event.getX();
                     lastY = event.getY();
                 }
-                // Native movement has already updated the scene. Invalidate during
-                // input so this traversal can draw it without waiting for root.post.
-                if (framePending)
-                    invalidate();
             } else if (action == MotionEvent.ACTION_UP) {
                 if (!captured && !dragging)
                     nativeTap(x, y, modifiers);
                 else
                     nativePointer(2, x, y, modifiers, event.getToolType(0));
-                presentInput();
                 captured = false;
             } else if (action == MotionEvent.ACTION_CANCEL) {
                 nativePointer(3, x, y, modifiers, event.getToolType(0));
                 captured = false;
             }
+            // Down, movement and cancellation can publish scenes too. Keep the
+            // next service poll behind their traversal just like a completed tap.
+            presentInput();
             return true;
         }
         @Override

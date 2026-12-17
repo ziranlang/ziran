@@ -22,6 +22,45 @@ typedef struct {
   int64_t term;
 } ZxLoopOutput;
 
+/* One invariant plain Array borrows the existing input/capacity fields.
+   Its identity is rooted by the checked frame for this invocation only.
+   Iterator/output protocols retain exclusive use of those same fields. */
+static inline unsigned llvm_loop_array_source(const ZxScalarTrace *t) {
+  if (!t->reads_array || t->iterator || t->store || t->append || t->row || t->split ||
+      t->cells) {
+    return 0;
+  }
+  unsigned source = 0;
+  for (unsigned i = 0; i < t->count; ++i) {
+    const ZxTraceStep *step = t->steps + i;
+    if (step->op != ZX_TRACE_LEN && step->op != ZX_TRACE_JS_ITEM) {
+      continue;
+    }
+    unsigned id = step->left;
+    if (id >= t->slots || id >= ZX_TRACE_REGS || t->type[id] != ZX_ARRAY ||
+        t->alias[id] != id || !t->read[id] || (source && source != id + 1)) {
+      return 0;
+    }
+    source = id + 1;
+  }
+  return source;
+}
+
+static inline int llvm_loop_array_input(ZxLoopOutput *output, const ZxHeap *source) {
+  if (!source || source->type != ZX_ARRAY || source->data || source->array_prototype ||
+      (source->length && !source->items)) {
+    return 0;
+  }
+#if SIZE_MAX > UINT32_MAX
+  if (source->length > UINT32_MAX) {
+    return 0;
+  }
+#endif
+  output->input = source->items;
+  output->capacity = (uint32_t)source->length;
+  return 1;
+}
+
 typedef unsigned (*ZxLoopEntry)(double *, double *, ZxLoopOutput *);
 
 static inline ZxLoopEntry loop_entry(const ZxLoopCode *code, int wide) {
@@ -124,6 +163,31 @@ static int llvm_loop_step(ZxLoopIR *b, const ZxTraceStep *s, unsigned slot,
                                   op == ZX_TRACE_TRUE ? "une" : "oeq", x);
     llvm_loop_guard(b, check, alternate);
     return 1;
+  } else if (op == ZX_TRACE_LEN) {
+    unsigned address = llvm_loop_output(b, offsetof(ZxLoopOutput, capacity));
+    unsigned length = llvm_loop_ir(b, "load i32, ptr %%n%u", address);
+    result = llvm_loop_ir(b, "uitofp i32 %%n%u to double", length);
+  } else if (op == ZX_TRACE_JS_ITEM) {
+    /* Check the index and tag before loading a value or committing work.
+       Holes, accessors and coercing values return to the exact replay. */
+    unsigned index = llvm_loop_integer(b, y, 0);
+    llvm_loop_guard(b, llvm_loop_ir(b, "icmp sge i64 %%n%u, 0", index), 0);
+    unsigned address = llvm_loop_output(b, offsetof(ZxLoopOutput, capacity));
+    unsigned length = llvm_loop_ir(b, "load i32, ptr %%n%u", address);
+    unsigned bound = llvm_loop_ir(b, "zext i32 %%n%u to i64", length);
+    llvm_loop_guard(b, llvm_loop_ir(b, "icmp ult i64 %%n%u, %%n%u", index, bound), 0);
+    address = llvm_loop_output(b, offsetof(ZxLoopOutput, input));
+    unsigned input = llvm_loop_ir(b, "load ptr, ptr %%n%u", address);
+    unsigned offset = llvm_loop_ir(b, "mul i64 %%n%u, %zu", index, sizeof(ZxValue));
+    unsigned item =
+        llvm_loop_ir(b, "getelementptr i8, ptr %%n%u, i64 %%n%u", input, offset);
+    unsigned typep = llvm_loop_ir(b, "getelementptr i8, ptr %%n%u, i64 %zu", item,
+                                  offsetof(ZxValue, type));
+    unsigned type = llvm_loop_ir(b, "load i32, ptr %%n%u", typep);
+    llvm_loop_guard(b, llvm_loop_ir(b, "icmp eq i32 %%n%u, %u", type, ZX_NUMBER), 0);
+    unsigned numberp = llvm_loop_ir(b, "getelementptr i8, ptr %%n%u, i64 %zu", item,
+                                    offsetof(ZxValue, number));
+    result = llvm_loop_ir(b, "load double, ptr %%n%u", numberp);
   } else if (zx_guard_comparison(op)) {
     const char *predicates[] = {"oeq", "une", "olt", "ole", "ogt", "oge"};
     unsigned check = llvm_loop_ir(b, "fcmp %s double %%n%u, %%n%u",
@@ -373,8 +437,11 @@ static int llvm_loop_valid(const ZxScalarTrace *t, unsigned fork) {
       (t->append && (t->commit || t->reads_array))) {
     return 0;
   }
+  unsigned array = llvm_loop_array_source(t);
   for (unsigned i = 0; i < t->count; ++i) {
-    if (t->steps[i].left >= ZX_TRACE_REGS + i ||
+    if (((t->steps[i].op == ZX_TRACE_LEN || t->steps[i].op == ZX_TRACE_JS_ITEM) &&
+         !array) ||
+        t->steps[i].left >= ZX_TRACE_REGS + i ||
         t->steps[i].right >= ZX_TRACE_REGS + i) {
       return 0;
     }
@@ -397,6 +464,7 @@ static int llvm_loop_emit(FILE *out, const ZxScalarTrace *t, const ZxScalarTrace
         other->append != t->append || fork < t->invariant || fork >= t->count ||
         fork >= other->count ||
         (t->steps[fork].op != ZX_TRACE_TRUE && t->steps[fork].op != ZX_TRACE_FALSE) ||
+        llvm_loop_array_source(other) != llvm_loop_array_source(t) ||
         other->invariant != t->invariant || other->commit != t->commit ||
         other->carried != t->carried || memcmp(t->carry, other->carry, t->carried)))) {
     return 0;
@@ -483,6 +551,8 @@ zx_jit_compile(ZxLoopCompiler *compiler, ZxLoopCode *code, const ZxScalarTrace *
     zx_error("cannot allocate ZX01 LLVM job");
   }
   job->worker = worker;
+  job->epoch = compiler->attempts;
+  job->site = (unsigned)(code - compiler->slots);
   __atomic_add_fetch(&worker->refs, 1, __ATOMIC_RELAXED);
   job->refs = 1;
   job->ir[0] = llvm_loop_source(t, other, fork, ZX_TRACE_REGS, job->length);
@@ -508,6 +578,7 @@ zx_jit_compile(ZxLoopCompiler *compiler, ZxLoopCode *code, const ZxScalarTrace *
     }
   }
   job->refs = 2;
+  zx_loop_event(job, "queued", job->length[0], job->ir[1] != NULL);
   int error = pthread_create(&worker->thread, NULL, zx_loop_work, job);
   if (error) {
     job->refs = 1;

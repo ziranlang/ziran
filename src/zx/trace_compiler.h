@@ -29,7 +29,7 @@ enum {
 /* Jobs own bounded immutable IR, never a VM, heap, frame, trace-cache address
    or output pointer. One low-priority compiler worker runs per native runtime. */
 typedef struct {
-  unsigned refs, busy, started;
+  unsigned refs, busy, started, diagnostic;
   pthread_t thread;
   char error[192];
   uint64_t elapsed;
@@ -39,7 +39,7 @@ typedef struct {
 } ZxLoopWorker;
 
 typedef struct {
-  unsigned refs, ready, cancelled;
+  unsigned refs, primary_ready, ready, cancelled, epoch, site;
   ZxLoopWorker *worker;
   ZxGuestCode native, wide;
   char *ir[2];
@@ -68,6 +68,20 @@ typedef struct {
 
 extern _Thread_local ZxLoopCompiler *zx_loop_compiler;
 
+static inline uint64_t zx_loop_ticks(void);
+
+/* Optional lifecycle observations never inspect a worker-owned result before
+   publication. Integer site/epoch metadata retains no runtime or heap roots. */
+static inline void zx_loop_event(const ZxLoopJob *job, const char *event, size_t bytes,
+                                 unsigned state) {
+  if (job->worker->diagnostic) {
+    fprintf(stderr,
+            "ZX01 LLVM lifecycle epoch=%u site=%u event=%s ns=%" PRIu64
+            " bytes=%zu state=%u\n",
+            job->epoch, job->site, event, zx_loop_ticks(), bytes, state);
+  }
+}
+
 static inline void zx_loop_mapping_drop(ZxGuestCode *code) {
   if (code->base && munmap(code->base, code->mapped)) {
     abort();
@@ -86,6 +100,10 @@ static inline void zx_loop_worker_drop(ZxLoopWorker *worker) {
 
 static inline void zx_loop_job_drop(ZxLoopJob *job) {
   if (__atomic_sub_fetch(&job->refs, 1, __ATOMIC_ACQ_REL) == 0) {
+    unsigned state = __atomic_load_n(&job->primary_ready, __ATOMIC_ACQUIRE) |
+                     (__atomic_load_n(&job->ready, __ATOMIC_ACQUIRE) << 1) |
+                     (__atomic_load_n(&job->cancelled, __ATOMIC_ACQUIRE) << 2);
+    zx_loop_event(job, "drop-last-reference", job->native.text + job->wide.text, state);
     zx_loop_mapping_drop(&job->native);
     zx_loop_mapping_drop(&job->wide);
     free(job->ir[0]);
@@ -106,6 +124,7 @@ static inline void *zx_loop_work(void *arg) {
   ZxLoopWorker *worker = job->worker;
   setpriority(PRIO_PROCESS, 0, 10);
   uint64_t start = zx_loop_ticks();
+  zx_loop_event(job, "worker-start", 0, 0);
   if (!__atomic_load_n(&job->cancelled, __ATOMIC_ACQUIRE)) {
     if (!worker->generate) {
       const char *error = dlerror();
@@ -113,20 +132,34 @@ static inline void *zx_loop_work(void *arg) {
                error ? error : "missing compile entry");
     } else {
       const ZxGuestSymbol symbols[] = {{NULL, NULL}};
+      /* The runtime may move/clear native as soon as primary_ready is set.
+         Keep the combined-size bound private to this worker thereafter. */
+      size_t primary_text = 0;
       for (unsigned i = 0;
            i < 2 && job->ir[i] && !__atomic_load_n(&job->cancelled, __ATOMIC_ACQUIRE);
            ++i) {
         ZxGuestCode *result = i ? &job->wide : &job->native;
         worker->generate(result, symbols, job->ir[i], job->length[i]);
         if (*result->error) {
+          zx_loop_event(job, "compile-error", result->text, i);
           snprintf(job->error, sizeof job->error, "ZX01 LLVM loop compiler: %.155s",
                    result->error);
           break;
         }
         if (!result->entry || result->text > ZX_JIT_BYTES ||
-            (i && job->native.text + result->text > ZX_JIT_BYTES)) {
+            (i && primary_text + result->text > ZX_JIT_BYTES)) {
+          unsigned reason = !result->entry ? 1 : result->text > ZX_JIT_BYTES ? 2 : 3;
+          zx_loop_event(job, "code-rejected", result->text, reason);
           zx_loop_mapping_drop(result);
           break;
+        }
+        if (!i) {
+          primary_text = result->text;
+          zx_loop_event(job, "primary-valid", primary_text,
+                        __atomic_load_n(&job->cancelled, __ATOMIC_ACQUIRE));
+          /* This is the last worker access to native. Final ready still
+             publishes wide/error/elapsed and controls job retirement. */
+          __atomic_store_n(&job->primary_ready, 1, __ATOMIC_RELEASE);
         }
       }
     }
@@ -137,6 +170,8 @@ static inline void *zx_loop_work(void *arg) {
   job->elapsed = zx_loop_ticks() - start;
   __atomic_add_fetch(&worker->elapsed, job->elapsed, __ATOMIC_RELAXED);
   __atomic_store_n(&job->ready, 1, __ATOMIC_RELEASE);
+  zx_loop_event(job, "worker-ready", 0,
+                __atomic_load_n(&job->cancelled, __ATOMIC_ACQUIRE));
   __atomic_store_n(&worker->busy, 0, __ATOMIC_RELEASE);
   zx_loop_job_drop(job);
   return NULL;
@@ -177,11 +212,13 @@ static inline void zx_loop_open(ZxLoopCompiler *compiler) {
   if (!worker->library) {
     zx_error("requested ZX01 LLVM compiler %s: %s", path, dlerror());
   }
-  worker->generate = (ZxGuestCompile)dlsym(worker->library, "zx_guest_compile");
+  worker->generate = (ZxGuestCompile)dlsym(worker->library, "zx_loop_compile");
   if (!worker->generate) {
     zx_error("requested ZX01 LLVM compiler entry: %s", dlerror());
   }
   worker->refs = 1;
+  const char *diagnostic = getenv("ZIRAN_ZX01_TRACE_LOG");
+  worker->diagnostic = diagnostic && !strcmp(diagnostic, "1");
   compiler->worker = worker;
 }
 
@@ -189,27 +226,39 @@ static inline void zx_loop_open(ZxLoopCompiler *compiler) {
    guard still runs before the entry can borrow any VM storage. */
 static inline void zx_loop_poll(ZxLoopCompiler *compiler, ZxLoopCode *code) {
   ZxLoopJob *job = code->pending;
-  if (!job || !__atomic_load_n(&job->ready, __ATOMIC_ACQUIRE)) {
+  if (!job) {
     return;
   }
-  if (*job->error) {
+  int ready = __atomic_load_n(&job->ready, __ATOMIC_ACQUIRE);
+  if (ready && *job->error) {
     zx_error("%s", job->error);
   }
-  if (job->native.entry) {
+  if (!code->native.entry && __atomic_load_n(&job->primary_ready, __ATOMIC_ACQUIRE)) {
     if (job->lookahead && !compiler->output) {
       compiler->output = malloc(4096 * (sizeof(ZxValue *) + sizeof(double)));
       if (!compiler->output) {
         zx_error("cannot allocate ZX01 loop output");
       }
     }
+    /* Only native and immutable metadata are published at this stage.
+       The worker still owns wide/error/elapsed until final ready. */
     code->native = job->native;
-    code->wide = job->wide;
-    job->native = job->wide = (ZxGuestCode){0};
+    job->native = (ZxGuestCode){0};
     code->wide_slot = job->wide_slot;
     code->lookahead = job->lookahead;
     code->map_only = job->map_only;
     ++compiler->compiled;
-    compiler->bytes += code->native.text + code->wide.text;
+    compiler->bytes += code->native.text;
+    zx_loop_event(job, "primary-published", code->native.text, ready);
+  }
+  if (!ready) {
+    return;
+  }
+  if (code->native.entry && job->wide.entry) {
+    code->wide = job->wide;
+    job->wide = (ZxGuestCode){0};
+    compiler->bytes += code->wide.text;
+    zx_loop_event(job, "wide-published", code->wide.text, 0);
   }
   code->pending = NULL;
   zx_loop_job_drop(job);
@@ -220,6 +269,10 @@ static inline void zx_loop_poll(ZxLoopCompiler *compiler, ZxLoopCode *code) {
    never waits for compilation at an ordinary trace entry or retirement. */
 static inline void zx_loop_finish(ZxLoopCompiler *compiler) {
   ZxLoopWorker *worker = compiler->worker;
+  if (worker->diagnostic) {
+    fprintf(stderr, "ZX01 LLVM drain event=begin ns=%" PRIu64 " busy=%u\n",
+            zx_loop_ticks(), __atomic_load_n(&worker->busy, __ATOMIC_ACQUIRE));
+  }
   if (worker->started) {
     int error = pthread_join(worker->thread, NULL);
     if (error) {
@@ -233,6 +286,10 @@ static inline void zx_loop_finish(ZxLoopCompiler *compiler) {
   compiler->compile_ns = __atomic_load_n(&worker->elapsed, __ATOMIC_ACQUIRE);
   for (unsigned i = 0; i < ZX_JIT_SLOTS; ++i) {
     zx_loop_poll(compiler, compiler->slots + i);
+  }
+  if (worker->diagnostic) {
+    fprintf(stderr, "ZX01 LLVM drain event=end ns=%" PRIu64 " busy=0\n",
+            zx_loop_ticks());
   }
 }
 
@@ -268,6 +325,10 @@ static inline void zx_jit_retire(ZxRuntime *r, size_t slot) {
     ZxLoopCode *code = compiler->slots + slot;
     if (code->pending) {
       __atomic_store_n(&code->pending->cancelled, 1, __ATOMIC_RELEASE);
+      unsigned state =
+          __atomic_load_n(&code->pending->primary_ready, __ATOMIC_ACQUIRE) |
+          (__atomic_load_n(&code->pending->ready, __ATOMIC_ACQUIRE) << 1);
+      zx_loop_event(code->pending, "retire-pending", code->native.text, state);
       ++compiler->cancelled;
       zx_loop_job_drop(code->pending);
     }

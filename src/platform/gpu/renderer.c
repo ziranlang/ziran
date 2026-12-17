@@ -50,11 +50,11 @@ static const char *fragment_source =
     "q=abs(p-b.xy-b.zw*.5)-b.zw*.5+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}"
     "float coverage(float d){float aa=max(fwidth(d),.001);return clamp(.5-d/aa,0.,1.);}"
     "void main(){float cover=1.;for(int i=0;i<16;i++){if(i>=clips)break;vec4 "
-    "a=clipA[i],b=clipB[i],c=clipC[i];if(c.x<=0.||c.y<=0.)discard;vec2 "
+    "a=clipA[i],b=clipB[i],c=clipC[i];if(c.x<=0.||c.y<=0.)cover=0.;vec2 "
     "pt=vec2(a.x*screen.x+a.z*screen.y,a.y*screen.x+a.w*screen.y)+b.xy;vec4 "
-    "box=vec4(b.zw,c.xy);float d;if(c.w>1.5){vec2 "
-    "q=(pt-box.xy-box.zw*.5)/"
-    "(box.zw*.5);d=(length(q)-1.)*min(box.z,box.w)*.5;}else{d=distanceBox(pt,box,c.z);}"
+    "box=vec4(b.zw,c.xy);float d;if(c.w>1.5){vec2 e=max(box.zw,vec2(1e-6));vec2 "
+    "q=(pt-box.xy-e*.5)/(e*.5);d=(length(q)-1.)*min(e.x,e.y)*.5;}else{d=distanceBox(pt,"
+    "box,c.z);}"
     "cover=min(cover,coverage(d));}"
     "float d=distanceBox(p,bounds,shape.x);cover*=coverage(d);if(shape.y>0.){vec4 "
     "inner=vec4(bounds.xy+shape.y,bounds.zw-2.*shape.y);if(inner.z>0.&&inner.w>0.)"
@@ -67,6 +67,28 @@ static int fail(GpuRenderer *r, const char *s) {
   return -1;
 }
 
+static void info_log(GpuRenderer *r, GLuint object, int program) {
+  GLint length = 0;
+  if (program) {
+    glGetProgramiv(object, GL_INFO_LOG_LENGTH, &length);
+  } else {
+    glGetShaderiv(object, GL_INFO_LOG_LENGTH, &length);
+  }
+  char *log = length > 1 ? calloc((size_t)length, 1) : NULL;
+  if (!log) {
+    fail(r, program ? "GPU program link failed" : "GPU shader compile failed");
+    return;
+  }
+  if (program) {
+    glGetProgramInfoLog(object, length, NULL, log);
+  } else {
+    glGetShaderInfoLog(object, length, NULL, log);
+  }
+  size_t n = strlen(log), keep = sizeof r->error - 1;
+  fail(r, n > keep ? log + n - keep : log);
+  free(log);
+}
+
 static GLuint shader(GpuRenderer *r, GLenum kind, const char *source) {
   GLuint s = glCreateShader(kind);
   glShaderSource(s, 1, &source, NULL);
@@ -74,7 +96,7 @@ static GLuint shader(GpuRenderer *r, GLenum kind, const char *source) {
   GLint ok = 0;
   glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
   if (!ok) {
-    glGetShaderInfoLog(s, sizeof r->error, NULL, r->error);
+    info_log(r, s, 0);
     glDeleteShader(s);
     return 0;
   }
@@ -194,7 +216,7 @@ GpuRenderer *gpu_renderer_create(const GpuRenderHost *host, char *error, size_t 
   GLint ok = 0;
   glGetProgramiv(r->program, GL_LINK_STATUS, &ok);
   if (!ok) {
-    glGetProgramInfoLog(r->program, sizeof r->error, NULL, r->error);
+    info_log(r, r->program, 1);
     goto failed;
   }
   r->size = glGetUniformLocation(r->program, "size");

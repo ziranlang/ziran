@@ -54,7 +54,7 @@ static ZxValue regexp_escape(ZxRuntime *r, ZxValue input, int literal) {
         emit_units(&out, pair, 2);
         continue;
       }
-      if (!literal && pair_at(p, n, i)) {
+      if (!literal && zx_text_pair_at(p, n, i)) {
         emit_units(&out, p + i, 2);
         i++;
         continue;
@@ -283,7 +283,7 @@ static size_t regexp_group_name(ZxRuntime *r, const uint16_t *s, size_t n,
   name.heap->text[length] = 0;
   for (size_t i = 0; i < length;) {
     int first = !i;
-    unsigned c = next_point(name.heap->text, length, &i);
+    unsigned c = zx_text_next_point(name.heap->text, length, &i);
     int valid = c == '$' || c == '_' || (!first && (c == 0x200c || c == 0x200d));
 #ifdef ZX_INTL_CATEGORY
     valid |= RX_ICU(u_hasBinaryProperty)(c, first ? UCHAR_ID_START : UCHAR_ID_CONTINUE);
@@ -358,7 +358,7 @@ static ZxValue regexp_strings(ZxRuntime *r, const uint16_t *s, size_t n, size_t 
         if (s[pos] == '\\') {
           pos++;
         }
-        c = next_point(s, i, &pos);
+        c = zx_text_next_point(s, i, &pos);
       }
       if (mode & RX_IGNORE) {
 #ifdef ZX_INTL_CATEGORY
@@ -367,7 +367,7 @@ static ZxValue regexp_strings(ZxRuntime *r, const uint16_t *s, size_t n, size_t 
         if (c >= 128) {
           property_error(r, "Unicode case folding in string sets requires ICU");
         }
-        c = simple_lower(c);
+        c = zx_text_simple_lower(c);
 #endif
       }
       if (c > 0xffff) {
@@ -433,7 +433,7 @@ static size_t regexp_string_set(ZxRuntime *r, Replacement *out, const uint16_t *
     count++;
     ZxValue word = set.heap->keys[best];
     for (size_t pos = 0; pos < word.heap->length;) {
-      unsigned point = next_point(word.heap->text, word.heap->length, &pos);
+      unsigned point = zx_text_next_point(word.heap->text, word.heap->length, &pos);
       char escape[16];
       snprintf(escape, sizeof escape, "\\u{%x}", point);
       regexp_emit(out, escape);
@@ -1116,7 +1116,7 @@ static ZxValue regexp_leading_run(ZxRuntime *r, ZxValue source, unsigned *mode) 
              strchr("dDwWsS", s[start + 1])) {
     end += 2;
   } else if (s[start] >= 128 || (s[start] && !strchr("^$\\*+?()[]{}|", s[start]))) {
-    end += pair_at(s, n, start) ? 2 : 1;
+    end += zx_text_pair_at(s, n, start) ? 2 : 1;
   }
   if (end == start || end + 2 >= n || (s[end] != '+' && s[end] != '*') ||
       s[end + 1] != ')' || s[end + 2] != ')') {
@@ -1302,7 +1302,7 @@ static PCRE2_SIZE *regexp_find(ZxRuntime *r, Regexp *re, ZxValue input, size_t s
     return NULL;
   }
   if (start && (re->mode & (RX_UNICODE | RX_SETS)) &&
-      pair_at(input.heap->text, input.heap->length, start - 1)) {
+      zx_text_pair_at(input.heap->text, input.heap->length, start - 1)) {
     start--;
   }
   RegexpSubject subject = {input, start, re->mode & RX_STICKY, re};
@@ -1555,7 +1555,8 @@ static ZxValue regexp_run(ZxRuntime *r, ZxValue receiver, ZxValue input) {
 
 static size_t regexp_advance(ZxValue input, size_t index, int unicode) {
   return index +
-         (unicode && pair_at(input.heap->text, input.heap->length, index) ? 2 : 1);
+         (unicode && zx_text_pair_at(input.heap->text, input.heap->length, index) ? 2
+                                                                                  : 1);
 }
 
 static void regexp_advance_empty(ZxRuntime *r, ZxValue pattern, ZxValue input,

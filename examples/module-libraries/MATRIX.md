@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no example authored. U is not a pass or a proven implementation defect.
 
-242 example entries / 242 manifest library entries outside the Python compatibility inventory.
+244 example entries / 244 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -217,6 +217,8 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/text:markdown` | [text/markdown.c](../../modules/text/markdown.c) | P | P | P | P | P | P |
 | `ziran/text:utf8` | [text/utf8.c](../../modules/text/utf8.c) | P | P | P | P | P | P |
 | `ziran/text:html_format` | [text/html_format.c](../../modules/text/html_format.c) | P | P | P | P | P | P |
+| `ziran/text:casing` | [text/casing.c](../../modules/text/casing.c) | P | P | P | P | P | P |
+| `ziran/text:pattern` | [text/pattern.c](../../modules/text/pattern.c) | P | P | P | P | P | P |
 | `ziran/theme:system` | [theme/system.ts](../../modules/theme/system.ts) | P | P | P | P | P | P |
 | `ziran/three:three` | [three/three.ts](../../modules/three/three.ts) | P | P | P | P | P | P |
 | `ziran/three:fiber` | [three/fiber.tsx](../../modules/three/fiber.tsx) | P | P | P | P | P | P |
@@ -249,6 +251,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 242}; ts {'passed': 242}; js {'passed': 242}; lua {'passed': 242}; c99 {'passed': 242}; java {'passed': 242}.
+Per frontend: python {'passed': 244}; ts {'passed': 244}; js {'passed': 244}; lua {'passed': 244}; c99 {'passed': 244}; java {'passed': 244}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

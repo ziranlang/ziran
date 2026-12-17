@@ -114,6 +114,7 @@ NOTES = {
     'records/records': 'Read and update day-count records and comma-separated numeric metadata. Keep the updated string returned by each setter.',
     'rpc/reply': 'Decode a JSON reply and check status before using data. Use revisionReply to extract a revision. Malformed input reports failed.',
     'statistics/samples': 'Append a reading in place with a fixed history limit. Average values in integer hundredths or find the longest empty arc in a periodic series.',
+    'text/casing': 'Unicode 15.1 full lowercase and uppercase on UTF-16 text. Mode 0 selects default casing, 1 Turkic and 2 Lithuanian. Context uses the original input; expansions, supplementary characters and isolated surrogates are preserved. Locale names and argument coercion belong to callers.',
     'text/ascii': 'Trim text, compare strings ignoring ASCII case or parse an integer.',
     'text/concat': 'Join a sequence of strings in order. Include any separators in the parts array.',
     'text/fit': 'Match candidate sizes to measured heights and choose a fit under the supplied maximum height.',

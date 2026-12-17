@@ -306,7 +306,7 @@ static ZxValue well_formed(ZxRuntime *r, ZxValue value, int repair) {
   const uint16_t *text = value.heap->text;
   size_t length = value.heap->length;
   for (size_t i = 0; i < length; i++) {
-    if (pair_at(text, length, i)) {
+    if (zx_text_pair_at(text, length, i)) {
       i++;
     } else if (text[i] >= 0xd800 && text[i] <= 0xdfff) {
       if (!repair) {
@@ -347,7 +347,7 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
     size_t at = (size_t)index;
     *result = index < 0 || at >= length ? zx_void()
               : relative                ? string_span(r, text + at, 1)
-                                        : zx_number(next_point(text, length, &at));
+                         : zx_number(zx_text_next_point(text, length, &at));
     return 1;
   }
   if (named(name, "isWellFormed") || named(name, "toWellFormed")) {

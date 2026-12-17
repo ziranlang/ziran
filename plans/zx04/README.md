@@ -391,25 +391,26 @@ Each milestone ends with the tested revision, raw evidence, regressions,
 unsupported cases, decision and the next unresolved question. Track source
 changes, CI, published results, releases and device installs separately.
 
-## Pending CUI registry example
+## CUI registry example
 
-The CUI C99 package entry is committed at
-[`45c2c38`](https://git.waozi.xyz/ziran/cui/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0)
-and the SDK pins it in
-[`0a44ab20e`](https://git.waozi.xyz/ziran/ziran/commit/0a44ab20e).
-All six frontend consumers and 20 browser interaction checks pass. Both
-sampling-console entry points also built as ZX04 images and native executables
-against that exact staged binary and its bundled host files.
+The [sampling console](../../examples/cui/README.md) uses the C99 entry from
+[CUI `45c2c38`](https://git.waozi.xyz/ziran/cui/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0).
+The [original SDK integration](https://git.waozi.xyz/ziran/ziran/commit/0a44ab20e)
+passed six frontend checks and 20 browser interaction checks.
 
-The standalone registry example remains pending. Its previous lock named an
-incompatible older image. The current commit has not been published by this
-work, so there is no verified production manifest to lock. Keep that example
-out of runnable SDK examples until the production registry cohort includes
-the exact CUI commit and a fresh normal update/install and type check pass.
-Package publication and an application release are outside this audit.
+Registry generation 25 published this revision with
+[SDK `673d1d5f7`](https://git.waozi.xyz/ziran/ziran/commit/673d1d5f7e3e4e787cdcde50b7f0a887525fc27a).
+An anonymous `ziran update` generated the [lockfile](../../examples/cui/ziran.lock).
+A clean `ziran install` restored the same ZX04 image. The manifest and all 52
+locked files matched their SHA-256 digests, including the TypeScript declarations
+and native CUI provider sources.
 
-The unfinished sample and its previous lock are preserved outside Git under
-`~/.cache/zx04-suites/pending-cui-registry-example/` and
-`~/.cache/zx04-suites/pre-review-cui-ziran.lock`. The actual staged-binary receipt
-is `~/.cache/zx04-suites/cui-binary-example-receipt.json`; it establishes a local
-candidate build, not registry installation or publication.
+The Lua example uses `require("ziran/cui/cui")` to resolve the installed entry.
+The old dotted name compiled into a runtime lookup and left CUI out of the image.
+With [SDK `fe4ec5dc7`](https://git.waozi.xyz/ziran/ziran/commit/fe4ec5dc777f15f695c3f72eafae9c6df887b7cc),
+the installed declaration check and both `ziran check` runs passed. Inspection
+of the TypeScript and Lua console images showed `modules/ziran/cui/cui.zx` in
+both. Each image built as a Linux executable and rendered its controls and
+chart on a private display.
+Selecting **Record sample** redrew the charts and increased the counts from
+7 to 8 in TypeScript and from 4 to 5 in Lua.

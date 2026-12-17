@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Add a shared retained GLES3 UI renderer. ZX scenes are captured into
+  immutable, self-owned GPU batches with glyph and image atlases, rounded and
+  elliptical clips, shadows, bounded opacity layers and Three views composited
+  in the same context without readback. Unchanged scenes submit no GL work and
+  textures are reused across scenes by content.
+
 - Add bounded runtime/render executors and independent pure worker queues with
   explicit task ownership, ordered calls, drain/join teardown and desktop TSan
   stress coverage.

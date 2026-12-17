@@ -1,10 +1,14 @@
 #include "runtime.h"
 #include "../numeric_text.h"
+#include "../../modules/math/digits.h"
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
+/* Number::toString(10): the shortest round-trip digits from the shared math
+ * core, laid out in fixed notation for exponents in [-6, 21) and in
+ * exponential notation otherwise. */
 void zx_format_number(double n, char *s, size_t cap) {
   if (isnan(n)) {
     snprintf(s, cap, "NaN");
@@ -14,8 +18,8 @@ void zx_format_number(double n, char *s, size_t cap) {
     snprintf(s, cap, "%sInfinity", n < 0 ? "-" : "");
     return;
   }
-  /* Integer fields dominate persisted snapshots. Avoid printf for each date
-   * and timestamp. Unsigned subtraction also handles INT32_MIN. */
+  /* Integer fields dominate persisted snapshots. Avoid digit generation for
+   * each date and timestamp. Unsigned subtraction also handles INT32_MIN. */
   if (cap >= 12 && n >= INT32_MIN && n <= INT32_MAX && (double)(int32_t)n == n) {
     int32_t integer = (int32_t)n;
     uint32_t magnitude = (uint32_t)integer;
@@ -39,45 +43,39 @@ void zx_format_number(double n, char *s, size_t cap) {
     snprintf(s, cap, "0");
     return;
   }
-  ascii_shortest_double(n, s, cap);
-  char *e = strchr(s, 'e');
-  if (e) {
-    int exponent = atoi(e + 1);
-    char mantissa[32];
-    size_t used = 0;
-    int negative = s[0] == '-';
-    for (char *p = s + negative; p < e; p++) {
-      if (*p != '.') {
-        mantissa[used++] = *p;
-      }
+  char digits[18], text[40];
+  int point, count = ziran_shortest_digits(fabs(n), digits, &point);
+  size_t at = 0;
+  if (n < 0) {
+    text[at++] = '-';
+  }
+  if (point > 21 || point <= -6) {
+    text[at++] = digits[0];
+    if (count > 1) {
+      text[at++] = '.';
+      memcpy(text + at, digits + 1, (size_t)count - 1);
+      at += (size_t)count - 1;
     }
-    if (exponent >= -6 && exponent < 21) {
-      size_t at = 0;
-      if (negative) {
-        s[at++] = '-';
+    at += (size_t)snprintf(text + at, sizeof text - at, "e%c%d", point > 0 ? '+' : '-',
+                           abs(point - 1));
+  } else if (point <= 0) {
+    text[at++] = '0';
+    text[at++] = '.';
+    for (int i = 0; i < -point; i++) {
+      text[at++] = '0';
+    }
+    memcpy(text + at, digits, (size_t)count);
+    at += (size_t)count;
+  } else {
+    for (int i = 0; i < point || i < count; i++) {
+      if (i == point) {
+        text[at++] = '.';
       }
-      int point = exponent + 1;
-      if (point <= 0) {
-        s[at++] = '0';
-        s[at++] = '.';
-        for (int i = 0; i < -point; i++) {
-          s[at++] = '0';
-        }
-      }
-      for (size_t i = 0; i < used; i++) {
-        if (point > 0 && i == (size_t)point) {
-          s[at++] = '.';
-        }
-        s[at++] = mantissa[i];
-      }
-      for (int i = (int)used; i < point; i++) {
-        s[at++] = '0';
-      }
-      s[at] = 0;
-    } else {
-      snprintf(e, cap - (size_t)(e - s), "e%s%d", exponent >= 0 ? "+" : "", exponent);
+      text[at++] = i < count ? digits[i] : '0';
     }
   }
+  text[at] = 0;
+  snprintf(s, cap, "%s", text);
 }
 
 static int space(uint16_t c) {
@@ -413,14 +411,19 @@ ZxValue zx_radix_string(ZxRuntime *r, double number, double base) {
  * decimal digits. Round that expansion once, with ties away from zero, rather
  * than rounding the shortest spelling or using printf's ties-to-even. */
 static int decimal_significand(double value, char *digits, int shortest) {
-  char text[820];
   if (shortest) {
-    ascii_shortest_double(value, text, sizeof text);
-  } else {
-    NumericLocale locale = numeric_locale_enter();
-    snprintf(text, sizeof text, "%.767e", value);
-    numeric_locale_leave(locale);
+    if (!value) {
+      strcpy(digits, "0");
+      return 1;
+    }
+    int point, count = ziran_shortest_digits(value, digits, &point);
+    digits[count] = 0;
+    return point;
   }
+  char text[820];
+  NumericLocale locale = numeric_locale_enter();
+  snprintf(text, sizeof text, "%.767e", value);
+  numeric_locale_leave(locale);
   char *power = strchr(text, 'e');
   int position = (int)strcspn(text, ".e") + (power ? atoi(power + 1) : 0);
   int used = 0;
@@ -437,11 +440,6 @@ static int decimal_significand(double value, char *digits, int shortest) {
   if (!used) {
     digits[used++] = '0';
     position = 1;
-  }
-  if (shortest) {
-    while (used > 1 && digits[used - 1] == '0') {
-      used--;
-    }
   }
   digits[used] = 0;
   return position;

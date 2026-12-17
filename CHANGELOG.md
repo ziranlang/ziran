@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Format JavaScript numbers with the shared `math` shortest-digits core, so
+  `Number#toString`, `toExponential()`, string conversion, JSON and numeric
+  property keys always use the shortest round-trip spelling (for example
+  2**-24 as 5.960464477539063e-8) without the host `printf` or locale.
+
 - Convert Float16Array, DataView float16 and `Math.f16round` values with the
   shared `bytes` IEEE-754 core used by Python `struct`, replacing the
   runtime's own binary16 code.

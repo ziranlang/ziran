@@ -81,6 +81,7 @@ export interface ZxBindings {
   natives: Set<string>;
   services: Set<string>;
   operations?: Set<number>;
+  builtins?: Set<number>;
   library?: boolean;
 }
 
@@ -187,6 +188,8 @@ export function decode(
       bindings?.operations?.add(op);
       if (bindings && op === OP.NATIVE) {
         bindings.natives.add(strings[words[args + 1]]);
+      } else if (op === OP.BUILTIN) {
+        bindings?.builtins?.add(words[args + 1]);
       } else if (op === OP.SERVICE || op === OP.VALUE_SERVICE) {
         const name = strings[words[args + 1]];
         if (!/^[a-z][a-z0-9-]{0,62}$/.test(name)) {

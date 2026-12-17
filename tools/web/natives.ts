@@ -201,7 +201,8 @@ export function buildNatives(
     const usesDeriveWorker = libraries.includes("crypto_worker");
     const luaFibers = natives.features?.includes("lua-fibers");
     const hostSuspension = natives.features?.includes("host-suspension");
-    const asyncify = luaFibers || hostSuspension;
+    const asyncTasks = natives.features?.includes("async");
+    const asyncify = luaFibers || hostSuspension || asyncTasks;
     const usesCairo = libraries.includes("cairo");
     const emscriptenPorts = new Set(libraries);
     emscriptenPorts.delete("openssl");
@@ -303,8 +304,13 @@ export function buildNatives(
       "json",
       "resources",
       "execute",
-      "apps"
-    ].map((name) => path.join(root, `src/zx/${name}.c`));
+      "apps",
+      ...(asyncTasks ? ["async", "fiber", "context"] : [])
+    ]
+      .map((name) => path.join(root, `src/zx/${name}.c`))
+      .filter(
+        (file) => !natives.sources.some((source) => path.resolve(source) === file)
+      );
     // Keep on-demand Play builds fast. SDK preparation can spend more time
     // optimizing the host because every matching project shares the result.
     const mode = process.env.ZIRAN_WEB_PREVIEW;
@@ -330,7 +336,7 @@ export function buildNatives(
           ]
         : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
       ...(hostSuspension ? ["-DZIRAN_WEB_HOST_SUSPENSION"] : []),
-      "-DZX_NO_ASYNC",
+      ...(asyncTasks ? [] : ["-DZX_NO_ASYNC"]),
       "-sMODULARIZE=1",
       "-sEXPORT_ES6=1",
       usesDeriveWorker ? "-sENVIRONMENT=web,node,worker" : "-sENVIRONMENT=web,node",

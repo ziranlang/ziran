@@ -34,15 +34,26 @@ const liveBindings = new Set([
   "love.ui.open"
 ]);
 
+// Promise construction, combinators, Array.fromAsync, dynamic import, async
+// context and delays use the ZX scheduler. The numeric identifiers are the ZX
+// builtin ABI in src/zx/runtime.h.
+const asyncBuiltins = new Set([
+  58, 59, 60, 61, 62, 63, 98, 99, 100, 101, 102, 113, 192, 194, 195, 196
+]);
+const documentBuiltin = 56;
+const timers = ["setTimeout", "setInterval", "queueMicrotask"];
+
 interface WebBindings extends ZxBindings {
   operations: Set<number>;
+  builtins: Set<number>;
 }
 
 export function webBindings(program?: ZxProgram): WebBindings {
   const bindings: WebBindings = {
     natives: new Set(),
     services: new Set(),
-    operations: new Set()
+    operations: new Set(),
+    builtins: new Set()
   };
   // A predecoded program can also be passed directly to buildWeb.
   if (!program) {
@@ -53,6 +64,8 @@ export function webBindings(program?: ZxProgram): WebBindings {
       bindings.operations.add(instruction[0]);
       if (instruction[0] === OP.NATIVE) {
         bindings.natives.add(program.strings[instruction[2]]);
+      } else if (instruction[0] === OP.BUILTIN) {
+        bindings.builtins.add(instruction[2]);
       }
     }
   }
@@ -65,16 +78,19 @@ export function useCExecutor(
   linked = false
 ) {
   const operations = bindings.operations;
-  const required =
+  return (
     linked ||
     [...operations].some((op) => nativeOperations.has(op)) ||
-    [...bindings.natives].some((name) => liveBindings.has(name));
-  if (
-    required &&
-    (operations.has(OP.AWAIT) ||
-      program.functions.some((fn) => fn.result === ASYNC_RESULT))
-  ) {
-    throw Error("async functions are unavailable in the WebAssembly C executor");
-  }
-  return required;
+    [...bindings.natives].some((name) => liveBindings.has(name))
+  );
+}
+
+export function usesAsync(program: ZxProgram, bindings: WebBindings) {
+  return (
+    bindings.operations.has(OP.AWAIT) ||
+    program.functions.some((fn) => fn.result === ASYNC_RESULT) ||
+    [...bindings.builtins].some((id) => asyncBuiltins.has(id)) ||
+    (bindings.builtins.has(documentBuiltin) &&
+      timers.some((name) => program.strings.includes(name)))
+  );
 }

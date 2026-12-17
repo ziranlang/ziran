@@ -34,6 +34,12 @@ EM_JS(void, host_release, (unsigned id), { Module.zxHostRelease(id); });
 EM_JS(double, host_now, (), { return Module.zxHostNow(); });
 EM_JS(void, host_started, (int success, int error),
       { Module.zxHostStarted(success, error); });
+#ifndef ZX_NO_ASYNC
+EM_JS(void, host_async_failed, (int error, int rejection),
+      { Module.zxHostAsyncFailed(error, rejection); });
+EM_JS(void, host_async_stepped, (int progress, double delay),
+      { Module.zxHostAsyncStepped(progress, delay); });
+#endif
 EM_JS(void, host_write, (const char *bytes, size_t length),
       { Module.zxHostWrite(bytes, length); });
 EM_JS(int, host_random, (unsigned char *bytes, size_t length),
@@ -649,11 +655,20 @@ EMSCRIPTEN_KEEPALIVE unsigned zx_web_callback_id(int id) {
   return (unsigned)(uintptr_t)fn.heap->items[0].heap->data;
 }
 
+static int reply;
+
 static int call(ZxValue fn, const ZxValue *args, size_t count) {
   ZxValue result;
   int ok = zx_protected_call(&runtime, fn, args, count, &result);
-  return ok ? put(zx_lua_text(&runtime, zx_lua_first(result)))
-            : -put(zx_lua_text(&runtime, result));
+  reply = ok ? put(zx_lua_text(&runtime, zx_lua_first(result)))
+             : -put(zx_lua_text(&runtime, result));
+  return reply;
+}
+
+/* A fiber switch, such as an async function starting, unwinds the export
+   before its result exists. The host reads the finished call's result here. */
+EMSCRIPTEN_KEEPALIVE int zx_web_reply(void) {
+  return reply;
 }
 
 static ZxValue find_native(ZxRuntime *r, ZxValue self, const ZxValue *args,
@@ -797,6 +812,175 @@ static int random_bytes(void *host, unsigned char *bytes, size_t length) {
   return host_random(bytes, length);
 }
 
+#ifndef ZX_NO_ASYNC
+/* Without a DOM host, document.defaultView carries the timer globals. They
+   run on the ZX scheduler after every job queued before them, as in the
+   native runner. Callback failures and rejections that remain unhandled
+   after the jobs drain reach the browser when the step returns. */
+enum { TIMER_CALLBACK, TIMER_ARGUMENTS, TIMER_ID, TIMER_INTERVAL, TIMER_CONTEXT };
+
+enum {
+  TIMERS_ACTIVE,
+  TIMERS_COUNTER,
+  TIMERS_ERRORS,
+  TIMERS_REJECTIONS,
+  TIMERS_DOCUMENT
+};
+
+static int timers;
+
+static ZxValue timer_state(void) {
+  return value_at(&retained, timers);
+}
+
+static void append(ZxValue list, ZxValue value) {
+  zx_set(&runtime, list, zx_number(list.heap->length), value);
+}
+
+static ZxValue take_timer(double id, int keep) {
+  ZxValue active = timer_state().heap->items[TIMERS_ACTIVE];
+  for (size_t i = 0; i < active.heap->length; i++) {
+    ZxValue record = active.heap->items[i];
+    if (record.heap->items[TIMER_ID].number == id) {
+      if (!keep) {
+        memmove(active.heap->items + i, active.heap->items + i + 1,
+                (active.heap->length - i - 1) * sizeof(ZxValue));
+        active.heap->length--;
+      }
+      return record;
+    }
+  }
+  return zx_void();
+}
+
+static void timer_fire(void *host, ZxValue value, int ok);
+
+static void report_failures(void) {
+  ZxValue errors = timer_state().heap->items[TIMERS_ERRORS];
+  ZxValue rejections = timer_state().heap->items[TIMERS_REJECTIONS];
+  for (size_t i = 0; i < errors.heap->length; i++) {
+    host_async_failed(add(&retained, errors.heap->items[i]), 0);
+  }
+  errors.heap->length = 0;
+  for (size_t i = 0; i < rejections.heap->length; i++) {
+    ZxValue promise = rejections.heap->items[i];
+    if (zx_promise_notify_unhandled(promise)) {
+      host_async_failed(add(&retained, zx_promise_value(promise)), 1);
+    }
+  }
+  rejections.heap->length = 0;
+}
+
+static void arm_timer(ZxRuntime *r, double id, double delay) {
+  ZxValue milliseconds = zx_number(delay);
+  ZxValue promise = zx_promise_builtin(r, ZX_BUILTIN_DELAY, &milliseconds, 1);
+  zx_promise_then(r, promise, timer_fire, (void *)(uintptr_t)id);
+}
+
+static void timer_fire(void *host, ZxValue value, int ok) {
+  (void)value;
+  (void)ok;
+  double id = (double)(uintptr_t)host;
+  ZxValue record = take_timer(id, 1);
+  if (record.type == ZX_VOID) {
+    return;
+  }
+  /* The jobs before this timer have drained, as at a browser checkpoint. */
+  report_failures();
+  ZxRoots roots = {runtime.roots, &record, 1};
+  runtime.roots = &roots;
+  double interval = record.heap->items[TIMER_INTERVAL].number;
+  if (interval > 0) {
+    arm_timer(&runtime, id, interval);
+  } else {
+    take_timer(id, 0);
+  }
+  ZxValue arguments = record.heap->items[TIMER_ARGUMENTS], error;
+  if (!zx_context_call(&runtime, record.heap->items[TIMER_CONTEXT],
+                       record.heap->items[TIMER_CALLBACK], arguments.heap->items,
+                       arguments.heap->length, &error)) {
+    append(timer_state().heap->items[TIMERS_ERRORS], error);
+  }
+  runtime.roots = roots.parent;
+}
+
+static double timer_delay(const ZxValue *args, size_t count) {
+  double delay = count > 1 && args[1].type == ZX_NUMBER ? trunc(args[1].number) : 0;
+  return delay >= 0 && delay <= 2147483647 ? delay : 0;
+}
+
+static ZxValue set_timer(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  if (!count || args[0].type != ZX_FUNCTION) {
+    zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "timer callback required");
+  }
+  ZxValue state = timer_state();
+  double id = ++state.heap->items[TIMERS_COUNTER].number;
+  double delay = timer_delay(args, count);
+  double interval = zx_truth(fn.heap->items[0]) ? fmax(1, delay) : 0;
+  ZxValue record[] = {
+      args[0], count > 2 ? zx_array(r, args + 2, count - 2) : zx_array(r, NULL, 0),
+      zx_number(id), zx_number(interval), zx_async_context(r)};
+  append(state.heap->items[TIMERS_ACTIVE], zx_array(r, record, 5));
+  arm_timer(r, id, delay);
+  return zx_number(id);
+}
+
+static ZxValue clear_timer(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)r;
+  (void)fn;
+  if (count && args[0].type == ZX_NUMBER) {
+    take_timer(args[0].number, 0);
+  }
+  return zx_void();
+}
+
+static ZxValue queue_microtask(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  (void)fn;
+  if (!count || args[0].type != ZX_FUNCTION) {
+    zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "microtask callback required");
+  }
+  zx_async_call(r, args[0], NULL, 0);
+  return zx_void();
+}
+
+static void track_rejection(ZxRuntime *r, ZxValue promise, int handled) {
+  (void)r;
+  if (!handled) {
+    append(timer_state().heap->items[TIMERS_REJECTIONS], promise);
+  }
+}
+
+static ZxValue timer_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  (void)r;
+  (void)fn;
+  (void)args;
+  (void)count;
+  return timer_state().heap->items[TIMERS_DOCUMENT];
+}
+
+static void install_timers(ZxRuntime *r) {
+  ZxValue repeat[] = {zx_boolean(0), zx_boolean(1)};
+  ZxValue names[] = {zx_utf8(r, "setTimeout"), zx_utf8(r, "setInterval"),
+                     zx_utf8(r, "clearTimeout"), zx_utf8(r, "clearInterval"),
+                     zx_utf8(r, "queueMicrotask")};
+  ZxValue functions[] = {zx_native_closure(r, set_timer, &repeat[0], 1),
+                         zx_native_closure(r, set_timer, &repeat[1], 1),
+                         zx_native_closure(r, clear_timer, NULL, 0),
+                         zx_native_closure(r, clear_timer, NULL, 0),
+                         zx_native_closure(r, queue_microtask, NULL, 0)};
+  ZxValue window = zx_object(r, names, functions, 5);
+  ZxValue view = zx_utf8(r, "defaultView");
+  ZxValue state[] = {zx_array(r, NULL, 0), zx_number(0), zx_array(r, NULL, 0),
+                     zx_array(r, NULL, 0), zx_object(r, &view, &window, 1)};
+  timers = add(&retained, zx_array(r, state, 5));
+  r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, timer_document, NULL, 0);
+  r->promise_rejection = track_rejection;
+}
+#endif
+
 static ZxValue register_modules(ZxRuntime *r, ZxValue self, const ZxValue *args,
                                 size_t count) {
   (void)self;
@@ -805,6 +989,11 @@ static ZxValue register_modules(ZxRuntime *r, ZxValue self, const ZxValue *args,
   if (program_loaded ? r->program.view >= 0 : args[0].number != 0) {
     zx_register_unsupported_window(r);
   }
+#ifndef ZX_NO_ASYNC
+  if (program_loaded) {
+    install_timers(r);
+  }
+#endif
   zx_web_register(r);
   return zx_void();
 }
@@ -828,14 +1017,68 @@ static ZxValue start_program(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return zx_start(r);
 }
 
+#ifndef ZX_NO_ASYNC
+/* A pending root settles before the program counts as started, as in the
+   browser VM. The view or script result replaces the promise. */
+static void root_settled(void *host, ZxValue value, int ok) {
+  (void)host;
+  if (ok) {
+    runtime.root = value;
+  }
+  host_started(ok, ok ? 0 : add(&retained, value));
+}
+#endif
+
 /* A fiber switch unwinds an exported call before its result is available.
    Report completion from the resumed C stack instead of returning that value. */
 EMSCRIPTEN_KEEPALIVE void zx_web_start(void) {
   ZxValue result;
   int ok = zx_protected_call(
       &runtime, zx_native_closure(&runtime, start_program, NULL, 0), NULL, 0, &result);
+#ifndef ZX_NO_ASYNC
+  if (ok && zx_is_promise(result)) {
+    zx_promise_then(&runtime, result, root_settled, NULL);
+    return;
+  }
+#endif
   host_started(ok, ok ? 0 : add(&retained, result));
 }
+
+#ifndef ZX_NO_ASYNC
+static ZxValue step_tasks(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                          size_t count) {
+  (void)self;
+  (void)args;
+  (void)count;
+  return zx_boolean(zx_async_step(r, SIZE_MAX));
+}
+
+/* Zero means runnable work or failures to report, a negative delay means
+   nothing is scheduled. */
+EMSCRIPTEN_KEEPALIVE double zx_web_async_delay(void) {
+  if (zx_async_ready(&runtime) ||
+      (timers && (timer_state().heap->items[TIMERS_ERRORS].heap->length ||
+                  timer_state().heap->items[TIMERS_REJECTIONS].heap->length))) {
+    return 0;
+  }
+  return zx_async_delay_ms(&runtime, -1);
+}
+
+/* Runs every runnable job and due timer. Like zx_web_start, it reports from
+   the C stack that finished, after the failures it collected. */
+EMSCRIPTEN_KEEPALIVE void zx_web_async_step(void) {
+  ZxValue result;
+  int ok = zx_protected_call(&runtime, zx_native_closure(&runtime, step_tasks, NULL, 0),
+                             NULL, 0, &result);
+  if (!ok) {
+    host_async_failed(add(&retained, result), 0);
+  }
+  if (timers) {
+    report_failures();
+  }
+  host_async_stepped(ok && zx_truth(result), zx_web_async_delay());
+}
+#endif
 
 EMSCRIPTEN_KEEPALIVE int zx_web_init(int has_view) {
   transient.roots.parent = &retained.roots;
@@ -863,6 +1106,9 @@ EMSCRIPTEN_KEEPALIVE void zx_web_dispose(void) {
   transient = retained = (Handles){0};
   released = 0;
   program_loaded = 0;
+#ifndef ZX_NO_ASYNC
+  timers = 0;
+#endif
 }
 
 EMSCRIPTEN_KEEPALIVE void *zx_web_pinch_new(void) {

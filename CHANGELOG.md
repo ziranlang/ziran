@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Run async functions, await, Promise jobs and timers in the WebAssembly C
+  executor. Images that use them link the ZX scheduler on Asyncify fibers; the
+  browser host drains jobs after each call into Wasm and wakes at the next
+  timer, `setTimeout`, `setInterval` and `queueMicrotask` work without a DOM,
+  and timer exceptions and unhandled rejections reach the page like browser
+  ones. Asyncify adds about 0.5 MB of Wasm (150 KB gzip) and nearly halves
+  interpreter call speed, so images without async keep the plain build.
+
 - Read Linux X events on a dedicated thread that owns the display. The app
   thread runs the VM, layout and scene capture and receives copied input;
   window, clipboard and drag requests run on the X thread, exposures redraw

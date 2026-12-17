@@ -4,7 +4,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { decode, hasMountedService, OP, type ZxProgram } from "../../src/zx/format.ts";
-import { useCExecutor, webBindings } from "../../src/platform/web/execution.ts";
+import {
+  useCExecutor,
+  usesAsync,
+  webBindings
+} from "../../src/platform/web/execution.ts";
 import { readerSetup } from "../../src/zx/reader.ts";
 import { compileBundle } from "../../src/platform/web/compile.ts";
 import { buildCService } from "./c-service.ts";
@@ -68,7 +72,9 @@ export async function buildWeb(
     features: [
       ...new Set([
         ...(linked.features ?? []),
-        ...nativeServices.flatMap((s) => s.native!.features)
+        ...nativeServices.flatMap((s) => s.native!.features),
+        // A runner receives its images later and needs the scheduler for any of them.
+        ...(cExecutor && (runner || usesAsync(program, bindings)) ? ["async"] : [])
       ])
     ],
     libraries: [

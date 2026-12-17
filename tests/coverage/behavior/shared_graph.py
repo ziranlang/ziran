@@ -50,10 +50,74 @@ def scratch():
         shutil.rmtree(work)
 
 
+def static_storage(work):
+    case = work / "storage"
+    case.mkdir()
+    # The same C unit can be linked with only its integer export or with
+    # late references to an initialized pointer or a callback's local state.
+    core = case / "core.c"
+    core.write_text("""#include <stdint.h>
+#include <stdlib.h>
+static int cells[] = {11, 42};
+static const char *label = "ZX";
+static int remember(int save) {
+    static int *previous;
+    if (save) {
+        previous = cells + 1;
+    }
+    return *previous;
+}
+int integers(void) {
+    uintptr_t bits = (uintptr_t)&cells[1];
+    return *(int *)bits + cells[0];
+}
+int character(void) { return label[1]; }
+int callback(void) {
+    int (*call)(int) = remember;
+    int before = call(1);
+    cells[1]++;
+    return before + call(0);
+}
+""")
+    library = case / "core.zx"
+    build(core, library)
+    assert any(f["name"] == "__c_block_new" for f in metadata(library, core.name))
+    for name, expected in [("integers", "53"), ("character", "88"), ("callback", "85")]:
+        entry = case / (name + ".ts")
+        entry.write_text('import {print} from "ziran";\n'
+                         f'import {{{name}}} from "./core.c";\n'
+                         f'export function main() {{print({name}());}}\n')
+        image = entry.with_suffix(".zx")
+        build(entry, image)
+        assert run(RUNNER, image) == expected + "\n", name
+        # No other operation in these fixtures needs a tagged allocation.
+        tagged = any(f["name"] == "__c_block_new" for f in metadata(image, core.name))
+        assert tagged == (name != "integers"), name
+
+    # Only the other unit takes the address of the shared pointer. Its
+    # defining module may already have been visited when the reference wins.
+    (case / "owner.c").write_text("int *shared; int cells[] = {4, 9};\n"
+                                 "int peek(void) { return cells[1]; }\n")
+    (case / "writer.c").write_text("extern int *shared; extern int cells[];\n"
+                                  "int update(void) { shared = &cells[1]; "
+                                  "*shared += 7; return *shared; }\n")
+    imports = ['import {peek} from "./owner.c";', 'import {update} from "./writer.c";']
+    for index, order in enumerate([imports, list(reversed(imports))]):
+        entry = case / f"shared{index}.ts"
+        entry.write_text('import {print} from "ziran";\n' + "\n".join(order) +
+                         '\nexport function main() {print(peek()); print(update()); print(peek());}\n')
+        image = entry.with_suffix(".zx")
+        build(entry, image)
+        assert run(RUNNER, image) == "9\n16\n16\n", order
+        assert any(f["name"] == "__c_block_new" for f in metadata(image, "owner.c"))
+    print("PASS live C storage across exports, callbacks and translation units")
+
+
 def main():
     subprocess.run(["make", "-s", "-j1", "build/ziran-compile", "build/ziran-run"],
                    cwd=ROOT, env=ENV, check=True)
     with scratch() as work:
+        static_storage(work)
         keys = 193
         repetitions = 2
         text = "context-independent C99 words"

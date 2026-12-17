@@ -819,17 +819,17 @@ static void static_register_var(CModule *m, CVar *var, CExpr *init) {
 }
 
 /* Keep AST and linker lifetimes separate from the temporary emitter. */
-static void use_static(Emit *e, CStatic *s) {
+static void use_static(Emit *e, StaticInit *range) {
   CModule *m = e->m;
   StaticUse **head =
       m->initializing ? &m->initializing->references : &m->module->static_uses;
   StaticUse *use = source_alloc(&m->frontend->arena, sizeof *use);
-  *use = (StaticUse){e->index, &s->range, *head};
+  *use = (StaticUse){e->index, range, *head};
   *head = use;
 }
 
-static void begin_static(Emit *e, CStatic *s) {
-  StaticInit *range = &s->range;
+static void begin_static(Emit *e, StaticInit *range) {
+  range->module = e->module->index;
   range->first = here(e);
   range->next = e->module->initializers;
   e->module->initializers = range;
@@ -1050,22 +1050,40 @@ static int integer_storage(CType *type) {
   return 1;
 }
 
-/* Integers and string literals occupy packed unsigned words. A fixed typed
- * view preserves that representation on all ZX hosts and zeroes it in one
- * allocation. Blocks containing other values still need tagged slots. */
-static uint32_t new_static_block(Emit *e, CModule *mod) {
+/* Initializers that always run must be able to store every value. For
+ * zero-filled objects and removable literal initializers, the linker keeps
+ * tagged slots only if a live address needs them. Both representations use
+ * the same offsets and only one constructor survives linking. */
+static void new_static_block(Emit *e, uint32_t block) {
+  CModule *mod = e->m;
   size_t slots = (mod->static_bytes + 3) / 4;
+  StaticInit *tagged = NULL;
   for (CStatic *s = mod->statics; s; s = s->next) {
-    if (s->var && !integer_storage(s->var->type)) {
-      return new_block(e, slots);
+    if (!s->var || integer_storage(s->var->type)) {
+      continue;
     }
+    if (s->init && (s->var->storage != 1 || !literal_initializer(s->init))) {
+      move(e, block, new_block(e, slots));
+      return;
+    }
+    tagged = mod->module->tagged_block;
+  }
+  if (tagged) {
+    uint32_t watermark = e->registers;
+    begin_static(e, tagged);
+    move(e, block, new_block(e, slots));
+    end_static(e);
+    e->registers = watermark;
   }
   uint32_t create = TEMP(e, BUILTIN, ZX_BUILTIN_NUMERIC_ARRAY);
   uint32_t kind = number(e, ZX_TA_U32);
   uint32_t operation = number(e, ZX_TA_NEW);
   uint32_t length = number(e, (double)slots);
   uint32_t words = TEMP(e, CALL, create, kind, operation, length);
-  return TEMP(e, ARRAY, words);
+  move(e, block, TEMP(e, ARRAY, words));
+  if (tagged) {
+    tagged->packed_end = here(e);
+  }
 }
 
 static void block_copy(Emit *e, uint32_t dst, uint32_t src, size_t bytes) {
@@ -1184,7 +1202,7 @@ static uint32_t address_of(Emit *e, CExpr *expr) {
   }
   case CX_STRING: {
     CStatic *s = static_intern_string(e->m, expr);
-    use_static(e, s);
+    use_static(e, &s->range);
     uint32_t block = static_block(e);
     return make_object(e, block, number(e, (double)s->offset));
   }
@@ -1720,10 +1738,16 @@ static CAddress static_address(Emit *e, CVar *var) {
               "undefined reference to data symbol '%s' in portable ZX image",
               var->name);
   }
+  /* Zero-initialized objects have no stores to trace. Record the storage
+   * requirement on the defining unit, even for a use through extern. */
+  if (!integer_storage(def->type)) {
+    SourceModule *owner = def->unit ? def->unit->module : e->module;
+    use_static(e, owner->tagged_block);
+  }
   if (def->storage == 1 && def->init) {
     for (CStatic *s = e->m->statics; s; s = s->next) {
       if (s->var == def) {
-        use_static(e, s);
+        use_static(e, &s->range);
         break;
       }
     }
@@ -2889,7 +2913,7 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     return number(e, expr->number);
   case CX_STRING: {
     CStatic *s = static_intern_string(e->m, expr);
-    use_static(e, s);
+    use_static(e, &s->range);
     uint32_t block = static_block(e), offset = const32(e, (double)s->offset);
     /* Preserve the decoded value of common immutable UI keys through pointer
      * arguments. Arithmetic and loads from mutable memory construct ordinary
@@ -4541,7 +4565,7 @@ static int init_string_table(Emit *e, uint32_t block, CStatic *table) {
     CExpr *item = row->args;
     for (CMember *m = members; m; m = m->next) {
       CStatic *source = static_intern_string(e->m, item);
-      use_static(e, source);
+      use_static(e, &source->range);
       size_t slot = (offset + m->offset) / 4;
       uint32_t first = const32(e, (double)slot);
       EMIT(e, SET, data, first, block);
@@ -4797,7 +4821,7 @@ static void emit_static_strings(Emit *e) {
   uint32_t watermark = e->registers;
   for (CStatic *s = e->m->statics; s; s = s->next) {
     if (!s->var) {
-      begin_static(e, s);
+      begin_static(e, &s->range);
       uint32_t block = static_block(e);
       uint32_t base = make_object(e, block, const32(e, (double)s->offset));
       uint32_t arguments[] = {base, byte_string(e, s->text, s->length, s->unit)};
@@ -4810,6 +4834,7 @@ static void emit_static_strings(Emit *e) {
 
 /* Reserve image-wide indices before any unit emits references to another. */
 void c99_prepare(C99 *c) {
+  c->module->tagged_block = source_alloc(&c->frontend->arena, sizeof(StaticInit));
   ZxProgram *p = &c->frontend->runtime->program;
   for (CVar *var = c->file_scope->vars; var; var = var->next) {
     if (var->type->kind == C_FUNCTION || (var->storage != 1 && var->storage != 2)) {
@@ -4979,14 +5004,14 @@ void c99_lower(C99 *c) {
       EMIT(&e, GLOBAL_SET, (uint32_t)m->index, var->pointer_slot + 1, zero);
     }
   }
-  move(&e, block, new_static_block(&e, mod));
+  new_static_block(&e, block);
   EMIT(&e, GLOBAL_SET, (uint32_t)m->index, SLOT_STATIC_BLOCK, block);
   clear_above(&e, block + 1);
   emit_static_strings(&e);
   for (CStatic *s = mod->statics; s; s = s->next) {
     if (s->var && s->init) {
       if (s->var->storage == 1 && literal_initializer(s->init)) {
-        begin_static(&e, s);
+        begin_static(&e, &s->range);
       }
       uint32_t base = make_object(&e, block, const32(&e, (double)s->offset));
       if (!init_integer_table(&e, base, s->var->type, s->init) &&

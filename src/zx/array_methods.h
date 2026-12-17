@@ -1229,7 +1229,7 @@ static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
       if (count > view->length - start) {
         count = view->length - start;
       }
-      memcpy(as_view(copy)->data, view_bytes(view) + start * view->width,
+      memcpy(view_bytes(as_view(copy)), view_bytes(view) + start * view->width,
              count * view->width);
     }
     return copy;

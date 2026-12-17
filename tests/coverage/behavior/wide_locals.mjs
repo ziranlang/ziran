@@ -52,11 +52,58 @@ export function main() {
   }
 }`
   );
+  const views = path.join(work, "views.js");
+  const reference = path.join(work, "views-reference.mjs");
+  const body = `export function main() {
+  const all = new Uint32Array(4);
+  const words = new Uint32Array(all.buffer, 4, 2);
+  all[0] = 91;
+  all[3] = 92;
+  words[-0] = -3.75;
+  words[1] = words[0] + 8;
+  words[1] ^= 0x80000000;
+  words[2] = 33;
+  words[0.5] = 17;
+  words["-0"] = 18;
+  print(JSON.stringify([all[0], all[1], all[2], all[3], words[2], words[0.5], words["-0"]]));
+  for (const number of [NaN, Infinity, -Infinity, 2 ** 63, -(2 ** 63), 2 ** 63 + 4096]) {
+    words[1] = number;
+    print(words[1]);
+  }
+  let calls = 0;
+  words[0] = { valueOf() { calls++; all.buffer.transfer(); return 3; } };
+  words[0] = 55;
+  print(JSON.stringify([calls, all.length, words[0], words.length]));
+  const buffer = new ArrayBuffer(12, { maxByteLength: 16 });
+  const fixed = new Uint32Array(buffer, 4, 2);
+  const tracking = new Uint32Array(buffer);
+  fixed[0] = 12;
+  buffer.resize(8);
+  fixed[0] = 19;
+  print(JSON.stringify([tracking[1], fixed[0]]));
+  buffer.resize(16);
+  fixed[1] = 23;
+  print(JSON.stringify([tracking[1], tracking[2], fixed[0], fixed[1]]));
+  const big = new BigUint64Array(1);
+  try { big[0] = 42; } catch (error) { print(error instanceof TypeError); }
+  big[0] = 42n;
+  print(Number(big[0]));
+  const map = new Map();
+  map[0] = 42;
+  print(map[0]);
+  const shared = new SharedArrayBuffer(16);
+  const alias = new Uint32Array(shared, 4, 2);
+  alias[1] = -2;
+  print(new Uint32Array(shared)[2]);
+}`;
+  fs.writeFileSync(views, `import { print } from "ziran";\n${body}\n`);
+  fs.writeFileSync(reference, `const print = console.log;\n${body}\nmain();\n`);
   const worker = path.join(work, "portable.mjs");
   freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker);
   const link = nativeCompiler(root, work, run);
   for (const [entry, output] of [
     ...fixtures,
+    [views, run(process.execPath, [reference])],
     [objects, "4\n1\n9\n1\n14\n1\n19\n1\n21\n222\n123\n"]
   ]) {
     const image = path.join(work, path.basename(entry) + ".zx");
@@ -154,6 +201,39 @@ int main(void) {
       allocations[0]
     );
   }
+
+  // Packed C storage and direct typed arrays both use numeric GET and SET.
+  // Vary the index beyond the small property keys and consume every read.
+  const viewAllocations = [1, 4097].map((trips) => {
+    const file = path.join(work, `view-${trips}.ts`);
+    const image = `${file}.zx`;
+    const profile = `${file}.json`;
+    fs.writeFileSync(
+      file,
+      `import { print } from "ziran";
+export function main() {
+  const words = new Uint32Array(2048);
+  let total = 0;
+  for (let i = 0; i < ${trips}; ++i) {
+    const index = 1024 + (i & 1023);
+    words[index] = -1 - i;
+    total = (total + words[index]) >>> 0;
+  }
+  print(total);
+}`
+    );
+    const expected = (-(trips * (trips + 1)) / 2) >>> 0;
+    run("build/ziran-compile", ["build", file, "--target", "zx", "-o", image]);
+    assert.equal(
+      run("build/ziran-run", [image], { ZIRAN_HEAP_PROFILE: profile }),
+      `${expected}\n`
+    );
+    const count = JSON.parse(fs.readFileSync(profile, "utf8")).allocated_objects;
+    assert.ok(Number.isSafeInteger(count) && count > 0);
+    return count;
+  });
+  assert.equal(viewAllocations[1], viewAllocations[0]);
+  console.log("PASS constant allocations for numeric view indexes", viewAllocations[0]);
 
   // A private call consumes the words directly even when its result is narrow.
   const argumentAllocations = [1, 4097].map((trips) => {

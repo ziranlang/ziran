@@ -1332,6 +1332,82 @@ static void dense_slot(FILE *out) {
         "  ret ptr null\n"
         "}\n",
         out);
+  /* Only the view constructor sets fixed_words. Check the live detach flag
+   * before each access and consume the address here, never across a call. */
+  _Static_assert(offsetof(ZxHeap, fixed_words) == sizeof(void *) + 4 &&
+                     offsetof(ZxViewSpan, data) == 0 &&
+                     offsetof(ZxViewSpan, detached) == sizeof(void *) &&
+                     sizeof(int) == 4,
+                 "update the LLVM fixed view layout");
+  fprintf(out,
+          "define internal i1 @zx_fixed_word(ptr %%base, ptr %%key, ptr %%reg, i1 "
+          "%%read) alwaysinline {\n"
+          "entry:\n"
+          "  %%tag = load i32, ptr %%base\n"
+          "  %%view = icmp eq i32 %%tag, %u\n"
+          "  %%ktag = load i32, ptr %%key\n"
+          "  %%number = icmp eq i32 %%ktag, %u\n"
+          "  %%tags = and i1 %%view, %%number\n"
+          "  br i1 %%tags, label %%index, label %%miss\n",
+          ZX_USERDATA, ZX_NUMBER);
+  fputs("index:\n"
+        "  %hp = getelementptr %Value, ptr %base, i32 0, i32 1\n"
+        "  %h = load ptr, ptr %hp\n"
+        "  %lp = getelementptr %Array, ptr %h, i32 0, i32 3\n"
+        "  %len = load i32, ptr %lp\n"
+        "  %end = uitofp i32 %len to double\n"
+        "  %kp = getelementptr %Value, ptr %key, i32 0, i32 1\n"
+        "  %x = load double, ptr %kp\n"
+        "  %lo = fcmp oge double %x, 0.0\n"
+        "  %hi = fcmp olt double %x, %end\n"
+        "  %range = and i1 %lo, %hi\n"
+        "  br i1 %range, label %bounds, label %miss\n"
+        "bounds:\n"
+        "  %i = fptoui double %x to i32\n"
+        "  %roundtrip = uitofp i32 %i to double\n"
+        "  %exact = fcmp oeq double %roundtrip, %x\n"
+        "  %dp = getelementptr %Array, ptr %h, i32 0, i32 6\n"
+        "  %span = load ptr, ptr %dp\n"
+        "  %flag = getelementptr ptr, ptr %span, i32 1\n"
+        "  %address = load ptr, ptr %flag\n"
+        "  %detached = load i32, ptr %address\n"
+        "  %attached = icmp eq i32 %detached, 0\n"
+        "  %ok = and i1 %exact, %attached\n"
+        "  br i1 %ok, label %access, label %miss\n"
+        "access:\n"
+        "  %bytes = load ptr, ptr %span\n"
+        "  %slot = getelementptr i32, ptr %bytes, i32 %i\n"
+        "  %payload = getelementptr %Value, ptr %reg, i32 0, i32 1\n"
+        "  br i1 %read, label %get, label %set\n"
+        "get:\n"
+        "  %bits = load i32, ptr %slot, align 1\n"
+        "  %value = uitofp i32 %bits to double\n"
+        "  store double %value, ptr %payload\n",
+        out);
+  fprintf(out,
+          "  store i32 %u, ptr %%reg\n"
+          "  ret i1 true\n"
+          "set:\n"
+          "  %%type = load i32, ptr %%reg\n"
+          "  %%numeric = icmp eq i32 %%type, %u\n"
+          "  br i1 %%numeric, label %%convert, label %%miss\n",
+          ZX_NUMBER, ZX_NUMBER);
+  /* zx_to_uint32 truncates signed values toward zero before wrapping. */
+  fputs("convert:\n"
+        "  %v = load double, ptr %payload\n"
+        "  %min = fcmp oge double %v, 0xC3E0000000000000\n"
+        "  %max = fcmp olt double %v, 0x43E0000000000000\n"
+        "  %fits = and i1 %min, %max\n"
+        "  br i1 %fits, label %write, label %miss\n"
+        "write:\n"
+        "  %wide = fptosi double %v to i64\n"
+        "  %word = trunc i64 %wide to i32\n"
+        "  store i32 %word, ptr %slot, align 1\n"
+        "  ret i1 true\n"
+        "miss:\n"
+        "  ret i1 false\n"
+        "}\n",
+        out);
 }
 
 /* A borrowed slot is valid only on a straight-line edge where neither input
@@ -1406,11 +1482,17 @@ static void indexed(Emitter *e, const ZxInstruction *op, uint32_t pc,
     fprintf(out,
             "  %%slot%u = call ptr @zx_dense_slot(ptr %%base%u, ptr %%key%u, i1 %s)\n"
             "  %%ok%u = icmp ne ptr %%slot%u, null\n"
-            "  br i1 %%ok%u, label %%hit%u, label %%dyn%u\nhit%u:\n"
+            "  br i1 %%ok%u, label %%hit%u, label %%typed%u\nhit%u:\n"
             "  %%v%u = load %%Value, ptr %%%s%u\n"
             "  store %%Value %%v%u, ptr %%%s%u\n",
             pc, pc, pc, fact.word & WORD_U32 ? "true" : "false", pc, pc, pc, pc, pc, pc,
             pc, read ? "slot" : "reg", pc, pc, read ? "reg" : "slot", pc);
+    fprintf(out,
+            "  br label %%direct%u\ntyped%u:\n"
+            "  %%done%u = call i1 @zx_fixed_word(ptr %%base%u, ptr %%key%u, ptr "
+            "%%reg%u, i1 %s)\n"
+            "  br i1 %%done%u, label %%direct%u, label %%dyn%u\ndirect%u:\n",
+            pc, pc, pc, pc, pc, pc, read ? "true" : "false", pc, pc, pc, pc);
     if (pair) {
       fputs("  store ptr null, ptr %borrow\n", out);
     }

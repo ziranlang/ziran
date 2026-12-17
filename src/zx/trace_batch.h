@@ -3,6 +3,7 @@
 #include "scalar_trace.h"
 #include "guarded.h"
 #include "trace_llvm.h"
+#include <limits.h>
 #include <stdlib.h>
 
 /* Save only the instruction plan. Every entry still validates this frame's
@@ -395,6 +396,16 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   }
   for (unsigned i = 0; i < t->method_count; ++i) {
     const ZxTraceMethod *m = t->methods + i;
+    if (m->marker == UINT32_MAX) {
+      const ZxValue *fn =
+          m->name == UINT32_MAX
+              ? regs + m->object
+              : zx_plain_field(regs[m->object], r->program.strings[m->name]);
+      if (!fn || !zx_call_binding(r, *fn, m->id, m->receiver, m->prepend)) {
+        return 0;
+      }
+      continue;
+    }
     if (!zx_bound_binding(r, regs[m->object], m->marker, m->name, m->id, m->captures,
                           m->receiver, m->prepend)) {
       return 0;
@@ -420,6 +431,30 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       return 0;
     }
   }
+  ZxValue mapping = zx_void();
+  unsigned mapping_limit = ZX_TRACE_BATCH;
+  if (t->mapping_count) {
+    if (!state || !t->store || wide != ZX_TRACE_REGS || fork != ZX_TRACE_STEPS) {
+      return 0;
+    }
+    for (unsigned i = 0; i < t->mapping_count; ++i) {
+      const ZxTraceMapping *m = t->mappings + i;
+      ZxValue object = m->object < frame->nregisters
+                           ? regs[m->object]
+                           : *extra[m->object - frame->nregisters];
+      const ZxValue *globals = r->program.modules[m->module].globals;
+      if (!globals || !zx_mapping_binding(r, globals[m->slot], object, m->write) ||
+          (mapping.type != ZX_VOID &&
+           (mapping.type != object.type || mapping.heap != object.heap))) {
+        return 0;
+      }
+      mapping = object;
+    }
+    mapping_limit = zx_mapping_prefix(mapping, state[0].heap, cursor, ZX_TRACE_BATCH);
+    if (mapping_limit < 2) {
+      return 0;
+    }
+  }
   const ZxScalarCache *predicate = NULL;
   if (t->binding_count &&
       !zx_trace_bindings(r, frame, t->bindings, t->binding_count, &predicate)) {
@@ -441,11 +476,11 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
 #else
   int portable = 1;
 #endif
-  if (portable && fork == ZX_TRACE_STEPS && wide == ZX_TRACE_REGS &&
-      zx_trace_scan(primary, frame, extra, v, predicate)) {
+  if (!t->mapping_count && portable && fork == ZX_TRACE_STEPS &&
+      wide == ZX_TRACE_REGS && zx_trace_scan(primary, frame, extra, v, predicate)) {
     return ZX_TRACE_REPLAY;
   }
-  if (portable && (primary->carried || destination) &&
+  if (!t->mapping_count && portable && (primary->carried || destination) &&
       (primary->count <= ZX_REDUCE_STEPS || primary->unrolled)) {
     int reduced = zx_trace_columns(r, primary, other, fork, frame, extra, v, wide,
                                    state, cursor, destination);
@@ -461,13 +496,22 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   if (code && code->native.entry && code->heat >= ZX_JIT_THRESHOLD) {
     double previous[6];
     ZxLoopOutput output = {.items = compiler->output};
-    if (t->store || t->row) {
+    unsigned array = llvm_loop_array_source(t);
+    if (array) {
+      const ZxHeap *source = zx_trace_container(frame, extra, array - 1);
+      if (!llvm_loop_array_input(&output, source)) {
+        return 0;
+      }
+    } else if (t->store || t->row) {
       output.slots = compiler->output;
       ZxHeap *target = t->store ? zx_trace_container(frame, extra, t->store - 1) : NULL;
       output.capacity =
           t->row ? zx_loop_rows(code, t->projection, target, state[0].heap, cursor,
                                 output.slots)
                  : zx_loop_slots(code, target, state[0].heap, cursor, output.slots);
+      if (output.capacity > mapping_limit) {
+        output.capacity = mapping_limit;
+      }
       if (!output.capacity) {
         return 0;
       }
@@ -526,6 +570,9 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
           id < frame->nregisters ? regs + id : extra[id - frame->nregisters];
       value->number = t->commit ? v[id] : previous[j];
     }
+    if (mapping.type != ZX_VOID) {
+      zx_mapping_finish(mapping);
+    }
     return t->commit ? ZX_TRACE_COMMITTED : (completed > 1 ? ZX_TRACE_REPLAY : 0);
   }
 #else
@@ -553,6 +600,9 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   double last[ZX_TRACE_EXTRA];
   unsigned iteration = 0;
   unsigned limit = zx_trace_limit(primary);
+  if (limit > mapping_limit) {
+    limit = mapping_limit;
+  }
 #ifdef ZX_TRACE_LLVM
   limit = zx_loop_trial(compiler, r, initial, limit, primary->commit);
 #endif
@@ -785,6 +835,9 @@ done:
     }
   }
   zx_trace_restore(undo);
+  if (mapping.type != ZX_VOID) {
+    zx_mapping_finish(mapping);
+  }
   return iteration > 1 ? ZX_TRACE_REPLAY : 0;
 }
 
@@ -792,16 +845,108 @@ static size_t zx_trace_slot(ZxRuntime *r, unsigned function, unsigned tail) {
   return (function * 31u + tail) % (sizeof r->trace_sites / sizeof *r->trace_sites);
 }
 
+static int zx_trace_site_matches(const ZxTraceSite *site, unsigned function,
+                                 unsigned top, unsigned tail) {
+  return site && site->function == function && site->top == top && site->tail == tail;
+}
+
+/* Plans contain instruction and binding descriptors, never borrowed guest
+   pointers. Equality only deduplicates cache storage; every execution still
+   passes zx_trace_run's live guards, including method and callee identities. */
+static int zx_trace_site_plan(const ZxTraceSite *site, unsigned fork,
+                              const ZxScalarTrace *primary,
+                              const ZxScalarTrace *other) {
+  return site->fork == fork && !memcmp(&site->primary, primary, sizeof *primary) &&
+         (fork == ZX_TRACE_STEPS || !memcmp(&site->other, other, sizeof *other));
+}
+
+static size_t zx_trace_cache_store(ZxRuntime *r, unsigned function, unsigned top,
+                                   unsigned tail, const ZxScalarTrace *primary,
+                                   const ZxScalarTrace *other, unsigned fork,
+                                   unsigned initial) {
+  size_t count = sizeof r->trace_sites / sizeof *r->trace_sites;
+  size_t first = zx_trace_slot(r, function, tail), slot = SIZE_MAX;
+  for (size_t i = 0; i < count; ++i) {
+    size_t candidate = (first + i) % count;
+    ZxTraceSite *site = r->trace_sites[candidate];
+    if (zx_trace_site_matches(site, function, top, tail) &&
+        zx_trace_site_plan(site, fork, primary, other)) {
+#ifdef ZX_TRACE_LLVM
+      if (zx_loop_compiler && zx_loop_compiler->runtime == r) {
+        zx_loop_heat(zx_loop_compiler->slots + candidate, NULL, initial);
+      }
+#endif
+      return candidate;
+    }
+    if (!site && slot == SIZE_MAX) {
+      slot = candidate;
+    }
+  }
+  /* Keep alternate live bindings in the existing bounded cache. Only a full
+     cache evicts the hashed slot; its code and pending job retire together. */
+  if (slot == SIZE_MAX) {
+    slot = first;
+  }
+  ZxTraceSite *site = r->trace_sites[slot];
+#ifdef ZX_TRACE_LLVM
+  ZxLoopCompiler *compiler = zx_loop_compiler;
+  if (site && compiler && compiler->runtime == r && compiler->worker->diagnostic &&
+      compiler->slots[slot].pending) {
+    fprintf(stderr,
+            "ZX01 LLVM replacement site=%zu old_function=%u function=%u "
+            "old_top=%u top=%u old_tail=%u tail=%u same_plan=0 "
+            "old_callees=%u callees=%u old_methods=%u methods=%u "
+            "old_callee=%u callee=%u old_method=%u method=%u\n",
+            slot, site->function, function, site->top, top, site->tail, tail,
+            site->primary.callee_count, primary->callee_count,
+            site->primary.method_count, primary->method_count,
+            site->primary.callee_count ? site->primary.callees[0].id : UINT_MAX,
+            primary->callee_count ? primary->callees[0].id : UINT_MAX,
+            site->primary.method_count ? site->primary.methods[0].id : UINT_MAX,
+            primary->method_count ? primary->methods[0].id : UINT_MAX);
+  }
+#endif
+  if (!site) {
+    site = malloc(sizeof *site);
+    if (!site) {
+      zx_error("out of memory");
+    }
+    r->allocation_bytes += sizeof *site;
+    r->trace_sites[slot] = site;
+  }
+#ifdef ZX_TRACE_LLVM
+  zx_jit_retire(r, slot);
+  if (compiler && compiler->runtime == r) {
+    compiler->slots[slot].heat = initial;
+  }
+#endif
+  site->function = function;
+  site->top = top;
+  site->tail = tail;
+  site->primary = *primary;
+  site->fork = fork;
+  if (fork < ZX_TRACE_STEPS) {
+    site->other = *other;
+  }
+  return slot;
+}
+
 static inline int zx_trace_enter(ZxRuntime *r, ZxFrame *frame, unsigned function,
                                  unsigned top, unsigned tail) {
-  size_t slot = zx_trace_slot(r, function, tail);
-  ZxTraceSite *site = r->trace_sites[slot];
-  if (!site || site->function != function || site->top != top || site->tail != tail ||
-      !site->primary.commit || r->lua_debug_event) {
+  if (r->lua_debug_event) {
     return 0;
   }
-  zx_trace_run(r, &site->primary, frame, &site->other, site->fork, slot, NULL);
-  return 1;
+  size_t count = sizeof r->trace_sites / sizeof *r->trace_sites;
+  size_t first = zx_trace_slot(r, function, tail);
+  for (size_t i = 0; i < count; ++i) {
+    size_t slot = (first + i) % count;
+    ZxTraceSite *site = r->trace_sites[slot];
+    if (zx_trace_site_matches(site, function, top, tail) && site->primary.commit &&
+        zx_trace_run(r, &site->primary, frame, &site->other, site->fork, slot, NULL)) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned tail) {
@@ -812,22 +957,29 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
     return 0;
   }
   unsigned function = frame->closure.heap->function;
-  size_t slot = zx_trace_slot(r, function, tail);
-  ZxTraceSite *site = r->trace_sites[slot];
-  if (site && site->function == function && site->top == top && site->tail == tail) {
+  size_t count = sizeof r->trace_sites / sizeof *r->trace_sites;
+  size_t first = zx_trace_slot(r, function, tail);
+  unsigned found = 0, dynamic = 0;
+  for (size_t i = 0; i < count; ++i) {
+    size_t slot = (first + i) % count;
+    ZxTraceSite *site = r->trace_sites[slot];
+    if (!zx_trace_site_matches(site, function, top, tail)) {
+      continue;
+    }
     int result =
         zx_trace_run(r, &site->primary, frame, &site->other, site->fork, slot, NULL);
     if (result) {
       return result;
     }
-    /* The next call can have a different nested loop bound or callee. */
-    /* Map candidates depend only on this instruction plan. A different
-       receiver, method or alias can miss the entry guard without requiring
-       the identical plan to be rebuilt on every portable iteration. */
-    if (!site->primary.sampled && !site->primary.forks && !site->primary.callee_count &&
-        !site->primary.method_count) {
-      return 0;
-    }
+    found = 1;
+    dynamic |= site->primary.sampled || site->primary.forks ||
+               site->primary.callee_count || site->primary.method_count;
+  }
+  /* Instruction-only map plans need no rebuild after a receiver, method or
+     alias guard misses. Sampled bounds and live call bindings can need a new
+     variant, after all retained variants have passed their full entry guards. */
+  if (found && !dynamic) {
+    return 0;
   }
   ZxScalarTrace t, other;
   for (unsigned reverse = 0;; reverse = ~0u) {
@@ -840,28 +992,7 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
     unsigned initial = 0;
     int result = zx_trace_run(r, &t, frame, &other, fork, SIZE_MAX, &initial);
     if (result) {
-      if (!site) {
-        site = malloc(sizeof *site);
-        if (!site) {
-          zx_error("out of memory");
-        }
-        r->allocation_bytes += sizeof *site;
-        r->trace_sites[slot] = site;
-      }
-#ifdef ZX_TRACE_LLVM
-      zx_jit_retire(r, slot);
-      if (zx_loop_compiler && zx_loop_compiler->runtime == r) {
-        zx_loop_compiler->slots[slot].heat = initial;
-      }
-#endif
-      site->function = function;
-      site->top = top;
-      site->tail = tail;
-      site->primary = t;
-      site->fork = fork;
-      if (fork < ZX_TRACE_STEPS) {
-        site->other = other;
-      }
+      zx_trace_cache_store(r, function, top, tail, &t, &other, fork, initial);
       return result;
     }
     if (reverse || !t.forks) {

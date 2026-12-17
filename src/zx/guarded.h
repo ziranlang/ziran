@@ -232,6 +232,9 @@ int zx_list_binary(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
 ZxValue *zx_map_slot(ZxValue, ZxValue);
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
 int zx_trace_map_method(ZxRuntime *, ZxValue, ZxValue, int);
+int zx_mapping_binding(ZxRuntime *, ZxValue, ZxValue, int);
+unsigned zx_mapping_prefix(ZxValue, const ZxHeap *, size_t, unsigned);
+void zx_mapping_finish(ZxValue);
 ZxValue zx_text_chain(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 int zx_plain_string_call(ZxRuntime *, ZxValue, ZxValue, ZxValue *);
 int zx_plain_string_arg(ZxRuntime *, ZxValue, ZxValue, ZxValue, ZxValue *);
@@ -277,6 +280,7 @@ static inline int zx_trace_cells(const ZxFrame *frame, unsigned mask, ZxValue **
 }
 
 int zx_numeric_binding(ZxRuntime *, unsigned, unsigned, unsigned, uint64_t);
+int zx_call_binding(ZxRuntime *, ZxValue, unsigned, unsigned, unsigned);
 int zx_bound_binding(ZxRuntime *, ZxValue, unsigned, unsigned, unsigned, uint64_t,
                      unsigned, unsigned);
 

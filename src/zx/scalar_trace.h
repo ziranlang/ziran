@@ -82,6 +82,10 @@ typedef struct {
 } ZxTraceMapMethod;
 
 typedef struct {
+  unsigned object, module, slot, write;
+} ZxTraceMapping;
+
+typedef struct {
   ZxTraceStep steps[ZX_TRACE_STEPS];
   unsigned char type[ZX_TRACE_FIRST_LIST + ZX_TRACE_LISTS];
   unsigned char alias[ZX_TRACE_REGS], read[ZX_TRACE_REGS], carry[ZX_TRACE_REGS];
@@ -96,6 +100,8 @@ typedef struct {
   ZxTraceMapMethod map_methods[ZX_TRACE_CALLEES];
   unsigned callee_count;
   ZxTraceCallee callees[ZX_TRACE_CALLEES];
+  unsigned mapping_count;
+  ZxTraceMapping mappings[2];
   unsigned store, key;      /* one plus the container register, numeric index */
   unsigned append, element; /* one plus the array register, 255 skips this append */
   unsigned reads_array, commit, split, unrolled, sampled;
@@ -186,23 +192,11 @@ static inline int zx_trace_plan_key(ZxScalarTrace *t, unsigned id) {
   return t->type[id] == ZX_TRACE_BOXED_KEY || zx_trace_expect(t, id, ZX_NUMBER);
 }
 
-static inline int zx_trace_arithmetic(ZxScalarTrace *t, const ZxPackedLeaf *leaf,
-                                      const ZxInstruction *call, unsigned regs,
-                                      unsigned first, const unsigned *fields) {
-  unsigned char map[ZX_PACK_INPUTS + ZX_PACK_STEPS] = {0};
-  for (unsigned i = 0; i < leaf->fields; ++i) {
-    map[ZX_PACK_ARGS + i] = t->alias[fields[i]];
-  }
-  for (unsigned i = first; i < leaf->arity; ++i) {
-    unsigned reg = call->args[(first ? 4 : 2) + i];
-    if (reg >= regs || t->alias[reg] == 255 ||
-        !zx_trace_expect(t, t->alias[reg], ZX_NUMBER)) {
-      return 0;
-    }
-    map[i] = t->alias[reg];
-    if (map[i] < ZX_TRACE_REGS) {
-      t->read[map[i]] = 1;
-    }
+static inline int zx_trace_leaf_steps(ZxScalarTrace *t, const ZxPackedLeaf *leaf,
+                                      unsigned char *map, const unsigned *fields,
+                                      unsigned output) {
+  if (t->count + leaf->count > ZX_TRACE_STEPS) {
+    return 0;
   }
   for (unsigned i = 0; i < leaf->count; ++i) {
     const ZxPackStep *s = leaf->steps + i;
@@ -222,8 +216,29 @@ static inline int zx_trace_arithmetic(ZxScalarTrace *t, const ZxPackedLeaf *leaf
       t->alias[fields[i]] = map[leaf->writes[i] - 1];
     }
   }
-  t->alias[call->args[0]] = leaf->type == ZX_NULL ? 255 : map[leaf->result];
+  t->alias[output] = leaf->type == ZX_NULL ? 255 : map[leaf->result];
   return 1;
+}
+
+static inline int zx_trace_arithmetic(ZxScalarTrace *t, const ZxPackedLeaf *leaf,
+                                      const ZxInstruction *call, unsigned regs,
+                                      unsigned first, const unsigned *fields) {
+  unsigned char map[ZX_PACK_INPUTS + ZX_PACK_STEPS] = {0};
+  for (unsigned i = 0; i < leaf->fields; ++i) {
+    map[ZX_PACK_ARGS + i] = t->alias[fields[i]];
+  }
+  for (unsigned i = first; i < leaf->arity; ++i) {
+    unsigned reg = call->args[(first ? 4 : 2) + i];
+    if (reg >= regs || t->alias[reg] == 255 ||
+        !zx_trace_expect(t, t->alias[reg], ZX_NUMBER)) {
+      return 0;
+    }
+    map[i] = t->alias[reg];
+    if (map[i] < ZX_TRACE_REGS) {
+      t->read[map[i]] = 1;
+    }
+  }
+  return zx_trace_leaf_steps(t, leaf, map, fields, call->args[0]);
 }
 
 /* Follow the frontend's function wrapper back to its closure. This only
@@ -757,6 +772,28 @@ static inline int zx_trace_globals(ZxScalarTrace *t, const ZxProgram *p,
 /* A candidate is only a code generation choice. The actual wrapper, body,
    receiver cell, field and prepend operation are verified at batch entry.
    A detached method bound to another instance must not update this one. */
+/* Predict a private dispatch closure from its actual live value. Entry
+   authenticates the native entry and its private adapter captures again. */
+static inline int zx_trace_mapping(ZxScalarTrace *t, const ZxProgram *p,
+                                   const uint32_t *global, unsigned object,
+                                   unsigned write) {
+  unsigned module = global[1], slot = global[2];
+  const ZxValue *globals = p->modules[module].globals;
+  if (!globals || object >= t->slots || t->mapping_count == 2) {
+    return 0;
+  }
+  ZxValue fn = globals[slot];
+  if (fn.type != ZX_FUNCTION || fn.heap->builtin != ZX_HEAP_NATIVE ||
+      fn.heap->length != 2 || fn.heap->items[0].type != ZX_FUNCTION ||
+      fn.heap->items[1].type != ZX_BOOLEAN || !!fn.heap->items[1].number != !!write ||
+      !zx_trace_expect(t, object, ZX_TRACE_INDEXABLE)) {
+    return 0;
+  }
+  t->mappings[t->mapping_count++] = (ZxTraceMapping){object, module, slot, write};
+  t->read[object] = 1;
+  return 1;
+}
+
 static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
                                   const ZxInstruction *call, unsigned module,
                                   unsigned regs, const ZxValue *live, unsigned name,
@@ -797,6 +834,84 @@ static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
   t->methods[t->method_count++] = (ZxTraceMethod){
       object, marker, name, leaf.receiver - 1, leaf.prepend, id, leaf.captures};
   return 1;
+}
+
+/* A live callable predicts a pure ordinary body. No name, assignment order or
+   signature coincidence authorizes it: the exact wrapper and calling mode are
+   checked again before any scalar work. UINT32_MAX distinguishes these guards
+   from packed receiver bindings; a second sentinel denotes a direct callable. */
+static inline unsigned zx_trace_call_method(ZxScalarTrace *t, const ZxProgram *p,
+                                            const ZxValue *live, unsigned regs,
+                                            unsigned object, unsigned name) {
+  if (!live || object >= regs) {
+    return 0;
+  }
+  const ZxValue *fn = name == UINT32_MAX
+                          ? live + object
+                          : zx_plain_field(live[object], p->strings[name]);
+  if (!fn || fn->type != ZX_FUNCTION || fn->heap->builtin != ZX_HEAP_NATIVE ||
+      fn->heap->length != 4 || fn->heap->items[0].type != ZX_FUNCTION ||
+      fn->heap->items[0].heap->builtin != ZX_HEAP_CLOSURE) {
+    return 0;
+  }
+  /* A callable property need not consume `this`. Direct calls still require
+     the receiver-free ABI, so detached receiver methods cannot qualify. */
+  unsigned receiver = name != UINT32_MAX && fn->heap->items[1].type == ZX_NUMBER &&
+                      fn->heap->items[1].number == 1;
+  unsigned id = fn->heap->items[0].heap->function;
+  ZxPackedLeaf leaf;
+  if (id >= p->function_count ||
+      !zx_analyze_call(p, p->functions + id, receiver, &leaf)) {
+    return 0;
+  }
+  for (unsigned i = 0; i < t->method_count; ++i) {
+    const ZxTraceMethod *method = t->methods + i;
+    if (method->marker == UINT32_MAX && method->object == object &&
+        method->name == name) {
+      return method->id == id ? i + 1 : 0;
+    }
+  }
+  if (t->method_count == ZX_TRACE_CALLEES) {
+    return 0;
+  }
+  unsigned index = t->method_count++;
+  t->methods[index] =
+      (ZxTraceMethod){object, UINT32_MAX, name, receiver, leaf.arity, id, 0};
+  t->read[object] = 1;
+  return index + 1;
+}
+
+static inline int zx_trace_call_steps(ZxScalarTrace *t, const ZxProgram *p,
+                                      unsigned regs, unsigned method,
+                                      const unsigned char *inputs, unsigned count,
+                                      unsigned output) {
+  const ZxTraceMethod *m = t->methods + method - 1;
+  ZxPackedLeaf leaf;
+  if (!zx_analyze_call(p, p->functions + m->id, m->receiver, &leaf) ||
+      count != leaf.arity - m->receiver) {
+    return 0;
+  }
+  unsigned char map[ZX_PACK_INPUTS + ZX_PACK_STEPS] = {0};
+  for (unsigned i = 0; i < count; ++i) {
+    unsigned id = inputs[i];
+    if (id == 255 || id >= ZX_TRACE_FIRST_LIST || !zx_trace_expect(t, id, ZX_NUMBER)) {
+      return 0;
+    }
+    map[i + m->receiver] = id;
+    if (id < ZX_TRACE_REGS) {
+      t->read[id] = 1;
+    }
+  }
+  unsigned fields[ZX_PACK_FIELDS];
+  for (unsigned i = 0; i < leaf.fields; ++i) {
+    fields[i] =
+        zx_trace_field_slot(t, regs, m->object, leaf.keys[i], ZX_FIELD_OBJECT, 0);
+    if (fields[i] == UINT32_MAX) {
+      return 0;
+    }
+    map[ZX_PACK_ARGS + i] = t->alias[fields[i]];
+  }
+  return zx_trace_leaf_steps(t, &leaf, map, fields, output);
 }
 
 static inline int zx_trace_method_name(ZxValue name, const char *word) {
@@ -1067,6 +1182,13 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       unsigned object = t->alias[a[1]];
       unsigned name = f->code[top + path[a[2]] - STRING_AT].args[1];
       ZxValue key = program->strings[name];
+      unsigned ordinary = zx_trace_call_method(t, program, live, regs, object, name);
+      if (ordinary) {
+        map_method[dst] = 128 + ordinary;
+        path[dst] = 0;
+        t->alias[dst] = 255;
+        continue;
+      }
       int get = zx_get_name(key);
       int set = key.type == ZX_STRING && key.heap->length == 3 &&
                 key.heap->text[0] == 's' && key.heap->text[1] == 'e' &&
@@ -1130,6 +1252,29 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       t->type[result] = ZX_TRACE_PARTS;
       path[dst] = 0;
       continue;
+    }
+    if (ins->op == ZX_OP_GUARDED && a[1] == ZX_GUARD_MEMBER && ins->count == 8 &&
+        a[2] < regs && path[a[2]] && path[a[2]] <= ZX_TRACE_STEPS && a[3] < regs &&
+        a[4] < regs && path[a[4]] >= STRING_AT && a[5] < regs && a[6] < regs &&
+        zx_get_name(program->strings[f->code[top + path[a[4]] - STRING_AT].args[1]])) {
+      unsigned map = t->alias[a[3]], key = t->alias[a[5]], fallback = t->alias[a[6]];
+      const ZxInstruction *global = f->code + top + path[a[2]] - 1;
+      if (global->op == ZX_OP_GLOBAL_GET &&
+          zx_trace_mapping(t, program, global->args, map, 0)) {
+        if (t->store || !zx_trace_plan_key(t, key) || fallback < ZX_TRACE_REGS ||
+            fallback >= ZX_TRACE_FIRST_LIST || t->type[fallback] != ZX_NUMBER ||
+            t->steps[fallback - ZX_TRACE_REGS].op != ZX_TRACE_CONSTANT) {
+          return 0;
+        }
+        reads_map = 1;
+        *step = (ZxTraceStep){ZX_GUARD_MAP_GET_DEFAULT, map, key,
+                              t->steps[fallback - ZX_TRACE_REGS].bits};
+        ++t->count;
+        t->alias[dst] = result;
+        t->type[result] = ZX_NUMBER;
+        path[dst] = 0;
+        continue;
+      }
     }
     if (ins->op == ZX_OP_GUARDED && a[1] == ZX_GUARD_MEMBER) {
       unsigned last = ins->count - 1;
@@ -1249,6 +1394,23 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         key = f->code[top + name - STRING_AT].args[1];
       }
       if (object < regs && key < program->string_count) {
+        /* Array length is an intrinsic value, not a plain object field.
+           Predict only its representation here; the entry array guard still
+           rejects a different receiver before any batched work. */
+        if (ins->op == ZX_OP_GET && live && live[object].type == ZX_ARRAY &&
+            zx_trace_length_name(program->strings[key])) {
+          if (t->store || !zx_trace_expect(t, object, ZX_ARRAY)) {
+            return 0;
+          }
+          t->read[object] = 1;
+          t->reads_array = 1;
+          *step = (ZxTraceStep){ZX_TRACE_LEN, object, 0, 0};
+          ++t->count;
+          path[dst] = 0;
+          t->alias[dst] = result;
+          t->type[result] = ZX_NUMBER;
+          continue;
+        }
         unsigned access = property    ? ZX_FIELD_OBJECT
                           : lua_field ? ZX_FIELD_LUA
                                       : ZX_FIELD_MAP;
@@ -1465,8 +1627,73 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       t->alias[dst] = 255;
       continue;
     case ZX_OP_CALL:
+      if (ins->count == 5 && a[1] < regs && path[a[1]] &&
+          path[a[1]] <= ZX_TRACE_STEPS && a[2] < regs && a[3] < regs && a[4] < regs &&
+          t->mapping_count == 1) {
+        unsigned map = t->alias[a[2]], key = t->alias[a[3]], value = t->alias[a[4]];
+        const ZxInstruction *global = f->code + top + path[a[1]] - 1;
+        if (global->op == ZX_OP_GLOBAL_GET && map == t->mappings[0].object &&
+            zx_trace_mapping(t, program, global->args, map, 1)) {
+          if (t->store || t->append || !zx_trace_plan_key(t, key) ||
+              !zx_trace_expect(t, value, ZX_NUMBER)) {
+            return 0;
+          }
+          unsigned matching = 0;
+          for (unsigned i = 0; i < t->count; ++i) {
+            const ZxTraceStep *s = t->steps + i;
+            if (s->op == ZX_GUARD_MAP_GET_DEFAULT && s->left == map &&
+                s->right == key) {
+              matching++;
+            }
+          }
+          if (matching != 1) {
+            return 0;
+          }
+          if (value < ZX_TRACE_REGS) {
+            t->read[value] = 1;
+          }
+          t->store = map + 1;
+          t->key = key;
+          t->element = value;
+          t->alias[dst] = 255;
+          path[dst] = 0;
+          continue;
+        }
+      }
+      if (ins->count == 5 && a[1] < regs && path[a[1]] == APPLY_FN &&
+          applied_method > 128 && a[3] < regs && a[4] < regs) {
+        unsigned method = applied_method - 128, list = t->alias[a[4]];
+        if (t->alias[a[3]] != t->methods[method - 1].object ||
+            list < ZX_TRACE_FIRST_LIST || list >= ZX_TRACE_FIRST_LIST + list_count ||
+            lists[list - ZX_TRACE_FIRST_LIST].lua ||
+            !zx_trace_call_steps(t, program, regs, method,
+                                 lists[list - ZX_TRACE_FIRST_LIST].items,
+                                 lists[list - ZX_TRACE_FIRST_LIST].count, dst)) {
+          return 0;
+        }
+        path[dst] = 0;
+        continue;
+      }
+      if (ins->count >= 3 && ins->count <= 2 + ZX_PACK_ARGS && a[1] < regs &&
+          !path[a[1]] && t->alias[a[1]] < regs) {
+        unsigned method =
+            zx_trace_call_method(t, program, live, regs, t->alias[a[1]], UINT32_MAX);
+        unsigned char inputs[ZX_PACK_ARGS];
+        for (unsigned i = 2; i < ins->count; ++i) {
+          if (a[i] >= regs) {
+            return 0;
+          }
+          inputs[i - 2] = t->alias[a[i]];
+        }
+        if (!method || !zx_trace_call_steps(t, program, regs, method, inputs,
+                                            ins->count - 2, dst)) {
+          return 0;
+        }
+        path[dst] = 0;
+        continue;
+      }
       if (ins->count == 5 && a[1] < regs && path[a[1]] == APPLY_FN && applied_method &&
-          a[3] < regs && a[4] < regs) {
+          applied_method < 128 && a[3] < regs && a[4] < regs) {
         ZxTraceMapMethod *method = t->map_methods + applied_method - 1;
         unsigned list = t->alias[a[4]];
         if (list < ZX_TRACE_FIRST_LIST || list >= ZX_TRACE_FIRST_LIST + list_count ||
@@ -1894,6 +2121,11 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       t->type[result] =
           (op == ZX_GUARD_INDEX || op == ZX_TRACE_NEXT) ? ZX_TRACE_FLEX_ITEM : kind;
     }
+  }
+  if (t->mapping_count &&
+      (t->mapping_count != 2 || !t->store || !t->iterator || t->forks || t->append ||
+       t->row || t->split || !zx_trace_boxed_key(t, t->key))) {
+    return 0;
   }
   /* Only whole, side-effect-free rows can restart at the outer header.
      No delayed write or partial iterator advance crosses the inner loop. */

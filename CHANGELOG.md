@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Read Android 3D frames directly into presentation bitmaps, removing an extra
+  full-frame copy while preserving pixel layout and Canvas composition. Align
+  public UI module dependencies with the current shared UI implementation.
+
 - Reuse Android label paints, font metrics and small SVG drawing data across
   frames. Skip empty box calls while preserving shadows, fills and borders.
 

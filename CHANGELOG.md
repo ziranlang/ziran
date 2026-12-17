@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Resolve JavaScript Date local wall-clock times with the shared `time` zone
+  policy: repeated times take the earlier instant and skipped times move
+  forward, as `UTC(t)` requires, instead of the host `mktime` guess.
+
 - Draw Linux windows through the shared GPU renderer. A dedicated render
   thread owns an EGL GLES3 context on the window and presents retained scenes,
   so unchanged frames make no GL calls. Text masks, decoded images, SVG and

@@ -1,5 +1,6 @@
 #include "date_methods.h"
 #include "../../modules/time/gregorian.h"
+#include "../../modules/time/zone.h"
 
 static ZxValue first_locale(ZxRuntime *r, ZxValue locale);
 
@@ -75,6 +76,14 @@ static void date_utc_parts(double seconds, struct tm *parts) {
   parts->tm_yday = (int)(days - ziran_days_from_civil(year, 1, 1));
 }
 
+/* The host zone database supplies only the offset at an instant. */
+static double date_zone_offset(void *context, double utc) {
+  (void)context;
+  struct tm local;
+  zx_local_time(utc, &local);
+  return (double)local_offset(utc, &local);
+}
+
 static double date_make(const double fields[7], int utc) {
   double v[7];
   for (int i = 0; i < 7; i++) {
@@ -96,12 +105,11 @@ static double date_make(const double fields[7], int utc) {
   if (utc || !isfinite(time) || fabs(time) > 8640000086400000.0) {
     return date_clip(time);
   }
-  /* Interpret the normalized wall clock as local, including DST gaps and folds. */
+  /* A repeated wall time takes its earlier instant; a skipped one moves
+   * forward by the gap, as UTC(t) requires. */
   double seconds = floor(time / 1000);
-  struct tm local;
-  date_utc_parts(seconds, &local);
-  local.tm_isdst = -1;
-  return date_clip((double)mktime(&local) * 1000 + (time - floor(time / 1000) * 1000));
+  double instant = ziran_zone_compatible(seconds, date_zone_offset, NULL);
+  return date_clip(instant * 1000 + (time - seconds * 1000));
 }
 
 static int date_digits(const char **p, int count) {

@@ -1,10 +1,8 @@
-/* Immutable sign and magnitude in base 2^32. All arithmetic on a limb and
- * its carry fits a C99 uint64_t. Only published values belong to the GC. */
-typedef struct {
-  size_t n;
-  int negative;
-  uint32_t words[];
-} BigInt;
+/* JavaScript BigInt values on the shared big-integer core. Values are
+ * immutable once published; only published values belong to the GC. */
+#include "../../modules/math/bigint.h"
+
+typedef ZiranBigInt BigInt;
 
 static const ZxClass bigint_class = {"BigInt", free, NULL};
 static int named(ZxValue, const char *);
@@ -31,13 +29,7 @@ static BigInt *big_copy(const BigInt *v) {
 }
 
 static BigInt *big_trim(BigInt *a) {
-  while (a->n && !a->words[a->n - 1]) {
-    a->n--;
-  }
-  if (!a->n) {
-    a->negative = 0;
-  }
-  return a;
+  return ziran_bigint_trim(a);
 }
 
 static ZxValue big_value(ZxRuntime *r, BigInt *v) {
@@ -46,11 +38,7 @@ static ZxValue big_value(ZxRuntime *r, BigInt *v) {
 }
 
 static BigInt *big_parts(uint64_t magnitude, int negative) {
-  BigInt *a = big_new(2);
-  a->words[0] = (uint32_t)magnitude;
-  a->words[1] = (uint32_t)(magnitude >> 32);
-  a->negative = negative;
-  return big_trim(a);
+  return ziran_bigint_set_u64(big_new(2), magnitude, negative);
 }
 
 ZxValue zx_bigint_i64(ZxRuntime *r, int64_t integer) {
@@ -59,11 +47,7 @@ ZxValue zx_bigint_i64(ZxRuntime *r, int64_t integer) {
 }
 
 static uint64_t big_low64(const BigInt *v) {
-  uint64_t bits = v->n ? v->words[0] : 0;
-  if (v->n > 1) {
-    bits |= (uint64_t)v->words[1] << 32;
-  }
-  return v->negative ? 0 - bits : bits;
+  return ziran_bigint_low64(v);
 }
 
 static int big_space(uint16_t c) {
@@ -98,29 +82,12 @@ static BigInt *big_parse(ZxValue text) {
   if (i == end) {
     return NULL;
   }
-  BigInt *v = big_new((end - i - 1) / 8 + 1);
-  v->n = 0;
-  v->negative = negative;
-  for (; i < end; i++) {
-    int c = s[i];
-    unsigned digit = c >= '0' && c <= '9'                 ? c - '0'
-                     : (c | 32) >= 'a' && (c | 32) <= 'f' ? (c | 32) - 'a' + 10
-                                                          : 16;
-    if (digit >= base) {
-      free(v);
-      return NULL;
-    }
-    uint64_t carry = digit;
-    for (size_t j = 0; j < v->n; j++) {
-      carry += (uint64_t)v->words[j] * base;
-      v->words[j] = (uint32_t)carry;
-      carry >>= 32;
-    }
-    if (carry) {
-      v->words[v->n++] = (uint32_t)carry;
-    }
+  BigInt *v = big_new(ziran_bigint_digits_capacity(end - i, base));
+  if (!ziran_bigint_parse(v, s + i, end - i, base, negative)) {
+    free(v);
+    return NULL;
   }
-  return big_trim(v);
+  return v;
 }
 
 static ZxValue big_convert(ZxRuntime *r, ZxValue v) {
@@ -131,23 +98,8 @@ static ZxValue big_convert(ZxRuntime *r, ZxValue v) {
     return zx_bigint_i64(r, zx_truth(v));
   }
   if (v.type == ZX_NUMBER && isfinite(v.number) && trunc(v.number) == v.number) {
-    double magnitude = fabs(v.number);
-    if (magnitude < 0x1p64) {
-      return big_value(r, big_parts((uint64_t)magnitude, v.number < 0));
-    }
-    /* Integral binary64 already contains the exact significand. Split it
-       into base-2^32 limbs without a decimal string or a temporary heap value. */
-    int exponent;
-    frexp(magnitude, &exponent);
-    BigInt *result = big_new((exponent + 31) / 32);
-    result->negative = v.number < 0;
-    for (size_t i = result->n; i--;) {
-      int shift = 32 * (int)i;
-      uint32_t word = (uint32_t)ldexp(magnitude, -shift);
-      result->words[i] = word;
-      magnitude -= ldexp((double)word, shift);
-    }
-    return big_value(r, result);
+    BigInt *result = big_new(ziran_bigint_double_capacity(fabs(v.number)));
+    return big_value(r, ziran_bigint_from_double(result, v.number));
   }
   if (v.type != ZX_STRING) {
     zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR,
@@ -160,57 +112,15 @@ static ZxValue big_convert(ZxRuntime *r, ZxValue v) {
   return big_value(r, parsed);
 }
 
-/* Convert the magnitude directly to binary64. Keep the leading 64 bits
- * and round the top 53 once, including all lower limbs in a halfway tie. */
 static double big_number(const BigInt *v) {
-  size_t n = v->n;
-  if (n <= 2) {
-    uint64_t bits = big_low64(v);
-    return v->negative ? -(double)(0 - bits) : (double)bits;
-  }
-  if (n > 32) {
-    return v->negative ? -INFINITY : INFINITY;
-  }
-  int width;
-  frexp((double)v->words[n - 1], &width);
-  uint64_t high = ((uint64_t)v->words[n - 1] << 32) | v->words[n - 2];
-  uint64_t low = v->words[n - 3];
-  uint64_t top = (high << (32 - width)) | (low >> width);
-  uint64_t significand = top >> 11;
-  if (top & 1024) {
-    int round_up =
-        (top & 1023) || (significand & 1) || (low & ((UINT64_C(1) << width) - 1));
-    for (size_t i = 0; !round_up && i < n - 3; i++) {
-      round_up = v->words[i] != 0;
-    }
-    significand += round_up;
-  }
-  double number = ldexp((double)significand, 32 * (int)(n - 1) + width - 53);
-  return v->negative ? -number : number;
+  return ziran_bigint_to_double(v);
 }
 
 static char *big_digits(const BigInt *a, unsigned base) {
-  BigInt *v = big_copy(a);
-  size_t n = 0;
-  char *s = allocate(v->n * 32 + 3);
-  do {
-    uint64_t rem = 0;
-    for (size_t j = v->n; j--;) {
-      uint64_t x = (rem << 32) | v->words[j];
-      v->words[j] = (uint32_t)(x / base);
-      rem = x % base;
-    }
-    s[n++] = "0123456789abcdefghijklmnopqrstuvwxyz"[rem];
-  } while (big_trim(v)->n);
-  free(v);
-  if (a->negative) {
-    s[n++] = '-';
-  }
-  for (size_t i = 0; i < n / 2; i++) {
-    char tmp = s[i];
-    s[i] = s[n - 1 - i];
-    s[n - 1 - i] = tmp;
-  }
+  uint32_t *scratch = allocate(a->n * sizeof *scratch);
+  char *s = allocate(ziran_bigint_text_capacity(a));
+  ziran_bigint_to_text(s, scratch, a, base);
+  free(scratch);
   return s;
 }
 
@@ -222,133 +132,34 @@ static ZxValue big_text(ZxRuntime *r, const BigInt *a, unsigned base) {
 }
 
 static int big_magnitude(const BigInt *a, const BigInt *b) {
-  if (a->n != b->n) {
-    return a->n > b->n ? 1 : -1;
-  }
-  for (size_t i = a->n; i--;) {
-    if (a->words[i] != b->words[i]) {
-      return a->words[i] > b->words[i] ? 1 : -1;
-    }
-  }
-  return 0;
+  return ziran_bigint_magnitude(a, b);
 }
 
 static int big_compare(const BigInt *a, const BigInt *b) {
-  if (a->negative != b->negative) {
-    return a->negative ? -1 : 1;
-  }
-  return a->negative ? -big_magnitude(a, b) : big_magnitude(a, b);
-}
-
-static void big_subtract(BigInt *a, const BigInt *b) {
-  uint64_t borrow = 0;
-  for (size_t i = 0; i < a->n; i++) {
-    uint64_t difference = (uint64_t)a->words[i] - (i < b->n ? b->words[i] : 0) - borrow;
-    a->words[i] = (uint32_t)difference;
-    borrow = difference >> 63;
-  }
-  big_trim(a);
+  return ziran_bigint_compare(a, b);
 }
 
 static BigInt *big_sum(const BigInt *a, const BigInt *b, int subtract) {
-  int sign = a->negative, other = b->negative ^ subtract;
-  if (big_magnitude(a, b) < 0) {
-    const BigInt *tmp = a;
-    a = b;
-    b = tmp;
-    int swap = sign;
-    sign = other;
-    other = swap;
-  }
-  if (sign != other) {
-    BigInt *v = big_copy(a);
-    v->negative = sign;
-    big_subtract(v, b);
-    return v;
-  }
-  BigInt *v = big_new(a->n + 1);
-  v->negative = sign;
-  uint64_t carry = 0;
-  for (size_t i = 0; i < a->n; i++) {
-    carry += (uint64_t)a->words[i] + (i < b->n ? b->words[i] : 0);
-    v->words[i] = (uint32_t)carry;
-    carry >>= 32;
-  }
-  v->words[a->n] = (uint32_t)carry;
-  return big_trim(v);
+  return ziran_bigint_sum(big_new((a->n > b->n ? a->n : b->n) + 1), a, b, subtract);
 }
 
 static BigInt *big_product(const BigInt *a, const BigInt *b) {
-  BigInt *v = big_new(a->n + b->n);
-  v->negative = a->negative ^ b->negative;
-  for (size_t i = 0; i < a->n; i++) {
-    uint64_t carry = 0;
-    for (size_t j = 0; j < b->n; j++) {
-      carry += (uint64_t)a->words[i] * b->words[j] + v->words[i + j];
-      v->words[i + j] = (uint32_t)carry;
-      carry >>= 32;
-    }
-    v->words[i + b->n] = (uint32_t)carry;
-  }
-  return big_trim(v);
+  return ziran_bigint_product(big_new(a->n + b->n), a, b);
 }
 
 static BigInt *big_divide(const BigInt *a, const BigInt *b, int remainder) {
   BigInt *q = big_new(a->n), *rem = big_new(b->n + 1);
-  rem->n = 0;
-  for (size_t bit = a->n * 32; bit--;) {
-    uint64_t carry = (a->words[bit / 32] >> (bit % 32)) & 1;
-    for (size_t j = 0; j < rem->n; j++) {
-      carry |= (uint64_t)rem->words[j] << 1;
-      rem->words[j] = (uint32_t)carry;
-      carry >>= 32;
-    }
-    if (carry) {
-      rem->words[rem->n++] = (uint32_t)carry;
-    }
-    if (big_magnitude(rem, b) >= 0) {
-      big_subtract(rem, b);
-      q->words[bit / 32] |= UINT32_C(1) << (bit % 32);
-    }
-  }
-  rem->negative = a->negative;
-  q->negative = a->negative ^ b->negative;
+  ziran_bigint_divide(q, rem, a, b);
   free(remainder ? q : rem);
-  return big_trim(remainder ? rem : q);
-}
-
-/* Read and write a finite window of the infinite two's-complement expansion.
- * The extra sign word on bitwise operations keeps the top bit unambiguous. */
-static void big_complement(BigInt *v) {
-  uint64_t carry = 1;
-  for (size_t i = 0; i < v->n; i++) {
-    carry += (uint32_t)~v->words[i];
-    v->words[i] = (uint32_t)carry;
-    carry >>= 32;
-  }
+  return remainder ? rem : q;
 }
 
 static BigInt *big_window(const BigInt *a, size_t n) {
-  BigInt *v = big_new(n);
-  memcpy(v->words, a->words, (a->n < n ? a->n : n) * sizeof *a->words);
-  if (a->negative) {
-    big_complement(v);
-  }
-  return v;
+  return ziran_bigint_window(big_new(n), a, n);
 }
 
 static BigInt *big_decode(BigInt *v, size_t width, int is_signed) {
-  if (!width) {
-    return v;
-  }
-  uint32_t sign = UINT32_C(1) << ((width - 1) % 32);
-  uint32_t mask = sign | (sign - 1);
-  if (is_signed && (v->words[v->n - 1] & sign)) {
-    big_complement(v);
-    v->negative = 1;
-  }
-  v->words[v->n - 1] &= mask;
-  return big_trim(v);
+  return ziran_bigint_decode(v, width, is_signed);
 }
 
 static ZxValue big_truncate(ZxRuntime *r, ZxValue width, ZxValue value, int is_signed) {
@@ -373,40 +184,26 @@ static ZxValue big_truncate(ZxRuntime *r, ZxValue width, ZxValue value, int is_s
   return big_value(r, big_decode(big_window(a, (bits + 31) / 32), bits, is_signed));
 }
 
+/* A negative distance reverses the direction. A right shift past every limb
+ * leaves the sign; any other distance beyond 32 bits cannot be represented. */
 static BigInt *big_shift(ZxRuntime *r, const BigInt *a, const BigInt *distance,
                          int right) {
   right ^= distance->negative;
   if (!a->n || !distance->n) {
     return big_copy(a);
   }
-  uint32_t count = distance->words[0];
-  if (right && (distance->n > 1 || count >= 32 * a->n)) {
+  if (right && distance->n > 1) {
     return big_parts(a->negative, a->negative);
   }
   if (distance->n > 1) {
     zx_throw_error(r, ZX_BUILTIN_RANGE_ERROR, "BigInt shift is too large");
   }
-  size_t whole = count / 32, part = count % 32;
-  size_t n = right ? a->n + 1 : a->n + whole + 2;
-  BigInt *v = big_new(n);
-  BigInt *x = big_window(a, n);
-  for (size_t i = 0; i < n; i++) {
-    if (right) {
-      size_t k = i + whole;
-      uint32_t fill = a->negative ? UINT32_MAX : 0;
-      uint64_t pair = k < n ? x->words[k] : fill;
-      pair |= (uint64_t)(k + 1 < n ? x->words[k + 1] : fill) << 32;
-      v->words[i] = (uint32_t)(pair >> part);
-    } else if (i >= whole) {
-      size_t k = i - whole;
-      v->words[i] = x->words[k] << part;
-      if (k && part) {
-        v->words[i] |= x->words[k - 1] >> (32 - part);
-      }
-    }
-  }
-  free(x);
-  return big_decode(v, n * 32, 1);
+  uint32_t count = distance->words[0];
+  size_t n = ziran_bigint_shift_capacity(a, count, right);
+  BigInt *v = big_new(n), *window = big_new(n);
+  ziran_bigint_shift(v, window, a, count, right);
+  free(window);
+  return v;
 }
 
 static BigInt *big_power(ZxRuntime *r, const BigInt *a, const BigInt *b) {
@@ -440,14 +237,14 @@ static BigInt *big_power(ZxRuntime *r, const BigInt *a, const BigInt *b) {
 }
 
 static BigInt *big_bits(unsigned op, const BigInt *a, const BigInt *b) {
-  size_t n = (a->n > b->n ? a->n : b->n) + 1;
-  BigInt *x = big_window(a, n), *y = big_window(b, n);
-  for (size_t i = 0; i < n; i++) {
-    uint32_t p = x->words[i], q = y->words[i];
-    x->words[i] = op == 12 ? p & q : op == 13 ? p | q : p ^ q;
-  }
-  free(y);
-  return big_decode(x, n * 32, 1);
+  size_t n = ziran_bigint_bitwise_capacity(a, b);
+  BigInt *v = big_new(n), *scratch = big_new(n);
+  ziran_bigint_bitwise(v, scratch, a, b,
+                       op == 12   ? ZIRAN_BIGINT_AND
+                       : op == 13 ? ZIRAN_BIGINT_OR
+                                  : ZIRAN_BIGINT_XOR);
+  free(scratch);
+  return v;
 }
 
 /* Endpoints and counts of a progression can exceed 53 bits even though

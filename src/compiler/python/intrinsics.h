@@ -39,7 +39,9 @@ static const struct {
      "  let value=$dictCache.get(mapping);\n"
      "  if(value===undefined) {\n"
      "    "
-     "value=$dictionaryAPI.adopt($dictionaryAPI.create($hash,(a,b)=>$compare('==',a,b),"
+     "value=$dictionaryAPI.adopt($dictionaryAPI.create($dictionaryAPI.primitiveHash($"
+     "hash),"
+     "$dictionaryAPI.primitiveEqual((a,b)=>$compare('==',a,b)),"
      "$dict,$repr,$bool,$NotImplemented,$dictIterator,$itemGet,$dictViewTypes()),"
      "mapping);\n"
      "    $dictCache.set(mapping,value);\n"
@@ -786,7 +788,8 @@ static const struct {
              "  else if (a != null && typeof a === \"object\" && !Array.isArray(a) && "
              "!(a instanceof Uint8Array) && a.length === undefined) a[i] = v;\n"
              "  else throw $TypeError(\"immutable value\");\n"
-             "}\n"},
+             "}\n"
+             "$put=$dictionaryAPI.dispatch($put,true);\n"},
     {"$remove", "function $remove(a, i) {\n"
                 "  if (a != null && a.__delitem__) return a.__delitem__(i);\n"
                 "  if (a instanceof Map) {\n"
@@ -1372,7 +1375,8 @@ static const struct {
      "  }\n"
      "  const fn = x[name], result = Reflect.apply(fn, x, args);\n"
      "  return fn.$zx_json === true ? $zxFromJson(result) : result;\n"
-     "}\n"},
+     "}\n"
+     "$method=$dictionaryAPI.dispatch($method,false);\n"},
     {"$order", "function $order(a, b) {\n"
                "  return $compare('<', a, b) ? -1 : $compare('>', a, b) ? 1 : 0;\n"
                "}\n"},

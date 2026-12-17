@@ -1050,6 +1050,15 @@ static ZxValue uri_builtin(ZxRuntime *, int, ZxValue);
 static ZxValue proxy_own_keys(ZxRuntime *, ZxValue, int, int);
 
 static ZxValue function_member(ZxRuntime *, ZxValue, ZxValue);
+static ZxValue zx_method_intrinsic(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
+                                   size_t);
+
+static int string_intrinsic(ZxRuntime *r, ZxValue method, ZxValue name) {
+  return native_function_is(r, method, bound_sequence_call) &&
+         method.heap->length == 3 && method.heap->items[2].type == ZX_NUMBER &&
+         method.heap->items[2].number == ZX_STRING &&
+         equal(method.heap->items[1], name);
+}
 
 /* Keep the receiver through the entire static inheritance chain. The holder
  * supplies the descriptor, while a getter observes the original receiver. */
@@ -1141,6 +1150,13 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   }
   if (v.type == ZX_STRING && key.type == ZX_STRING &&
       sequence_method_name(v.type, key)) {
+    ZxValue prototype = known_prototype(r, "String");
+    if (prototype.type != ZX_VOID) {
+      ZxValue method = read_record_as(r, prototype, key, v);
+      if (!string_intrinsic(r, method, key)) {
+        return method;
+      }
+    }
     return sequence_member(r, v.type, v, key);
   }
   if (v.type == ZX_STRING) {
@@ -1496,6 +1512,7 @@ static ZxValue reflection_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static void reflect_namespace(ZxRuntime *, ZxValue);
 static ZxValue object_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue builtin_call(ZxRuntime *, int, const ZxValue *, size_t);
+static ZxValue mapping_builtin(ZxRuntime *, const ZxValue *, size_t);
 static void disposal_prototype(ZxRuntime *, int, ZxValue);
 static ZxValue json_stringify_options(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 static ZxValue json_raw(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -1662,6 +1679,9 @@ static ZxValue import_call(ZxRuntime *, const ZxValue *, size_t);
 #endif
 
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id == ZX_BUILTIN_MAPPING) {
+    return mapping_builtin(r, args, n);
+  }
   if (id == ZX_BUILTIN_STRING_RAW) {
     return string_raw(r, args, n);
   }
@@ -2798,6 +2818,7 @@ ZxValue zx_call_receiver(ZxRuntime *r, ZxValue fn, ZxValue receiver,
 #include "array_methods.h"
 #include "collections.h"
 #include "iterators.h"
+#include "mapping.h"
 #ifndef ZX_NO_ASYNC
 #include "promise_methods.h"
 #endif
@@ -2820,6 +2841,21 @@ static ZxValue big_locale(ZxRuntime *r, ZxValue value, const ZxValue *args, size
 
 ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                   size_t n) {
+  if (v.type == ZX_STRING && sequence_method_name(ZX_STRING, name)) {
+    ZxValue prototype = known_prototype(r, "String");
+    if (prototype.type != ZX_VOID) {
+      ZxValue method = read_record_as(r, prototype, name, v);
+      if (!string_intrinsic(r, method, name)) {
+        return invoke_with_receiver(r, method, v, args, n);
+      }
+    }
+  }
+  return zx_method_intrinsic(r, v, name, args, n);
+}
+
+/* Borrowed intrinsic functions bypass a later replacement of their name. */
+static ZxValue zx_method_intrinsic(ZxRuntime *r, ZxValue v, ZxValue name,
+                                   const ZxValue *args, size_t n) {
   if (v.type == ZX_STRING &&
       (named(name, "normalize") || named(name, "localeCompare"))) {
     return intl_string(r, v, name, args, n);

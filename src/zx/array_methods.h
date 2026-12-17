@@ -1406,7 +1406,8 @@ static ZxValue call_sequence_method(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   }
   ZxRoots roots = {r->roots, &receiver, 1};
   r->roots = &roots;
-  ZxValue result = zx_method(r, receiver, name, args, n);
+  ZxValue result = kind == ZX_STRING ? zx_method_intrinsic(r, receiver, name, args, n)
+                                     : zx_method(r, receiver, name, args, n);
   r->roots = roots.parent;
   return result;
 }

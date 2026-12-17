@@ -13,6 +13,9 @@ struct Collection {
   size_t *buckets, capacity, used, size;
   int kind;
   ZxValue cleanup;
+  /* Private ordered-map adapter; never exposed as a guest property. */
+  ZxValue mapping_bridge;
+  int mapping_ambiguous;
   Collection *weak_next;
 };
 
@@ -26,6 +29,7 @@ static void collection_free(void *data) {
 static void collection_trace(void *data, void (*mark)(ZxValue)) {
   Collection *c = data;
   mark(c->cleanup);
+  mark(c->mapping_bridge);
   for (size_t i = 0; i < c->used; i++) {
     CollectionEntry *e = &c->entries[i];
     if (!e->live) {

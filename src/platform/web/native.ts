@@ -61,6 +61,7 @@ type Host = Pick<
   | "program"
   | "resources"
   | "resourceObject"
+  | "onAsyncProgress"
 >;
 type ResourceData = { mime: string; bytes: Uint8Array };
 type Callable = (...args: unknown[]) => unknown;
@@ -93,6 +94,9 @@ export async function prepareNatives(
   let disposed = false;
   let entryActive = false;
   let hostSuspensions = 0;
+  let pumpQueued = false;
+  let pumpTimer: ReturnType<typeof setTimeout> | undefined;
+  let pumpAt = Infinity;
   let nextService = 0;
   const serviceAbort = new AbortController();
   const pendingServices = new Map<
@@ -418,6 +422,7 @@ export async function prepareNatives(
     },
     zxHostServiceFinished() {
       hostSuspensions--;
+      schedulePump();
       scheduleDisposal();
     },
     zxHostStarted(success: number, error: number) {
@@ -427,20 +432,37 @@ export async function prepareNatives(
         if (success) {
           completion?.resolve();
         } else {
-          const value = closed
-            ? "native module runtime is closed"
-            : scope((current) => current.read(wasm._zx_web_retained(error)));
-          const message =
-            value && typeof value === "object" && "message" in value
-              ? String((value as { message: unknown }).message)
-              : String(value);
-          completion?.reject(Error(message));
+          completion?.reject(
+            closed ? Error("native module runtime is closed") : retainedError(error)
+          );
         }
       } finally {
         if (error) {
           wasm._zx_web_release(error);
         }
         scheduleDisposal();
+      }
+    },
+    zxHostAsyncFailed(error: number, rejection: number) {
+      try {
+        if (!closed) {
+          const failure = retainedError(error);
+          if (rejection) {
+            void Promise.reject(failure);
+          } else {
+            setTimeout(() => {
+              throw failure;
+            });
+          }
+        }
+      } finally {
+        wasm._zx_web_release(error);
+      }
+    },
+    zxHostAsyncStepped(progress: number, delay: number) {
+      planPump(delay);
+      if (progress) {
+        activeHost().onAsyncProgress?.();
       }
     },
     zxHostRelease(id: number) {
@@ -465,6 +487,67 @@ export async function prepareNatives(
       return 1;
     }
   });
+
+  // Read a call's result after the export returns, see zx_web_reply.
+  function replied(_unwound: number) {
+    return wasm._zx_web_reply();
+  }
+
+  function retainedError(error: number) {
+    const value = scope((current) => current.read(wasm._zx_web_retained(error)));
+    return Error(
+      value && typeof value === "object" && "message" in value
+        ? String((value as { message: unknown }).message)
+        : String(value)
+    );
+  }
+
+  // Async builds export the ZX scheduler. Promise jobs run right after the
+  // call that queued them, timers at their deadline. Each step reports the
+  // next delay from the C stack that finished it.
+  function schedulePump() {
+    if (started && !closed && wasm._zx_web_async_delay) {
+      planPump(wasm._zx_web_async_delay());
+    }
+  }
+
+  function planPump(delay: number) {
+    if (closed || delay < 0) {
+      return;
+    }
+    if (delay === 0) {
+      if (!pumpQueued) {
+        pumpQueued = true;
+        queueMicrotask(pump);
+      }
+      return;
+    }
+    const at = performance.now() + delay;
+    if (pumpTimer !== undefined && pumpAt <= at) {
+      return;
+    }
+    clearTimeout(pumpTimer);
+    pumpAt = at;
+    pumpTimer = setTimeout(() => {
+      pumpTimer = undefined;
+      pumpAt = Infinity;
+      pump();
+    }, delay);
+  }
+
+  function pump() {
+    pumpQueued = false;
+    if (closed || entryActive || hostSuspensions) {
+      return;
+    }
+    entryActive = true;
+    try {
+      wasm._zx_web_async_step();
+    } finally {
+      entryActive = false;
+      scheduleDisposal();
+    }
+  }
 
   function scheduleDisposal() {
     if (!closed || disposed) {
@@ -527,6 +610,9 @@ export async function prepareNatives(
       transfer = parent;
       activeHost = parentHost;
       wasm._zx_web_leave(checkpoint);
+      if (!parent) {
+        schedulePump();
+      }
     }
   }
 
@@ -561,16 +647,18 @@ export async function prepareNatives(
       (current) => {
         if (args.length <= 3) {
           if (args.length === 1 && typeof args[0] === "number") {
-            const result = wasm._zx_web_call_number(id, args[0]);
+            const result = replied(wasm._zx_web_call_number(id, args[0]));
             current.flush();
             return current.result(result);
           }
-          const result = wasm._zx_web_call_small(
-            id,
-            args.length,
-            args.length > 0 ? current.write(args[0]) : 0,
-            args.length > 1 ? current.write(args[1]) : 0,
-            args.length > 2 ? current.write(args[2]) : 0
+          const result = replied(
+            wasm._zx_web_call_small(
+              id,
+              args.length,
+              args.length > 0 ? current.write(args[0]) : 0,
+              args.length > 1 ? current.write(args[1]) : 0,
+              args.length > 2 ? current.write(args[2]) : 0
+            )
           );
           current.flush();
           return current.result(result);
@@ -579,10 +667,8 @@ export async function prepareNatives(
         const buffer = wasm._zx_web_alloc(values.length * 4);
         try {
           wasm.HEAPU32.set(values, buffer / 4);
-          const result = wasm._zx_web_call(
-            wasm._zx_web_retained(id),
-            buffer,
-            values.length
+          const result = replied(
+            wasm._zx_web_call(wasm._zx_web_retained(id), buffer, values.length)
           );
           current.flush();
           return current.result(result);
@@ -615,7 +701,9 @@ export async function prepareNatives(
       const read = (key: string) =>
         withHost((current) =>
           current.result(
-            wasm._zx_web_get(wasm._zx_web_retained(id), current.write(keyValue(key)))
+            replied(
+              wasm._zx_web_get(wasm._zx_web_retained(id), current.write(keyValue(key)))
+            )
           )
         );
       const keys = () =>
@@ -658,10 +746,12 @@ export async function prepareNatives(
           }
           withHost((current) => {
             current.result(
-              wasm._zx_web_assign(
-                wasm._zx_web_retained(id),
-                current.write(keyValue(key)),
-                current.write(value)
+              replied(
+                wasm._zx_web_assign(
+                  wasm._zx_web_retained(id),
+                  current.write(keyValue(key)),
+                  current.write(value)
+                )
               )
             );
             current.flush();
@@ -1136,7 +1226,7 @@ export async function prepareNatives(
     programResources.set(owner.program, indexes);
   }
   scope((current) =>
-    current.result(wasm._zx_web_init(Number(host().program.view >= 0)))
+    current.result(replied(wasm._zx_web_init(Number(host().program.view >= 0))))
   );
   return {
     pinch() {
@@ -1212,6 +1302,7 @@ export async function prepareNatives(
           reject(error);
         } finally {
           entryActive = false;
+          schedulePump();
           scheduleDisposal();
         }
       });
@@ -1262,16 +1353,15 @@ export async function prepareNatives(
     },
     export(module: number, index: number) {
       return scope(
-        (current) => current.result(wasm._zx_web_export(module, index)),
+        (current) => current.result(replied(wasm._zx_web_export(module, index))),
         host
       );
     },
     valueService(name: string, value: unknown) {
       return scope(
         (current) => {
-          const result = wasm._zx_web_value_service(
-            current.string(name),
-            current.write(value)
+          const result = replied(
+            wasm._zx_web_value_service(current.string(name), current.write(value))
           );
           current.flush();
           return current.result(result);
@@ -1282,7 +1372,7 @@ export async function prepareNatives(
     },
     native(name: string, snapshot = false) {
       const callable = scope(
-        (current) => current.result(wasm._zx_web_find(current.string(name))),
+        (current) => current.result(replied(wasm._zx_web_find(current.string(name)))),
         host
       ) as Callable;
       // Presentation reads one scene snapshot. Property callbacks return their
@@ -1389,7 +1479,8 @@ export async function prepareNatives(
     },
     guestNative(name: string, guest: Host) {
       return scope(
-        (current) => current.result(wasm._zx_web_find_guest(current.string(name))),
+        (current) =>
+          current.result(replied(wasm._zx_web_find_guest(current.string(name)))),
         () => guest
       ) as Callable;
     },
@@ -1398,6 +1489,7 @@ export async function prepareNatives(
         return;
       }
       closed = true;
+      clearTimeout(pumpTimer);
       serviceAbort.abort(Error("native module runtime is closed"));
       wasm._zx_web_services_close();
       scheduleDisposal();

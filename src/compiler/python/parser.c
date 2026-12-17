@@ -3621,6 +3621,7 @@ static size_t link_intrinsics(Python *p) {
                       {"$errors", "python/exception_registry.c"},
                       {"$fiGzip", "python-compression/gzip.c"},
                       {"$fiIo", "python-io/io.c"},
+                      {"$floatRepr", "python/floats.c"},
                       {"$hashAPI", "python/hashlib.c"},
                       {"$macAPI", "python/hmac.c"},
                       {"$randomAPI", "python-random/random.c"},
@@ -3632,6 +3633,7 @@ static size_t link_intrinsics(Python *p) {
                       {"$sliceAPI", "python/slices.c"},
                       {"$binaryStruct", "python-struct/struct.c"},
                       {"$stats", "python-statistics/statistics.c"},
+                      {"$system", "python/system.c"},
                       {"$urlparse", "python-urllib/urllib_parse.c"}};
 
   for (size_t d = 0; d < sizeof dependencies / sizeof *dependencies; d++) {
@@ -3745,11 +3747,11 @@ Node *python_parse(const char *compiler_root, Source *source, int entry) {
     global_names(p, &module);
   }
   if (entry) {
-    emit(p, "export %sfunction main(){\n", p->async_entry ? "async " : "");
+    emit(p, "export %sfunction main(){\ntry{\n", p->async_entry ? "async " : "");
   }
   block(p, body);
   if (entry) {
-    emit(p, "}\n");
+    emit(p, "}catch($thrown){$uncaught($thrown);}\n}\n");
   } else {
     for (Binding *b = module.bindings; b; b = b->next) {
       emit(p, "export {$v_%s as %s};\n", b->name, b->name);

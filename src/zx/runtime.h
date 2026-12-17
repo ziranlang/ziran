@@ -525,6 +525,7 @@ struct ZxRuntime {
   int lua_finalizing;
   void (*lua_debug_event)(ZxRuntime *, unsigned event, uint32_t line);
   int lua_debug_running;
+  ZxValue (*error_text)(ZxRuntime *, ZxValue);
   void *async;
   /* Bounded per-runtime plans. Entries contain no heap references. */
   struct ZxTraceSite *trace_sites[8];

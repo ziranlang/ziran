@@ -13,11 +13,11 @@
     <title>Ziran · Benchmarks</title>
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=95d024cee785" />
-    <script defer src="assets/benchmarks.js?v=2f9a0bf7a8c7"></script>
+    <link rel="stylesheet" href="assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="assets/benchmarks.css?v=1b33add5b198" />
+    <script defer src="assets/benchmarks.js?v=3bec6659af5a"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -134,9 +134,6 @@
               <span id="runtime-heading"
                 ><span class="zx">ZX01</span> vs
                 <span class="love" id="opponent">LÖVE</span></span
-              >
-              <span id="app-heading" hidden
-                ><span class="zx">ZX01</span> vs <span class="love">LÖVE</span></span
               >
             </h1>
             <p id="intro">Same Lua. Verified results.</p>
@@ -510,6 +507,38 @@
             <summary>All measurements and raw timings</summary>
             <div id="application-metrics"></div>
           </details>
+        </section>
+        <section id="gui-benchmarks" aria-labelledby="gui-benchmarks-title">
+          <h2 id="gui-benchmarks-title">GUI applications</h2>
+          <p id="gui-intro" class="muted">
+            Five real applications measured on the Linux native renderer and, for
+            the same build, in headless Chromium on the web: the counter example,
+            the Account forms cookbook, Diary, Practice and Inner Breeze. Each run
+            reports cold start to first frame, steady frame-time percentiles during
+            scripted scrolling and animation, input-to-frame latency for clicks,
+            typing and wheel scrolling, CPU per frame, peak memory and image size,
+            all pinned to the exact commit it measured. The timeline keeps every
+            published run so progress over time stays visible, and every failed
+            session is listed with its reason.
+          </p>
+          <p id="gui-status" role="status">Loading GUI measurements…</p>
+          <div id="gui-timeline" hidden>
+            <h3>Progress over time</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Run</th>
+                  <th scope="col">Commit</th>
+                  <th scope="col">Apps</th>
+                  <th scope="col">Failures</th>
+                  <th scope="col">Notes</th>
+                </tr>
+              </thead>
+              <tbody id="gui-runs"></tbody>
+            </table>
+            <div id="gui-charts" class="gui-charts"></div>
+          </div>
+          <div id="gui-apps"></div>
         </section>
         <details id="method">
           <summary id="method-title">Method &amp; environment</summary>

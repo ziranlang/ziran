@@ -1,0 +1,65 @@
+{
+  "comment": "GUI benchmark applications. cwd is the build/run working directory; source is the entry passed to ziran build; window gives the expected native title and the web viewport in CSS pixels.",
+  "apps": [
+    {
+      "id": "counter",
+      "title": "counter",
+      "cwd": "examples",
+      "source": "examples/counter.tsx",
+      "window": {
+        "w": 220,
+        "h": 140
+      },
+      "script": "counter",
+      "settle_s": 1.0
+    },
+    {
+      "id": "account-forms",
+      "title": "Account forms cookbook",
+      "cwd": ".",
+      "source": "examples/account-forms/main.tsx",
+      "window": {
+        "w": 1000,
+        "h": 820
+      },
+      "script": "forms",
+      "settle_s": 1.5
+    },
+    {
+      "id": "diary",
+      "title": "Diary",
+      "cwd": "../waozi/diary",
+      "source": "../waozi/diary/app.tsx",
+      "window": {
+        "w": 760,
+        "h": 780
+      },
+      "script": "diary",
+      "settle_s": 2.5
+    },
+    {
+      "id": "practice",
+      "title": "Practice",
+      "cwd": "../waozi/practice",
+      "source": "../waozi/practice/app.tsx",
+      "window": {
+        "w": 720,
+        "h": 760
+      },
+      "script": "practice",
+      "settle_s": 2.5
+    },
+    {
+      "id": "breeze",
+      "title": "Inner Breeze",
+      "cwd": "../waozi/breeze",
+      "source": "../waozi/breeze/app.tsx",
+      "window": {
+        "w": 1120,
+        "h": 800
+      },
+      "script": "breeze",
+      "settle_s": 3.0
+    }
+  ]
+}

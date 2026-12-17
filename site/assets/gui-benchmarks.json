@@ -1,0 +1,474 @@
+{
+ "schema": 1,
+ "generated": "2026-12-17T20:05:21-0300",
+ "apps": [
+  {
+   "id": "counter",
+   "title": "counter",
+   "description": "The examples/counter starter: one button and a label, the smallest UI program in the checkout.",
+   "window": {
+    "w": 220,
+    "h": 140
+   }
+  },
+  {
+   "id": "account-forms",
+   "title": "Account forms cookbook",
+   "description": "The Account forms cookbook example: screen navigation, sign-in and account forms with two validated text fields.",
+   "window": {
+    "w": 1000,
+    "h": 820
+   }
+  },
+  {
+   "id": "diary",
+   "title": "Diary",
+   "description": "Diary: a journal app with a scrollable entry list backed by entity storage and a text editor.",
+   "window": {
+    "w": 760,
+    "h": 780
+   }
+  },
+  {
+   "id": "practice",
+   "title": "Practice",
+   "description": "Practice: Tai Chi lesson cards leading into an animated lesson scene.",
+   "window": {
+    "w": 720,
+    "h": 760
+   }
+  },
+  {
+   "id": "breeze",
+   "title": "Inner Breeze",
+   "description": "Inner Breeze: the breathing exercise app, an animated session ring and timing on its start screen.",
+   "window": {
+    "w": 1120,
+    "h": 800
+   }
+  }
+ ],
+ "runs": [
+  {
+   "id": "gui-current-20261217",
+   "measured": "2026-12-17T19:58:23-0300",
+   "commit": "059ce3dd68eaf156063b4a12adc832bdf8e6605c",
+   "baseline_commit": "d78951a817b7edc2060c60016397f9f3c6de4970",
+   "measured_cpu": "31",
+   "machine": {
+    "model": ": AMD Ryzen 9 9950X 16-Core Processor",
+    "kernel": "7.2.12+deb13-amd64"
+   },
+   "hosts": {
+    "current": {
+     "sha256": "88027ae8e576e1a448d305ac4ed923f0b3e2a4d12a2d06464bb4de181b9e4895"
+    },
+    "baseline": {
+     "sha256": "3c37b6a246df9bfe40ab7953f3446d539fd8536b7c2925ba1f5b460718eb26fc"
+    }
+   },
+   "summary": "failed steps in breeze, diary, practice",
+   "apps": {
+    "counter": {
+     "native": {
+      "current": {
+       "sessions": 4,
+       "cold_start_ms": {
+        "samples": [
+         66.189,
+         47.592,
+         47.637,
+         48.264
+        ],
+        "median": 47.951
+       },
+       "click_latency_ms": 3.702,
+       "typing_latency_ms": null,
+       "scroll_latency_ms": null,
+       "frames": {
+        "count": 28,
+        "p50_ms": 304.344,
+        "p90_ms": 306.103,
+        "p99_ms": 308.244
+       },
+       "cpu_ms_per_frame": 0.9375,
+       "peak_rss_kib": 131666.0,
+       "peak_rss_max_kib": 144396,
+       "image_bytes": 4516,
+       "image_sha256": "88928a0a76a50823524dbd7993f8cf0eb77d0b8de7d0261a7d4b7dbb54611d1b"
+      },
+      "baseline": {
+       "sessions": 4,
+       "cold_start_ms": {
+        "samples": [
+         56.538,
+         47.777,
+         48.394,
+         48.471
+        ],
+        "median": 48.432
+       },
+       "click_latency_ms": 2.13,
+       "typing_latency_ms": null,
+       "scroll_latency_ms": null,
+       "frames": {
+        "count": 28,
+        "p50_ms": 302.985,
+        "p90_ms": 304.982,
+        "p99_ms": 307.705
+       },
+       "cpu_ms_per_frame": 0.3125,
+       "peak_rss_kib": 30770.0,
+       "peak_rss_max_kib": 34592,
+       "image_bytes": 5760,
+       "image_sha256": "bf197327ea060920d87a16b34354d4f3670b4c4a0064b44f6c93935394102d02"
+      }
+     },
+     "web": {
+      "visits": 10,
+      "cold_start_fcp_ms": {
+       "samples": [],
+       "median": null
+      },
+      "cold_start_first_frame_ms": {
+       "median": 67.6000000089407
+      },
+      "frames": {
+       "count": 1477,
+       "p50_ms": 16.69999998807907,
+       "p90_ms": 17,
+       "p99_ms": 39.900000005960464
+      },
+      "click_latency_ms": 4.5999999940395355,
+      "typing_latency_ms": null,
+      "scroll_latency_ms": null,
+      "cpu_ms_per_frame": 2.611940298507463,
+      "peak_rss_kib": 372564,
+      "image_bytes": 2600947,
+      "failed_visits": 0,
+      "errors": []
+     },
+     "failures": []
+    },
+    "account-forms": {
+     "native": {
+      "current": {
+       "sessions": 4,
+       "cold_start_ms": {
+        "samples": [
+         69.228,
+         89.728,
+         90.223,
+         89.893
+        ],
+        "median": 89.81
+       },
+       "click_latency_ms": 76.677,
+       "typing_latency_ms": 0.725,
+       "scroll_latency_ms": null,
+       "frames": {
+        "count": 48,
+        "p50_ms": 126.644,
+        "p90_ms": 358.039,
+        "p99_ms": 514.96
+       },
+       "cpu_ms_per_frame": 5.3846,
+       "peak_rss_kib": 155964.0,
+       "peak_rss_max_kib": 156184,
+       "image_bytes": 258300,
+       "image_sha256": "1ce9b3ead09b283f22e9dcce63f4bdfabc1e4286137fc81f5741adfce432995a",
+       "typing_frames": {
+        "frames": 48,
+        "p50_ms": 126.644,
+        "p90_ms": 358.039,
+        "p99_ms": 514.96
+       }
+      },
+      "baseline": {
+       "sessions": 4,
+       "cold_start_ms": {
+        "samples": [
+         82.574,
+         90.508,
+         90.479,
+         89.488
+        ],
+        "median": 89.983
+       },
+       "click_latency_ms": 24.705,
+       "typing_latency_ms": 0.925,
+       "scroll_latency_ms": null,
+       "frames": {
+        "count": 31,
+        "p50_ms": 247.468,
+        "p90_ms": 411.745,
+        "p99_ms": 536.541
+       },
+       "cpu_ms_per_frame": 0.5714,
+       "peak_rss_kib": 45014.0,
+       "peak_rss_max_kib": 47360,
+       "image_bytes": 212596,
+       "image_sha256": "5d47b0070a1a00dbdd27192bb8e8c68759c768f6539de7a0749714a4e0b96817",
+       "typing_frames": {
+        "frames": 31,
+        "p50_ms": 247.468,
+        "p90_ms": 411.745,
+        "p99_ms": 536.541
+       }
+      }
+     },
+     "web": {
+      "visits": 10,
+      "cold_start_fcp_ms": {
+       "samples": [],
+       "median": null
+      },
+      "cold_start_first_frame_ms": {
+       "median": 67.70000000298023
+      },
+      "frames": {
+       "count": 1726,
+       "p50_ms": 16.69999998807907,
+       "p90_ms": 18.200000002980232,
+       "p99_ms": 67.90000000596046
+      },
+      "click_latency_ms": 18.599999994039536,
+      "typing_latency_ms": 7.4000000059604645,
+      "scroll_latency_ms": null,
+      "cpu_ms_per_frame": 6.153846153846154,
+      "peak_rss_kib": 399964,
+      "image_bytes": 2854779,
+      "failed_visits": 0,
+      "errors": []
+     },
+     "failures": []
+    },
+    "diary": {
+     "native": {
+      "current": {
+       "sessions": 4,
+       "cold_start_ms": {
+        "samples": [
+         156.141,
+         109.717,
+         106.199,
+         127.235
+        ],
+        "median": 118.476
+       },
+       "click_latency_ms": null,
+       "typing_latency_ms": null,
+       "scroll_latency_ms": null,
+       "frames": null,
+       "cpu_ms_per_frame": null,
+       "peak_rss_kib": 179256.0,
+       "peak_rss_max_kib": 181200,
+       "image_bytes": 11916248,
+       "image_sha256": "40fa890cb33a60869d89fd6e4f24977b71b9b9b4c4773b3b4489eff6bb7d84d9"
+      },
+      "baseline": null
+     },
+     "web": {
+      "visits": 0,
+      "cold_start_fcp_ms": {
+       "samples": [],
+       "median": null
+      },
+      "cold_start_first_frame_ms": {
+       "median": null
+      },
+      "frames": {
+       "count": 0,
+       "p50_ms": null,
+       "p90_ms": null,
+       "p99_ms": null
+      },
+      "click_latency_ms": null,
+      "typing_latency_ms": null,
+      "scroll_latency_ms": null,
+      "cpu_ms_per_frame": null,
+      "peak_rss_kib": 0,
+      "image_bytes": 19643304,
+      "failed_visits": 12,
+      "errors": [
+       "unbox type mismatch: view.tsx: in <binding>: selected is a undefined, declared boolean",
+       "unbox type mismatch: view.tsx: in <binding>: selected is a undefined, declared boolean",
+       "unbox type mismatch: view.tsx: in <binding>: selected is a undefined, declared boolean",
+       "unbox type mismatch: view.tsx: in <binding>: selected is a undefined, declared boolean",
+       "unbox type mismatch: view.tsx: in <binding>: selected is a undefined, declared boolean",
+       "unbox type mismatch: view.tsx: in <binding>: selected is a undefined, declared boolean",
+       "unbox type mismatch: view.tsx: in <binding>: selected is a undefined, declared boolean",
+       "unbox type mismatch: view.tsx: in <binding>: selected is a undefined, declared boolean",
+       "unbox type mismatch: view.tsx: in <binding>: selected is a undefined, declared boolean",
+       "unbox type mismatch: view.tsx: in <binding>: selected is a undefined, declared boolean"
+      ]
+     },
+     "failures": [
+      {
+       "app": "diary",
+       "step": "build baseline",
+       "reason": "ziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: ziran/argon2id: imageFormat requires public entries and must be ZX04"
+      },
+      {
+       "step": "pixel-read",
+       "reason": "<class 'Xlib.error.BadDrawable'>: code = 9, resource_id = <Resource 0x00400001>, sequence_number = 34, major_opcode = 73, minor_opcode = 0",
+       "variant": "current",
+       "session": 1
+      },
+      {
+       "step": "pixel-read",
+       "reason": "<class 'Xlib.error.BadDrawable'>: code = 9, resource_id = <Resource 0x00400001>, sequence_number = 125, major_opcode = 73, minor_opcode = 0",
+       "variant": "current",
+       "session": 2
+      },
+      {
+       "step": "pixel-read",
+       "reason": "<class 'Xlib.error.BadDrawable'>: code = 9, resource_id = <Resource 0x00400001>, sequence_number = 170, major_opcode = 73, minor_opcode = 0",
+       "variant": "current",
+       "session": 3
+      },
+      {
+       "step": "pixel-read",
+       "reason": "<class 'Xlib.error.BadDrawable'>: code = 9, resource_id = <Resource 0x00400001>, sequence_number = 34, major_opcode = 73, minor_opcode = 0",
+       "variant": "current",
+       "session": 4
+      },
+      {
+       "step": "pixel-read",
+       "reason": "<class 'Xlib.error.BadDrawable'>: code = 9, resource_id = <Resource 0x00400001>, sequence_number = 125, major_opcode = 73, minor_opcode = 0",
+       "variant": "current",
+       "session": 5
+      },
+      {
+       "step": "pixel-read",
+       "reason": "<class 'Xlib.error.BadDrawable'>: code = 9, resource_id = <Resource 0x00400001>, sequence_number = 170, major_opcode = 73, minor_opcode = 0",
+       "variant": "current",
+       "session": 6
+      },
+      {
+       "step": "pixel-read",
+       "reason": "<class 'Xlib.error.BadDrawable'>: code = 9, resource_id = <Resource 0x00400001>, sequence_number = 34, major_opcode = 73, minor_opcode = 0",
+       "variant": "current",
+       "session": 7
+      },
+      {
+       "step": "pixel-read",
+       "reason": "<class 'Xlib.error.BadDrawable'>: code = 9, resource_id = <Resource 0x00400001>, sequence_number = 125, major_opcode = 73, minor_opcode = 0",
+       "variant": "current",
+       "session": 8
+      },
+      {
+       "step": "pixel-read",
+       "reason": "<class 'Xlib.error.BadDrawable'>: code = 9, resource_id = <Resource 0x00400001>, sequence_number = 170, major_opcode = 73, minor_opcode = 0",
+       "variant": "current",
+       "session": 9
+      },
+      {
+       "step": "pixel-read",
+       "reason": "<class 'Xlib.error.BadDrawable'>: code = 9, resource_id = <Resource 0x00400001>, sequence_number = 34, major_opcode = 73, minor_opcode = 0",
+       "variant": "current",
+       "session": 10
+      },
+      {
+       "step": "pixel-read",
+       "reason": "<class 'Xlib.error.BadDrawable'>: code = 9, resource_id = <Resource 0x00400001>, sequence_number = 125, major_opcode = 73, minor_opcode = 0",
+       "variant": "current",
+       "session": 11
+      },
+      {
+       "step": "pixel-read",
+       "reason": "<class 'Xlib.error.BadDrawable'>: code = 9, resource_id = <Resource 0x00400001>, sequence_number = 170, major_opcode = 73, minor_opcode = 0",
+       "variant": "current",
+       "session": 12
+      }
+     ]
+    },
+    "practice": {
+     "native": {
+      "current": null,
+      "baseline": null
+     },
+     "web": null,
+     "failures": [
+      {
+       "app": "practice",
+       "step": "build current",
+       "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1851 characters omitted]\u2026\nnk ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/content/preview.ts:4:1: module or resource does not exist: ./preview/salutation-en-default.bin"
+      },
+      {
+       "app": "practice",
+       "step": "build baseline",
+       "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\nziran: ziran/assets: imageFormat requires public entries and must be ZX04"
+      },
+      {
+       "app": "practice",
+       "step": "build web",
+       "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1851 characters omitted]\u2026\nnk ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/content/preview.ts:4:1: module or resource does not exist: ./preview/salutation-en-default.bin"
+      }
+     ]
+    },
+    "breeze": {
+     "native": {
+      "current": null,
+      "baseline": null
+     },
+     "web": null,
+     "failures": [
+      {
+       "app": "breeze",
+       "step": "build current",
+       "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2726 characters omitted]\u2026\ngraphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/practice/content/preview.ts:4:1: module or resource does not exist: ./preview/salutation-en-default.bin"
+      },
+      {
+       "app": "breeze",
+       "step": "build baseline",
+       "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: ziran/scroll: imageFormat requires public entries and must be ZX04"
+      },
+      {
+       "app": "breeze",
+       "step": "build web",
+       "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2726 characters omitted]\u2026\ngraphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/practice/content/preview.ts:4:1: module or resource does not exist: ./preview/salutation-en-default.bin"
+      }
+     ]
+    }
+   },
+   "failures": [
+    {
+     "app": "diary",
+     "step": "build baseline",
+     "reason": "ziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: ziran/argon2id: imageFormat requires public entries and must be ZX04"
+    },
+    {
+     "app": "practice",
+     "step": "build current",
+     "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1851 characters omitted]\u2026\nnk ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/content/preview.ts:4:1: module or resource does not exist: ./preview/salutation-en-default.bin"
+    },
+    {
+     "app": "practice",
+     "step": "build baseline",
+     "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\nziran: ziran/assets: imageFormat requires public entries and must be ZX04"
+    },
+    {
+     "app": "practice",
+     "step": "build web",
+     "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1851 characters omitted]\u2026\nnk ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/content/preview.ts:4:1: module or resource does not exist: ./preview/salutation-en-default.bin"
+    },
+    {
+     "app": "breeze",
+     "step": "build current",
+     "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2726 characters omitted]\u2026\ngraphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/practice/content/preview.ts:4:1: module or resource does not exist: ./preview/salutation-en-default.bin"
+    },
+    {
+     "app": "breeze",
+     "step": "build baseline",
+     "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: ziran/scroll: imageFormat requires public entries and must be ZX04"
+    },
+    {
+     "app": "breeze",
+     "step": "build web",
+     "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2726 characters omitted]\u2026\ngraphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/practice/content/preview.ts:4:1: module or resource does not exist: ./preview/salutation-en-default.bin"
+    }
+   ]
+  }
+ ]
+}

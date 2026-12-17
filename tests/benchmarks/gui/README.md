@@ -1,0 +1,87 @@
+# GUI application benchmarks
+
+Per-application performance of real Ziran apps on the Linux native renderer
+compared against the same apps built from a fixed baseline toolchain and
+against their own web builds in headless Chromium. The suite answers "is the
+renderer getting faster" with full applications — layout, text, input and
+animation under scripted interaction — instead of synthetic kernels.
+
+## Applications
+
+`apps.json` lists them: the `counter` example, the account-forms cookbook
+example, and the three Waozi apps Diary, Practice and Inner Breeze. Each
+entry carries the app's build working directory, its entry source, the
+expected native window size (also the web viewport) and the interaction
+script to run.
+
+## What is measured
+
+For each app, the current tree (`current`) and a pinned baseline toolchain
+(`baseline`, commit d78951a817b7edc2060c60016397f9f3c6de4970 extracted under
+`build/gui/baseline`):
+
+- cold start to first frame — launch to the first visible content change;
+- frame cadence during the scripted phases (p50/p90/p99 of intervals between
+  visible content changes);
+- input-to-frame latency for clicks, per-keystroke typing and wheel scrolls;
+- CPU time per frame inside the measured phases and peak resident set size;
+- packaged image size.
+
+The web leg builds the same app with `--target web` and measures
+navigation-to-first-contentful-paint, rAF frame intervals, input-to-frame
+latency, browser-tree CPU jiffies per visit and peak RSS.
+
+A "frame" on the native leg means a visible content change: the harness
+samples the window's pixels and stamps every hash change. X DAMAGE reports
+nothing on this Xvfb (even correct DamageCreate requests are answered with
+BadRequest), so damage is only counted as a diagnostic. Pixel sampling is
+throttled to about 64 MiB/s per session, which sets the recorded
+`frame_poll_ms` granularity per window size. Web-leg "frames" are
+requestAnimationFrame callbacks, so its cadence reflects the browser's frame
+production rather than a physical display; compare the two legs on cold
+start, latency and CPU, and read frame cadence per leg on its own terms.
+
+## Running
+
+From the repository root, through the managed project command service, one
+heavy run at a time under the shared benchmark lock:
+
+    flock /tmp/zx04-perf.aI5Mzl3l/bench.lock \
+      python3 tests/benchmarks/gui/run.py --sessions 8 \
+      --variants current,baseline,web --output build/gui/report.json
+
+Quick self-check (one counter session, current only, two web visits):
+
+    python3 tests/benchmarks/gui/run.py --check
+
+Everything is interleaved so thermal or background drift hits both variants
+alike: per app the harness alternates current/baseline session pairs, all
+pinned to the shared benchmark CPU (`taskset -c 31`). Each session gets a
+private Xvfb display and a throwaway HOME, with the desktop session
+variables cleared, so no run touches the real desktop or another session's
+state. App logs land in `build/gui/work/logs/`. Project-folder apps (Diary,
+Practice, Inner Breeze) build into their own ignored build/ folders, as the
+ziran CLI requires; nothing tracked inside an application repository is
+written.
+
+Each native session launches a packaged app, not a bare image: the build
+step runs `ziran package` for every variant, producing the runner, the
+native module providers (`providers/*.so` — mesh, websocket, storage and
+friends) and a `launch.json` in `build/gui/work/packages/<app>-<variant>/`.
+Sessions then start `ziran-ui --config launch.json`, so apps that call into
+module C get exactly the providers a daily `ziran run` would load. The AOT
+`program.so` that packaging also emits is removed from the launch
+configuration: measured sessions run the interpreter, matching the
+execution mode of the other ZX suites and of `ziran run`.
+
+## Files
+
+- `apps.json` — the application catalog;
+- `session.py` — one measured session: private display, scripted input,
+  frame stamps, CPU/RSS sampling;
+- `run.py` — builds, session loop, aggregation, the report JSON;
+- `web.mjs` — the Chromium leg, invoked by `run.py` per app.
+
+Results are recorded per commit under `plans/zx01/suites/` and published to
+ziran-lang.org/benchmarks, where each app shows current against baseline and
+the web build.

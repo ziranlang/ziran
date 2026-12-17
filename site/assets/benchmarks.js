@@ -2111,8 +2111,6 @@ async function select(id, platform, kind) {
     node.hidden = node.dataset.suite !== id;
   }
   byId("comparison").dataset.comparison = id;
-  byId("runtime-heading").hidden = kind === "applications";
-  byId("app-heading").hidden = kind !== "applications";
   byId("suite").textContent = title;
   byId("intro").textContent = intro;
   byId("opponent").textContent = labels[key];
@@ -2282,3 +2280,507 @@ window.addEventListener("resize", () => {
 });
 window.addEventListener("popstate", fromLocation);
 fromLocation();
+
+// ---------------------------------------------------- GUI applications ----
+// The section renders every published GUI run from assets/gui-benchmarks.json,
+// which scripts/site_gui.py generates from the committed suite snapshots.
+
+const GUI_SLOTS = ["counter", "account-forms", "diary", "practice", "breeze"];
+
+function guiMs(value) {
+  if (value === null || value === undefined) return "—";
+  const digits = value >= 100 ? 1 : value >= 10 ? 2 : 3;
+  return `${value.toFixed(digits)} ms`;
+}
+
+function guiMiB(value) {
+  if (value === null || value === undefined) return "—";
+  return `${(value / 1048576).toFixed(2)} MiB`;
+}
+
+function guiSha(sha) {
+  return sha ? sha.slice(0, 12) : "—";
+}
+
+function guiRunDate(iso) {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? iso
+    : date.toLocaleString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
+}
+
+function guiTableCell(values) {
+  const cell = element("td");
+  const parts = (values || []).filter(
+    (value) => value !== null && value !== undefined
+  );
+  if (!parts.length) {
+    cell.append(element("span", "—", "muted"));
+    return cell;
+  }
+  cell.append(element("span", parts.join(" · ")));
+  return cell;
+}
+
+function guiRow(label, cells) {
+  const tr = element("tr");
+  const th = element("th", label);
+  th.scope = "row";
+  tr.append(th, ...cells);
+  return tr;
+}
+
+function guiMetricRows(app) {
+  const current = app.native?.current;
+  const baseline = app.native?.baseline;
+  const web = app.web;
+  const rows = [];
+  const cold = (entry) =>
+    entry?.cold_start_ms?.median == null ? null : guiMs(entry.cold_start_ms.median);
+  rows.push(
+    guiRow("Cold start · first frame", [
+      guiTableCell([cold(current)]),
+      guiTableCell([cold(baseline)]),
+      guiTableCell([web?.cold_start_first_frame_ms?.median == null ? null : guiMs(web.cold_start_first_frame_ms.median)]),
+    ])
+  );
+  const framesCell = (frames) => {
+    const cell = guiTableCell(
+      frames ? [frames.p50_ms, frames.p90_ms, frames.p99_ms].map(guiMs) : null
+    );
+    if (frames?.count) {
+      cell.append(element("span", ` (n = ${frames.count})`, "muted"));
+    }
+    return cell;
+  };
+  rows.push(
+    guiRow("Steady frames p50 · p90 · p99", [
+      framesCell(current?.frames),
+      framesCell(baseline?.frames),
+      framesCell(web?.frames),
+    ])
+  );
+  const latencyRow = (label, pick) =>
+    rows.push(
+      guiRow(label, [
+        guiTableCell([pick(current)]),
+        guiTableCell([pick(baseline)]),
+        guiTableCell([pick(web)]),
+      ])
+    );
+  const latency = (entry, key) =>
+    entry?.[`${key}_latency_ms`] == null ? null : guiMs(entry[`${key}_latency_ms`]);
+  latencyRow("Click input-to-frame", (entry) => latency(entry, "click"));
+  latencyRow("Typing input-to-frame", (entry) => latency(entry, "typing"));
+  latencyRow("Scroll input-to-frame", (entry) => latency(entry, "scroll"));
+  latencyRow("CPU per frame", (entry) =>
+    entry?.cpu_ms_per_frame == null ? null : guiMs(entry.cpu_ms_per_frame)
+  );
+  const bytesRow = (label, key, scale) =>
+    rows.push(
+      guiRow(label, [
+        guiTableCell([current?.[key] == null ? null : guiMiB(current[key] * scale)]),
+        guiTableCell([baseline?.[key] == null ? null : guiMiB(baseline[key] * scale)]),
+        guiTableCell([web?.[key] == null ? null : guiMiB(web[key] * scale)]),
+      ])
+    );
+  bytesRow("Peak RSS", "peak_rss_kib", 1024);
+  bytesRow("Image size", "image_bytes", 1);
+  const phases = [
+    ["scroll", "Scroll phase p50 · p90"],
+    ["typing", "Typing phase p50 · p90"],
+    ["animation", "Animation phase p50 · p90"],
+    ["start-idle", "Start idle p50 · p90"],
+  ];
+  for (const [key, label] of phases) {
+    const cellFor = (entry) => {
+      const stats = entry?.[`${key}_frames`];
+      if (!stats) return guiTableCell(null);
+      const cell = guiTableCell([stats.p50_ms, stats.p90_ms].map(guiMs));
+      cell.append(element("span", ` (n = ${stats.frames})`, "muted"));
+      return cell;
+    };
+    if (current?.[`${key}_frames`] || baseline?.[`${key}_frames`] || web?.[`${key}_frames`]) {
+      rows.push(guiRow(label, [cellFor(current), cellFor(baseline), cellFor(web)]));
+    }
+  }
+  return rows;
+}
+
+function guiSessionNote(entry, variant) {
+  if (!entry) return "—";
+  const bits = [];
+  if (entry.sessions !== undefined) {
+    bits.push(`${entry.sessions} ${variant === "web" ? "visits" : "sessions"}`);
+  }
+  return bits.join(", ") || "—";
+}
+
+function guiAppSection(meta, run, allRuns) {
+  const app = run.apps?.[meta.id] || { native: {}, failures: [] };
+  const wrap = element("section", "", "gui-app");
+  wrap.append(element("h3", meta?.title || app.id));
+  if (meta?.description) {
+    wrap.append(element("p", meta.description, "muted"));
+  }
+  const table = element("table");
+  const thead = element("thead");
+  const head = element("tr");
+  for (const label of [
+    "Measurement",
+    "Native · current",
+    `Native · baseline ${guiSha(run.baseline_commit)}`,
+    "Web · Chromium",
+  ]) {
+    const th = element("th", label);
+    th.scope = "col";
+    head.append(th);
+  }
+  thead.append(head);
+  const tbody = element("tbody");
+  tbody.append(...guiMetricRows(app));
+  table.append(thead, tbody);
+  wrap.append(table);
+  const counts = element("p", "", "muted gui-counts");
+  counts.append(
+    `Native current: ${guiSessionNote(app.native?.current, "native")} · baseline: ${guiSessionNote(
+      app.native?.baseline,
+      "native"
+    )} · web: ${guiSessionNote(app.web, "web")}`
+  );
+  wrap.append(counts);
+  const failures = [
+    ...(run.failures || []).filter((failure) => failure.app === meta.id),
+    ...(app.failures || []),
+  ];
+  if (failures.length) {
+    const details = element("details", "", "gui-failures");
+    details.append(
+      element(
+        "summary",
+        `${failures.length} failed ${failures.length === 1 ? "step" : "steps"} in this run`
+      )
+    );
+    const list = element("ul");
+    for (const failure of failures) {
+      const item = element("li");
+      const scope = [
+        failure.variant,
+        failure.session ? `session ${failure.session}` : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
+      item.append(`${failure.step}${scope ? ` (${scope})` : ""}: `);
+      item.append(element("code", String(failure.reason || "no reason recorded")));
+      list.append(item);
+    }
+    details.append(list);
+    wrap.append(details);
+  }
+  if (allRuns.length > 1) {
+    const history = allRuns.slice(0, -1);
+    const details = element("details", "", "gui-history");
+    details.append(element("summary", "Earlier runs"));
+    for (const past of history) {
+      const pastApp = past.apps?.[meta.id];
+      const pastFailures = [
+        ...(past.failures || []).filter((failure) => failure.app === meta.id),
+        ...(pastApp?.failures || []),
+      ];
+      const item = element("p");
+      item.append(
+        element("strong", `${guiRunDate(past.measured)} · commit ${guiSha(past.commit)}`)
+      );
+      item.append(` — ${guiSessionNote(pastApp?.native?.current, "native")}`);
+      if (pastFailures.length) {
+        const list = element("ul");
+        for (const failure of pastFailures) {
+          const entry = element("li");
+          const scope = [
+            failure.variant,
+            failure.session ? `session ${failure.session}` : "",
+          ]
+            .filter(Boolean)
+            .join(", ");
+          entry.append(`${failure.step}${scope ? ` (${scope})` : ""}: `);
+          entry.append(element("code", String(failure.reason || "no reason recorded")));
+          list.append(entry);
+        }
+        item.append(list);
+      } else {
+        item.append(" · no failures");
+      }
+      details.append(item);
+    }
+    wrap.append(details);
+  }
+  return wrap;
+}
+
+function guiNiceMax(value) {
+  if (!Number.isFinite(value) || value <= 0) return 1;
+  const power = 10 ** Math.floor(Math.log10(value));
+  for (const step of [1, 2, 5, 10]) {
+    if (step * power >= value) return step * power;
+  }
+  return 10 * power;
+}
+
+function guiChart(runs, read, caption) {
+  const margin = { l: 58, r: 14, t: 10, b: 26 };
+  const width = 760;
+  const height = 230;
+  const innerW = width - margin.l - margin.r;
+  const innerH = height - margin.t - margin.b;
+  const xs = runs.map((_, index) =>
+    runs.length === 1
+      ? margin.l + innerW / 2
+      : margin.l + (innerW * index) / (runs.length - 1)
+  );
+  const values = read.flatMap((cell) => cell.values).filter((v) => v !== null);
+  const max = guiNiceMax(Math.max(...values, 0) * 1.06);
+  const y = (value) => margin.t + innerH * (1 - value / max);
+  const svg = svgNode("svg", {
+    viewBox: `0 0 ${width} ${height}`,
+    role: "img",
+    "aria-label": caption,
+    tabindex: 0,
+    class: "gui-plot",
+  });
+  for (let tick = 0; tick <= 4; tick += 1) {
+    const value = (max * tick) / 4;
+    const ly = y(value);
+    svg.append(
+      svgNode("line", { x1: margin.l, x2: margin.l + innerW, y1: ly, y2: ly, class: "chart-axis" })
+    );
+    const label = svgNode(
+      "text",
+      { x: margin.l - 8, y: ly + 4, "text-anchor": "end", class: "gui-tick" },
+      `${Math.round(value)}`
+    );
+    svg.append(label);
+  }
+  const labelAt = (index) => {
+    const date = new Date(runs[index].measured);
+    const text = Number.isNaN(date.getTime())
+      ? `Run ${index + 1}`
+      : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return svgNode(
+      "text",
+      { x: xs[index], y: height - 8, "text-anchor": "middle", class: "gui-tick" },
+      text
+    );
+  };
+  for (let index = 0; index < runs.length; index += 1) {
+    svg.append(labelAt(index));
+  }
+  GUI_SLOTS.forEach((appId, slot) => {
+    const seriesClass = `gui-s${slot + 1}`;
+    let start = null;
+    const flush = (end) => {
+      if (start === null) return;
+      const points = [];
+      for (let i = start; i <= end; i += 1) {
+        points.push(`${xs[i]},${y(read[i].values[slot])}`);
+      }
+      if (points.length > 1) {
+        svg.append(
+          svgNode("polyline", { points: points.join(" "), class: `gui-line ${seriesClass}` })
+        );
+      }
+      start = null;
+    };
+    for (let i = 0; i < runs.length; i += 1) {
+      const value = read[i].values[slot];
+      if (value === null) {
+        flush(i - 1);
+      } else {
+        if (start === null) start = i;
+        flush(i);
+      }
+    }
+    flush(runs.length - 1);
+    for (let i = 0; i < runs.length; i += 1) {
+      const value = read[i].values[slot];
+      if (value === null) continue;
+      const dot = svgNode("circle", {
+        cx: xs[i],
+        cy: y(value),
+        r: 4.5,
+        class: `gui-dot ${seriesClass}`,
+      });
+      dot.append(svgNode("title", {}, `${read[i].names[slot]}: ${guiMs(value)}`));
+      svg.append(dot);
+    }
+  });
+  const crosshair = svgNode("line", {
+    y1: margin.t,
+    y2: height - margin.b,
+    class: "gui-crosshair",
+    "aria-hidden": "true",
+  });
+  crosshair.setAttribute("visibility", "hidden");
+  svg.append(crosshair);
+
+  const wrap = element("figure", "", "gui-chart");
+  const captionNode = element("figcaption", caption);
+  const holder = element("div", "", "gui-chart-wrap");
+  holder.append(svg);
+  const tooltip = element("div", "", "gui-tooltip");
+  tooltip.hidden = true;
+  holder.append(tooltip);
+  wrap.append(captionNode, holder);
+
+  let index = null;
+  const show = (i) => {
+    index = i;
+    crosshair.setAttribute("x1", xs[i]);
+    crosshair.setAttribute("x2", xs[i]);
+    crosshair.setAttribute("visibility", "visible");
+    tooltip.replaceChildren();
+    const head = element("p", "", "gui-tooltip-date");
+    head.textContent = guiRunDate(runs[i].measured);
+    tooltip.append(head);
+    const list = element("ul");
+    GUI_SLOTS.forEach((appId, slot) => {
+      const value = read[i].values[slot];
+      const item = element("li");
+      const key = element("span", "", `gui-key gui-s${slot + 1}`);
+      key.setAttribute("aria-hidden", "true");
+      item.append(key);
+      item.append(
+        element("strong", value === null ? "—" : guiMs(value)),
+        ` ${read[i].names[slot]}`
+      );
+      list.append(item);
+    });
+    tooltip.append(list);
+    tooltip.hidden = false;
+    const left = Math.min(Math.max(xs[i], 90), width - 130);
+    tooltip.style.left = `${(left / width) * 100}%`;
+  };
+  const hide = () => {
+    index = null;
+    crosshair.setAttribute("visibility", "hidden");
+    tooltip.hidden = true;
+  };
+  svg.addEventListener("pointermove", (event) => {
+    const bounds = svg.getBoundingClientRect();
+    const px = ((event.clientX - bounds.left) / bounds.width) * width;
+    let best = 0;
+    for (let i = 1; i < xs.length; i += 1) {
+      if (Math.abs(xs[i] - px) < Math.abs(xs[best] - px)) best = i;
+    }
+    show(best);
+  });
+  svg.addEventListener("pointerleave", hide);
+  svg.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      const next = event.key === "ArrowLeft" ? (index ?? runs.length) - 1 : (index ?? -1) + 1;
+      if (next >= 0 && next < runs.length) show(next);
+      else hide();
+    } else if (event.key === "Escape") {
+      hide();
+    }
+  });
+  svg.addEventListener("blur", hide);
+  return wrap;
+}
+
+async function guiLoad() {
+  const status = byId("gui-status");
+  let data;
+  try {
+    const response = await fetch("assets/gui-benchmarks.json", { cache: "no-cache" });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    data = await response.json();
+    if (data.schema !== 1 || !Array.isArray(data.runs)) {
+      throw new Error("Invalid GUI benchmark data");
+    }
+  } catch (error) {
+    status.textContent = `Could not load GUI measurements. ${error.message}`;
+    return;
+  }
+  if (!data.runs.length) {
+    status.textContent = "No published GUI runs yet.";
+    return;
+  }
+  status.hidden = true;
+  const metas = Object.fromEntries((data.apps || []).map((meta) => [meta.id, meta]));
+  const names = GUI_SLOTS.map((id) => metas[id]?.title || id);
+
+  const timeline = byId("gui-timeline");
+  timeline.hidden = false;
+  const runsBody = byId("gui-runs");
+  const rows = [...data.runs].reverse().map((run) => {
+    const tr = element("tr");
+    const th = element("th", guiRunDate(run.measured));
+    th.scope = "row";
+    const commit = element("td");
+    commit.append(guiSha(run.commit));
+    if (run.baseline_commit) {
+      commit.append(element("span", ` vs baseline ${guiSha(run.baseline_commit)}`, "muted"));
+    }
+    const appCount = Object.keys(run.apps || {}).length;
+    const measured = element("td", `${appCount} apps`);
+    const appFailures = (run.failures || []).length +
+      Object.values(run.apps || {}).reduce(
+        (sum, app) => sum + (app.failures || []).length,
+        0
+      );
+    const failuresCell = element("td", String(appFailures));
+    if (appFailures) {
+      failuresCell.append(element("span", " — listed per app below", "muted"));
+    }
+    const notes = element("td", run.summary || "", "muted");
+    tr.append(th, commit, measured, failuresCell, notes);
+    return tr;
+  });
+  runsBody.replaceChildren(...rows);
+
+  const charts = byId("gui-charts");
+  const coldRead = data.runs.map((run) => ({
+    values: GUI_SLOTS.map((id) => {
+      const median = run.apps?.[id]?.native?.current?.cold_start_ms?.median;
+      return median == null ? null : median;
+    }),
+    names,
+  }));
+  const frameRead = data.runs.map((run) => ({
+    values: GUI_SLOTS.map((id) => {
+      const p50 = run.apps?.[id]?.native?.current?.frames?.p50_ms;
+      return p50 == null ? null : p50;
+    }),
+    names,
+  }));
+  const legend = element("p", "", "gui-legend");
+  GUI_SLOTS.forEach((id, slot) => {
+    const item = element("span", "", "gui-legend-item");
+    const key = element("span", "", `gui-key gui-s${slot + 1}`);
+    key.setAttribute("aria-hidden", "true");
+    item.append(key, ` ${names[slot]}`);
+    legend.append(item);
+  });
+  charts.append(
+    legend,
+    guiChart(data.runs, coldRead, "Cold start to first frame · native current · median per run"),
+    guiChart(data.runs, frameRead, "Steady frame interval p50 · native current · median per run")
+  );
+
+  const appsHolder = byId("gui-apps");
+  const sections = [];
+  for (const meta of data.apps || []) {
+    if (!data.runs.at(-1).apps?.[meta.id]) continue;
+    sections.push(guiAppSection(meta, data.runs.at(-1), data.runs));
+  }
+  appsHolder.replaceChildren(...sections);
+}
+
+guiLoad();

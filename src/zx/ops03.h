@@ -83,6 +83,21 @@ enum { ZX03_OPERATIONS(ZX03_ID) };
 
 #undef ZX03_ID
 
+/* Exact successful result tags of closed semantic operations. Coercion and
+ * allocation still execute; this proof only removes a later tag check. */
+static inline uint32_t zx03_intrinsic_type(uint32_t op, uint32_t selector) {
+  switch (op) {
+  case ZX_OP_ARRAY:
+    return V3_ARRAY;
+  case ZX_OP_OBJECT:
+    return V3_OBJECT;
+  case ZX_OP_UNARY:
+    return selector == 0 ? V3_BOOL : selector == 2 ? V3_F64 : 0;
+  default:
+    return 0;
+  }
+}
+
 static const char *const zx03_interfaces[] = {"zx.native", "zx.service",
                                               "zx.value-service"};
 static const uint32_t zx03_bindings[] = {ZX_OP_NATIVE, ZX_OP_SERVICE,

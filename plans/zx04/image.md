@@ -16,6 +16,21 @@ An extended count occupies the next u32 and must be at least 65,535. Exactly tha
 
 For example, `text.const` with text pool index 7 is now `0x00010902 0x00000007`. A revision 3 reader would treat the first word as an unknown opcode. Replacing the magic and revision alone cannot convert an old program. Native code and profiles are keyed to the new image bytes.
 
+## Exact intrinsic result types
+
+A successful array or object creation has the exact `array` or `object` tag.
+The `UNARY` semantic intrinsic produces `bool` for selector 0 and `f64` for
+selector 2. Numeric normalization still evaluates its operand, performs the
+specified coercion and may throw. These facts belong to immutable SSA values.
+A boxed value retains its proven source type; a dynamic block parameter does
+not inherit a proof from one incoming edge.
+
+The encoder and shared C reader use the same result-type table. The reader
+checks intrinsic arity, selectors, operands, dominance and direct-call
+signatures before accepting an unbox justified by these facts. Allocation,
+coercion and parameter checks retain their normal effects. No opcode or
+instruction framing changes are required.
+
 ## Reference vector
 
 This 132-byte library has one module `m`. Its only function is a zero-argument initializer that returns void. The `52 00 00 00` instruction needs no operands. The four bytes that follow are the empty resource count.

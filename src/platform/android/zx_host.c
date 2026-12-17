@@ -80,13 +80,9 @@ static JNIEnv *jni;
 static jobject activity;
 static jclass activity_class;
 static const App *scene;
-static int pan_index = -1;
-static unsigned pan_generation;
-static int pan_eligible;
 // Bounds are paint indices, never pointers into a live image provider.
 static unsigned scene_generation;
-static int live_from = -1, live_to;
-static jmethodID measure, height, invalidate, invalidate_pan, box, label, clipped_label;
+static jmethodID measure, height, invalidate, box, label, clipped_label;
 static jmethodID register_image, create_rgba, prepare_image, restore_image, drop_image,
     draw_svg, draw_gauge;
 static jmethodID backdrop, gradient_tile, gradient_strip;
@@ -277,57 +273,17 @@ int platform_open(const App *app) {
 int platform_apply(const App *app) {
   scene = app;
   scene_generation++;
-  live_from = -1;
   return 0;
-}
-
-/* Only a captured pan guarantees the paint commands, their order and all
- * resources are unchanged. A regular redraw always starts a new generation. */
-static int can_record_pan(const App *app) {
-  const LayoutContents content = app->pan->content;
-  const int paging = bundle_active()->node[app->pan->index].swipe_threshold > 0;
-  int depth = 0;
-  for (int i = 0; i < app->npaint; i++) {
-    if (depth && (i == content.from.paint || i == content.to.paint)) {
-      return 0;
-    }
-    int kind = app->paint[i].kind;
-    depth += (kind == PaintOpacityBegin) - (kind == PaintOpacityEnd);
-    depth += app_transform_group(&app->paint[i]) - (kind == PaintTransformEnd);
-    if (kind == PaintBackdrop && i >= content.from.paint && i < content.to.paint) {
-      return 0;
-    }
-  }
-  for (int i = 0; i < app->nimage; i++) {
-    const AppImage *image = &app->image[i];
-    if (image->scene3d || (!paging && !image->svg && image->resource < 0)) {
-      return 0;
-    }
-  }
-  return 1;
 }
 
 void platform_redraw(const App *app) {
   scene = app;
-  if (!app->pan || pan_index != app->pan->index) {
-    pan_index = app->pan ? app->pan->index : -1;
-    pan_generation++;
-    pan_eligible = app->pan && can_record_pan(app);
-  }
   if (!dispatching_frame) {
-    if (pan_eligible) {
-      int page = bundle_active()->node[pan_index].swipe_threshold > 0;
-      (*jni)->CallVoidMethod(jni, activity, invalidate_pan, (jboolean)page);
-    } else {
-      (*jni)->CallVoidMethod(jni, activity, invalidate);
-    }
+    (*jni)->CallVoidMethod(jni, activity, invalidate);
   }
 }
 
 void platform_close(void) {
-  live_from = -1;
-  pan_index = -1;
-  pan_eligible = 0;
   scene = NULL;
 }
 
@@ -734,7 +690,6 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   invalidate = (*env)->GetMethodID(env, activity_class, "requestFrame", "()V");
   schedule_wake =
       (*env)->GetMethodID(env, activity_class, "scheduleServiceFrame", "()V");
-  invalidate_pan = (*env)->GetMethodID(env, activity_class, "requestPanFrame", "(Z)V");
   accessibility_enabled =
       (*env)->GetMethodID(env, activity_class, "accessibilityEnabled", "()Z");
   picture_available =
@@ -979,62 +934,16 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePointer(
   return JNI_FALSE;
 }
 
-/* Frame callbacks can update image handles and paint offsets. Keep
- * every live provider in the repainted interval, extending it to whole groups
- * so neither static display list depends on another canvas's save stack. */
-static void find_live_paints(const App *app) {
-  int depth = 0, group = 0;
-  live_from = app->npaint;
-  live_to = 0;
-  for (int i = 0; i < app->npaint; i++) {
-    const AppPaint *paint = &app->paint[i];
-    if (!depth) {
-      group = i;
-    }
-    depth += (paint->kind == PaintOpacityBegin) + app_transform_group(paint);
-    depth -= (paint->kind == PaintOpacityEnd) + (paint->kind == PaintTransformEnd);
-    if (paint->kind == PaintBackdrop) {
-      // A backdrop samples earlier paints on the same canvas.
-      live_from = app->npaint;
-      return;
-    }
-    if (paint->kind == PaintImage) {
-      const AppImage *image = &app->image[paint->index];
-      if (image->load || image->scene3d || image->live_frame) {
-        if (group < live_from) {
-          live_from = group;
-        }
-        live_to = i + 1;
-      }
-    }
-    if (!depth && live_to > group) {
-      live_to = i + 1;
-    }
-  }
-}
-
-// Only an already laid out live layer may bypass the metadata transfer.
-// Input, resize and view rebuilds publish a new scene generation.
-enum { RetainedPixels = 3 };
-
 JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimeFrame(JNIEnv *env,
                                                                   jobject self,
-                                                                  jdouble time,
-                                                                  jint retained) {
+                                                                  jdouble time) {
   assert_runtime_owner();
   (void)self;
   jni = env;
   wake_pending = 0;
   dispatching_frame = 1;
   int changed = zx_ui_frame(time);
-  if (changed == ZX_UI_PIXELS && live_from < 0 && scene && !pan_eligible) {
-    find_live_paints(scene);
-  }
   dispatching_frame = 0;
-  if (changed == ZX_UI_PIXELS && retained && retained == (jint)scene_generation &&
-      !pan_eligible && live_from >= 0 && live_from < live_to) {
-    return RetainedPixels;
-  }
   return changed;
 }
 
@@ -1984,12 +1893,6 @@ static int visible_paint(AppPaint command, AppClip view) {
 
 enum {
   FullFrame,
-  BeforePan,
-  PanContents,
-  AfterPan,
-  BeforeLive,
-  LiveImages,
-  AfterLive,
   CaptureFrame
 };
 
@@ -1999,12 +1902,8 @@ static int capture_white;
 static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
   assert_runtime_owner();
   jni = env;
-  int first = part == FullFrame || part == BeforePan || part == BeforeLive;
-  if (!scene ||
-      (part >= BeforeLive && part != CaptureFrame &&
-       (live_from < 0 || live_from >= live_to)) ||
-      ((part == LiveImages || part == FullFrame || part == BeforePan) &&
-       !prune_images(env))) {
+  int first = part == FullFrame;
+  if (!scene || (part == FullFrame && !prune_images(env))) {
     return;
   }
   (*env)->CallVoidMethod(env, activity, begin_frame, canvas, (jint)scene->bg,
@@ -2017,28 +1916,10 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
   if (part == CaptureFrame) {
     paints = capture_bounds;
   }
-  int from = 0, end = scene->npaint, next_clip = 0;
-  const ScrollBox *pan = NULL;
-  const Node *node = NULL;
+  int from = 0, end = scene->npaint;
   if (part == CaptureFrame) {
     from = padding;
     end = from + 1;
-  } else if (part >= BeforeLive) {
-    from = part == BeforeLive ? 0 : part == LiveImages ? live_from : live_to;
-    end = part == BeforeLive ? live_from : part == LiveImages ? live_to : scene->npaint;
-  } else if (part != FullFrame) {
-    node = &bundle_active()->node[pan_index];
-    pan = node->scroll;
-    if (part == PanContents && node->swipe_threshold) {
-      paints = (AppClip){-1 - padding - pan->layout_x, -1, scene->w + 2 + 2 * padding,
-                         scene->h + 2};
-    }
-    if (part != BeforePan) {
-      from = part == PanContents ? pan->content.from.paint : pan->content.to.paint;
-    }
-    if (part != AfterPan) {
-      end = part == PanContents ? pan->content.to.paint : pan->content.from.paint;
-    }
   }
   int clipped = 0;
   AppClip active = {0};
@@ -2049,17 +1930,6 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
     if (part == CaptureFrame) {
       command.clipped = 0;
       command.shape_count = 0;
-    }
-    if (part == PanContents) {
-      /* The fixed viewport is applied by the compositor. Restore the moving
-       * inner clips before culling, including rows just outside the port. */
-      command.clipped =
-          next_clip < pan->paint_clips && pan->clips[next_clip].index == at;
-      if (command.clipped) {
-        command.clip = pan->clips[next_clip++].clip;
-        command.clip.x += node->x - pan->layout_x;
-        command.clip.y += node->y - pan->layout_y;
-      }
     }
     if (command.kind == PaintTransformBegin && !app_transform_group(&command)) {
       continue;
@@ -2251,7 +2121,7 @@ static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
       return;
     }
   }
-  if (part == FullFrame || part == LiveImages) {
+  if (part == FullFrame) {
     prepare_pages(env, 0);
     if (page_preloads.count && !(*env)->ExceptionCheck(env)) {
       prepare_page_preloads(env);

@@ -86,28 +86,44 @@ static void claim(void) {
   XFlush(display);
 }
 
-void platform_clipboard_write(const char *text) {
+static void write_text(void *payload) {
   clear_owned();
-  owned = strdup(text);
+  owned = strdup(payload);
   if (!owned) {
     fail();
   }
   claim();
 }
 
-int platform_file_offer(const char *uris, const char *copied, int cut) {
+void platform_clipboard_write(const char *text) {
+  x11_call(write_text, (void *)text);
+}
+
+typedef struct {
+  const char *uris, *copied;
+  int cut, result;
+} Offer;
+
+static void offer_files(void *payload) {
+  Offer *offer = payload;
   if (!display) {
-    return 0;
+    return;
   }
   clear_owned();
-  file_uris = strdup(uris);
-  file_action = strdup(copied);
-  file_cut = cut;
+  file_uris = strdup(offer->uris);
+  file_action = strdup(offer->copied);
+  file_cut = offer->cut;
   if (!file_uris || !file_action) {
     fail();
   }
   claim();
-  return XGetSelectionOwner(display, clipboard) == window;
+  offer->result = XGetSelectionOwner(display, clipboard) == window;
+}
+
+int platform_file_offer(const char *uris, const char *copied, int cut) {
+  Offer offer = {uris, copied, cut, 0};
+  x11_call(offer_files, &offer);
+  return offer.result;
 }
 
 void x11_drag_clear(void) {
@@ -128,11 +144,17 @@ int x11_drag_own(const char *uris) {
   return XGetSelectionOwner(display, drag_selection) == window;
 }
 
-unsigned long platform_clipboard_revision(void) {
-  return clipboard_revision;
+static void read_revision(void *payload) {
+  *(unsigned long *)payload = clipboard_revision;
 }
 
-int platform_clipboard_clear_revision(unsigned long revision) {
+unsigned long platform_clipboard_revision(void) {
+  unsigned long revision = 0;
+  x11_call(read_revision, &revision);
+  return revision;
+}
+
+static int clear_revision(unsigned long revision) {
   if (!owned || revision != clipboard_revision) {
     return 0;
   }
@@ -154,18 +176,40 @@ int platform_clipboard_clear_revision(unsigned long revision) {
   return current;
 }
 
+typedef struct {
+  unsigned long revision;
+  int result;
+} Revision;
+
+static void release_revision(void *payload) {
+  Revision *request = payload;
+  request->result = clear_revision(request->revision);
+}
+
+int platform_clipboard_clear_revision(unsigned long revision) {
+  Revision request = {revision, 0};
+  x11_call(release_revision, &request);
+  return request.result;
+}
+
 static void clear_read(ClipboardRead *read) {
   free(read->text);
   *read = (ClipboardRead){0};
 }
 
-void platform_clipboard_read(void) {
+static void request_text(void *unused) {
+  (void)unused;
   clear_read(&async_read);
   XConvertSelection(display, clipboard, utf8, property, window, CurrentTime);
   XFlush(display);
 }
 
-const char *platform_clipboard_text(void) {
+void platform_clipboard_read(void) {
+  x11_clipboard_requested();
+  x11_call(request_text, NULL);
+}
+
+const char *x11_clipboard_pasted(void) {
   return async_read.text ? async_read.text : "";
 }
 
@@ -384,7 +428,7 @@ static int read_selection(Atom selection, Atom target, Time time) {
   return done;
 }
 
-const char *platform_clipboard_read_sync(void) {
+static const char *read_text(void) {
   if (!display) {
     return "";
   }
@@ -394,6 +438,38 @@ const char *platform_clipboard_read_sync(void) {
   }
   return owner != None && read_selection(clipboard, utf8, CurrentTime) ? sync_read.text
                                                                        : "";
+}
+
+typedef struct {
+  const char *status;
+  char *data;
+  size_t length;
+  int format, measured;
+} Copy;
+
+static char *copy_bytes(const char *data, size_t length) {
+  char *copy = malloc(length + 1);
+  if (!copy) {
+    fail();
+  }
+  memcpy(copy, data, length);
+  copy[length] = 0;
+  return copy;
+}
+
+static void copy_text(void *payload) {
+  Copy *copy = payload;
+  const char *text = read_text();
+  copy->data = copy_bytes(text, strlen(text));
+}
+
+const char *platform_clipboard_read_sync(void) {
+  static char *text;
+  Copy copy = {0};
+  x11_call(copy_text, &copy);
+  free(text);
+  text = copy.data;
+  return text;
 }
 
 static const char *read_files(Window owner, int offered, int *format) {
@@ -421,7 +497,7 @@ static const char *read_files(Window owner, int offered, int *format) {
   return sync_read.text;
 }
 
-const char *platform_file_read(int *format) {
+static const char *read_offered_files(int *format) {
   *format = 0;
   if (!display) {
     *format = -1;
@@ -443,9 +519,25 @@ const char *platform_file_read(int *format) {
   return read_files(owner, offered, format);
 }
 
+static void copy_files(void *payload) {
+  Copy *copy = payload;
+  const char *files = read_offered_files(&copy->format);
+  copy->data = files ? copy_bytes(files, strlen(files)) : NULL;
+}
+
+const char *platform_file_read(int *format) {
+  static char *files;
+  Copy copy = {0};
+  x11_call(copy_files, &copy);
+  free(files);
+  files = copy.data;
+  *format = copy.format;
+  return files;
+}
+
 /* The returned bytes belong to the selection reader until the next read.
  * Unlike text and URI lists, PNG data may contain embedded zeroes. */
-const char *platform_clipboard_paste(const char **data, size_t *length, int *format) {
+static const char *paste_selection(const char **data, size_t *length, int *format) {
   if (!display) {
     return "unavailable";
   }
@@ -478,6 +570,34 @@ const char *platform_clipboard_paste(const char **data, size_t *length, int *for
   *data = sync_read.text;
   *length = sync_read.length;
   return target == png ? "image" : "text";
+}
+
+static void copy_paste(void *payload) {
+  Copy *copy = payload;
+  const char *data = NULL;
+  size_t length = SIZE_MAX;
+  copy->status = paste_selection(&data, &length, &copy->format);
+  if (data) {
+    copy->measured = length != SIZE_MAX;
+    copy->length = copy->measured ? length : strlen(data);
+    copy->data = copy_bytes(data, copy->length);
+  }
+}
+
+const char *platform_clipboard_paste(const char **data, size_t *length, int *format) {
+  static char *bytes;
+  Copy copy = {.format = *format};
+  x11_call(copy_paste, &copy);
+  free(bytes);
+  bytes = copy.data;
+  *format = copy.format;
+  if (bytes) {
+    *data = bytes;
+    if (copy.measured) {
+      *length = copy.length;
+    }
+  }
+  return copy.status;
 }
 
 const char *x11_drag_read(Time time) {

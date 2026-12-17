@@ -1,9 +1,13 @@
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
 #include <X11/Xutil.h>
 #include <X11/extensions/Xrandr.h>
 #include <glib.h>
+#include <errno.h>
 #include <locale.h>
 #include <limits.h>
 #include <stdarg.h>
@@ -13,6 +17,8 @@
 #include <string.h>
 #include <strings.h>
 #include <poll.h>
+#include <pthread.h>
+#include <sys/eventfd.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -71,20 +77,193 @@ static struct {
   Colormap cmap;
   Visual *visual;
   int w, h;
-  X11GpuView *gpu;
-  int exposed;
-  FontEntry fonts[MAX_FONTS];
-  uint64_t font_clock;
-  int nfontstacks;
-  int fontstack_len[64];
-  char fontstacks[64][8][64];
   char *title;
   unsigned long background;
   ColorEntry colors[MAX_COLORS];
   int ncolors;
 } x11;
 
-int platform_monitor_bounds(int *x, int *y, int *width, int *height) {
+static struct {
+  FontEntry fonts[MAX_FONTS];
+  uint64_t font_clock;
+  int nfontstacks;
+  int fontstack_len[64];
+  char fontstacks[64][8][64];
+  X11GpuView *gpu;
+  int opened, cursor, w, h;
+  unsigned long background;
+  char *title, *input, *paste;
+  unsigned modifiers;
+} app;
+
+static _Noreturn void die_x11(const char *fmt, ...);
+
+enum { EVENT_SLOTS = 256 };
+
+typedef struct {
+  int mask, x, y;
+  unsigned modifiers;
+  unsigned long keysym;
+  char *text;
+} EventRecord;
+
+typedef struct XCommand {
+  void (*run)(void *);
+  void *payload;
+  int owned, done;
+  struct XCommand *next;
+} XCommand;
+
+static struct {
+  pthread_t thread;
+  int started, stop, commands_fd, events_fd;
+  pthread_mutex_t lock;
+  pthread_cond_t finished;
+  XCommand *head, *tail;
+  EventRecord events[EVENT_SLOTS];
+  int first, count;
+  X11GpuView *gpu;
+} pump = {.lock = PTHREAD_MUTEX_INITIALIZER,
+          .finished = PTHREAD_COND_INITIALIZER,
+          .commands_fd = -1,
+          .events_fd = -1};
+
+static __thread int x_thread;
+
+static void notify(int descriptor) {
+  uint64_t one = 1;
+  while (write(descriptor, &one, sizeof one) < 0 && errno == EINTR) {
+  }
+}
+
+static void drain(int descriptor) {
+  uint64_t count;
+  while (read(descriptor, &count, sizeof count) < 0 && errno == EINTR) {
+  }
+}
+
+static void enqueue(XCommand *command) {
+  pthread_mutex_lock(&pump.lock);
+  if (pump.tail) {
+    pump.tail->next = command;
+  } else {
+    pump.head = command;
+  }
+  pump.tail = command;
+  pthread_mutex_unlock(&pump.lock);
+  notify(pump.commands_fd);
+}
+
+void x11_call(void (*run)(void *), void *payload) {
+  if (!pump.started || x_thread) {
+    run(payload);
+    return;
+  }
+  XCommand command = {.run = run, .payload = payload};
+  enqueue(&command);
+  pthread_mutex_lock(&pump.lock);
+  while (!command.done) {
+    pthread_cond_wait(&pump.finished, &pump.lock);
+  }
+  pthread_mutex_unlock(&pump.lock);
+}
+
+static void post(void (*run)(void *), void *payload) {
+  if (!pump.started) {
+    run(payload);
+    return;
+  }
+  XCommand *command = malloc(sizeof *command);
+  if (!command) {
+    die_x11("out of memory");
+  }
+  *command = (XCommand){.run = run, .payload = payload, .owned = 1};
+  enqueue(command);
+}
+
+static void run_commands(void) {
+  for (;;) {
+    pthread_mutex_lock(&pump.lock);
+    XCommand *command = pump.head;
+    if (command) {
+      pump.head = command->next;
+      if (!pump.head) {
+        pump.tail = NULL;
+      }
+    }
+    pthread_mutex_unlock(&pump.lock);
+    if (!command) {
+      return;
+    }
+    command->run(command->payload);
+    if (command->owned) {
+      free(command);
+      continue;
+    }
+    pthread_mutex_lock(&pump.lock);
+    command->done = 1;
+    pthread_cond_broadcast(&pump.finished);
+    pthread_mutex_unlock(&pump.lock);
+  }
+}
+
+static int event_room(void) {
+  pthread_mutex_lock(&pump.lock);
+  int room = pump.count < EVENT_SLOTS;
+  pthread_mutex_unlock(&pump.lock);
+  return room;
+}
+
+static void emit(int mask, int x, int y, unsigned long keysym, const char *text) {
+  char *copy = text ? strdup(text) : NULL;
+  if (text && !copy) {
+    die_x11("out of memory");
+  }
+  pthread_mutex_lock(&pump.lock);
+  EventRecord *last =
+      pump.count ? &pump.events[(pump.first + pump.count - 1) % EVENT_SLOTS] : NULL;
+  if (mask == PlatformMove && last && last->mask == PlatformMove) {
+    last->x = x;
+    last->y = y;
+    last->modifiers = x11.modifiers;
+  } else {
+    pump.events[(pump.first + pump.count++) % EVENT_SLOTS] =
+        (EventRecord){mask, x, y, x11.modifiers, keysym, copy};
+    copy = NULL;
+  }
+  pthread_mutex_unlock(&pump.lock);
+  free(copy);
+  notify(pump.events_fd);
+}
+
+static int pop(EventRecord *record) {
+  pthread_mutex_lock(&pump.lock);
+  int full = pump.count == EVENT_SLOTS, found = pump.count > 0;
+  if (found) {
+    *record = pump.events[pump.first];
+    pump.first = (pump.first + 1) % EVENT_SLOTS;
+    pump.count--;
+  }
+  pthread_mutex_unlock(&pump.lock);
+  if (found && full) {
+    notify(pump.commands_fd);
+  }
+  return found;
+}
+
+static void present(void) {
+  pthread_mutex_lock(&pump.lock);
+  if (pump.gpu) {
+    x11_gpu_view_present(pump.gpu);
+  }
+  pthread_mutex_unlock(&pump.lock);
+}
+
+typedef struct {
+  int *x, *y, *width, *height, result;
+} BoundsQuery;
+
+static int monitor_bounds(int *x, int *y, int *width, int *height) {
   Display *display = x11.d ? x11.d : XOpenDisplay(NULL);
   if (!display) {
     return 0;
@@ -130,15 +309,41 @@ int platform_monitor_bounds(int *x, int *y, int *width, int *height) {
   return selected >= 0;
 }
 
+static void query_bounds(void *payload) {
+  BoundsQuery *query = payload;
+  query->result = monitor_bounds(query->x, query->y, query->width, query->height);
+}
+
+int platform_monitor_bounds(int *x, int *y, int *width, int *height) {
+  BoundsQuery query = {x, y, width, height, 0};
+  x11_call(query_bounds, &query);
+  return query.result;
+}
+
+typedef struct {
+  int x, y, width, height;
+} Bounds;
+
+static void move_window(void *payload) {
+  Bounds *bounds = payload;
+  if (x11.d && x11.win && embed_parent == None) {
+    XMoveResizeWindow(x11.d, x11.win, bounds->x, bounds->y, (unsigned)bounds->width,
+                      (unsigned)bounds->height);
+    XFlush(x11.d);
+  }
+  free(bounds);
+}
+
 int platform_window_bounds(int x, int y, int width, int height) {
-  if (!x11.d || !x11.win) {
+  if (!app.opened) {
     return 0;
   }
-  if (embed_parent != None) {
-    return 1; /* The host owns the embedded window's bounds. */
+  Bounds *bounds = malloc(sizeof *bounds);
+  if (!bounds) {
+    die_x11("out of memory");
   }
-  XMoveResizeWindow(x11.d, x11.win, x, y, (unsigned)width, (unsigned)height);
-  XFlush(x11.d);
+  *bounds = (Bounds){x, y, width, height};
+  post(move_window, bounds);
   return 1;
 }
 
@@ -236,24 +441,26 @@ static struct {
 } drag;
 
 void platform_file_enable_drops(void) {
+  pthread_mutex_lock(&pump.lock);
   batch_mode = 1;
+  pthread_mutex_unlock(&pump.lock);
 }
 
 char *platform_file_drop(int *x, int *y) {
-  if (!batch_count) {
-    return NULL;
+  pthread_mutex_lock(&pump.lock);
+  char *uris = NULL;
+  if (batch_count) {
+    FileDrop batch = batches[0];
+    memmove(batches, batches + 1, --batch_count * sizeof *batches);
+    *x = batch.x;
+    *y = batch.y;
+    uris = batch.uris;
   }
-  FileDrop batch = batches[0];
-  memmove(batches, batches + 1, --batch_count * sizeof *batches);
-  *x = batch.x;
-  *y = batch.y;
-  return batch.uris;
+  pthread_mutex_unlock(&pump.lock);
+  return uris;
 }
 
-static int store_drop(const char *uris) {
-  if (!uris || !*uris || strlen(uris) > 1024 * 1024) {
-    return 0;
-  }
+static int queue_drop(const char *uris) {
   if (!batch_mode) {
     int before = drop_count;
     xdnd_parse_uris(uris);
@@ -268,6 +475,16 @@ static int store_drop(const char *uris) {
   }
   batches[batch_count++] = (FileDrop){copy, drop_x, drop_y};
   return 1;
+}
+
+static int store_drop(const char *uris) {
+  if (!uris || !*uris || strlen(uris) > 1024 * 1024) {
+    return 0;
+  }
+  pthread_mutex_lock(&pump.lock);
+  int stored = queue_drop(uris);
+  pthread_mutex_unlock(&pump.lock);
+  return stored;
 }
 
 static void send_dnd(Window to, Atom type, long one, long two, long three, long four) {
@@ -397,7 +614,7 @@ static void drag_position(int x, int y, Time time) {
   }
 }
 
-int platform_file_drag(const char *uris) {
+static int begin_drag(const char *uris) {
   if (!x11.d || !x11.win || drag.active) {
     return 0;
   }
@@ -416,6 +633,25 @@ int platform_file_drag(const char *uris) {
   drag.active = 1;
   drag_position(x, y, CurrentTime);
   return 1;
+}
+
+typedef struct {
+  const char *uris;
+  int result;
+} DragRequest;
+
+static void request_drag(void *payload) {
+  DragRequest *request = payload;
+  request->result = begin_drag(request->uris);
+}
+
+int platform_file_drag(const char *uris) {
+  if (!app.opened) {
+    return 0;
+  }
+  DragRequest request = {uris, 0};
+  x11_call(request_drag, &request);
+  return request.result;
 }
 
 static void send_drop(void) {
@@ -454,7 +690,10 @@ static int dnd_message(const XClientMessageEvent *message) {
     int x = (short)((unsigned long)message->data.l[2] >> 16);
     int y = (short)message->data.l[2];
     Window child;
-    drop_allowed = accept_uris && batch_count < sizeof batches / sizeof *batches &&
+    pthread_mutex_lock(&pump.lock);
+    int room = batch_count < sizeof batches / sizeof *batches;
+    pthread_mutex_unlock(&pump.lock);
+    drop_allowed = accept_uris && room &&
                    XTranslateCoordinates(x11.d, DefaultRootWindow(x11.d), x11.win, x, y,
                                          &drop_x, &drop_y, &child);
     send_dnd(peer, xdnd.status, drop_allowed ? 3 : 2, 0, 0,
@@ -485,12 +724,12 @@ static _Noreturn void die_x11(const char *fmt, ...) {
 
 /* CSS font stacks are passed intact to the system's text layout engine. */
 static X11TextFont *resolve_font(int stack, int size, int weight, int italic) {
-  FontEntry *slot = &x11.fonts[0];
+  FontEntry *slot = &app.fonts[0];
   for (int i = 0; i < MAX_FONTS; i++) {
-    FontEntry *entry = &x11.fonts[i];
+    FontEntry *entry = &app.fonts[i];
     if (entry->font && entry->stack == stack && entry->size == size &&
         entry->weight == weight && entry->italic == italic) {
-      entry->used = ++x11.font_clock;
+      entry->used = ++app.font_clock;
       return entry->font;
     }
     if (entry->used < slot->used) {
@@ -498,12 +737,12 @@ static X11TextFont *resolve_font(int stack, int size, int weight, int italic) {
     }
   }
   char families[8 * 65 + 16] = "";
-  if (stack > 0 && stack < x11.nfontstacks) {
-    for (int i = 0; i < x11.fontstack_len[stack]; i++) {
+  if (stack > 0 && stack < app.nfontstacks) {
+    for (int i = 0; i < app.fontstack_len[stack]; i++) {
       if (families[0]) {
         strcat(families, ",");
       }
-      strcat(families, x11.fontstacks[stack][i]);
+      strcat(families, app.fontstacks[stack][i]);
     }
   }
   if (!families[0]) {
@@ -521,17 +760,17 @@ static X11TextFont *resolve_font(int stack, int size, int weight, int italic) {
                       .size = size,
                       .weight = weight,
                       .italic = italic,
-                      .used = ++x11.font_clock};
+                      .used = ++app.font_clock};
   return slot->font;
 }
 
 static int fonts_changed(const App *a) {
-  if (x11.nfontstacks != a->nfontstacks) {
+  if (app.nfontstacks != a->nfontstacks) {
     return 1;
   }
   for (int i = 0; i < a->nfontstacks; i++) {
-    if (x11.fontstack_len[i] != a->fontstack_len[i] ||
-        memcmp(x11.fontstacks[i], a->fontstacks[i],
+    if (app.fontstack_len[i] != a->fontstack_len[i] ||
+        memcmp(app.fontstacks[i], a->fontstacks[i],
                (size_t)a->fontstack_len[i] * sizeof *a->fontstacks[i])) {
       return 1;
     }
@@ -609,7 +848,97 @@ static int on_xerror(Display *d, XErrorEvent *e) {
   return 0;
 }
 
-int platform_open(const App *a) {
+typedef struct {
+  int cursor, w, h;
+  unsigned long background;
+  char *title;
+} WindowState;
+
+static void apply_window(const WindowState *state) {
+  if (state->cursor >= 0 && state->cursor <= CURSOR_NONE &&
+      state->cursor != x11.cursor) {
+    static const unsigned shapes[] = {XC_left_ptr, XC_hand2, XC_xterm,
+                                      XC_sb_h_double_arrow, XC_X_cursor};
+    if (!x11.cursors[state->cursor]) {
+      if (state->cursor == CURSOR_NONE) {
+        char empty = 0;
+        Pixmap bitmap = XCreateBitmapFromData(x11.d, x11.win, &empty, 1, 1);
+        XColor color = {0};
+        x11.cursors[state->cursor] =
+            XCreatePixmapCursor(x11.d, bitmap, bitmap, &color, &color, 0, 0);
+        XFreePixmap(x11.d, bitmap);
+      } else {
+        x11.cursors[state->cursor] = XCreateFontCursor(x11.d, shapes[state->cursor]);
+      }
+    }
+    XDefineCursor(x11.d, x11.win, x11.cursors[state->cursor]);
+    x11.cursor = state->cursor;
+  }
+  if (state->title) {
+    set_title(state->title);
+  }
+  if (state->w != x11.w || state->h != x11.h) {
+    if (embed_parent == None) {
+      XResizeWindow(x11.d, x11.win, (unsigned)state->w, (unsigned)state->h);
+    }
+    x11.w = state->w;
+    x11.h = state->h;
+  }
+  if (x11.background != state->background) {
+    x11.background = state->background;
+    XSetWindowBackground(x11.d, x11.win, get_pixel(state->background));
+  }
+}
+
+static void update_window(void *payload) {
+  WindowState *state = payload;
+  apply_window(state);
+  free(state->title);
+  free(state);
+}
+
+static void release_display(void) {
+  if (!x11.d) {
+    return;
+  }
+  if (embed_parent != None) {
+    XDeleteProperty(x11.d, embed_parent,
+                    XInternAtom(x11.d, "_ZIRAN_EMBED_WINDOW", False));
+    embed_parent = None;
+  }
+  end_drag(1);
+  xdnd_source = None;
+  x11_clipboard_close();
+  free(x11.committed_text);
+  free(x11.title);
+  if (x11.ic) {
+    XDestroyIC(x11.ic);
+  }
+  if (x11.im) {
+    XCloseIM(x11.im);
+  }
+  for (int i = 0; i <= CURSOR_NONE; i++) {
+    if (x11.cursors[i]) {
+      XFreeCursor(x11.d, x11.cursors[i]);
+    }
+  }
+  if (x11.win) {
+    XDestroyWindow(x11.d, x11.win);
+  }
+  XCloseDisplay(x11.d);
+  memset(&x11, 0, sizeof x11);
+}
+
+typedef struct {
+  const App *app;
+  int ok;
+  char display[256];
+  Window window;
+} OpenRequest;
+
+static void open_display(void *payload) {
+  OpenRequest *request = payload;
+  const App *a = request->app;
   XSetWindowAttributes swa;
   int scr;
 
@@ -620,7 +949,8 @@ int platform_open(const App *a) {
   XSetErrorHandler(on_xerror);
   x11.d = XOpenDisplay(NULL);
   if (!x11.d) {
-    return 0;
+    pump.stop = 1;
+    return;
   }
 
   scr = DefaultScreen(x11.d);
@@ -723,8 +1053,9 @@ int platform_open(const App *a) {
     if (!XGetGeometry(x11.d, embed_parent, &root_return, &x_return, &y_return, &width,
                       &height, &border, &depth)) {
       fprintf(stderr, "x11: embed parent window is gone\n");
-      platform_close();
-      return 0;
+      release_display();
+      pump.stop = 1;
+      return;
     }
     XSelectInput(x11.d, embed_parent, StructureNotifyMask);
     XReparentWindow(x11.d, x11.win, embed_parent, 0, 0);
@@ -738,19 +1069,86 @@ int platform_open(const App *a) {
                     XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&pid, 1);
   }
   XMapWindow(x11.d, x11.win);
-  if (platform_apply(a) < 0) {
-    platform_close();
+  WindowState state = {a->cursor, a->w, a->h, a->bg, (char *)a->title};
+  apply_window(&state);
+  XSync(x11.d, False);
+  snprintf(request->display, sizeof request->display, "%s", DisplayString(x11.d));
+  request->window = x11.win;
+  request->ok = 1;
+}
+
+static void *x_main(void *unused);
+
+static void stop_pump(void) {
+  pthread_join(pump.thread, NULL);
+  pump.started = 0;
+  EventRecord record;
+  while (pop(&record)) {
+    free(record.text);
+  }
+  close(pump.commands_fd);
+  close(pump.events_fd);
+  pump.commands_fd = pump.events_fd = -1;
+}
+
+static void apply_fonts(const App *a) {
+  if (fonts_changed(a)) {
+    app.nfontstacks = a->nfontstacks;
+    for (int i = 0; i < a->nfontstacks; i++) {
+      app.fontstack_len[i] = a->fontstack_len[i];
+      memcpy(app.fontstacks[i], a->fontstacks[i],
+             (size_t)a->fontstack_len[i] * sizeof *a->fontstacks[i]);
+    }
+    text_layout_clear_cache();
+    for (int i = 0; i < MAX_FONTS; i++) {
+      x11_text_font_close(app.fonts[i].font);
+    }
+    memset(app.fonts, 0, sizeof app.fonts);
+  }
+}
+
+int platform_open(const App *a) {
+  if (a->ntext > MAX_TEXT || a->nbutton > MAX_BUTTON || a->nrect > MAX_RECT) {
     return 0;
   }
-  XSync(x11.d, False);
+  memset(&app, 0, sizeof app);
+  pump.commands_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+  pump.events_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+  if (pump.commands_fd < 0 || pump.events_fd < 0) {
+    die_x11("cannot create event descriptors");
+  }
+  pump.stop = pump.first = pump.count = 0;
+  pump.head = pump.tail = NULL;
+  if (pthread_create(&pump.thread, NULL, x_main, NULL)) {
+    die_x11("cannot start the X thread");
+  }
+  pump.started = 1;
+  OpenRequest request = {.app = a};
+  x11_call(open_display, &request);
+  if (!request.ok) {
+    stop_pump();
+    return 0;
+  }
+  app.opened = 1;
+  app.cursor = a->cursor;
+  app.w = a->w;
+  app.h = a->h;
+  app.background = a->bg;
+  app.title = strdup(a->title);
+  if (!app.title) {
+    die_x11("out of memory");
+  }
+  apply_fonts(a);
   char error[256];
-  x11.gpu = x11_gpu_view_open(DisplayString(x11.d), x11.win,
+  app.gpu = x11_gpu_view_open(request.display, request.window,
                               x11_gpu_capture(resolve_font), x11_gpu_render_host(),
                               x11_gpu_render_close, error, sizeof error);
-  if (!x11.gpu) {
+  if (!app.gpu) {
     die_x11("cannot open the GPU renderer: %s", error);
   }
-  x11.exposed = 1;
+  pthread_mutex_lock(&pump.lock);
+  pump.gpu = app.gpu;
+  pthread_mutex_unlock(&pump.lock);
   return 1;
 }
 
@@ -758,74 +1156,58 @@ int platform_apply(const App *a) {
   if (a->ntext > MAX_TEXT || a->nbutton > MAX_BUTTON || a->nrect > MAX_RECT) {
     return -1;
   }
-
-  /* Layout can measure text before the corresponding table is applied. */
-  if (fonts_changed(a)) {
-    x11.nfontstacks = a->nfontstacks;
-    for (int i = 0; i < a->nfontstacks; i++) {
-      x11.fontstack_len[i] = a->fontstack_len[i];
-      memcpy(x11.fontstacks[i], a->fontstacks[i],
-             (size_t)a->fontstack_len[i] * sizeof *a->fontstacks[i]);
-    }
-    text_layout_clear_cache();
-    for (int i = 0; i < MAX_FONTS; i++) {
-      x11_text_font_close(x11.fonts[i].font);
-    }
-    memset(x11.fonts, 0, sizeof x11.fonts);
+  apply_fonts(a);
+  int retitle = !app.title || strcmp(app.title, a->title);
+  if (a->cursor == app.cursor && !retitle && a->w == app.w && a->h == app.h &&
+      a->bg == app.background) {
+    return 0;
   }
-  if (a->cursor >= 0 && a->cursor <= CURSOR_NONE && a->cursor != x11.cursor) {
-    static const unsigned shapes[] = {XC_left_ptr, XC_hand2, XC_xterm,
-                                      XC_sb_h_double_arrow, XC_X_cursor};
-    if (!x11.cursors[a->cursor]) {
-      if (a->cursor == CURSOR_NONE) {
-        char empty = 0;
-        Pixmap bitmap = XCreateBitmapFromData(x11.d, x11.win, &empty, 1, 1);
-        XColor color = {0};
-        x11.cursors[a->cursor] =
-            XCreatePixmapCursor(x11.d, bitmap, bitmap, &color, &color, 0, 0);
-        XFreePixmap(x11.d, bitmap);
-      } else {
-        x11.cursors[a->cursor] = XCreateFontCursor(x11.d, shapes[a->cursor]);
-      }
-    }
-    XDefineCursor(x11.d, x11.win, x11.cursors[a->cursor]);
-    x11.cursor = a->cursor;
+  WindowState *state = malloc(sizeof *state);
+  char *title = retitle ? strdup(a->title) : NULL;
+  char *kept = retitle ? strdup(a->title) : NULL;
+  if (!state || (retitle && (!title || !kept))) {
+    die_x11("out of memory");
   }
-  set_title(a->title);
-  if (a->w != x11.w || a->h != x11.h) {
-    if (embed_parent == None) {
-      XResizeWindow(x11.d, x11.win, (unsigned)a->w, (unsigned)a->h);
-    }
-    x11.w = a->w;
-    x11.h = a->h;
+  if (retitle) {
+    free(app.title);
+    app.title = kept;
   }
-  if (x11.background != a->bg) {
-    x11.background = a->bg;
-    XSetWindowBackground(x11.d, x11.win, get_pixel(a->bg));
-  }
+  app.cursor = a->cursor;
+  app.w = a->w;
+  app.h = a->h;
+  app.background = a->bg;
+  *state = (WindowState){a->cursor, a->w, a->h, a->bg, title};
+  post(update_window, state);
   return 0;
 }
 
 void x11_appearance_changed(void) {
-  x11_gpu_view_invalidate(x11.gpu);
+  x11_gpu_view_invalidate(app.gpu);
 }
 
 void platform_redraw(const App *a) {
   x11_gpu_images_prune(a);
   char error[256];
-  int exposed = x11.exposed;
-  x11.exposed = 0;
-  if (x11_gpu_view_draw(x11.gpu, a, exposed, error, sizeof error) < 0) {
+  if (x11_gpu_view_draw(app.gpu, a, 0, error, sizeof error) < 0) {
     die_x11("GPU frame failed: %s", error);
   }
 }
 
 unsigned platform_modifiers(void) {
-  return x11.modifiers;
+  return app.modifiers;
 }
 
 const char *platform_text_input(void) {
-  return x11.committed_text ? x11.committed_text : "";
+  return app.input ? app.input : "";
+}
+
+const char *platform_clipboard_text(void) {
+  return app.paste ? app.paste : "";
+}
+
+void x11_clipboard_requested(void) {
+  free(app.paste);
+  app.paste = NULL;
 }
 
 static void modifiers(unsigned state) {
@@ -846,22 +1228,10 @@ void platform_poll_with(int descriptor) {
 }
 
 int platform_key_pending(void) {
-  if (!XPending(x11.d)) {
-    return 0;
-  }
-  XEvent next;
-  XPeekEvent(x11.d, &next);
-  /* XIM may subscribe to releases between presses. Give the input method
-   * its release as in platform_poll, then inspect the next event in order. */
-  if (next.type == KeyRelease) {
-    XNextEvent(x11.d, &next);
-    XFilterEvent(&next, None);
-    if (!XPending(x11.d)) {
-      return 0;
-    }
-    XPeekEvent(x11.d, &next);
-  }
-  return next.type == KeyPress;
+  pthread_mutex_lock(&pump.lock);
+  int key = pump.count && (pump.events[pump.first].mask & PlatformKey);
+  pthread_mutex_unlock(&pump.lock);
+  return key;
 }
 
 int platform_wake(int descriptor, int on) {
@@ -893,260 +1263,292 @@ void platform_open_url(const char *url) {
   }
 }
 
-void platform_raise_window(void) {
+static void raise_window(void *unused) {
+  (void)unused;
   XMapRaised(x11.d, x11.win);
   XFlush(x11.d);
 }
 
-int platform_window_visible(int visible) {
-  if (!x11.d || embed_parent != None) {
-    return 0;
+void platform_raise_window(void) {
+  if (app.opened) {
+    post(raise_window, NULL);
   }
-  if (visible) {
+}
+
+typedef struct {
+  int visible, result;
+} Visibility;
+
+static void show_window(void *payload) {
+  Visibility *request = payload;
+  if (!x11.d || embed_parent != None) {
+    return;
+  }
+  if (request->visible) {
     XMapRaised(x11.d, x11.win);
   } else if (!XWithdrawWindow(x11.d, x11.win, DefaultScreen(x11.d))) {
-    return 0;
+    return;
   }
   XFlush(x11.d);
-  return 1;
+  request->result = 1;
+}
+
+int platform_window_visible(int visible) {
+  Visibility request = {visible, 0};
+  if (app.opened) {
+    x11_call(show_window, &request);
+  }
+  return request.result;
+}
+
+static void read_key(XEvent *e) {
+  modifiers(e->xkey.state);
+  KeySym symbol = NoSymbol;
+  Status status;
+  if (!x11.committed_text) {
+    x11.committed_capacity = 256;
+    x11.committed_text = malloc((size_t)x11.committed_capacity);
+    if (!x11.committed_text) {
+      die_x11("out of memory");
+    }
+  }
+  int n = Xutf8LookupString(x11.ic, &e->xkey, x11.committed_text,
+                            x11.committed_capacity - 1, &symbol, &status);
+  if (status == XBufferOverflow) {
+    if (n < 0 || n == INT_MAX) {
+      die_x11("invalid text input length");
+    }
+    x11.committed_capacity = n + 1;
+    char *grown = realloc(x11.committed_text, (size_t)x11.committed_capacity);
+    if (!grown) {
+      die_x11("out of memory");
+    }
+    x11.committed_text = grown;
+    n = Xutf8LookupString(x11.ic, &e->xkey, grown, x11.committed_capacity - 1, &symbol,
+                          &status);
+    if (status == XBufferOverflow) {
+      die_x11("text input changed during lookup");
+    }
+  }
+  x11.committed_text[n] = 0;
+  if (drag.active && symbol == XK_Escape) {
+    end_drag(1);
+  }
+  emit(PlatformKey, 0, 0, symbol, x11.committed_text);
+}
+
+static void read_event(XEvent *e) {
+  if (XFilterEvent(e, None)) {
+    return;
+  }
+  int clipboard = x11_clipboard_event(e);
+  if (clipboard) {
+    emit(clipboard, 0, 0, 0, clipboard & PlatformPaste ? x11_clipboard_pasted() : NULL);
+    return;
+  }
+  if (e->type == Expose) {
+    if (e->xexpose.count == 0) {
+      present();
+    }
+  } else if (e->type == ConfigureNotify) {
+    if (embed_parent != None && e->xconfigure.window == embed_parent) {
+      XWindowAttributes parent;
+      if (XGetWindowAttributes(x11.d, embed_parent, &parent)) {
+        XMoveResizeWindow(x11.d, x11.win, 0, 0, (unsigned)parent.width,
+                          (unsigned)parent.height);
+      }
+      return;
+    }
+    if (e->xconfigure.window != x11.win) {
+      return;
+    }
+    int exposed = 0;
+    while (XPending(x11.d)) {
+      XEvent next;
+      XPeekEvent(x11.d, &next);
+      if (next.type == Expose && next.xexpose.window == x11.win) {
+        XNextEvent(x11.d, &next);
+        exposed = 1;
+      } else if (next.type == ConfigureNotify && next.xconfigure.window == x11.win) {
+        XNextEvent(x11.d, e);
+      } else {
+        break;
+      }
+    }
+    x11.w = e->xconfigure.width;
+    x11.h = e->xconfigure.height;
+    emit(PlatformResize, x11.w, x11.h, 0, NULL);
+    if (exposed) {
+      present();
+    }
+  } else if (e->type == DestroyNotify) {
+    if (embed_parent != None && e->xdestroywindow.window == embed_parent) {
+      embed_quiet = 1;
+      emit(PlatformQuit, 0, 0, 0, NULL);
+    }
+  } else if (e->type == ClientMessage) {
+    if ((Atom)e->xclient.data.l[0] == x11.wm_delete) {
+      emit(PlatformQuit, 0, 0, 0, NULL);
+    } else if (dnd_message(&e->xclient)) {
+      emit(PlatformWake, 0, 0, 0, NULL);
+    }
+  } else if (e->type == SelectionClear &&
+             e->xselectionclear.selection == xdnd.selection &&
+             XGetSelectionOwner(x11.d, xdnd.selection) != x11.win) {
+    end_drag(1);
+  } else if (e->type == LeaveNotify) {
+    emit(PlatformLeave, 0, 0, 0, NULL);
+  } else if (e->type == MotionNotify) {
+    while (XPending(x11.d)) {
+      XEvent next;
+      XPeekEvent(x11.d, &next);
+      if (next.type != MotionNotify || next.xmotion.window != e->xmotion.window) {
+        break;
+      }
+      XNextEvent(x11.d, e);
+    }
+    if (drag.active && !drag.released) {
+      drag_position(e->xmotion.x_root, e->xmotion.y_root, e->xmotion.time);
+    }
+    modifiers(e->xmotion.state);
+    emit(PlatformMove, e->xmotion.x, e->xmotion.y, 0, NULL);
+  } else if (e->type == FocusIn) {
+    XSetICFocus(x11.ic);
+  } else if (e->type == FocusOut) {
+    XUnsetICFocus(x11.ic);
+  } else if (e->type == KeyPress) {
+    read_key(e);
+  } else if (e->type == ButtonPress) {
+    if (e->xbutton.button == Button1 && drag.active && drag.released) {
+      end_drag(1);
+    }
+    modifiers(e->xbutton.state);
+    unsigned button = e->xbutton.button;
+    if (button == Button4 || button == Button5) {
+      emit(PlatformScroll, 0, button == Button4 ? -48 : 48, 0, NULL);
+    } else if (button == Button1 || button == Button2 || button == Button3) {
+      int mask = button == Button2   ? PlatformMiddlePress
+                 : button == Button1 ? PlatformClick
+                                     : PlatformSecondary;
+      emit(mask, e->xbutton.x, e->xbutton.y, 0, NULL);
+    }
+  } else if (e->type == ButtonRelease) {
+    if (drag.active && e->xbutton.button == Button1) {
+      if (drag.x != e->xbutton.x_root || drag.y != e->xbutton.y_root) {
+        drag_position(e->xbutton.x_root, e->xbutton.y_root, e->xbutton.time);
+      }
+      drag.released = e->xbutton.time;
+      drag.deadline = drag_clock() + 1000;
+      if (!drag.waiting) {
+        send_drop();
+      }
+    }
+    if (e->xbutton.button == Button2) {
+      modifiers(e->xbutton.state);
+      emit(PlatformMiddleRelease, e->xbutton.x, e->xbutton.y, 0, NULL);
+    } else if (e->xbutton.button == Button1) {
+      emit(PlatformRelease, e->xbutton.x, e->xbutton.y, 0, NULL);
+    }
+  }
+}
+
+static void *x_main(void *unused) {
+  (void)unused;
+  x_thread = 1;
+  pthread_setname_np(pthread_self(), "zx-x11");
+  while (!pump.stop) {
+    run_commands();
+    if (pump.stop) {
+      break;
+    }
+    if (!x11.d) {
+      struct pollfd commands = {.fd = pump.commands_fd, .events = POLLIN};
+      if (poll(&commands, 1, -1) > 0) {
+        drain(pump.commands_fd);
+      }
+      continue;
+    }
+    int room = event_room();
+    while (room && XPending(x11.d)) {
+      XEvent e;
+      XNextEvent(x11.d, &e);
+      read_event(&e);
+      room = event_room();
+    }
+    int wait = -1;
+    if (drag.deadline) {
+      long long remaining = drag.deadline - drag_clock();
+      if (remaining <= 0) {
+        end_drag(1);
+        continue;
+      }
+      wait = (int)remaining;
+    }
+    XFlush(x11.d);
+    struct pollfd watch[2] = {{.fd = pump.commands_fd, .events = POLLIN},
+                              {.fd = ConnectionNumber(x11.d), .events = POLLIN}};
+    if (poll(watch, room ? 2 : 1, wait) > 0 && watch[0].revents) {
+      drain(pump.commands_fd);
+    }
+  }
+  return NULL;
 }
 
 int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *text,
                   int textcap) {
-  int fd = ConnectionNumber(x11.d);
-  int ev = 0;
   if (text && textcap > 0) {
     text[0] = 0;
   }
-
   for (;;) {
-    while (XPending(x11.d)) {
-      XEvent e;
-      XNextEvent(x11.d, &e);
-      /* XIM servers such as IBus send replies to a separate protocol window.
-       * Let Xlib choose the filter registered for the event's own destination. */
-      if (XFilterEvent(&e, None)) {
-        continue;
-      }
-      int clipboard = x11_clipboard_event(&e);
-      if (clipboard) {
-        return ev | clipboard;
-      }
-      if (e.type == Expose) {
-        x11.exposed = 1;
-        if (e.xexpose.count == 0) {
-          ev |= PlatformExpose;
-        }
-      } else if (e.type == ConfigureNotify) {
-        if (embed_parent != None && e.xconfigure.window == embed_parent) {
-          /* Queued events can describe an earlier size. Use the host's current
-           * bounds; rendering must never resize this child back to an old one. */
-          XWindowAttributes parent;
-          if (XGetWindowAttributes(x11.d, embed_parent, &parent)) {
-            XMoveResizeWindow(x11.d, x11.win, 0, 0, (unsigned)parent.width,
-                              (unsigned)parent.height);
-          }
-          continue;
-        }
-        if (e.xconfigure.window != x11.win) {
-          continue;
-        }
-        /* The server already applied these sizes. Acknowledge the newest
-         * contiguous resize before layout, so platform_apply cannot request
-         * a stale size and start a second resize loop during a drag. */
-        while (XPending(x11.d)) {
-          XEvent next;
-          XPeekEvent(x11.d, &next);
-          if (next.type == Expose && next.xexpose.window == x11.win) {
-            XNextEvent(x11.d, &next);
-            x11.exposed = 1;
-            ev |= PlatformExpose;
-          } else if (next.type == ConfigureNotify &&
-                     next.xconfigure.window == x11.win) {
-            XNextEvent(x11.d, &e);
-          } else {
-            break;
-          }
-        }
-        x11.w = e.xconfigure.width;
-        x11.h = e.xconfigure.height;
-        if (x) {
-          *x = e.xconfigure.width;
-        }
-        if (y) {
-          *y = e.xconfigure.height;
-        }
-        return ev | PlatformResize;
-      } else if (e.type == DestroyNotify) {
-        if (embed_parent != None && e.xdestroywindow.window == embed_parent) {
-          embed_quiet = 1;
-          return ev | PlatformQuit;
-        }
-        continue;
-      } else if (e.type == ClientMessage) {
-        if ((Atom)e.xclient.data.l[0] == x11.wm_delete) {
-          ev |= PlatformQuit;
-        } else if (dnd_message(&e.xclient)) {
-          return ev | PlatformWake;
-        }
-      } else if (e.type == SelectionClear &&
-                 e.xselectionclear.selection == xdnd.selection &&
-                 XGetSelectionOwner(x11.d, xdnd.selection) != x11.win) {
-        end_drag(1);
-      } else if (e.type == LeaveNotify) {
-        return ev | PlatformLeave;
-      } else if (e.type == MotionNotify) {
-        /* Present the latest position without replaying stale motion,
-         * and never cross a button/key boundary in the event queue. */
-        while (XPending(x11.d)) {
-          XEvent next;
-          XPeekEvent(x11.d, &next);
-          if (next.type != MotionNotify || next.xmotion.window != e.xmotion.window) {
-            break;
-          }
-          XNextEvent(x11.d, &e);
-        }
-        if (drag.active && !drag.released) {
-          drag_position(e.xmotion.x_root, e.xmotion.y_root, e.xmotion.time);
-        }
-        modifiers(e.xmotion.state);
-        if (x) {
-          *x = e.xmotion.x;
-        }
-        if (y) {
-          *y = e.xmotion.y;
-        }
-        return ev | PlatformMove;
-      } else if (e.type == FocusIn) {
-        XSetICFocus(x11.ic);
-      } else if (e.type == FocusOut) {
-        XUnsetICFocus(x11.ic);
-      } else if (e.type == KeyPress) {
-        modifiers(e.xkey.state);
-        KeySym symbol = NoSymbol;
-        Status status;
-        if (!x11.committed_text) {
-          x11.committed_capacity = 256;
-          x11.committed_text = malloc((size_t)x11.committed_capacity);
-          if (!x11.committed_text) {
-            die_x11("out of memory");
-          }
-        }
-        int n = Xutf8LookupString(x11.ic, &e.xkey, x11.committed_text,
-                                  x11.committed_capacity - 1, &symbol, &status);
-        if (status == XBufferOverflow) {
-          if (n < 0 || n == INT_MAX) {
-            die_x11("invalid text input length");
-          }
-          x11.committed_capacity = n + 1;
-          char *grown = realloc(x11.committed_text, (size_t)x11.committed_capacity);
-          if (!grown) {
-            die_x11("out of memory");
-          }
-          x11.committed_text = grown;
-          n = Xutf8LookupString(x11.ic, &e.xkey, grown, x11.committed_capacity - 1,
-                                &symbol, &status);
-          if (status == XBufferOverflow) {
-            die_x11("text input changed during lookup");
-          }
-        }
-        x11.committed_text[n] = 0;
+    EventRecord record;
+    if (pop(&record)) {
+      app.modifiers = record.modifiers;
+      if (record.mask & PlatformKey) {
+        free(app.input);
+        app.input = record.text;
         if (text && textcap > 0) {
-          if (n >= textcap) {
+          size_t length = strlen(record.text);
+          if (length >= (size_t)textcap) {
             die_x11("caller text buffer is too small; use platform_text_input");
           }
-          memcpy(text, x11.committed_text, (size_t)n + 1);
-        }
-        if (drag.active && symbol == XK_Escape) {
-          end_drag(1);
+          memcpy(text, record.text, length + 1);
         }
         if (keysym) {
-          *keysym = symbol;
+          *keysym = record.keysym;
         }
-        return ev | PlatformKey;
-      } else if (e.type == ButtonPress) {
-        if (e.xbutton.button == Button1 && drag.active && drag.released) {
-          end_drag(1);
-        }
-        modifiers(e.xbutton.state);
-        if (e.xbutton.button == Button4 || e.xbutton.button == Button5) {
-          if (y) {
-            *y = e.xbutton.button == Button4 ? -48 : 48;
-          }
-          return ev | PlatformScroll;
-        }
-        if (e.xbutton.button != Button1 && e.xbutton.button != Button2 &&
-            e.xbutton.button != Button3) {
-          continue;
-        }
-        if (x) {
-          *x = e.xbutton.x;
-        }
-        if (y) {
-          *y = e.xbutton.y;
-        }
-        if (e.xbutton.button == Button2) {
-          return ev | PlatformMiddlePress;
-        }
-        return ev | (e.xbutton.button == Button1 ? PlatformClick : PlatformSecondary);
-      } else if (e.type == ButtonRelease) {
-        if (drag.active && e.xbutton.button == Button1) {
-          if (drag.x != e.xbutton.x_root || drag.y != e.xbutton.y_root) {
-            drag_position(e.xbutton.x_root, e.xbutton.y_root, e.xbutton.time);
-          }
-          drag.released = e.xbutton.time;
-          drag.deadline = drag_clock() + 1000;
-          if (!drag.waiting) {
-            send_drop();
-          }
-        }
-        if (e.xbutton.button != Button1 && e.xbutton.button != Button2) {
-          continue;
-        }
-        if (x) {
-          *x = e.xbutton.x;
-        }
-        if (y) {
-          *y = e.xbutton.y;
-        }
-        if (e.xbutton.button == Button2) {
-          modifiers(e.xbutton.state);
-          return ev | PlatformMiddleRelease;
-        }
-        return ev | PlatformRelease;
+      } else if (record.mask & PlatformPaste) {
+        free(app.paste);
+        app.paste = record.text;
+      } else {
+        free(record.text);
       }
+      if (record.mask & PlatformResize) {
+        app.w = record.x;
+        app.h = record.y;
+      }
+      if (x) {
+        *x = record.x;
+      }
+      if (y) {
+        *y = record.y;
+      }
+      return record.mask;
     }
-
-    if (ev) {
-      return ev;
-    }
-
-    // Decode one packaged page image between events, after presentation.
-    // Return to the frame scheduler between layers, even on a quiet display.
     if (timeout_ms && x11_gpu_images_prepare()) {
       return 0;
     }
     struct pollfd watch[3 + WAKE_SLOTS] = {
-        {.fd = fd, .events = POLLIN},
+        {.fd = pump.events_fd, .events = POLLIN},
         {.fd = service_listener, .events = POLLIN},
         {.fd = x11_gpu_images_descriptor(), .events = POLLIN}};
     for (int i = 0; i < wake_count; i++) {
       watch[3 + i] = (struct pollfd){.fd = wake_descriptors[i], .events = POLLIN};
     }
-    int wait = timeout_ms;
-    if (drag.deadline) {
-      long long remaining = drag.deadline - drag_clock();
-      if (remaining <= 0) {
-        end_drag(1);
-      } else if (wait < 0 || remaining < wait) {
-        wait = (int)remaining;
-      }
-    }
-    if (poll(watch, (nfds_t)(3 + wake_count), wait) <= 0) {
+    if (poll(watch, (nfds_t)(3 + wake_count), timeout_ms) <= 0) {
       return 0;
     }
     if (watch[2].revents && x11_gpu_images_collect()) {
-      x11_gpu_view_invalidate(x11.gpu);
+      x11_gpu_view_invalidate(app.gpu);
       return PlatformExpose;
     }
     for (int i = 0; i < wake_count; i++) {
@@ -1157,63 +1559,58 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
     if (watch[1].revents) {
       return 0;
     }
+    if (watch[0].revents) {
+      drain(pump.events_fd);
+    }
   }
 }
 
-void platform_close(void) {
-  if (!x11.d) {
-    return;
-  }
-  if (embed_parent != None) {
-    XDeleteProperty(x11.d, embed_parent,
-                    XInternAtom(x11.d, "_ZIRAN_EMBED_WINDOW", False));
-    embed_parent = None;
-  }
-  end_drag(1);
-  xdnd_source = None;
+static void close_display(void *unused) {
+  (void)unused;
+  release_display();
+  pthread_mutex_lock(&pump.lock);
   for (size_t i = 0; i < batch_count; i++) {
     free(batches[i].uris);
   }
   batch_count = batch_mode = 0;
-  x11_clipboard_close();
   for (int i = 0; i < drop_count; i++) {
     free(drop_queue[i]);
   }
   free(drop_queue);
   drop_queue = NULL;
   drop_count = drop_capacity = 0;
-  x11_gpu_view_close(x11.gpu);
-  x11.gpu = NULL;
+  pthread_mutex_unlock(&pump.lock);
+  pump.stop = 1;
+}
+
+void platform_close(void) {
+  if (!pump.started) {
+    return;
+  }
+  pthread_mutex_lock(&pump.lock);
+  pump.gpu = NULL;
+  pthread_mutex_unlock(&pump.lock);
+  x11_gpu_view_close(app.gpu);
   x11_gpu_capture_close();
-  free(x11.committed_text);
-  free(x11.title);
   for (int i = 0; i < MAX_FONTS; i++) {
-    x11_text_font_close(x11.fonts[i].font);
+    x11_text_font_close(app.fonts[i].font);
   }
-  if (x11.ic) {
-    XDestroyIC(x11.ic);
-  }
-  if (x11.im) {
-    XCloseIM(x11.im);
-  }
-  for (int i = 0; i <= CURSOR_NONE; i++) {
-    if (x11.cursors[i]) {
-      XFreeCursor(x11.d, x11.cursors[i]);
-    }
-  }
-  if (x11.win) {
-    XDestroyWindow(x11.d, x11.win);
-  }
-  XCloseDisplay(x11.d);
-  memset(&x11, 0, sizeof x11);
+  free(app.title);
+  free(app.input);
+  free(app.paste);
+  memset(&app, 0, sizeof app);
+  x11_call(close_display, NULL);
+  stop_pump();
 }
 
 int platform_dropped(const char *out[], int max) {
   int taken = 0;
+  pthread_mutex_lock(&pump.lock);
   while (taken < max && drop_count > 0) {
     out[taken++] = drop_queue[0];
     memmove(drop_queue, drop_queue + 1, (size_t)(drop_count - 1) * sizeof *drop_queue);
     drop_count -= 1;
   }
+  pthread_mutex_unlock(&pump.lock);
   return taken;
 }

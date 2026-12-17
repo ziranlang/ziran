@@ -11,6 +11,12 @@
   such as a draggable list row, no longer captures the press or takes hover, so
   clicking an option selects it instead of activating what lies under the menu.
 
+- Link JavaScript RegExp to the 16-bit PCRE2 10.49 library on every target,
+  including Android, Windows, the portable `libzx.a` and the WebAssembly C
+  executor. The new `ziran/pcre2` core module pins the unmodified upstream
+  sources with a module-owned build configuration, replacing the Linux-only
+  `dlopen` of the system library and the error every other target raised.
+
 - Print Python floats with CPython's shortest round-trip repr from the shared
   `math` digits core, and format uncaught errors in each language instead of in
   the runtime: Lua keeps its standalone messages through the Lua library, and
@@ -22,6 +28,14 @@
   traces; take abs() of big integers; and raise CPython's ZeroDivisionError
   messages for integer and float division, modulo, divmod and zero raised to a
   negative power.
+
+- Draw web views with the shared WebGL 2 renderer through the C UI core in the
+  WebAssembly C executor, replacing the DOM view renderer. A transparent
+  semantics layer mirrors the C accessibility tree with its roles, names,
+  states and geometry for assistive technology and browser automation. Its
+  text fields carry IME, selection and clipboard like Android's EditText, DOM
+  focus follows the C keyboard focus, and pointer, touch, keyboard and
+  assistive activation reach the same C paths as on native.
 
 - Give the shared GPU renderer an optional `damage_region` host callback that
   receives each frame's physical repair rectangle, or the whole surface on full
@@ -182,13 +196,13 @@
   on the shared `text` byte-span matcher. Lua keeps its seeds, one-based
   indices, captures, errors and replacement policy in its adapter.
 
-- Use the shared `text` casing core for JavaScript string casing, RegExp
-  code-point scanning and CSS uppercase text, removing the runtime's own
-  Unicode case tables.
-
 - Run Android provider work that must reach the main thread through one
   bounded rendezvous that a UI waiting on the ZX runtime services, so file
   pickers and print dialogs never time out against the runtime thread.
+
+- Use the shared `text` casing core for JavaScript string casing, RegExp
+  code-point scanning and CSS uppercase text, removing the runtime's own
+  Unicode case tables.
 
 - Add a shared retained GLES3 UI renderer. ZX scenes are captured into
   immutable, self-owned GPU batches with glyph and image atlases, rounded and
@@ -224,6 +238,13 @@
 
 - Prepare Three animation lookup names once per model and avoid temporary roots
   for numeric revision reads while continuing to observe every live pose change.
+
+- Compile bounded groups of numeric functions for downloaded ZX01 execution,
+  preserving live function guards, original call counters and cancelled mapping
+  lifetimes without passing live runtime storage to the compiler worker.
+
+- Accept Python float objects in colorsys conversions through shared numeric
+  validation, preserving the existing conversion results and argument errors.
 
 - Compile guarded numeric calls directly between ZX01 native bodies while
   preserving closure identity, boxed return values, GC roots and call counters.

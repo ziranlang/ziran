@@ -259,8 +259,7 @@ portable pointer capture rather than introducing a platform gesture library.
 `src/ui/pinch.h` has no display dependency or allocation. Browser code forwards
 real pointer snapshots to that same C99 implementation; it owns no scale math.
 The focused fixture is `tests/ui/pinch.tsx`, with native and browser drivers
-alongside it. `tests/ui/frame_schedule.mjs` measures queued frame visibility
-probes and verifies hidden callbacks remain suppressed.
+alongside it.
 
 Build the fixture with `./ziran build tests/ui/pinch.tsx --target web -o
 /tmp/ziran-pinch-web/index`, then run `node tests/ui/pinch_browser.mjs`.

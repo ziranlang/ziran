@@ -123,8 +123,10 @@ for the migration of reusable code into ZX.
 - Components return UI values; TSX attribute and child expressions become
   reactive bindings read when the host refreshes. Ordinary TypeScript keeps
   value semantics.
-- Native and Android host the same scene; Android uses system EditText for
-  IME, selection and clipboard. The browser adapter creates DOM elements.
+- Native, Android and the browser host the same scene. Android uses system
+  EditText for IME, selection and clipboard. The browser draws the scene with
+  WebGL 2 and mirrors the accessibility tree into transparent DOM elements,
+  whose text fields serve IME, selection and clipboard.
   Headless modules import neither adapter.
 - CSS parsing, cascade and property values live in `src/ui/css` and
   `src/zx/styles`; `modules/mui` adds theme tokens. Stylesheets are resources

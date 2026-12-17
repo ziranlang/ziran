@@ -6,6 +6,9 @@
 #include "native_abi.h"
 #include <stdlib.h>
 #include <stdio.h>
+#if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
+#include "execution_profile.h"
+#endif
 
 typedef struct {
   ZxRuntime *runtime;
@@ -14,6 +17,7 @@ typedef struct {
   size_t length;
   uint64_t declined, final_iterations;
   uint8_t misses;
+  void *span;
 } Invocation;
 
 typedef uint32_t (*Body)(Invocation *, ZxValue *, const ZxValue *, ZxValue *, uint32_t);
@@ -158,6 +162,53 @@ static void prepare_counts(void) {
   }
 }
 #endif
+
+/* LLVM allocates this opaque context with target C alignment. It never guesses
+ * a host struct layout or uses the C aggregate-return ABI for Values. */
+const uint32_t zx_ir_context_size = sizeof(Invocation);
+
+int zx_ir_scalar_target(const ZxValue *closure, uint32_t id) {
+  return closure->type == ZX_FUNCTION && closure->heap->builtin == ZX_HEAP_CLOSURE &&
+         closure->heap->function == id && !closure->heap->length;
+}
+
+void zx_ir_scalar_enter(Invocation *parent, Invocation *ctx, const ZxValue *closure,
+                        ZxValue **registers, ZxValue **locals, const ZxValue *arguments,
+                        uint32_t id) {
+  ZxRuntime *r = parent->runtime;
+  const ZxFunction *fn = &r->program.functions[id];
+  *ctx = (Invocation){.runtime = r, .arguments = arguments, .length = fn->arity};
+#ifdef ZIRAN_NATIVE_COUNTS
+  __atomic_fetch_add(&counts[id], UINT64_C(1), __ATOMIC_RELAXED);
+#endif
+#if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
+  if (zx_execution_profile) {
+    zx_count_entry(r, id, 1);
+    ctx->span = zx_module_enter(r, id, "aot");
+  }
+#endif
+  /* The emitter proved exact Number arguments and the live identity check
+   * established this synchronous capture-free target. Keep checked chunk
+   * growth and depth errors in the same shared entry used by the executor. */
+  zx_enter_untyped(r, &ctx->activation, *closure, arguments, fn->arity, fn->registers,
+                   fn->locals, fn->arity);
+  *registers = ctx->activation.registers;
+  *locals = ctx->activation.locals;
+  r->frame = &ctx->activation;
+  zx_heap_safepoint(r);
+}
+
+void zx_ir_scalar_leave(Invocation *ctx, ZxValue *result) {
+  *result = zx_debug_return(ctx->runtime, &ctx->activation, *result);
+  /* Match zx_call's single-result adaptation even for a dynamically typed
+   * result. Tail-request-producing bodies are excluded by the emitter. */
+  if (result->type == ZX_ARRAY && result->heap->builtin == ZX_HEAP_PACK) {
+    *result = result->heap->length ? result->heap->items[0] : zx_void();
+  }
+#if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
+  zx_module_leave(ctx->span);
+#endif
+}
 
 static ZxValue invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *args,
                       size_t argc) {

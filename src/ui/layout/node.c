@@ -113,7 +113,7 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
     int margin_t = (st->flags & STYLE_MARGIN) ? st->margin[0] : dm;
     int height = cbh - top - bottom - margin_t - margin_b;
     st->flags |= STYLE_HEIGHT;
-    st->height_mode = STYLE_PX;
+    st->height_mode = STYLE_BORDER_PX;
     st->height = (short)(height > 0 ? height : 0);
   }
   LayoutMark from = layout_scene_mark(b);
@@ -208,7 +208,8 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   int pt, pr, pb, pl;
   int size, kind, fixed_h;
   int font, weight, italic;
-  int has_height = (st->flags & STYLE_HEIGHT) && st->height_mode == STYLE_PX;
+  int has_height = (st->flags & STYLE_HEIGHT) &&
+                   (st->height_mode == STYLE_PX || st->height_mode == STYLE_BORDER_PX);
   unsigned long color;
   int bx, by, bw, cx, cy, cw;
   int bgrect = -1;
@@ -266,7 +267,9 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   italic = (st->flags & STYLE_ITALIC) ? st->italic : inh_italic;
   kind = layout_node_kind(b, n);
 
-  fixed_h = layout_resolve_height(st);
+  int edges_x = layout_box_edges_x(st, dp, 0);
+  int edges_y = layout_box_edges_y(st, dp, 0);
+  fixed_h = layout_resolve_height(st, edges_y);
 
   if (kind == ELEM_NONE ||
       ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE)) {
@@ -274,7 +277,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   }
   bx = x + ml;
   by = y + mt;
-  bw = layout_resolve_width(st, avail, ml + mr);
+  bw = layout_resolve_width(st, avail, ml + mr, edges_x);
   if (bw < 0) {
     bw = 0;
   }
@@ -424,7 +427,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
       n->x = bx;
       n->y = by;
       n->w = bw;
-      n->h = layout_limit_height(st, has_height ? fixed_h : end - by + pb);
+      n->h = layout_limit_height(st, has_height ? fixed_h : end - by + pb, edges_y);
       int extra = n->h - (end - by + pb);
       int middle = column ? st->justify == JUSTIFY_CENTER : st->align == ALIGN_CENTER;
       int bottom = column ? st->justify == JUSTIFY_END : st->align == ALIGN_END;
@@ -453,7 +456,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
                       has_height ? fixed_h : -1);
     }
     defer_positioned(b, n, cx, cy, cw, color, size, font, weight, italic);
-    n->h = layout_limit_height(st, n->h);
+    n->h = layout_limit_height(st, n->h, edges_y);
     if (bgrect >= 0) {
       b->scene.rect[bgrect].h = n->h;
       css_border_prepare(st, n->w, n->h, color, &b->scene.rect[bgrect].css_box);
@@ -467,7 +470,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     layout_grid(b, n, st, bx, by, bw, cw, cy, color, size, font, weight, italic,
                 has_height ? fixed_h : -1);
     defer_positioned(b, n, cx, cy, cw, color, size, font, weight, italic);
-    n->h = layout_limit_height(st, n->h);
+    n->h = layout_limit_height(st, n->h, edges_y);
     if (bgrect >= 0) {
       b->scene.rect[bgrect].h = n->h;
       css_border_prepare(st, n->w, n->h, color, &b->scene.rect[bgrect].css_box);
@@ -506,7 +509,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     if (n->h < 0) {
       n->h = 0;
     }
-    n->h = layout_limit_height(st, n->h);
+    n->h = layout_limit_height(st, n->h, edges_y);
     if (bgrect >= 0) {
       b->scene.rect[bgrect].h = n->h;
       css_border_prepare(st, n->w, n->h, color, &b->scene.rect[bgrect].css_box);
@@ -543,7 +546,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   n->y = by;
   n->w = bw;
   n->h = has_height ? fixed_h : (cy - by + pb);
-  n->h = layout_limit_height(st, n->h);
+  n->h = layout_limit_height(st, n->h, edges_y);
   if (n->h < 0) {
     n->h = 0;
   }
@@ -634,18 +637,23 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   int parent_height = b->overlay_root == idx + 1 ? b->scene.h : containing_height,
       outer_height = containing_height,
       percent = (style->flags & STYLE_HEIGHT) && style->height_mode == STYLE_PERCENT;
+  int dm, dp, ds;
+  layout_elem_defaults(n->tag, &dm, &dp, &ds);
+  int padding_y = (style->flags & STYLE_PADDING)
+                      ? (style->padding[0] > 0 ? style->padding[0] : 0) +
+                            (style->padding[2] > 0 ? style->padding[2] : 0)
+                      : dp * 2;
+  int edges_y = layout_box_edges_y(style, dp, 0);
   if (percent && parent_height >= 0) {
-    style->height_mode = STYLE_PX;
-    style->height =
-        (short)layout_limit_height(style, parent_height * saved.height / 100);
+    style->height_mode = STYLE_BORDER_PX;
+    style->height = (short)layout_limit_height(
+        style, parent_height * saved.height / 100 + edges_y, edges_y);
   }
-  if ((style->flags & STYLE_HEIGHT) && style->height_mode == STYLE_PX) {
-    int dm, dp, ds;
-    layout_elem_defaults(n->tag, &dm, &dp, &ds);
-    int padding =
-        (style->flags & STYLE_PADDING) ? style->padding[0] + style->padding[2] : dp * 2;
-    int height = layout_limit_height(style, style->height);
-    containing_height = height > padding ? height - padding : 0;
+  if ((style->flags & STYLE_HEIGHT) &&
+      (style->height_mode == STYLE_PX || style->height_mode == STYLE_BORDER_PX)) {
+    int height =
+        layout_limit_height(style, layout_resolve_height(style, edges_y), edges_y);
+    containing_height = height > padding_y ? height - padding_y : 0;
   } else {
     containing_height = -1;
   }

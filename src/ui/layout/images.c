@@ -27,7 +27,7 @@ static int image_extent(double value) {
 }
 
 void layout_image_size(Bundle *b, int index, int width, int height, int available,
-                       int *image_width, int *image_height) {
+                       int edges_x, int edges_y, int *image_width, int *image_height) {
   Node *node = &b->node[index];
   Style *style = &b->style[node->style_id];
   AppImage *image = &node->image;
@@ -44,14 +44,14 @@ void layout_image_size(Bundle *b, int index, int width, int height, int availabl
           : authored_h && ratio > 0 ? image_extent(height * ratio)
           : natural_w > 0           ? natural_w
                                     : 100;
-  w = layout_limit_width(style, w, available);
+  w = layout_limit_width(style, w, available, edges_x);
   int h = authored_h      ? height
           : ratio > 0     ? image_extent(w / ratio)
           : natural_h > 0 ? natural_h
                           : 60;
-  int limited_h = layout_limit_height(style, h);
+  int limited_h = layout_limit_height(style, h, edges_y);
   if (!authored_w && !authored_h && ratio > 0 && limited_h != h) {
-    w = layout_limit_width(style, image_extent(limited_h * ratio), available);
+    w = layout_limit_width(style, image_extent(limited_h * ratio), available, edges_x);
   }
   *image_width = w;
   *image_height = limited_h;
@@ -203,8 +203,11 @@ int layout_image(Bundle *b, int idx, const LayoutBox *box) {
     return by + ih + mb;
   }
 
-  int iw, ih;
-  layout_image_size(b, idx, bw, fixed_h, avail, &iw, &ih);
+  int iw, ih, dm, dp, ds;
+  layout_elem_defaults(n->tag, &dm, &dp, &ds);
+  int edges_x = layout_box_edges_x(st, dp, 0);
+  int edges_y = layout_box_edges_y(st, dp, 0);
+  layout_image_size(b, idx, bw, fixed_h, avail, edges_x, edges_y, &iw, &ih);
   int loaded = n->image.bytes || n->image.load;
   int filled = (st->flags & STYLE_BG) && st->bg != STYLE_TRANSPARENT;
   if (loaded && (filled || st->shadows.count || border)) {

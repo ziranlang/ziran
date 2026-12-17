@@ -16,7 +16,11 @@ static void intrinsic(Bundle *b, int index, int size, int font, int weight, int 
     return;
   }
   if ((st->flags & STYLE_WIDTH) && st->width_mode == STYLE_PX) {
-    *minimum = *maximum = layout_limit_width(st, st->width, st->width);
+    int dm, dp, ds;
+    layout_elem_defaults(node->tag, &dm, &dp, &ds);
+    int edges_x = layout_box_edges_x(st, dp, 1);
+    *minimum = *maximum =
+        layout_limit_width(st, st->width + edges_x, st->width, edges_x);
     return;
   }
   if (st->flags & STYLE_SIZE) {
@@ -125,7 +129,7 @@ static void item_width(Style *st, unsigned alignment, int cell,
     st->width = dimension(alignment == 4
                               ? (cell > margins ? cell - margins : 0)
                               : pixel(fmin(fmax(0, cell - margins), intrinsic_width)));
-    st->width_mode = STYLE_PX;
+    st->width_mode = STYLE_BORDER_PX;
     st->flags |= STYLE_WIDTH;
   }
 }
@@ -216,11 +220,14 @@ int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
     if ((!(cs->flags & STYLE_HEIGHT) || cs->height_mode == STYLE_AUTO) &&
         vertical == ALIGN_STRETCH) {
       cs->flags |= STYLE_HEIGHT;
-      cs->height_mode = STYLE_PX;
+      cs->height_mode = STYLE_BORDER_PX;
       cs->height = dimension(cell_h > margins ? cell_h - margins : 0);
     } else if ((cs->flags & STYLE_HEIGHT) && cs->height_mode == STYLE_PERCENT) {
-      cs->height = dimension(pixel(cell_h * cs->height / 100.0));
-      cs->height_mode = STYLE_PX;
+      int dm, dp, ds;
+      layout_elem_defaults(child->tag, &dm, &dp, &ds);
+      int edges_y = layout_box_edges_y(cs, dp, 1);
+      cs->height = dimension(pixel(cell_h * cs->height / 100.0) + edges_y);
+      cs->height_mode = STYLE_BORDER_PX;
     }
     LayoutMark before = layout_scene_mark(b);
     layout_node(b, kids[i], x + st->padding[3] + pixel(xs[items[i].x]),
@@ -241,9 +248,14 @@ int layout_grid(Bundle *b, Node *node, Style *st, int x, int y, int width,
   node->x = x;
   node->y = y;
   node->w = width;
-  node->h =
-      layout_limit_height(st, fixed_height >= 0 ? fixed_height
-                                                : pixel(rows ? ys[rows] - row_gap : 0) +
-                                                      st->padding[0] + st->padding[2]);
+  int dm, dp, ds;
+  layout_elem_defaults(node->tag, &dm, &dp, &ds);
+  int padding_y = st->padding[0] + st->padding[2];
+  int edges_y = layout_box_edges_y(st, dp, 0);
+  node->h = layout_limit_height(st,
+                                fixed_height >= 0
+                                    ? fixed_height
+                                    : pixel(rows ? ys[rows] - row_gap : 0) + padding_y,
+                                edges_y);
   return y + node->h;
 }

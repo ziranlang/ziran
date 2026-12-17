@@ -4,6 +4,7 @@ const name = signal("Ada");
 const escapes = signal(0);
 const outside = signal(0);
 const styled = signal(true);
+const submits = signal(0);
 
 export default (
   <window title="Layout fixes" w={640} h={1200}>
@@ -60,9 +61,40 @@ export default (
         <span style="margin-left:8px">Allow</span>
       </label>
       {styled.value ? (
-        <style>{"#styled{letter-spacing:3px;word-spacing:9px}"}</style>
+        <style>
+          {
+            "#styled{letter-spacing:3px;word-spacing:9px}html:has(#baseline-probe){box-sizing:border-box}"
+          }
+        </style>
       ) : null}
+      <span id="baseline-probe" hidden />
       <p id="styled">Styled</p>
+      <div
+        id="box-content"
+        style="width:100px;height:40px;padding:10px;border:2px solid #000"
+      />
+      <div
+        id="box-border"
+        style="box-sizing:border-box;width:100px;height:40px;padding:10px;border:2px solid #000"
+      />
+      <div style="box-sizing:border-box">
+        <div
+          id="box-inherit"
+          style="box-sizing:inherit;width:100px;height:40px;padding:10px"
+        />
+      </div>
+      <button
+        id="box-button"
+        style="width:80px;height:36px;padding:8px;border:2px solid #000"
+      >
+        OK
+      </button>
+      <div style="display:flex;width:300px">
+        <div
+          id="box-flex"
+          style="width:80px;height:30px;padding:10px;border:2px solid #000"
+        />
+      </div>
       <div id="art" style='background-image:url("/art.png");border-collapse:collapse' />
       <svg
         id="filled"
@@ -122,6 +154,18 @@ export default (
           name.value = value;
         }}
       />
+      <form
+        id="signup"
+        onSubmit={() => {
+          submits.value++;
+        }}
+      >
+        <input id="email" type="email" name="email" required />
+        <button id="send" type="submit">
+          Send
+        </button>
+        <p id="submits">Submits {submits.value}</p>
+      </form>
     </div>
   </window>
 );

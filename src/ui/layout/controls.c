@@ -76,11 +76,15 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
 
 static int layout_gauge(Bundle *b, Node *n, const LayoutBox *box, GaugeKind kind) {
   const Style *style = &b->style[n->style_id];
+  int dm, dp, ds;
+  layout_elem_defaults(n->tag, &dm, &dp, &ds);
+  int edges_x = layout_box_edges_x(style, dp, 0);
+  int edges_y = layout_box_edges_y(style, dp, 0);
   n->x = box->x;
   n->y = box->y;
   n->w = layout_limit_width(style, (style->flags & STYLE_WIDTH) ? box->width : 140,
-                            box->available);
-  n->h = layout_limit_height(style, box->height ? box->height : 14);
+                            box->available, edges_x);
+  n->h = layout_limit_height(style, box->height ? box->height : 14, edges_y);
   if (n->w <= 0 || n->h <= 0) {
     return n->y + box->margin_bottom;
   }
@@ -146,17 +150,24 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   int pb = box->padding[2], pl = box->padding[3];
   int cx = box->content_x, cy = box->content_y;
 
+  int dm, dp, ds;
+  layout_elem_defaults(n->tag, &dm, &dp, &ds);
+  int edges_x = layout_box_edges_x(st, dp, 0);
+  int edges_y = layout_box_edges_y(st, dp, 0);
+
   if (range_kind(n)) {
-    int iw = layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : 140, avail);
-    int ih = layout_limit_height(st, fixed_h ? fixed_h : 32);
+    int iw =
+        layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : 140, avail, edges_x);
+    int ih = layout_limit_height(st, fixed_h ? fixed_h : 32, edges_y);
     range_paint(b, n, bx, by, iw, ih, color);
     layout_register_gestures(b, n);
     return by + ih + mb;
   }
   int choice = choice_kind(n);
   if (choice) {
-    int iw = layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : 20, avail);
-    int ih = layout_limit_height(st, fixed_h ? fixed_h : 20);
+    int iw =
+        layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : 20, avail, edges_x);
+    int ih = layout_limit_height(st, fixed_h ? fixed_h : 20, edges_y);
     int checked = select_flag(n, SEM_CHECKED), mixed = choice == 1 && n->indeterminate;
     unsigned long accent = (st->flags & STYLE_ACCENT) ? st->accent : color;
     int corner = choice == 2 ? (iw < ih ? iw : ih) / 2 : radius;
@@ -200,7 +211,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     layout_register_gestures(b, n);
     return by + ih + mb;
   }
-  int iw = layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : 140, avail);
+  int iw = layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : 140, avail, edges_x);
   int line = layout_line_height(st, size, font, weight, italic), lines = 1;
   if (st->field_sizing && !fixed_h && select_tag(n, "textarea")) {
     const char *value = select_string(n, SEM_VALUE);
@@ -210,7 +221,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     lines = text.count > 0 ? (int)text.count : 1;
     text_layout_dispose(&text);
   }
-  int ih = layout_limit_height(st, fixed_h ? fixed_h : line * lines + pt + pb);
+  int ih = layout_limit_height(st, fixed_h ? fixed_h : line * lines + pt + pb, edges_y);
   const SemAttr *val = NULL;
   for (int i = 0; i < n->nsem; i++) {
     if (n->sem[i].key == SEM_VALUE) {
@@ -330,11 +341,16 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   b->linepool[b->nlines++] = label;
   tw = text_font_width((TextFont){font, size, weight, italic, st->letter_spacing},
                        label);
+  int dm, dp, ds;
+  layout_elem_defaults(n->tag, &dm, &dp, &ds);
+  int edges_x = layout_box_edges_x(st, dp, 0);
+  int edges_y = layout_box_edges_y(st, dp, 0);
   int natural = tw + pl + pr;
   if (natural > avail) {
     natural = avail;
   }
-  bwidth = layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : natural, avail);
+  bwidth =
+      layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : natural, avail, edges_x);
   int visual_children = 0;
   for (int i = 0; i < n->nkids; i++) {
     if (layout_node_visible(b, n->kids[i]) &&
@@ -347,7 +363,8 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
      * text alone would leave only the horizontal padding for its contents. */
     int content = layout_content_width(b, n, avail, size, font, weight, italic, 1);
     int preferred = content + pl + pr;
-    bwidth = layout_limit_width(st, preferred < avail ? preferred : avail, avail);
+    bwidth =
+        layout_limit_width(st, preferred < avail ? preferred : avail, avail, edges_x);
   }
   int content_width = bwidth - pl - pr;
   if (content_width < 1) {
@@ -361,10 +378,12 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
                      (TextFont){font, size, weight, italic, st->letter_spacing});
   }
   int text_height = line_height * (wrapped ? (int)text.count : 1);
-  int intrinsic =
-      visual_children && (!(st->flags & STYLE_HEIGHT) || st->height_mode != STYLE_PX);
+  int intrinsic = visual_children &&
+                  (!(st->flags & STYLE_HEIGHT) ||
+                   (st->height_mode != STYLE_PX && st->height_mode != STYLE_BORDER_PX));
   bh = intrinsic ? 0
-                 : layout_limit_height(st, fixed_h ? fixed_h : text_height + pt + pb);
+                 : layout_limit_height(st, fixed_h ? fixed_h : text_height + pt + pb,
+                                       edges_y);
   n->x = bx;
   n->y = by;
   n->w = bwidth;

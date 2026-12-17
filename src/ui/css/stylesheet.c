@@ -2326,8 +2326,12 @@ void css_compute(const CssNode *node, Style *style) {
     style->writing_mode = parent->writing_mode;
     style->text_direction = parent->text_direction;
   }
-  /* HTML user-agent list defaults precede the author cascade. */
+  /* HTML user-agent list and box-sizing defaults precede the author cascade. */
   if (node->tag && !node->pseudo_element) {
+    if (!strcmp(node->tag, "button") || !strcmp(node->tag, "select") ||
+        !strcmp(node->tag, "table") || !strcmp(node->tag, "hr")) {
+      style->box_sizing = BOX_SIZING_BORDER;
+    }
     if (!strcmp(node->tag, "ol")) {
       style->list_type = LIST_DECIMAL;
     } else if (!strcmp(node->tag, "ul")) {

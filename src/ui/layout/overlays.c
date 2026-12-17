@@ -4,26 +4,30 @@ int bundle_layout_overlay(Bundle *b, int index, int *scroll, int document_scroll
                           int focus) {
   Node *n = &b->node[index];
   Style *style = &b->style[n->style_id], saved = *style;
+  int dm, dp, ds;
+  layout_elem_defaults(n->tag, &dm, &dp, &ds);
+  int edges_x = layout_box_edges_x(style, dp, 1);
+  int edges_y = layout_box_edges_y(style, dp, 1);
   int available = style->flags & STYLE_MAX_WIDTH
-                      ? layout_limit_width(style, b->scene.w, b->scene.w)
+                      ? layout_limit_width(style, b->scene.w, b->scene.w, edges_x)
                   : b->scene.w > 32 ? b->scene.w - 32
                                     : 1;
   if (available > b->scene.w) {
     available = b->scene.w;
   }
-  int vertical = style->flags & STYLE_MAX_HEIGHT ? style->max_height
+  int vertical = style->flags & STYLE_MAX_HEIGHT ? style->max_height + edges_y
                  : b->scene.h > 32               ? b->scene.h - 32
                                                  : 1;
   if (vertical > b->scene.h) {
     vertical = b->scene.h;
   }
   int edge = (b->scene.h - vertical) / 2;
-  int width = layout_resolve_width(style, available, 0);
+  int width = layout_resolve_width(style, available, 0, edges_x);
   if (width > available) {
     width = available;
   }
   style->flags |= STYLE_WIDTH;
-  style->width_mode = STYLE_PX;
+  style->width_mode = STYLE_BORDER_PX;
   style->width = width;
   b->overlay_root = index + 1;
   layout_clear_clips(b, index);
@@ -71,12 +75,15 @@ int bundle_layout_popover(Bundle *b, int index, int anchor, int *scroll,
   if (available < 1) {
     available = 1;
   }
-  int width = layout_resolve_width(style, available, 0);
+  int dm, dp, ds;
+  layout_elem_defaults(n->tag, &dm, &dp, &ds);
+  int edges_x = layout_box_edges_x(style, dp, 1);
+  int width = layout_resolve_width(style, available, 0, edges_x);
   if (width > available) {
     width = available;
   }
   style->flags |= STYLE_WIDTH;
-  style->width_mode = STYLE_PX;
+  style->width_mode = STYLE_BORDER_PX;
   style->width = width;
   b->overlay_root = index + 1;
   layout_clear_clips(b, index);

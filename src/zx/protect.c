@@ -1,4 +1,5 @@
 #include "heap.h"
+#include "memory.h"
 #ifdef ZIRAN_POSIX_RUNNER
 #include "execution_profile.h"
 #endif
@@ -232,7 +233,7 @@ static int protected_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
 #endif
   r->frame = saved_frame;
   r->depth = saved_depth;
-  r->memory.stack = saved_stack_pointer;
+  zx_memory_stack_restore(&r->memory, saved_stack_pointer);
   r->stack = saved_stack;
   if (saved_stack) {
     saved_stack->used = saved_used;

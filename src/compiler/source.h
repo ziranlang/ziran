@@ -328,25 +328,6 @@ struct Type {
   int assertion;
 };
 
-/* C static objects share a block. Record which functions and initializers
- * need each independent range of stores without changing the ZX format. */
-typedef struct StaticInit StaticInit;
-typedef struct StaticUse StaticUse;
-
-struct StaticUse {
-  uint32_t function;
-  StaticInit *target;
-  StaticUse *next;
-};
-
-struct StaticInit {
-  uint32_t module, first, end;
-  /* A live tagged allocation replaces the following packed allocation. */
-  uint32_t packed_end;
-  StaticUse *references;
-  StaticInit *next;
-};
-
 enum ScriptEntry { SCRIPT_DEPENDENCY, SCRIPT_IMPORT, SCRIPT_HANDLER, SCRIPT_TAG };
 
 typedef struct ModuleImport {
@@ -383,8 +364,6 @@ struct SourceModule {
   uint32_t failure_slot;
   void *lua;
   void *c99;
-  StaticInit *initializers, *tagged_block;
-  StaticUse *static_uses;
   SourceModule *next;
   uint32_t *line_blocks; /* Source lines at fixed byte intervals during lowering. */
 };

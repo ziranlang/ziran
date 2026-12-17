@@ -361,13 +361,23 @@ export class LinearMemory {
       this.stackLimit = this.alloc(STACK);
       this.stack = this.stackLimit + STACK;
     }
-    this.stack -= (bytes + 15) & ~15;
+    const frame = (bytes + 15) & ~15;
+    if (this.stack - frame < this.stackLimit) {
+      throw new RangeError("stack overflow (C frames exceed the shadow stack)");
+    }
+    this.stack -= frame;
     this.bytes.fill(0, this.stack, this.stack + bytes);
     return this.stack;
   }
 
   leave(bytes: number) {
     this.stack += (bytes + 15) & ~15;
+  }
+
+  // After an exception, return to the pointer saved on entry. Zero was
+  // saved before the stack existed and means its top.
+  restore(saved: number) {
+    this.stack = saved || !this.stackLimit ? saved : this.stackLimit + STACK;
   }
 
   dropRefs(first: number, end: number) {

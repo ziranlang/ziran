@@ -2237,6 +2237,7 @@ export class Runtime {
       Array.isArray(value) && value.length === 3 && value[2] === mark;
     let result,
       tag = 0;
+    const stack = this.linear?.stack ?? 0;
     try {
       try {
         result = yield* this.callTryThunk(body, [], suspend);
@@ -2244,6 +2245,7 @@ export class Runtime {
         if (typeof catcher !== "function") {
           throw error;
         }
+        this.linear?.restore(stack);
         tag = 5;
         // Native operations (e.g. Reflect.get on null) throw host errors.
         // Preserve the object and its stack when crossing into the guest.

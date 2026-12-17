@@ -64,7 +64,6 @@ typedef struct {
   ZxProgram *program;
   Module *modules;
   unsigned char *live, *services;
-  StaticUse **static_uses;
   uint32_t *queue, end;
   int external;
 } Link;
@@ -387,50 +386,6 @@ static void trace_op(Link *link, ZxInstruction op) {
   }
 }
 
-/* A declaration pair starts with 1. A 2 marks each instruction of an
- * independent C data initializer or literal until a live use activates it. */
-static void index_statics(Link *link) {
-  Frontend *f = link->frontend;
-  link->static_uses = source_alloc(&f->arena, link->program->function_count *
-                                                  sizeof *link->static_uses);
-  for (SourceModule *source = f->modules; source; source = source->next) {
-    for (StaticInit *s = source->initializers; s; s = s->next) {
-      memset(link->modules[source->index].pairs + s->first, 2, s->end - s->first);
-    }
-    for (StaticUse *use = source->static_uses; use;) {
-      StaticUse *next = use->next;
-      use->next = link->static_uses[use->function];
-      link->static_uses[use->function] = use;
-      use = next;
-    }
-  }
-}
-
-static void trace_statics(Link *link, StaticUse *uses) {
-  for (StaticUse *use = uses; use; use = use->next) {
-    StaticInit *s = use->target;
-    if (!s->end) {
-      continue;
-    }
-    /* A tentative definition may belong to a different translation unit. */
-    Module *m = &link->modules[s->module];
-    if (m->pairs[s->first] == 2) {
-      ZxFunction *fn =
-          &link->program->functions[link->program->modules[s->module].init];
-      memset(m->pairs + s->first, 0, s->end - s->first);
-      if (s->packed_end) {
-        /* The packed constructor uses only builtins and literals. It has
-         * no functions or globals to unmark if a tagged use arrives late. */
-        memset(m->pairs + s->end, 2, s->packed_end - s->end);
-      }
-      for (uint32_t j = s->first; j < s->end; j++) {
-        trace_op(link, fn->code[j]);
-      }
-      trace_statics(link, s->references);
-    }
-  }
-}
-
 /* Retain all initializers with effects. A pure declaration contributes its
  * references only after some live code (or the public ABI) reads its slot. */
 static void trace(Link *link, int library) {
@@ -459,7 +414,6 @@ static void trace(Link *link, int library) {
       mark_module(link, fn->module);
       Module *m = &link->modules[fn->module];
       int init = id == p->modules[fn->module].init;
-      trace_statics(link, link->static_uses[id]);
       for (uint32_t j = 0; j < fn->length; j++) {
         if (init && m->pairs[j]) {
           j += m->pairs[j] == 1;
@@ -920,7 +874,6 @@ void frontend_link(Frontend *f, int flags) {
       m->dirty = 1;
     }
   }
-  index_statics(&link);
   trace(&link, library && !external);
   compact(&link, library && !external);
 }

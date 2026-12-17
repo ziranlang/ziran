@@ -1,4 +1,5 @@
 #include "context.h"
+#include "memory.h"
 #ifdef ZIRAN_POSIX_RUNNER
 #include "execution_profile.h"
 #endif
@@ -18,16 +19,25 @@ static void swap_execution(ZxRuntime *r, ZxFiber *fiber) {
   ZxStackChunk *stack = r->stack, *base = r->stack_base;
   ZxRoots *roots = r->roots;
   unsigned depth = r->depth;
+  ZxMemory *m = &r->memory;
+  uint32_t memory_stack = m->stack, memory_limit = m->stack_limit;
+  uint32_t memory_bytes = m->stack_bytes;
   r->frame = fiber->frame;
   r->stack = fiber->stack;
   r->stack_base = fiber->base;
   r->roots = fiber->roots;
   r->depth = fiber->depth;
+  m->stack = fiber->memory_stack;
+  m->stack_limit = fiber->memory_limit;
+  m->stack_bytes = fiber->memory_bytes;
   fiber->frame = frame;
   fiber->stack = stack;
   fiber->base = base;
   fiber->roots = roots;
   fiber->depth = depth;
+  fiber->memory_stack = memory_stack;
+  fiber->memory_limit = memory_limit;
+  fiber->memory_bytes = memory_bytes;
   fiber->protection = zx_protection_swap(fiber->protection);
 #ifdef ZIRAN_POSIX_RUNNER
   ZxModuleTrace *trace = zx_module_trace(r);
@@ -49,6 +59,8 @@ void zx_call_on_thread_stack(void (*function)(void *), void *argument);
 void zx_fiber_resume(ZxRuntime *r, ZxFiber *fiber, void (*entry)(void)) {
   if (!fiber->context.saved) {
     zx_context_create(&fiber->context, ZX_FIBER_STACK_BYTES, 1u << 14, entry);
+    fiber->memory = &r->memory;
+    fiber->memory_bytes = ZX_MEMORY_FIBER_STACK;
   }
   ZxFiber *parent = running;
   swap_execution(r, fiber);
@@ -101,6 +113,9 @@ void zx_fiber_mark(const ZxFiber *fiber, void (*mark)(ZxValue)) {
 }
 
 void zx_fiber_dispose(ZxFiber *fiber) {
+  if (fiber->memory_limit) {
+    zx_memory_free(fiber->memory, fiber->memory_limit);
+  }
   zx_context_dispose(&fiber->context, ZX_FIBER_STACK_BYTES);
   zx_context_dispose_caller(fiber->caller);
   zx_stack_dispose(fiber->base);

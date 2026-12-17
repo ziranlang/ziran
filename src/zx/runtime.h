@@ -444,7 +444,10 @@ struct ZxRoots {
 typedef struct ZxMemoryRef ZxMemoryRef;
 typedef struct {
   unsigned char *base;
-  uint32_t size, top, stack, stack_limit;
+  uint32_t size, top;
+  /* The running execution's shadow stack, allocated on first use with
+     stack_bytes, or the default size when that is zero. */
+  uint32_t stack, stack_limit, stack_bytes;
   uint32_t bins[32];
   unsigned char *ref_pages;
   ZxMemoryRef *refs;

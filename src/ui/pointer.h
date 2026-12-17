@@ -26,7 +26,6 @@ char *ui_capture_name(const Bundle *, int index);
 /* The node a capture name names, or -1. */
 int ui_capture_find(const Bundle *, const char *capture);
 int ui_pointer_cursor(const UiPointer *, const Bundle *);
-/* SLOP is how far a repeat press may land from the previous one. */
 int ui_pointer_repeat(const UiPointer *, const Bundle *, int index, int x, int y,
                       double time, int slop);
 int ui_pointer_click(UiPointer *, const Bundle *, int index, int x, int y, double time,

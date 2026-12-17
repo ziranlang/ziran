@@ -569,7 +569,12 @@ static void typed_flow(Lower *l, uint32_t count, const uint32_t *end) {
   l->precise = 1;
   for (uint32_t i = 0; i < f->length; ++i) {
     const ZxInstruction *op = &f->code[i];
-    int typed = (op->op >= ZX_OP_TYPED && op->op <= ZX_OP_TYPED_MEMORY) ||
+    /* A declared unbox yields the same register a typed parameter starts
+       with, so it keeps the function precise; word-level typed ops
+       demote it. */
+    int unbox = op->op == ZX_OP_TYPED_UNBOX &&
+                (op->args[1] == V3_F64 || op->args[1] == V3_BOOL);
+    int typed = (op->op >= ZX_OP_TYPED && op->op <= ZX_OP_TYPED_MEMORY && !unbox) ||
                 op->op == ZX_OP_I32 || op->op == ZX_OP_I32_ARGUMENT ||
                 op->op == ZX_OP_TYPED_ARGUMENT ||
                 (op->op == ZX_OP_LOCAL_GET && zx03_scalar(defined_type(l, op, NULL))) ||
@@ -1917,14 +1922,18 @@ typedef struct PrunedProgram {
   uint32_t *counts;
 } PrunedProgram;
 
-/* Drop functions and whole modules the entry, view, root initializer and
-   reachable cross-module references cannot reach. ZX_OP_DIRECT a[1] is a call
-   edge; ZX_OP_CLOSURE or LUA_CALL immediates escape into values the program
-   may store anywhere, so those targets stay; GLOBAL_GET a[1] and GLOBAL_SET
-   a[0] name the module whose slots they touch. The package linker remaps
-   function ids in exactly the same operands, so compacting them with the same
-   rule is sound. Returns NULL when nothing is droppable; the caller frees the
-   result with free_pruned_program. */
+/* Drop functions and whole modules the root initializer and reachable
+   cross-module references cannot reach. The entry and view name root-module
+   slots holding closures, not functions: the runtime calls whatever those
+   slots hold, so they need no function root. Statically stored closures come
+   from the root initializer, whose CLOSURE targets stay; a C99 entry closure
+   is created by the host at run time. ZX_OP_DIRECT a[1] is a call edge;
+   ZX_OP_CLOSURE immediates escape into values the program may store anywhere,
+   so those targets stay; GLOBAL_GET a[1] and GLOBAL_SET a[0] name the module
+   whose slots they touch. The package linker remaps function ids in exactly
+   the same operands, so compacting them with the same rule is sound. Returns
+   NULL when nothing is droppable; the caller frees the result with
+   free_pruned_program. */
 static PrunedProgram *prune_program(const ZxProgram *p) {
   uint32_t n = p->function_count;
   if (!n) {
@@ -1940,17 +1949,9 @@ static PrunedProgram *prune_program(const ZxProgram *p) {
   if (!live_m) {
     zx_error("out of memory");
   }
-  /* Entry, view and the root initializer run without a caller. A library
-     module is live when reachable code reads or writes its slots, and a live
-     module's initializer runs at startup, so it is a root too. */
-  if (p->entry >= 0 && !keep[p->entry]) {
-    keep[p->entry] = 1;
-    pending[top++] = (uint32_t)p->entry;
-  }
-  if (p->view >= 0 && !keep[p->view]) {
-    keep[p->view] = 1;
-    pending[top++] = (uint32_t)p->view;
-  }
+  /* The root initializer runs without a caller. A library module is live
+     when reachable code reads or writes its slots, and a live module's
+     initializer runs at startup, so it is a root too. */
   if (p->root < p->module_count && !live_m[p->root]) {
     live_m[p->root] = 1;
     if (p->modules[p->root].init < n && !keep[p->modules[p->root].init]) {
@@ -1991,8 +1992,7 @@ static PrunedProgram *prune_program(const ZxProgram *p) {
       if (op->count < 2) {
         continue;
       }
-      if (op->op == ZX_OP_DIRECT || op->op == ZX_OP_CLOSURE ||
-          op->op == ZX_OP_LUA_CALL) {
+      if (op->op == ZX_OP_DIRECT || op->op == ZX_OP_CLOSURE) {
         uint32_t target = op->args[1];
         if (target < n && !keep[target]) {
           keep[target] = 1;
@@ -2101,12 +2101,8 @@ static PrunedProgram *prune_program(const ZxProgram *p) {
   owned->program.module_count = kept_m;
   owned->program.modules = modules;
   owned->program.root = m_remap[owned->program.root];
-  if (owned->program.entry >= 0) {
-    owned->program.entry = (int32_t)remap[owned->program.entry];
-  }
-  if (owned->program.view >= 0) {
-    owned->program.view = (int32_t)remap[owned->program.view];
-  }
+  /* Entry and view stay root-module slot indices; compaction only moves
+     functions and whole modules, never a live module's slots. */
   free(remap);
   free(m_remap);
   return owned;

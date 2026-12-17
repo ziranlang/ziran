@@ -227,6 +227,55 @@ static Node *private_lookup(Node *member) {
              : NULL;
 }
 
+/* A read of a member or element whose type comes from a declaration is a
+ * typed value: the checker proved the shape, so the read is followed by an
+ * unbox of the declared type, and a value that violates the declaration
+ * fails cleanly at run time. Inferred types (index signatures, record
+ * value types, optional members) stay dynamic: TypeScript reports those
+ * without undefined even when the read misses. */
+static int signature_kind(Type *type);
+static uint32_t declared_read(Function *f, Node *member, uint32_t value) {
+  if (frontend_javascript(f->module) || (member->flags & F_OPTIONAL)) {
+    return value;
+  }
+  Type *type = NULL;
+  if (member->kind == N_GET) {
+    if (member->symbol && member->symbol->declaration &&
+        member->symbol->declaration->annotation && member->symbol->type) {
+      type = member->symbol->type;
+    }
+    if (!type && member->text) {
+      /* A plain interface read resolves through the receiver's declared
+         shape: the field list carries each member's declaration. */
+      Type *shape = member->a ? member->a->type : NULL;
+      if (shape && shape->kind == ZX_OBJECT && shape->properties) {
+        for (Symbol *field = shape->properties; field; field = field->next) {
+          if (!strcmp(field->name, member->text)) {
+            if (field->declaration && field->declaration->annotation && field->type) {
+              type = field->type;
+            }
+            break;
+          }
+        }
+      }
+    }
+  } else if (member->kind == N_INDEX) {
+    Node *base = member->a;
+    if (base && base->symbol && base->symbol->declaration &&
+        base->symbol->declaration->annotation && base->type && base->type->element) {
+      type = base->type->element;
+    }
+  }
+  if (!type || type->optional) {
+    return value;
+  }
+  int kind = signature_kind(type);
+  if (kind == ZX_NUMBER) {
+    return TEMP(f, TYPED_UNBOX, V3_F64, value);
+  }
+  return kind == ZX_BOOLEAN ? TEMP(f, TYPED_UNBOX, V3_BOOL, value) : value;
+}
+
 static uint32_t member_read(Function *f, Node *member, uint32_t receiver) {
   uint32_t key =
       member->kind == N_GET ? string(f, member->text) : expression(f, member->b);
@@ -240,7 +289,7 @@ static uint32_t member_read(Function *f, Node *member, uint32_t receiver) {
     return TEMP(f, CALL, get, base, key, receiver);
   }
   uint32_t value = TEMP(f, GET, base, key);
-  return constructor_value(f, member->symbol, value);
+  return constructor_value(f, member->symbol, declared_read(f, member, value));
 }
 
 static uint32_t call_member(Function *f, Node *call, uint32_t receiver, Chain *chain) {

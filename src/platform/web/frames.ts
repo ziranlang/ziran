@@ -3,6 +3,7 @@ export interface FrameBinding {
   transitionTypes?: string[];
   background?: boolean;
   paint?: (source: unknown) => void;
+  scene?: () => void;
   handler: Function & { arity?: number; builtin?: number };
 }
 
@@ -47,11 +48,19 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
         ? bindings
         : bindings.filter(rendered);
     let types: Set<string> | undefined;
-    for (const { handler, transitionTypes, paint, element } of visible) {
+    const scenes = new Set<() => void>();
+    for (const { handler, transitionTypes, paint, scene, element } of visible) {
       if (signal.aborted) {
         return;
       }
       const result = invokeHandler(handler, time);
+      if (result && typeof result === "object" && "scene" in result) {
+        if (result.scene !== true || !scene) {
+          throw Error("frame scene requires true on a threeCanvas");
+        }
+        scenes.add(scene);
+        continue;
+      }
       if (result && typeof result === "object" && "scrollY" in result) {
         if (
           !Number.isFinite(result.scrollY) ||
@@ -107,6 +116,9 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
     if (changed) {
       refresh(types && [...types]);
     } else {
+      for (const scene of scenes) {
+        scene();
+      }
       schedule();
     }
   };

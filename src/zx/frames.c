@@ -134,7 +134,10 @@ int zx_frames_call(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r, ZxValue ev
       int index = (int)callbacks[i + 1].number;
       ZxRoots roots = {r->roots, &result, 1};
       r->roots = &roots;
-      mode = zx_ui_scroll_frame(index, result);
+      mode = zx_ui_scene3d_frame(index, result);
+      if (mode < 0) {
+        mode = zx_ui_scroll_frame(index, result);
+      }
       if (mode < 0) {
         mode = zx_ui_text_frame(index, result) ? ZX_FRAME_LAYOUT
                                                : image_frame(b, index, result);

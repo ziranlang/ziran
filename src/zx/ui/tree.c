@@ -2,6 +2,7 @@
 #include "../styles.h"
 #include "../../ui/svg.h"
 #include "../../ui/scene3d.h"
+#include "../scene3d_values.h"
 #include "../../ui/css/internal.h"
 #include <stdlib.h>
 #include <math.h>
@@ -15,6 +16,9 @@ typedef struct {
 } StyleInput;
 
 static StyleInput retained[BUNDLE_MAX_NODE];
+/* Values live in the event root array, never in an untraced native pointer.
+ * Scene nodes cannot be transferred by the memoized 2D region path. */
+static size_t scene_bindings[BUNDLE_MAX_NODE];
 /* Only published nodes share this sentinel. During construction NULL still
    means the next text child can transfer its allocation directly. */
 static char empty_text[] = "";
@@ -61,6 +65,220 @@ static ZxValue prior_events, prior_roots, region_tokens;
 static int styles_settled;
 
 static void build(ZxValue value, Node *parent, int depth, const CssNode *css_parent);
+
+/* Capture the non-scene inputs by value. A scene-only frame must not silently
+ * leave CSS, accessibility, keys or conditional visibility stale. */
+static ZxValue scene_snapshot(ZxValue value, int depth) {
+  if (depth > 128) {
+    zx_error("3D property too deep");
+  }
+  ZxValue values[] = {zx_ui_evaluate(value), zx_void(), zx_void()};
+  ZxRoots roots = {zx_ui.runtime->roots, values, 3};
+  zx_ui.runtime->roots = &roots;
+  if (values[0].type == ZX_ARRAY || values[0].type == ZX_OBJECT) {
+    values[1] = values[0].type == ZX_ARRAY ? zx_array(zx_ui.runtime, NULL, 0)
+                                           : zx_object(zx_ui.runtime, NULL, NULL, 0);
+    for (size_t i = 0; i < values[0].heap->length; i++) {
+      values[2] = scene_snapshot(values[0].heap->items[i], depth + 1);
+      ZxValue key =
+          values[0].type == ZX_ARRAY ? zx_number((double)i) : values[0].heap->keys[i];
+      zx_set(zx_ui.runtime, values[1], key, values[2]);
+    }
+  } else {
+    values[1] = values[0];
+  }
+  zx_ui.runtime->roots = roots.parent;
+  return values[1];
+}
+
+static int scene_same(ZxValue a, ZxValue b) {
+  if (a.type != b.type) {
+    return 0;
+  }
+  if (a.type == ZX_NUMBER || a.type == ZX_BOOLEAN) {
+    return a.number == b.number;
+  }
+  if (a.type == ZX_VOID || a.type == ZX_NULL) {
+    return 1;
+  }
+  if (a.type == ZX_STRING) {
+    return a.heap->length == b.heap->length &&
+           !memcmp(a.heap->text, b.heap->text, a.heap->length * sizeof(uint16_t));
+  }
+  if (a.type != ZX_ARRAY && a.type != ZX_OBJECT) {
+    return a.heap == b.heap;
+  }
+  if (a.heap->length != b.heap->length) {
+    return 0;
+  }
+  for (size_t i = 0; i < a.heap->length; i++) {
+    if ((a.type == ZX_OBJECT && !scene_same(a.heap->keys[i], b.heap->keys[i])) ||
+        !scene_same(a.heap->items[i], b.heap->items[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static ZxValue scene_generic_snapshot(ZxValue props) {
+  ZxValue values[] = {props, zx_void(), zx_void()};
+  ZxRoots roots = {zx_ui.runtime->roots, values, 3};
+  zx_ui.runtime->roots = &roots;
+  values[1] = zx_object(zx_ui.runtime, NULL, NULL, 0);
+  for (size_t i = 0; i < props.heap->length; i++) {
+    char *key = zx_ui_text_value(props.heap->keys[i]);
+    if (zx_scene3d_generic_property(key) && strcmp(key, "children") &&
+        strncmp(key, "on", 2)) {
+      values[2] = scene_snapshot(props.heap->items[i], 0);
+      zx_set(zx_ui.runtime, values[1], props.heap->keys[i], values[2]);
+    }
+    free(key);
+  }
+  zx_ui.runtime->roots = roots.parent;
+  return values[1];
+}
+
+static void scene_retain(int index, ZxValue value, ZxValue props) {
+  ZxValue entries[] = {value, zx_void(), zx_void()};
+  ZxRoots roots = {zx_ui.runtime->roots, entries, 3};
+  zx_ui.runtime->roots = &roots;
+  entries[1] = scene_generic_snapshot(props);
+  entries[2] = zx_array(zx_ui.runtime, entries, 2);
+  size_t slot = zx_ui.events.heap->length;
+  zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)slot), entries[2]);
+  scene_bindings[index] = slot + 1;
+  zx_ui.runtime->roots = roots.parent;
+}
+
+/* Rebind handlers in their existing slots. Adding/removing a handler changes
+ * the input topology and is handled by the ordinary tree rebuild. */
+static int scene_events(Node *node, int index, ZxValue props) {
+  static const ZxUiField fields[] = {
+      {"onClick", offsetof(Node, event)},
+      {"onContextMenu", offsetof(Node, context_event)},
+      {"onPointerDown", offsetof(Node, pointer_event[0])},
+      {"onPointerMove", offsetof(Node, pointer_event[1])},
+      {"onPointerUp", offsetof(Node, pointer_event[2])},
+      {"onPointerCancel", offsetof(Node, pointer_event[3])},
+      {"onPointerEnter", offsetof(Node, pointer_event[4])},
+      {"onPointerLeave", offsetof(Node, pointer_event[5])},
+      {"onWheel", offsetof(Node, wheel_event)},
+      {"onPinch", offsetof(Node, pinch_event)},
+      {"onScroll", offsetof(Node, scroll_event)},
+      {"onScrollLayout", offsetof(Node, scroll_layout_event)},
+      {"onSubmit", offsetof(Node, submit_event)},
+      {"onKeyDown", offsetof(Node, key_event)},
+      {"onCancel", offsetof(Node, cancel_event)},
+      {"onDismiss", offsetof(Node, dismiss_event)},
+      {"onInput", offsetof(Node, input_event)},
+      {"onSelectionChange", offsetof(Node, selection_event)},
+      {"onBlur", offsetof(Node, blur_event)},
+      {"onChange", offsetof(Node, change_event)},
+  };
+  for (size_t i = 0; i < sizeof fields / sizeof *fields; i++) {
+    int slot = *(int *)((char *)node + fields[i].key);
+    ZxValue handler = zx_ui_get(props, fields[i].name);
+    if ((handler.type == ZX_FUNCTION) != (slot != EVENT_ENTRY)) {
+      return 0;
+    }
+    if (slot != EVENT_ENTRY) {
+      zx_set(zx_ui.runtime, zx_ui.events, zx_number(slot), handler);
+    }
+  }
+  ZxValue handler = zx_ui_get(props, "onFrame");
+  int slot = -1;
+  for (size_t i = 0; i < zx_ui.frames.count; i++) {
+    if (zx_ui.frames.items[i].node == index) {
+      slot = zx_ui.frames.items[i].event;
+      break;
+    }
+  }
+  if ((handler.type == ZX_FUNCTION) != (slot >= 0)) {
+    return 0;
+  }
+  if (slot >= 0) {
+    zx_set(zx_ui.runtime, zx_ui.events, zx_number(slot), handler);
+  }
+  return 1;
+}
+
+static int scene_refresh_node(int index, ZxValue value, int depth);
+
+static int scene_refresh_children(Node *parent, int *child, ZxValue value, int depth) {
+  if (depth > 128) {
+    zx_error("UI tree too deep");
+  }
+  value = zx_ui_evaluate(value);
+  ZxRoots roots = {zx_ui.runtime->roots, &value, 1};
+  zx_ui.runtime->roots = &roots;
+  int same = 1;
+  if (value.type == ZX_ARRAY) {
+    for (size_t i = 0; same && i < value.heap->length; i++) {
+      same = scene_refresh_children(parent, child, value.heap->items[i], depth + 1);
+    }
+  } else if (value.type == ZX_OBJECT) {
+    ZxValue when = zx_ui_evaluate(zx_ui_get(zx_ui_get(value, "props"), "when"));
+    if (when.type == ZX_VOID || zx_truth(when)) {
+      same = *child < parent->nkids &&
+             scene_refresh_node(parent->kids[(*child)++], value, depth + 1);
+    }
+  } else if (value.type != ZX_VOID && value.type != ZX_NULL &&
+             value.type != ZX_BOOLEAN) {
+    same = 0;
+  }
+  zx_ui.runtime->roots = roots.parent;
+  return same;
+}
+
+static int scene_refresh_node(int index, ZxValue value, int depth) {
+  Node *node = &zx_ui.bundle->node[index];
+  if (!node->scene3d || !scene_bindings[index]) {
+    return 0;
+  }
+  ZxValue props = zx_ui_get(value, "props"), tag = zx_ui_get(value, "tag");
+  const char *name = ui_elements[node->tag].name;
+  if (props.type != ZX_OBJECT || !zx_ui_key_is(tag, name)) {
+    return 0;
+  }
+  ZxValue record = zx_ui.events.heap->items[scene_bindings[index] - 1];
+  ZxValue snapshot = scene_generic_snapshot(props);
+  if (!scene_same(record.heap->items[1], snapshot) ||
+      !scene_events(node, index, props)) {
+    return 0;
+  }
+  int child = 0;
+  if (!scene_refresh_children(node, &child, zx_ui_get(value, "children"), depth) ||
+      child != node->nkids) {
+    return 0;
+  }
+  Scene3dNode *previous = node->scene3d;
+  zx_ui_scene3d_properties(node, name, props);
+  scene3d_update(previous, node->scene3d);
+  node->scene3d = previous;
+  zx_set(zx_ui.runtime, record, zx_number(0), value);
+  return 1;
+}
+
+int zx_ui_scene3d_frame(int index, ZxValue result) {
+  ZxValue scene = zx_ui_get(result, "scene");
+  if (scene.type == ZX_VOID) {
+    return -1;
+  }
+  Node *node = &zx_ui.bundle->node[index];
+  if (scene.type != ZX_BOOLEAN || !scene.number || !scene3d_is_root(node->scene3d) ||
+      !scene_bindings[index]) {
+    zx_error("frame scene requires true on a threeCanvas");
+  }
+  ZxValue record = zx_ui.events.heap->items[scene_bindings[index] - 1];
+  zx_ui_evaluations_open();
+  int same = scene_refresh_node(index, record.heap->items[0], 0);
+  zx_ui_evaluations_close();
+  zx_ui.runtime->jsx_generation++;
+  if (!same) {
+    return ZX_FRAME_REBUILD;
+  }
+  return scene3d_refresh(zx_ui.bundle, index) ? ZX_FRAME_PAINT : ZX_FRAME_IDLE;
+}
 
 static void sync_stylesheets(void) {
   ZxValue styles = zx_ui.runtime->styles;
@@ -679,6 +897,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     zx_ui_svg_properties(node, tag_name, props);
   } else if (element->kind == ELEM_SCENE3D || element->kind == ELEM_OBJECT3D) {
     zx_ui_scene3d_properties(node, tag_name, props);
+    scene_retain(id, value, props);
   }
   node->style_id = zx_ui.bundle->nstyle++;
   ZxValue id_prop = zx_ui_evaluate(zx_ui_get(props, "id"));
@@ -997,6 +1216,7 @@ void zx_ui_tree_clear(void) {
   prior_styles = NULL;
   prior_capacity = 0;
   clear_tree(0);
+  memset(scene_bindings, 0, sizeof scene_bindings);
 }
 
 /* Count each canonical tag within one sibling list for :nth-of-type and

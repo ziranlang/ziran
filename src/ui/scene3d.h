@@ -168,6 +168,9 @@ struct Bundle;
 
 Scene3dNode *scene3d_create(const char *tag);
 void scene3d_dispose(Scene3dNode *);
+/* Consume and free next; retain current and its frame storage. Refresh the
+ * canvas after descriptor updates, before rendering the next frame. */
+void scene3d_update(Scene3dNode *current, Scene3dNode *next);
 void scene3d_geometry_clear(Scene3dGeometry *);
 void scene3d_geometry_share(Scene3dNode *, Scene3dGeometry *);
 
@@ -188,6 +191,9 @@ void scene3d_uniform_image(Scene3dNode *, const char *name, AppImage image);
 
 int scene3d_is_root(const Scene3dNode *);
 void scene3d_layout(struct Bundle *, int index, int x, int y, int width, int height);
+/* Recompute an existing canvas at its existing image bounds. Return whether
+ * rendered pixels changed; picking is refreshed even when they did not. */
+int scene3d_refresh(struct Bundle *, int index);
 int scene3d_hit(const struct Bundle *, int index, int x, int y);
 
 int scene3d_css_color(const char *text, float rgb[3]);

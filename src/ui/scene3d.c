@@ -205,6 +205,7 @@ void scene3d_dispose(Scene3dNode *node) {
   if (!node) {
     return;
   }
+  free(node->geometry_inputs);
   free(node->attach);
   for (int i = 0; i < SCENE3D_MAX_ARGS; i++) {
     clear_argument(&node->args[i]);
@@ -224,6 +225,81 @@ void scene3d_dispose(Scene3dNode *node) {
   free(node->scene.lights);
   free(node->draw_pickable);
   free(node);
+}
+
+/* Descendant updates invalidate picking without storing node pointers. */
+static uint64_t descriptor_revision = 1;
+
+uint64_t scene3d_revision(void) {
+  return descriptor_revision;
+}
+
+static int equal_data(const void *a, const void *b, size_t count, size_t size) {
+  return (!a == !b) && (!a || !count || !memcmp(a, b, count * size));
+}
+
+static int equal_text(const char *a, const char *b) {
+  return (!a == !b) && (!a || !strcmp(a, b));
+}
+
+static int equal_geometry_inputs(const Scene3dNode *a, const Scene3dNode *b) {
+  if (a->kind != b->kind || !equal_text(a->attach, b->attach) ||
+      a->array_count != b->array_count || a->item_size != b->item_size ||
+      !equal_data(a->array, b->array, a->array_count, sizeof *a->array) ||
+      a->bone_count != b->bone_count ||
+      !equal_data(a->bone_matrices, b->bone_matrices, a->bone_count * 16,
+                  sizeof *a->bone_matrices)) {
+    return 0;
+  }
+  for (int i = 0; i < SCENE3D_MAX_ARGS; i++) {
+    const Scene3dArgument *x = &a->args[i], *y = &b->args[i];
+    if (x->set != y->set || x->is_text != y->is_text || x->number != y->number ||
+        x->count != y->count || !equal_text(x->text, y->text) ||
+        !equal_data(x->numbers, y->numbers, x->count, sizeof *x->numbers)) {
+      return 0;
+    }
+  }
+  /* Shared assets include baked morph/skin data. Match immutable ownership,
+   * not just constructor arguments or a potentially colliding geometry key. */
+  return a->geometry.references == b->geometry.references;
+}
+
+void scene3d_update(Scene3dNode *current, Scene3dNode *next) {
+  if (!current || !next || current == next) {
+    scene3d_fail("scene3d_update needs distinct current and next descriptors");
+  }
+  int keep_geometry = equal_geometry_inputs(current, next);
+  Scene3dNode old = *current;
+  *current = *next;
+  *next = old;
+  /* Frame storage belongs to the retained address, independently of kind. */
+  next->scene = current->scene;
+  current->scene = old.scene;
+  next->draw_pickable = current->draw_pickable;
+  current->draw_pickable = old.draw_pickable;
+  current->draw_capacity = old.draw_capacity;
+  current->light_capacity = old.light_capacity;
+  memcpy(current->inverse_view_projection, old.inverse_view_projection,
+         sizeof old.inverse_view_projection);
+  current->pick_generation = old.pick_generation;
+  current->pick_x = old.pick_x;
+  current->pick_y = old.pick_y;
+  current->pick_node = old.pick_node;
+  current->pick_valid = 0;
+  current->scene_x = old.scene_x;
+  current->scene_y = old.scene_y;
+  current->frame_revision = old.frame_revision;
+  current->rendered_hash = old.rendered_hash;
+  if (keep_geometry) {
+    next->geometry = current->geometry;
+    current->geometry = old.geometry;
+    current->geometry_ready = old.geometry_ready;
+    next->geometry_inputs = current->geometry_inputs;
+    current->geometry_inputs = old.geometry_inputs;
+    current->geometry_inputs_size = old.geometry_inputs_size;
+  }
+  descriptor_revision++;
+  scene3d_dispose(next);
 }
 
 static _Noreturn void unsupported(const Scene3dNode *node, const char *name) {

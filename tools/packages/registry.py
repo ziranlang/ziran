@@ -1,13 +1,18 @@
 """Gitea client for Ziran ZX packages.
 
 Packages publish under owner/package with the module repository's full
-commit as the version.  Commit-addressed generic files are immutable: the
-server refuses a repeated filename (HTTP 409), so a retry reads the stored
-bytes and accepts them only when they are identical.
+commit as the version, optionally qualified with the toolchain commit that
+produced the build: "<commit>+<build>".  The qualified form is one immutable
+build of one module version; a new toolchain publishes a new build of the
+same version without new module commits.  Commit-addressed generic files are
+immutable: the server refuses a repeated filename (HTTP 409), so a retry
+reads the stored bytes and accepts them only when they are identical.
 
 Each owner has an immutable latest index in the Generic registry. A
-single numbered generation records exact manifest digests for every latest
-package. A cohort adds one whole generation after every artifact is verified.
+single numbered generation records exact manifest digests and, for
+build-qualified publications, the toolchain build for every latest
+package. A cohort adds one whole generation after every artifact is
+verified.
 """
 
 import hashlib
@@ -223,12 +228,15 @@ class Registry:
         ):
             raise RegistryError("malformed latest index for %s generation %d" % (owner, generation))
         for name, row in index["packages"].items():
+            build = row.get("build") if isinstance(row, dict) else None
             if (
                 not PACKAGE_SLUG.fullmatch(name)
                 or name.lower() == INDEX_PACKAGE
                 or not isinstance(row, dict)
                 or not isinstance(row.get("commit"), str)
                 or not COMMIT.fullmatch(row["commit"])
+                or build is not None
+                and (not isinstance(build, str) or not COMMIT.fullmatch(build))
                 or not isinstance(row.get("manifest_sha256"), str)
                 or not SHA256.fullmatch(row["manifest_sha256"])
             ):
@@ -258,23 +266,39 @@ class Registry:
                 latest = candidate
         return latest
 
+    @staticmethod
+    def row_version(row):
+        """The published version an index row names: commit or commit+build."""
+        build = row.get("build")
+        return row["commit"] if build is None else "%s+%s" % (row["commit"], build)
+
     def pinned_manifest_bytes(self, owner, package, row):
         """Read immutable bytes and verify an exact index entry."""
         commit = row["commit"]
-        data = self.manifest_bytes(owner, package, commit)
+        build = row.get("build")
+        version = self.row_version(row)
+        data = self.manifest_bytes(owner, package, version)
         if hashlib.sha256(data).hexdigest() != row["manifest_sha256"]:
-            raise RegistryError("latest manifest hash mismatch for %s/%s@%s" % (owner, package, commit))
+            raise RegistryError("latest manifest hash mismatch for %s/%s@%s" % (owner, package, version))
         manifest = self.parse_manifest(data, owner + "/" + package)
         if manifest.get("commit") != commit:
-            raise RegistryError("latest manifest commit mismatch for %s/%s@%s" % (owner, package, commit))
+            raise RegistryError("latest manifest commit mismatch for %s/%s@%s" % (owner, package, version))
+        if build is not None:
+            toolchain = manifest.get("toolchain")
+            if not isinstance(toolchain, dict) or toolchain.get("commit") != build:
+                raise RegistryError("latest manifest build mismatch for %s/%s@%s" % (owner, package, version))
         return data
 
-    def latest_manifest_bytes(self, owner, package):
-        """Resolve a manifest against this command's snapshot for the owner."""
+    def latest_row(self, owner, package):
+        """The latest index row for one package, or None when unpublished."""
         index = self._latest_indexes.get(owner)
         if index is None:
             index = self._latest_indexes.setdefault(owner, self.read_latest_index(owner))
-        row = index["packages"].get(package)
+        return index["packages"].get(package)
+
+    def latest_manifest_bytes(self, owner, package):
+        """Resolve a manifest against this command's snapshot for the owner."""
+        row = self.latest_row(owner, package)
         return None if row is None else self.pinned_manifest_bytes(owner, package, row)
 
     def put_latest_manifests(self, owner, manifests, validate_previous, *,
@@ -288,7 +312,17 @@ class Registry:
             commit = manifest.get("commit")
             if not isinstance(commit, str) or not COMMIT.fullmatch(commit):
                 raise RegistryError("latest manifest must name a full commit for %s/%s" % (owner, package))
-            updates[package] = {"commit": commit, "manifest_sha256": hashlib.sha256(data).hexdigest()}
+            toolchain = manifest.get("toolchain")
+            build = toolchain.get("commit") if isinstance(toolchain, dict) else None
+            if not isinstance(build, str) or not COMMIT.fullmatch(build):
+                raise RegistryError(
+                    "latest manifest must name a full toolchain build for %s/%s" % (owner, package)
+                )
+            updates[package] = {
+                "commit": commit,
+                "build": build,
+                "manifest_sha256": hashlib.sha256(data).hexdigest(),
+            }
 
         retired = set(retire)
         for package in sorted(retired):

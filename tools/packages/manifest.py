@@ -45,12 +45,35 @@ ENTRY_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9_-]*$")
 SYMBOL_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 SYSTEM_LIBRARY_RE = re.compile(r"[A-Za-z0-9_]+")
 COMMIT_RE = re.compile("^[0-9a-f]{40}$")
+VERSION_RE = re.compile("^[0-9a-f]{40}\\+[0-9a-f]{40}$")
 SHA256_RE = re.compile("^[0-9a-f]{64}$")
 
 # service.json keys the compiler understands.  Source-like keys are packed;
 # anything unknown fails the build instead of being skipped, and a module
 # can name such files explicitly in hosts.include.
 SERVICE_LIST_KEYS = ("sources", "java")
+
+
+def build_id(commit, toolchain_commit):
+    """The immutable identity of one build: module version plus toolchain."""
+    if not COMMIT_RE.match(commit) or not COMMIT_RE.match(toolchain_commit):
+        raise PackageError("a build identity needs two full commits")
+    return commit + "+" + toolchain_commit
+
+
+def split_version(version):
+    """(module commit, toolchain commit or None) for a published version.
+
+    A bare commit names a legacy build published before build identities
+    existed; it stays readable forever but never gains a build component.
+    """
+    if not isinstance(version, str):
+        raise PackageError("not a published version: %r" % (version,))
+    if VERSION_RE.match(version):
+        return version[:40], version[41:]
+    if COMMIT_RE.match(version):
+        return version, None
+    raise PackageError("not a published version: %s" % version[:12])
 
 
 def sha256_file(path):
@@ -129,9 +152,13 @@ def validate_package(root, package):
         if not NAME_RE.match(dep):
             raise PackageError("dependency names must be owner/package: %s" % dep)
         if version != "latest" and not (
-            isinstance(version, str) and COMMIT_RE.match(version)
+            isinstance(version, str)
+            and (COMMIT_RE.match(version) or VERSION_RE.match(version))
         ):
-            raise PackageError("dependency %s must be latest or a full commit" % dep)
+            raise PackageError(
+                "dependency %s must be latest, a full commit, or a"
+                " build-qualified commit (<commit>+<build>)" % dep
+            )
 
     hosts = package.get("hosts", {})
     if not isinstance(hosts, dict):

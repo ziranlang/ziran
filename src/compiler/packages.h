@@ -19,6 +19,8 @@ int package_component(const char *text, size_t length);
 const char *package_slug(const char *name);
 int package_subpath(const char *path);
 int package_hex(const char *text, size_t length);
+/* A published version: "<commit>" or "<commit>+<toolchain build>". */
+int package_version(const char *text);
 char *package_path(Arena *arena, const char *directory, const char *name);
 char *package_read(Arena *arena, const char *path, size_t *length);
 char *package_verified(Arena *arena, const char *path, const char *expected,

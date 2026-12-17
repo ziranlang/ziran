@@ -41,7 +41,9 @@ Each module repository root carries a `zx-package.json`:
   only `"ZX01"` and requires at least one public entry. Build, publish, update
   and verify check the magic, version, file length and reserved header word
   even when the field is absent.
-- `dependencies` are peer packages: `"latest"` or a pinned full commit.
+- `dependencies` are peer packages: `"latest"`, a pinned full commit, or a
+  pinned build (`<commit>+<toolchain>`), which selects one immutable build
+  of that peer version.
 - `hosts` packs provider material: with `service`, `service.json` plus
   every file it references (native/Android sources, Java files, the web
   provider). `native` packs `native.json` and its platform C sources.
@@ -64,10 +66,11 @@ nearest `./ziran` above the package root, so in-tree modules use the
 current core checkout automatically. Each entry is built with
 `./ziran build <source> -o <key>.zx`, inspected with `./ziran inspect`, and
 its exact API record is stored. Peer dependencies resolve to exact
-commits: a sibling checkout that matches the pin wins, otherwise a
+published builds: a build-qualified pin resolves through the registry at
+that exact build, a sibling checkout that matches a bare pin wins, and a
 `latest` dependency resolves through the registry's published manifest.
 
-By default, `build/packages/<commit>/` receives one
+By default, `build/packages/<commit>+<toolchain>/` receives one
 `manifest.json`, one `<key>.zx` and `<key>.zx.d.ts` per entry, and a
 deterministic `bundle.tar` with the host and asset files. Every file is
 hashed with SHA-256. Builds record any uncommitted package or Ziran toolchain
@@ -116,28 +119,35 @@ submodule, the index and checkout must match the committed gitlink and the
 owning repository must track each input without local edits. Publication
 refuses builds with dirty inputs.
 Files upload to the Gitea generic registry under package `ziran/<module>`
-with the full commit as the version:
+with the build-qualified version (`<commit>+<toolchain>`); legacy
+publications keep their bare-commit versions readable:
 
 ```text
-/api/packages/ziran/generic/text/<commit>/<key>.zx
-/api/packages/ziran/generic/text/<commit>/<key>.zx.d.ts
-/api/packages/ziran/generic/text/<commit>/bundle.tar
-/api/packages/ziran/generic/text/<commit>/manifest.json
+/api/packages/ziran/generic/text/<commit>+<toolchain>/<key>.zx
+/api/packages/ziran/generic/text/<commit>+<toolchain>/<key>.zx.d.ts
+/api/packages/ziran/generic/text/<commit>+<toolchain>/bundle.tar
+/api/packages/ziran/generic/text/<commit>+<toolchain>/manifest.json
 ```
 
 Commit-addressed files are immutable: identical bytes re-upload cleanly,
-different bytes refuse to overwrite. The publisher checks each artifact
-against the staged manifest before upload and again on registry readback.
-After every file passes, publication writes one new immutable generation of
+different bytes refuse to overwrite. One build identity
+(`<commit>+<toolchain>`) therefore holds exactly one manifest and one set
+of bytes — a new compiler publishes a new build of the same module version
+without new module commits, and old builds stay downloadable. The publisher
+checks each artifact against the staged manifest before upload and again on
+registry readback. After every file passes, publication writes one new
+immutable generation of
 `latest.json` to `/api/packages/<owner>/generic/zx-index/<generation>/latest.json`.
-A generation maps each package in the namespace to its source commit and
-manifest SHA-256. The cohort advances in one registry write. Consumers keep
-a consistent snapshot for the duration of an update.
+A generation maps each package in the namespace to its source commit, its
+toolchain build and the manifest SHA-256. The cohort advances in one registry
+write. Consumers keep a consistent snapshot for the duration of an update.
 
-The publisher checks commit ancestry before it advances a package. Concurrent
-publishers can only claim the same next generation once. A publisher that
-observes a competing generation rechecks ancestry before retrying, and an
-uncertain write is checked by reading back the exact generation.
+The publisher checks commit ancestry before it advances a package; a new
+build of the version latest already names is the one allowed same-version
+move. Concurrent publishers can only claim the same next generation once. A
+publisher that observes a competing generation rechecks ancestry before
+retrying, and an uncertain write is checked by reading back the exact
+generation.
 
 For projects under one registry owner, stage each changed package with
 `zxpm.py build` and use `publish-group`. Include each dependent package that
@@ -218,22 +228,18 @@ with `cohort.py publish`. The publish step validates that every root HEAD
 gitlink matches a clean checked-out module commit and that every staged
 manifest agrees with the cohort and the core toolchain, uploads and
 byte-verifies every immutable artifact before publishing the owner’s next
-index generation, reuses already-published immutable artifacts, and never
-moves a pointer backwards. A disagreement
-names the exact stale peer commit and requires a new module version. The
-job summary records the core and every module commit
-(`cohort.py provenance --markdown`).
-
-A module version is keyed by its commit and records the toolchain and exact
-peer commits used to build it. An existing publication can be reused after a
-Ziran update when the original toolchain is in Ziran's history and the dependency
-pins and artifact bytes still match. One index generation advances all
+index generation, verifies already-published builds byte for byte, and never
+moves a pointer backwards except to a new build of the version it already
+names. The immutable unit is one build: a compiler change publishes new
+builds (`<commit>+<new toolchain>`) of every module whose bytes changed and
+stays a no-op for unchanged ones. One index generation advances all
 changed `latest` entries for the same package owner. When a change spans
 owners, publish and verify the immutable versions for each owner before
 advancing their indexes. A fresh update between those index writes can
 report an exact dependency conflict and preserve the current installation.
 An install from an existing lock still resolves its recorded immutable
-versions.
+versions. The job summary records the core and every module commit
+(`cohort.py provenance --markdown`).
 
 Bootstrapping the first live publication is a local decision: run
 `cohort.py publish --dry-run` in a clean cohort checkout, review the

@@ -21,6 +21,7 @@ import site_behavior
 import site_linux
 import site_android
 import site_compatibility
+import site_core_links
 from site_frameworks import DEMOS, FRAMEWORKS, GALLERIES
 from site_gallery import CUI_REFERENCE
 from site_header import site_header
@@ -66,7 +67,7 @@ SUITES = {
 
 SUITES.update({
     'commonmark': ('CommonMark', 'CommonMark 0.31.2 examples', 'Official specification examples compare the neutral Markdown core with exact specification HTML. Failures include serialization differences as well as behavior gaps; they do not all indicate different document semantics. Every example remains visible. This measures example behavior, not every prose requirement. Marked API expectations remain separate.'),
-    'gfm': ('GFM', 'GFM 0.29-gfm published examples', 'All 677 examples from the published GFM 0.29-gfm specification compare exact HTML through the shared Markdown core, using the upstream per-example extension protocol. This covers the complete published example corpus, not every prose requirement, one uniform all-extensions configuration or GitHub sanitization. Default-profile and mixed-document reference differences remain <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/MARKDOWN.md">separate evidence with recorded limits</a>.'),
+    'gfm': ('GFM', 'GFM 0.29-gfm published examples', 'All 677 examples from the published GFM 0.29-gfm specification compare exact HTML through the neutral Markdown core, using the upstream per-example extension protocol. This covers the complete published example corpus, not every prose requirement, one uniform all-extensions configuration or GitHub sanitization. Default-profile and mixed-document reference differences remain <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/MARKDOWN.md">separate evidence with recorded limits</a>.'),
     'csv': ('CSV', 'RFC 4180 selected constraints', 'Selected RFC 4180 section 2 ASCII ABNF and equal-width validation checks use independent fields and legal output bytes. API-only empty-input and roundtrip conventions earn no conformance credit. This is a strict selected profile of an Informational RFC, not full specification coverage; header semantics, MIME parameters and charset handling are unmeasured.'),
     'tsv': ('TSV', 'IANA TSV selected constraints', 'Selected record and field checks against the IANA text/tab-separated-values registration: header plus records, literal text, tabs as separators and equal field counts. Quoted CSV dialect behavior earns no standard credit. MIME parameters, encoding and a complete grammar inventory remain unmeasured.'),
     'gnumeric': ('Gnumeric XML', 'Gnumeric XML · selected checks',
@@ -85,7 +86,7 @@ PY_LIB_SUITES = {
 for name in PY_LIB_SUITES - {"tkinter"}:
     label, scope, _ = SUITES[name]
     SUITES[name] = (label, scope,
-        "The pinned inventory counts public exports of the listed reference modules and public members of the classes selected in refresh.py. Untested names remain in the denominator. The six frontends use the shared C99 modules. Each case compares its normalized output with the reference Python implementation. Only Python also measures a native executable here. Numeric comparisons use the case tolerance, defaulting to 1e-6. A passing row describes its listed inputs, not every method, overload, submodule or binary interface.")
+        "The pinned inventory counts public exports of the listed reference modules and public members of the classes selected in refresh.py. Untested names remain in the denominator. All six frontends use the C99 modules. Each case compares its normalized output with the reference Python implementation. Only Python also measures a native executable here. Numeric comparisons use the case tolerance, defaulting to 1e-6. A passing row describes its listed inputs, not every method, overload, submodule or binary interface.")
 
 def python_library_examples(name):
     directory = Path("examples/python-libs/entries") / name
@@ -109,15 +110,16 @@ SPREADSHEET_FORMATS = ('gnumeric', 'ods', 'xlsx')
 
 
 GROUPS = {
-    'languages': ('Languages', ('c', 'java', 'typescript', 'javascript', 'lua', 'python')),
-    'frameworks': ('Frameworks', ('react', 'react-native', 'react-dom', 'mui', 'love', 'libgdx')),
-    'ui': ('UI & graphics', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'xterm', 'tkinter')),
-    'core': ('Python libraries', ('re', 'pathlib', 'collections', 'datetime', 'struct', 'itertools', 'argparse')),
-    'science': ('Math, science & network', ('numpy', 'random', 'requests')),
-    'web': ('Web engines', ('html', 'css')),
-    'formats': ('Data format conformance', ('json', 'xml', 'commonmark', 'gfm', 'csv', 'tsv', *SPREADSHEET_FORMATS)),
-    'document-apis': ('Document API compatibility', ('marked',)),
-    'platforms': ('Platform APIs', ('android', 'android-ndk', 'linux', 'windows')),
+    'text': ('Text', ('re', 'marked', 'commonmark', 'gfm')),
+    'numbers': ('Numbers & math', ('numpy', 'random')),
+    'time': ('Dates & time', ('datetime',)),
+    'formats': ('Data formats', ('json', 'xml', 'csv', 'tsv', 'struct', *SPREADSHEET_FORMATS)),
+    'networking': ('Networking', ('requests',)),
+    'storage': ('Storage & data', ('pathlib', 'collections', 'itertools')),
+    'ui': ('UI', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'xterm', 'tkinter',
+                  'love', 'libgdx', 'react', 'react-native', 'react-dom', 'mui', 'html', 'css')),
+    'frontends': ('Frontends', ('c', 'javascript', 'typescript', 'python', 'java', 'lua')),
+    'system': ('System & platforms', ('argparse', 'android', 'android-ndk', 'linux', 'windows')),
 }
 REPORTS = {name: SUITES[name][0] for _, names in GROUPS.values()
            for name in names if name in SUITES}
@@ -125,17 +127,72 @@ if REPORTS.keys() != SUITES.keys():
     raise ValueError('Each coverage suite needs a group')
 REPORTS.update(android='Android', linux='Linux', behavior='Behavior checks', conformance='Conformance', method='Measurement details')
 
+# The upstream project, language or specification each entry is measured
+# against. Shown as the entry's reference tag and offered as a filter.
+REFERENCE_TAGS = {
+    'json': 'RFC 8259', 'xml': 'XML 1.0', 'c': 'C99', 'javascript': 'Test262',
+    'typescript': 'TypeScript', 'python': 'CPython', 'java': 'Java SE',
+    'lua': 'Lua', 'libgdx': 'libGDX', 'raygui': 'raygui', 'direct2d': 'Direct2D',
+    'raylib': 'raylib', 'love': 'LÖVE', 'xterm': 'xterm.js', 'marked': 'Marked',
+    'three': 'three.js', 'html': 'HTML', 'css': 'CSS', 'react': 'React',
+    'react-native': 'React Native', 'react-dom': 'React DOM', 'mui': 'MUI', 'cui': 'CUI',
+    're': 'Python', 'pathlib': 'Python', 'collections': 'Python', 'datetime': 'Python',
+    'struct': 'Python', 'random': 'Python', 'requests': 'Python', 'numpy': 'NumPy',
+    'itertools': 'Python', 'argparse': 'Python', 'tkinter': 'Tcl/Tk',
+    'commonmark': 'CommonMark', 'gfm': 'GFM', 'csv': 'RFC 4180', 'tsv': 'IANA TSV',
+    'gnumeric': 'Gnumeric', 'ods': 'ODF', 'xlsx': 'ECMA-376',
+    'android': 'Android', 'android-ndk': 'Android NDK', 'linux': 'Linux', 'windows': 'Windows',
+}
 
-def write_page(name, title, description, content, snapshot=None):
+
+def reference_tag_anchor(name, href, version):
+    tag = REFERENCE_TAGS[name]
+    title = f'reference: {tag} · {version}'
+    return (f'<a class="card-tag" href="{escape(href)}" title="{escape(title)}" '
+            f'aria-label="{escape(title)}"><span class="tag-prefix">reference:</span> '
+            f'{escape(tag)}<span class="tag-arrow" aria-hidden="true">↗</span></a>')
+
+
+CORE_EXAMPLES = {
+    'json': '/core/json',
+    'csv': '/core/csv',
+    'tsv': '/core/csv',
+    'commonmark': '/core/text',
+    'gfm': '/core/text',
+    'gnumeric': '/core?consumer=gnumeric',
+    'ods': '/core?consumer=gnumeric',
+    'xlsx': '/core?consumer=gnumeric',
+}
+
+
+def examples_link(name):
+    """Runnable six-language examples: the core catalog first, then the
+    live galleries, then the multi-language SDK examples."""
+    if name in CORE_EXAMPLES:
+        return CORE_EXAMPLES[name]
+    consumers = [pkg for pkg, suite in site_core_links.REPORTS.items() if suite == name]
+    if consumers:
+        primary = name if name in consumers else consumers[0]
+        return f'/core?consumer={primary}'
+    if name in FRAMEWORKS:
+        return FRAMEWORKS[name][1]
+    if name in PY_LIB_SUITES:
+        return (f'https://git.waozi.xyz/ziran/ziran/src/branch/master/'
+                f'examples/python-libs/entries/{name}')
+    return None
+
+
+def write_page(name, title, description, content, snapshot=None, catalog_head=''):
     path = '/coverage' + (f'/{name}' if name else '')
     if name:
         navigation = ['<a href="/coverage">Overview</a>']
         for slug, label in REPORTS.items():
             current = ' aria-current="page"' if slug == name else ''
             navigation.append(f'<a href="/coverage/{slug}"{current}>{label}</a>')
+        navigation_html = ('<nav class="section-nav" aria-label="Coverage reports">'
+                           + '\n'.join(navigation) + '</nav>')
     else:
-        navigation = [f'<a href="#{key}">{label}</a>' for key, (label, _) in GROUPS.items()]
-        navigation.append('<a href="/core">Core modules →</a>')
+        navigation_html = ''
     data = ''
     if snapshot:
         # Fixture strings must never close the JSON script tag.
@@ -145,10 +202,8 @@ def write_page(name, title, description, content, snapshot=None):
     html = template.substitute(
         path=path, title=escape(title), description=escape(description),
         header=site_header(path), assets='../assets' if name else 'assets',
-        navigation='\n'.join(navigation), content=content, snapshot=data,
-        heading='' if name else '<header class="coverage-intro"><h1>Compatibility coverage</h1>'
-        '<p>Percentages show the share of entries that passed in each test inventory.</p></header>',
-        navigation_label='Coverage reports' if name else 'Coverage categories')
+        navigation_html=navigation_html, catalog_head=catalog_head,
+        content=content, snapshot=data)
     page = SITE / (path[1:] + '.html')
     page.parent.mkdir(exist_ok=True)
     page.write_text(html)
@@ -177,7 +232,8 @@ def render(refresh_all=True, *, seed_history=False):
         assigned = {key for keys in mapping.values() for key in keys}
         if assigned != reports.keys() or not mapping.keys() <= SUITES.keys() | {'sdk'}:
             raise ValueError(f'Check coverage card assignments for {assigned ^ reports.keys()}')
-    cards = {}
+    catalog = {}
+    counts = {}
     for name in SUITES:
         if not (SITE / 'coverage' / f'{name}.html').is_file():
             continue
@@ -185,50 +241,52 @@ def render(refresh_all=True, *, seed_history=False):
         suite, measured = data[name], data['measurements'][name]
         if seed_history and 'comparison' not in measured:
             evidence_ui.previous_run(name, suite, measured, git)
-        cards[name] = card(name, suite, heading=3)
+        catalog[name] = catalog_suite_card(name, suite)
+        counts[name] = catalog_counts(name, suite)
         if refresh_all:
             write_suite(name, suite, measured)
     for key, label, report in site_compatibility.export_reports():
-        cards[key] = export_card(key, label, report, heading=3)
+        catalog[key] = catalog_export_card(key, label, report)
+        counts[key] = (len(report['exposed']), report['missing'], 0)
     for key, label, total, scope, reference in site_compatibility.platform_inventories():
         platform_card = partial(scorecard, reference=card_reference(label, *reference))
+        tag_anchor = reference_tag_anchor(key, reference[1], f'{label} {reference[0]}')
+        blob = ' '.join((key, label, GROUPS['system'][0], REFERENCE_TAGS[key], scope))
         if key == 'android':
             report = site_android.read_report()
-            counts = (report['verified'], report['failed'], report['untested'])
-            cards[key] = platform_card(key, label, counts, scope=scope, url='/coverage/android', heading=3,
-                                        link=lambda state, text: f'<a href="/coverage/android?state={state}#android-features">{text}</a>')
+            counts[key] = (report['verified'], report['failed'], report['untested'])
+            catalog[key] = catalog_card(key, label, counts[key], tag_anchor=tag_anchor,
+                                        category=GROUPS['system'][0], scope=scope,
+                                        url='/coverage/android',
+                                        link=lambda state, text: f'<a href="/coverage/android?state={state}#android-features">{text}</a>',
+                                        blob=blob)
             write_page(key, 'Android API coverage', 'Measured Android SDK constant access through Java and ZX.',
                        site_android.content(report, platform_card, explorer),
                        {'android_report': '/assets/android-coverage.json?v=' + hashlib.sha256(site_android.REPORT.read_bytes()).hexdigest()[:12]})
         elif key == 'linux':
             report = site_linux.read_report()
-            counts = (report['verified'], report['failed'], report['untested'])
-            cards[key] = platform_card(key, label, counts, scope=scope, url='/coverage/linux', heading=3,
-                                        link=lambda state, text: f'<a href="/coverage/linux?state={state}#linux-features">{text}</a>')
+            counts[key] = (report['verified'], report['failed'], report['untested'])
+            catalog[key] = catalog_card(key, label, counts[key], tag_anchor=tag_anchor,
+                                        category=GROUPS['system'][0], scope=scope,
+                                        url='/coverage/linux',
+                                        link=lambda state, text: f'<a href="/coverage/linux?state={state}#linux-features">{text}</a>',
+                                        blob=blob)
             suite = site_linux.suite(report)
             write_page(key, 'Linux API coverage', 'Measured Linux syscall behavior through C99 and ZX.',
                        site_linux.content(report, platform_card, explorer),
                        {'linux': suite, 'measurements': {'linux': {}}, 'groups': evidence_ui.groups('linux', suite, {})})
         else:
-            cards[key] = platform_card(key, label, (0, 0, total), scope=scope, heading=3)
+            counts[key] = (0, 0, total)
+            catalog[key] = catalog_card(key, label, counts[key], tag_anchor=tag_anchor,
+                                        category=GROUPS['system'][0], scope=scope, blob=blob)
 
     order = [key for _, names in GROUPS.values() for key in names]
-    if set(order) != cards.keys() or len(order) != len(cards):
+    if set(order) != catalog.keys() or len(order) != len(catalog):
         raise ValueError('Each compatibility card needs one category')
-    groups = []
-    for key, (label, names) in GROUPS.items():
-        groups.append(f'<h2 class="coverage-category" id="{key}">{label}'
-                      f'<span aria-label="{len(names)} compatibility targets">{len(names)}</span></h2>'
-                      + ''.join(cards[name] for name in names))
-    grid = ''.join(groups)
     write_page('', 'Compatibility coverage',
-               'Language, framework, library, web standard and platform API compatibility on shared C99 modules.',
-               f"""<div class="standards-grid">{grid}</div>
-               <nav class="report-links" aria-label="Detailed results">
-                 <a id="behavior" href="/coverage/behavior">Behavior</a>
-                 <a href="/coverage/conformance">Conformance</a>
-                 <a href="/coverage/method">Method</a>
-               </nav>""")
+               'Capabilities grouped by function, with results per upstream reference '
+               'and runnable examples in six languages.',
+               catalog_page(catalog, counts), catalog_head=CATALOG_STYLES)
     if refresh_all:
         site_behavior.render(profiles, write_page)
         write_page('method', 'Measurement details',
@@ -237,7 +295,8 @@ def render(refresh_all=True, *, seed_history=False):
         sitemap = SITE / 'sitemap.xml'
         text = re.sub(r'  <url><loc>https://ziran-lang.org/coverage/[^<]+</loc></url>\n', '', sitemap.read_text())
         marker = '  <url><loc>https://ziran-lang.org/coverage</loc></url>\n'
-        entries = ''.join(f'  <url><loc>https://ziran-lang.org/coverage/{name}</loc></url>\n' for name in REPORTS)
+        entries = ''.join(f'  <url><loc>https://ziran-lang.org/coverage/{name}</loc></url>\n'
+                          for name in sorted(REPORTS))
         text = text.replace(marker, marker + entries)
         text = re.sub(r'  <url><loc>https://ziran-lang.org/examples/[^<]+</loc></url>\n', '', text)
         marker = '  <url><loc>https://ziran-lang.org/examples</loc></url>\n'
@@ -613,47 +672,60 @@ def python_references(name, suite):
     return docs
 
 
-def suite_reference(name, suite):
-    label = SUITES[name][0]
+def suite_reference_target(name, suite):
+    """Pinned upstream (url, version) behind a suite's reference."""
     version = suite['inventory_version']
     if name in PY_LIB_SUITES:
-        url = python_references(name, suite)[name]
-        if version.startswith('CPython '):
-            version = version.removeprefix('CPython ')
-            display = f'{label} API'
-        else:
-            display = f'API · {version}'
-    elif name in API_DOCS:
-        url = API_DOCS[name].format(version=version)
+        return python_references(name, suite)[name], version
+    if name in API_DOCS:
+        return API_DOCS[name].format(version=version), version
+    if name == 'python':
+        series = '.'.join(version.split()[-1].split('.')[:2])
+        return f'https://docs.python.org/{series}/reference/', version
+    if name == 'javascript':
+        return 'https://tc39.es/ecma262/', f'Test262 {version[:12]}'
+    if name == 'css':
+        return 'https://www.w3.org/TR/css/', f'Webref {version}'
+    version, url = inventory_reference(name, suite)
+    return url, version
+
+
+def suite_reference(name, suite):
+    label = SUITES[name][0]
+    if name in PY_LIB_SUITES:
+        url, version = suite_reference_target(name, suite)
+        display = f'{label} API' if version.startswith('CPython ') else f'API · {version}'
+        return card_reference(label, 'inventory ' + version.removeprefix('CPython '), url, display=display)
+    if name in API_DOCS:
+        url, version = suite_reference_target(name, suite)
         display = 'API · ' + version.split(' / ')[0]
         if name in {'direct2d', 'cui'}:
             display = 'API reference'
-    elif name == 'python':
+        return card_reference(label, 'inventory ' + version, url, display=display)
+    if name == 'python':
+        url, version = suite_reference_target(name, suite)
         series = '.'.join(version.split()[-1].split('.')[:2])
-        url = f'https://docs.python.org/{series}/reference/'
-        display = f'Python {series}'
-    elif name == 'javascript':
-        url, display = 'https://tc39.es/ecma262/', 'ECMA-262'
-        version = f'Test262 {version[:12]}'
-    elif name == 'css':
-        url, display = 'https://www.w3.org/TR/css/', 'W3C CSS'
-        version = f'Webref {version}'
-    else:
-        # These inventories are taken directly from the specification or
-        # manual. raygui publishes its public declarations in the header.
-        version, url = inventory_reference(name, suite)
-        display = version
-        if name == 'c':
-            display = 'WG14 ' + version.split(' / ')[-1]
-        elif name == 'html':
-            display = 'WHATWG ' + version.split(' / ')[-1][:8]
-        elif name == 'xml':
-            display = version.split(' (')[0]
-        elif name == 'raygui':
-            url = suite['features'][0]['url']
-            display = f'API · {version}'
-        return card_reference(label, version, url, display=display)
-    return card_reference(label, 'inventory ' + version, url, display=display)
+        return card_reference(label, 'inventory ' + version, url, display=f'Python {series}')
+    if name == 'javascript':
+        url, version = suite_reference_target(name, suite)
+        return card_reference(label, 'inventory ' + version, url, display='ECMA-262')
+    if name == 'css':
+        url, version = suite_reference_target(name, suite)
+        return card_reference(label, 'inventory ' + version, url, display='W3C CSS')
+    # These inventories are taken directly from the specification or
+    # manual. raygui publishes its public declarations in the header.
+    version, url = inventory_reference(name, suite)
+    display = version
+    if name == 'c':
+        display = 'WG14 ' + version.split(' / ')[-1]
+    elif name == 'html':
+        display = 'WHATWG ' + version.split(' / ')[-1][:8]
+    elif name == 'xml':
+        display = version.split(' (')[0]
+    elif name == 'raygui':
+        url = suite['features'][0]['url']
+        display = f'API · {version}'
+    return card_reference(label, version, url, display=display)
 
 
 def scorecard(name, label, counts, *, reference, url=None, scope='', link=None, popover='', heading=2):
@@ -695,28 +767,6 @@ def profile_card(name, label, profile, url, scope='', *, heading=2):
                      link=lambda state, text: site_behavior.link(profile, text, 'unresolved' if state == 'untested' else state))
 
 
-def export_card(name, label, report, *, heading=2):
-    lists = []
-    for field, label_text in [('exposed', 'Passed'), ('absent', 'Failing')]:
-        names = report[field]
-        if names:
-            items = ''.join(f'<li><code>{escape(symbol)}</code></li>' for symbol in names)
-            lists.append(f'<h3>{label_text} · {len(names)}</h3><ul>{items}</ul>')
-    links, pins = [], []
-    for entry in report['entries']:
-        package, version = entry['name'], entry['version']
-        subpath = package.removeprefix(name).lstrip('/')
-        links.append(card_reference(package, version, API_DOCS[package], display=subpath))
-        source = f"https://cdn.jsdelivr.net/npm/{name}@{version}/{entry['file']}"
-        pins.append(f'<a href="{escape(source)}">{escape(package)}</a>')
-    popup = f'''<div popover id="{name}-names" class="export-names" aria-label="{label} exports">
-      <button popovertarget="{name}-names" popovertargetaction="hide" aria-label="Close">×</button>
-      <h2>{label} · {escape(report['version'])}</h2>
-      <p>Inventory sources · {" · ".join(pins)}</p>{''.join(lists)}</div>'''
-    return scorecard(name, label, (len(report['exposed']), report['missing'], 0),
-                     reference=''.join(links), scope='Exports', popover=popup, heading=heading)
-
-
 def card(name, suite, *, detail=False, heading=2):
     label = SUITES[name][0]
     if name == 'typescript':
@@ -735,6 +785,651 @@ def card(name, suite, *, detail=False, heading=2):
                      url=None if detail else f'/coverage/{name}', heading=heading,
                      scope='' if detail else scope.get(name, SUITES[name][1] if name in {'commonmark', 'gfm', 'csv', 'tsv', 'marked'} else ''),
                      link=lambda state, text: evidence_ui.link(name, text, state=state))
+
+
+CATALOG_STYLES = '''<style>
+.catalog-hero,
+.catalog-bar,
+#catalog {
+  font-family: Manrope, system-ui, sans-serif;
+}
+.catalog-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(250px, 1fr);
+  gap: 1.6rem;
+  align-items: center;
+  padding: 1.5rem 0 1.7rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0.9rem;
+}
+.catalog-hero h1 {
+  margin: 0.4rem 0 0.45rem;
+}
+.catalog-lead {
+  color: var(--muted);
+  font-size: 1.02rem;
+  line-height: 1.5;
+  max-width: 54ch;
+  margin: 0;
+}
+.catalog-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 1.05rem 1.2rem;
+  display: grid;
+  gap: 0.95rem;
+  box-shadow: 0 8px 28px -18px color-mix(in srgb, var(--text) 16%, transparent);
+}
+.catalog-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+.catalog-stats strong {
+  display: block;
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.catalog-stats span {
+  font-size: 0.76rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.picker-label {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-weight: 750;
+  color: var(--muted);
+}
+.catalog-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+.catalog-pill {
+  min-height: 32px;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 120ms,
+    color 120ms,
+    border-color 120ms;
+}
+.catalog-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.catalog-pill[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--panel);
+}
+.catalog-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  margin: 0 -2rem 0.6rem;
+  padding: 0.65rem 2rem 0.75rem;
+  display: grid;
+  gap: 0.55rem;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.catalog-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+}
+.catalog-search {
+  position: relative;
+  flex: 1 1 250px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+}
+.catalog-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 2.4rem 0.6rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.93rem;
+  font-weight: 500;
+}
+.catalog-search input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.catalog-search kbd {
+  position: absolute;
+  right: 0.7rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font:
+    600 0.75rem/1.4 system-ui,
+    sans-serif;
+  pointer-events: none;
+}
+.catalog-ref-box {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font:
+    700 0.85rem/1 system-ui,
+    sans-serif;
+  max-width: 100%;
+}
+.catalog-ref-box select {
+  min-height: 37px;
+  max-width: 100%;
+  padding: 0.3rem 0.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.catalog-count {
+  margin-left: auto;
+  color: var(--muted);
+  font:
+    700 0.85rem/1.4 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.category-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chip {
+  min-height: 34px;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 120ms,
+    color 120ms,
+    border-color 120ms;
+}
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.chip.active {
+  background: var(--site-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.catalog-card .card-heading {
+  flex-wrap: wrap;
+  row-gap: 0.3rem;
+}
+.card-tag {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.65rem;
+  padding: 0.1rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--site-soft);
+  color: var(--muted);
+  font:
+    650 0.72rem/1.4 Manrope,
+    system-ui,
+    sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-tag:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.card-tag .tag-prefix {
+  opacity: 0.72;
+  font-weight: 500;
+}
+.card-tag .tag-arrow {
+  font-size: 0.78rem;
+}
+.catalog-group {
+  margin-top: 1.7rem;
+  scroll-margin-top: 8.5rem;
+}
+.catalog-anchor {
+  display: block;
+  height: 0;
+  scroll-margin-top: 8.5rem;
+}
+.catalog-group[hidden] {
+  display: none;
+}
+.catalog-group .coverage-category {
+  margin: 0 0 0.8rem;
+}
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+.catalog-card {
+  grid-template-rows: auto minmax(114px, 1fr) auto;
+  transition:
+    border-color 150ms,
+    transform 150ms,
+    box-shadow 150ms;
+}
+.catalog-card .card-heading {
+  align-self: start;
+}
+.catalog-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px -20px color-mix(in srgb, var(--text) 30%, transparent);
+}
+.catalog-empty {
+  padding: 2rem 0 3rem;
+  display: grid;
+  gap: 0.7rem;
+  justify-items: center;
+  color: var(--muted);
+}
+.catalog-empty button {
+  min-height: 34px;
+  padding: 0.3rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+.catalog-empty button:hover {
+  border-color: var(--accent);
+}
+@media (max-width: 900px) {
+  .catalog-hero {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .catalog-bar {
+    margin: 0 -1rem 0.6rem;
+    padding: 0.55rem 1rem 0.65rem;
+  }
+  .category-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 0.15rem;
+  }
+  .category-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+</style>
+'''
+
+CATALOG_SCRIPT = '''<script>
+(() => {
+  const LANG_KEY = "ziran-example-language";
+  const LANG_ALIASES = { tsx: "ts", c: "c99" };
+  function readLang() {
+    try {
+      const raw = localStorage.getItem(LANG_KEY) || "ts";
+      return LANG_ALIASES[raw] || raw;
+    } catch {
+      return "ts";
+    }
+  }
+  function saveLang(lang) {
+    try {
+      localStorage.setItem(LANG_KEY, lang);
+    } catch {
+      /* Storage may be unavailable in private windows. */
+    }
+  }
+  const pills = [...document.querySelectorAll("[data-pref-lang]")];
+  function syncLangPrefs() {
+    const current = readLang();
+    for (const btn of pills) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.prefLang === current));
+    }
+  }
+  for (const btn of pills) {
+    btn.addEventListener("click", () => {
+      saveLang(btn.dataset.prefLang);
+      syncLangPrefs();
+    });
+  }
+  syncLangPrefs();
+
+  const search = document.querySelector("#catalog-search");
+  if (!search) return;
+  const select = document.querySelector("#catalog-reference");
+  const count = document.querySelector("#catalog-count");
+  const empty = document.querySelector("#catalog-empty");
+  const resetButton = document.querySelector("#catalog-reset");
+  const sections = [...document.querySelectorAll(".catalog-group")];
+  const cards = [...document.querySelectorAll(".catalog-card")];
+  const chips = [...document.querySelectorAll(".category-chips .chip")];
+  let activeCategory = "";
+
+  function applyFilter() {
+    const terms = search.value
+      .trim()
+      .toLowerCase()
+      .split(/\\s+/)
+      .filter(Boolean);
+    const reference = select.value;
+    for (const chip of chips) {
+      chip.classList.toggle("active", chip.dataset.category === activeCategory);
+    }
+    let visible = 0;
+    for (const card of cards) {
+      const matchReference = !reference || card.dataset.tags === reference;
+      const matchCategory = !activeCategory || card.dataset.category === activeCategory;
+      const blob = card.dataset.search || "";
+      const matchQuery = terms.every((term) => blob.includes(term));
+      card.hidden = !(matchReference && matchCategory && matchQuery);
+      if (!card.hidden) {
+        visible++;
+      }
+    }
+    for (const section of sections) {
+      section.hidden = ![...section.querySelectorAll(".catalog-card")].some(
+        (card) => !card.hidden
+      );
+    }
+    count.textContent = visible + (visible === 1 ? " entry" : " entries");
+    if (empty) {
+      empty.hidden = visible > 0;
+    }
+  }
+
+  function pushUrl() {
+    const url = new URL(location.href);
+    if (select.value) {
+      url.searchParams.set("reference", select.value);
+    } else {
+      url.searchParams.delete("reference");
+    }
+    if (activeCategory) {
+      url.searchParams.set("category", activeCategory);
+    } else {
+      url.searchParams.delete("category");
+    }
+    if (search.value.trim()) {
+      url.searchParams.set("q", search.value.trim());
+    } else {
+      url.searchParams.delete("q");
+    }
+    history.replaceState(null, "", url);
+  }
+
+  function syncFromUrl() {
+    const params = new URL(location.href).searchParams;
+    const reference = params.get("reference") || "";
+    select.value = reference;
+    if (select.selectedIndex < 0) {
+      select.selectedIndex = 0;
+    }
+    const category = params.get("category") || "";
+    activeCategory = chips.some((chip) => chip.dataset.category === category) ? category : "";
+    const query = params.get("q");
+    if (query !== null && search.value !== query) {
+      search.value = query;
+    }
+    applyFilter();
+  }
+
+  let shareTimer = 0;
+  search.addEventListener("input", () => {
+    applyFilter();
+    clearTimeout(shareTimer);
+    shareTimer = setTimeout(pushUrl, 300);
+  });
+  select.addEventListener("change", () => {
+    pushUrl();
+    applyFilter();
+  });
+  for (const chip of chips) {
+    chip.addEventListener("click", () => {
+      activeCategory = activeCategory === chip.dataset.category ? "" : chip.dataset.category;
+      pushUrl();
+      applyFilter();
+    });
+  }
+  if (resetButton) {
+    resetButton.addEventListener("click", () => {
+      search.value = "";
+      select.value = "";
+      activeCategory = "";
+      pushUrl();
+      applyFilter();
+    });
+  }
+  document.addEventListener("keydown", (event) => {
+    if (
+      event.key === "/" &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      !(event.target instanceof Element && event.target.matches("input,textarea,select"))
+    ) {
+      event.preventDefault();
+      search.focus();
+    }
+  });
+  window.addEventListener("popstate", syncFromUrl);
+  window.addEventListener("pageshow", syncFromUrl);
+  syncFromUrl();
+})();
+</script>
+'''
+
+
+def catalog_card(name, title, counts, *, tag_anchor, category, scope='', url=None,
+                 examples=None, link=None, popover='', blob=''):
+    ring = coverage_ring(name, title, counts)
+    key = []
+    for state, state_title, value in zip(('pass', 'fail', 'untested'),
+                                         ('Passed', 'Failing', 'Untested'), counts):
+        number = f'{value:,}'
+        if link and value:
+            number = link(state, number)
+        key.append(f'<li><i class="swatch {state}" aria-hidden="true"></i>{state_title}'
+                   f'<strong>{number}</strong></li>')
+    actions = f'<small>{escape(scope)}</small>' if scope else ''
+    details_class = 'card-details' if examples else 'card-link'
+    if url:
+        actions += (f'<a class="{details_class}" href="{escape(url)}" '
+                    f'aria-label="{escape(title)} details">Details</a>')
+    elif popover:
+        actions += (f'<button id="{name}" class="{details_class}" popovertarget="{name}-names" '
+                    f'aria-label="{escape(title)} export details">Details</button>')
+    if examples:
+        actions += (f'<a class="card-link" href="{escape(examples)}" '
+                    f'title="Runnable examples in six languages" '
+                    f'aria-label="{escape(title)} examples in six languages">Examples</a>')
+    return (f'<article id="{name}-card" class="standard-card catalog-card" '
+            f'data-category="{escape(category)}" '
+            f'data-tags="{escape(REFERENCE_TAGS[name])}" '
+            f'data-search="{escape(blob.lower())}">\n'
+            f'  <div class="card-heading"><h3 id="{name}-card-title">{escape(title)}</h3>'
+            f'{tag_anchor}</div>\n  {ring}\n'
+            f'  <ul class="chart-key" aria-label="{escape(title)}">{"".join(key)}</ul>\n'
+            f'  <div class="card-actions">{actions}</div>{popover}</article>')
+
+
+def catalog_suite_card(name, suite):
+    label = SUITES[name][0]
+    category = next(key for key, (_, names) in GROUPS.items() if name in names)
+    url, version = suite_reference_target(name, suite)
+    tag_anchor = reference_tag_anchor(name, url, f'{label} {version}')
+    counts = catalog_counts(name, suite)
+    scope = 'Diagnostics' if name == 'typescript' else SUITES[name][1]
+    blob = ' '.join((name, label, GROUPS[category][0], REFERENCE_TAGS[name], scope))
+    return catalog_card(name, label, counts, tag_anchor=tag_anchor,
+                        category=GROUPS[category][0], scope=scope,
+                        url=f'/coverage/{name}', examples=examples_link(name),
+                        link=lambda state, text: evidence_ui.link(name, text, state=state),
+                        blob=blob)
+
+
+def catalog_counts(name, suite):
+    if name == 'typescript':
+        statuses = Counter(row['status'] for row in evidence_ui.profiles()['diagnostics']['results'])
+        return (statuses['pass'], statuses['fail'], statuses['unresolved'])
+    statuses = Counter(feature['status'] for feature in suite['features'])
+    counts = (statuses['pass'], statuses['fail'], suite['summary']['untested_features'])
+    if sum(counts) != suite['summary']['features']:
+        raise ValueError(f'Incomplete inventory for {name}')
+    return counts
+
+
+def catalog_export_card(name, label, report):
+    tag_anchor = reference_tag_anchor(name, API_DOCS[name], f'{label} {report["version"]}')
+    lists = []
+    for field, state_title in [('exposed', 'Passed'), ('absent', 'Failing')]:
+        names = report[field]
+        if names:
+            items = ''.join(f'<li><code>{escape(symbol)}</code></li>' for symbol in names)
+            lists.append(f'<h3>{state_title} · {len(names)}</h3><ul>{items}</ul>')
+    pins = []
+    for entry in report['entries']:
+        source = f"https://cdn.jsdelivr.net/npm/{name}@{entry['version']}/{entry['file']}"
+        pins.append(f'<a href="{escape(source)}">{escape(entry["name"])}</a>')
+    popup = (f'<div popover id="{name}-names" class="export-names" '
+             f'aria-label="{label} exports">\n'
+             f'  <button popovertarget="{name}-names" popovertargetaction="hide" '
+             f'aria-label="Close">×</button>\n'
+             f'  <h2>{label} · {escape(report["version"])}</h2>\n'
+             f'  <p>Inventory sources · {" · ".join(pins)}</p>{"".join(lists)}</div>')
+    blob = ' '.join((name, label, 'UI', REFERENCE_TAGS[name], 'Exports'))
+    return catalog_card(name, label, (len(report['exposed']), report['missing'], 0),
+                        tag_anchor=tag_anchor, category='UI', scope='Exports',
+                        popover=popup, blob=blob)
+
+
+def catalog_page(catalog, counts):
+    entries = len(catalog)
+    total = sum(sum(value) for value in counts.values())
+    passed = sum(value[0] for value in counts.values())
+    percent = f'{round(100 * passed / total, 1):g}' if total else '0'
+    references = sorted({REFERENCE_TAGS[key] for key in catalog})
+    reference_options = ''.join(f'<option>{escape(tag)}</option>' for tag in references)
+    category_chips = ['<button type="button" class="chip active" data-category="">All</button>']
+    for label, _ in GROUPS.values():
+        category_chips.append(f'<button type="button" class="chip" '
+                              f'data-category="{escape(label)}">{escape(label)}</button>')
+    groups = []
+    for key, (label, names) in GROUPS.items():
+        cards = ''.join(catalog[name] for name in names)
+        anchor = '<span id="frameworks" class="catalog-anchor" aria-hidden="true"></span>' if key == 'ui' else ''
+        groups.append(f'<section class="catalog-group" id="{key}">{anchor}'
+                      f'<h2 class="coverage-category">{escape(label)}'
+                      f'<span aria-label="{len(names)} entries">{len(names)}</span></h2>'
+                      f'<div class="catalog-grid">{cards}</div></section>')
+    pills = []
+    for language, code in (('TypeScript', 'ts'), ('JavaScript', 'js'), ('C99', 'c99'),
+                           ('Lua', 'lua'), ('Python', 'python'), ('Java', 'java')):
+        pills.append(f'<button type="button" class="catalog-pill" '
+                     f'data-pref-lang="{code}">{language}</button>')
+    return (f'<header class="catalog-hero">\n'
+            f'  <div>\n    <p class="eyebrow">Ziran SDK</p>\n'
+            f'    <h1>Compatibility coverage</h1>\n'
+            f'    <p class="catalog-lead">Capabilities grouped by what they do. Each entry '
+            f'keeps its upstream reference, its results and a link to runnable examples '
+            f'in six languages.</p>\n  </div>\n'
+            f'  <div class="catalog-panel">\n    <div class="catalog-stats">\n'
+            f'      <div><strong>{entries}</strong><span>entries</span></div>\n'
+            f'      <div><strong>{percent}%</strong><span>passing</span></div>\n'
+            f'      <div><strong>{len(references)}</strong><span>references</span></div>\n'
+            f'    </div>\n    <div>\n'
+            f'      <span class="picker-label">Default example language</span>\n'
+            f'      <div class="catalog-pills" role="group" '
+            f'aria-label="Preferred example language">{"".join(pills)}</div>\n'
+            f'    </div>\n  </div>\n</header>\n'
+            f'<section class="catalog-bar" aria-label="Filter capabilities">\n'
+            f'  <div class="catalog-bar-row">\n'
+            f'    <label class="catalog-search">\n'
+            f'      <span class="sr-only">Search capabilities</span>\n'
+            f'      <input type="search" id="catalog-search" placeholder="Search capabilities…" '
+            f'autocomplete="off" />\n      <kbd aria-hidden="true">/</kbd>\n    </label>\n'
+            f'    <label class="catalog-ref-box"><span>Reference</span>\n'
+            f'      <select id="catalog-reference">\n'
+            f'        <option value="">All references</option>{reference_options}\n'
+            f'      </select>\n    </label>\n'
+            f'    <output id="catalog-count" class="catalog-count" aria-live="polite">{entries} entries</output>\n'
+            f'  </div>\n'
+            f'  <div class="category-chips" role="group" '
+            f'aria-label="Capability category">{"".join(category_chips)}</div>\n'
+            f'</section>\n'
+            f'<div id="catalog">{"".join(groups)}\n'
+            f'  <div class="catalog-empty" id="catalog-empty" hidden>\n'
+            f'    <p>No entries match the current filter.</p>\n'
+            f'    <button type="button" id="catalog-reset">Reset filters</button>\n'
+            f'  </div>\n</div>\n'
+            f'<nav class="report-links" aria-label="Detailed results">\n'
+            f'  <a id="behavior" href="/coverage/behavior">Behavior</a>\n'
+            f'  <a href="/coverage/conformance">Conformance</a>\n'
+            f'  <a href="/coverage/method">Method</a>\n</nav>\n{CATALOG_SCRIPT}')
+
 
 
 def explorer(name, suite, measured, *, label=None, units=None):

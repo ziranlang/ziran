@@ -13,15 +13,12 @@
     <link rel="stylesheet" href="$assets/coverage.css" />
     <link rel="stylesheet" href="$assets/behavior.css" />
     <script defer src="$assets/coverage.js"></script>
+    $catalog_head
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     $header
-    <main id="main">
-      $heading
-      <nav class="section-nav" aria-label="$navigation_label">$navigation</nav>
-      $content
-    </main>
+    <main id="main">$navigation_html $content</main>
     <footer>
       Saved local measurements · <a href="/coverage">All suites</a> ·
       <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>

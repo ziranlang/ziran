@@ -2,11 +2,13 @@
 #include "../gpu/renderer.h"
 #include "../../runtime/threading.h"
 #include <EGL/egl.h>
+#include <EGL/eglext.h>
 #include <GLES3/gl3.h>
 #include <android/log.h>
 #include <android/native_window_jni.h>
 #include <pthread.h>
 #include <stdlib.h>
+#include <string.h>
 
 int android_scene3d_gpu(void *, void *, unsigned, int, int) __attribute__((weak));
 void android_scene3d_gpu_close(void) __attribute__((weak));
@@ -22,6 +24,8 @@ static struct {
   EGLContext context;
   EGLSurface idle, surface;
   GpuRenderer *renderer;
+  int ages, width, height;
+  PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC swap_damage;
 } gpu = {.life = PTHREAD_MUTEX_INITIALIZER, .lock = PTHREAD_MUTEX_INITIALIZER};
 
 static _Noreturn void fail(const char *message) {
@@ -66,6 +70,26 @@ static void destroy_context(int lost) {
   gpu.context = EGL_NO_CONTEXT;
 }
 
+static int extension(const char *list, const char *name) {
+  size_t length = strlen(name);
+  for (const char *at = list; at && (at = strstr(at, name)); at += length) {
+    if ((at == list || at[-1] == ' ') && (at[length] == ' ' || at[length] == 0)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static int buffer_age(void *unused) {
+  (void)unused;
+  EGLint age = 0;
+  if (!gpu.ages || gpu.surface == EGL_NO_SURFACE ||
+      !eglQuerySurface(gpu.display, gpu.surface, EGL_BUFFER_AGE_EXT, &age)) {
+    return 0;
+  }
+  return age;
+}
+
 static void create_context(void) {
   gpu.display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
   if (gpu.display == EGL_NO_DISPLAY || !eglInitialize(gpu.display, NULL, NULL) ||
@@ -99,8 +123,19 @@ static void create_context(void) {
       !eglMakeCurrent(gpu.display, gpu.idle, gpu.idle, gpu.context)) {
     fail("cannot create the GLES3 context");
   }
+  const char *extensions = eglQueryString(gpu.display, EGL_EXTENSIONS);
+  gpu.ages = extension(extensions, "EGL_EXT_buffer_age");
+  gpu.swap_damage = NULL;
+  if (extension(extensions, "EGL_KHR_swap_buffers_with_damage")) {
+    gpu.swap_damage = (PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC)eglGetProcAddress(
+        "eglSwapBuffersWithDamageKHR");
+  } else if (extension(extensions, "EGL_EXT_swap_buffers_with_damage")) {
+    gpu.swap_damage = (PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC)eglGetProcAddress(
+        "eglSwapBuffersWithDamageEXT");
+  }
+  gpu.width = gpu.height = 0;
   char error[256];
-  GpuRenderHost host = {.three = android_scene3d_gpu};
+  GpuRenderHost host = {.three = android_scene3d_gpu, .buffer_age = buffer_age};
   gpu.renderer = gpu_renderer_create(&host, error, sizeof error);
   if (!gpu.renderer) {
     fail(error);
@@ -121,23 +156,38 @@ static void bind_window(void) {
   if (!eglSwapInterval(gpu.display, 1)) {
     fail("cannot synchronize presentation with the display");
   }
+  gpu.width = gpu.height = 0;
 }
 
-static void present(void) {
+static int present(int force) {
   if (!gpu.renderer || !gpu.current || gpu.surface == EGL_NO_SURFACE) {
-    return;
+    return 0;
   }
   EGLint width = 0, height = 0;
   if (!eglQuerySurface(gpu.display, gpu.surface, EGL_WIDTH, &width) ||
       !eglQuerySurface(gpu.display, gpu.surface, EGL_HEIGHT, &height)) {
     fail("cannot query the window surface size");
   }
-  gpu_renderer_viewport(gpu.renderer, width, height);
-  int result = gpu_renderer_draw(gpu.renderer, gpu.current, 0, 1);
+  if (width != gpu.width || height != gpu.height) {
+    gpu_renderer_viewport(gpu.renderer, width, height);
+    gpu.width = width;
+    gpu.height = height;
+    force = 1;
+  }
+  int result = gpu_renderer_draw(gpu.renderer, gpu.current, 0, force);
   if (result < 0) {
     fail(gpu_renderer_error(gpu.renderer));
   }
-  if (result && !eglSwapBuffers(gpu.display, gpu.surface)) {
+  if (!result) {
+    return 1;
+  }
+  int rect[4];
+  EGLBoolean shown =
+      gpu.swap_damage && gpu_renderer_damage(gpu.renderer, rect)
+          ? gpu.swap_damage(gpu.display, gpu.surface,
+                            (const EGLint[]){rect[0], rect[1], rect[2], rect[3]}, 1)
+          : eglSwapBuffers(gpu.display, gpu.surface);
+  if (!shown) {
     if (eglGetError() != EGL_CONTEXT_LOST) {
       fail("cannot present the GLES3 surface");
     }
@@ -147,8 +197,9 @@ static void present(void) {
     create_context();
     gpu.window = window;
     bind_window();
-    present();
+    present(1);
   }
+  return 1;
 }
 
 static void draw(void *unused) {
@@ -158,14 +209,16 @@ static void draw(void *unused) {
   gpu.pending = NULL;
   gpu.queued = 0;
   pthread_mutex_unlock(&gpu.lock);
-  if (next) {
-    if (gpu.renderer) {
-      gpu_renderer_forget(gpu.renderer);
-    }
-    gpu_scene_destroy(gpu.current);
-    gpu.current = next;
+  if (!next) {
+    present(0);
+    return;
   }
-  present();
+  GpuScene *old = gpu.current;
+  gpu.current = next;
+  if (!present(0) && gpu.renderer) {
+    gpu_renderer_forget(gpu.renderer);
+  }
+  gpu_scene_destroy(old);
 }
 
 static void open_window(void *window) {
@@ -176,7 +229,7 @@ static void open_window(void *window) {
   gpu.window = window;
   if (gpu.window) {
     bind_window();
-    present();
+    present(1);
   }
 }
 

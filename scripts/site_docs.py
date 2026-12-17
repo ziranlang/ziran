@@ -20,6 +20,7 @@ import markdown
 from markdown.extensions.toc import slugify
 from site_assets import version_assets
 from site_header import site_header
+from site_zx_figures import expand as expand_figures
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs'
@@ -127,6 +128,7 @@ def render(sources: list[Path] | None = None) -> list[tuple[str, str, str]]:
                           '<a href="../zx.html">← ZX overview</a>'
                           + links + '</nav>')
             body = body.replace('<table>', '<div class="zx-table"><table>').replace('</table>', '</table></div>')
+            body = expand_figures(body, text)
         page = HEADER.format(
             navigation=navigation, extra_styles=extra_styles, header=site_header(f'docs/{name}'),
             title=title, name=name, heading=heading, heading_id=slugify(heading, '-'),

@@ -22,7 +22,7 @@
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
     <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
-    <link rel="stylesheet" href="../assets/zx.css?v=27fb5adde668" />
+    <link rel="stylesheet" href="../assets/zx.css?v=99182108da99" />
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -143,6 +143,19 @@
             Target-specific native code and profiling state remain outside the portable
             image.
           </p>
+          <figure class="zx-figure">
+            <ol class="zx-flow">
+              <li><b>Sources</b><span>C99 · TS · JS · Lua · Python · Java</span></li>
+              <li><b>Frontends</b><span>one typed graph, optimized once</span></li>
+              <li><b>.zx image</b><span>ZX04 · revision 4</span></li>
+              <li>
+                <b>Verifier</b><span>whole image checked before any code runs</span>
+              </li>
+              <li><b>Execute</b><span>interpreter or LLVM native code</span></li>
+              <li><b>Hosts</b><span>Linux · Android · Web</span></li>
+            </ol>
+          </figure>
+
           <h2 id="encoding">Encoding</h2>
           <p>
             All words are unsigned little-endian 32-bit integers. <code>u64</code> is
@@ -269,6 +282,255 @@
               </tbody>
             </table>
           </div>
+          <figure class="zx-figure">
+            <div class="zx-scroll">
+              <table class="zx-words">
+                <caption>
+                  library.zx, 132 bytes, ZX04 revision 4
+                </caption>
+                <tbody>
+                  <tr>
+                    <th scope="row">0x00</th>
+                    <td class="zx-cell zx-k-header">
+                      <code
+                        ><span>5a</span><span>58</span><span>30</span
+                        ><span>34</span></code
+                      ><b>ZX04</b>
+                    </td>
+                    <td class="zx-cell zx-k-header">
+                      <code
+                        ><span>04</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>revision 4</b>
+                    </td>
+                    <td class="zx-cell zx-k-header">
+                      <code
+                        ><span>84</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>132 bytes</b>
+                    </td>
+                    <td class="zx-cell zx-k-header">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>features 0</b>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">0x10</th>
+                    <td class="zx-cell zx-k-text">
+                      <code
+                        ><span>01</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>1 string</b>
+                    </td>
+                    <td class="zx-cell zx-k-text">
+                      <code
+                        ><span>01</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>1 unit</b>
+                    </td>
+                    <td class="zx-cell zx-k-text">
+                      <code
+                        ><span>6d</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>“m” + pad</b>
+                    </td>
+                    <td class="zx-cell zx-k-bytes">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>0 blobs</b>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">0x20</th>
+                    <td class="zx-cell zx-k-signatures">
+                      <code
+                        ><span>01</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>1 signature</b>
+                    </td>
+                    <td class="zx-cell zx-k-signatures">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>0 params</b>
+                    </td>
+                    <td class="zx-cell zx-k-signatures">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>→ void</b>
+                    </td>
+                    <td class="zx-cell zx-k-signatures">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>convention 0</b>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">0x30</th>
+                    <td class="zx-cell zx-k-imports">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>0 imports</b>
+                    </td>
+                    <td class="zx-cell zx-k-modules">
+                      <code
+                        ><span>01</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>1 module</b>
+                    </td>
+                    <td class="zx-cell zx-k-modules">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>identity “m”</b>
+                    </td>
+                    <td class="zx-cell zx-k-modules">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>init fn 0</b>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">0x40</th>
+                    <td class="zx-cell zx-k-modules">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>0 deps</b>
+                    </td>
+                    <td class="zx-cell zx-k-modules">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>0 globals</b>
+                    </td>
+                    <td class="zx-cell zx-k-modules">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>0 exports</b>
+                    </td>
+                    <td class="zx-cell zx-k-functions">
+                      <code
+                        ><span>01</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>1 function</b>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">0x50</th>
+                    <td class="zx-cell zx-k-functions">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>module 0</b>
+                    </td>
+                    <td class="zx-cell zx-k-functions">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>name “m”</b>
+                    </td>
+                    <td class="zx-cell zx-k-functions">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>() → void</b>
+                    </td>
+                    <td class="zx-cell zx-k-functions">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>0 captures</b>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">0x60</th>
+                    <td class="zx-cell zx-k-functions">
+                      <code
+                        ><span>01</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>1 block</b>
+                    </td>
+                    <td class="zx-cell zx-k-functions">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>0 params</b>
+                    </td>
+                    <td class="zx-cell zx-k-functions">
+                      <code
+                        ><span>01</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>1 instruction</b>
+                    </td>
+                    <td class="zx-cell zx-k-functions">
+                      <code
+                        ><span>52</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>return</b>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">0x70</th>
+                    <td class="zx-cell zx-k-resources">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>0 resources</b>
+                    </td>
+                    <td class="zx-cell zx-k-entry">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>root module 0</b>
+                    </td>
+                    <td class="zx-cell zx-k-entry">
+                      <code
+                        ><span>ff</span><span>ff</span><span>ff</span
+                        ><span>ff</span></code
+                      ><b>program none</b>
+                    </td>
+                    <td class="zx-cell zx-k-entry">
+                      <code
+                        ><span>ff</span><span>ff</span><span>ff</span
+                        ><span>ff</span></code
+                      ><b>view none</b>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">0x80</th>
+                    <td class="zx-cell zx-k-locations">
+                      <code
+                        ><span>00</span><span>00</span><span>00</span
+                        ><span>00</span></code
+                      ><b>0 locations</b>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <ol class="zx-legend">
+              <li class="zx-k-header"><b>Header</b> 0–15</li>
+              <li class="zx-k-text"><b>Text</b> 16–27</li>
+              <li class="zx-k-bytes"><b>Bytes</b> 28–31</li>
+              <li class="zx-k-signatures"><b>Signatures</b> 32–47</li>
+              <li class="zx-k-imports"><b>Imports</b> 48–51</li>
+              <li class="zx-k-modules"><b>Modules</b> 52–75</li>
+              <li class="zx-k-functions"><b>Functions</b> 76–111</li>
+              <li class="zx-k-resources"><b>Resources</b> 112–115</li>
+              <li class="zx-k-entry"><b>Entry</b> 116–127</li>
+              <li class="zx-k-locations"><b>Locations</b> 128–131</li>
+            </ol>
+          </figure>
+
           <ul>
             <li>
               An export is <code>text name, global slot, signature? callable</code>.
@@ -323,6 +585,97 @@
               that can be replaced must remain observable.
             </li>
           </ul>
+          <figure class="zx-figure zx-records-figure">
+            <div class="zx-record">
+              <p><b>Text “add”</b> <span>add.zx @ 0x24</span></p>
+              <div class="zx-cells">
+                <span class="zx-cell zx-k-text"
+                  ><small>units</small
+                  ><code
+                    ><span>03</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>3 units</b></span
+                ><span class="zx-cell zx-k-text"
+                  ><small>UTF-16</small
+                  ><code
+                    ><span>61</span><span>00</span><span>64</span><span>00</span></code
+                  ><b>“ad”</b></span
+                ><span class="zx-cell zx-k-text"
+                  ><small>UTF-16</small
+                  ><code
+                    ><span>64</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>“d” + pad</b></span
+                >
+              </div>
+            </div>
+            <div class="zx-record">
+              <p><b>Export “add”</b> <span>add.zx @ 0x88</span></p>
+              <div class="zx-cells">
+                <span class="zx-cell zx-k-modules"
+                  ><small>name</small
+                  ><code
+                    ><span>01</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>“add”</b></span
+                ><span class="zx-cell zx-k-modules"
+                  ><small>slot</small
+                  ><code
+                    ><span>00</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>slot 0</b></span
+                ><span class="zx-cell zx-k-modules"
+                  ><small>callable</small
+                  ><code
+                    ><span>ff</span><span>ff</span><span>ff</span><span>ff</span></code
+                  ><b>none</b></span
+                >
+              </div>
+            </div>
+            <div class="zx-record">
+              <p><b>Function “m”</b> <span>library.zx @ 0x50</span></p>
+              <div class="zx-cells">
+                <span class="zx-cell zx-k-functions"
+                  ><small>owner</small
+                  ><code
+                    ><span>00</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>module 0</b></span
+                ><span class="zx-cell zx-k-functions"
+                  ><small>name</small
+                  ><code
+                    ><span>00</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>name “m”</b></span
+                ><span class="zx-cell zx-k-functions"
+                  ><small>signature</small
+                  ><code
+                    ><span>00</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>() → void</b></span
+                ><span class="zx-cell zx-k-functions"
+                  ><small>captures</small
+                  ><code
+                    ><span>00</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>0 captures</b></span
+                ><span class="zx-cell zx-k-functions"
+                  ><small>blocks</small
+                  ><code
+                    ><span>01</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>1 block</b></span
+                ><span class="zx-cell zx-k-functions"
+                  ><small>block params</small
+                  ><code
+                    ><span>00</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>0 params</b></span
+                ><span class="zx-cell zx-k-functions"
+                  ><small>instructions</small
+                  ><code
+                    ><span>01</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>1 instruction</b></span
+                ><span class="zx-cell zx-k-functions"
+                  ><small>instruction</small
+                  ><code
+                    ><span>52</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>return</b></span
+                >
+              </div>
+            </div>
+          </figure>
+
           <h2 id="types-storage-and-control-flow">Types, storage and control flow</h2>
           <div class="zx-table">
             <table>
@@ -452,6 +805,49 @@
             example, <code>text.const</code> with pool index 7 is
             <code>0x00010902 0x00000007</code>.
           </p>
+          <figure class="zx-figure zx-records-figure">
+            <div class="zx-record">
+              <p><b>return</b> <span>library.zx @ 0x6c</span></p>
+              <div class="zx-cells">
+                <span class="zx-cell zx-k-opcode"
+                  ><small>bits 0–7</small><code><span>52</span></code
+                  ><b>opcode 82 return</b></span
+                ><span class="zx-cell zx-k-type"
+                  ><small>bits 8–15</small><code><span>00</span></code
+                  ><b>type 0 void</b></span
+                ><span class="zx-cell zx-k-count"
+                  ><small>bits 16–31</small><code><span>00</span><span>00</span></code
+                  ><b>0 operands</b></span
+                >
+              </div>
+            </div>
+            <div class="zx-record">
+              <p><b>add → v5</b> <span>add.zx @ 0x13c</span></p>
+              <div class="zx-cells">
+                <span class="zx-cell zx-k-opcode"
+                  ><small>bits 0–7</small><code><span>0c</span></code
+                  ><b>opcode 12 add</b></span
+                ><span class="zx-cell zx-k-type"
+                  ><small>bits 8–15</small><code><span>07</span></code
+                  ><b>type 7 f64</b></span
+                ><span class="zx-cell zx-k-count"
+                  ><small>bits 16–31</small><code><span>02</span><span>00</span></code
+                  ><b>2 operands</b></span
+                ><span class="zx-cell zx-k-operand"
+                  ><small>operand 1</small
+                  ><code
+                    ><span>00</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>v0 f64</b></span
+                ><span class="zx-cell zx-k-operand"
+                  ><small>operand 2</small
+                  ><code
+                    ><span>01</span><span>00</span><span>00</span><span>00</span></code
+                  ><b>v1 f64</b></span
+                >
+              </div>
+            </div>
+          </figure>
+
           <p>
             The table below lists the contents of the operand vector. Lowercase
             <code>x y z p c v</code> denote SSA IDs. Other fields are immediates

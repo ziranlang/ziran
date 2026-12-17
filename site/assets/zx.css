@@ -701,3 +701,254 @@
     column-gap: 0.7rem;
   }
 }
+
+/* Specification figures drawn by scripts/site_zx_figures.py from decoded images. */
+.zx-figure {
+  --zx-mono: ui-monospace, "DejaVu Sans Mono", monospace;
+  --zx-l: 0.56;
+  --zx-c: 0.13;
+  margin: 1.5rem 0 2rem;
+  font-family: Manrope, system-ui, sans-serif;
+  line-height: 1.3;
+}
+:root[data-theme="dark"] .zx-figure {
+  --zx-l: 0.8;
+  --zx-c: 0.11;
+}
+.zx-figure ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.zx-k-header {
+  --zx-h: 250;
+}
+.zx-k-text {
+  --zx-h: 65;
+}
+.zx-k-bytes {
+  --zx-h: 95;
+}
+.zx-k-signatures {
+  --zx-h: 305;
+}
+.zx-k-imports {
+  --zx-h: 340;
+}
+.zx-k-modules {
+  --zx-h: 160;
+}
+.zx-k-functions,
+.zx-k-opcode {
+  --zx-h: 30;
+}
+.zx-k-resources {
+  --zx-h: 200;
+}
+.zx-k-entry {
+  --zx-h: 125;
+}
+.zx-k-locations {
+  --zx-h: 275;
+}
+.zx-k-type {
+  --zx-h: 305;
+}
+.zx-k-count {
+  --zx-h: 250;
+}
+.zx-k-operand {
+  --zx-h: 160;
+}
+[class*="zx-k-"] {
+  --zx-tone: oklch(var(--zx-l) var(--zx-c) var(--zx-h));
+}
+.zx-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.4rem 0.45rem 0.45rem;
+  border-top: 3px solid var(--zx-tone);
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--zx-tone) 15%, var(--site-surface));
+  color: var(--site-ink);
+}
+.article-body .zx-cell code {
+  display: flex;
+  gap: 0.35em;
+  padding: 0;
+  background: none;
+  color: var(--site-muted);
+  font: 0.82rem var(--zx-mono);
+  white-space: nowrap;
+}
+.zx-cell small {
+  color: var(--site-muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.zx-cell b {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 680;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.zx-scroll {
+  overflow-x: auto;
+}
+.zx-words {
+  width: 100%;
+  min-width: 18rem;
+  border-collapse: separate;
+  border-spacing: 4px;
+  table-layout: fixed;
+}
+.zx-words caption {
+  padding: 0 4px 0.35rem;
+  color: var(--site-muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-align: left;
+}
+.zx-words th {
+  width: 3rem;
+  padding: 0.4rem 0 0;
+  color: var(--site-muted);
+  font: 0.78rem var(--zx-mono);
+  text-align: left;
+  vertical-align: top;
+}
+.zx-words td {
+  display: table-cell;
+  vertical-align: top;
+}
+.zx-figure .zx-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin-top: 0.75rem;
+  padding-inline: 4px;
+  color: var(--site-muted);
+  font: 0.78rem var(--zx-mono);
+}
+.zx-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.zx-legend li::before {
+  content: "";
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+  background: var(--zx-tone);
+}
+.zx-legend b {
+  color: var(--site-ink);
+  font-family: Manrope, system-ui, sans-serif;
+  font-weight: 680;
+}
+.zx-records-figure {
+  display: grid;
+  gap: 1.1rem;
+}
+.zx-record p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  align-items: baseline;
+  margin: 0 0 0.4rem;
+}
+.zx-record p span {
+  color: var(--site-muted);
+  font: 0.78rem var(--zx-mono);
+}
+.zx-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.zx-cells .zx-cell {
+  flex: 0 1 7.5rem;
+}
+.zx-flow {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+.zx-flow li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border: 1px solid var(--site-line);
+  border-radius: 8px;
+  background: var(--site-surface);
+}
+.zx-flow li:nth-child(3) {
+  border-color: var(--site-accent);
+  background: color-mix(in oklab, var(--site-accent) 12%, var(--site-surface));
+}
+.zx-flow li:not(:last-child)::after {
+  content: "→";
+  position: absolute;
+  top: 50%;
+  right: -1rem;
+  color: var(--site-muted);
+  font-weight: 700;
+  transform: translateY(-50%);
+}
+.zx-flow b {
+  font-size: 0.92rem;
+}
+.zx-flow span {
+  color: var(--site-muted);
+  font-size: 0.78rem;
+}
+@media (max-width: 900px) {
+  .zx-flow {
+    grid-template-columns: 1fr;
+    gap: 1.3rem;
+  }
+  .zx-flow li {
+    flex-direction: row;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 0.75rem;
+  }
+  .zx-flow li:not(:last-child)::after {
+    content: "↓";
+    top: auto;
+    right: auto;
+    bottom: -1.3rem;
+    left: 1rem;
+    transform: none;
+  }
+}
+@media (max-width: 560px) {
+  .zx-words {
+    border-spacing: 2px;
+  }
+  .zx-words th {
+    width: 2.3rem;
+    font-size: 0.68rem;
+  }
+  .zx-words .zx-cell {
+    padding: 0.3rem 0.25rem 0.35rem;
+  }
+  .article-body .zx-words .zx-cell code {
+    gap: 0.12em;
+    font-size: 0.68rem;
+  }
+  .zx-words .zx-cell b {
+    font-size: 0.68rem;
+  }
+  .zx-cells .zx-cell {
+    flex-basis: 6.2rem;
+  }
+}

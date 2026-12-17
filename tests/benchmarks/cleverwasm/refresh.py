@@ -1,0 +1,244 @@
+"""Refresh the fixed 65 and separate 11 with fresh canonical ZX04 tools.
+
+Run from the canonical checkout through desktop_run under the shared bench lock.
+Retained upstream inputs are verified and copied; prior ZX artifacts are unused.
+"""
+import argparse
+import copy
+import csv
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import resource
+import shutil
+import statistics
+import subprocess
+import sys
+from time import monotonic
+
+ROOT = Path(__file__).resolve().parents[3]
+HARNESS = ROOT / 'tests/benchmarks/cleverwasm'
+ADDITIONAL = [17, 18, 19, 20, 21, 22, 25, 34, 37, 38, 45]
+ARCHIVES = {
+    'upstream': 'ba01798a15b17bf09b4e73c371527fd2107a47460010d1be69514113dbf34bec',
+    'suite': '7a8ca909c6495149ce48a64f57689f2db5b92def34bef820136410a0fcf87243',
+    'compiler': '6d893d63ff084882714215c791c977895a7525a8bdf8a16814d6be67a6e72fdf',
+}
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec='seconds')
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def save(path, data):
+    temporary = path.with_suffix(path.suffix + '.tmp')
+    temporary.write_text(json.dumps(data, indent=2) + '\n')
+    temporary.replace(path)
+
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
+
+
+def copy_file(source, destination):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, destination)
+    if digest(source) != digest(destination):
+        raise ValueError('Copy changed: ' + str(source))
+
+
+def snapshot():
+    paths = [ROOT / 'Makefile', ROOT / 'tools/compiler-cache.py']
+    for sub in ['src', 'modules/host', 'tests/benchmarks/cleverwasm']:
+        paths.extend(p for p in (ROOT / sub).rglob('*') if p.is_file() and
+                     p.suffix in {'.h', '.inc', '.def', '.c', '.py', '.sh', '.cpp', '.S', '.m', '.mk'})
+    return {str(p.relative_to(ROOT)): digest(p) for p in sorted(paths)}
+
+
+def main(options):
+    work = options.work.resolve()
+    retained = options.inputs.resolve()
+    if work.exists():
+        raise ValueError('Fresh output directory required; inspect saved receipt before retrying')
+    available = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()
+                         if line.startswith('MemAvailable:'))) * 1024
+    if available < (options.memory_mib + 2048) * 1048576:
+        raise ValueError('Insufficient measured memory for task allowance plus 2GiB headroom')
+    if shutil.disk_usage(work.parent).free < 4 * 1024**3:
+        raise ValueError('Need 4GiB scratch admission')
+    work.mkdir()
+    save(work / 'submitted.json', {'started': now(), 'command': sys.argv,
+         'memory_allowance_mib': options.memory_mib, 'headroom_mib': 2048,
+         'available_memory_bytes': available, 'status': 'running'})
+    baseline_path = ROOT / 'plans/zx04/suites/cleverwasm.json'
+    baseline = read(baseline_path)
+    previous = read(ROOT / 'site/assets/cleverwasm-benchmarks-linux.json')
+    previous_expanded = read(ROOT / 'plans/zx04/suites/cleverwasm-expanded.json')
+    cases = read(retained / 'cases.json')
+    fixed = [i for i, row in enumerate(baseline['workloads']) if 'error' not in row['build']]
+    assert len(cases) == len(baseline['workloads']) == 162
+    assert len({case['id'] for case in cases}) == 162 and len(fixed) == 65
+    assert set(fixed).isdisjoint(ADDITIONAL) and len(ADDITIONAL) == 11
+    assert baseline['affinity'] == options.cpu and options.cpu in os.sched_getaffinity(0)
+    for case, row in zip(cases, baseline['workloads'], strict=True):
+        assert all(case[k] == row[k] for k in ['id', 'args', 'sha256', 'export'])
+        assert (int(case['expected'][0]) & 0xffffffff) == row['expected']
+        assert digest(retained / case['wasm']) == case['sha256']
+    for name, expected in ARCHIVES.items():
+        assert digest(retained / (name + '.tar.gz')) == expected
+    assert digest(retained / 'clever-jit') == baseline['host_sha256']
+    assert read(retained / 'tooling/node_modules/wabt/package.json')['version'] == '1.0.39'
+    before = snapshot()
+    save(work / 'inputs-before.json', before)
+    os.environ.update(MAKEFLAGS='-j1', ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(ROOT / 'build'))
+    subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], cwd=ROOT, check=True)
+    assert snapshot() == before, 'Inputs changed during canonical build'
+    for name in ['ziran-compile', 'ziran-run']:
+        copy_file(ROOT / 'build' / name, work / name)
+    for name in ['cases.json', 'clever-jit']:
+        copy_file(retained / name, work / name)
+    for case in cases:
+        copy_file(retained / case['wasm'], work / case['wasm'])
+    frozen = work / 'harness'
+    frozen.mkdir()
+    for source in HARNESS.iterdir():
+        if source.suffix in {'.py', '.h', '.c', '.sh'}:
+            copy_file(source, frozen / source.name)
+    sdk = work / 'sdk'
+    for sub in ['src', 'modules/host']:
+        for source in (ROOT / sub).rglob('*'):
+            if source.is_file() and (source.suffix in {'.h', '.inc', '.def'} or
+                                     source.name in {'compiled.c', 'provider_abi.c'}):
+                copy_file(source, sdk / source.relative_to(ROOT))
+    sdk_inputs = {str(p.relative_to(sdk)): digest(p) for p in sorted(sdk.rglob('*')) if p.is_file()}
+    save(work / 'sdk.json', sdk_inputs)
+    copy_file(baseline_path, work / 'baseline.json')
+    save(work / 'previous-fixed.json', previous)
+    save(work / 'previous-expanded.json', previous_expanded)
+    toolchains = {}
+    for tool in ['clang-19', 'clang', 'opt-19', 'llc-19', 'ld', 'cc', 'python3']:
+        file = Path(shutil.which(tool)).resolve()
+        toolchains[tool] = {'path': str(file), 'sha256': digest(file)}
+    wasm2c = retained / 'tooling/node_modules/.bin/wasm2c'
+    revision = dict(base=git('rev-parse', 'HEAD'), modified=bool(git('status', '--porcelain', '--', 'src', 'Makefile')),
+        source_status='Canonical inputs and frozen SDK verified before and after capture.',
+        source_changes={p: before.get(p) for p in git('diff', '--name-only', 'HEAD', '--', 'src', 'Makefile', 'tests/benchmarks/cleverwasm').splitlines()},
+        source_snapshot_sha256=digest(work / 'inputs-before.json'), source_files=len(before),
+        compiler=digest(work / 'ziran-compile'), runner=digest(work / 'ziran-run'), format='ZX04',
+        sdk_sha256=digest(work / 'sdk.json'), manifest_sha256=digest(work / 'cases.json'),
+        host_revision=git('-C', 'modules/host', 'rev-parse', 'HEAD'),
+        harness={p.name: digest(p) for p in sorted(frozen.iterdir())},
+        captured=now(), wabt='1.0.39', wasm2c=digest(wasm2c), toolchains=toolchains,
+        refresh_driver_sha256=digest(Path(__file__)))
+    save(work / 'revision.json', revision)
+    print(now(), 'frozen', revision['base'], revision['compiler'], revision['runner'], flush=True)
+    sys.path.insert(0, str(frozen))
+    from build import package
+    from run import check, measure, PAIRS, WARMUPS, SAMPLES, TIMEOUT, CLEVER, CORPUS
+    from compare import medians
+    assert [PAIRS, WARMUPS, SAMPLES, TIMEOUT, CLEVER, CORPUS] == [baseline[k] for k in
+        ['pairs', 'warmups', 'samples', 'timeout', 'clever', 'corpus']]
+    os.environ.update(ZIRAN_ROOT=str(sdk), BUILD_DIR=str(work), MAKEFLAGS='-j1',
+        PATH=str(wasm2c.parent) + ':' + os.environ['PATH'])
+    env = {k: v for k, v in os.environ.items() if not k.startswith('ZIRAN_')}
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    os.sched_setaffinity(0, {options.cpu})
+    (work / 'zx').mkdir()
+    measured = {}
+    for index in fixed + ADDITIONAL:
+        case = cases[index]
+        folder = work / 'zx' / str(index)
+        start = monotonic()
+        print(now(), 'building', index, case['id'], flush=True)
+        build = package(work, case, folder)
+        build['packaging_seconds'] = monotonic() - start
+        if 'error' not in build:
+            build['source_sha256'] = digest(folder / 'bench.c')
+            old_row = (previous if index in fixed else previous_expanded)['workloads'][index]
+            assert build['source_sha256'] == old_row['build']['source_sha256'], 'Guest adapter changed'
+            assert digest(folder / 'app/ziran-run') == revision['runner']
+        save(folder / 'build.json', build)
+        validated = check(work, case, index, env)
+        if 'compiled_bodies' in validated:
+            validated['profile_sha256'] = digest(folder / 'entries.tsv')
+            save(folder / 'validation.json', validated)
+        row = measure(work, case, index, env, validated)
+        row['measured'] = now()
+        measured[index] = row
+        save(folder / 'measured.json', row)
+        print(now(), 'measured', index, case['id'], medians(row, zx04=True, phases=True),
+              row['build'].get('error', ''), flush=True)
+        if len(measured) == 65:
+            assemble(work / 'fixed.json', baseline, baseline_path, measured, revision)
+    assemble(work / 'expanded.json', baseline, baseline_path, measured, revision)
+    expanded = read(work / 'expanded.json')
+    expanded['extension'] = {'fixed_sha256': digest(work / 'fixed.json'), 'added_indices': ADDITIONAL}
+    save(work / 'expanded.json', expanded)
+    after = snapshot()
+    save(work / 'inputs-after.json', after)
+    assert after == before, 'Canonical source changed during capture'
+    assert all(digest(sdk / name) == value for name, value in sdk_inputs.items())
+    assert all(digest(frozen / name) == value for name, value in revision['harness'].items())
+    assert digest(work / 'ziran-compile') == revision['compiler']
+    assert digest(work / 'ziran-run') == revision['runner']
+    assert digest(work / 'clever-jit') == baseline['host_sha256']
+    assert all(digest(Path(value['path'])) == value['sha256'] for value in toolchains.values())
+    for name in ['fixed', 'expanded']:
+        result = subprocess.check_output([sys.executable, '-B', HARNESS / 'compare.py', '--zx04', work / (name + '.json')], cwd=ROOT)
+        (work / (name + '-comparison.json')).write_bytes(result)
+    receipt = read(work / 'submitted.json')
+    receipt.update(status='verified', finished=now(), compiler=revision['compiler'], runner=revision['runner'],
+        source_snapshot_sha256=revision['source_snapshot_sha256'],
+        canonical_sources_unchanged=True, fixed_sha256=digest(work / 'fixed.json'),
+        expanded_sha256=digest(work / 'expanded.json'),
+        peak_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+    save(work / 'receipt.json', receipt)
+    print(now(), 'verified', receipt, flush=True)
+
+
+def assemble(path, baseline, baseline_path, measured, revision):
+    from compare import medians
+    report = {k: copy.deepcopy(v) for k, v in baseline.items() if k not in {'workloads', 'measured', 'ziran'}}
+    rows = []
+    for index, original in enumerate(baseline['workloads']):
+        if index in measured:
+            rows.append(copy.deepcopy(measured[index]))
+        else:
+            assert 'error' in original['build'], 'Missing fixed workload'
+            row = {k: original[k] for k in ['id', 'group', 'name', 'work', 'sha256', 'export', 'args', 'expected']}
+            row.update(unavailable='unknown' if original['build'].get('interrupted') else 'not_remeasured',
+                       previous_error=original['build']['error'], build={}, zx=[], clever=[])
+            rows.append(row)
+    matched = sum(medians(row, zx04=True, phases=True) is not None for row in measured.values())
+    report.update(schema=2, ziran=revision, baseline_sha256=digest(baseline_path), workloads=rows,
+                  attempted=len(measured), matched=matched, unpaired=162-matched,
+                  unknown=sum(row.get('unavailable') == 'unknown' for row in rows),
+                  measured=max(row['measured'] for row in measured.values()))
+    save(path, report)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--inputs', type=Path, required=True)
+    parser.add_argument('--work', type=Path, required=True)
+    parser.add_argument('--cpu', type=int, default=31)
+    parser.add_argument('--memory-mib', type=int, default=4096)
+    options = parser.parse_args()
+    try:
+        main(options)
+    except Exception:
+        if options.work.exists():
+            save(options.work / 'failed.json', {'finished': now(), 'status': 'failed', 'type': str(sys.exc_info()[0]), 'error': str(sys.exc_info()[1])})
+        raise

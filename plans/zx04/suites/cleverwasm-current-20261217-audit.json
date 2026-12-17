@@ -1,0 +1,61 @@
+{
+  "verified": true,
+  "report_sha256": "da7e75c529b3cd0e470966f2d64e08527410616138c2ee3b68e87a0f619107d3",
+  "fixed_sha256": "919592c4144ce5899340cfadddfe5d7bffaa734c91ca99fab6429e282a51d612",
+  "all_identities": 162,
+  "unmeasured": 86,
+  "fixed65": {
+    "matched": 65,
+    "zx_over_reference_median_geomean": 198.35834288022394,
+    "zx_wins": 0,
+    "p95_ratio_geomean": 192.36571306251707,
+    "compiled_entries": 39810328,
+    "interpreted_entries": 0,
+    "entered_compiled_bodies_sum": 1512,
+    "build_phases_seconds": {
+      "translate": 5.586202828,
+      "compile": 1.547727377,
+      "package": 263.414776187
+    },
+    "timed_process_seconds": {
+      "zx": 141.70568626600001,
+      "clever": 1.299500662
+    }
+  },
+  "additional11": {
+    "matched": 11,
+    "zx_over_reference_median_geomean": 209.33795922162454,
+    "zx_wins": 0,
+    "p95_ratio_geomean": 188.6226858361858,
+    "compiled_entries": 19123718,
+    "interpreted_entries": 0,
+    "entered_compiled_bodies_sum": 340,
+    "build_phases_seconds": {
+      "translate": 1.105401587,
+      "compile": 0.6037424650000001,
+      "package": 109.149633432
+    },
+    "timed_process_seconds": {
+      "zx": 43.76437232399999,
+      "clever": 0.343149602
+    }
+  },
+  "combined76": {
+    "matched": 76,
+    "zx_over_reference_median_geomean": 199.91112070733308,
+    "zx_wins": 0,
+    "p95_ratio_geomean": 191.819396287355,
+    "compiled_entries": 58934046,
+    "interpreted_entries": 0,
+    "entered_compiled_bodies_sum": 1852,
+    "build_phases_seconds": {
+      "translate": 6.691604415,
+      "compile": 2.151469842,
+      "package": 372.564409619
+    },
+    "timed_process_seconds": {
+      "zx": 185.47005859,
+      "clever": 1.642650264
+    }
+  }
+}

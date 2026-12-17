@@ -12,18 +12,18 @@ are medians in milliseconds. Each process had a fresh home and private Xvfb
 display with software GL and audio enabled. Saves went to ext4. The OS page
 cache was shared and left intact.
 
-| Measurement | ZX03 AOT | Stock LÖVE 11.5 |
-| --- | ---: | ---: |
-| Launch to exit | 1,456.645 | 2,957.466 |
-| First draw completed | 519.401 | 712.294 |
-| Frame interval p95 | 8.551 | 37.651 |
-| Winning frame | 91.038 | 82.973 |
-| Winning key handler | 87.610 | 74.755 |
-| Sum of move writes per run | 13.330 | 925.985 |
-| Launch to exit less those writes per run | 1,348.129 | 1,963.612 |
-| Separate 176-level campaign | 651.662 | 406.319 |
+| Measurement                              |  ZX03 AOT | Stock LÖVE 11.5 |
+| ---------------------------------------- | --------: | --------------: |
+| Launch to exit                           | 1,456.645 |       2,957.466 |
+| First draw completed                     |   519.401 |         712.294 |
+| Frame interval p95                       |     8.551 |          37.651 |
+| Winning frame                            |    91.038 |          82.973 |
+| Winning key handler                      |    87.610 |          74.755 |
+| Sum of move writes per run               |    13.330 |         925.985 |
+| Launch to exit less those writes per run | 1,348.129 |       1,963.612 |
+| Separate 176-level campaign              |   651.662 |         406.319 |
 
-The [decision rule](../zx03/acceptance.md#decision-procedure) compares the
+The [decision rule](acceptance.md#decision-procedure) compares the
 fourth sorted sample on each side. The ratio was 2.0303× with 22.088 ms to
 spare at the observed LÖVE median. Four of seven individual pairs reached
 2×. Subtracting each run's timed move writes before taking medians gives
@@ -41,11 +41,11 @@ encode count applies only to that version.
 A separate instrumented replay checked the same 176 level results in every
 run. These medians cannot be added to the process times above.
 
-| Phase | ZX03 AOT | Stock LÖVE 11.5 | Extra ZX time |
-| --- | ---: | ---: | ---: |
-| Apply 25,792 actions | 226.009 | 51.882 | 174.127 |
-| Encode final states | 89.181 | 15.054 | 74.127 |
-| Set up boards | 75.111 | 17.948 | 57.163 |
+| Phase                | ZX03 AOT | Stock LÖVE 11.5 | Extra ZX time |
+| -------------------- | -------: | --------------: | ------------: |
+| Apply 25,792 actions |  226.009 |          51.882 |       174.127 |
+| Encode final states  |   89.181 |          15.054 |        74.127 |
+| Set up boards        |   75.111 |          17.948 |        57.163 |
 
 Action processing remains the largest measured gap. Halving this batch's
 gap requires 138.946 ms or less. The [earlier measurement](README.md#what-the-measurements-tell-us)
@@ -62,11 +62,11 @@ All seven LÖVE runs reported LuaJIT enabled. All seven ZX runs reported no
 LuaJIT. The packaged ZX runner, game library and providers have no direct
 LuaJIT library dependency.
 
-| ZX root closure group | Linked bodies | Bodies entered | Compiled entries |
-| --- | ---: | ---: | ---: |
-| Game, configuration and entry | 1,095 | 427 | 497,438 |
-| Imported modules | 1,776 | 246 | 12,424 |
-| Benchmark harness | 28 | 28 | 4,499 |
+| ZX root closure group         | Linked bodies | Bodies entered | Compiled entries |
+| ----------------------------- | ------------: | -------------: | ---------------: |
+| Game, configuration and entry |         1,095 |            427 |          497,438 |
+| Imported modules              |         1,776 |            246 |           12,424 |
+| Benchmark harness             |            28 |             28 |            4,499 |
 
 The separate replay counted 514,361 compiled entries and zero interpreted
 entries. The groups come from joining the image's function table to the

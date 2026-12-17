@@ -8,8 +8,9 @@ and a [Java subset](docs/java.md) into one portable [ZX image](plans/zx04/image.
 Run the image with `ziran run`, [package it](docs/packaging.md) for the web
 or [compile it to native code](docs/architecture.md#native-compilation) with LLVM and Clang.
 
-[ZX04 optimizations](plans/zx04/README.md), including [numeric inlining](plans/zx04/inline.md),
+[ZX04 optimizations](plans/zx04/README.md), including [shared integer proofs](plans/zx04/word-ranges.md),
 apply when building from source. Rebuild older images, packages and caches from source for ZX04.
+All commands and runtime readers accept only the current ZX04 image format.
 See the [project vision](docs/vision.md) for the portable OS design inspired by Inferno and Limbo.
 
 ## Build and run
@@ -63,14 +64,14 @@ Each preview build compiles the project's own ZX image.
 
 ## Runners
 
-| Build | Output in `build/` | Host |
-| --- | --- | --- |
-| `make runner` | `ziran-run` + `zx-*.so` | Linux console, libraries and X11 views |
-| `make runner-core` | `zx-core` | POSIX console and library host, no display |
-| `make runner-portable` | `libzx.a` | C11 interpreter and launch API for custom hosts |
-| `make runner-windows` | `ziran-run.exe` | Windows x64, cross-built with MinGW |
-| `make runner-web` | `zx-runner.html` + host files | Serve over HTTP; `zx-runner.html?image=greetings.zx` |
-| `make runner-android` | `zx-runner.apk` | Android document picker, console and Canvas views |
+| Build                  | Output in `build/`            | Host                                                 |
+| ---------------------- | ----------------------------- | ---------------------------------------------------- |
+| `make runner`          | `ziran-run` + `zx-*.so`       | Linux console, libraries and X11 views               |
+| `make runner-core`     | `zx-core`                     | POSIX console and library host, no display           |
+| `make runner-portable` | `libzx.a`                     | C11 interpreter and launch API for custom hosts      |
+| `make runner-windows`  | `ziran-run.exe`               | Windows x64, cross-built with MinGW                  |
+| `make runner-web`      | `zx-runner.html` + host files | Serve over HTTP; `zx-runner.html?image=greetings.zx` |
+| `make runner-android`  | `zx-runner.apk`               | Android document picker, console and Canvas views    |
 
 `--exports` lists a library's public names; `--call twice '[21]' image.zx`
 calls an export with JSON arguments. Provider profiles select services at
@@ -151,7 +152,7 @@ entry. The live examples for [React](https://ziran-lang.org/examples/react),
 JavaScript source next to TypeScript, Lua and C.
 
 The compiler packages local `import()` targets as ZX. For example,
-`` import(`./locales/${language}.js`) `` selects matching files under
+``import(`./locales/${language}.js`)`` selects matching files under
 `locales/` at build time and evaluates the requested module on first use.
 A fully computed path such as `import(userSelection)` can include every
 `.js` and `.mjs` module under the public root. Keep private code and build
@@ -196,13 +197,13 @@ explains how to read the results and run all suites.
 
 ## Source layout
 
-| Path | Owns |
-| --- | --- |
-| `src/compiler/` | Language frontends, type checker, linker and instruction lowering |
-| `src/compiler/llvm.c` | LLVM IR generation for native builds and embedded hosts |
-| `src/zx/` | ZX format, tagged values, loading, execution |
-| `src/platform/` | native and browser hosts |
-| `src/ui/` | layout, CSS engine, text editing, accessibility |
-| `tools/` | package publishing, app install, browser builds, audits |
-| `examples/` | runnable multi-file examples |
-| `modules/` | pinned generic SDK modules |
+| Path                  | Owns                                                              |
+| --------------------- | ----------------------------------------------------------------- |
+| `src/compiler/`       | Language frontends, type checker, linker and instruction lowering |
+| `src/compiler/llvm.c` | LLVM IR generation for native builds and embedded hosts           |
+| `src/zx/`             | ZX format, tagged values, loading, execution                      |
+| `src/platform/`       | native and browser hosts                                          |
+| `src/ui/`             | layout, CSS engine, text editing, accessibility                   |
+| `tools/`              | package publishing, app install, browser builds, audits           |
+| `examples/`           | runnable multi-file examples                                      |
+| `modules/`            | pinned generic SDK modules                                        |

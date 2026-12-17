@@ -41,7 +41,7 @@ installation over the `ziran-apps` BroadcastChannel.
 
 `installBrowserApp` mirrors `tools/install-app`: it validates the stable
 id (`^[a-z][a-z0-9-]{0,62}$`, `apps` reserved), api and sequence ranges,
-artifact name, sha256 digest and the ZX03 header, rejects a lower sequence
+artifact name, sha256 digest and the ZX04 header, rejects a lower sequence
 as a downgrade, accepts the same sequence only for identical bytes and
 metadata, and rejects an existing revision with different content. A
 service call mirrors `zx_apps_service`: the envelope is validated, the
@@ -153,7 +153,7 @@ scope before exposing private data.
 `scripts/node_release.py` signs and imports single-module Mesh release-v2
 packets. `node_app_release` reads `NAME.zx` from the caller's build directory
 and signs the release using the version, sequence and APIs in its `node_apps`
-ledger. Set `zx_revision` to `3`. Signing and import check the ZX03 magic,
+ledger. Set `zx_revision` to `4`. Signing and import check the ZX04 magic,
 revision, total byte count and zero required feature bits. The caller supplies
 an Ed25519 key and a publisher pin whose `node_app_ids` names the app.
 
@@ -161,8 +161,8 @@ an Ed25519 key and a publisher pin whose `node_app_ids` names the app.
 its `.release-v2.json` lookup, `release-SEQUENCE.json` and `latest-v2.json`.
 The three descriptors must match byte for byte. An import verifies the
 signature, module digest, size and current image header, then updates the
-store under its per-app lock. History includes only ZX03 images and keeps
+store under its per-app lock. History includes only ZX04 images and keeps
 the newest signed module for each pair of host and module APIs. Hosts
-request `format=zx&zx=3` on both `latest` and `history`. The caller handles
+request `format=zx&zx=4` on both `latest` and `history`. The caller handles
 node registration and any required product gate before importing into a
 served store.

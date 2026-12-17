@@ -26,7 +26,7 @@ SHA-256 `0aa0b3750611bb1bdf9d292cc880c5cf31121d1a761f8ba56a256f00c74dedc3`
 (identical to `5ab6a72a61e0`). Stock LÖVE 11.5 reported `LuaJIT 2.1.1737090214`
 enabled in all 7 runs; ZX04 AOT reported no LuaJIT.
 
-Under the [acceptance decision procedure](../../zx03/acceptance.md#decision-procedure),
+Under the [acceptance decision procedure](../acceptance.md#decision-procedure),
 **the 2× target is missed** at **1.704538×** (**1,729.492 ms** ZX04 AOT vs
 **2,947.984 ms** LÖVE, 255.500 ms above half the LÖVE median). ZX04 won 7/7
 pairs and reached 2× in 2/7 pairs (pairs 5 and 7). Host contention and storage
@@ -36,20 +36,20 @@ pairs are retained without filtering.
 
 Medians in milliseconds unless noted:
 
-| Metric | ZX04 AOT (new) | LÖVE 11.5 (new) | ZX04 AOT (`5ab6a72`) | LÖVE 11.5 (`5ab6a72`) |
-| --- | ---: | ---: | ---: | ---: |
-| Launch to exit | 1,729.492 | 2,947.984 | 1,312.062 | 2,482.758 |
-| Move writes summed per run | 21.519 | 607.930 | 13.041 | 582.569 |
-| Launch to exit minus per-run writes | 1,665.636 | 2,340.054 | 1,301.681 | 1,900.189 |
-| Process CPU time | 1,228.540 | 1,988.394 | 1,188.507 | 1,843.862 |
-| First draw completed | 635.903 | 839.064 | 514.904 | 709.290 |
-| Game load | 222.061 | 209.630 | 207.332 | 175.050 |
-| Campaign loading / Atlas JSON | 56.888 / 46.580 | 18.189 / 8.429 | 57.292 / 45.803 | 16.783 / 7.798 |
-| Level solve | 350.932 | 1,112.565 | 314.736 | 943.228 |
-| Frame interval median / p95 | 2.330 / 10.276 | 6.430 / 26.290 | 2.384 / 8.350 | 5.985 / 21.699 |
-| Winning frame / winning key handler | 96.384 / 94.243 | 77.202 / 69.894 | — | — |
-| Peak RSS (bytes) | 235,233,280 | 281,657,344 | 238,288,896 | 283,049,984 |
-| Benchmark footprint (bytes) | 35,261,516 | 26,550,752 | 34,583,888 | 26,285,580 |
+| Metric                              |  ZX04 AOT (new) | LÖVE 11.5 (new) | ZX04 AOT (`5ab6a72`) | LÖVE 11.5 (`5ab6a72`) |
+| ----------------------------------- | --------------: | --------------: | -------------------: | --------------------: |
+| Launch to exit                      |       1,729.492 |       2,947.984 |            1,312.062 |             2,482.758 |
+| Move writes summed per run          |          21.519 |         607.930 |               13.041 |               582.569 |
+| Launch to exit minus per-run writes |       1,665.636 |       2,340.054 |            1,301.681 |             1,900.189 |
+| Process CPU time                    |       1,228.540 |       1,988.394 |            1,188.507 |             1,843.862 |
+| First draw completed                |         635.903 |         839.064 |              514.904 |               709.290 |
+| Game load                           |         222.061 |         209.630 |              207.332 |               175.050 |
+| Campaign loading / Atlas JSON       | 56.888 / 46.580 |  18.189 / 8.429 |      57.292 / 45.803 |        16.783 / 7.798 |
+| Level solve                         |         350.932 |       1,112.565 |              314.736 |               943.228 |
+| Frame interval median / p95         |  2.330 / 10.276 |  6.430 / 26.290 |        2.384 / 8.350 |        5.985 / 21.699 |
+| Winning frame / winning key handler | 96.384 / 94.243 | 77.202 / 69.894 |                    — |                     — |
+| Peak RSS (bytes)                    |     235,233,280 |     281,657,344 |          238,288,896 |           283,049,984 |
+| Benchmark footprint (bytes)         |      35,261,516 |      26,550,752 |           34,583,888 |            26,285,580 |
 
 ## 176-level campaign and phase breakdown
 
@@ -69,14 +69,14 @@ actions with identical `rows_sha256`
 
 Phase medians in milliseconds (`phases.py`, 7 alternating pairs):
 
-| Phase | ZX04 AOT (new) | LÖVE 11.5 (new) | ZX04 AOT (`5ab6a72`) | LÖVE 11.5 (`5ab6a72`) |
-| --- | ---: | ---: | ---: | ---: |
-| Setup | 86.742 | 18.369 | 92.956 | 19.780 |
-| 25,792 actions | 244.679 | 53.616 | 314.413 | 57.400 |
-| Encode final boards | 104.126 | 14.509 | 108.183 | 15.299 |
-| Print | 3.634 | 0.944 | 1.583 | 0.955 |
-| Other (launch, parse, teardown) | 274.092 | 359.088 | 259.353 | 386.976 |
-| Total with probes | 723.945 | 447.169 | 775.357 | 481.325 |
+| Phase                           | ZX04 AOT (new) | LÖVE 11.5 (new) | ZX04 AOT (`5ab6a72`) | LÖVE 11.5 (`5ab6a72`) |
+| ------------------------------- | -------------: | --------------: | -------------------: | --------------------: |
+| Setup                           |         86.742 |          18.369 |               92.956 |                19.780 |
+| 25,792 actions                  |        244.679 |          53.616 |              314.413 |                57.400 |
+| Encode final boards             |        104.126 |          14.509 |              108.183 |                15.299 |
+| Print                           |          3.634 |           0.944 |                1.583 |                 0.955 |
+| Other (launch, parse, teardown) |        274.092 |         359.088 |              259.353 |               386.976 |
+| Total with probes               |        723.945 |         447.169 |              775.357 |               481.325 |
 
 ## Compiled-body execution and CPU profile
 
@@ -86,11 +86,11 @@ root-closure entries and **0** interpreted entries (`loaded: [0, 0]`). Joining
 profile counts against the instrumented image's function table (2,903 linked
 bodies, 703 entered; native providers and host work are outside these counts):
 
-| Source | Linked bodies | Distinct compiled bodies entered | Compiled entries | Interpreted |
-| --- | ---: | ---: | ---: | ---: |
-| Shovey | 1,095 | 427 | 446,825 | 0 |
-| Dependencies (`package://`) | 1,780 | 248 | 12,640 | 0 |
-| Harness (`bench/`) | 28 | 28 | 4,499 | 0 |
+| Source                      | Linked bodies | Distinct compiled bodies entered | Compiled entries | Interpreted |
+| --------------------------- | ------------: | -------------------------------: | ---------------: | ----------: |
+| Shovey                      |         1,095 |                              427 |          446,825 |           0 |
+| Dependencies (`package://`) |         1,780 |                              248 |           12,640 |           0 |
+| Harness (`bench/`)          |            28 |                               28 |            4,499 |           0 |
 
 Heap profile: 133,064 allocated objects (27,462,250 accounted bytes), 40,055
 peak objects, 30,733 end objects, 11 collections (26.837 ms total GC, 6.583 ms
@@ -114,13 +114,13 @@ The JSON module accounts for 218,191 entries and the rules module for 134,256.
 These are counts from the rendered diagnostic. They do not measure CPU time
 or describe the distribution in the unrendered campaign.
 
-| Function ID | Entry | Compiled calls | Captures | Blocks | Instructions |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 405 | `json.lua` → `peek` | 85,010 | 6 | 4 | 44 |
-| 407 | `json.lua` → `skipSpace` | 76,349 | 7 | 17 | 130 |
-| 540 | `rules.ShoveyColorGoal` | 38,601 | 2 | 2 | 20 |
-| 691 | `atlas.draw` | 31,800 | 1 | 12 | 230 |
-| 557 | `rules.ShoveyGateColor` | 26,571 | 2 | 10 | 94 |
+| Function ID | Entry                    | Compiled calls | Captures | Blocks | Instructions |
+| ----------- | ------------------------ | -------------: | -------: | -----: | -----------: |
+| 405         | `json.lua` → `peek`      |         85,010 |        6 |      4 |           44 |
+| 407         | `json.lua` → `skipSpace` |         76,349 |        7 |     17 |          130 |
+| 540         | `rules.ShoveyColorGoal`  |         38,601 |        2 |      2 |           20 |
+| 691         | `atlas.draw`             |         31,800 |        1 |     12 |          230 |
+| 557         | `rules.ShoveyGateColor`  |         26,571 |        2 |     10 |           94 |
 
 In function 540, `cell.get` reads the captured `rules` table. `text.const`
 selects string 1414 (`ShoveyGoalBlock`). Intrinsic 32 looks up that key and

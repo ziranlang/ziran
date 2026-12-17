@@ -121,7 +121,7 @@ the native executable. Keep one application image for both.
       module functions compiled, which ran interpreted and which operations
       used system libraries. List unsupported features and unverified targets.
 
-Read [ZX03](zx03/README.md), [native compilation](../docs/architecture.md#native-compilation),
+Read [ZX04](zx04/image.md), [native compilation](../docs/architecture.md#native-compilation),
 [Windows hosts](../docs/windows.md) and [module compatibility](../modules/compatibility.md)
 before editing. Record implemented behavior in Unreleased and retire this plan
 when the checks pass.

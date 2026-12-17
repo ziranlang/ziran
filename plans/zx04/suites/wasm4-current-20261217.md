@@ -1,106 +1,79 @@
 # Current WASM-4 comparison
 
-The fresh Chromium capture on 17 December 2026 measured all nine drawing
-workloads. The geometric mean of ZX04 time / stock WASM-4 time is **6.41×** for
-warm medians and **5.79×** for p95. ZX04 won none of the nine workloads.
+The 17 December repeated-call Chromium capture pairs all nine workloads. ZX04
+takes **2.99×** as long as stock WASM-4 on the geometric mean of warm medians
+and **2.64×** on p95. ZX04 wins **two of nine** median comparisons. Vertical
+lines remain the largest gap, at 13.61×.
 
-| Workload           | ZX04 ms | WASM-4 ms | Median ratio |
-| ------------------ | ------: | --------: | -----------: |
-| Horizontal lines   |  0.1400 |    0.0400 |        3.50× |
-| Vertical lines     |  0.1800 |    0.0625 |        2.88× |
-| Spokes             |  0.2675 |    0.0425 |        6.29× |
-| Rectangles         |  0.2900 |    0.0500 |        5.80× |
-| Ovals              |  0.3575 |    0.0650 |        5.50× |
-| Monochrome sprites |  0.4750 |    0.0425 |       11.18× |
-| Four-color sprites |  0.3950 |    0.0325 |       12.15× |
-| Atlas regions      |  0.1400 |    0.0150 |        9.33× |
-| Bitmap labels      |  0.4275 |    0.0600 |        7.12× |
+| Workload | ZX04 ms | WASM-4 ms | Median ratio |
+| --- | ---: | ---: | ---: |
+| Horizontal lines | 0.004355 | 0.002812 | 1.549× |
+| Vertical lines | 0.038281 | 0.002813 | 13.611× |
+| Spokes | 0.076016 | 0.011875 | 6.401× |
+| Rectangles | 0.020742 | 0.021777 | 0.952× |
+| Ovals | 0.021738 | 0.022520 | 0.965× |
+| Monochrome sprites | 0.078379 | 0.019375 | 4.045× |
+| Four-color sprites | 0.078496 | 0.019824 | 3.960× |
+| Atlas regions | 0.025273 | 0.007422 | 3.405× |
+| Bitmap labels | 0.099727 | 0.035156 | 2.837× |
 
-The values describe batches of 96 drawing calls, not complete displayed frames.
-Very short browser timings are sensitive to timer resolution and host load.
-Each workload's median uses 20 samples; p95 is the nineteenth ordered sample.
-Aggregate ratios are geometric means across the nine workload ratios.
+Each value is normalized time per cartridge call of 96 drawing operations.
+Every sample times 128 calls with the same seed, retaining the elapsed total
+and dividing by 128. Both players use the same repetition count. An untimed
+single call establishes the expected framebuffer; reset clears it before the
+repeated calls. All repeated results match that single-call checksum over all
+6,400 bytes. Reset and checksums are outside the timer; the repeated call loop
+and memory synchronization are inside. These measure drawing into memory,
+independent of displayed frame rate.
 
-## Why native improvements do not establish a browser win
+Four alternating pairs use eight fresh Chromium 156.0.8078.114 browsers,
+with two warmups and five samples per workload: 144 warmups and 360 warm samples.
+A ninth browser checks 63 seeded diagnostic calls separately. Its counters show
+30 image bodies compiled to JavaScript, nine linked numeric Wasm roots,
+189 successful numeric entries, zero guard rejections and zero interpreted
+entries. Each drawing call enters one numeric root. These counters do not
+count entered JavaScript bodies or internal Wasm calls and do not assign CPU time.
 
-Stock WASM-4 2.7.1 runs a Clang 19 `-Oz` WebAssembly cartridge in its stock
-player. Ziran compiles the same C source into a ZX04 image and loads it through
-the normal browser runtime. The separate diagnostic found 31 image bodies,
-31 JavaScript compiled bodies, eight numeric candidates and **zero linked
-numeric WebAssembly roots**. All 63 diagnostic drawing batches recorded zero
-numeric attempts and zero interpreter entry calls.
+The browser now executes closed drawing graphs in actual WebAssembly. Remaining
+gaps may include generated code, storage synchronization and drawing algorithms;
+these timings alone cannot attribute their costs. Linux LLVM and
+[cleverWASM](cleverwasm-current-20261217.md) use another execution path.
 
-This capture therefore exercised the JavaScript compiler path without observed
-numeric kernel or interpreter entries. Static compiled-body counts do not
-count entered JavaScript bodies. The diagnostic does not assign CPU time to
-calls, guards or drawing operations. Investigation of numeric linking and the
-JavaScript path is needed to explain their respective costs; these measurements
-alone cannot supply that attribution. Linux native LLVM gains in the
-[cleverWASM comparison](cleverwasm-current-20261217.md) are a different execution
-path and do not predict this result.
+## Timing protocol and retained failure
 
-## Validation and scope
+The initial current-source capture stopped when a stock vertical-lines sample
+measured zero at browser timer resolution. Managed job
+`25c2f2b3486ad1a3a2adb135c04ef73c6101` exited 1 and its artifacts remain at
+`/var/tmp/harmony/wasm4-combined-20261217`. No timing was substituted.
 
-Four pairs alternated starting engines in eight fresh Chromium
-156.0.8078.114 browsers on the same AMD Ryzen 9 9950X host. Each browser ran two
-warmups and five timed batches for every workload: 144 warmups and 360 warm
-samples in total. All 504 batches validated rolling checksums over the full
-6,400-byte framebuffer, with changing seeds and identical output across engines
-and pairs. A ninth fresh ZX browser ran the 63 seeded batches with counters
-enabled and validated the same checksums. Its times do not enter the score.
-
-The timer covers only the cartridge draw call, including coordinate calculation
-and drawing into memory. Reset, checksum, startup, compilation and presentation
-are outside the timer. The diagnostic observes numeric root attempts and
-interpreter boundary calls; it does not count internal Wasm graph calls or
-JavaScript body entries. No numeric memory synchronization was observed because
-no numeric roots linked in this image.
-
-The launcher used a private Xvfb display, with desktop environment variables
-unset. Builds and timing held the shared performance lock and used serial
-builds. All 593 scoped source inputs, actual compiler, toolchain and retained
-artifact hashes stayed unchanged during capture.
+The corrected harness uses fixed repeated batches to measure both players above
+timer resolution. This differs from earlier single-call captures, including the
+older 6.41× result. Treat this as a fresh stock comparison, not a controlled
+before/after speedup. The [same-image linker experiment](web-numeric-root-20261217.md)
+is separate evidence; its 3.62× result must not be multiplied into either score.
 
 ## Frozen inputs and evidence
 
-The source base was [6edd25e933b4](https://git.waozi.xyz/ziran/ziran/commit/6edd25e933b415cdf14d111fa11ab04808caf8c7)
-with contemporaneous modified compiler inputs. The WASM-4 module was clean at
-`062b77a8d4e2f5b20e59f9cb5116a332bbe959af`. Package-management changes landed
-between the cleverWASM and WASM-4 captures, so their compiler hashes differ.
-The common source snapshots differ only in `package_update.c`, `packages.c`
-and `packages.h`; no common runtime or Python source changed between them.
-Each capture independently froze and verified its own inputs.
+Compiler/runtime source was clean at
+[99e9ce449](https://git.waozi.xyz/ziran/ziran/commit/99e9ce449319dc6fdaf61ce9731858ca75f88a76).
+The updated harness is pinned by its source manifest. All 595 scoped inputs and
+actual tool/artifact hashes remained unchanged. Builds and timing ran serially
+under the shared performance lock on a private display.
 
-| Input                      | SHA-256                                                            |
-| -------------------------- | ------------------------------------------------------------------ |
-| Compiler                   | `9f53f015f9af9ee848fe59f89ee94a5ab69ef8800f13a48e43c7cfa7a3432b51` |
-| Source snapshot            | `592fb165fa5cf0fe1972f962ac5fa8cc4e12f461772a0c7fa2a180fe694f3535` |
-| C cartridge                | `9f66b2f00088927fa887a0143e3d66916fd2b55a0286e793fd8aa4c478159857` |
-| Stock Wasm cartridge       | `c3fb3459b30cf7ca53472ef1339c153f61a1348865aa90c764ceb3226f133a81` |
-| ZX04 cartridge             | `14bfffc334bdfcf7a0df1109a96b14953a7981050bcc514bf1e9055f0fc17102` |
-| Bundled ZX browser runtime | `92e7d27d67de923096e68f875ed11a10f27dedbd90706d1610772058330219d2` |
-| Raw report                 | `e96ceecb7cc1b978dc0f8589652cb6bec4d6dcbfb9c62734df9797b3e34d274b` |
+| Input | SHA-256 |
+| --- | --- |
+| Compiler | `083a0f28ae1570c50ec064927029eb657ef9fda24cfbf3c1d05e7853f82e0ffb` |
+| Source snapshot | `636aca0509790fb0f9374a89b8f3ad5ff93b66f4605e604d5fc1a318ab7480da` |
+| ZX04 cartridge | `50b2c9ff1bbafc452721ba6be3bac18cfbe0a4b5dd88c978dc8724112779eba0` |
+| Browser bundle | `2728c79110592542cc5d54cdae04f6a3f7a7efd487a60866687cc55d74d87e46` |
+| Raw report | `25ae72d0be1f63c2dc8c75913f4b4d4c14ce62208fcb00333705d97d43423fec` |
 
-The [raw report](wasm4-current-20261217.json) and
+The [raw report](wasm4-repeated-20261217.json) and
 [site download](../../../site/assets/wasm4-benchmarks.json) are byte-identical.
-The [artifact audit](wasm4-current-20261217-audit.json) recomputes all displayed
-ratios and checks the retained artifacts and sample/checksum counts. The
-[receipt](wasm4-current-20261217-receipt.json) pins the exact report hash.
-Full artifacts and before/after manifests remain in
-`/var/tmp/harmony/wasm4-current-20261217`.
-
-Managed capture `b5aa61348aa1442b11e347eeba8ebfabd49d` exited 0. Private browser
-check `80120668952d9649bf2b637561d686336396` exited 0, verifying the exact raw
-download, both metrics, all nine chart ratios, three chart views, keyboard
-selection, group filters and six light/dark layouts. Retained phone screenshots
-were also inspected. Reproduce through
-the managed project command service, respecting resource admission and the
-shared lock, as documented in the [harness](../../../tests/benchmarks/wasm4/README.md):
-
-```sh
-env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
-  HARMONY_DESKTOP_RECOVERY=0 MAKEFLAGS=-j1 JOBS=1 \
-  flock /tmp/zx04-perf.aI5Mzl3l/bench.lock \
-  tests/benchmarks/wasm4/run --output /absolute/new/report.json \
-  --work /absolute/new/artifact-directory --keep --offline
-```
+The [audit](wasm4-repeated-20261217-audit.json) recomputes ratios, normalization,
+checksum counts and frozen artifact hashes. The
+[receipt](wasm4-repeated-20261217-receipt.json) identifies the exact report.
+Managed capture `dcca155f7b10b28d26d87ab76ad32afc4ff3` and independent audit
+`0b14c8bb17de51a6c58944d75a27a4c1cf4d` exited 0.
+Artifacts remain at `/var/tmp/harmony/wasm4-repeated-20261217`. Reproduce with the
+[retained capture instructions](../../../tests/benchmarks/wasm4/README.md).

@@ -75,13 +75,21 @@
       "report": "plans/zx04/suites/tk.json",
       "sha256": "a8cef965fc63db7630b43c116fc8eed6029bff365591f4722841fc0e5d9ef29b",
       "measured": "2026-12-16T13:24:57.784768+00:00",
-      "runtimes": ["CPython", "Cython", "ZX04", "ZX04 AOT"]
+      "runtimes": [
+        "CPython",
+        "Cython",
+        "ZX04",
+        "ZX04 AOT"
+      ]
     },
     "modules": {
       "report": "plans/zx04/suites/modules.json",
       "sha256": "91c8b89b0910cc1004ea00a5c449a0412e7ab5815ccb96ac816bb3486868bfaf",
       "measured": "2026-12-16T13:29:51+00:00",
-      "modules": ["marked", "xterm"]
+      "modules": [
+        "marked",
+        "xterm"
+      ]
     },
     "shovey": {
       "report": "site/assets/shovey-benchmarks-linux.json",
@@ -118,16 +126,17 @@
     "wasm4": {
       "report": "site/assets/wasm4-benchmarks.json",
       "summary": "plans/zx04/suites/wasm4-current-20261217.md",
-      "sha256": "e96ceecb7cc1b978dc0f8589652cb6bec4d6dcbfb9c62734df9797b3e34d274b",
-      "measured": "2026-12-17T01:17:40.703Z",
+      "sha256": "25ae72d0be1f63c2dc8c75913f4b4d4c14ce62208fcb00333705d97d43423fec",
+      "measured": "2026-12-17T02:28:55.704Z",
       "workloads": 9,
-      "execution": "Chromium JavaScript-compiled ZX04; zero linked numeric Wasm roots"
+      "execution": "Chromium closed numeric Wasm graphs; nine linked roots, zero interpreted diagnostic entries",
+      "timing_repetitions": 128
     }
   },
   "open": {
     "cleverwasm": "Current 76 paired inputs take 199.91 times as long on the geometric mean of warm medians. The fixed 65 alone take 198.36 times as long. All pairs favor cleverWASM; 84 inputs were not remeasured and two interrupted builds remain unknown.",
-    "wasm4": "All nine current drawing workloads favor stock WASM-4; the geometric mean of median ratios is 6.41. All 31 ZX04 image bodies compile to JavaScript, but none of eight numeric candidates links into Wasm. Diagnose this browser path separately from Linux LLVM.",
-    "shovey": "The current seven-pair rendered median ratio is 1.84051. The 2x target is missed by 52.4955ms at this LÖVE median. Move processing, encoding and board setup remain slower than LÖVE.",
+    "wasm4": "All nine workloads paired; geometric mean median ratio2.99, ZX04 wins2. Vertical lines remain13.61 times slower. Actual numeric Wasm graphs execute; repeated-call timing differs from older single-call reports.",
+    "shovey": "The current seven-pair rendered median ratio is 1.84051. The 2x target is missed by 52.4955ms at this L\u00d6VE median. Move processing, encoding and board setup remain slower than L\u00d6VE.",
     "android": "Downloaded ZX04 execution and ARMv7 checks do not establish ARM64 native promotion or Android performance parity."
   }
 }

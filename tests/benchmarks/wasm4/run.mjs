@@ -52,6 +52,7 @@ fs.writeFileSync(
   ) + "\n"
 );
 const version = "2.7.1";
+const repetitions = 128;
 const workloads = [
   ["Lines", "Horizontal lines", "48 pixels each"],
   ["Lines", "Vertical lines", "48 pixels each"],
@@ -268,7 +269,7 @@ async function measure(runtime, script, diagnostic = false) {
       await page.evaluate(() => window.startProfile());
     }
     const results = await page.evaluate(
-      ({ count, diagnostic }) => {
+      ({ count, diagnostic, repetitions }) => {
         if (!crossOriginIsolated) {
           throw Error("High resolution timing requires cross-origin isolation");
         }
@@ -276,13 +277,22 @@ async function measure(runtime, script, diagnostic = false) {
         const batches = [];
         for (let task = 0; task < count; task++) {
           const ms = [],
+            elapsed_ms = [],
             hashes = [],
+            reference_hashes = [],
             drawProfiles = [];
           for (let seed = 0; seed < 7; seed++) {
+            if (!diagnostic) {
+              reset();
+              draw(task, seed);
+              reference_hashes.push(checksum() >>> 0);
+            }
             reset();
             const profileBefore = diagnostic ? window.readProfile() : undefined;
             const start = performance.now();
-            draw(task, seed);
+            for (let repeat = 0; repeat < repetitions; repeat++) {
+              draw(task, seed);
+            }
             const elapsed = performance.now() - start;
             if (diagnostic) {
               const profileAfter = window.readProfile();
@@ -306,15 +316,25 @@ async function measure(runtime, script, diagnostic = false) {
               drawProfiles.push(delta);
             }
             if (seed >= 2) {
-              ms.push(elapsed);
+              elapsed_ms.push(elapsed);
+              ms.push(elapsed / repetitions);
             }
-            hashes.push(checksum() >>> 0);
+            const hash = checksum() >>> 0;
+            if (!diagnostic && hash !== reference_hashes[seed]) {
+              throw Error(`Repeated draw changed framebuffer for ${task}/${seed}`);
+            }
+            hashes.push(hash);
           }
-          batches.push({ ms, hashes, ...(diagnostic ? { drawProfiles } : {}) });
+          batches.push({
+            ms,
+            elapsed_ms,
+            hashes,
+            ...(!diagnostic ? { reference_hashes } : { drawProfiles })
+          });
         }
         return batches;
       },
-      { count: workloads.length, diagnostic }
+      { count: workloads.length, diagnostic, repetitions: diagnostic ? 1 : repetitions }
     );
     if (errors.length) {
       throw Error(`Browser errors: ${errors.join("; ")}`);
@@ -354,6 +374,14 @@ try {
     pairs: 4,
     samples: 5,
     warmups: 2,
+    timing: {
+      repetitions,
+      draws_per_call: 96,
+      unit: "milliseconds per draw call",
+      normalization: "elapsed_ms / repetitions",
+      reference: "Each repeated framebuffer must match an untimed single call",
+      diagnostic_repetitions: 1
+    },
     ziran: revision(root, ["src", "ziran", "Makefile"]),
     module: revision(path.join(root, "modules/wasm4"), ["."]),
     wasm4: version,

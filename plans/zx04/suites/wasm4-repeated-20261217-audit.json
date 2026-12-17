@@ -1,0 +1,86 @@
+{
+  "verified": true,
+  "report_sha256": "25ae72d0be1f63c2dc8c75913f4b4d4c14ce62208fcb00333705d97d43423fec",
+  "capture_job": "dcca155f7b10b28d26d87ab76ad32afc4ff3",
+  "matched": 9,
+  "warm_samples": 360,
+  "warmups": 144,
+  "checksum_validated_brackets": 504,
+  "reference_checks": 504,
+  "repetitions_per_bracket": 128,
+  "diagnostic_batches": 63,
+  "median_ratio_geomean": 2.991643949577437,
+  "p95_ratio_geomean": 2.6373521834303686,
+  "zx_wins": 2,
+  "workloads": [
+    {
+      "name": "Horizontal lines",
+      "zx_ms": 0.004355468729045242,
+      "wasm4_ms": 0.002812499995343387,
+      "median_ratio": 1.548611106224542,
+      "p95_ratio": 1.2142857100620292
+    },
+    {
+      "name": "Vertical lines",
+      "zx_ms": 0.03828124998835847,
+      "wasm4_ms": 0.0028125000244472176,
+      "median_ratio": 13.61111098865944,
+      "p95_ratio": 13.012987097432791
+    },
+    {
+      "name": "Spokes",
+      "zx_ms": 0.07601562500349246,
+      "wasm4_ms": 0.01187499999650754,
+      "median_ratio": 6.401315791650425,
+      "p95_ratio": 6.245341617033845
+    },
+    {
+      "name": "Rectangles",
+      "zx_ms": 0.020742187480209395,
+      "wasm4_ms": 0.021777343761641532,
+      "median_ratio": 0.9524663662950734,
+      "p95_ratio": 0.9734789411884829
+    },
+    {
+      "name": "Ovals",
+      "zx_ms": 0.021738281269790605,
+      "wasm4_ms": 0.022519531223224476,
+      "median_ratio": 0.9653078944810287,
+      "p95_ratio": 0.8667664690528055
+    },
+    {
+      "name": "Monochrome sprites",
+      "zx_ms": 0.0783789062697906,
+      "wasm4_ms": 0.01937499997438863,
+      "median_ratio": 4.04536290959473,
+      "p95_ratio": 2.2546448067533222
+    },
+    {
+      "name": "Four-color sprites",
+      "zx_ms": 0.07849609374534339,
+      "wasm4_ms": 0.0198242187325377,
+      "median_ratio": 3.959605914583,
+      "p95_ratio": 3.7314487664510727
+    },
+    {
+      "name": "Atlas regions",
+      "zx_ms": 0.025273437524447218,
+      "wasm4_ms": 0.007421874994179234,
+      "median_ratio": 3.405263163859329,
+      "p95_ratio": 3.2009569540030025
+    },
+    {
+      "name": "Bitmap labels",
+      "zx_ms": 0.09972656250465661,
+      "wasm4_ms": 0.03515625,
+      "median_ratio": 2.8366666667991214,
+      "p95_ratio": 2.7529286482747417
+    }
+  ],
+  "provenance": {
+    "source_files": 595,
+    "source_snapshot_sha256": "636aca0509790fb0f9374a89b8f3ad5ff93b66f4605e604d5fc1a318ab7480da",
+    "canonical_inputs_unchanged": true,
+    "tools_unchanged": true
+  }
+}

@@ -363,7 +363,12 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     return layout_input(b, idx, &box);
   }
   if (kind == ELEM_BUTTON) {
-    return layout_button(b, idx, &box);
+    int bottom = layout_button(b, idx, &box);
+    if (cb_owner == idx) {
+      cb_w = n->w;
+    }
+    defer_positioned(b, n, cx, cy, n->w - pl - pr, color, size, font, weight, italic);
+    return bottom;
   }
 
   if (((st->flags & STYLE_BG) && st->bg != STYLE_TRANSPARENT) || st->shadows.count ||

@@ -134,6 +134,10 @@ declare module "*.ttf" {
   const font: import("ziran").Resource;
   export default font;
 }
+declare module "*.otf" {
+  const font: import("ziran").Resource;
+  export default font;
+}
 declare module "*.png" {
   const image: import("ziran").Resource;
   export default image;

@@ -520,6 +520,14 @@ GpuImage *gpu_image_create(const GpuPixels *p) {
                       : NULL;
 }
 
+int gpu_image_width(const GpuImage *image) {
+  return image ? image->width : 0;
+}
+
+int gpu_image_height(const GpuImage *image) {
+  return image ? image->height : 0;
+}
+
 void gpu_image_retain(GpuImage *image) {
   if (image) {
     __atomic_add_fetch(&image->references, 1, __ATOMIC_RELAXED);

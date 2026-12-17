@@ -172,6 +172,10 @@ typedef struct {
   LuaRequire *dependencies;
   LuaGlobal *globals;
   size_t global_count, global_capacity;
+  /* The implicit ziran/lua import and its for_number export when the
+     program runs a numeric for loop. */
+  SourceModule *library;
+  Symbol *for_number;
 } LuaModule;
 
 LuaModule *lua_parse_file(Frontend *, SourceModule *);

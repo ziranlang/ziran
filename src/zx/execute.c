@@ -4,7 +4,6 @@
 #include "typed.h"
 #include "lua_fast.h"
 #include "loops.h"
-#include "byte_builder.h"
 #ifdef ZIRAN_GUEST_PROFILE
 #include "guest.h"
 #endif
@@ -143,12 +142,6 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
       R(a[0]) = zx_lua_fetch(r, R(a[1]), R(a[2]), a[3]);
       pc++;
       continue;
-    }
-    if (instruction->op == ZX_OP_LUA_TABLE && count == 3 && !a[1] && !a[2]) {
-      ZxValue result;
-      if (zx_byte_builder(r, &frame, &r->program.functions[index], pc, &result)) {
-        return zx_debug_return(r, &frame, result);
-      }
     }
     switch (instruction->op) {
 #define ZX_INSTRUCTION(name, number, operands, ...)                                    \

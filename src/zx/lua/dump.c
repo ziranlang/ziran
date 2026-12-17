@@ -123,7 +123,6 @@ static int relocate(Dump *dump, const ZxFunction *fn, ZxInstruction *op,
   case ZX_OP_ARGUMENT:
   case ZX_OP_VARARGS:
   case ZX_OP_LUA_CONCAT:
-  case ZX_OP_LUA_FOR_NUMBER:
   case ZX_OP_LINE:
   case ZX_OP_CLEAR:
     return 1;

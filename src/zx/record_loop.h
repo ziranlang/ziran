@@ -47,8 +47,8 @@ static int record_traversal(ZxFrame *frame, const ZxInstruction *code,
     ZxValue out;
     if (op->op == ZX_OP_NUMBER) {
       out = zx_number_bits(a[1] | (uint64_t)a[2] << 32);
-    } else if ((op->op == ZX_OP_LUA_FOR_NUMBER || op->op == ZX_OP_MOVE) &&
-               a[1] > first && a[1] < end && v[a[1] - first].type == ZX_NUMBER) {
+    } else if (op->op == ZX_OP_MOVE && a[1] > first && a[1] < end &&
+               v[a[1] - first].type == ZX_NUMBER) {
       out = v[a[1] - first];
     } else if (op->op == ZX_OP_LUA_UNARY && a[1] == ZX_LUA_LEN && a[2] < outer->step &&
                a[2] < outer->limit && a[2] < outer->counter &&

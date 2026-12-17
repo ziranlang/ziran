@@ -904,11 +904,18 @@ static void repeat_statement(Emit *e, LuaNode *n) {
   leave_loop(e, &loop, here(e));
 }
 
+/* Numeric for bounds coerce through the ziran/lua module entry, a plain
+   dynamic call with no guard and no fallback. The module names the
+   offending part when a bound is not a number. */
 static uint32_t for_number(Emit *e, LuaNode *n, uint32_t operand) {
   if (n->kind == LUA_NUMBER) {
     return number(e, n->number);
   }
-  return TEMP(e, LUA_FOR_NUMBER, expression(e, n), operand);
+  uint32_t value = expression(e, n);
+  LuaModule *lua = e->module->lua;
+  uint32_t function = TEMP(e, GLOBAL_GET, (uint32_t)lua->library->index,
+                           (uint32_t)lua->for_number->slot);
+  return TEMP(e, LUA_CALL, ZX_LUA_KEEP, function, value, number(e, operand));
 }
 
 static void numeric_for(Emit *e, LuaNode *n) {

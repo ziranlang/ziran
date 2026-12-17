@@ -62,9 +62,6 @@ static int block_bounds(ZxFrame *frame, const BlockSlots *slots, unsigned counte
       v[a[0]] = v[a[1]];
     } else if (op->op == ZX_OP_NUMBER) {
       v[a[0]] = zx_number_bits(a[1] | (uint64_t)a[2] << 32);
-    } else if (op->op == ZX_OP_LUA_FOR_NUMBER && a[1] < slots->n &&
-               v[a[1]].type == ZX_NUMBER) {
-      v[a[0]] = v[a[1]];
     } else if (op->op == ZX_OP_LUA_UNARY && a[1] == ZX_LUA_LEN && a[2] < slots->n &&
                v[a[2]].type == ZX_TABLE &&
                zx_table_metatable(v[a[2]]).type == ZX_VOID) {

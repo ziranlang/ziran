@@ -547,9 +547,6 @@ static void primitive03(Decode03 *d, uint32_t *a, uint32_t n, Value03 *v) {
   case ZX_OP_LUA_UNARY:
     require03(in, a[1] < 3, "invalid Lua unary selector");
     break;
-  case ZX_OP_LUA_FOR_NUMBER:
-    require03(in, a[2] < 3, "invalid Lua for operand");
-    break;
   case ZX_OP_OBJECT:
   case ZX_OP_SPREAD_ARRAY:
     require03(in, (n - 1) % 2 == 0, "invalid pair list");

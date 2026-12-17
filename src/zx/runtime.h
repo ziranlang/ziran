@@ -777,7 +777,6 @@ ZxValue zx_lua_pack(ZxRuntime *, const ZxValue *values, size_t count);
 size_t zx_lua_unpack(ZxValue values, const ZxValue **items);
 int zx_lua_is_pack(ZxValue);
 ZxValue zx_lua_first(ZxValue);
-ZxValue zx_lua_for_number(ZxRuntime *, ZxValue, uint32_t which);
 ZxValue zx_lua_string(ZxRuntime *, const char *bytes, size_t length);
 ZxValue zx_lua_literal(ZxRuntime *, uint32_t index, ZxValue text);
 ZxValue zx_lua_bytes(ZxRuntime *, ZxValue string);

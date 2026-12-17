@@ -45,7 +45,6 @@ export const schema: [string, number, number][] = [
   ["ARGUMENT", 43, 2],
   ["VARARGS", 44, 2],
   ["LUA_CONCAT", 45, -2],
-  ["LUA_FOR_NUMBER", 46, 3],
   ["LUA_STRING", 47, 2],
   ["LINE", 48, 1],
   ["CLEAR", 50, 2],

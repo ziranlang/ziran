@@ -66,6 +66,9 @@ function requireStatic(condition: unknown): asserts condition {
 }
 
 const numeric = (v: Value) => v.kind === "i32" || v.kind === "u32" || v.kind === "f64";
+// Calls pass doubles by value. Reconstruct the integer projection in the
+// callee only when every caller of this specialization proves the same bound.
+const wordSized = (v: Value) => v.low !== undefined && v.low.max <= 0xffffffff;
 const machine = (v: Value) => (v.kind === "f64" || v.kind === "pointer" ? F64 : I32);
 const same = (x: Value, y: Value) =>
   x === y ||
@@ -258,7 +261,10 @@ class Linker {
   }
 
   compile(id: number, args: Value[]): Kernel {
-    const key = id + ":" + args.map((v) => v.kind + (v.id ?? "")).join(",");
+    const key =
+      id +
+      ":" +
+      args.map((v) => v.kind + (v.id ?? "") + (wordSized(v) ? ":word" : "")).join(",");
     const previous = this.cache.get(key);
     if (previous) {
       return previous;
@@ -468,10 +474,10 @@ class Frame {
     if (this.widen.has(r) && (kind === "i32" || kind === "u32")) {
       // Evaluate once, retaining the exact integer projection when a reused
       // physical register also needs a double representation on another edge.
-      const local = this.assign(r, I32, bytes, pure);
-      projected = { max: 0xffffffff, bytes: [~local] };
-      bytes = [~local, kind === "u32" ? op.floatu : op.float];
-      kind = "f64";
+      const bits = this.assign(r, I32, bytes, pure);
+      const local = this.assign(r, F64, [~bits, kind === "u32" ? op.floatu : op.float]);
+      this.regs[r] = { kind: "f64", local, low: { max: 0xffffffff, bytes: [~bits] } };
+      return;
     }
     const local = this.assign(r, machine({ kind }), bytes, pure);
     const low = projected
@@ -817,7 +823,13 @@ class Frame {
       case OP.LOCAL_GET: {
         const param = this.args[b];
         requireStatic(param);
-        this.set(a, param.kind, [~b], param.id);
+        this.set(
+          a,
+          param.kind,
+          [~b],
+          param.id,
+          wordSized(param) ? { max: 0xffffffff, bytes: [~b, op.call, word] } : undefined
+        );
         return;
       }
       case OP.I32_ARGUMENT: {
@@ -871,11 +883,9 @@ class Frame {
       case OP.MOVE: {
         const src = this.reg(b);
         if (numeric(src) || src.kind === "bool" || src.kind === "pointer") {
-          if (numeric(src) && this.widen.has(a)) {
-            this.set(a, "f64", asDouble(src));
-          } else {
-            this.set(a, src.kind, read(src), src.id);
-          }
+          // Copy both representations into the destination's own locals, even
+          // when a loop or branch widens the destination to f64.
+          this.set(a, src.kind, read(src), src.id, src.low);
         } else {
           this.regs[a] = src;
         }

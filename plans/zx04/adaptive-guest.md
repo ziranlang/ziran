@@ -70,24 +70,44 @@ within a single host dispatch. This keeps a long series of cheap taps from
 loading the compiler. It uses the existing counters without reading the
 clock on every call. Counters cover the first 65,536 original functions.
 Later dynamic functions and async bodies are ineligible. Each instance
-admits at most four distinct bodies, with one worker across instances.
-Each snapshot holds 8–384 instructions, at most
-2,048 operand words, 64 parameters and 1,024 slots each for locals and
-registers. The output stream allows 512 KiB of IR. The cumulative 1.5 s
+admits at most four distinct original function IDs, including dependencies,
+with one worker across instances. Admission lasts for the instance lifetime;
+failed or cancelled work does not reopen the ID budget. Each snapshot holds
+one root and optional scalar dependencies, sharing the existing limit of
+384 instructions, 2,048 operand words and 64 parameters. The root retains its
+8-instruction minimum. Each function has at most 1,024 slots each for locals
+and registers. The output stream allows 512 KiB of IR. The cumulative 1.5 s
 worker time budget gates admission and publication. A running LLVM pass can
 finish after cancellation or the deadline. Its result cannot be installed.
 
-The worker receives an independent copy of a verified function. It lowers
-that copy with `compiler_llvm_body`, binds the packaged executor's helper
-addresses and verifies the LLVM module. LLVM MCJIT targets the device CPU.
-A 256 KiB reservation per body separates code and data pages. Finalization
-seals text RX, data read-only, flushes the instruction cache and checks the
+The owner copies a bounded group from the verified graph, starting with the
+admitted root. Optional dependencies have synchronous, capture-free signatures
+with one to eight Number parameters. The snapshot owns all instructions,
+operands and parameters. Original function IDs stay separate from local LLVM
+symbol ordinals. The worker receives no runtime, heap or live global pointers.
+It lowers the group with `compiler_llvm_guest`, binds the packaged executor's
+helper addresses and verifies the LLVM module.
+
+The shared emitter uses a direct scalar entry only when its register facts
+prove every argument is a Number and the arity matches exactly. Positional
+arguments cross that internal LLVM boundary as doubles. Results cross as
+doubles only when the shared control-flow proof establishes Number at every
+return; other results remain boxed. Frames and roots use the same managed
+slots, depth checks, debug returns and safepoints as ordinary execution.
+Snapshot global bindings supply candidate identities. Every optimized call
+checks its live capture-free closure against the original function ID, so
+replacements and early reads keep the ordinary CALL semantics. Calls outside
+the admitted group continue through the existing executor. LLVM MCJIT targets the device CPU.
+A 256 KiB reservation per compilation group separates code and data pages.
+Finalization seals text RX, data read-only, flushes the instruction cache and checks the
 entry is in sealed text. The compiler engine and context are discarded on
 the worker. Unused pages are returned. The library stays mapped in the host
 process, so peak memory and APK cost matter even for tiny guest functions.
 
-Only the guest owner publishes an entry, between protected calls. Existing
-frames finish in place. New entries use the same closures, argument handling,
+Only the guest owner publishes the root entry, between protected calls.
+Its single retained mapping owns the entire group. Dependencies become ordinary
+published roots only through their own later admission. Existing frames finish
+in place. New entries use the same closures, argument handling,
 roots, register slots, globals, broker and exception machinery as packaged
 LLVM bodies. Android memory pressure invalidates outstanding jobs and stops
 publication at the next boundary. Close immediately cancels and removes
@@ -97,9 +117,11 @@ cannot receive an old worker's result. Compiler errors stop further admissions
 and are logged separately from close and pressure cancellation.
 
 `ZXGuest` logs first acknowledged input, published function and module IDs,
-worker time, text bytes, per-body entries on retirement and instance totals on
-close. Counts are guest body entries, excluding host execution and internal
-iterations executed by loop helpers. A cancelled job that has yet to return
+worker time, text bytes, ordinary root entries and typed entries by original
+function ID on retirement, and instance totals on close. Each typed entry is
+attributed to its retained root group, including when the same dependency has
+also been published separately. Counts are guest body entries, excluding host
+execution and internal iterations executed by loop helpers. A cancelled job that has yet to return
 has no elapsed time in the close record.
 
 ## Reproduce the independent execution check
@@ -132,6 +154,26 @@ compiled entries in the sustained adaptive run and identical combined counts
 and saved outputs across modes. It prints SHA-256 digests, elapsed time and
 process peak RSS from `VmHWM`. This test directly invokes projected callbacks.
 Presentation and input latency require the separate Inner Breeze device run.
+
+The Linux group regression uses two independent images, each with two nonzero
+root IDs and a shared scalar dependency. Build it with the current compiler:
+
+```sh
+groups=$(mktemp -d)/groups
+ZIRAN_COMPILE="$PWD/build/ziran-compile" \
+  bash tests/benchmarks/guest/build_groups.sh "$groups"
+python3 tests/benchmarks/guest/check_groups.py "$groups"
+python3 tests/benchmarks/guest/check_counts.py
+```
+
+It changes a live callee after snapshotting and again after publication. Each
+generated root and its portable body must match an independent C calculation.
+The check records emitted IR, original IDs, ordinary entries and typed entries
+attributed to their owning mapping. Cancellation removes future entries while
+both mappings survive until runtime disposal and explicit guest release.
+The snapshot unit in `tests/benchmarks/guest/snapshot.c` separately checks owned
+storage, aggregate budgets, short scalar dependencies, the original-function
+admission limit and mapping lifetime; it does not execute generated code.
 
 ## Replacement and suspended native calls
 

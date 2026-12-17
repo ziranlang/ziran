@@ -6,6 +6,9 @@
 #include "native_abi.h"
 #include <stdlib.h>
 #include <stdio.h>
+#ifdef ZIRAN_GUEST_LLVM
+#include "guest.h"
+#endif
 #if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
 #include "execution_profile.h"
 #endif
@@ -18,6 +21,10 @@ typedef struct {
   uint64_t declined, final_iterations;
   uint8_t misses;
   void *span;
+#ifdef ZIRAN_GUEST_LLVM
+  ZxGuest *guest;
+  uint32_t guest_owner;
+#endif
 } Invocation;
 
 typedef uint32_t (*Body)(Invocation *, ZxValue *, const ZxValue *, ZxValue *, uint32_t);
@@ -178,6 +185,13 @@ void zx_ir_scalar_enter(Invocation *parent, Invocation *ctx, const ZxValue *clos
   ZxRuntime *r = parent->runtime;
   const ZxFunction *fn = &r->program.functions[id];
   *ctx = (Invocation){.runtime = r, .arguments = arguments, .length = fn->arity};
+#ifdef ZIRAN_GUEST_LLVM
+  ctx->guest = parent->guest;
+  ctx->guest_owner = parent->guest_owner;
+  if (ctx->guest) {
+    zx_guest_compiled_hit(ctx->guest, ctx->guest_owner, id);
+  }
+#endif
 #ifdef ZIRAN_NATIVE_COUNTS
   __atomic_fetch_add(&counts[id], UINT64_C(1), __ATOMIC_RELAXED);
 #endif
@@ -211,10 +225,18 @@ void zx_ir_scalar_leave(Invocation *ctx, ZxValue *result) {
 }
 
 static ZxValue invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *args,
-                      size_t argc) {
+                      size_t argc, int guest_entry) {
   uint32_t id = closure.heap->function;
   const ZxFunction *fn = &r->program.functions[id];
   Invocation ctx = {.runtime = r, .arguments = args, .length = argc};
+#ifdef ZIRAN_GUEST_LLVM
+  if (guest_entry) {
+    ctx.guest = zx_guest_state(r);
+    ctx.guest_owner = id;
+  }
+#else
+  (void)guest_entry;
+#endif
   ZxFrame *f = &ctx.activation;
   if (!fn->arity) {
     zx_enter_untyped(r, f, closure, args, argc, fn->registers, fn->locals, 0);
@@ -233,30 +255,34 @@ static ZxValue enter(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
 #ifdef ZIRAN_NATIVE_COUNTS
   __atomic_fetch_add(&counts[id], UINT64_C(1), __ATOMIC_RELAXED);
 #endif
-  return invoke(zx_bodies[id], r, closure, args, argc);
+  return invoke(zx_bodies[id], r, closure, args, argc, 0);
 }
 
 #ifdef ZIRAN_GUEST_LLVM
-#include "guest.h"
-
 ZxValue zx_guest_enter(ZxRuntime *r, ZxValue closure, const ZxValue *args,
                        size_t argc) {
   Body body = (Body)zx_guest_address(zx_guest_state(r), closure.heap->function);
-  return invoke(body, r, closure, args, argc);
+  return invoke(body, r, closure, args, argc, 1);
 }
 
 /* Only the operations available to the ordinary compiled executor can be
    referenced by the emitter. No lookup of host exports by guest strings. */
 #define SYMBOL(name) {#name, (void (*)(void))name}
-const ZxGuestSymbol zx_guest_symbols[] = {
-    SYMBOL(zx_ir_field), SYMBOL(zx_ir_byte_get), SYMBOL(zx_ir_truth),
-    SYMBOL(zx_ir_poll),  SYMBOL(zx_ir_backedge), SYMBOL(zx_ir_missing_return),
+const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_enter),
+                                          SYMBOL(zx_ir_scalar_leave),
+                                          SYMBOL(zx_ir_scalar_target),
+                                          SYMBOL(zx_ir_field),
+                                          SYMBOL(zx_ir_byte_get),
+                                          SYMBOL(zx_ir_truth),
+                                          SYMBOL(zx_ir_poll),
+                                          SYMBOL(zx_ir_backedge),
+                                          SYMBOL(zx_ir_missing_return),
 #define ZX_COMPILED_OPS
 #define ZX_INSTRUCTION(name, id, count, ...) SYMBOL(zx_op_##name),
 #include "instructions.def"
 #undef ZX_INSTRUCTION
 #undef ZX_COMPILED_OPS
-    {NULL, NULL}};
+                                          {NULL, NULL}};
 #undef SYMBOL
 #endif
 

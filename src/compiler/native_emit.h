@@ -3,6 +3,17 @@
 #include "../zx/encode.h"
 
 void compiler_llvm_body(FILE *, const ZxFunction *, uint32_t id);
+
+/* A bounded, owned guest snapshot. Function ordinals are local to this group;
+ * runtime_ids and instruction operands retain the verified program identities.
+ */
+typedef struct {
+  uint32_t module, slot, function;
+} CompilerNativeBinding;
+
+void compiler_llvm_guest(FILE *, const ZxFunction *, const uint32_t *runtime_ids,
+                         uint32_t count, const CompilerNativeBinding *,
+                         uint32_t binding_count, uint32_t context_size);
 void compiler_llvm(FILE *, const ZxProgram *, CompilerImage, int functions_only,
                    const char *app_root, const signed char *heat, const char *profile);
 #ifdef __linux__

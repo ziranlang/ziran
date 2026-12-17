@@ -14,6 +14,37 @@ def run(*args):
     return process.stdout.strip()
 
 
+def compiled_entries(log, stats):
+    """Every native entry has one ordinary-root or owner/typed accounting row."""
+    published = [int(n) for n in re.findall(r'^ZXGuest publish id=(\d+)\b', log, re.M)]
+    sizes = {int(root): int(size) for root, size in re.findall(
+        r'^ZXGuest publish id=(\d+)\b[^\n]*\bbodies=(\d+)\b', log, re.M)}
+    ordinary_rows = [(int(i), int(n)) for i, n in re.findall(
+        r'^ZXGuest retire id=(\d+) compiled=(\d+)$', log, re.M)]
+    typed_rows = [(int(root), int(callee), int(n)) for root, callee, n in re.findall(
+        r'^ZXGuest retire root=(\d+) typed_id=(\d+) compiled=(\d+)$', log, re.M)]
+    assert sum(line.startswith('ZXGuest retire ') for line in log.splitlines()) == (
+        len(ordinary_rows) + len(typed_rows)), 'Malformed retirement row'
+    ordinary = dict(ordinary_rows)
+    typed = {(root, callee): n for root, callee, n in typed_rows}
+    assert len(published) == len(set(published)) == int(stats['published'])
+    assert len(ordinary_rows) == len(ordinary) == len(published)
+    assert set(ordinary) == set(published)
+    assert set(sizes) == set(published), 'Missing snapshot body count'
+    assert len(typed_rows) == len(typed), 'Duplicate typed counter'
+    assert all(root in ordinary for root, _ in typed), 'Typed row has unpublished owner'
+    # Every group snapshot includes its root, even when typed recursion is zero.
+    assert all((root, root) in typed for root in ordinary), 'Missing typed root row'
+    assert len({callee for _, callee in typed} | set(ordinary)) <= 4
+    assert all(sum(owner == root for owner, _ in typed) == sizes[root]
+               and 1 <= sizes[root] <= 4 for root in ordinary), 'Missing/extra typed group row'
+    # A dependency independently published later has its own ordinary entries;
+    # these differ from typed entries attributed to another root's mapping.
+    total = sum(ordinary.values()) + sum(typed.values())
+    assert total == int(stats['compiled']), (ordinary, typed, stats)
+    return total
+
+
 def measure(mode, result, digest):
     expected = ['0/17', '1/2813053435', '240/90009', '17/2813053427', '96/17377']
     assert result.stdout.splitlines() == expected
@@ -30,9 +61,7 @@ def measure(mode, result, digest):
         if mode == 'portable' or i <= 1:
             assert stats['attempts'] == stats['published'] == stats['compiled'] == '0'
         assert int(stats['published']) <= int(stats['attempts']) <= 4
-        entries = re.findall(r'retire id=\d+ compiled=(\d+)', log[i])
-        assert len(entries) == int(stats['published'])
-        assert sum(map(int, entries)) == int(stats['compiled'])
+        compiled_entries(log[i], stats)
         if mode == 'adaptive' and i == 2:
             assert int(stats['compiled']) > 0 and int(stats['published']) > 0
             assert 0 < int(stats['ns']) <= 1_500_000_000
@@ -61,6 +90,10 @@ def execute(mode, out, adb, remote, images, retirement=False):
     print(result.stderr, end='', flush=True)
     result.check_returncode()
     assert 'compile failed' not in result.stderr and 'cannot start' not in result.stderr
+    logs = result.stderr.split('ZXGuest close sha=')
+    for i, segment in enumerate(logs[1:]):
+        stats = dict(re.findall(r'(\w+)=(\d+)', segment.splitlines()[0]))
+        compiled_entries(logs[i], stats)
     return result
 
 

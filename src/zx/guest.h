@@ -8,6 +8,8 @@ typedef struct ZxGuest ZxGuest;
 ZxGuest *zx_guest_open(ZxRuntime *, const char *digest);
 ZxGuest *zx_guest_state(ZxRuntime *);
 void zx_guest_hit(ZxGuest *, uint32_t id, int backedge);
+/* One successful typed entry, including calls in retained cancelled mappings. */
+void zx_guest_compiled_hit(ZxGuest *, uint32_t owner_root_id, uint32_t callee_id);
 void zx_guest_boundary(ZxGuest *, ZxRuntime *, int interacted);
 void zx_guest_cancel(ZxGuest *, ZxRuntime *);
 void zx_guest_release(ZxGuest *);

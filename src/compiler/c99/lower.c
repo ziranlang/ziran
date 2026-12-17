@@ -1462,7 +1462,8 @@ static uint32_t linear_dynamic_truth(Emit *e, uint32_t v);
 
 static uint32_t typed_condition(Emit *e, CExpr *expr) {
   if (c99_is_complex(expr->type)) {
-    uint32_t truth = typed_cast(e, typed_value(e, expr), expr->type, c99_int_type(C_BOOL));
+    uint32_t truth =
+        typed_cast(e, typed_value(e, expr), expr->type, c99_int_type(C_BOOL));
     return typed_compare(e, V3_I32, 1, truth, typed_const(e, V3_I32, 0));
   }
   if (linear_dynamic(expr->type)) {
@@ -1735,8 +1736,10 @@ static uint32_t linear_load(Emit *e, uint32_t address, CType *t) {
     CType *real = c99_int_type(C_DOUBLE);
     size_t width = c99_width(part);
     uint32_t x = TEMP(e, TYPED_LOAD, linear_load_kind(e, part), address);
-    uint32_t y = TEMP(e, TYPED_LOAD, linear_load_kind(e, part), linear_offset(e, address, width));
-    return complex_value(e, t, typed_cast(e, x, part, real), typed_cast(e, y, part, real));
+    uint32_t y = TEMP(e, TYPED_LOAD, linear_load_kind(e, part),
+                      linear_offset(e, address, width));
+    return complex_value(e, t, typed_cast(e, x, part, real),
+                         typed_cast(e, y, part, real));
   }
   if (t->kind == C_FUNCTION || t->kind == C_VOID) {
     linear_unsupported(e, NULL, "loading a function or void object");
@@ -1798,17 +1801,17 @@ static int linear_cast(Emit *e, uint32_t v, CType *from, CType *to, uint32_t *ou
       if (to->kind == C_BOOL) {
         uint32_t y = linear_part(e, v, "imag");
         uint32_t zero = typed_const(e, V3_F64, 0);
-        uint32_t either = typed_op(e, V3_I32, V3_BOR,
-                                   typed_truth(e, typed_compare(e, V3_F64, 1, x, zero)),
-                                   typed_truth(e, typed_compare(e, V3_F64, 1, y, zero)));
+        uint32_t either = typed_op(
+            e, V3_I32, V3_BOR, typed_truth(e, typed_compare(e, V3_F64, 1, x, zero)),
+            typed_truth(e, typed_compare(e, V3_F64, 1, y, zero)));
         *out = either;
       } else {
         *out = typed_cast(e, x, real, to);
       }
     } else {
-      *out = from->kind == to->kind
-                 ? v
-                 : complex_value(e, to, linear_part(e, v, "real"), linear_part(e, v, "imag"));
+      *out = from->kind == to->kind ? v
+                                    : complex_value(e, to, linear_part(e, v, "real"),
+                                                    linear_part(e, v, "imag"));
     }
     return 1;
   }
@@ -1877,10 +1880,10 @@ static uint32_t linear_abi_unbox(Emit *e, uint32_t v, CType *t) {
     return linear_unbox(e, v, t);
   }
   CType *real = c99_int_type(C_DOUBLE), *word = c99_int_type(C_ULLONG);
-  uint32_t lo = typed_cast(e, TEMP(e, TYPED_UNBOX, V3_F64, component(e, v, "lo")), real,
-                           word);
-  uint32_t hi = typed_cast(e, TEMP(e, TYPED_UNBOX, V3_F64, component(e, v, "hi")), real,
-                           word);
+  uint32_t lo =
+      typed_cast(e, TEMP(e, TYPED_UNBOX, V3_F64, component(e, v, "lo")), real, word);
+  uint32_t hi =
+      typed_cast(e, TEMP(e, TYPED_UNBOX, V3_F64, component(e, v, "hi")), real, word);
   uint32_t shift = typed_const(e, V3_I64, 32);
   return typed_op(e, V3_I64, V3_BOR, lo, typed_op(e, V3_I64, V3_SHL, hi, shift));
 }
@@ -1934,9 +1937,11 @@ static uint32_t linear_function(Emit *e, CVar *var) {
    slot instead of memory, so native code can keep it in a register. */
 static int linear_promotable(CVar *var) {
   CType *t = var->type;
-  return var->storage == 1 && !var->address_taken && !(t->qualifiers & C_QUAL_VOLATILE) &&
-         (!var->definition || var->definition == var) && (c99_is_arithmetic(t) || t->kind == C_POINTER || t->kind == C_ENUM ||
-                              t->kind == C_VALUE) &&
+  return var->storage == 1 && !var->address_taken &&
+         !(t->qualifiers & C_QUAL_VOLATILE) &&
+         (!var->definition || var->definition == var) &&
+         (c99_is_arithmetic(t) || t->kind == C_POINTER || t->kind == C_ENUM ||
+          t->kind == C_VALUE) &&
          !c99_is_complex(t);
 }
 
@@ -1963,7 +1968,8 @@ static uint32_t linear_bits(Emit *e, uint32_t bits, CMember *member) {
                     linear_word_const(e, UINT32_MAX >> (32 - width)));
     if (typed_signed(member->type)) {
       uint32_t shift = linear_word_const(e, 32 - width);
-      bits = typed_op(e, V3_I32, V3_ASHR, typed_op(e, V3_I32, V3_SHL, bits, shift), shift);
+      bits =
+          typed_op(e, V3_I32, V3_ASHR, typed_op(e, V3_I32, V3_SHL, bits, shift), shift);
     }
   }
   CType *source = typed_signed(member->type) ? c99_int_type(C_INT) : linear_word();
@@ -1983,8 +1989,8 @@ static uint32_t linear_bit_store(Emit *e, uint32_t address, uint32_t value,
   uint32_t mask = (UINT32_MAX >> (32 - member->bit_width)) << member->bit_offset;
   uint32_t old = typed_op(e, V3_I32, V3_BAND, linear_load(e, address, storage),
                           linear_word_const(e, ~mask));
-  uint32_t shifted = typed_op(e, V3_I32, V3_SHL, bits,
-                              linear_word_const(e, member->bit_offset));
+  uint32_t shifted =
+      typed_op(e, V3_I32, V3_SHL, bits, linear_word_const(e, member->bit_offset));
   shifted = typed_op(e, V3_I32, V3_BAND, shifted, linear_word_const(e, mask));
   linear_store(e, address, typed_op(e, V3_I32, V3_BOR, old, shifted), storage);
   return linear_bits(e, bits, member);
@@ -2018,7 +2024,8 @@ static CType *linear_object(CExpr *x) {
   case CX_INDEX:
     return linear_indexed(x, &index)->type->base;
   case CX_UNARY:
-    return x->op == '*' && (x->a->type->kind == C_POINTER || x->a->type->kind == C_ARRAY)
+    return x->op == '*' &&
+                   (x->a->type->kind == C_POINTER || x->a->type->kind == C_ARRAY)
                ? x->a->type->base
                : x->type;
   default:
@@ -2049,8 +2056,9 @@ static uint32_t linear_address(Emit *e, CExpr *x) {
     CExpr *index, *pointer = linear_indexed(x, &index);
     uint32_t base = linear_value(e, pointer);
     uint32_t delta = linear_value(e, index);
-    return typed_op(e, V3_I32, V3_ADD, base,
-                    linear_scale(e, delta, index->type, linear_stride(e, pointer->type)));
+    return typed_op(
+        e, V3_I32, V3_ADD, base,
+        linear_scale(e, delta, index->type, linear_stride(e, pointer->type)));
   }
   case CX_MEMBER: {
     CMember *member = (CMember *)x->b;
@@ -2115,8 +2123,8 @@ static uint32_t linear_binary(Emit *e, CExpr *x) {
   if ((x->op == '+' || x->op == '-') && (pa || pb)) {
     CExpr *pointer = pa ? x->a : x->b, *index = pa ? x->b : x->a;
     uint32_t base = linear_value(e, pointer);
-    uint32_t delta = linear_scale(e, linear_value(e, index), index->type,
-                                  linear_stride(e, x->type));
+    uint32_t delta =
+        linear_scale(e, linear_value(e, index), index->type, linear_stride(e, x->type));
     return typed_op(e, V3_I32, x->op == '-' ? V3_SUB : V3_ADD, base, delta);
   }
   linear_unsupported(e, x, "this pointer operation");
@@ -2128,15 +2136,16 @@ static uint32_t linear_combine(Emit *e, CExpr *x, uint32_t old, CType *type) {
     return typed_cast(e, linear_value(e, x->b), x->b->type, type);
   }
   if (linear_address_type(type)) {
-    uint32_t delta = linear_scale(e, linear_value(e, x->b), x->b->type,
-                                  linear_stride(e, type));
+    uint32_t delta =
+        linear_scale(e, linear_value(e, x->b), x->b->type, linear_stride(e, type));
     return typed_op(e, V3_I32, x->op == '-' ? V3_SUB : V3_ADD, old, delta);
   }
   if (c99_is_complex(type) || c99_is_complex(x->b->type)) {
     CType *operation = c99_is_complex(x->b->type) ? x->b->type : type;
     uint32_t left = typed_cast(e, old, type, operation);
     uint32_t right = typed_cast(e, linear_value(e, x->b), x->b->type, operation);
-    return typed_cast(e, complex_binary(e, x->op, left, right, operation), operation, type);
+    return typed_cast(e, complex_binary(e, x->op, left, right, operation), operation,
+                      type);
   }
   int shift = x->op == C_TOK_SHIFT_LEFT || x->op == C_TOK_SHIFT_RIGHT;
   CType *operation = shift ? c99_promote(e->m->c, type) : x->b->type;
@@ -2152,7 +2161,8 @@ static uint32_t linear_assign(Emit *e, CExpr *x) {
   CExpr *target = x->a;
   CType *type = target->type;
   if (target->kind == CX_NAME && linear_slot((CVar *)target->cast)) {
-    uint32_t module = (uint32_t)e->m->module->index, slot = linear_slot((CVar *)target->cast);
+    uint32_t module = (uint32_t)e->m->module->index,
+             slot = linear_slot((CVar *)target->cast);
     uint32_t old = x->op == '=' ? 0 : TEMP(e, GLOBAL_GET, module, slot);
     uint32_t updated = linear_combine(e, x, old, type);
     EMIT(e, GLOBAL_SET, module, slot, updated);
@@ -2170,7 +2180,8 @@ static uint32_t linear_assign(Emit *e, CExpr *x) {
   uint32_t address = linear_address(e, target);
   if (member) {
     uint32_t old = x->op == '=' ? 0 : linear_bit_load(e, address, member);
-    return linear_bit_store(e, address, linear_combine(e, x, old, member->type), member);
+    return linear_bit_store(e, address, linear_combine(e, x, old, member->type),
+                            member);
   }
   if (type->kind == C_RECORD) {
     linear_copy(e, address, linear_value(e, x->b), c99_sizeof(e->m->c, type));
@@ -2196,7 +2207,8 @@ static uint32_t linear_step(Emit *e, uint32_t v, CType *type, int up) {
 static uint32_t linear_update(Emit *e, CExpr *target, int up, int postfix) {
   CType *type = target->type;
   if (target->kind == CX_NAME && linear_slot((CVar *)target->cast)) {
-    uint32_t module = (uint32_t)e->m->module->index, slot = linear_slot((CVar *)target->cast);
+    uint32_t module = (uint32_t)e->m->module->index,
+             slot = linear_slot((CVar *)target->cast);
     uint32_t old = TEMP(e, GLOBAL_GET, module, slot);
     uint32_t updated = linear_step(e, old, type, up);
     EMIT(e, GLOBAL_SET, module, slot, updated);
@@ -2219,7 +2231,8 @@ static uint32_t linear_update(Emit *e, CExpr *target, int up, int postfix) {
   uint32_t address = linear_address(e, target);
   if (member) {
     uint32_t old = linear_bit_load(e, address, member);
-    uint32_t updated = linear_bit_store(e, address, linear_step(e, old, type, up), member);
+    uint32_t updated =
+        linear_bit_store(e, address, linear_step(e, old, type, up), member);
     return postfix ? old : updated;
   }
   uint32_t old = linear_load(e, address, type);
@@ -2241,13 +2254,15 @@ static uint32_t linear_string_compare(Emit *e, uint32_t a, uint32_t b, uint32_t 
   uint32_t ca = TEMP(e, TYPED_LOAD, ZX_LOAD_U8, typed_op(e, V3_I32, V3_ADD, a, i));
   uint32_t cb = TEMP(e, TYPED_LOAD, ZX_LOAD_U8, typed_op(e, V3_I32, V3_ADD, b, i));
   uint32_t differ = EMIT(e, BRANCH, typed_compare(e, V3_I32, 0, ca, cb), 0);
-  uint32_t end = EMIT(e, BRANCH, typed_compare(e, V3_I32, 1, ca, linear_word_const(e, 0)), 0);
+  uint32_t end =
+      EMIT(e, BRANCH, typed_compare(e, V3_I32, 1, ca, linear_word_const(e, 0)), 0);
   move(e, i, typed_op(e, V3_I32, V3_ADD, i, linear_word_const(e, 1)));
   EMIT(e, JUMP, top);
   patch(e, differ, 1, here(e));
   uint32_t less = typed_compare(e, V3_I32, 6, ca, cb);
-  move(e, result, TEMP(e, TYPED_SELECT, less, linear_word_const(e, UINT32_MAX),
-                       linear_word_const(e, 1)));
+  move(e, result,
+       TEMP(e, TYPED_SELECT, less, linear_word_const(e, UINT32_MAX),
+            linear_word_const(e, 1)));
   patch(e, end, 1, here(e));
   if (bounded) {
     patch(e, bounded, 1, here(e));
@@ -2280,8 +2295,8 @@ static uint32_t linear_longjmp(Emit *e, CExpr *x) {
   uint32_t buffer = linear_value(e, x->args);
   CExpr *arg = x->args->next;
   CType *integer = c99_int_type(C_INT);
-  uint32_t value = linear_box(e, typed_cast(e, linear_value(e, arg), arg->type, integer),
-                              integer);
+  uint32_t value =
+      linear_box(e, typed_cast(e, linear_value(e, arg), arg->type, integer), integer);
   uint32_t saved = TEMP(e, TYPED_LOAD, ZX_LOAD_VALUE, buffer);
   EMIT(e, GLOBAL_SET, e->m->shared_module, SLOT_JUMP, TEMP(e, ARRAY, saved, value));
   words_push(&e->unwind, jump(e));
@@ -2374,7 +2389,8 @@ static int linear_builtin(Emit *e, CExpr *x, CVar *var, uint32_t *out) {
     uint32_t bits =
         typed_convert(e, 9, V3_F64, V3_I64, linear_argument(e, args, 0, real));
     uint32_t mask = typed_const(e, V3_I64, UINT64_MAX >> 1);
-    *out = typed_convert(e, 9, V3_I64, V3_F64, typed_op(e, V3_I64, V3_BAND, bits, mask));
+    *out =
+        typed_convert(e, 9, V3_I64, V3_F64, typed_op(e, V3_I64, V3_BAND, bits, mask));
     return 1;
   }
   case SPECIAL_FMOD:
@@ -2387,8 +2403,8 @@ static int linear_builtin(Emit *e, CExpr *x, CVar *var, uint32_t *out) {
     uint32_t to = linear_argument(e, args, 0, word);
     uint32_t from = linear_argument(e, args, 1, word);
     uint32_t bytes = linear_argument(e, args, 2, word);
-    linear_memory(e, special == SPECIAL_MEMSET ? ZX_MEMORY_FILL : ZX_MEMORY_COPY, to, from,
-                  bytes);
+    linear_memory(e, special == SPECIAL_MEMSET ? ZX_MEMORY_FILL : ZX_MEMORY_COPY, to,
+                  from, bytes);
     *out = to;
     return 1;
   }
@@ -2459,7 +2475,8 @@ static int linear_builtin(Emit *e, CExpr *x, CVar *var, uint32_t *out) {
 
 static uint32_t linear_call(Emit *e, CExpr *x) {
   CExpr *callee = x->a;
-  CType *signature = callee->type->kind == C_POINTER ? callee->type->base : callee->type;
+  CType *signature =
+      callee->type->kind == C_POINTER ? callee->type->base : callee->type;
   CFn *direct = NULL;
   SourceModule *owner = e->m->module;
   if (callee->kind == CX_NAME && ((CVar *)callee->cast)->type->kind == C_FUNCTION) {
@@ -2491,7 +2508,8 @@ static uint32_t linear_call(Emit *e, CExpr *x) {
     function = linear_value(e, callee);
   }
   if (sret) {
-    words_push(&words, direct ? destination : linear_box(e, destination, linear_word()));
+    words_push(&words,
+               direct ? destination : linear_box(e, destination, linear_word()));
   }
   CExpr *item = x->args;
   for (size_t i = 0; item && i < signature->param_count; ++i, item = item->next) {
@@ -2518,7 +2536,8 @@ static uint32_t linear_call(Emit *e, CExpr *x) {
     uint32_t base = linear_frame(e, buffer);
     size_t offset = 0;
     for (; item; item = item->next) {
-      linear_store(e, linear_offset(e, base, offset), linear_value(e, item), item->type);
+      linear_store(e, linear_offset(e, base, offset), linear_value(e, item),
+                   item->type);
       offset += (c99_sizeof(e->m->c, item->type) + 7) & ~(size_t)7;
     }
     words_push(&words, direct ? base : linear_box(e, base, linear_word()));
@@ -2646,8 +2665,8 @@ static int linear_special(Emit *e, CExpr *x, uint32_t *out) {
     return 1;
   case CX_SIZEOF_TYPE:
   case CX_ALIGNOF_TYPE: {
-    size_t value = x->kind == CX_SIZEOF_TYPE ? c99_sizeof(e->m->c, x->cast)
-                                             : c99_align(x->cast);
+    size_t value =
+        x->kind == CX_SIZEOF_TYPE ? c99_sizeof(e->m->c, x->cast) : c99_align(x->cast);
     *out = typed_integer(e, x->type, value);
     return 1;
   }
@@ -2669,17 +2688,19 @@ static void linear_init(Emit *e, uint32_t base, CType *type, CExpr *init) {
     size_t unit = c99_width(type->base);
     size_t bytes = type->count * unit;
     if (string->length > bytes) {
-      c99_error(e->m->c, string->line, string->file, "string initializer exceeds the array");
+      c99_error(e->m->c, string->line, string->file,
+                "string initializer exceeds the array");
     }
-    uint32_t data = byte_string(e, string->text, string->length,
-                                string->length < bytes ? unit : 0);
+    uint32_t data =
+        byte_string(e, string->text, string->length, string->length < bytes ? unit : 0);
     linear_memory(e, ZX_MEMORY_DATA, base, data, base);
     return;
   }
   if (!linear_aggregate(type)) {
     while (init->kind == CX_INITIALIZER) {
       if (!init->args || init->args->next || init->args->kind == CX_DESIGNATED) {
-        c99_error(e->m->c, init->line, init->file, "scalar requires a single initializer");
+        c99_error(e->m->c, init->line, init->file,
+                  "scalar requires a single initializer");
       }
       init = init->args;
     }
@@ -2706,7 +2727,8 @@ static void linear_init(Emit *e, uint32_t base, CType *type, CExpr *init) {
     CMember *member = NULL;
     if (item->kind == CX_DESIGNATED && item->a == (CExpr *)1) {
       if (type->kind != C_ARRAY) {
-        c99_error(e->m->c, item->line, item->file, "array designator requires an array");
+        c99_error(e->m->c, item->line, item->file,
+                  "array designator requires an array");
       }
       position = (size_t)item->b;
       value = item->c;
@@ -2716,7 +2738,8 @@ static void linear_init(Emit *e, uint32_t base, CType *type, CExpr *init) {
       }
     } else if (item->kind == CX_DESIGNATED) {
       if (type->kind != C_RECORD) {
-        c99_error(e->m->c, item->line, item->file, "member designator requires a struct");
+        c99_error(e->m->c, item->line, item->file,
+                  "member designator requires a struct");
       }
       for (CMember *scan = type->record->members; scan; scan = scan->next) {
         if (scan->name && !strcmp(scan->name, item->text)) {
@@ -2744,9 +2767,9 @@ static void linear_init(Emit *e, uint32_t base, CType *type, CExpr *init) {
     if (member) {
       uint32_t at = linear_offset(e, base, member->offset);
       if (member->bit_field) {
-        linear_bit_store(e, at, typed_cast(e, linear_value(e, value), value->type,
-                                           member->type),
-                         member);
+        linear_bit_store(
+            e, at, typed_cast(e, linear_value(e, value), value->type, member->type),
+            member);
       } else {
         linear_init(e, at, member->type, value);
       }
@@ -2768,8 +2791,9 @@ static void linear_declare(Emit *e, CVar *var) {
   var->reg = fresh(e);
   if (!variable_memory(var)) {
     move(e, var->reg,
-         var->init ? typed_cast(e, linear_value(e, var->init), var->init->type, var->type)
-                   : linear_zero(e, var->type));
+         var->init
+             ? typed_cast(e, linear_value(e, var->init), var->init->type, var->type)
+             : linear_zero(e, var->type));
     return;
   }
   if (linear_aggregate(var->type) && !var->type->count && var->type->kind == C_ARRAY) {
@@ -2824,7 +2848,8 @@ static void linear_prologue(Emit *e) {
   e->code = (CodeBuffer){0};
   e->registers = e->peak;
   if (e->static_used) {
-    EMIT(e, GLOBAL_GET, e->static_reg, (uint32_t)e->m->module->index, SLOT_STATIC_BLOCK);
+    EMIT(e, GLOBAL_GET, e->static_reg, (uint32_t)e->m->module->index,
+         SLOT_STATIC_BLOCK);
   }
   uint32_t size = 0, left = 0;
   if (e->frame_bytes) {
@@ -2952,7 +2977,7 @@ static void emit_linear_entry(CModule *m, CFn *fn) {
     words_push(&words, linear_unbox(&e, incoming, linear_word()));
   }
   for (CVar *v = fn->params; v; v = v->next, position++) {
-    out->parameters[position] = linear_dynamic(v->type)          ? 255
+    out->parameters[position] = linear_dynamic(v->type)        ? 255
                                 : c99_is_wide_integer(v->type) ? ZX_OBJECT
                                                                : ZX_NUMBER;
     uint32_t incoming = TEMP(&e, LOCAL_GET, position);
@@ -3031,8 +3056,9 @@ static void emit_linear_init(CModule *m, CFn *init, uint32_t index) {
       while (init && init->kind == CX_INITIALIZER && init->args) {
         init = init->args;
       }
-      uint32_t value = init ? typed_cast(&e, linear_value(&e, init), init->type, s->var->type)
-                            : linear_zero(&e, s->var->type);
+      uint32_t value =
+          init ? typed_cast(&e, linear_value(&e, init), init->type, s->var->type)
+               : linear_zero(&e, s->var->type);
       EMIT(&e, GLOBAL_SET, module, s->var->pointer_slot, value);
       clear_above(&e, e.reserved);
       continue;
@@ -3407,7 +3433,8 @@ static void emit_unwind(Emit *e) {
       for (size_t i = 0; i < e->continuations.count; i += 2) {
         uint32_t next =
             EMIT(e, BRANCH, TEMP(e, BINARY, BIN_EQ, site, const32(e, i / 2)), 0);
-        move(e, e->continuations.data[i + 1], linear_unbox(e, value, c99_int_type(C_INT)));
+        move(e, e->continuations.data[i + 1],
+             linear_unbox(e, value, c99_int_type(C_INT)));
         EMIT(e, JUMP, e->continuations.data[i]);
         patch(e, next, 1, here(e));
       }
@@ -3417,9 +3444,10 @@ static void emit_unwind(Emit *e) {
       EMIT(e, THROW, TEMP(e, STRING, name_index(e, "invalid longjmp target")));
     } else {
       CType *result = e->fn->type->base;
-      EMIT(e, RETURN, result->kind == C_VOID     ? undefined_value(e)
-                      : result->kind == C_RECORD ? e->sret_reg
-                                                 : linear_zero(e, result));
+      EMIT(e, RETURN,
+           result->kind == C_VOID     ? undefined_value(e)
+           : result->kind == C_RECORD ? e->sret_reg
+                                      : linear_zero(e, result));
     }
   }
   words_free(&e->unwind);

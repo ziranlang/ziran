@@ -332,7 +332,8 @@ static inline ZxValue zx_typed_load(ZxRuntime *r, unsigned kind, ZxValue address
   case ZX_LOAD_S16: {
     uint16_t v;
     memcpy(&v, p, sizeof v);
-    return zx_typed_value(V3_I32, kind == ZX_LOAD_U16 ? v : (uint32_t)(int32_t)(int16_t)v);
+    return zx_typed_value(V3_I32,
+                          kind == ZX_LOAD_U16 ? v : (uint32_t)(int32_t)(int16_t)v);
   }
   case ZX_LOAD_I32:
   case ZX_LOAD_POINTER: {
@@ -441,7 +442,8 @@ static inline ZxValue zx_typed_memory(ZxRuntime *r, unsigned op, ZxValue x, ZxVa
   case ZX_MEMORY_UTF8: {
     size_t length;
     char *text = zx_to_utf8_bytes(r, x, &length);
-    uint32_t address = length < UINT32_MAX ? zx_memory_alloc(m, (uint32_t)length + 1) : 0;
+    uint32_t address =
+        length < UINT32_MAX ? zx_memory_alloc(m, (uint32_t)length + 1) : 0;
     if (address) {
       memcpy(m->base + address, text, length);
       m->base[address + length] = 0;
@@ -452,8 +454,8 @@ static inline ZxValue zx_typed_memory(ZxRuntime *r, unsigned op, ZxValue x, ZxVa
   default: {
     uint32_t types[3], result;
     zx03_memory_shape(op, types, &result);
-    uint32_t value = zx_memory_operation(m, op, zx_typed_address(x), zx_typed_address(y),
-                                         zx_typed_address(z));
+    uint32_t value = zx_memory_operation(m, op, zx_typed_address(x),
+                                         zx_typed_address(y), zx_typed_address(z));
     return result ? zx_typed_value(V3_I32, value) : zx_void();
   }
   }

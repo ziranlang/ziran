@@ -904,7 +904,6 @@ static void repeat_statement(Emit *e, LuaNode *n) {
   leave_loop(e, &loop, here(e));
 }
 
-/* A numeric literal, including a folded negation, is already a number. */
 static uint32_t for_number(Emit *e, LuaNode *n, uint32_t operand) {
   if (n->kind == LUA_NUMBER) {
     return number(e, n->number);

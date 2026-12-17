@@ -99,3 +99,56 @@ provably integral and in range, strings, booleans, typed records for known
 shapes, typed arrays, typed signatures and direct calls; any/unknown stay
 explicitly dyn; no guard/deopt fallback. Report typed share per app and
 any speed change.
+
+## Diary startup crash: root cause and fix (2026-12-17 evening)
+
+Diary crashed at startup on master-with-lane-compiler ("ziran: unbox type
+mismatch" in view.tsx DiaryAction) on native and every web visit. Found with
+a new runtime diagnostic (below), then reproduced minimally:
+
+```ts
+interface Props { selected?: boolean; id: string }
+function label(props: Props): string { return `${props.id}:${props.selected}`; }
+label({ id: "a" }); // crashed: "selected is a undefined, declared boolean"
+```
+
+Root cause: declared_read (8e4e04739) checked `type->optional`, but
+optionality lives on the field's Symbol (`field->optional`); `Type.optional`
+is only set for spread copies, so every optional interface field was
+unboxed, and a missing field stopped the app.
+
+Fixes (src/compiler/lower.c declared_read):
+
+- Read optionality from `member->symbol->optional` (direct symbol path) and
+  `field->optional` (interface shape path); an optional declared read stays
+  dynamic. Class optional fields were already safe (verified with a repro).
+- Indexed reads `arr[i]` on declared arrays stay dynamic in all cases:
+  noUncheckedIndexedAccess is off, so the element type lies about
+  out-of-range reads, which are undefined in JS. Removing the element-type
+  unbox keeps JS semantics, not a fallback.
+
+Diagnostic (assignment main-unbox-error-message-1217-1): TYPED_UNBOX now
+reports the failing read instead of a bare message —
+"unbox type mismatch: lie.ts: in read: x is a string, declared number",
+with module, function, field or index, actual type and declared type; the
+interpreter passes code/pc so the read is found by looking back at the GET
+that produced the value. Success path stays one inline tag check
+(zx_unbox_matches in typed.h); zero allocation. Images do not carry
+per-function source lines yet, so no line/column until the format carries
+them.
+
+Verified: optional.ts and classopt.ts now run correct JS values (missing
+optional reads print undefined); the lying cast (JSON.parse as P with a
+string in a number field) still stops cleanly with the named read; index.ts
+(out-of-range reads on declared arrays) runs clean. Diary rebuilt and
+launched on a private display: window opens, zero unbox errors,
+time-to-window 17.2 s. Diary ignores window-close (process keeps running
+after WM_DELETE), so the harness closes it with SIGTERM; the module profile
+needs a clean exit, so Diary startup numbers come from time-to-window and
+the profile path stays open for the other apps.
+
+Gates rerun after the sibling lane lands its in-progress load.c (build
+momentarily broken by zx_digest_verified references from
+zx-load-time): make check, coverage:typescript, coverage:javascript,
+four app builds, and — new per coordinator — launching all four apps for a
+few frames each.

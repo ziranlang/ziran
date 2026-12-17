@@ -90,6 +90,15 @@ function page() {
     };
     out.text = ink(4, 100, 44, 28, 128);
     out.rasters = module.zxTextRasters;
+    out.pending = read(118, 30, 128);
+    out.svg = read(118, 46, 128);
+    out.raw = read(118, 106, 128);
+    for (let wait = 0; wait < 200 && !module._test_ready(); wait++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    out.ready = module._test_ready();
+    out.decoded = module._test_present(128, 128, 1, 0, 1);
+    out.png = read(118, 30, 128);
     const calls = counts.calls;
     out.idle = module._test_present(128, 128, 0, 0, 1);
     out.idleCalls = counts.calls - calls;
@@ -123,6 +132,7 @@ try {
       "tests/gpu_web_test.c",
       "src/platform/web/gpu.c",
       "src/platform/web/gpu_capture.c",
+      "src/platform/web/gpu_images.c",
       "src/ui/text_input.c",
       "src/platform/gpu/scene.c",
       "src/platform/gpu/renderer.c",
@@ -130,6 +140,8 @@ try {
       "src/ui/css/border.c",
       "src/ui/css/gradient.c",
       "src/ui/css/background.c",
+      "--js-library",
+      "src/platform/web/gpu-library.js",
       "--no-entry",
       "-sMIN_WEBGL_VERSION=2",
       "-sMAX_WEBGL_VERSION=2",
@@ -194,6 +206,12 @@ try {
     assert.ok(result.text.white > 20, `text ink: ${JSON.stringify(result.text)}`);
     assert.ok(result.text.green > 10, `text underline: ${JSON.stringify(result.text)}`);
     assert.equal(result.rasters, 1);
+    near(result.pending, [0, 0, 0], "pending PNG decode draws nothing");
+    near(result.svg, [0, 255, 0], "SVG path raster");
+    near(result.raw, [0, 0, 255], "raw RGBA frame");
+    assert.equal(result.ready, 1, "browser PNG decode completes once");
+    assert.equal(result.decoded, 1);
+    near(result.png, [255, 0, 0], "decoded PNG");
     assert.equal(result.idle, 0);
     assert.equal(result.idleCalls, 0, "idle presentation must not call WebGL");
     assert.equal(result.recapture, 1);
@@ -206,7 +224,7 @@ try {
     assert.equal(result.denseRasters, 2);
     assert.ok(result.denseText.white > 4 * result.text.white * 0.6, "dense text ink");
     assert.equal(result.threeWidth, 24);
-    assert.equal(result.threeDraws, 3);
+    assert.equal(result.threeDraws, 4);
     console.log(
       "gpu_web_test: shared C renderer drew in WebGL 2 with zero idle calls and no unchanged uploads"
     );

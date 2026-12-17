@@ -2,9 +2,13 @@
 
 ## [Unreleased]
 
-- Preserve exact integer projections across browser numeric moves and calls,
-  avoiding repeated conversions in drawing loops while retaining bounds checks
-  and specialization guards.
+- Preserve live String methods, constructor changes and iterator behavior in
+  native and portable execution. Pass ordered-map policy through shared Python
+  dictionary modules while observing aliases and foreign writes.
+
+- Preserve exact integer projections across browser numeric moves, calls and
+  control-flow joins, avoiding repeated conversions in drawing loops while
+  retaining bounds checks and specialization guards.
 
 - Avoid frame construction for proven numeric LLVM leaf calls, preserving live
   callee guards, stack limits, debugging, collection and original entry counters.

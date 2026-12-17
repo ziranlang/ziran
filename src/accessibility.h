@@ -22,6 +22,7 @@ enum {
 typedef struct {
   int id;
   int parent;
+  int source;
   int nkids;
   int kids[BUNDLE_MAX_KIDS];
   const char *name;

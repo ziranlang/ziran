@@ -1,4 +1,5 @@
 #include "../../src/zx/ui/internal.h"
+#include "../../src/accessibility.h"
 #include "../../src/ui/tree.h"
 #include "../../src/platform/x11/svg.h"
 #include <assert.h>
@@ -31,6 +32,13 @@ static void player_above(void) {
     assert(!ui_dialog_allows(zx_ui.bundle, button));
     assert(!ui_dialog_focusable(zx_ui.bundle, button));
     assert(!ui_dialog_pointer_allows(zx_ui.bundle, find("background")));
+    assert(a11y_build(zx_ui.bundle) == 0);
+    int exposed = 0;
+    for (int i = 0; i < a11y_count(); i++) {
+      const char *id = a11y_node(i)->id_attr;
+      exposed |= id && !strcmp(id, "player-button");
+    }
+    assert(exposed);
   }
   Node *node = &zx_ui.bundle->node[button];
   int hit = ui_pointer_hit(zx_ui.bundle, node->x + node->w / 2, node->y + node->h / 2);
@@ -78,5 +86,5 @@ int main(int argc, char **argv) {
   zx_dispose(&runtime);
   free(bytes);
   puts("PASS floating player above nested dialogs; pointer isolation, menu dismissal "
-       "and modal focus");
+       "and modal focus, with the player in the accessibility tree");
 }

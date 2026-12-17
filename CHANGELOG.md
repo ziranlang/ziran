@@ -13,6 +13,10 @@
   box instead of failing the view, and an SVG `<title>` is metadata rather than
   an unsupported shape.
 
+- Keep the text of uncontrolled inputs and textareas. A field without `value`
+  starts from `defaultValue` and keeps what the user types across rebuilds on
+  Linux, Android and the web, with or without an input handler.
+
 - Keep persistent popovers in the accessibility tree while a modal dialog is
   open, since they stay above it and keep their input.
 

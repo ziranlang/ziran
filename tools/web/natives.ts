@@ -48,6 +48,7 @@ const viewSources = [
   "src/ui/select.c",
   "src/ui/choice.c",
   "src/ui/range.c",
+  "src/ui/fields.c",
   "src/ui/range_values.c",
   "src/ui/labels.c",
   "src/ui/bounds.c",

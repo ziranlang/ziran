@@ -331,6 +331,19 @@ static int flattens_text(const Node *node, const Style *style) {
 }
 
 /* The builder and retained cascade must agree about text attachment. */
+static int text_field(const Node *node) {
+  if (node->tag == UI_TAG_textarea) {
+    return 1;
+  }
+  if (node->tag != UI_TAG_input || choice_kind(node) || range_kind(node)) {
+    return 0;
+  }
+  const char *type = select_string(node, SEM_TYPE);
+  return strcasecmp(type, "submit") && strcasecmp(type, "button") &&
+         strcasecmp(type, "reset") && strcasecmp(type, "image") &&
+         strcasecmp(type, "file") && strcasecmp(type, "hidden");
+}
+
 static int text_attachment(const Node *node, const Style *style,
                            const CssNode *css_parent) {
   if (style->position == POSITION_ABSOLUTE || style->position == POSITION_FIXED) {
@@ -1012,6 +1025,17 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
                   zx_ui_evaluate(zx_ui_get(props, "value")).type != ZX_VOID);
     free(initial_text);
   }
+  if (text_field(node) && zx_ui_evaluate(zx_ui_get(props, "value")).type == ZX_VOID) {
+    ZxValue initial = zx_ui_evaluate(zx_ui_get(props, "defaultValue"));
+    char *initial_text = initial.type == ZX_VOID || initial.type == ZX_NULL
+                             ? strdup("")
+                             : zx_ui_text_value(initial);
+    if (!initial_text) {
+      zx_error("out of memory");
+    }
+    field_prepare(&zx_ui.fields, node, initial_text);
+    free(initial_text);
+  }
   if (ui_form_control(node) || node->tag == UI_TAG_fieldset) {
     control_state |= ui_node_flag(node, SEM_DISABLED) ? CSS_DISABLED : CSS_ENABLED;
   }
@@ -1120,6 +1144,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     if (input_value.type == ZX_VOID &&
         !strcasecmp(select_string(node, SEM_TYPE), "submit")) {
       input_value = zx_utf8(zx_ui.runtime, "Submit");
+    }
+    if (input_value.type == ZX_VOID && text_field(node) &&
+        *select_string(node, SEM_VALUE)) {
+      input_value = zx_utf8(zx_ui.runtime, select_string(node, SEM_VALUE));
     }
     if (input_value.type != ZX_VOID) {
       build(input_value, node, depth + 1, css_node);
@@ -1547,6 +1575,7 @@ void zx_ui_tree_refresh(void) {
   zx_ui.close_event = -1;
   choice_begin(&zx_ui.choices);
   range_begin(&zx_ui.ranges);
+  field_begin(&zx_ui.fields);
   sync_stylesheets();
   size_t styles_before = zx_ui.stylesheet_count;
   ZxRoots prior = {zx_ui.runtime->roots, &prior_roots, 1};
@@ -1615,6 +1644,7 @@ void zx_ui_tree_refresh(void) {
   ui_scroll_sync(&zx_ui.scrolling, zx_ui.bundle);
   choice_end(&zx_ui.choices);
   range_end(&zx_ui.ranges);
+  field_end(&zx_ui.fields);
   select_prepare(&zx_ui.dropdown, zx_ui.bundle);
   zx_safepoint(zx_ui.runtime);
 }

@@ -468,6 +468,7 @@ void driver_ui_core_sources(Driver *d, ZxValue sources) {
                                    "src/ui/select.c",
                                    "src/ui/choice.c",
                                    "src/ui/range.c",
+                                   "src/ui/fields.c",
                                    "src/ui/range_values.c",
                                    "src/ui/gauge.c",
                                    "src/ui/labels.c",

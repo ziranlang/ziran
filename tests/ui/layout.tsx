@@ -25,6 +25,8 @@ export default (
         </label>{" "}
         <input id="agree" type="checkbox" />
       </p>
+      <input id="nick" defaultValue="Mira" />
+      <textarea id="note" defaultValue="Draft" />
       <input
         id="name"
         value={() => name.value}

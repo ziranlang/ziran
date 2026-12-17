@@ -7,6 +7,8 @@
 #include <arm_neon.h>
 #endif
 #include <jni.h>
+#include <pthread.h>
+#include <assert.h>
 #include "../../../modules/host/android.h"
 #include "ui/text_layout.h"
 #include "ui/radial_gauge.h"
@@ -25,6 +27,7 @@
 #include "../../ui/css/gradient.h"
 #include "../../ui/css/border.h"
 #include "svg.h"
+#include "gpu.h"
 #ifdef ZIRAN_ANDROID_RUNNER
 #include "zx/launch.h"
 #include "zx/image.h"
@@ -32,11 +35,18 @@
 #endif
 
 /* Supplied only by the Three Android native provider. */
-void android_scene3d_draw(JNIEnv *, jobject, const AppImage *) __attribute__((weak));
-void android_scene3d_close(JNIEnv *) __attribute__((weak));
+void *android_scene3d_capture(JNIEnv *, const AppImage *) __attribute__((weak));
+void android_scene3d_release(void *) __attribute__((weak));
+void android_scene3d_capture_reset(void) __attribute__((weak));
 
 static jmethodID shadow;
 static ZxRuntime machine;
+static pthread_t runtime_owner;
+
+static void assert_runtime_owner(void) {
+  assert(pthread_equal(pthread_self(), runtime_owner));
+}
+
 static char system_locale[32];
 
 static void prepare_locale(AAssetManager *manager) {
@@ -457,13 +467,15 @@ static ZxValue keep_screen_on(ZxRuntime *r, ZxValue self, const ZxValue *args,
   if (n != 1 || args[0].type != ZX_BOOLEAN) {
     zx_error("window.keepScreenOn requires an enabled flag");
   }
-  return zx_boolean(activity && (*jni)->CallBooleanMethod(jni, activity, screen_on,
-                                                          (jboolean)(args[0].number != 0)));
+  return zx_boolean(activity &&
+                    (*jni)->CallBooleanMethod(jni, activity, screen_on,
+                                              (jboolean)(args[0].number != 0)));
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
+JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(
     JNIEnv *env, jclass host, jobject application, jobject assets, jstring directory,
     jobject window, jobject image) {
+  runtime_owner = pthread_self();
   (void)host;
   (void)application;
   (void)window;
@@ -593,7 +605,8 @@ static void console_write(void *host, const char *bytes, size_t length) {
 }
 
 JNIEXPORT jobjectArray JNICALL
-Java_com_ziran_app_RunnerActivity_nativeExports(JNIEnv *env, jobject self) {
+Java_com_ziran_app_RunnerActivity_runtimeExports(JNIEnv *env, jobject self) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   if (machine.program.view >= 0) {
@@ -612,8 +625,9 @@ Java_com_ziran_app_RunnerActivity_nativeExports(JNIEnv *env, jobject self) {
   return result;
 }
 
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_RunnerActivity_nativeStep(
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_RunnerActivity_runtimeStep(
     JNIEnv *env, jobject self, jstring name, jstring arguments) {
+  assert_runtime_owner();
   jni = env;
   static Console output;
   output.used = 0;
@@ -647,8 +661,9 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_RunnerActivity_nativeStep(
 }
 #endif
 
-JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeDispose(JNIEnv *env,
-                                                                       jclass host) {
+JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeDispose(JNIEnv *env,
+                                                                        jclass host) {
+  assert_runtime_owner();
   (void)host;
   jni = env;
   zx_dispose(&machine);
@@ -705,8 +720,9 @@ int platform_wake(int descriptor, int on) {
   return epoll_ctl(wake_queue, EPOLL_CTL_ADD, descriptor, &edge);
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
-                                                                 jobject self) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
+                                                                  jobject self) {
+  assert_runtime_owner();
   jni = env;
   activity = (*env)->NewGlobalRef(env, self);
   activity_class = (*env)->NewGlobalRef(env, (*env)->GetObjectClass(env, self));
@@ -792,15 +808,20 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   }
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env,
-                                                                jobject self) {
+static void text_masks_clear(void);
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStop(JNIEnv *env,
+                                                                 jobject self) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
+  android_gpu_stop();
+  text_masks_clear();
+  if (android_scene3d_capture_reset) {
+    android_scene3d_capture_reset();
+  }
   if (scene) {
     zx_ui_close();
-  }
-  if (android_scene3d_close) {
-    android_scene3d_close(env);
   }
   for (size_t i = 0; i < TEXT_SLOTS; i++) {
     if (labels[i].string) {
@@ -820,8 +841,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env,
   activity = activity_class = NULL;
 }
 
-JNIEXPORT jstring JNICALL Java_com_ziran_app_CheckedRuntime_nativeInstalledService(
+JNIEXPORT jstring JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInstalledService(
     JNIEnv *env, jclass host, jstring id, jstring request, jboolean update_view) {
+  assert_runtime_owner();
   (void)host;
   jni = env;
   if (!id || !request) {
@@ -851,8 +873,9 @@ JNIEXPORT jstring JNICALL Java_com_ziran_app_CheckedRuntime_nativeInstalledServi
   return reply;
 }
 
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_CheckedRuntime_nativeServiceFrame(
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_CheckedRuntime_runtimeServiceFrame(
     JNIEnv *env, jclass host, jstring id) {
+  assert_runtime_owner();
   (void)host;
   jni = env;
   if (!id) {
@@ -870,8 +893,9 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_CheckedRuntime_nativeServiceFrame(
   return pending ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePause(JNIEnv *env,
-                                                                 jobject activity) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePause(JNIEnv *env,
+                                                                  jobject activity) {
+  assert_runtime_owner();
   (void)env;
   (void)activity;
   if (machine.flush_services) {
@@ -879,9 +903,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePause(JNIEnv *env,
   }
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePictureEvent(JNIEnv *env,
-                                                                        jobject self,
-                                                                        jstring event) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePictureEvent(
+    JNIEnv *env, jobject self, jstring event) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   if (picture_callback.type != ZX_FUNCTION) {
@@ -897,8 +921,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePictureEvent(JNIEnv *
   }
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePlaybackVisibility(
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePlaybackVisibility(
     JNIEnv *env, jobject self, jboolean visible, jdouble time) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   if (playback_callback.type == ZX_FUNCTION) {
@@ -907,9 +932,10 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePlaybackVisibility(
   }
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeContacts(
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeContacts(
     JNIEnv *env, jobject self, jint action, jint changed, jint count,
     jfloatArray points, jint modifiers) {
+  assert_runtime_owner();
   (void)self;
   if (count < 1 || count > 32 || changed < 0 || changed >= count ||
       (*env)->GetArrayLength(env, points) < count * 3) {
@@ -929,8 +955,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeContacts(
                                                       : 1);
 }
 
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePointer(
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimePointer(
     JNIEnv *env, jobject self, jint kind, jint x, jint y, jint modifiers, jint tool) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   input_modifiers = (unsigned)modifiers;
@@ -991,10 +1018,11 @@ static void find_live_paints(const App *app) {
 // Input, resize and view rebuilds publish a new scene generation.
 enum { RetainedPixels = 3 };
 
-JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeFrame(JNIEnv *env,
-                                                                 jobject self,
-                                                                 jdouble time,
-                                                                 jint retained) {
+JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimeFrame(JNIEnv *env,
+                                                                  jobject self,
+                                                                  jdouble time,
+                                                                  jint retained) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   wake_pending = 0;
@@ -1011,17 +1039,20 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeFrame(JNIEnv *env,
   return changed;
 }
 
-JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeFrameDelay(JNIEnv *env,
-                                                                      jobject self,
-                                                                      jint unchanged) {
+JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_runtimeFrameDelay(JNIEnv *env,
+                                                                       jobject self,
+                                                                       jint unchanged) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   return wake_pending ? 0 : zx_ui_frame_delay(unchanged);
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeTap(JNIEnv *env,
-                                                               jobject self, jint x,
-                                                               jint y, jint modifiers) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeTap(JNIEnv *env,
+                                                                jobject self, jint x,
+                                                                jint y,
+                                                                jint modifiers) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   input_modifiers = (unsigned)modifiers;
@@ -1029,10 +1060,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeTap(JNIEnv *env,
   input_modifiers = 0;
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeContextMenu(JNIEnv *env,
-                                                                       jobject self,
-                                                                       jint x, jint y,
-                                                                       jint modifiers) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeContextMenu(
+    JNIEnv *env, jobject self, jint x, jint y, jint modifiers) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   input_modifiers = (unsigned)modifiers;
@@ -1040,9 +1070,10 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeContextMenu(JNIEnv *e
   input_modifiers = 0;
 }
 
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeKey(
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeKey(
     JNIEnv *env, jobject self, jint key, jstring text, jint modifiers,
     jboolean editing) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   input_modifiers = (unsigned)modifiers;
@@ -1061,48 +1092,54 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeKey(
   return handled ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeFinishKey(JNIEnv *env,
-                                                                     jobject self) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeFinishKey(JNIEnv *env,
+                                                                      jobject self) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   zx_ui_update();
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeText(
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeText(
     JNIEnv *env, jobject self, jstring value, jint anchor, jint caret) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   zx_ui_text_selection(from_java(value), (int)anchor, (int)caret);
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeSelection(JNIEnv *env,
-                                                                     jobject self,
-                                                                     jint anchor,
-                                                                     jint caret) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeSelection(JNIEnv *env,
+                                                                      jobject self,
+                                                                      jint anchor,
+                                                                      jint caret) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   zx_ui_selection((int)anchor, (int)caret);
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeScroll(JNIEnv *env,
-                                                                  jobject self, jint x,
-                                                                  jint y) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeScroll(JNIEnv *env,
+                                                                   jobject self, jint x,
+                                                                   jint y) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   zx_ui_scroll_delta(x, y);
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeViewport(JNIEnv *env,
-                                                                    jobject self,
-                                                                    jint width,
-                                                                    jint height) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeViewport(JNIEnv *env,
+                                                                     jobject self,
+                                                                     jint width,
+                                                                     jint height) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   zx_ui_resize(width, height);
 }
 
-JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv *env,
-                                                                         jobject self) {
+JNIEXPORT jobjectArray JNICALL
+Java_com_ziran_app_ZxActivity_runtimeInput(JNIEnv *env, jobject self) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   const char *focused = zx_ui_focused_input();
@@ -1715,8 +1752,9 @@ static unsigned png_icon_pixels(const ZxResource *resource) {
 
 // Reserve a separate allowance for shared icon sheets. Their decoded sizes
 // are larger than a single icon, but many controls use the same bitmap.
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePrepareIcons(JNIEnv *env,
-                                                                        jobject self) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimePrepareIcons(JNIEnv *env,
+                                                                         jobject self) {
+  assert_runtime_owner();
   (void)self;
 
   struct IconBudget {
@@ -1754,7 +1792,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePrepareIcons(JNIEnv *
 #include "zx/guest.h"
 #endif
 JNIEXPORT void JNICALL
-Java_com_ziran_app_ZxActivity_nativeGuestMemoryPressure(JNIEnv *env, jobject self) {
+Java_com_ziran_app_ZxActivity_runtimeGuestMemoryPressure(JNIEnv *env, jobject self) {
+  assert_runtime_owner();
   (void)env;
   (void)self;
 #ifdef ZIRAN_GUEST_LLVM
@@ -1765,7 +1804,8 @@ Java_com_ziran_app_ZxActivity_nativeGuestMemoryPressure(JNIEnv *env, jobject sel
 // Reclaim previews immediately under pressure. Request fresh hints only on
 // the next mount, never on an animation frame of the current carousel.
 JNIEXPORT void JNICALL
-Java_com_ziran_app_ZxActivity_nativeTrimPagePreloads(JNIEnv *env, jobject self) {
+Java_com_ziran_app_ZxActivity_runtimeTrimPagePreloads(JNIEnv *env, jobject self) {
+  assert_runtime_owner();
   (void)env;
   (void)self;
   if (page_image_count) {
@@ -1943,60 +1983,26 @@ static int visible_paint(AppPaint command, AppClip view) {
   return box.w > 0 && box.h > 0;
 }
 
-/* SceneFrame owns the display lists. Pass only the stable viewport and the
- * absolute content position on a hit, even when several moves were coalesced. */
-JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeLayers(JNIEnv *env,
-                                                                  jobject self,
-                                                                  jintArray metadata) {
-  (void)self;
-  jni = env;
-  if (!scene) {
-    return 0;
-  }
-  if (!pan_eligible) {
-    if (live_from < 0 || live_from >= live_to) {
-      return 0;
-    }
-    /* A lone image has a known destination. An intervening transform, layer
-       or other paint can extend the live range to the entire viewport. */
-    AppClip bounds = {0, 0, scene->w + 1, scene->h + 1};
-    const AppPaint *paint = &scene->paint[live_from];
-    if (live_to == live_from + 1 && paint->kind == PaintImage) {
-      const AppImage *image = &scene->image[paint->index];
-      if (!image->scene3d) {
-        bounds = app_clip_intersect(bounds,
-                                    (AppClip){image->x, image->y, image->w, image->h});
-      }
-    }
-    jint values[] = {(jint)scene_generation, bounds.x, bounds.y, bounds.x + bounds.w,
-                     bounds.y + bounds.h};
-    (*env)->SetIntArrayRegion(env, metadata, 0, sizeof values / sizeof *values, values);
-    return 2;
-  }
-  const ScrollBox *pan = bundle_active()->node[pan_index].scroll;
-  AppClip port = pan->viewport;
-  jint values[] = {(jint)pan_generation,
-                   pan->layout_y,
-                   port.x,
-                   port.y,
-                   port.x + port.w,
-                   port.y + port.h,
-                   pan->layout_x,
-                   bundle_active()->node[pan_index].swipe_threshold > 0,
-                   bundle_active()->modal_root != 0};
-  (*env)->SetIntArrayRegion(env, metadata, 0, sizeof values / sizeof *values, values);
-  zx_safepoint(&machine);
-  return 1;
-}
+enum {
+  FullFrame,
+  BeforePan,
+  PanContents,
+  AfterPan,
+  BeforeLive,
+  LiveImages,
+  AfterLive,
+  CaptureFrame
+};
 
-enum { FullFrame, BeforePan, PanContents, AfterPan, BeforeLive, LiveImages, AfterLive };
+static AppClip capture_bounds;
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
-    JNIEnv *env, jobject self, jobject canvas, jint part, jint padding) {
-  (void)self;
+static void paint_scene(JNIEnv *env, jobject canvas, int part, int padding) {
+  assert_runtime_owner();
   jni = env;
   int first = part == FullFrame || part == BeforePan || part == BeforeLive;
-  if (!scene || (part >= BeforeLive && (live_from < 0 || live_from >= live_to)) ||
+  if (!scene ||
+      (part >= BeforeLive && part != CaptureFrame &&
+       (live_from < 0 || live_from >= live_to)) ||
       ((part == LiveImages || part == FullFrame || part == BeforePan) &&
        !prune_images(env))) {
     return;
@@ -2008,10 +2014,16 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
   }
   /* Device-pixel clipping rounds outward at fractional display densities. */
   AppClip paints = {-1, -1 - padding, scene->w + 2, scene->h + 2 + 2 * padding};
+  if (part == CaptureFrame) {
+    paints = capture_bounds;
+  }
   int from = 0, end = scene->npaint, next_clip = 0;
   const ScrollBox *pan = NULL;
   const Node *node = NULL;
-  if (part >= BeforeLive) {
+  if (part == CaptureFrame) {
+    from = padding;
+    end = from + 1;
+  } else if (part >= BeforeLive) {
     from = part == BeforeLive ? 0 : part == LiveImages ? live_from : live_to;
     end = part == BeforeLive ? live_from : part == LiveImages ? live_to : scene->npaint;
   } else if (part != FullFrame) {
@@ -2034,6 +2046,10 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
   AppShape shape_active = {0};
   for (int at = from; at < end; at++) {
     AppPaint command = scene->paint[at];
+    if (part == CaptureFrame) {
+      command.clipped = 0;
+      command.shape_count = 0;
+    }
     if (part == PanContents) {
       /* The fixed viewport is applied by the compositor. Restore the moving
        * inner clips before culling, including rows just outside the port. */
@@ -2054,7 +2070,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
       hidden += app_transform_group(&command) - (command.kind == PaintTransformEnd);
       continue;
     }
-    if (!transforms && !app_transform_group(&command) &&
+    if (part != CaptureFrame && !transforms && !app_transform_group(&command) &&
         !visible_paint(command, paints)) {
       continue;
     }
@@ -2103,7 +2119,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
       (*env)->CallVoidMethod(env, activity, backdrop, canvas, i);
     } else if (command.kind == PaintRect) {
       const AppRect *r = &scene->rect[i];
-      draw_shadows(env, canvas, &r->shadows, r->x, r->y, r->w, r->h, r->radius);
+      if (part != CaptureFrame) {
+        draw_shadows(env, canvas, &r->shadows, r->x, r->y, r->w, r->h, r->radius);
+      }
       /* CSS boxes paint their own fill and border. A gradient's border goes
        * above the image, but its background color still goes underneath. */
       int border = r->background_gradient ? 0 : r->border;
@@ -2148,7 +2166,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
       }
     } else if (command.kind == PaintButton) {
       const AppButton *b = &scene->button[i];
-      draw_shadows(env, canvas, &b->shadows, b->x, b->y, b->w, b->h, b->radius);
+      if (part != CaptureFrame) {
+        draw_shadows(env, canvas, &b->shadows, b->x, b->y, b->w, b->h, b->radius);
+      }
       if (b->css_box.active) {
         AppRect face = {.x = b->x,
                         .y = b->y,
@@ -2188,16 +2208,6 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
     } else if (command.kind == PaintImage) {
       AppImage resolved = scene->image[i];
       const AppImage *image = &resolved;
-      if (image->scene3d) {
-        if (!android_scene3d_draw) {
-          zx_error("Three Android GLES renderer is unavailable");
-        }
-        android_scene3d_draw(env, canvas, image);
-        if ((*env)->ExceptionCheck(env)) {
-          return;
-        }
-        continue;
-      }
       if (image->svg) {
         android_svg_draw(env, activity, draw_svg, canvas, image);
         if ((*env)->ExceptionCheck(env)) {
@@ -2305,17 +2315,470 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
   }
 }
 
+typedef struct {
+  int x, y, w, h;
+} DeviceRect;
+
+typedef struct {
+  int font, size, weight, italic, password, decoration, dx, dy, w, h;
+  unsigned long color, decoration_color;
+  float letter_spacing, sx, sy, phase_x, phase_y;
+} TextKey;
+
+typedef struct {
+  TextKey key;
+  char *text;
+  uint64_t hash;
+  unsigned char *pixels;
+  int width, height, mask, next;
+  unsigned stamp;
+} TextMask;
+
+enum { TextMaskBuckets = 1024, TextMaskBudget = 16 << 20, GPU_NESTING = 64 };
+
+static struct {
+  float sx, sy;
+  int *slots;
+  unsigned char *moved;
+  size_t slot_capacity;
+  jmethodID target, canvas;
+  TextMask *masks;
+  int count, capacity, buckets[TextMaskBuckets];
+  size_t bytes;
+  unsigned stamp;
+} capture;
+
+static DeviceRect device_rect(AppClip b) {
+  int x0 = (int)floorf(b.x * capture.sx), y0 = (int)floorf(b.y * capture.sy);
+  int x1 = (int)ceilf((b.x + b.w) * capture.sx),
+      y1 = (int)ceilf((b.y + b.h) * capture.sy);
+  return (DeviceRect){x0, y0, x1 - x0, y1 - y0};
+}
+
+static int capture_slot(int kind, int index) {
+  switch (kind) {
+  case PaintText:
+    return index;
+  case PaintButton:
+    return scene->ntext + index;
+  case PaintRect:
+    return scene->ntext + scene->nbutton + index;
+  case PaintImage:
+    return scene->ntext + scene->nbutton + scene->nrect + index;
+  default:
+    return -1;
+  }
+}
+
+static int index_paints(void) {
+  size_t n = (size_t)scene->ntext + scene->nbutton + scene->nrect + scene->nimage;
+  if (n > capture.slot_capacity) {
+    int *slots = realloc(capture.slots, n * sizeof *slots);
+    if (slots) {
+      capture.slots = slots;
+    }
+    unsigned char *moved = realloc(capture.moved, n);
+    if (moved) {
+      capture.moved = moved;
+    }
+    if (!slots || !moved) {
+      return 0;
+    }
+    capture.slot_capacity = n;
+  }
+  unsigned char groups[GPU_NESTING];
+  int depth = 0, transformed = 0;
+  for (int at = 0; at < scene->npaint; at++) {
+    const AppPaint *paint = &scene->paint[at];
+    if (paint->kind == PaintTransformBegin) {
+      int group = app_transform_group(paint);
+      if (depth < GPU_NESTING) {
+        groups[depth] = (unsigned char)group;
+      }
+      depth++;
+      transformed += group;
+    } else if (paint->kind == PaintTransformEnd && depth) {
+      depth--;
+      transformed -= depth < GPU_NESTING && groups[depth];
+    }
+    int slot = capture_slot(paint->kind, paint->index);
+    if (slot >= 0 && (size_t)slot < n) {
+      capture.slots[slot] = at;
+      capture.moved[slot] = transformed > 0;
+    }
+  }
+  return 1;
+}
+
+static int capture_visible(int kind, int index, AppClip *bounds) {
+  int slot = capture_slot(kind, index);
+  if (capture.moved[slot]) {
+    return 1;
+  }
+  const AppPaint *paint = &scene->paint[capture.slots[slot]];
+  AppClip view = {-1, -1, scene->w + 2, scene->h + 2};
+  if (paint->clipped) {
+    view = app_clip_intersect(view, paint->clip);
+  }
+  AppClip shown = app_clip_intersect(view, *bounds);
+  if (shown.w <= 0 || shown.h <= 0) {
+    return 0;
+  }
+  if (bounds->w > view.w || bounds->h > view.h) {
+    *bounds = shown;
+  }
+  return 1;
+}
+
+static jobject capture_raster(int kind, int index, AppClip bounds, DeviceRect d,
+                              const unsigned char **pixels, size_t *stride) {
+  if (!capture.target) {
+    capture.target = (*jni)->GetMethodID(jni, activity_class, "gpuTarget",
+                                         "(II)Landroid/graphics/Bitmap;");
+    capture.canvas = (*jni)->GetMethodID(jni, activity_class, "gpuCanvas",
+                                         "(IIIIFF)Landroid/graphics/Canvas;");
+    if (!capture.target || !capture.canvas) {
+      return NULL;
+    }
+  }
+  jobject bitmap = (*jni)->CallObjectMethod(jni, activity, capture.target, d.w, d.h);
+  if (!bitmap || (*jni)->ExceptionCheck(jni)) {
+    return NULL;
+  }
+  jobject canvas = (*jni)->CallObjectMethod(jni, activity, capture.canvas, d.w, d.h,
+                                            d.x, d.y, capture.sx, capture.sy);
+  if (canvas && !(*jni)->ExceptionCheck(jni)) {
+    capture_bounds = bounds;
+    paint_scene(jni, canvas, CaptureFrame, capture.slots[capture_slot(kind, index)]);
+  }
+  if (canvas) {
+    (*jni)->DeleteLocalRef(jni, canvas);
+  }
+  AndroidBitmapInfo info;
+  void *locked = NULL;
+  if (!canvas || (*jni)->ExceptionCheck(jni) ||
+      AndroidBitmap_getInfo(jni, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS ||
+      info.format != ANDROID_BITMAP_FORMAT_RGBA_8888 || info.width < (unsigned)d.w ||
+      info.height < (unsigned)d.h ||
+      AndroidBitmap_lockPixels(jni, bitmap, &locked) != ANDROID_BITMAP_RESULT_SUCCESS) {
+    (*jni)->DeleteLocalRef(jni, bitmap);
+    return NULL;
+  }
+  *pixels = locked;
+  *stride = info.stride;
+  return bitmap;
+}
+
+static void capture_release(jobject bitmap) {
+  AndroidBitmap_unlockPixels(jni, bitmap);
+  (*jni)->DeleteLocalRef(jni, bitmap);
+}
+
+static int capture_quad(GpuBuilder *b, const GpuPixels *p, DeviceRect d,
+                        uint32_t tint) {
+  return gpu_builder_texture(b, p, d.x / capture.sx, d.y / capture.sy, d.w / capture.sx,
+                             d.h / capture.sy, 0, tint);
+}
+
+static int capture_command(GpuBuilder *b, int kind, int index, AppClip bounds) {
+  if (bounds.w <= 0 || bounds.h <= 0 || !capture_visible(kind, index, &bounds)) {
+    return 1;
+  }
+  DeviceRect d = device_rect(bounds);
+  const unsigned char *pixels;
+  size_t stride;
+  jobject bitmap = capture_raster(kind, index, bounds, d, &pixels, &stride);
+  if (!bitmap) {
+    return 0;
+  }
+  GpuPixels p = {pixels, d.w, d.h, stride, 0};
+  int ok = capture_quad(b, &p, d, 0xffffffff);
+  capture_release(bitmap);
+  return ok;
+}
+
+static uint64_t text_hash(const TextKey *key, const char *text) {
+  uint64_t h = 14695981039346656037ull;
+  const unsigned char *bytes = (const unsigned char *)key;
+  for (size_t i = 0; i < sizeof *key; i++) {
+    h = (h ^ bytes[i]) * 1099511628211ull;
+  }
+  for (const unsigned char *c = (const unsigned char *)text; *c; c++) {
+    h = (h ^ *c) * 1099511628211ull;
+  }
+  return h;
+}
+
+static void text_masks_link(void) {
+  memset(capture.buckets, 0, sizeof capture.buckets);
+  for (int i = 0; i < capture.count; i++) {
+    int *bucket = &capture.buckets[capture.masks[i].hash % TextMaskBuckets];
+    capture.masks[i].next = *bucket;
+    *bucket = i + 1;
+  }
+}
+
+static void text_masks_trim(void) {
+  for (unsigned age = 120; capture.bytes > TextMaskBudget; age = 0) {
+    int kept = 0;
+    for (int i = 0; i < capture.count; i++) {
+      TextMask *m = &capture.masks[i];
+      if (capture.stamp - m->stamp > age) {
+        capture.bytes -= (size_t)m->width * m->height * (m->mask ? 1 : 4);
+        free(m->pixels);
+        free(m->text);
+      } else if (kept++ != i) {
+        memcpy(&capture.masks[kept - 1], m, sizeof *m);
+      }
+    }
+    capture.count = kept;
+    if (!age) {
+      break;
+    }
+  }
+  text_masks_link();
+}
+
+static void text_masks_clear(void) {
+  for (int i = 0; i < capture.count; i++) {
+    free(capture.masks[i].pixels);
+    free(capture.masks[i].text);
+  }
+  free(capture.masks);
+  free(capture.slots);
+  free(capture.moved);
+  memset(&capture, 0, sizeof capture);
+}
+
+static unsigned char *text_pixels(const unsigned char *pixels, size_t stride, int w,
+                                  int h, unsigned long color, int *mask) {
+  unsigned char *out = malloc((size_t)w * h);
+  if (!out) {
+    return NULL;
+  }
+  int rgb[3] = {(int)(color >> 16) & 255, (int)(color >> 8) & 255, (int)color & 255};
+  *mask = 1;
+  for (int y = 0; y < h && *mask; y++) {
+    const unsigned char *row = pixels + (size_t)y * stride;
+    for (int x = 0; x < w; x++) {
+      const unsigned char *px = row + x * 4;
+      for (int c = 0; c < 3; c++) {
+        int expected = (rgb[c] * px[3] + 127) / 255;
+        if (abs(px[c] - expected) > 1) {
+          *mask = 0;
+          break;
+        }
+      }
+      if (!*mask) {
+        break;
+      }
+      out[(size_t)y * w + x] = px[3];
+    }
+  }
+  if (*mask) {
+    return out;
+  }
+  free(out);
+  out = malloc((size_t)w * h * 4);
+  for (int y = 0; out && y < h; y++) {
+    memcpy(out + (size_t)y * w * 4, pixels + (size_t)y * stride, (size_t)w * 4);
+  }
+  return out;
+}
+
+static const TextMask *text_mask(const AppText *t, AppClip bounds, DeviceRect d) {
+  TextKey key;
+  memset(&key, 0, sizeof key);
+  key.font = t->font;
+  key.size = t->size;
+  key.weight = t->weight;
+  key.italic = t->italic;
+  key.password = t->password;
+  key.decoration = t->decoration;
+  key.dx = t->x - bounds.x;
+  key.dy = t->y - bounds.y;
+  key.w = bounds.w;
+  key.h = bounds.h;
+  key.color = t->color;
+  key.decoration_color = t->decoration ? t->decoration_color : 0;
+  key.letter_spacing = t->letter_spacing;
+  key.sx = capture.sx;
+  key.sy = capture.sy;
+  key.phase_x = bounds.x * capture.sx - d.x;
+  key.phase_y = bounds.y * capture.sy - d.y;
+  uint64_t hash = text_hash(&key, t->text);
+  for (int i = capture.buckets[hash % TextMaskBuckets]; i;
+       i = capture.masks[i - 1].next) {
+    TextMask *m = &capture.masks[i - 1];
+    if (m->hash == hash && !memcmp(&m->key, &key, sizeof key) &&
+        !strcmp(m->text, t->text)) {
+      m->stamp = capture.stamp;
+      return m;
+    }
+  }
+  const unsigned char *pixels;
+  size_t stride;
+  jobject bitmap =
+      capture_raster(PaintText, (int)(t - scene->text), bounds, d, &pixels, &stride);
+  if (!bitmap) {
+    return NULL;
+  }
+  int mask = 0;
+  unsigned char *owned = text_pixels(pixels, stride, d.w, d.h, t->color, &mask);
+  capture_release(bitmap);
+  char *text = strdup(t->text);
+  if (capture.count == capture.capacity) {
+    int capacity = capture.capacity ? capture.capacity * 2 : 256;
+    TextMask *masks = realloc(capture.masks, (size_t)capacity * sizeof *masks);
+    if (masks) {
+      capture.masks = masks;
+      capture.capacity = capacity;
+    }
+  }
+  if (!owned || !text || capture.count == capture.capacity) {
+    free(owned);
+    free(text);
+    return NULL;
+  }
+  int i = capture.count++;
+  int *bucket = &capture.buckets[hash % TextMaskBuckets];
+  TextMask *m = &capture.masks[i];
+  memcpy(&m->key, &key, sizeof key);
+  m->text = text;
+  m->hash = hash;
+  m->pixels = owned;
+  m->width = d.w;
+  m->height = d.h;
+  m->mask = mask;
+  m->next = *bucket;
+  m->stamp = capture.stamp;
+  *bucket = i + 1;
+  capture.bytes += (size_t)d.w * d.h * (mask ? 1 : 4);
+  return m;
+}
+
+static int capture_text(void *user, GpuBuilder *b, const AppText *t) {
+  (void)user;
+  int pad = t->size + 2;
+  TextFont font = {t->font, t->size, t->weight, t->italic, t->letter_spacing};
+  int w = text_font_width(font, t->text);
+  int h = platform_text_height(t->font, t->size, t->weight, t->italic);
+  AppClip bounds = t->clip_w > 0
+                       ? (AppClip){t->clip_x, t->clip_y, t->clip_w, t->clip_h}
+                       : (AppClip){t->x - pad, t->y - pad, w + 2 * pad, h + 2 * pad};
+  if (bounds.w <= 0 || bounds.h <= 0 || !t->text[0] ||
+      !capture_visible(PaintText, (int)(t - scene->text), &bounds)) {
+    return 1;
+  }
+  DeviceRect d = device_rect(bounds);
+  const TextMask *m = text_mask(t, bounds, d);
+  if (!m) {
+    return 0;
+  }
+  GpuPixels p = {m->pixels, m->width, m->height, (size_t)m->width * (m->mask ? 1 : 4),
+                 m->mask};
+  uint32_t tint = m->mask ? ((uint32_t)(t->color & 0xffffff) << 8) | 255 : 0xffffffff;
+  return capture_quad(b, &p, d, tint);
+}
+
+static int capture_box(void *user, GpuBuilder *b, const AppRect *r) {
+  (void)user;
+  int pad = (r->border + 1) / 2 + 1;
+  return capture_command(
+      b, PaintRect, (int)(r - scene->rect),
+      (AppClip){r->x - pad, r->y - pad, r->w + 2 * pad, r->h + 2 * pad});
+}
+
+static int capture_button(void *user, GpuBuilder *b, const AppButton *r) {
+  (void)user;
+  int pad = (r->border + 1) / 2 + 1;
+  return capture_command(
+      b, PaintButton, (int)(r - scene->button),
+      (AppClip){r->x - pad, r->y - pad, r->w + 2 * pad, r->h + 2 * pad});
+}
+
+static int capture_image(void *user, GpuBuilder *b, const AppImage *r) {
+  (void)user;
+  return capture_command(b, PaintImage, (int)(r - scene->image),
+                         (AppClip){r->x, r->y, r->w, r->h});
+}
+
+static int capture_editor(void *user, GpuBuilder *b, const AppEditor *r) {
+  (void)user;
+  (void)b;
+  (void)r;
+  return 1;
+}
+
+static void *capture_three(void *user, const AppImage *image) {
+  (void)user;
+  return android_scene3d_capture ? android_scene3d_capture(jni, image) : NULL;
+}
+
+static void release_three(void *user, void *frame) {
+  (void)user;
+  android_scene3d_release(frame);
+}
+
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeGpuSurface(JNIEnv *env,
+                                                                      jobject self,
+                                                                      jobject surface) {
+  (void)self;
+  android_gpu_surface(env, surface);
+}
+
+JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *env,
+                                                                      jobject self,
+                                                                      jint width,
+                                                                      jint height) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  if (!scene || width <= 0 || height <= 0 || !prune_images(env) || !index_paints()) {
+    return -1;
+  }
+  capture.sx = (float)width / scene->w;
+  capture.sy = (float)height / scene->h;
+  capture.stamp++;
+  GpuCapture provider = {.text = capture_text,
+                         .image = capture_image,
+                         .box = capture_box,
+                         .button = capture_button,
+                         .editor = capture_editor,
+                         .retain_three = capture_three,
+                         .release_three = release_three};
+  char error[256];
+  GpuScene *frame = gpu_scene_capture(scene, &provider, error, sizeof error);
+  if (capture.bytes > TextMaskBudget) {
+    text_masks_trim();
+  }
+  if (!frame) {
+    if (!(*env)->ExceptionCheck(env)) {
+      zx_error("%s", error);
+    }
+    return -1;
+  }
+  android_gpu_submit(frame);
+  prepare_pages(env, 0);
+  if (page_preloads.count && !(*env)->ExceptionCheck(env)) {
+    prepare_page_preloads(env);
+  }
+  return (jint)scene->bg;
+}
+
 /* The existing semantic tree is shared with the renderer and assistive tools. */
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeDismiss(JNIEnv *env,
-                                                                       jobject self) {
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeDismiss(JNIEnv *env,
+                                                                        jobject self) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   return zx_ui_back() ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeNode(JNIEnv *env,
-                                                                        jobject self,
-                                                                        jint id) {
+JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_runtimeNode(JNIEnv *env,
+                                                                         jobject self,
+                                                                         jint id) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   if (!scene || a11y_build(bundle_active()) < 0) {
@@ -2355,8 +2818,9 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeNode(JNIEnv *
   return result;
 }
 
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeRange(
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeRange(
     JNIEnv *env, jobject self, jint id, jdouble value, jint direction) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   if (!scene || a11y_build(bundle_active()) < 0) {
@@ -2379,10 +2843,11 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeRange(
   return JNI_FALSE;
 }
 
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeAction(JNIEnv *env,
-                                                                      jobject self,
-                                                                      jint id,
-                                                                      jint action) {
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeAction(JNIEnv *env,
+                                                                       jobject self,
+                                                                       jint id,
+                                                                       jint action) {
+  assert_runtime_owner();
   (void)self;
   jni = env;
   if (!scene || a11y_build(bundle_active()) < 0) {

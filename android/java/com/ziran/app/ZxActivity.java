@@ -77,25 +77,80 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Android drawing and native text editing for checked ZX applications. */
 public class ZxActivity extends ResultActivity {
-    private native void nativeStart();
-    private native void nativeStop();
-    private native void nativePause();
-    private native void nativePictureEvent(String event);
-    private native void nativePlaybackVisibility(boolean visible, double time);
-    private native int nativeLayers(int[] metadata);
-    private native void nativePrepareIcons();
-    private native void nativeTrimPagePreloads();
-    private native void nativeGuestMemoryPressure();
-    private native void nativeDraw(Canvas canvas, int part, int padding);
+    private native void runtimeStart();
+    private void nativeStart() {
+        CheckedRuntime.call(() -> {
+            runtimeStart();
+            return null;
+        });
+    }
+    private native void runtimeStop();
+    private void nativeStop() {
+        CheckedRuntime.call(() -> {
+            runtimeStop();
+            return null;
+        });
+    }
+    private native void runtimePause();
+    private void nativePause() {
+        CheckedRuntime.call(() -> {
+            runtimePause();
+            return null;
+        });
+    }
+    private native void runtimePictureEvent(String event);
+    private void nativePictureEvent(String event) {
+        CheckedRuntime.post(() -> runtimePictureEvent(event));
+    }
+    private native void runtimePlaybackVisibility(boolean visible, double time);
+    private void nativePlaybackVisibility(boolean visible, double time) {
+        CheckedRuntime.post(() -> runtimePlaybackVisibility(visible, time));
+    }
+    private native void runtimePrepareIcons();
+    private native void runtimeTrimPagePreloads();
+    private native void runtimeGuestMemoryPressure();
+    private native void nativeGpuSurface(android.view.Surface surface);
+    private native int nativeGpuCapture(int width, int height);
+    private Bitmap gpuBitmap;
+    private final Canvas gpuCanvas = new Canvas();
+    public Bitmap gpuTarget(int width, int height) {
+        if (gpuBitmap == null || gpuBitmap.getWidth() < width
+            || gpuBitmap.getHeight() < height) {
+            int w = Math.max(width, gpuBitmap == null ? 0 : gpuBitmap.getWidth());
+            int h = Math.max(height, gpuBitmap == null ? 0 : gpuBitmap.getHeight());
+            if (gpuBitmap != null)
+                gpuBitmap.recycle();
+            gpuBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            gpuCanvas.setBitmap(gpuBitmap);
+        }
+        return gpuBitmap;
+    }
+    public Canvas gpuCanvas(int width, int height, int x, int y, float sx, float sy) {
+        gpuCanvas.restoreToCount(1);
+        gpuCanvas.save();
+        gpuCanvas.clipRect(0, 0, width, height);
+        gpuCanvas.drawColor(0, PorterDuff.Mode.CLEAR);
+        gpuCanvas.translate(-x, -y);
+        gpuCanvas.scale(sx, sy);
+        return gpuCanvas;
+    }
     // Matches ZX_UI_PIXELS in zx/ui.h.
     private static final int FRAME_PIXELS = 2;
     // Matches RetainedPixels in zx_host.c.
     private static final int RETAINED_PIXELS = 3;
-    private native int nativeFrame(double time, int retainedRevision);
-    private native int nativeFrameDelay(int unchanged);
+    private native int runtimeFrame(double time, int retainedRevision);
+    private int nativeFrame(double time, int retainedRevision) {
+        return CheckedRuntime.call(() -> runtimeFrame(time, retainedRevision));
+    }
+    private native int runtimeFrameDelay(int unchanged);
+    private int nativeFrameDelay(int unchanged) {
+        return CheckedRuntime.call(() -> runtimeFrameDelay(unchanged));
+    }
 
     private int advanceFrame(double time, int retainedRevision) {
         boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
@@ -108,24 +163,51 @@ public class ZxActivity extends ResultActivity {
                 Trace.endSection();
         }
     }
-    private native void nativeTap(int x, int y, int modifiers);
-    private native void nativeContextMenu(int x, int y, int modifiers);
-    private native boolean nativePointer(
+    private native void runtimeTap(int x, int y, int modifiers);
+    private native void runtimeContextMenu(int x, int y, int modifiers);
+    private void nativeContextMenu(int x, int y, int modifiers) {
+        CheckedRuntime.post(() -> runtimeContextMenu(x, y, modifiers));
+    }
+    private native boolean runtimePointer(
         int kind, int x, int y, int modifiers, int tool);
-    private native void nativeContacts(
+    private native void runtimeContacts(
         int action, int changed, int count, float[] contacts, int modifiers);
-    private native boolean nativeKey(
+    private native boolean runtimeKey(
         int key, String text, int modifiers, boolean editing);
-    private native void nativeFinishKey();
-    private native void nativeText(String value, int anchor, int caret);
-    private native void nativeSelection(int anchor, int caret);
-    private native boolean nativeDismiss();
-    private native void nativeScroll(int x, int y);
-    private native void nativeViewport(int width, int height);
-    private native String[] nativeInput();
-    private native String[] nativeNode(int id);
-    private native boolean nativeRange(int id, double value, int direction);
-    private native boolean nativeAction(int id, int action);
+    private boolean nativeKey(int key, String text, int modifiers, boolean editing) {
+        return CheckedRuntime.call(() -> runtimeKey(key, text, modifiers, editing));
+    }
+    private native void runtimeFinishKey();
+    private void nativeFinishKey() {
+        CheckedRuntime.post(() -> runtimeFinishKey());
+    }
+    private native void runtimeText(String value, int anchor, int caret);
+    private void nativeText(String value, int anchor, int caret) {
+        CheckedRuntime.post(() -> runtimeText(value, anchor, caret));
+    }
+    private native void runtimeSelection(int anchor, int caret);
+    private void nativeSelection(int anchor, int caret) {
+        CheckedRuntime.post(() -> runtimeSelection(anchor, caret));
+    }
+    private native boolean runtimeDismiss();
+    private native void runtimeScroll(int x, int y);
+    private native void runtimeViewport(int width, int height);
+    private void nativeViewport(int width, int height) {
+        CheckedRuntime.post(() -> runtimeViewport(width, height));
+    }
+    private native String[] runtimeInput();
+    private native String[] runtimeNode(int id);
+    private String[] nativeNode(int id) {
+        return CheckedRuntime.call(() -> runtimeNode(id));
+    }
+    private native boolean runtimeRange(int id, double value, int direction);
+    private boolean nativeRange(int id, double value, int direction) {
+        return CheckedRuntime.call(() -> runtimeRange(id, value, direction));
+    }
+    private native boolean runtimeAction(int id, int action);
+    private boolean nativeAction(int id, int action) {
+        return CheckedRuntime.call(() -> runtimeAction(id, action));
+    }
 
     private final SvgRenderer vectors = new SvgRenderer();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -215,7 +297,7 @@ public class ZxActivity extends ResultActivity {
     private boolean iconsScheduled;
     private final Runnable prepareIcons = () -> {
         if (this.started && !this.stopped)
-            nativePrepareIcons();
+            CheckedRuntime.post(this::runtimePrepareIcons);
     };
     private ThreadPoolExecutor imageWorker;
     private final SparseArray<PorterDuffColorFilter> imageColors = new SparseArray<>();
@@ -397,6 +479,8 @@ public class ZxActivity extends ResultActivity {
 
     private Tilt tilt;
     private int sampleTilt() {
+        if (Looper.myLooper() != Looper.getMainLooper())
+            return CheckedRuntime.uiCall(this::sampleTilt);
         if (tilt == null)
             tilt = new Tilt();
         return tilt.read();
@@ -497,6 +581,10 @@ public class ZxActivity extends ResultActivity {
     }
 
     private void configurePictureInPicture(boolean enabled, String label) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnUiThread(() -> configurePictureInPicture(enabled, label));
+            return;
+        }
         String next = enabled && label != null ? label : "";
         if (!pictureInPictureAvailable()
             || (pictureEnabled == enabled && next.equals(pictureAction)))
@@ -519,6 +607,8 @@ public class ZxActivity extends ResultActivity {
     }
 
     private boolean enterPictureWindow() {
+        if (Looper.myLooper() != Looper.getMainLooper())
+            return CheckedRuntime.uiCall(this::enterPictureWindow);
         if (!pictureEnabled || !pictureInPictureAvailable() || pictureEntering
             || pictureVisible || isInPictureInPictureMode() || openingOwnScreen
             || isFinishing() || !allowsPictureInPicture()) {
@@ -609,6 +699,9 @@ public class ZxActivity extends ResultActivity {
     }
 
     private boolean configureBackgroundPlayback(boolean enabled, String status) {
+        if (Looper.myLooper() != Looper.getMainLooper())
+            return CheckedRuntime.uiCall(
+                () -> configureBackgroundPlayback(enabled, status));
         if (!playbackVisibilityRequested) {
             playbackVisibilityRequested = true;
             playbackHandler.post(this::updatePlaybackVisibility);
@@ -663,8 +756,11 @@ public class ZxActivity extends ResultActivity {
     private void dispatchPlaybackFrame() {
         playbackFrameQueued = false;
         if (started && stopped && playbackEnabled) {
-            advanceFrame(SystemClock.uptimeMillis(), 0);
-            updatePlaybackFrame();
+            double time = SystemClock.uptimeMillis();
+            CheckedRuntime.post(() -> {
+                advanceFrame(time, 0);
+                runOnUiThread(this::updatePlaybackFrame);
+            });
         }
     }
 
@@ -687,20 +783,24 @@ public class ZxActivity extends ResultActivity {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (started && level >= TRIM_MEMORY_RUNNING_LOW
-            && level != TRIM_MEMORY_UI_HIDDEN) {
-            nativeGuestMemoryPressure();
-        }
+        if (!started)
+            return;
+        boolean hidden = stopped;
+        // The image caches belong to the runtime thread.
+        CheckedRuntime.post(() -> trimMemory(level, hidden));
+    }
+
+    private void trimMemory(int level, boolean hidden) {
+        if (level >= TRIM_MEMORY_RUNNING_LOW && level != TRIM_MEMORY_UI_HIDDEN)
+            runtimeGuestMemoryPressure();
         // Neighbours can be decoded off-thread. Evicting the last visible
         // page also forces a synchronous decode on the next tab switch.
-        if (started
-            && (preloads.size() != 0 || previews.size() != 0
-                || recentPages.size() != 0))
-            nativeTrimPagePreloads();
+        if (preloads.size() != 0 || previews.size() != 0 || recentPages.size() != 0)
+            runtimeTrimPagePreloads();
         discardTasks(preloads);
         // Keep the visible UI's bounded icon set (at most 3.75 MiB) separate
         // from large speculative pages. Release unused icons when hidden.
-        if (stopped || level >= TRIM_MEMORY_UI_HIDDEN)
+        if (hidden || level >= TRIM_MEMORY_UI_HIDDEN)
             discardIcons();
         previews.evictAll();
         if (level >= TRIM_MEMORY_RUNNING_LOW) {
@@ -720,8 +820,11 @@ public class ZxActivity extends ResultActivity {
         if (!pictureAction.isEmpty())
             unregisterReceiver(pictureActionReceiver);
         detachRuntime();
-        if (view != null)
-            view.frame.close();
+        super.onDestroy();
+    }
+
+    // Runtime thread only. Decode workers finish before the caches they fill.
+    private void releaseImages() {
         shadows.close();
         discardTasks(preloads);
         discardIcons();
@@ -732,10 +835,21 @@ public class ZxActivity extends ResultActivity {
         displayedPages.clear();
         recentPages.evictAll();
         previews.evictAll();
-        if (imageWorker != null)
+        if (imageWorker != null) {
             imageWorker.shutdownNow();
+            boolean interrupted = false;
+            for (;;) {
+                try {
+                    if (imageWorker.awaitTermination(1, TimeUnit.SECONDS))
+                        break;
+                } catch (InterruptedException error) {
+                    interrupted = true;
+                }
+            }
+            if (interrupted)
+                Thread.currentThread().interrupt();
+        }
         preparing.clear();
-        super.onDestroy();
     }
 
     void detachRuntime() {
@@ -747,7 +861,11 @@ public class ZxActivity extends ResultActivity {
             }
             updatePlaybackFrame();
             view.cancelFrameCallback();
-            nativeStop();
+            CheckedRuntime.call(() -> {
+                releaseImages();
+                runtimeStop();
+                return null;
+            });
         }
         CheckedRuntime.detach(this);
     }
@@ -759,18 +877,23 @@ public class ZxActivity extends ResultActivity {
             boolean editing = editor != null && editor.hasFocus();
             if (code != 0) {
                 if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                    if (nativeKey(code, KeyInput.text(event),
-                            KeyInput.modifiers(event.getMetaState()), editing))
+                    String text = KeyInput.text(event);
+                    int modifiers = KeyInput.modifiers(event.getMetaState());
+                    // Outside an editor ZX consumes the key, so it needs no answer.
+                    if (!editing) {
+                        CheckedRuntime.post(
+                            () -> runtimeKey(code, text, modifiers, false));
                         return true;
-                    if (editing) {
-                        // Let Android publish text and selection together. Only a key
-                        // that changed neither needs a separate handler refresh.
-                        int revision = editorRevision;
-                        boolean consumed = super.dispatchKeyEvent(event);
-                        if (started && editorRevision == revision)
-                            nativeFinishKey();
-                        return consumed;
                     }
+                    if (nativeKey(code, text, modifiers, true))
+                        return true;
+                    // Let Android publish text and selection together. Only a key
+                    // that changed neither needs a separate handler refresh.
+                    int revision = editorRevision;
+                    boolean consumed = super.dispatchKeyEvent(event);
+                    if (started && editorRevision == revision)
+                        nativeFinishKey();
+                    return consumed;
                 }
                 if (!editing)
                     return true;
@@ -781,21 +904,39 @@ public class ZxActivity extends ResultActivity {
 
     @Override
     public void onBackPressed() {
-        if (started && nativeDismiss()) {
-            requestFrame();
-            view.presentInput();
+        if (!started) {
+            closeProgram();
             return;
         }
-        closeProgram();
+        CheckedRuntime.post(() -> {
+            boolean handled = runtimeDismiss();
+            runOnUiThread(() -> {
+                if (!handled) {
+                    if (!isFinishing())
+                        closeProgram();
+                } else if (started) {
+                    requestFrame();
+                    view.presentInput();
+                }
+            });
+        });
     }
 
     void closeProgram() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnUiThread(this::closeProgram);
+            return;
+        }
         super.onBackPressed();
     }
 
     // A retained pan only translates recorded content. No editor or viewport
     // changed. Keep accessibility bounds current during a regular scroll.
     public void requestPanFrame(boolean page) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnUiThread(() -> requestPanFrame(page));
+            return;
+        }
         if (started && view != null) {
             view.invalidate();
             if (page) {
@@ -808,12 +949,20 @@ public class ZxActivity extends ResultActivity {
 
     // A service wake asks for a poll, without invalidating an unchanged scene.
     public void scheduleServiceFrame() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnUiThread(this::scheduleServiceFrame);
+            return;
+        }
         if (view != null) {
             view.wakeFrames();
         }
     }
 
     public void requestFrame() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnUiThread(this::requestFrame);
+            return;
+        }
         frameDrawn = false;
         if (framePending || root == null)
             return;
@@ -849,7 +998,7 @@ public class ZxActivity extends ResultActivity {
     private final Shadows shadows = new Shadows();
     private final Paint.FontMetrics labelMetrics = new Paint.FontMetrics();
     private final RectF boxBounds = new RectF();
-    // Canvas consumes geometry while recording. Reuse these UI-thread scratch
+    // Canvas consumes geometry while recording. Reuse these runtime-thread scratch
     // objects instead of allocating native-backed paths/matrices for each paint.
     private final Path paintClipPath = new Path();
     private final Matrix paintMatrix = new Matrix();
@@ -860,7 +1009,13 @@ public class ZxActivity extends ResultActivity {
         paint.setLetterSpacing(0);
         paint.setTypeface(typeface(weight, italic));
     }
+    // The runtime draws and the UI styles its editor with the same faces.
     private Typeface typeface(int weight, int italic) {
+        synchronized (fonts) {
+            return cachedTypeface(weight, italic);
+        }
+    }
+    private Typeface cachedTypeface(int weight, int italic) {
         int actual = weight == 1 ? 700 : weight >= 10 ? weight * 10 : 400;
         int key = actual * 2 + (italic != 0 ? 1 : 0);
         Typeface typeface = fonts.get(key);
@@ -895,6 +1050,10 @@ public class ZxActivity extends ResultActivity {
         paintClipSave = canvas.save();
     }
     private void updateSystemBars(int background) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnUiThread(() -> updateSystemBars(background));
+            return;
+        }
         int color = 0xff000000 | background;
         if (color == systemBarBackground)
             return;
@@ -1187,10 +1346,10 @@ public class ZxActivity extends ResultActivity {
                 || recentPages.get(id) != null))
             return;
         boolean hardware =
-            !icon && Build.VERSION.SDK_INT >= 28 && view.isHardwareAccelerated();
+            false; // GPU capture requires software-readable source pixels.
         if (imageWorker == null) {
             imageWorker = new ThreadPoolExecutor(
-                1, 1, 3, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
+                2, 2, 3, TimeUnit.SECONDS, new LinkedBlockingQueue<>(64));
             imageWorker.allowCoreThreadTimeOut(true);
         }
         FutureTask<Raster> task = new FutureTask<Raster>(() -> {
@@ -1202,7 +1361,7 @@ public class ZxActivity extends ResultActivity {
             @Override
             protected void done() {
                 if (preview && !isCancelled())
-                    view.post(() -> finishPreview(id, this));
+                    CheckedRuntime.post(() -> finishPreview(id, this));
             }
         };
         (icon ? icons : preview ? preloads : preparing).put(id, task);
@@ -1488,8 +1647,23 @@ public class ZxActivity extends ResultActivity {
         text.setSpan(style, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
+    // The runtime answers after every earlier input. A snapshot taken before
+    // a newer local edit would revert it, so ask again after that edit.
     private void syncEditor() {
-        String[] input = nativeInput();
+        int revision = editorRevision;
+        CheckedRuntime.post(() -> {
+            String[] input = runtimeInput();
+            runOnUiThread(() -> applyEditor(input, revision));
+        });
+    }
+
+    private void applyEditor(String[] input, int revision) {
+        if (!started)
+            return;
+        if (revision != editorRevision) {
+            syncEditor();
+            return;
+        }
         if (input == null) {
             if (editor != null) {
                 ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
@@ -1765,8 +1939,8 @@ public class ZxActivity extends ResultActivity {
     private void positionEditor(String[] input) {
         editor.setHint(input[3]);
         int size = Integer.parseInt(input[17]);
-        font(size, Integer.parseInt(input[22]), Integer.parseInt(input[23]));
-        editor.setTypeface(paint.getTypeface());
+        editor.setTypeface(
+            typeface(Integer.parseInt(input[22]), Integer.parseInt(input[23])));
         editor.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * scale);
         editor.setIncludeFontPadding(false);
         editor.setLetterSpacing(size > 0 ? Float.parseFloat(input[24]) / size : 0);
@@ -1800,9 +1974,40 @@ public class ZxActivity extends ResultActivity {
             clipY + Math.round(Integer.parseInt(input[29]) * scale)));
     }
 
-    private final class SceneView extends ViewGroup {
-        private final SceneFrame frame = new SceneFrame();
-        private final SceneFrame.Renderer renderer = this::drawNative;
+    private final class SceneView
+        extends ViewGroup implements android.view.SurfaceHolder.Callback {
+        private final android.view.SurfaceView gpuSurface =
+            new android.view.SurfaceView(ZxActivity.this);
+        private final AtomicBoolean capturePending = new AtomicBoolean();
+        private volatile int gpuWidth, gpuHeight;
+        private boolean gpuReady, frameBusy;
+        private int nextDelay;
+        private void captureGpu() {
+            if (!started || !gpuReady || !capturePending.compareAndSet(false, true))
+                return;
+            CheckedRuntime.post(() -> {
+                capturePending.set(false);
+                int background = nativeGpuCapture(gpuWidth, gpuHeight);
+                if (background != -1)
+                    runOnUiThread(() -> updateSystemBars(background));
+            });
+        }
+        @Override
+        public void surfaceCreated(android.view.SurfaceHolder holder) {
+            nativeGpuSurface(holder.getSurface());
+            gpuReady = true;
+            captureGpu();
+        }
+        @Override
+        public void surfaceChanged(
+            android.view.SurfaceHolder holder, int format, int width, int height) {
+            captureGpu();
+        }
+        @Override
+        public void surfaceDestroyed(android.view.SurfaceHolder holder) {
+            gpuReady = false;
+            nativeGpuSurface(null);
+        }
         private final Choreographer displayClock = Choreographer.getInstance();
         private final Choreographer.FrameCallback frameCallback = this::dispatchFrame;
         private boolean attached, callbackPending, delayed, presentingInput;
@@ -1814,86 +2019,20 @@ public class ZxActivity extends ResultActivity {
         };
         private int unchanged;
 
-        private void drawNative(Canvas canvas, int part, int padding) {
-            boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
-            if (tracing)
-                Trace.beginSection(part == 5 ? "ZX live paint" : "ZX scene paint");
-            try {
-                nativeDraw(canvas, part, padding);
-            } finally {
-                if (tracing)
-                    Trace.endSection();
-            }
-        }
-
-        // The parent display list keeps both static paint ranges in order.
-        // Invalidating just this child lets Android reuse the parent and track
-        // damage in device pixels, even on Android 9 without public RenderNode.
-        private boolean live;
-        private int liveRevision;
-        private final View liveImages = new View(ZxActivity.this) {
-            @Override
-            protected void onDraw(Canvas canvas) {
-                if (!started || !live)
-                    return;
-                drawRange(canvas, 5);
-            }
-        };
-
         SceneView() {
             super(ZxActivity.this);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
-            liveImages.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            addView(liveImages);
+            gpuSurface.getHolder().addCallback(this);
+            gpuSurface.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            addView(gpuSurface);
         }
 
         @Override
         protected void onLayout(
             boolean changed, int left, int top, int right, int bottom) {
-            if (live)
-                layoutImages();
-        }
-
-        private void layoutImages() {
-            int[] bounds = frame.metadata;
-            // Round outward and preserve the antialiased fringe at fractional scales.
-            int left = Math.max(0, (int) Math.floor(bounds[1] * scale) - 1);
-            int top = Math.max(0, (int) Math.floor(bounds[2] * scale) - 1);
-            int right = Math.min(getWidth(), (int) Math.ceil(bounds[3] * scale) + 1);
-            int bottom = Math.min(getHeight(), (int) Math.ceil(bounds[4] * scale) + 1);
-            liveImages.measure(MeasureSpec.makeMeasureSpec(
-                                   Math.max(0, right - left), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(
-                    Math.max(0, bottom - top), MeasureSpec.EXACTLY));
-            liveImages.layout(left, top, Math.max(left, right), Math.max(top, bottom));
-        }
-
-        private void drawRange(Canvas canvas, int part) {
-            int saved = canvas.save();
-            try {
-                if (part == 5)
-                    canvas.translate(-liveImages.getLeft(), -liveImages.getTop());
-                canvas.scale(scale, scale);
-                renderer.draw(canvas, part, 0);
-            } finally {
-                canvas.restoreToCount(saved);
-            }
-        }
-
-        private void presentImages() {
-            if (Build.VERSION.SDK_INT >= 28 && isHardwareAccelerated()
-                && nativeLayers(frame.metadata) == 2) {
-                if (!live || liveRevision != frame.metadata[0]) {
-                    live = true;
-                    liveRevision = frame.metadata[0];
-                    layoutImages();
-                    invalidate();
-                }
-                liveImages.invalidate();
-            } else {
-                live = false;
-                invalidate();
-            }
+            gpuWidth = right - left;
+            gpuHeight = bottom - top;
+            gpuSurface.layout(0, 0, gpuWidth, gpuHeight);
         }
 
         private boolean canDispatchFrame() {
@@ -1904,6 +2043,8 @@ public class ZxActivity extends ResultActivity {
         // An existing callback due this vsync can handle the same work.
         void wakeFrames() {
             unchanged = 0;
+            // An idle frame reports -1. A wake always asks for the next frame.
+            nextDelay = 0;
             if (delayed) {
                 cancelFrameCallback();
             }
@@ -1914,7 +2055,7 @@ public class ZxActivity extends ResultActivity {
             if (callbackPending || !canDispatchFrame()) {
                 return;
             }
-            int delay = nativeFrameDelay(unchanged);
+            int delay = nextDelay;
             if (delay < 0) {
                 return;
             }
@@ -1959,39 +2100,39 @@ public class ZxActivity extends ResultActivity {
         }
 
         private void updateFrame(long frameTimeNanos) {
-            // Sample the display timestamp. Callback arrival varies with input
-            // and other main-thread work, especially in picture-in-picture.
-            double now = frameTimeNanos / 1_000_000.0;
-            if (!canDispatchFrame()) {
+            if (!canDispatchFrame() || frameBusy)
                 return;
-            }
-            // Frame handlers can poll services without changing the scene.
-            int change = advanceFrame(now, live ? liveRevision : 0);
-            if (change == RETAINED_PIXELS) {
-                // The same image callback is still mounted and drawing. Avoid
-                // polling for idle work and copying unchanged bounds each vsync.
-                unchanged = 0;
-                liveImages.invalidate();
-                if (!callbackPending && canDispatchFrame()) {
-                    callbackPending = true;
-                    displayClock.postFrameCallback(frameCallback);
-                }
-                return;
-            }
-            if (change != 0) {
-                unchanged = 0;
-                if (change == FRAME_PIXELS) {
-                    presentImages();
-                } else {
-                    live = false;
-                    syncEditor();
-                    notifySceneChanged();
-                    invalidate();
-                }
-            } else if (unchanged < Integer.MAX_VALUE) {
-                unchanged++;
-            }
-            scheduleFrameCallback();
+            frameBusy = true;
+            final int idle = unchanged;
+            final int revision = editorRevision;
+            CheckedRuntime.post(() -> {
+                int change = advanceFrame(frameTimeNanos / 1_000_000.0, 0);
+                int background =
+                    change != 0 ? nativeGpuCapture(gpuWidth, gpuHeight) : -1;
+                int delay = nativeFrameDelay(change == 0 ? idle + 1 : 0);
+                String[] input =
+                    change != 0 && change != FRAME_PIXELS && change != RETAINED_PIXELS
+                    ? runtimeInput()
+                    : null;
+                runOnUiThread(() -> {
+                    frameBusy = false;
+                    nextDelay = delay;
+                    if (!canDispatchFrame())
+                        return;
+                    if (change != 0) {
+                        unchanged = 0;
+                        if (background != -1)
+                            updateSystemBars(background);
+                        if (change != FRAME_PIXELS && change != RETAINED_PIXELS) {
+                            applyEditor(input, revision);
+                            notifySceneChanged();
+                        }
+                    } else if (unchanged < Integer.MAX_VALUE) {
+                        unchanged++;
+                    }
+                    scheduleFrameCallback();
+                });
+            });
         }
 
         @Override
@@ -2155,7 +2296,6 @@ public class ZxActivity extends ResultActivity {
         }
         @Override
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-            live = false;
             // Layout can draw before the posted frame callback runs. Apply the
             // measured viewport and density together before that first draw.
             if (started)
@@ -2165,20 +2305,9 @@ public class ZxActivity extends ResultActivity {
         @Override
         protected void dispatchDraw(Canvas canvas) {
             presentingInput = false;
+            super.dispatchDraw(canvas);
             if (started) {
-                ThreeSurface.beginFrame();
-                int mode = Build.VERSION.SDK_INT >= 28 && canvas.isHardwareAccelerated()
-                    ? nativeLayers(frame.metadata)
-                    : 0;
-                if (live && mode == 2 && liveRevision == frame.metadata[0]) {
-                    frame.close();
-                    drawRange(canvas, 4);
-                    super.dispatchDraw(canvas);
-                    drawRange(canvas, 6);
-                } else {
-                    live = false;
-                    frame.draw(canvas, getWidth(), getHeight(), scale, renderer, mode);
-                }
+                captureGpu();
                 frameDrawn = true;
                 if (!iconsScheduled) {
                     iconsScheduled = true;
@@ -2186,8 +2315,63 @@ public class ZxActivity extends ResultActivity {
                 }
             }
         }
-        private final float[] contacts = new float[32 * 3];
-        private boolean multiple;
+        // The runtime thread owns gesture state. Each event crosses as a copy,
+        // so the UI never waits for capture, scroll or tap handlers.
+        private final class Gesture {
+            private boolean captured, multiple, dragging;
+            private float startX, lastX, startY, lastY;
+
+            void touch(int action, int x, int y, int modifiers, int tool, int changed,
+                float[] contacts, float touchX, float touchY, float density, int slop) {
+                int count = contacts.length / 3;
+                if (action == MotionEvent.ACTION_DOWN)
+                    multiple = false;
+                if (captured && count > 1)
+                    multiple = true;
+                if (captured && multiple) {
+                    runtimeContacts(action, changed, count, contacts, modifiers);
+                    if (action == MotionEvent.ACTION_CANCEL
+                        || action == MotionEvent.ACTION_UP) {
+                        multiple = false;
+                        captured = false;
+                    }
+                    return;
+                }
+                if (action == MotionEvent.ACTION_DOWN) {
+                    startX = lastX = touchX;
+                    startY = lastY = touchY;
+                    dragging = false;
+                    captured = runtimePointer(0, x, y, modifiers, tool);
+                    if (captured)
+                        runOnUiThread(SceneView.this::wakeFrames);
+                } else if (action == MotionEvent.ACTION_MOVE) {
+                    if (captured)
+                        runtimePointer(1, x, y, modifiers, tool);
+                    else {
+                        if (Math.abs(touchY - startY) > slop
+                            || Math.abs(touchX - startX) > slop)
+                            dragging = true;
+                        if (dragging)
+                            runtimeScroll(Math.round((lastX - touchX) / density),
+                                Math.round((lastY - touchY) / density));
+                        lastX = touchX;
+                        lastY = touchY;
+                    }
+                } else if (action == MotionEvent.ACTION_UP) {
+                    if (!captured && !dragging)
+                        runtimeTap(x, y, modifiers);
+                    else
+                        runtimePointer(2, x, y, modifiers, tool);
+                    captured = false;
+                } else if (action == MotionEvent.ACTION_CANCEL) {
+                    runtimePointer(3, x, y, modifiers, tool);
+                    captured = false;
+                }
+            }
+        }
+        private final Gesture gesture = new Gesture();
+        private final AtomicReference<Runnable> queuedMove = new AtomicReference<>();
+        private final AtomicReference<Runnable> queuedHover = new AtomicReference<>();
         @Override
         public boolean onTouchEvent(MotionEvent event) {
             if (!started)
@@ -2206,67 +2390,34 @@ public class ZxActivity extends ResultActivity {
                     nonPrimaryMouseGesture = false;
                 return true;
             }
-            int x = Math.round((event.getX() - offsetX) / scale),
-                y = Math.round((event.getY() - offsetY) / scale);
+            float density = scale, left = offsetX, top = offsetY;
+            int x = Math.round((event.getX() - left) / density),
+                y = Math.round((event.getY() - top) / density);
             int modifiers = KeyInput.modifiers(event.getMetaState());
-            if (action == MotionEvent.ACTION_DOWN)
-                multiple = false;
-            if (captured && event.getPointerCount() > 1)
-                multiple = true;
-            if (captured && multiple) {
-                int count = event.getPointerCount();
-                for (int i = 0; i < count; i++) {
-                    contacts[3 * i] = event.getPointerId(i);
-                    contacts[3 * i + 1] = (event.getX(i) - offsetX) / scale;
-                    contacts[3 * i + 2] = (event.getY(i) - offsetY) / scale;
-                }
-                nativeContacts(
-                    action, event.getActionIndex(), count, contacts, modifiers);
-                if (action == MotionEvent.ACTION_CANCEL
-                    || action == MotionEvent.ACTION_UP) {
-                    multiple = false;
-                    captured = false;
-                }
-                presentInput();
-                return true;
+            int tool = event.getToolType(0);
+            // Android can report a touchscreen gesture without a tool type.
+            if (action == MotionEvent.ACTION_DOWN
+                && tool == MotionEvent.TOOL_TYPE_UNKNOWN
+                && event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN))
+                tool = MotionEvent.TOOL_TYPE_FINGER;
+            int count = event.getPointerCount();
+            float[] contacts = new float[3 * count];
+            for (int i = 0; i < count; i++) {
+                contacts[3 * i] = event.getPointerId(i);
+                contacts[3 * i + 1] = (event.getX(i) - left) / density;
+                contacts[3 * i + 2] = (event.getY(i) - top) / density;
             }
-            if (action == MotionEvent.ACTION_DOWN) {
-                startX = lastX = event.getX();
-                startY = lastY = event.getY();
-                dragging = false;
-                int tool = event.getToolType(0);
-                // Android can report a touchscreen gesture without a tool type.
-                if (tool == MotionEvent.TOOL_TYPE_UNKNOWN
-                    && event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN))
-                    tool = MotionEvent.TOOL_TYPE_FINGER;
-                captured = nativePointer(0, x, y, modifiers, tool);
-                if (captured)
-                    wakeFrames();
-            } else if (action == MotionEvent.ACTION_MOVE) {
-                if (captured)
-                    nativePointer(1, x, y, modifiers, event.getToolType(0));
-                else {
-                    int slop = android.view.ViewConfiguration.get(getContext())
-                                   .getScaledTouchSlop();
-                    if (Math.abs(event.getY() - startY) > slop
-                        || Math.abs(event.getX() - startX) > slop)
-                        dragging = true;
-                    if (dragging)
-                        nativeScroll(Math.round((lastX - event.getX()) / scale),
-                            Math.round((lastY - event.getY()) / scale));
-                    lastX = event.getX();
-                    lastY = event.getY();
-                }
-            } else if (action == MotionEvent.ACTION_UP) {
-                if (!captured && !dragging)
-                    nativeTap(x, y, modifiers);
-                else
-                    nativePointer(2, x, y, modifiers, event.getToolType(0));
-                captured = false;
-            } else if (action == MotionEvent.ACTION_CANCEL) {
-                nativePointer(3, x, y, modifiers, event.getToolType(0));
-                captured = false;
-            }
+            int changed = event.getActionIndex(), pointerTool = tool;
+            float touchX = event.getX(), touchY = event.getY();
+            int slop = touchSlop;
+            Runnable touch = ()
+                -> gesture.touch(action, x, y, modifiers, pointerTool, changed,
+                    contacts, touchX, touchY, density, slop);
+            // A busy runtime receives only the latest movement, as one command.
+            if (action != MotionEvent.ACTION_MOVE)
+                CheckedRuntime.post(touch);
+            else if (queuedMove.getAndSet(touch) == null)
+                CheckedRuntime.post(() -> queuedMove.getAndSet(null).run());
             // Down, movement and cancellation can publish scenes too. Keep the
             // next service poll behind their traversal just like a completed tap.
             presentInput();
@@ -2287,17 +2438,23 @@ public class ZxActivity extends ResultActivity {
         }
         @Override
         public boolean onHoverEvent(MotionEvent event) {
-            if (started)
-                nativePointer(
-                    event.getActionMasked() == MotionEvent.ACTION_HOVER_EXIT ? 4 : 1,
-                    Math.round((event.getX() - offsetX) / scale),
-                    Math.round((event.getY() - offsetY) / scale),
-                    KeyInput.modifiers(event.getMetaState()), event.getToolType(0));
+            if (started) {
+                int kind =
+                    event.getActionMasked() == MotionEvent.ACTION_HOVER_EXIT ? 4 : 1;
+                int x = Math.round((event.getX() - offsetX) / scale),
+                    y = Math.round((event.getY() - offsetY) / scale);
+                int modifiers = KeyInput.modifiers(event.getMetaState());
+                int tool = event.getToolType(0);
+                Runnable hover = () -> runtimePointer(kind, x, y, modifiers, tool);
+                if (kind != 1)
+                    CheckedRuntime.post(hover);
+                else if (queuedHover.getAndSet(hover) == null)
+                    CheckedRuntime.post(() -> queuedHover.getAndSet(null).run());
+            }
             return true;
         }
-        private boolean captured;
+        private final int touchSlop =
+            android.view.ViewConfiguration.get(ZxActivity.this).getScaledTouchSlop();
         private boolean nonPrimaryMouseGesture;
-        private float startX, lastX, startY, lastY;
-        private boolean dragging;
     }
 }

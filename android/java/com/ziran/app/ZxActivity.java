@@ -35,6 +35,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.os.Trace;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -95,6 +96,18 @@ public class ZxActivity extends ResultActivity {
     private static final int RETAINED_PIXELS = 3;
     private native int nativeFrame(double time, int retainedRevision);
     private native int nativeFrameDelay(int unchanged);
+
+    private int advanceFrame(double time, int retainedRevision) {
+        boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
+        if (tracing)
+            Trace.beginSection("ZX frame update");
+        try {
+            return nativeFrame(time, retainedRevision);
+        } finally {
+            if (tracing)
+                Trace.endSection();
+        }
+    }
     private native void nativeTap(int x, int y, int modifiers);
     private native void nativeContextMenu(int x, int y, int modifiers);
     private native boolean nativePointer(
@@ -312,46 +325,61 @@ public class ZxActivity extends ResultActivity {
     // The last frame requesting tilt owns a short lease. A removed view cannot
     // keep a sensor registered, even if it never gets a final frame callback.
     private final class Tilt implements SensorEventListener, Runnable {
-        private final SensorManager manager = (SensorManager) getSystemService(SENSOR_SERVICE);
-        private final Sensor gravity = manager == null ? null : manager.getDefaultSensor(Sensor.TYPE_GRAVITY);
+        private final SensorManager manager =
+            (SensorManager) getSystemService(SENSOR_SERVICE);
+        private final Sensor gravity =
+            manager == null ? null : manager.getDefaultSensor(Sensor.TYPE_GRAVITY);
         private long lastRequest;
         private boolean listening, calibrated;
         private float centerX, centerY;
         private int sample, rotation;
 
         int read() {
-            if (!resumed || gravity == null) return 0;
+            if (!resumed || gravity == null)
+                return 0;
             lastRequest = SystemClock.uptimeMillis();
             if (!listening) {
                 listening = manager.registerListener(this, gravity, 33333);
-                if (listening) playbackHandler.postDelayed(this, 350);
+                if (listening)
+                    playbackHandler.postDelayed(this, 350);
             }
             return sample;
         }
 
         public void run() {
             long remaining = lastRequest + 350 - SystemClock.uptimeMillis();
-            if (remaining > 0) playbackHandler.postDelayed(this, remaining);
-            else stop();
+            if (remaining > 0)
+                playbackHandler.postDelayed(this, remaining);
+            else
+                stop();
         }
 
         void stop() {
-            if (listening) manager.unregisterListener(this);
+            if (listening)
+                manager.unregisterListener(this);
             playbackHandler.removeCallbacks(this);
             listening = calibrated = false;
             sample = 0;
         }
 
-        @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+        @Override
+        public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        }
 
-        @Override public void onSensorChanged(SensorEvent event) {
-            if (!listening) return;
+        @Override
+        public void onSensorChanged(SensorEvent event) {
+            if (!listening)
+                return;
             float x = event.values[0], y = event.values[1], z = event.values[2];
             int angle = getWindowManager().getDefaultDisplay().getRotation();
-            float right = angle == Surface.ROTATION_90 ? -y : angle == Surface.ROTATION_270 ? y
-                : angle == Surface.ROTATION_180 ? -x : x;
-            float up = angle == Surface.ROTATION_90 ? x : angle == Surface.ROTATION_270 ? -x
-                : angle == Surface.ROTATION_180 ? -y : y;
+            float right = angle == Surface.ROTATION_90 ? -y
+                : angle == Surface.ROTATION_270        ? y
+                : angle == Surface.ROTATION_180        ? -x
+                                                       : x;
+            float up = angle == Surface.ROTATION_90 ? x
+                : angle == Surface.ROTATION_270     ? -x
+                : angle == Surface.ROTATION_180     ? -y
+                                                    : y;
             float pitch = (float) Math.atan2(up, z);
             if (!calibrated || rotation != angle) {
                 rotation = angle;
@@ -359,21 +387,25 @@ public class ZxActivity extends ResultActivity {
                 centerY = pitch;
                 calibrated = true;
             }
-            int dx = Math.round(Math.max(-1f, Math.min(1f, (right - centerX) / 3f)) * 1000);
-            int dy = Math.round(Math.max(-1f, Math.min(1f, (pitch - centerY) * 3f)) * 1000);
+            int dx =
+                Math.round(Math.max(-1f, Math.min(1f, (right - centerX) / 3f)) * 1000);
+            int dy =
+                Math.round(Math.max(-1f, Math.min(1f, (pitch - centerY) * 3f)) * 1000);
             sample = (dx << 16) | (dy & 65535);
         }
     }
 
     private Tilt tilt;
     private int sampleTilt() {
-        if (tilt == null) tilt = new Tilt();
+        if (tilt == null)
+            tilt = new Tilt();
         return tilt.read();
     }
 
     @Override
     protected void onPause() {
-        if (tilt != null) tilt.stop();
+        if (tilt != null)
+            tilt.stop();
         resumed = false;
         watchRecents(false);
         if (started) {
@@ -620,7 +652,7 @@ public class ZxActivity extends ResultActivity {
     private void dispatchPlaybackFrame() {
         playbackFrameQueued = false;
         if (started && stopped && playbackEnabled) {
-            nativeFrame(SystemClock.uptimeMillis(), 0);
+            advanceFrame(SystemClock.uptimeMillis(), 0);
             updatePlaybackFrame();
         }
     }
@@ -806,6 +838,11 @@ public class ZxActivity extends ResultActivity {
     private final Shadows shadows = new Shadows();
     private final Paint.FontMetrics labelMetrics = new Paint.FontMetrics();
     private final RectF boxBounds = new RectF();
+    // Canvas consumes geometry while recording. Reuse these UI-thread scratch
+    // objects instead of allocating native-backed paths/matrices for each paint.
+    private final Path paintClipPath = new Path();
+    private final Matrix paintMatrix = new Matrix();
+    private final float[] paintMatrixValues = {1, 0, 0, 0, 1, 0, 0, 0, 1};
     private final SparseArray<Typeface> fonts = new SparseArray<>();
     private void font(int size, int weight, int italic) {
         paint.setTextSize(size);
@@ -896,14 +933,14 @@ public class ZxActivity extends ResultActivity {
         if (clipped)
             canvas.clipRect(x, y, x + w, y + h);
         if (shapeKind == 2) {
-            Path oval = new Path();
-            oval.addOval(sx, sy, sx + sw, sy + sh, Path.Direction.CW);
-            canvas.clipPath(oval);
+            paintClipPath.rewind();
+            paintClipPath.addOval(sx, sy, sx + sw, sy + sh, Path.Direction.CW);
+            canvas.clipPath(paintClipPath);
         } else if (shapeKind == 1) {
-            Path round = new Path();
-            round.addRoundRect(
+            paintClipPath.rewind();
+            paintClipPath.addRoundRect(
                 sx, sy, sx + sw, sy + sh, shapeRadius, shapeRadius, Path.Direction.CW);
-            canvas.clipPath(round);
+            canvas.clipPath(paintClipPath);
         }
     }
 
@@ -911,9 +948,14 @@ public class ZxActivity extends ResultActivity {
     // boundary and start a fresh clip stack in the child's coordinates.
     public void paintTransform(
         Canvas canvas, float a, float b, float c, float d, float e, float f) {
-        Matrix transform = new Matrix();
-        transform.setValues(new float[] {a, c, e, b, d, f, 0, 0, 1});
-        canvas.concat(transform);
+        paintMatrixValues[0] = a;
+        paintMatrixValues[1] = c;
+        paintMatrixValues[2] = e;
+        paintMatrixValues[3] = b;
+        paintMatrixValues[4] = d;
+        paintMatrixValues[5] = f;
+        paintMatrix.setValues(paintMatrixValues);
+        canvas.concat(paintMatrix);
         paintClipSave = canvas.save();
     }
 
@@ -983,11 +1025,11 @@ public class ZxActivity extends ResultActivity {
         Bitmap tile = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888);
         int saved = canvas.save();
         try {
-            Path clip = new Path();
+            paintClipPath.rewind();
             float r = Math.min(radius, Math.min(bw, bh) / 2f);
-            clip.addRoundRect(
-                new RectF(bx, by, bx + bw, by + bh), r, r, Path.Direction.CW);
-            canvas.clipPath(clip);
+            paintClipPath.addRoundRect(
+                bx, by, bx + bw, by + bh, r, r, Path.Direction.CW);
+            canvas.clipPath(paintClipPath);
             canvas.drawBitmap(tile, x, y, null);
         } finally {
             canvas.restoreToCount(saved);
@@ -1234,8 +1276,9 @@ public class ZxActivity extends ResultActivity {
             textSize, textColor);
     }
 
-    public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, float x,
-        float y, int w, int h, int tinted, int color, int radius, boolean paged) {
+    public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh,
+        float x, float y, int w, int h, int tinted, int color, int radius,
+        boolean paged) {
         Raster raster = images.get(id);
         if (raster == null && id >= 0) {
             FutureTask<Raster> task = preparing.get(id);
@@ -1713,11 +1756,23 @@ public class ZxActivity extends ResultActivity {
 
     private final class SceneView extends ViewGroup {
         private final SceneFrame frame = new SceneFrame();
-        private final SceneFrame.Renderer renderer = ZxActivity.this::nativeDraw;
+        private final SceneFrame.Renderer renderer = this::drawNative;
         private final Choreographer displayClock = Choreographer.getInstance();
         private final Choreographer.FrameCallback frameCallback = this::dispatchFrame;
         private boolean attached, callbackPending, delayed, presentingInput;
         private int unchanged;
+
+        private void drawNative(Canvas canvas, int part, int padding) {
+            boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
+            if (tracing)
+                Trace.beginSection(part == 5 ? "ZX live paint" : "ZX scene paint");
+            try {
+                nativeDraw(canvas, part, padding);
+            } finally {
+                if (tracing)
+                    Trace.endSection();
+            }
+        }
 
         // The parent display list keeps both static paint ranges in order.
         // Invalidating just this child lets Android reuse the parent and track
@@ -1849,7 +1904,7 @@ public class ZxActivity extends ResultActivity {
                 return;
             }
             // Frame handlers can poll services without changing the scene.
-            int change = nativeFrame(now, live ? liveRevision : 0);
+            int change = advanceFrame(now, live ? liveRevision : 0);
             if (change == RETAINED_PIXELS) {
                 // The same image callback is still mounted and drawing. Avoid
                 // polling for idle work and copying unchanged bounds each vsync.

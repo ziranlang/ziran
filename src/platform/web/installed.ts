@@ -90,7 +90,15 @@ let depth = 0;
 let storeNoted = false;
 let refreshGeneration = 0;
 let prepareProviders = false;
-let mounted: { runtime: Runtime; digest: string; view: MountedView } | undefined;
+type ServedView = Pick<
+  MountedView,
+  "signal" | "refresh" | "setServing" | "advanceServiceFrames"
+>;
+type ExportAt = (module: number, index: number) => unknown;
+
+let mounted:
+  | { runtime: Runtime; digest: string; view: ServedView; exportAt: ExportAt }
+  | undefined;
 let suspended = false;
 const liveApps = new LiveApps(liveMatches, verifyLiveTarget, boundedMessage);
 
@@ -483,7 +491,8 @@ export async function activateInstalledApps(): Promise<void> {
 export async function attachMountedApp(
   runtime: Runtime,
   bytes: Uint8Array,
-  view: MountedView
+  view: ServedView,
+  exportAt: ExportAt = (module, index) => runtime.exportAt(module, index)
 ): Promise<void> {
   if (typeof caches === "undefined" || !navigator.locks || !isCurrentZxImage(bytes)) {
     return;
@@ -512,7 +521,7 @@ export async function attachMountedApp(
   if (signal.aborted) {
     return;
   }
-  mounted = { runtime, digest, view };
+  mounted = { runtime, digest, view, exportAt };
   signal.addEventListener("abort", () => {
     if (mounted?.view === view) {
       liveApps.unbind();
@@ -526,7 +535,7 @@ function bindMountedApp(): void {
   if (!mounted || suspended) {
     return;
   }
-  const { runtime, digest, view } = mounted;
+  const { runtime, digest, view, exportAt } = mounted;
   const entry = runtime.program.modules[runtime.program.root];
   const strings = runtime.program.strings;
   for (const installation of installations.values()) {
@@ -534,10 +543,11 @@ function bindMountedApp(): void {
       continue;
     }
     const name = serviceExportName(installation.id);
-    if (!entry.exports.some((item) => strings[item.name] === name)) {
+    const index = entry.exports.findIndex((item) => strings[item.name] === name);
+    if (index < 0) {
       continue;
     }
-    const handler = runtime.export(strings[entry.id], name);
+    const handler = exportAt(runtime.program.root, index);
     if (typeof handler !== "function") {
       continue;
     }

@@ -5,6 +5,10 @@ library. The hand-written x86 machine-code emitter is removed. Portable executio
 starts immediately and remains the default. This is a compiler-backend change,
 not a new Shovey result, a JavaScript-engine comparison, or an Android release.
 
+A later [captured Map admission change](trace-map-20261217.md) verifies actual
+native entries in a separate unchanged Map consumer. The frozen backend
+comparison and its unresolved short-program regressions below remain separate.
+
 The replacement is **not a measured performance improvement on short programs**.
 The full unchanged six Python sources were compared in seven alternating pairs
 of complete fresh processes against the frozen previous emitter. Timings include

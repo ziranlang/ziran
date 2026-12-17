@@ -499,6 +499,48 @@ static ZxValue collection_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return collection_dispatch(r, fn, zx_void(), args, count);
 }
 
+/* Resolve an own data method without allocation, accessors or prototype walks.
+   Prototype methods carry descriptors for their standard attributes, so the
+   stricter descriptor-free record guard is insufficient here. */
+int zx_trace_map_method(ZxRuntime *r, ZxValue receiver, ZxValue key, int write) {
+  if (r->depth >= 504 || r->lua_debug_event ||
+      zx_collection_kind(receiver) != ZX_BUILTIN_MAP ||
+      receiver.heap->items[2].type != ZX_VOID || !named(key, write ? "set" : "get")) {
+    return 0;
+  }
+  ZxValue prototype = receiver.heap->items[1];
+  if (prototype.type != ZX_OBJECT) {
+    return 0;
+  }
+  const ObjectIndex *info = prototype.heap->data;
+  if (info && info->descriptors.type != ZX_VOID) {
+    if (info->descriptors.type != ZX_OBJECT) {
+      return 0;
+    }
+    const ObjectIndex *states = info->descriptors.heap->data;
+    if (states && states->descriptors.type != ZX_VOID) {
+      return 0;
+    }
+    const ZxValue *state = zx_plain_field(info->descriptors, key);
+    if (state && (state->type != ZX_ARRAY || state->heap->length != 3 ||
+                  state->heap->items[0].type != ZX_NUMBER ||
+                  ((int)state->heap->items[0].number & PROP_ACCESSOR))) {
+      return 0;
+    }
+  }
+  for (size_t i = 0; i < prototype.heap->length; ++i) {
+    if (!equal(prototype.heap->keys[i], key)) {
+      continue;
+    }
+    ZxValue method = prototype.heap->items[i];
+    return native_function_is(r, method, collection_method) &&
+           method.heap->length == 2 && method.heap->items[0].type == ZX_NUMBER &&
+           method.heap->items[0].number == ZX_BUILTIN_MAP &&
+           equal(method.heap->items[1], key);
+  }
+  return 0;
+}
+
 static ZxValue collection_dispatch(ZxRuntime *r, ZxValue fn, ZxValue receiver,
                                    const ZxValue *args, size_t count) {
   if (zx_collection_kind(receiver) != (int)fn.heap->items[0].number) {

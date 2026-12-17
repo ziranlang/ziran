@@ -400,6 +400,20 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       return 0;
     }
   }
+  for (unsigned i = 0; i < t->map_method_count; ++i) {
+    const ZxTraceMapMethod *method = t->map_methods + i;
+    ZxValue object = method->object < frame->nregisters
+                         ? regs[method->object]
+                         : *extra[method->object - frame->nregisters];
+    ZxValue same = method->same < frame->nregisters
+                       ? regs[method->same]
+                       : *extra[method->same - frame->nregisters];
+    if (object.type != same.type || object.heap != same.heap ||
+        !zx_trace_map_method(r, object, r->program.strings[method->name],
+                             method->write)) {
+      return 0;
+    }
+  }
   for (unsigned i = 0; i < t->callee_count; ++i) {
     const ZxTraceCallee *c = t->callees + i;
     if (!zx_numeric_binding(r, c->module, c->slot, c->id, c->captures)) {
@@ -807,6 +821,9 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
       return result;
     }
     /* The next call can have a different nested loop bound or callee. */
+    /* Map candidates depend only on this instruction plan. A different
+       receiver, method or alias can miss the entry guard without requiring
+       the identical plan to be rebuilt on every portable iteration. */
     if (!site->primary.sampled && !site->primary.forks && !site->primary.callee_count &&
         !site->primary.method_count) {
       return 0;

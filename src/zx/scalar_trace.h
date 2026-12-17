@@ -78,6 +78,10 @@ typedef struct {
 } ZxTraceMethod;
 
 typedef struct {
+  unsigned object, name, write, same;
+} ZxTraceMapMethod;
+
+typedef struct {
   ZxTraceStep steps[ZX_TRACE_STEPS];
   unsigned char type[ZX_TRACE_FIRST_LIST + ZX_TRACE_LISTS];
   unsigned char alias[ZX_TRACE_REGS], read[ZX_TRACE_REGS], carry[ZX_TRACE_REGS];
@@ -88,6 +92,8 @@ typedef struct {
   unsigned slots, cells, next, iterator, missing, length_name;
   unsigned method_count;
   ZxTraceMethod methods[ZX_TRACE_CALLEES];
+  unsigned map_method_count;
+  ZxTraceMapMethod map_methods[ZX_TRACE_CALLEES];
   unsigned callee_count;
   ZxTraceCallee callees[ZX_TRACE_CALLEES];
   unsigned store, key;      /* one plus the container register, numeric index */
@@ -104,8 +110,8 @@ typedef struct {
    only. Every entry checks the current view, offset and attached storage. */
 static inline unsigned zx_trace_byte_source(const ZxScalarTrace *t, unsigned fork) {
   if (!t->reads_array || fork != ZX_TRACE_STEPS || t->store || t->append ||
-      t->iterator || t->binding_count || t->method_count || t->callee_count ||
-      t->field_count || t->length_name || t->row || t->split) {
+      t->iterator || t->binding_count || t->method_count || t->map_method_count ||
+      t->callee_count || t->field_count || t->length_name || t->row || t->split) {
     return 0;
   }
   unsigned source = 0;
@@ -890,9 +896,10 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
 
   /* Non-Lua paths below 97 identify the global load that produced a
      callee. STRING_AT plus a relative instruction offset identifies a literal. */
-  enum { TYPEOF_FN = ZX_TRACE_STEPS + 1, NUMBER_FN, TYPE_NUMBER, STRING_AT };
+  enum { TYPEOF_FN = ZX_TRACE_STEPS + 1, NUMBER_FN, TYPE_NUMBER, APPLY_FN, STRING_AT };
 
   unsigned char path[ZX_TRACE_REGS] = {0};
+  unsigned char map_method[ZX_TRACE_REGS] = {0};
   ZxTraceList lists[ZX_TRACE_LISTS];
   unsigned list_count = 0;
   int exit = 0, reads_map = 0, predicate = 0;
@@ -961,6 +968,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       }
       memset(t->alias + dst, 255, a[1]);
       memset(path + dst, 0, a[1]);
+      memset(map_method + dst, 0, a[1]);
       continue;
     }
     if (t->globals && (ins->op == ZX_OP_GLOBAL_SET || ins->op == ZX_OP_GLOBAL_GET)) {
@@ -976,6 +984,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         t->read[slot] = 1;
         if (!set) {
           path[reg] = 0;
+          map_method[reg] = 0;
         }
         continue;
       }
@@ -1009,6 +1018,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       }
       t->alias[to] = id;
       path[to] = path[from];
+      map_method[to] = 0;
       continue;
     }
     if (dst >= regs || t->count >= ZX_TRACE_STEPS) {
@@ -1016,6 +1026,10 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
     }
     unsigned result = ZX_TRACE_REGS + t->count;
     ZxTraceStep *step = t->steps + t->count;
+    unsigned applied_method =
+        ins->op == ZX_OP_CALL && ins->count == 5 && a[2] < regs ? map_method[a[2]] : 0;
+    unsigned moved_method = ins->op == ZX_OP_MOVE && a[1] < regs ? map_method[a[1]] : 0;
+    map_method[dst] = 0;
     if (ins->op == ZX_OP_ARRAY || ins->op == ZX_OP_LUA_TABLE) {
       int lua = ins->op == ZX_OP_LUA_TABLE;
       unsigned start = lua ? 3 : 1;
@@ -1031,7 +1045,9 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
           return 0;
         }
         unsigned id = t->alias[a[i]];
-        if (id == 255 || !zx_trace_expect(t, id, ZX_NUMBER)) {
+        if (id == 255 || !((!lua && (t->type[id] == ZX_TRACE_FLEX_ITEM ||
+                                     t->type[id] == ZX_TRACE_BOXED_KEY)) ||
+                           zx_trace_expect(t, id, ZX_NUMBER))) {
           return 0;
         }
         if (id < ZX_TRACE_REGS) {
@@ -1042,6 +1058,41 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       path[dst] = 0;
       t->alias[dst] = ZX_TRACE_FIRST_LIST + list_count++;
       continue;
+    }
+    /* JS preserves property lookup before argument evaluation with a private
+       vector and Reflect.apply. Record only the candidate here; entry checks
+       prove the actual native method and reject accessors or replacements. */
+    if (ins->op == ZX_OP_GET && ins->count == 3 && a[1] < regs && a[2] < regs &&
+        path[a[2]] >= STRING_AT) {
+      unsigned object = t->alias[a[1]];
+      unsigned name = f->code[top + path[a[2]] - STRING_AT].args[1];
+      ZxValue key = program->strings[name];
+      int get = zx_get_name(key);
+      int set = key.type == ZX_STRING && key.heap->length == 3 &&
+                key.heap->text[0] == 's' && key.heap->text[1] == 'e' &&
+                key.heap->text[2] == 't';
+      if (object < t->slots && (get || set)) {
+        if (!zx_trace_expect(t, object, ZX_TRACE_INDEXABLE)) {
+          return 0;
+        }
+        t->read[object] = 1;
+        unsigned i = 0;
+        while (i < t->map_method_count &&
+               (t->map_methods[i].object != object || t->map_methods[i].name != name)) {
+          ++i;
+        }
+        if (i == t->map_method_count) {
+          if (i == ZX_TRACE_CALLEES) {
+            return 0;
+          }
+          t->map_methods[t->map_method_count++] =
+              (ZxTraceMapMethod){object, name, set, object};
+        }
+        map_method[dst] = i + 1;
+        path[dst] = 0;
+        t->alias[dst] = 255;
+        continue;
+      }
     }
     /* A trailing whitespace split already strips both edges. Only the last
        ASCII case conversion matters. Track one nonescaping list per pass. */
@@ -1307,6 +1358,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         t->read[left] = 1;
       }
       path[dst] = path[a[1]];
+      map_method[dst] = moved_method;
       t->alias[dst] = left;
       continue;
     case ZX_OP_CAPTURE_GET:
@@ -1403,13 +1455,64 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       break;
     }
     case ZX_OP_BUILTIN:
-      if (f->result == ZX_RESULT_PACK || (a[1] != 19 && a[1] != ZX_BUILTIN_NUMBER)) {
+      if (f->result == ZX_RESULT_PACK || (a[1] != 19 && a[1] != ZX_BUILTIN_NUMBER &&
+                                          a[1] != ZX_BUILTIN_REFLECT_APPLY)) {
         return 0;
       }
-      path[dst] = a[1] == 19 ? TYPEOF_FN : NUMBER_FN;
+      path[dst] = a[1] == 19                  ? TYPEOF_FN
+                  : a[1] == ZX_BUILTIN_NUMBER ? NUMBER_FN
+                                              : APPLY_FN;
       t->alias[dst] = 255;
       continue;
     case ZX_OP_CALL:
+      if (ins->count == 5 && a[1] < regs && path[a[1]] == APPLY_FN && applied_method &&
+          a[3] < regs && a[4] < regs) {
+        ZxTraceMapMethod *method = t->map_methods + applied_method - 1;
+        unsigned list = t->alias[a[4]];
+        if (list < ZX_TRACE_FIRST_LIST || list >= ZX_TRACE_FIRST_LIST + list_count ||
+            lists[list - ZX_TRACE_FIRST_LIST].lua ||
+            lists[list - ZX_TRACE_FIRST_LIST].count != 1u + method->write ||
+            t->alias[a[3]] != method->object || t->store ||
+            !zx_trace_expect(t, method->object, ZX_TRACE_INDEXABLE)) {
+          return 0;
+        }
+        const ZxTraceList *args = lists + list - ZX_TRACE_FIRST_LIST;
+        unsigned key = args->items[0];
+        if (!zx_trace_plan_key(t, key)) {
+          return 0;
+        }
+        t->read[method->object] = 1;
+        if (method->write) {
+          unsigned value = args->items[1];
+          if (t->append || !zx_trace_expect(t, value, ZX_NUMBER)) {
+            return 0;
+          }
+          if (value < ZX_TRACE_REGS) {
+            t->read[value] = 1;
+          }
+          t->store = method->object + 1;
+          t->key = key;
+          t->element = value;
+          t->alias[dst] = 255;
+        } else {
+          /* Separate parameters or captures may hold the same Map. Use the
+             pending setter's slot only when entry proves actual identity;
+             distinct containers still need their original execution path. */
+          for (unsigned i = 0; i < t->map_method_count; ++i) {
+            if (t->map_methods[i].write) {
+              method->same = t->map_methods[i].object;
+              break;
+            }
+          }
+          reads_map = 1;
+          *step = (ZxTraceStep){ZX_GUARD_MAP_GET, method->same, key, 0};
+          ++t->count;
+          t->alias[dst] = result;
+          t->type[result] = ZX_NUMBER;
+        }
+        path[dst] = 0;
+        continue;
+      }
       if (ins->count == 3 && a[1] < regs && a[2] < regs &&
           (path[a[1]] == TYPEOF_FN || path[a[1]] == NUMBER_FN)) {
         unsigned id = t->alias[a[2]];
@@ -1794,8 +1897,9 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
   }
   /* Only whole, side-effect-free rows can restart at the outer header.
      No delayed write or partial iterator advance crosses the inner loop. */
-  if (inner_tail && (t->forks || t->iterator || t->append || t->store || t->cells ||
-                     t->field_count || t->method_count || t->callee_count)) {
+  if (inner_tail &&
+      (t->forks || t->iterator || t->append || t->store || t->cells || t->field_count ||
+       t->method_count || t->map_method_count || t->callee_count)) {
     return 0;
   }
   /* A global arithmetic body only sees its scalar inputs. It cannot observe
@@ -1858,7 +1962,8 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
        effect may become visible when abandoning an incomplete outer row. */
     return nest->start && !inner_tail && !t->forks && !t->iterator && !t->append &&
            !t->store && !t->cells && !t->field_count && !t->method_count &&
-           !t->callee_count && !t->binding_count && !t->reads_array && !list_count;
+           !t->map_method_count && !t->callee_count && !t->binding_count &&
+           !t->reads_array && !list_count;
   }
   if (list_count || f->result != ZX_RESULT_PACK) {
     zx_trace_prune_literals(t);
@@ -2025,7 +2130,8 @@ static inline int zx_trace_reduction(const ZxScalarTrace *t, unsigned id) {
 static inline int zx_trace_can_commit(const ZxScalarTrace *t, const ZxFunction *f,
                                       unsigned top) {
   if (f->result == ZX_RESULT_PACK || t->forks || t->iterator || t->cells ||
-      t->field_count || t->store || t->append || t->method_count || t->callee_count) {
+      t->field_count || t->store || t->append || t->method_count ||
+      t->map_method_count || t->callee_count) {
     return 0;
   }
   for (unsigned i = 0; i < f->registers; ++i) {
@@ -2044,12 +2150,12 @@ static inline unsigned zx_trace_fork(ZxScalarTrace *t, ZxScalarTrace *other,
                                      const ZxProgram *p, const ZxFunction *f,
                                      unsigned top, unsigned tail, unsigned reverse) {
   if (t->split || t->field_count != t->globals || t->length_name || t->method_count ||
-      t->store || !t->forks || t->forks > 8 ||
+      t->map_method_count || t->store || !t->forks || t->forks > 8 ||
       !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1)), NULL) ||
       other->split || other->field_count != t->globals || other->method_count ||
-      other->length_name || other->store || other->iterator != t->iterator ||
-      other->next != t->next || other->missing != t->missing ||
-      other->invariant != t->invariant ||
+      other->map_method_count || other->length_name || other->store ||
+      other->iterator != t->iterator || other->next != t->next ||
+      other->missing != t->missing || other->invariant != t->invariant ||
       (t->append && other->append && t->append != other->append) ||
       ((t->append || other->append) && (t->reads_array || other->reads_array)) ||
       other->binding_count != t->binding_count ||

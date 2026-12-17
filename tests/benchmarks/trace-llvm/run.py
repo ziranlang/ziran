@@ -17,6 +17,7 @@ CASES = {
     'calls': ('calls.py', 'python', True),
     'numeric': ('numeric.js', 'node', False),
     'map_aliases': ('map_aliases.js', 'node', True),
+    'map_methods': ('map_methods.js', 'node', True),
     'effects': ('effects.js', 'node', True),
     'debug_gc': ('debug_gc.lua', 'lua', True),
 }

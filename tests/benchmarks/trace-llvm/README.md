@@ -2,7 +2,7 @@
 
 These checks compare complete program stdout against CPython, Node, and stock LuaJIT (Lua 5.1),
 then run the same ZX04 image with `ZIRAN_ZX04_JIT=0` and with LLVM profiling twice.
-They measure no time. `aliases`, `replay`, `calls`, `map_aliases`, `effects` and
+They measure no time. `aliases`, `replay`, `calls`, `map_aliases`, `map_methods`, `effects` and
 `debug_gc` require actual native entries and completed iterations; counters never imply that every
 operation or callback compiled. Source files and binaries are hashed
 before and after, and each image is checked after every run. A fresh output
@@ -41,6 +41,17 @@ passes. Generic caller admission failures remain failures, even when portable
 and native-mode stdout agree with Node. The Python dictionary and call cases
 remain independent required checks.
 
+`map_methods.js` is a separate Map consumer with repeated get/set batches using
+the same and distinct source/destination receivers and repeated keys. Late
+`valueOf` calls mutate an aliased slot, replace own methods, and replace prototype
+methods during that same consumer loop. Counting prototype accessors return the
+original intrinsics and require every lookup to remain observable. It checks
+method lookup order, restores
+the methods, and checks detached methods, incompatible receivers and correct
+borrowed calls against the unchanged Node source. Its native-entry assertion is
+required; reference equality alone cannot pass it. Its workload contains no
+unrelated arithmetic warm-up.
+
 After the parent coordinates the runtime build, run from the canonical checkout:
 
 ```sh
@@ -74,16 +85,42 @@ LLVM compiler after scheduling. It retires the pending job before releasing
 the compiler and requires the real error to remain fatal at shutdown drain.
 This fault injection never supplies a successful result or reference output.
 
-The default full suite currently **fails** four required native-admission checks:
-Python `aliases` and `calls`, and JavaScript `map_aliases` and `effects`. Their
-complete stdout agrees with the real references in portable and both native-mode
-runs, but their native attempts, entries and iterations are zero. Current Python
-dictionaries use the C99 object/member dispatch path; current JavaScript Map and
-effect loops use generic calls. Neither shape reaches the supported scalar
-plans. These checks remain required. Correct portable output is not proof of
+The previously verified frozen async candidate **failed** four required
+native-admission checks: Python `aliases` and `calls`, and JavaScript `map_aliases`
+and `effects`. Their complete stdout agreed with the real references in portable
+and both native-mode runs, but their native attempts, entries and iterations were
+zero. In that snapshot, Python dictionaries used the C99 object/member dispatch
+path, and JavaScript Map and effect loops used generic calls. Neither shape
+reached the supported scalar plans. These checks remain required. Correct portable output is not proof of
 native alias or effect safety, and the passing subset is not a full-suite pass.
 
-The verified passing subset is `replay`, `numeric`, `debug_gc` plus the direct
+The descriptor-inclusive `map_methods` fixture also **failed** its required native
+check on both frozen `zx04-loop-llvm-async-20261217` and
+`zx04-map-admission-20261217` candidates. Node, portable and both native-mode runs
+agree exactly, including 120009 get and set accessor lookups, but all native
+counters are zero. This consumer keeps separate source/destination parameters
+even when their actual Map is the same. That first Map candidate's LLVM support was
+limited to plans with the same map load/store operand; these results establish
+portable semantics for this consumer, not native safety. Reports and the shared
+frozen fixture are retained in
+`/var/tmp/harmony/trace-llvm-tests-20261217/map-methods-final/`.
+
+The fourth frozen Map candidate (`zx04-map-admission-4-20261217`) admits the
+unchanged `map_methods` fixture. Each entry checks the actual intrinsic methods,
+rejects accessor descriptors and own overrides, and proves that separate
+source/destination captures hold the same Map before sharing its scalar slot.
+Its full-suite verification recorded 84 and 85 native entries, completing
+327150 and 331246 iterations, with exact Node stdout including all 120009 get
+and set accessor lookups. Distinct Maps and modified methods keep their original
+execution. The final replay still owns the last write and any coercion.
+`map_aliases` now compiles one 74-byte kernel but recorded zero entries in both
+runs. Its assertion and the Python aliases/calls and JavaScript effects
+assertions remain failing. The full eight-case suite is not passing.
+See the [Map admission report](../../../plans/zx04/suites/trace-map-20261217.md)
+for frozen inputs, complete process costs and separately measured entry spans.
+
+The current verified passing subset is `replay`, `numeric`, `map_methods`,
+`debug_gc` plus the direct
 matrix/lifecycle harness and its fatal-error child. `numeric` has no required
 native-entry assertion and reported zero attempts. Lua and replay genuinely
 entered compiled code. To reproduce the subset after building the harness above,
@@ -92,13 +129,13 @@ with a fresh output directory and the actual LuaJIT CLI/library recorded:
 ```sh
 MAKEFLAGS=-j1 JOBS=1 flock /tmp/zx04-perf.aI5Mzl3l/bench.lock \
   python3 -B tests/benchmarks/trace-llvm/run.py \
-  --compiler /var/tmp/harmony/zx04-loop-llvm-async-20261217/candidate/ziran-compile \
-  --runner /var/tmp/harmony/zx04-loop-llvm-async-20261217/candidate/ziran-run \
-  --library-dir /var/tmp/harmony/zx04-loop-llvm-async-20261217/candidate \
+  --compiler /var/tmp/harmony/zx04-map-admission-4-20261217/candidate/ziran-compile \
+  --runner /var/tmp/harmony/zx04-map-admission-4-20261217/candidate/ziran-run \
+  --library-dir /var/tmp/harmony/zx04-map-admission-4-20261217/candidate \
   --lua /var/tmp/harmony/trace-llvm-tests-20261217/stock-lua \
   --reference-input /usr/lib/x86_64-linux-gnu/libluajit-5.1.so.2.1.1737090214 \
-  --harness /var/tmp/harmony/trace-llvm-tests-20261217/async-error-loader/planned \
-  --cases replay numeric debug_gc \
+  --harness /var/tmp/harmony/zx04-map-admission-4-20261217/verify/planned \
+  --cases replay numeric map_methods debug_gc \
   --output /var/tmp/harmony/trace-llvm-subset-new
 ```
 
@@ -129,3 +166,15 @@ Record the library and consumed headers using repeatable `--reference-input`
 arguments. The driver always hashes the actual Python, Node, and Lua executable
 paths it runs. No reference source semantics are rewritten except replacing the
 JavaScript `ziran` print import with a Node console print adapter.
+
+`timing.c` is a test-only compiler-library delegate for the real generated ABI.
+It leaves the actual LLVM compilation and mapping ownership intact and wraps at
+most 64 immutable entry pointers with typed C functions. It records unadjusted
+monotonic spans around actual generated calls. These spans exclude host guards,
+Map slot lookup, portable execution and bookkeeping, and include clock/call
+measurement overhead. They establish no whole-program steady-state speedup.
+`timing.py` freezes both tool boundaries and unchanged Map fixtures, checks Node
+and portable outputs, and runs seven alternating pairs of complete fresh
+processes using the ordinary plugin. Separate profiling and instrumented runs
+record actual entries; failed required native assertions remain failures even
+when a complete-process timing is available. Compile time is never subtracted.

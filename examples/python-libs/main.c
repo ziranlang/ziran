@@ -6,14 +6,14 @@ static Value add(double a, double b) {
   return zx(a + b);
 }
 
-static Value _callback_73_0(Value context, Value arguments) {
+static Value _callback_75_0(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value key = zx_get(arguments, 0);
   return key;
 }
 
-static Value _callback_73_1(Value context, Value arguments) {
+static Value _callback_75_1(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value stored = zx_get(arguments, 0);
@@ -21,28 +21,28 @@ static Value _callback_73_1(Value context, Value arguments) {
   return zx_bool(zx_equal(stored, query));
 }
 
-static Value _callback_73_2(Value context, Value arguments) {
+static Value _callback_75_2(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value value = zx_get(arguments, 0);
   return zx("value");
 }
 
-static Value _callback_73_3(Value context, Value arguments) {
+static Value _callback_75_3(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value value = zx_get(arguments, 0);
   return value;
 }
 
-static Value _callback_73_4(Value context, Value arguments) {
+static Value _callback_75_4(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value source = zx_get(arguments, 0);
   return source;
 }
 
-static Value _callback_73_5(Value context, Value arguments) {
+static Value _callback_75_5(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value source = zx_get(arguments, 0);
@@ -258,6 +258,160 @@ int main(void) {
       return 1;
     };
     zxv_print(zx("PASS html -> modules/python-html/html.c"));
+  }
+
+  {
+    if (!zx_equal(
+            zx_get(zx_import("../../modules/python/compat_pickle.c", "IMPORT_MAPPING"),
+                   "size"),
+            54)) {
+      zxv_print(zx("FAIL _compat_pickle: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
+                                   "REVERSE_IMPORT_MAPPING"),
+                         "size"),
+                  46)) {
+      zxv_print(zx("FAIL _compat_pickle: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_get(zx_import("../../modules/python/compat_pickle.c", "NAME_MAPPING"),
+                   "size"),
+            88)) {
+      zxv_print(zx("FAIL _compat_pickle: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
+                                   "REVERSE_NAME_MAPPING"),
+                         "size"),
+                  112)) {
+      zxv_print(zx("FAIL _compat_pickle: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_method(zx_import("../../modules/python/compat_pickle.c",
+                                      "IMPORT_MAPPING"),
+                            "get", "StringIO"),
+                  "io")) {
+      zxv_print(zx("FAIL _compat_pickle: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_method(zx_import("../../modules/python/compat_pickle.c",
+                                      "IMPORT_MAPPING"),
+                            "get", "__builtin__"),
+                  "builtins")) {
+      zxv_print(zx("FAIL _compat_pickle: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_method(zx_import("../../modules/python/compat_pickle.c",
+                                      "REVERSE_IMPORT_MAPPING"),
+                            "get", "_bz2"),
+                  "bz2")) {
+      zxv_print(zx("FAIL _compat_pickle: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
+                                   "PYTHON2_EXCEPTIONS"),
+                         0),
+                  "ArithmeticError")) {
+      zxv_print(zx("FAIL _compat_pickle: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
+                                   "PYTHON2_EXCEPTIONS"),
+                         46),
+                  "ZeroDivisionError")) {
+      zxv_print(zx("FAIL _compat_pickle: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
+                                   "MULTIPROCESSING_EXCEPTIONS"),
+                         3),
+                  "TimeoutError")) {
+      zxv_print(zx("FAIL _compat_pickle: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
+                                   "PYTHON3_OSERROR_EXCEPTIONS"),
+                         7),
+                  "FileNotFoundError")) {
+      zxv_print(zx("FAIL _compat_pickle: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_import("../../modules/python/compat_pickle.c",
+                                   "PYTHON3_IMPORTERROR_EXCEPTIONS"),
+                         0),
+                  "ModuleNotFoundError")) {
+      zxv_print(zx("FAIL _compat_pickle: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS _compat_pickle -> modules/python/compat_pickle.c"));
+  }
+
+  {
+    if (!zx_equal(zx_import("../../modules/python/opcode_metadata.c", "HAVE_ARGUMENT"),
+                  44)) {
+      zxv_print(zx("FAIL _opcode_metadata: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_import("../../modules/python/opcode_metadata.c",
+                            "MIN_INSTRUMENTED_OPCODE"),
+                  236)) {
+      zxv_print(zx("FAIL _opcode_metadata: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_import("../../modules/python/opcode_metadata.c",
+                                   "_specializations"),
+                         "size"),
+                  15)) {
+      zxv_print(zx("FAIL _opcode_metadata: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_import("../../modules/python/opcode_metadata.c",
+                                   "_specialized_opmap"),
+                         "size"),
+                  74)) {
+      zxv_print(zx("FAIL _opcode_metadata: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_import("../../modules/python/opcode_metadata.c", "opmap"),
+                         "size"),
+                  150)) {
+      zxv_print(zx("FAIL _opcode_metadata: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_method(zx_import("../../modules/python/opcode_metadata.c", "opmap"),
+                      "get", "RESUME"),
+            149)) {
+      zxv_print(zx("FAIL _opcode_metadata: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_method(zx_import("../../modules/python/opcode_metadata.c",
+                                      "_specialized_opmap"),
+                            "get", "RESUME_CHECK"),
+                  207)) {
+      zxv_print(zx("FAIL _opcode_metadata: assertion"));
+      return 1;
+    };
+    Value family = zx_method(
+        zx_import("../../modules/python/opcode_metadata.c", "_specializations"), "get",
+        "BINARY_OP");
+    if (!zx_equal(zx_get(family, 0), "BINARY_OP_MULTIPLY_INT")) {
+      zxv_print(zx("FAIL _opcode_metadata: assertion"));
+      return 1;
+    };
+    zx_set(family, 0, "PROBE");
+    if (!zx_equal(zx_get(zx_method(zx_import("../../modules/python/opcode_metadata.c",
+                                             "_specializations"),
+                                   "get", "BINARY_OP"),
+                         0),
+                  "PROBE")) {
+      zxv_print(zx("FAIL _opcode_metadata: assertion"));
+      return 1;
+    };
+    zx_set(family, 0, "BINARY_OP_MULTIPLY_INT");
+    zxv_print(zx("PASS _opcode_metadata -> modules/python/opcode_metadata.c"));
   }
 
   {
@@ -1407,10 +1561,10 @@ int main(void) {
   {
     Value d = zx_call(
         zx_import("../../modules/python/dictionary.c", "create"),
-        zxv_bind(_callback_73_0, zx_object()), zxv_bind(_callback_73_1, zx_object()),
-        zx_null(), zxv_bind(_callback_73_2, zx_object()),
-        zxv_bind(_callback_73_3, zx_object()), zx_null(),
-        zxv_bind(_callback_73_4, zx_object()), zxv_bind(_callback_73_5, zx_object()));
+        zxv_bind(_callback_75_0, zx_object()), zxv_bind(_callback_75_1, zx_object()),
+        zx_null(), zxv_bind(_callback_75_2, zx_object()),
+        zxv_bind(_callback_75_3, zx_object()), zx_null(),
+        zxv_bind(_callback_75_4, zx_object()), zxv_bind(_callback_75_5, zx_object()));
     zx_method(d, "__setitem__", 7, zx_null());
     if (!zx_equal(zx_method(d, "__len__"), 1)) {
       zxv_print(zx("FAIL builtins.dictionary: assertion"));
@@ -1447,12 +1601,12 @@ int main(void) {
     Value alias =
         zx_call(zx_import("../../modules/python/dictionary.c", "adopt"),
                 zx_call(zx_import("../../modules/python/dictionary.c", "create"),
-                        zxv_bind(_callback_73_0, zx_object()),
-                        zxv_bind(_callback_73_1, zx_object()), zx_null(),
-                        zxv_bind(_callback_73_2, zx_object()),
-                        zxv_bind(_callback_73_3, zx_object()), zx_null(),
-                        zxv_bind(_callback_73_4, zx_object()),
-                        zxv_bind(_callback_73_5, zx_object())),
+                        zxv_bind(_callback_75_0, zx_object()),
+                        zxv_bind(_callback_75_1, zx_object()), zx_null(),
+                        zxv_bind(_callback_75_2, zx_object()),
+                        zxv_bind(_callback_75_3, zx_object()), zx_null(),
+                        zxv_bind(_callback_75_4, zx_object()),
+                        zxv_bind(_callback_75_5, zx_object())),
                 mapping);
     zx_method(alias, "__setitem__", 7, 41);
     if (!zx_equal(zx_method(d, "get", 7), 41)) {

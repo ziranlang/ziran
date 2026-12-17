@@ -135,6 +135,28 @@ def render(node, lang):
         args = [render(x, lang) for x in node.args]
         if isinstance(node.func, ast.Name) and node.func.id == 'raw':
             return {'python': 'bytes', 'c99': 'zxv_new_bytes', 'java': 'Values.bytes', 'lua': 'values.bytes'}.get(lang, 'new Uint8Array') + '(' + ', '.join(args) + ')'
+        if isinstance(node.func, ast.Name) and node.func.id == 'map_size':
+            value = args[0]
+            if lang == 'python':
+                return 'len(' + value + ')'
+            if lang == 'c99':
+                return 'zx_get(' + value + ', "size")'
+            if lang == 'java':
+                return 'Values.get(' + value + ', "size")'
+            if lang == 'lua':
+                return 'values.get(' + value + ', "size")'
+            return value + '.size'
+        if isinstance(node.func, ast.Name) and node.func.id == 'map_item':
+            value, key = args
+            if lang == 'python':
+                return value + '[' + key + ']'
+            if lang == 'c99':
+                return 'zx_method(' + value + ', "get", ' + key + ')'
+            if lang == 'java':
+                return value + '.get(' + key + ')'
+            if lang == 'lua':
+                return 'values.mapGet(' + value + ', ' + key + ')'
+            return value + '.get(' + key + ')' + ('!' if lang == 'ts' else '')
         if isinstance(node.func, ast.Name) and node.func.id == 'next_item':
             if lang == 'python':
                 return 'next(' + args[0] + ')'
@@ -171,6 +193,8 @@ def body(entry, lang):
                     line = f'zx_set({obj}, {key}, {value})'
                 elif lang == 'java':
                     line = f'Values.set({obj}, {key}, {value})'
+                elif lang == 'lua':
+                    line = f'values.Values.set({obj}, {key}, {value})'
                 else:
                     line = render(target, lang) + ' = ' + value
             else:

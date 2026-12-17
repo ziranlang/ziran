@@ -6272,6 +6272,264 @@
       "module_sha256": "e806fa42138e87316a00219a016d7104b1727bea8608dfb5fe6970c3ec9d2133",
       "seconds": 0.024,
       "diagnostic": ""
+    },
+    {
+      "module": "_compat_pickle",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_compat_pickle/main.py",
+      "compiler_sha256": "744a54ca5d864a46335763d7f902dc62974add7508b9f9a3ca3274bd4e3c8af5",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "77dd1dfe579d4ebc5c8139441508504c8b6d093e4eeb328ba79a2f57fa5b3b8f",
+      "inputs": {
+        "modules/python/compat_pickle.c": "181791222e4a9100baf604453c65580f85b225d996cd88ddc29e3e3ded53ab5a",
+        "modules/python/compat_pickle_data.h": "2bd516e4dc66b0c3fe60d6eb584475166aad8e1487c5a18087d57503407b4181",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_compat_pickle/binding.c": "9450fabc25aca415a53a30a98c10f24f9b1a93c7a72b19b35fac6f2682ad971b",
+        "examples/python-libs/entries/_compat_pickle/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "181791222e4a9100baf604453c65580f85b225d996cd88ddc29e3e3ded53ab5a",
+      "seconds": 0.071,
+      "diagnostic": ""
+    },
+    {
+      "module": "_compat_pickle",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_compat_pickle/main.ts",
+      "compiler_sha256": "744a54ca5d864a46335763d7f902dc62974add7508b9f9a3ca3274bd4e3c8af5",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "12744c46538b55362aecb23c89bb81c1b160fd354459427b34b58a0bcd47bf5a",
+      "inputs": {
+        "modules/python/compat_pickle.c": "181791222e4a9100baf604453c65580f85b225d996cd88ddc29e3e3ded53ab5a",
+        "modules/python/compat_pickle_data.h": "2bd516e4dc66b0c3fe60d6eb584475166aad8e1487c5a18087d57503407b4181",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_compat_pickle/binding.c": "9450fabc25aca415a53a30a98c10f24f9b1a93c7a72b19b35fac6f2682ad971b",
+        "examples/python-libs/entries/_compat_pickle/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "181791222e4a9100baf604453c65580f85b225d996cd88ddc29e3e3ded53ab5a",
+      "seconds": 0.039,
+      "diagnostic": ""
+    },
+    {
+      "module": "_compat_pickle",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_compat_pickle/main.js",
+      "compiler_sha256": "744a54ca5d864a46335763d7f902dc62974add7508b9f9a3ca3274bd4e3c8af5",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "d1e0ea33a8ba575c1caff582ee72a22773bc88146294ccfc2925c2e0eb8e6ebc",
+      "inputs": {
+        "modules/python/compat_pickle.c": "181791222e4a9100baf604453c65580f85b225d996cd88ddc29e3e3ded53ab5a",
+        "modules/python/compat_pickle_data.h": "2bd516e4dc66b0c3fe60d6eb584475166aad8e1487c5a18087d57503407b4181",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_compat_pickle/binding.c": "9450fabc25aca415a53a30a98c10f24f9b1a93c7a72b19b35fac6f2682ad971b",
+        "examples/python-libs/entries/_compat_pickle/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "181791222e4a9100baf604453c65580f85b225d996cd88ddc29e3e3ded53ab5a",
+      "seconds": 0.04,
+      "diagnostic": ""
+    },
+    {
+      "module": "_compat_pickle",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_compat_pickle/main.lua",
+      "compiler_sha256": "744a54ca5d864a46335763d7f902dc62974add7508b9f9a3ca3274bd4e3c8af5",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "6c61584fe84a5e3fae4b5b920b7eecaa27bbe8384a0a21041b8084f891559188",
+      "inputs": {
+        "modules/python/compat_pickle.c": "181791222e4a9100baf604453c65580f85b225d996cd88ddc29e3e3ded53ab5a",
+        "modules/python/compat_pickle_data.h": "2bd516e4dc66b0c3fe60d6eb584475166aad8e1487c5a18087d57503407b4181",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_compat_pickle/binding.c": "9450fabc25aca415a53a30a98c10f24f9b1a93c7a72b19b35fac6f2682ad971b",
+        "examples/python-libs/entries/_compat_pickle/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "181791222e4a9100baf604453c65580f85b225d996cd88ddc29e3e3ded53ab5a",
+      "seconds": 0.039,
+      "diagnostic": ""
+    },
+    {
+      "module": "_compat_pickle",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_compat_pickle/main.c",
+      "compiler_sha256": "744a54ca5d864a46335763d7f902dc62974add7508b9f9a3ca3274bd4e3c8af5",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "2810a5881f39b5a8e8dbaf44cd6756bb23bc658ae152391eedb9c1842cddccb4",
+      "inputs": {
+        "modules/python/compat_pickle.c": "181791222e4a9100baf604453c65580f85b225d996cd88ddc29e3e3ded53ab5a",
+        "modules/python/compat_pickle_data.h": "2bd516e4dc66b0c3fe60d6eb584475166aad8e1487c5a18087d57503407b4181",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_compat_pickle/binding.c": "9450fabc25aca415a53a30a98c10f24f9b1a93c7a72b19b35fac6f2682ad971b",
+        "examples/python-libs/entries/_compat_pickle/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "181791222e4a9100baf604453c65580f85b225d996cd88ddc29e3e3ded53ab5a",
+      "seconds": 0.038,
+      "diagnostic": ""
+    },
+    {
+      "module": "_compat_pickle",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_compat_pickle/Main.java",
+      "compiler_sha256": "744a54ca5d864a46335763d7f902dc62974add7508b9f9a3ca3274bd4e3c8af5",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "2984ff7524e293f37eb2d8ca7f61e884832f8501f8ad6b659b8388b0baa38d00",
+      "inputs": {
+        "modules/python/compat_pickle.c": "181791222e4a9100baf604453c65580f85b225d996cd88ddc29e3e3ded53ab5a",
+        "modules/python/compat_pickle_data.h": "2bd516e4dc66b0c3fe60d6eb584475166aad8e1487c5a18087d57503407b4181",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_compat_pickle/binding.c": "9450fabc25aca415a53a30a98c10f24f9b1a93c7a72b19b35fac6f2682ad971b",
+        "examples/python-libs/entries/_compat_pickle/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "181791222e4a9100baf604453c65580f85b225d996cd88ddc29e3e3ded53ab5a",
+      "seconds": 0.038,
+      "diagnostic": ""
+    },
+    {
+      "module": "_opcode_metadata",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_opcode_metadata/main.py",
+      "compiler_sha256": "744a54ca5d864a46335763d7f902dc62974add7508b9f9a3ca3274bd4e3c8af5",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "f70bcf650e2a835fcc17ae768af396b618082c8734138ca261dab46ee5cc6b23",
+      "inputs": {
+        "modules/python/opcode_metadata.c": "627e181b75638e1e2577c28aedf8487203538d8ece1e94c904e3e2ff834245fd",
+        "modules/python/opcode_metadata_data.h": "d1282217082c66a8ce893e5cdfcce2020523342db311659e60ae2f9fc3de45ea",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_opcode_metadata/binding.c": "f26e7f29a1afb338f3214f2472c565d9a7ac3e45e69262ccfa7acf65407d5e7c",
+        "examples/python-libs/entries/_opcode_metadata/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "627e181b75638e1e2577c28aedf8487203538d8ece1e94c904e3e2ff834245fd",
+      "seconds": 0.121,
+      "diagnostic": ""
+    },
+    {
+      "module": "_opcode_metadata",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_opcode_metadata/main.ts",
+      "compiler_sha256": "744a54ca5d864a46335763d7f902dc62974add7508b9f9a3ca3274bd4e3c8af5",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "41720f6b4c89f9a141c76192c359b047c7a5c1871333134f1fc22f5c74459648",
+      "inputs": {
+        "modules/python/opcode_metadata.c": "627e181b75638e1e2577c28aedf8487203538d8ece1e94c904e3e2ff834245fd",
+        "modules/python/opcode_metadata_data.h": "d1282217082c66a8ce893e5cdfcce2020523342db311659e60ae2f9fc3de45ea",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_opcode_metadata/binding.c": "f26e7f29a1afb338f3214f2472c565d9a7ac3e45e69262ccfa7acf65407d5e7c",
+        "examples/python-libs/entries/_opcode_metadata/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "627e181b75638e1e2577c28aedf8487203538d8ece1e94c904e3e2ff834245fd",
+      "seconds": 0.023,
+      "diagnostic": ""
+    },
+    {
+      "module": "_opcode_metadata",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_opcode_metadata/main.js",
+      "compiler_sha256": "744a54ca5d864a46335763d7f902dc62974add7508b9f9a3ca3274bd4e3c8af5",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "2be7cd2a11664ba87e7eacfacdaca832008549ef3d2e6669f4bd0729870b1f9a",
+      "inputs": {
+        "modules/python/opcode_metadata.c": "627e181b75638e1e2577c28aedf8487203538d8ece1e94c904e3e2ff834245fd",
+        "modules/python/opcode_metadata_data.h": "d1282217082c66a8ce893e5cdfcce2020523342db311659e60ae2f9fc3de45ea",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_opcode_metadata/binding.c": "f26e7f29a1afb338f3214f2472c565d9a7ac3e45e69262ccfa7acf65407d5e7c",
+        "examples/python-libs/entries/_opcode_metadata/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "627e181b75638e1e2577c28aedf8487203538d8ece1e94c904e3e2ff834245fd",
+      "seconds": 0.022,
+      "diagnostic": ""
+    },
+    {
+      "module": "_opcode_metadata",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_opcode_metadata/main.lua",
+      "compiler_sha256": "744a54ca5d864a46335763d7f902dc62974add7508b9f9a3ca3274bd4e3c8af5",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "25f6d0cbc700ab562a0d0604685d788a8fb8b3dad65502bdff88af945c05b177",
+      "inputs": {
+        "modules/python/opcode_metadata.c": "627e181b75638e1e2577c28aedf8487203538d8ece1e94c904e3e2ff834245fd",
+        "modules/python/opcode_metadata_data.h": "d1282217082c66a8ce893e5cdfcce2020523342db311659e60ae2f9fc3de45ea",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_opcode_metadata/binding.c": "f26e7f29a1afb338f3214f2472c565d9a7ac3e45e69262ccfa7acf65407d5e7c",
+        "examples/python-libs/entries/_opcode_metadata/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "627e181b75638e1e2577c28aedf8487203538d8ece1e94c904e3e2ff834245fd",
+      "seconds": 0.039,
+      "diagnostic": ""
+    },
+    {
+      "module": "_opcode_metadata",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_opcode_metadata/main.c",
+      "compiler_sha256": "744a54ca5d864a46335763d7f902dc62974add7508b9f9a3ca3274bd4e3c8af5",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "d25508a20bee0c6f462d37d6811f2856b2fb0cae8d0265d69d3025a350b6e9e3",
+      "inputs": {
+        "modules/python/opcode_metadata.c": "627e181b75638e1e2577c28aedf8487203538d8ece1e94c904e3e2ff834245fd",
+        "modules/python/opcode_metadata_data.h": "d1282217082c66a8ce893e5cdfcce2020523342db311659e60ae2f9fc3de45ea",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_opcode_metadata/binding.c": "f26e7f29a1afb338f3214f2472c565d9a7ac3e45e69262ccfa7acf65407d5e7c",
+        "examples/python-libs/entries/_opcode_metadata/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "627e181b75638e1e2577c28aedf8487203538d8ece1e94c904e3e2ff834245fd",
+      "seconds": 0.023,
+      "diagnostic": ""
+    },
+    {
+      "module": "_opcode_metadata",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_opcode_metadata/Main.java",
+      "compiler_sha256": "744a54ca5d864a46335763d7f902dc62974add7508b9f9a3ca3274bd4e3c8af5",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "5914043240bf2750614fc40aed7110d6265655369b1d64bf245434a184b0e666",
+      "inputs": {
+        "modules/python/opcode_metadata.c": "627e181b75638e1e2577c28aedf8487203538d8ece1e94c904e3e2ff834245fd",
+        "modules/python/opcode_metadata_data.h": "d1282217082c66a8ce893e5cdfcce2020523342db311659e60ae2f9fc3de45ea",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_opcode_metadata/binding.c": "f26e7f29a1afb338f3214f2472c565d9a7ac3e45e69262ccfa7acf65407d5e7c",
+        "examples/python-libs/entries/_opcode_metadata/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "627e181b75638e1e2577c28aedf8487203538d8ece1e94c904e3e2ff834245fd",
+      "seconds": 0.023,
+      "diagnostic": ""
     }
   ],
   "aggregate": [
@@ -6345,6 +6603,16 @@
     {
       "module": "builtins.dictionary",
       "verified_at": "2026-12-17T01:27:05.770215+00:00",
+      "scope": "Six independent frontend programs; prior module and aggregate results retain their original input hashes and were not rerun."
+    },
+    {
+      "module": "_compat_pickle",
+      "verified_at": "2026-12-17T01:49:36.681536+00:00",
+      "scope": "Six independent frontend programs; prior module and aggregate results retain their original input hashes and were not rerun."
+    },
+    {
+      "module": "_opcode_metadata",
+      "verified_at": "2026-12-17T01:49:36.681536+00:00",
       "scope": "Six independent frontend programs; prior module and aggregate results retain their original input hashes and were not rerun."
     }
   ]

@@ -13,66 +13,68 @@ import _stat as m10
 import calendar as m11
 import stat as m12
 import html as m13
-import keyword as m14
-import colorsys as m15
-import fnmatch as m16
-import shlex as m17
-import difflib as m18
-import _string as m19
-import _json as m20
-import textwrap as m21
-import genericpath as m22
-import _bisect as m23
-import _collections as m24
-import _csv as m25
-import _datetime as m26
-import _functools as m27
-import _heapq as m28
-import _operator as m29
-import _pydatetime as m30
-import _random as m31
-import _struct as m32
-import operator as m33
-import csv as m34
-import zlib as m35
-import gzip as m36
-import binascii as m37
-import PIL as m38
-import yaml as m39
-import re as m40
-import pathlib as m41
-import os.path as m42
-import posixpath as m43
-import collections as m44
-import heapq as m45
-import bisect as m46
-import datetime as m47
-import struct as m48
-import base64 as m49
-import random as m50
-import statistics as m51
-import requests as m52
-import urllib.parse as m53
-import numpy as m54
-import numpy.linalg as m55
-import itertools as m56
-import functools as m57
-import argparse as m58
-import tkinter as m59
-import tkinter.ttk as m60
-import tkinter.messagebox as m61
-import hashlib as m62
-import _sha3 as m63
-import mimetypes as m64
-import _blake2 as m65
-import hmac as m66
-import secrets as m67
-import builtins as m68
-import builtins as m69
+import _compat_pickle as m14
+import _opcode_metadata as m15
+import keyword as m16
+import colorsys as m17
+import fnmatch as m18
+import shlex as m19
+import difflib as m20
+import _string as m21
+import _json as m22
+import textwrap as m23
+import genericpath as m24
+import _bisect as m25
+import _collections as m26
+import _csv as m27
+import _datetime as m28
+import _functools as m29
+import _heapq as m30
+import _operator as m31
+import _pydatetime as m32
+import _random as m33
+import _struct as m34
+import operator as m35
+import csv as m36
+import zlib as m37
+import gzip as m38
+import binascii as m39
+import PIL as m40
+import yaml as m41
+import re as m42
+import pathlib as m43
+import os.path as m44
+import posixpath as m45
+import collections as m46
+import heapq as m47
+import bisect as m48
+import datetime as m49
+import struct as m50
+import base64 as m51
+import random as m52
+import statistics as m53
+import requests as m54
+import urllib.parse as m55
+import numpy as m56
+import numpy.linalg as m57
+import itertools as m58
+import functools as m59
+import argparse as m60
+import tkinter as m61
+import tkinter.ttk as m62
+import tkinter.messagebox as m63
+import hashlib as m64
+import _sha3 as m65
+import mimetypes as m66
+import _blake2 as m67
+import hmac as m68
+import secrets as m69
 import builtins as m70
 import builtins as m71
 import builtins as m72
-from entries.builtins_dictionary.binding import Library as m73
+import builtins as m73
+import builtins as m74
+from entries.builtins_dictionary.binding import Library as m75
 import tkinter as tk
 def add(a, b):
     return a + b
@@ -161,281 +163,311 @@ def example_13():
     print("PASS html -> modules/python-html/html.c")
 
 def example_14():
-    assert m14.iskeyword("while") == True, "m14.iskeyword(\"while\")"
-    assert m14.iskeyword("ziran") == False, "m14.iskeyword(\"ziran\")"
-    print("PASS keyword -> modules/python-keyword/keyword.c")
+    assert len(m14.IMPORT_MAPPING) == 54, "map_size(m14.IMPORT_MAPPING)"
+    assert len(m14.REVERSE_IMPORT_MAPPING) == 46, "map_size(m14.REVERSE_IMPORT_MAPPING)"
+    assert len(m14.NAME_MAPPING) == 88, "map_size(m14.NAME_MAPPING)"
+    assert len(m14.REVERSE_NAME_MAPPING) == 112, "map_size(m14.REVERSE_NAME_MAPPING)"
+    assert m14.IMPORT_MAPPING["StringIO"] == "io", "map_item(m14.IMPORT_MAPPING, \"StringIO\")"
+    assert m14.IMPORT_MAPPING["__builtin__"] == "builtins", "map_item(m14.IMPORT_MAPPING, \"__builtin__\")"
+    assert m14.REVERSE_IMPORT_MAPPING["_bz2"] == "bz2", "map_item(m14.REVERSE_IMPORT_MAPPING, \"_bz2\")"
+    assert m14.PYTHON2_EXCEPTIONS[0] == "ArithmeticError", "m14.PYTHON2_EXCEPTIONS[0]"
+    assert m14.PYTHON2_EXCEPTIONS[46] == "ZeroDivisionError", "m14.PYTHON2_EXCEPTIONS[46]"
+    assert m14.MULTIPROCESSING_EXCEPTIONS[3] == "TimeoutError", "m14.MULTIPROCESSING_EXCEPTIONS[3]"
+    assert m14.PYTHON3_OSERROR_EXCEPTIONS[7] == "FileNotFoundError", "m14.PYTHON3_OSERROR_EXCEPTIONS[7]"
+    assert m14.PYTHON3_IMPORTERROR_EXCEPTIONS[0] == "ModuleNotFoundError", "m14.PYTHON3_IMPORTERROR_EXCEPTIONS[0]"
+    print("PASS _compat_pickle -> modules/python/compat_pickle.c")
 
 def example_15():
-    assert m15.hsv_to_rgb(0, 1, 1)[0] == 1, "m15.hsv_to_rgb(0, 1, 1)[0]"
-    print("PASS colorsys -> modules/python-colorsys/colorsys.c")
+    assert m15.HAVE_ARGUMENT == 44, "m15.HAVE_ARGUMENT"
+    assert m15.MIN_INSTRUMENTED_OPCODE == 236, "m15.MIN_INSTRUMENTED_OPCODE"
+    assert len(m15._specializations) == 15, "map_size(m15._specializations)"
+    assert len(m15._specialized_opmap) == 74, "map_size(m15._specialized_opmap)"
+    assert len(m15.opmap) == 150, "map_size(m15.opmap)"
+    assert m15.opmap["RESUME"] == 149, "map_item(m15.opmap, \"RESUME\")"
+    assert m15._specialized_opmap["RESUME_CHECK"] == 207, "map_item(m15._specialized_opmap, \"RESUME_CHECK\")"
+    family = m15._specializations["BINARY_OP"]
+    assert family[0] == "BINARY_OP_MULTIPLY_INT", "family[0]"
+    family[0] = "PROBE"
+    assert m15._specializations["BINARY_OP"][0] == "PROBE", "map_item(m15._specializations, \"BINARY_OP\")[0]"
+    family[0] = "BINARY_OP_MULTIPLY_INT"
+    print("PASS _opcode_metadata -> modules/python/opcode_metadata.c")
 
 def example_16():
-    assert m16.filter(["log.txt", "image.png"], "*.txt")[0] == "log.txt", "m16.filter([\"log.txt\", \"image.png\"], \"*.txt\")[0]"
-    print("PASS fnmatch -> modules/python-pathlib/fnmatch.c")
+    assert m16.iskeyword("while") == True, "m16.iskeyword(\"while\")"
+    assert m16.iskeyword("ziran") == False, "m16.iskeyword(\"ziran\")"
+    print("PASS keyword -> modules/python-keyword/keyword.c")
 
 def example_17():
-    assert m17.split("echo 'a b'")[1] == "a b", "m17.split(\"echo 'a b'\")[1]"
-    assert m17.join(["echo", "a b"]) == "echo 'a b'", "m17.join([\"echo\", \"a b\"])"
-    print("PASS shlex -> modules/python-shlex/shlex.c")
+    assert m17.hsv_to_rgb(0, 1, 1)[0] == 1, "m17.hsv_to_rgb(0, 1, 1)[0]"
+    print("PASS colorsys -> modules/python-colorsys/colorsys.c")
 
 def example_18():
-    assert m18.SequenceMatcher(None, "abcd", "abXY").ratio() == 0.5, "m18.SequenceMatcher(None, \"abcd\", \"abXY\").ratio()"
-    print("PASS difflib -> modules/python-difflib/difflib.c")
+    assert m18.filter(["log.txt", "image.png"], "*.txt")[0] == "log.txt", "m18.filter([\"log.txt\", \"image.png\"], \"*.txt\")[0]"
+    print("PASS fnmatch -> modules/python-pathlib/fnmatch.c")
 
 def example_19():
-    assert m19.formatter_field_name_split("user.name")[0] == "user", "m19.formatter_field_name_split(\"user.name\")[0]"
-    print("PASS _string -> modules/python-string/formatter.c")
+    assert m19.split("echo 'a b'")[1] == "a b", "m19.split(\"echo 'a b'\")[1]"
+    assert m19.join(["echo", "a b"]) == "echo 'a b'", "m19.join([\"echo\", \"a b\"])"
+    print("PASS shlex -> modules/python-shlex/shlex.c")
 
 def example_20():
-    assert m20.encode_basestring("ZX\n") == "\"ZX\\n\"", "m20.encode_basestring(\"ZX\\n\")"
-    assert m20.encode_basestring("café 😀") == "\"café 😀\"", "m20.encode_basestring(\"café 😀\")"
-    assert m20.encode_basestring_ascii("café 😀") == "\"caf\\u00e9 \\ud83d\\ude00\"", "m20.encode_basestring_ascii(\"café 😀\")"
-    assert m20.scanstring("\"café 😀\"", 1)[0] == "café 😀", "m20.scanstring('\"café 😀\"', 1)[0]"
-    assert m20.scanstring("\"a\nb\"", 1, False)[0] == "a\nb", "m20.scanstring('\"a\\nb\"', 1, False)[0]"
-    assert m20.scanstring("\"a\nb\"", 1, [])[0] == "a\nb", "m20.scanstring('\"a\\nb\"', 1, [])[0]"
-    print("PASS _json -> modules/python/json_strings.c")
+    assert m20.SequenceMatcher(None, "abcd", "abXY").ratio() == 0.5, "m20.SequenceMatcher(None, \"abcd\", \"abXY\").ratio()"
+    print("PASS difflib -> modules/python-difflib/difflib.c")
 
 def example_21():
-    assert m21.fill("shared C99 text", 10) == "shared C99\ntext", "m21.fill(\"shared C99 text\", 10)"
-    print("PASS textwrap -> modules/python-string/textwrap.c")
+    assert m21.formatter_field_name_split("user.name")[0] == "user", "m21.formatter_field_name_split(\"user.name\")[0]"
+    print("PASS _string -> modules/python-string/formatter.c")
 
 def example_22():
-    assert m22.commonprefix(["/var/log", "/var/lib"]) == "/var/l", "m22.commonprefix([\"/var/log\", \"/var/lib\"])"
-    print("PASS genericpath -> modules/python-pathlib/genericpath.c")
+    assert m22.encode_basestring("ZX\n") == "\"ZX\\n\"", "m22.encode_basestring(\"ZX\\n\")"
+    assert m22.encode_basestring("café 😀") == "\"café 😀\"", "m22.encode_basestring(\"café 😀\")"
+    assert m22.encode_basestring_ascii("café 😀") == "\"caf\\u00e9 \\ud83d\\ude00\"", "m22.encode_basestring_ascii(\"café 😀\")"
+    assert m22.scanstring("\"café 😀\"", 1)[0] == "café 😀", "m22.scanstring('\"café 😀\"', 1)[0]"
+    assert m22.scanstring("\"a\nb\"", 1, False)[0] == "a\nb", "m22.scanstring('\"a\\nb\"', 1, False)[0]"
+    assert m22.scanstring("\"a\nb\"", 1, [])[0] == "a\nb", "m22.scanstring('\"a\\nb\"', 1, [])[0]"
+    print("PASS _json -> modules/python/json_strings.c")
 
 def example_23():
-    assert m23.bisect_left([1, 3, 3, 7], 3) == 1, "m23.bisect_left([1, 3, 3, 7], 3)"
-    assert m23.bisect_right([1, 3, 3, 7], 3) == 3, "m23.bisect_right([1, 3, 3, 7], 3)"
-    print("PASS _bisect -> modules/python-collections/bisect.c")
+    assert m23.fill("shared C99 text", 10) == "shared C99\ntext", "m23.fill(\"shared C99 text\", 10)"
+    print("PASS textwrap -> modules/python-string/textwrap.c")
 
 def example_24():
-    assert m24.Counter("banana").total() == 6, "m24.Counter(\"banana\").total()"
-    q = m24.deque([1, 2], 2)
+    assert m24.commonprefix(["/var/log", "/var/lib"]) == "/var/l", "m24.commonprefix([\"/var/log\", \"/var/lib\"])"
+    print("PASS genericpath -> modules/python-pathlib/genericpath.c")
+
+def example_25():
+    assert m25.bisect_left([1, 3, 3, 7], 3) == 1, "m25.bisect_left([1, 3, 3, 7], 3)"
+    assert m25.bisect_right([1, 3, 3, 7], 3) == 3, "m25.bisect_right([1, 3, 3, 7], 3)"
+    print("PASS _bisect -> modules/python-collections/bisect.c")
+
+def example_26():
+    assert m26.Counter("banana").total() == 6, "m26.Counter(\"banana\").total()"
+    q = m26.deque([1, 2], 2)
     q.append(3)
     assert q.popleft() == 2, "q.popleft()"
     print("PASS _collections -> modules/python-collections/collections.c")
 
-def example_25():
-    rows = m25.reader(["alpha,\"b,c\""])
+def example_27():
+    rows = m27.reader(["alpha,\"b,c\""])
     assert next(rows)[1] == "b,c", "next_item(rows)[1]"
     print("PASS _csv -> modules/python-csv/csv.c")
 
-def example_26():
-    assert m26.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m26.datetime(2026, 12, 14, 15, 0, 0).isoformat()"
+def example_28():
+    assert m28.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m28.datetime(2026, 12, 14, 15, 0, 0).isoformat()"
     print("PASS _datetime -> modules/python-datetime/datetime.c")
 
-def example_27():
-    f = m27.partial(add, 7)
+def example_29():
+    f = m29.partial(add, 7)
     assert f(5) == 12, "f(5)"
     print("PASS _functools -> modules/python-itertools/functools.c")
 
-def example_28():
+def example_30():
     h = [4, 1, 3]
-    m28.heapify(h)
-    assert m28.heappop(h) == 1, "m28.heappop(h)"
-    assert m28.heappop(h) == 3, "m28.heappop(h)"
+    m30.heapify(h)
+    assert m30.heappop(h) == 1, "m30.heappop(h)"
+    assert m30.heappop(h) == 3, "m30.heappop(h)"
     print("PASS _heapq -> modules/python-collections/heapq.c")
 
-def example_29():
-    assert m29.mul(6, 7) == 42, "m29.mul(6, 7)"
-    assert m29.itemgetter(1)([3, 7]) == 7, "m29.itemgetter(1)([3, 7])"
+def example_31():
+    assert m31.mul(6, 7) == 42, "m31.mul(6, 7)"
+    assert m31.itemgetter(1)([3, 7]) == 7, "m31.itemgetter(1)([3, 7])"
     print("PASS _operator -> modules/python-itertools/operator.c")
 
-def example_30():
-    assert m30.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m30.datetime(2026, 12, 14, 15, 0, 0).isoformat()"
+def example_32():
+    assert m32.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m32.datetime(2026, 12, 14, 15, 0, 0).isoformat()"
     print("PASS _pydatetime -> modules/python-datetime/datetime.c")
 
-def example_31():
-    r = m31.Random(42)
+def example_33():
+    r = m33.Random(42)
     assert r.random() == 0.6394267984578837, "r.random()"
     assert r.randint(7, 7) == 7, "r.randint(7, 7)"
     assert r.choice(["only"]) == "only", "r.choice([\"only\"])"
     print("PASS _random -> modules/python-random/random.c")
 
-def example_32():
-    blob = m32.pack(">HI", 7, 1024)
-    assert m32.unpack(">HI", blob)[1] == 1024, "m32.unpack(\">HI\", blob)[1]"
-    assert m32.calcsize(">HI") == 6, "m32.calcsize(\">HI\")"
+def example_34():
+    blob = m34.pack(">HI", 7, 1024)
+    assert m34.unpack(">HI", blob)[1] == 1024, "m34.unpack(\">HI\", blob)[1]"
+    assert m34.calcsize(">HI") == 6, "m34.calcsize(\">HI\")"
     print("PASS _struct -> modules/python-struct/struct.c")
 
-def example_33():
-    assert m33.mul(6, 7) == 42, "m33.mul(6, 7)"
-    assert m33.itemgetter(1)([3, 7]) == 7, "m33.itemgetter(1)([3, 7])"
+def example_35():
+    assert m35.mul(6, 7) == 42, "m35.mul(6, 7)"
+    assert m35.itemgetter(1)([3, 7]) == 7, "m35.itemgetter(1)([3, 7])"
     print("PASS operator -> modules/python-itertools/operator.c")
 
-def example_34():
-    rows = m34.reader(["alpha,\"b,c\""])
+def example_36():
+    rows = m36.reader(["alpha,\"b,c\""])
     assert next(rows)[1] == "b,c", "next_item(rows)[1]"
     print("PASS csv -> modules/python-csv/csv.c")
 
-def example_35():
-    blob = m35.compress(bytes([90, 88, 90]))
-    assert m35.decompress(blob)[2] == 90, "m35.decompress(blob)[2]"
+def example_37():
+    blob = m37.compress(bytes([90, 88, 90]))
+    assert m37.decompress(blob)[2] == 90, "m37.decompress(blob)[2]"
     print("PASS zlib -> modules/python-compression/zlib.c")
 
-def example_36():
-    blob = m36.compress(bytes([90, 88, 90]))
-    assert m36.decompress(blob)[1] == 88, "m36.decompress(blob)[1]"
+def example_38():
+    blob = m38.compress(bytes([90, 88, 90]))
+    assert m38.decompress(blob)[1] == 88, "m38.decompress(blob)[1]"
     print("PASS gzip -> modules/python-compression/gzip.c")
 
-def example_37():
-    assert m37.unhexlify("5a58")[0] == 90, "m37.unhexlify(\"5a58\")[0]"
+def example_39():
+    assert m39.unhexlify("5a58")[0] == 90, "m39.unhexlify(\"5a58\")[0]"
     print("PASS binascii -> modules/python-binascii/binascii.c")
 
-def example_38():
-    im = m38.Image.new("L", [2, 2], 17)
+def example_40():
+    im = m40.Image.new("L", [2, 2], 17)
     im.putpixel([1, 1], 42)
     assert im.getpixel([1, 1]) == 42, "im.getpixel([1, 1])"
     print("PASS PIL -> modules/pillow/pil.c")
 
-def example_39():
-    assert m39.safe_load("count: 42\n")["count"] == 42, "m39.safe_load(\"count: 42\\n\")[\"count\"]"
+def example_41():
+    assert m41.safe_load("count: 42\n")["count"] == 42, "m41.safe_load(\"count: 42\\n\")[\"count\"]"
     print("PASS yaml -> modules/pyyaml/yaml.c")
 
-def example_40():
-    assert m40.findall("[0-9]+", "ports 8080 443")[1] == "443", "m40.findall(\"[0-9]+\", \"ports 8080 443\")[1]"
+def example_42():
+    assert m42.findall("[0-9]+", "ports 8080 443")[1] == "443", "m42.findall(\"[0-9]+\", \"ports 8080 443\")[1]"
     print("PASS re -> modules/python-re/re.c")
 
-def example_41():
-    assert m41.Path("/var/log").joinpath("server.log").stem == "server", "m41.Path(\"/var/log\").joinpath(\"server.log\").stem"
+def example_43():
+    assert m43.Path("/var/log").joinpath("server.log").stem == "server", "m43.Path(\"/var/log\").joinpath(\"server.log\").stem"
     print("PASS pathlib -> modules/python-pathlib/pathlib.c")
 
-def example_42():
-    assert m42.normpath("/var/./log/../lib") == "/var/lib", "m42.normpath(\"/var/./log/../lib\")"
+def example_44():
+    assert m44.normpath("/var/./log/../lib") == "/var/lib", "m44.normpath(\"/var/./log/../lib\")"
     print("PASS os.path -> modules/python-pathlib/os_path.c")
 
-def example_43():
-    assert m43.normpath("/var/./log/../lib") == "/var/lib", "m43.normpath(\"/var/./log/../lib\")"
+def example_45():
+    assert m45.normpath("/var/./log/../lib") == "/var/lib", "m45.normpath(\"/var/./log/../lib\")"
     print("PASS posixpath -> modules/python-pathlib/os_path.c")
 
-def example_44():
-    assert m44.Counter("banana").total() == 6, "m44.Counter(\"banana\").total()"
-    q = m44.deque([1, 2], 2)
+def example_46():
+    assert m46.Counter("banana").total() == 6, "m46.Counter(\"banana\").total()"
+    q = m46.deque([1, 2], 2)
     q.append(3)
     assert q.popleft() == 2, "q.popleft()"
     print("PASS collections -> modules/python-collections/collections.c")
 
-def example_45():
+def example_47():
     h = [4, 1, 3]
-    m45.heapify(h)
-    assert m45.heappop(h) == 1, "m45.heappop(h)"
-    assert m45.heappop(h) == 3, "m45.heappop(h)"
+    m47.heapify(h)
+    assert m47.heappop(h) == 1, "m47.heappop(h)"
+    assert m47.heappop(h) == 3, "m47.heappop(h)"
     print("PASS heapq -> modules/python-collections/heapq.c")
 
-def example_46():
-    assert m46.bisect_left([1, 3, 3, 7], 3) == 1, "m46.bisect_left([1, 3, 3, 7], 3)"
-    assert m46.bisect_right([1, 3, 3, 7], 3) == 3, "m46.bisect_right([1, 3, 3, 7], 3)"
+def example_48():
+    assert m48.bisect_left([1, 3, 3, 7], 3) == 1, "m48.bisect_left([1, 3, 3, 7], 3)"
+    assert m48.bisect_right([1, 3, 3, 7], 3) == 3, "m48.bisect_right([1, 3, 3, 7], 3)"
     print("PASS bisect -> modules/python-collections/bisect.c")
 
-def example_47():
-    assert m47.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m47.datetime(2026, 12, 14, 15, 0, 0).isoformat()"
+def example_49():
+    assert m49.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m49.datetime(2026, 12, 14, 15, 0, 0).isoformat()"
     print("PASS datetime -> modules/python-datetime/datetime.c")
 
-def example_48():
-    blob = m48.pack(">HI", 7, 1024)
-    assert m48.unpack(">HI", blob)[1] == 1024, "m48.unpack(\">HI\", blob)[1]"
-    assert m48.calcsize(">HI") == 6, "m48.calcsize(\">HI\")"
+def example_50():
+    blob = m50.pack(">HI", 7, 1024)
+    assert m50.unpack(">HI", blob)[1] == 1024, "m50.unpack(\">HI\", blob)[1]"
+    assert m50.calcsize(">HI") == 6, "m50.calcsize(\">HI\")"
     print("PASS struct -> modules/python-struct/struct.c")
 
-def example_49():
-    assert m49.b64decode(m49.b64encode(bytes([90, 88])))[1] == 88, "m49.b64decode(m49.b64encode(raw([90, 88])))[1]"
+def example_51():
+    assert m51.b64decode(m51.b64encode(bytes([90, 88])))[1] == 88, "m51.b64decode(m51.b64encode(raw([90, 88])))[1]"
     print("PASS base64 -> modules/python-binascii/base64.c")
 
-def example_50():
-    r = m50.Random(42)
+def example_52():
+    r = m52.Random(42)
     assert r.random() == 0.6394267984578837, "r.random()"
     assert r.randint(7, 7) == 7, "r.randint(7, 7)"
     assert r.choice(["only"]) == "only", "r.choice([\"only\"])"
     print("PASS random -> modules/python-random/random.c")
 
-def example_51():
-    assert m51.mean([2, 4, 6, 8]) == 5, "m51.mean([2, 4, 6, 8])"
+def example_53():
+    assert m53.mean([2, 4, 6, 8]) == 5, "m53.mean([2, 4, 6, 8])"
     print("PASS statistics -> modules/python-statistics/statistics.c")
 
-def example_52():
-    prepared = m52.Request("GET", "https://ziran-lang.org/api").prepare()
+def example_54():
+    prepared = m54.Request("GET", "https://ziran-lang.org/api").prepare()
     assert prepared.method == "GET", "prepared.method"
     assert prepared.url == "https://ziran-lang.org/api", "prepared.url"
-    assert m52.codes.ok == 200, "m52.codes.ok"
-    assert m52.codes.not_found == 404, "m52.codes.not_found"
+    assert m54.codes.ok == 200, "m54.codes.ok"
+    assert m54.codes.not_found == 404, "m54.codes.not_found"
     print("PASS requests -> modules/requests/requests.c")
 
-def example_53():
-    assert m53.quote("c99 rocks", "") == "c99%20rocks", "m53.quote(\"c99 rocks\", \"\")"
+def example_55():
+    assert m55.quote("c99 rocks", "") == "c99%20rocks", "m55.quote(\"c99 rocks\", \"\")"
     print("PASS urllib.parse -> modules/python-urllib/urllib_parse.c")
 
-def example_54():
-    assert m54.matmul(m54.array([[1, 2], [3, 4]]), m54.array([[2, 0], [1, 2]])).tolist()[1][0] == 10, "m54.matmul(m54.array([[1, 2], [3, 4]]), m54.array([[2, 0], [1, 2]])).tolist()[1][0]"
+def example_56():
+    assert m56.matmul(m56.array([[1, 2], [3, 4]]), m56.array([[2, 0], [1, 2]])).tolist()[1][0] == 10, "m56.matmul(m56.array([[1, 2], [3, 4]]), m56.array([[2, 0], [1, 2]])).tolist()[1][0]"
     print("PASS numpy -> modules/numpy/numpy.c")
 
-def example_55():
-    assert abs(m55.det([[1, 2], [3, 4]]) - (-2)) < 1e-9
+def example_57():
+    assert abs(m57.det([[1, 2], [3, 4]]) - (-2)) < 1e-9
     print("PASS numpy.linalg -> modules/numpy/numpy_linalg.c")
 
-def example_56():
-    assert m56.combinations([1, 2, 3], 2)[2][1] == 3, "m56.combinations([1, 2, 3], 2)[2][1]"
+def example_58():
+    assert m58.combinations([1, 2, 3], 2)[2][1] == 3, "m58.combinations([1, 2, 3], 2)[2][1]"
     print("PASS itertools -> modules/python-itertools/itertools.c")
 
-def example_57():
-    f = m57.partial(add, 7)
+def example_59():
+    f = m59.partial(add, 7)
     assert f(5) == 12, "f(5)"
     print("PASS functools -> modules/python-itertools/functools.c")
 
-def example_58():
-    p = m58.ArgumentParser("demo")
+def example_60():
+    p = m60.ArgumentParser("demo")
     p.add_argument("target")
     assert p.parse_args(["build"]).target == "build", "p.parse_args([\"build\"]).target"
     print("PASS argparse -> modules/python-argparse/argparse.c")
 
-def example_59():
-    root = m59.Tk()
+def example_61():
+    root = m61.Tk()
     root.title("Ziran example")
     root.update_idletasks()
     assert root.title() == "Ziran example", "root.title()"
     root.destroy()
     print("PASS tkinter -> modules/tkinter/tkinter.c")
 
-def example_60():
+def example_62():
     root = tk.Tk()
-    b = m60.Button(root, {"text": "Build"})
+    b = m62.Button(root, {"text": "Build"})
     b.pack()
     root.update_idletasks()
     assert b.cget("text") == "Build", "b.cget(\"text\")"
     root.destroy()
     print("PASS tkinter.ttk -> modules/tkinter/tkinter_ttk.c")
 
-def example_61():
-    assert m61.OK == "ok", "m61.OK"
-    assert m61.CANCEL == "cancel", "m61.CANCEL"
-    assert m61.askquestion("ZX question", "Choose No to continue.") == "no", "m61.askquestion(\"ZX question\", \"Choose No to continue.\")"
-    assert m61.askokcancel("ZX confirmation", "Choose Cancel to finish.") == False, "m61.askokcancel(\"ZX confirmation\", \"Choose Cancel to finish.\")"
+def example_63():
+    assert m63.OK == "ok", "m63.OK"
+    assert m63.CANCEL == "cancel", "m63.CANCEL"
+    assert m63.askquestion("ZX question", "Choose No to continue.") == "no", "m63.askquestion(\"ZX question\", \"Choose No to continue.\")"
+    assert m63.askokcancel("ZX confirmation", "Choose Cancel to finish.") == False, "m63.askokcancel(\"ZX confirmation\", \"Choose Cancel to finish.\")"
     print("PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c")
 
-def example_62():
-    s = m62.sha256(bytes([97]))
+def example_64():
+    s = m64.sha256(bytes([97]))
     s.update(bytes([98, 99]))
     assert s.hexdigest() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "s.hexdigest()"
     print("PASS hashlib -> modules/python/hashlib.c")
 
-def example_63():
-    s = m63.sha3_256(bytes([97]))
+def example_65():
+    s = m65.sha3_256(bytes([97]))
     s.update(bytes([98, 99]))
     assert s.hexdigest() == "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532", "s.hexdigest()"
     fork = s.copy()
     fork.update(bytes([100]))
     assert s.hexdigest() == "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532", "s.hexdigest()"
-    x = m63.shake_128(bytes([97, 98, 99]))
+    x = m65.shake_128(bytes([97, 98, 99]))
     assert x.hexdigest(32) == "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8", "x.hexdigest(32)"
     assert x.digest(200)[0] == 88, "x.digest(200)[0]"
     print("PASS _sha3 -> modules/python/sha3.c")
 
-def example_64():
-    db = m64.MimeTypes()
-    other = m64.MimeTypes()
-    assert m64.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0] == "application/x-tar", "m64.guess_type(\"https://ziran-lang.org/files/BOOK.TGZ?x=1#part\")[0]"
-    assert m64.guess_file_type("BOOK.TGZ")[1] == "gzip", "m64.guess_file_type(\"BOOK.TGZ\")[1]"
-    assert m64.guess_type("data:text/café😀;charset=utf-8,body")[0] == "text/café😀", "m64.guess_type(\"data:text/café😀;charset=utf-8,body\")[0]"
-    assert m64.guess_type("data:,hello")[0] == "text/plain", "m64.guess_type(\"data:,hello\")[0]"
+def example_66():
+    db = m66.MimeTypes()
+    other = m66.MimeTypes()
+    assert m66.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0] == "application/x-tar", "m66.guess_type(\"https://ziran-lang.org/files/BOOK.TGZ?x=1#part\")[0]"
+    assert m66.guess_file_type("BOOK.TGZ")[1] == "gzip", "m66.guess_file_type(\"BOOK.TGZ\")[1]"
+    assert m66.guess_type("data:text/café😀;charset=utf-8,body")[0] == "text/café😀", "m66.guess_type(\"data:text/café😀;charset=utf-8,body\")[0]"
+    assert m66.guess_type("data:,hello")[0] == "text/plain", "m66.guess_type(\"data:,hello\")[0]"
     assert db.guess_type("file.pic", False)[0] == "image/pict", "db.guess_type(\"file.pic\", False)[0]"
     assert db.guess_type("file.txt.Z", True)[1] == "compress", "db.guess_type(\"file.txt.Z\", True)[1]"
     db.add_type("text/café😀", ".café😀")
@@ -454,85 +486,85 @@ def example_64():
     assert exts[1] == ".second", "exts[1]"
     assert exts[2] == ".common", "exts[2]"
     assert other.guess_file_type("a.TXT")[0] == "text/plain", "other.guess_file_type(\"a.TXT\")[0]"
-    assert m64.guess_file_type("a.TXT")[0] == "text/plain", "m64.guess_file_type(\"a.TXT\")[0]"
+    assert m66.guess_file_type("a.TXT")[0] == "text/plain", "m66.guess_file_type(\"a.TXT\")[0]"
     print("PASS mimetypes -> modules/python/mimetypes.c")
 
-def example_65():
-    assert m65.BLAKE2B_MAX_DIGEST_SIZE == 64, "m65.BLAKE2B_MAX_DIGEST_SIZE"
-    assert m65.BLAKE2S_SALT_SIZE == 8, "m65.BLAKE2S_SALT_SIZE"
-    s = m65.blake2b(bytes([97]))
+def example_67():
+    assert m67.BLAKE2B_MAX_DIGEST_SIZE == 64, "m67.BLAKE2B_MAX_DIGEST_SIZE"
+    assert m67.BLAKE2S_SALT_SIZE == 8, "m67.BLAKE2S_SALT_SIZE"
+    s = m67.blake2b(bytes([97]))
     s.update(bytes([98, 99]))
     assert s.hexdigest() == "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923", "s.hexdigest()"
     fork = s.copy()
     fork.update(bytes([100]))
     assert s.digest()[0] == 186, "s.digest()[0]"
     assert fork.digest_size == 64, "fork.digest_size"
-    x = m65.blake2s(bytes([97, 98, 99]))
+    x = m67.blake2s(bytes([97, 98, 99]))
     assert x.hexdigest() == "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982", "x.hexdigest()"
     assert x.block_size == 64, "x.block_size"
     assert x.digest_size == 32, "x.digest_size"
-    assert m65.blake2s(bytes([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest() == "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7", "m65.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()"
+    assert m67.blake2s(bytes([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest() == "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7", "m67.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()"
     print("PASS _blake2 -> modules/python/blake2.c")
 
-def example_66():
-    mac = m66.HMAC(bytes([107, 101, 121]), bytes([97, 98, 99]), "sha256")
-    assert m66.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == True, "m66.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")"
+def example_68():
+    mac = m68.HMAC(bytes([107, 101, 121]), bytes([97, 98, 99]), "sha256")
+    assert m68.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == True, "m68.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")"
     print("PASS hmac -> modules/python/hmac.c")
 
-def example_67():
-    assert m67.randbelow(1) == 0, "m67.randbelow(1)"
-    assert m67.choice([7]) == 7, "m67.choice([7])"
-    token = m67.token_urlsafe(24)
-    assert m67.compare_digest(token, token) == True, "m67.compare_digest(token, token)"
-    assert m67.compare_digest(token, "") == False, "m67.compare_digest(token, \"\")"
-    assert m67.token_hex(0) == "", "m67.token_hex(0)"
+def example_69():
+    assert m69.randbelow(1) == 0, "m69.randbelow(1)"
+    assert m69.choice([7]) == 7, "m69.choice([7])"
+    token = m69.token_urlsafe(24)
+    assert m69.compare_digest(token, token) == True, "m69.compare_digest(token, token)"
+    assert m69.compare_digest(token, "") == False, "m69.compare_digest(token, \"\")"
+    assert m69.token_hex(0) == "", "m69.token_hex(0)"
     print("PASS secrets -> modules/python-random/secrets.c")
 
-def example_68():
-    buffer = m68.bytearray([65])
+def example_70():
+    buffer = m70.bytearray([65])
     buffer.append(66)
-    view = m68.memoryview(buffer)
+    view = m70.memoryview(buffer)
     assert view.__getitem__(1) == 66, "view.__getitem__(1)"
     view.release()
     print("PASS builtins.buffers -> modules/python/buffers.c")
 
-def example_69():
-    stream = m69.open("sdk-example.txt", "w+")
+def example_71():
+    stream = m71.open("sdk-example.txt", "w+")
     assert stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")"
     assert stream.seek(0) == 0, "stream.seek(0)"
     assert stream.read() == "ZX shared file example\n", "stream.read()"
     stream.close()
     print("PASS builtins.io -> modules/python/builtin_io.c")
 
-def example_70():
-    assert m70.ValueError("example").args[0] == "example", "m70.types.ValueError(\"example\").args[0]"
+def example_72():
+    assert m72.ValueError("example").args[0] == "example", "m72.types.ValueError(\"example\").args[0]"
     print("PASS builtins.exceptions -> modules/python/exceptions.c")
 
-def example_71():
-    s = m71.slice(1, 7, 2)
+def example_73():
+    s = m73.slice(1, 7, 2)
     assert s.start == 1, "s.start"
     assert s.stop == 7, "s.stop"
     assert s.step == 2, "s.step"
     assert s.indices(8)[1] == 7, "s.indices(8)[1]"
     assert s.indices(4)[1] == 4, "s.indices(4)[1]"
-    assert (m71.slice(5).start is None) == True, "m71.slice(5).start is None"
-    assert m71.slice(5).stop == 5, "m71.slice(5).stop"
-    assert m71.slice(None, None, -1).indices(5)[0] == 4, "m71.slice(None, None, -1).indices(5)[0]"
-    assert m71.slice("café 😀").stop == "café 😀", "m71.slice(\"café 😀\").stop"
+    assert (m73.slice(5).start is None) == True, "m73.slice(5).start is None"
+    assert m73.slice(5).stop == 5, "m73.slice(5).stop"
+    assert m73.slice(None, None, -1).indices(5)[0] == 4, "m73.slice(None, None, -1).indices(5)[0]"
+    assert m73.slice("café 😀").stop == "café 😀", "m73.slice(\"café 😀\").stop"
     print("PASS builtins.slices -> modules/python/slices.c")
 
-def example_72():
-    p = m72.property(add)
+def example_74():
+    p = m74.property(add)
     assert p.fget(6, 7) == 13, "p.fget(6, 7)"
     q = p.setter(add)
     assert q.fset(7, 8) == 15, "q.fset(7, 8)"
     assert (p.fset is None) == True, "p.fset is None"
-    assert m72.staticmethod(add).__func__(3, 4) == 7, "m72.staticmethod(add).__func__(3, 4)"
-    assert m72.classmethod(add).__func__(4, 5) == 9, "m72.classmethod(add).__func__(4, 5)"
+    assert m74.staticmethod(add).__func__(3, 4) == 7, "m74.staticmethod(add).__func__(3, 4)"
+    assert m74.classmethod(add).__func__(4, 5) == 9, "m74.classmethod(add).__func__(4, 5)"
     print("PASS builtins.descriptors -> modules/python/descriptors.c")
 
-def example_73():
-    d = m73.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key]))
+def example_75():
+    d = m75.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key]))
     d.__setitem__(7, None)
     assert d.__len__() == 1, "d.__len__()"
     assert d.__contains__(7) == True, "d.__contains__(7)"
@@ -545,8 +577,8 @@ def example_73():
     copy = d.copy()
     d.__setitem__(7, 19)
     assert (copy.get(7) is None) == True, "copy.get(7) is None"
-    mapping = m73.mapping(d)
-    alias = m73.adopt(m73.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key])), mapping)
+    mapping = m75.mapping(d)
+    alias = m75.adopt(m75.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key])), mapping)
     alias.__setitem__(7, 41)
     assert d.get(7) == 41, "d.get(7)"
     assert d.pop(7) == 41, "d.pop(7)"
@@ -629,3 +661,5 @@ example_70()
 example_71()
 example_72()
 example_73()
+example_74()
+example_75()

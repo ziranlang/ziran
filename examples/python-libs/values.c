@@ -24,6 +24,11 @@ static Value get(Value unused, Value args) {
   return zxv_get(zx_get(args, 0), zx_get(args, 1));
 }
 
+static Value map_get(Value unused, Value args) {
+  (void)unused;
+  return zx_method(zx_get(args, 0), "get", zx_get(args, 1));
+}
+
 static Value set(Value unused, Value args) {
   (void)unused;
   zxv_set(zx_get(args, 0), zx_get(args, 1), zx_get(args, 2));
@@ -44,6 +49,7 @@ static void zx_module_init(void) {
   zxv_export("nullValue", zx_null(), "null");
   zxv_export("get", zxv_bind(get, zx_null()), "(object: any, key: any) => any");
   zxv_export("bytes", zxv_bind(bytes, zx_null()), "(data: any) => Uint8Array");
+  zxv_export("mapGet", zxv_bind(map_get, zx_null()), "(map: any, key: any) => any");
   Value api =
       zx_props("equal", zxv_bind(equal, zx_null()), "array", zxv_bind(array, zx_null()),
                "record", zxv_bind(record, zx_null()), "bytes",

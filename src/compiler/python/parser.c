@@ -855,6 +855,24 @@ static const char *const *library_exports(const char *module) {
   static const char *const copyreg_names[] = {
       "pickle",           "constructor",           "add_extension",
       "remove_extension", "clear_extension_cache", NULL};
+  static const char *const compat_pickle_names[] = {"IMPORT_MAPPING",
+                                                    "REVERSE_IMPORT_MAPPING",
+                                                    "NAME_MAPPING",
+                                                    "REVERSE_NAME_MAPPING",
+                                                    "PYTHON2_EXCEPTIONS",
+                                                    "MULTIPROCESSING_EXCEPTIONS",
+                                                    "PYTHON3_OSERROR_EXCEPTIONS",
+                                                    "PYTHON3_IMPORTERROR_EXCEPTIONS",
+                                                    NULL};
+  static const char *const opcode_metadata_names[] = {
+      "_specializations", "_specialized_opmap",      "opmap",
+      "HAVE_ARGUMENT",    "MIN_INSTRUMENTED_OPCODE", NULL};
+  if (!strcmp(module, "_compat_pickle")) {
+    return compat_pickle_names;
+  }
+  if (!strcmp(module, "_opcode_metadata")) {
+    return opcode_metadata_names;
+  }
   if (!strcmp(module, "abc")) {
     return abc_names;
   }
@@ -2903,6 +2921,8 @@ static const char *stdlib_module(const char *module) {
       {"calendar", "python-datetime/calendar.c"},
       {"stat", "python-pathlib/stat.c"},
       {"html", "python-html/html.c"},
+      {"_compat_pickle", "python/compat_pickle.c"},
+      {"_opcode_metadata", "python/opcode_metadata.c"},
       {"keyword", "python-keyword/keyword.c"},
       {"colorsys", "python-colorsys/colorsys.c"},
       {"fnmatch", "python-pathlib/fnmatch.c"},

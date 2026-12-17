@@ -8,7 +8,7 @@ ZX callback and update the displayed count through the shared UI engine.
 ## Build contract
 
 ```text
-counter.tsx → compiler and linker → counter.zx (ZX03)
+counter.tsx → compiler and linker → counter.zx (ZX)
                                       ├─ ZX runner → shared UI → platform host
                                       └─ zx2c → C compiler + ZX runtime + Windows UI host → counter.exe
 ```
@@ -50,7 +50,7 @@ Continue M2 with the current `zx2c` build. Keep its integration limited to
 binding compiled functions and starting the shared runtime. Make only the
 changes required to build and launch the Windows executable. Defer new C
 emitter optimizations and backend redesign to the
-[ZX04 implementation and migration plan](zx04/README.md).
+[ZX implementation and migration plan](zx04/README.md).
 
 Keep Win32 events, DPI, Direct2D, DirectWrite and resource ownership behind
 `src/platform.h`. The host must receive runtime events and drawing commands
@@ -121,7 +121,7 @@ the native executable. Keep one application image for both.
       module functions compiled, which ran interpreted and which operations
       used system libraries. List unsupported features and unverified targets.
 
-Read [ZX04](zx04/image.md), [native compilation](../docs/architecture.md#native-compilation),
+Read [ZX specification](zx/image.md), [native compilation](../docs/architecture.md#native-compilation),
 [Windows hosts](../docs/windows.md) and [module compatibility](../modules/compatibility.md)
 before editing. Record implemented behavior in Unreleased and retire this plan
 when the checks pass.

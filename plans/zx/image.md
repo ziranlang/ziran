@@ -1,12 +1,11 @@
-# ZX04 portable image and instruction set
+# ZX portable image and instruction set
 
-ZX04 is the only image version accepted by current SDK commands and runtime
-readers. This page defines its complete container, shared typed graph and
-instruction encoding. [Explore archived versions](https://ziran-lang.org/zx#versions)
-for historical bytes. Rebuild older applications from source; changing their
-magic or revision cannot convert them.
+ZX has one evolving specification; no format releases have been published.
+Current SDK commands and runtime readers accept only the ZX04 container defined
+here, including its shared typed graph and instruction encoding. Rebuild older
+applications from source; changing their magic or revision cannot convert them.
 
-The [current implementation](README.md) supports a checked subset of the
+The [current implementation](../zx04/README.md) supports a checked subset of the
 operation space below. A reader rejects unsupported instructions and required
 features before execution. Target-specific native code and profiling state
 remain outside the portable image.
@@ -46,7 +45,7 @@ one word. Forward table references are allowed and checked after decoding.
 | Entry      | `module root, global? program, global? view` with global indices relative to root                                                                    |
 | Locations  | `function, block, instruction, text file, line, column, vec(binding) names`                                                                          |
 
-- An export is `text name, global slot, text publicType, signature? callable`. A binding is `text name, value`. Names at a location describe the visible bindings until the next location in that block. Lines and columns start at one, columns count UTF-16 units. Locations sort by unique `(function, block, instruction)`. Keep binding data when required by reflection or the debug library. Files use reproducible module-relative names.
+- An export is `text name, global slot, signature? callable`. Current readers require `none` for the signature. Source-language public types belong in external `.d.ts` bindings, never in export records or the image text pool solely for declarations. Binary source imports require those declarations; readers never fabricate language types from ZX tags. A binding is `text name, value`. Names at a location describe the visible bindings until the next location in that block. Lines and columns start at one, columns count UTF-16 units. Locations sort by unique `(function, block, instruction)`. Keep binding data when required by reflection or the debug library. Files use reproducible module-relative names.
 - Deduplicate identical text, bytes and signatures. Preserve UTF-16 units exactly. Identity, import and export names are nonempty and contain no NUL. Require unique module identities, export names within a module and import triples. String equality uses exact code units. Do not normalize names at load time.
 - Modules are in initialization order. Link dependency components before their importers. Within a cycle use source dependency order in depth-first postorder, starting at root, visiting a module once. Emit only reachable modules. Allocate all slots before initialization. A read of an uninitialized slot traps unless the frontend has explicitly initialized it to a language value. The root may be a library with neither entry. A present entry references a callable export. Launch arguments and UI entry behavior follow the existing host interfaces.
 - Convention `0` is exact positional parameters, convention `1` receives a single `dyn` argument pack and returns `dyn`. Convention `2` takes the same pack for single-result variadic callbacks. Convention `3` takes positional parameters and produces a promise for the async body. The pack holds the actual count and values, including zero arguments. Frontends implement missing parameters, extra arguments, Lua result expansion and default arguments explicitly. Initializers are capture-free, convention 0, `() → void`. They publish exports through slots. Lua chunk results bind the default export. The linker inserts entry adapters when signatures differ. A provider must match interface, operation, ABI version and signature exactly.
@@ -152,9 +151,9 @@ with result `void` defines no value. All unlisted opcode numbers are reserved.
 | 59      | `ptr.fill`                      | `p x y`                      | `ptr, i8, i32 → void`, fill unsigned byte count with x                                                                                                                                                 |
 | 60      | `function.check`                | `x signature`                | `fn → fn`, throws on mismatch                                                                                                                                                                          |
 | 61      | `line`                          | `line`                       | Record a source line for diagnostics                                                                                                                                                                   |
-| 62      | `lua.info`                      | `first last names…`          | First instruction in a Lua body. Source line range and text ids for named upvalues, excluding the environment                                                                                          |
-| 63      | `lua.scope`                     | `line position (name cell)…` | Report the current line and source instruction position to the debug hook. Pairs bind text names to mutable local cells. Line zero denotes call entry                                                  |
-| 64      | `lua.env`                       | none                         | `cell` for the Lua chunk environment. At most once in an initializer entry block. It aliases the implicit environment on the initializer closure and leaves the public `() → void` signature unchanged |
+| 62      | `debug.info`                    | `first last names…`          | First instruction in a Lua body. Source line range and text ids for named upvalues, excluding the environment                                                                                          |
+| 63      | `debug.scope`                   | `line position (name cell)…` | Report the current line and source instruction position to the debug hook. Pairs bind text names to mutable local cells. Line zero denotes call entry                                                  |
+| 64      | `env.cell`                      | none                         | `cell` for the Lua chunk environment. At most once in an initializer entry block. It aliases the implicit environment on the initializer closure and leaves the public `() → void` signature unchanged |
 
 ### Terminators
 
@@ -166,7 +165,7 @@ with result `void` defines no value. All unlisted opcode numbers are reserved.
 | 83      | `throw`       | `x`                        | Raise `dyn`, unwind to nearest active handler                                                                                                         |
 | 84      | `tail`        | `signature x values…`      | As indirect call with identical result type, replace current frame                                                                                    |
 | 85      | `unreachable` | empty                      | Trap if executed, never permission for host undefined behavior                                                                                        |
-| 86      | `lua.tail`    | `callFlags callee values…` | Replace the current Lua frame with a dynamic call. Preserve receiver, diagnostics, expansion and multiple returns. Bit 0 must be zero                 |
+| 86      | `tail.dyn`    | `callFlags callee values…` | Replace the current Lua frame with a dynamic call. Preserve receiver, diagnostics, expansion and multiple returns. Bit 0 must be zero                 |
 | 87      | `scope.exit`  | `edge`                     | End lifetimes of block temporaries and jump. Preserve entry values, live dominating values and live cells. The entry block cannot use this terminator |
 
 Terminators have type `void`. Protected evaluation uses the `TRY` intrinsic
@@ -391,7 +390,7 @@ power. Lua unary `0..2` uses minus, logical not and length. Lua comparisons
 bit 0 to retain all results, bit 31 for receiver syntax and bits 2–30 for zero
 or one plus a diagnostic text index. Reject expansion without a final input.
 Service and provider references use declared imports. Lua strings use raw bytes.
-Use `tail` for typed calls and `lua.tail` for dynamic Lua dispatch. The current
+Use `tail` for typed calls and `tail.dyn` for dynamic Lua dispatch. The current
 host ABI uses `zx.native`, `zx.service` and `zx.value-service` with version `1`
 and a convention 1 signature. Services explicitly listed under `[entries.android]`
 use `zx.android-service` or `zx.android-value-service` with the same ABI. Validate

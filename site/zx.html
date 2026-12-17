@@ -6,18 +6,18 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Read the ZX04 system specification, from the portable wire format and typed instructions to verification, execution, platform support and downloaded apps."
+      content="Read the ZX system specification, from the portable wire format and typed instructions to verification, execution, platform support and downloaded apps."
     />
     <link rel="canonical" href="https://ziran-lang.org/zx" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
-    <title>ZX04 system specification · Ziran</title>
+    <title>ZX system specification · Ziran</title>
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="assets/zx.css?v=00a9cb703917" />
+    <link rel="stylesheet" href="assets/zx.css?v=27fb5adde668" />
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
-    <script defer src="assets/zx.js?v=3a7be082d878"></script>
+    <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
+    <script defer src="assets/zx.js?v=08ca71d09a08"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -98,7 +98,7 @@
       <header class="zx-intro">
         <div>
           <p class="zx-label">Portable image · Revision 4</p>
-          <h1>ZX04 system specification</h1>
+          <h1>ZX system specification</h1>
           <p class="zx-summary">
             A <code>.zx</code> file carries a linked program or library, its typed
             instructions and its resources. Each host verifies the same image before it
@@ -106,9 +106,7 @@
           </p>
           <div class="zx-actions">
             <a href="#inspect">Build and inspect <span aria-hidden="true">↓</span></a>
-            <a href="docs/zx04.html"
-              >Wire reference <span aria-hidden="true">→</span></a
-            >
+            <a href="docs/zx.html">Wire reference <span aria-hidden="true">→</span></a>
           </div>
         </div>
         <figure class="zx-dump">
@@ -117,7 +115,7 @@
               <path d="M3 1.5h8l6 6v13H3zM11 2v6h6M6 12h8m-8 4h5" />
             </svg>
             <code>library.zx</code>
-            <a href="docs/zx04.html#reference-vector">132-byte example →</a>
+            <a href="docs/zx.html#reference-vector">132-byte example →</a>
           </figcaption>
           <table aria-label="First 16 bytes of the reference library in hexadecimal">
             <thead>
@@ -152,71 +150,10 @@
           </table>
         </figure>
       </header>
-      <section class="zx-versions" aria-labelledby="versions">
-        <div class="zx-section-intro">
-          <div>
-            <p class="zx-label">The format, over time</p>
-            <h2 id="versions">Explore every ZX version</h2>
-          </div>
-          <p>
-            Build, run, inspect and package use <strong>ZX04 only</strong>. Earlier
-            versions are preserved here as specifications.
-          </p>
-        </div>
-        <div class="zx-version-picker" aria-label="Specification version">
-          <button type="button" data-version="04" aria-pressed="true">
-            <strong>ZX04</strong><span>Current · packed typed instructions</span>
-          </button>
-          <button type="button" data-version="03" aria-pressed="false">
-            <strong>ZX03</strong><span>Archived · typed blocks</span>
-          </button>
-          <button type="button" data-version="02" aria-pressed="false">
-            <strong>ZX02</strong><span>Archived · register instructions</span>
-          </button>
-          <button type="button" data-version="01" aria-pressed="false">
-            <strong>ZX01</strong><span>Archived · scenes and handlers</span>
-          </button>
-        </div>
-        <div class="zx-version-panel" aria-live="polite">
-          <div>
-            <p class="zx-label" id="version-status">Current SDK format</p>
-            <h3 id="version-title">ZX04 · one packed instruction header</h3>
-            <p id="version-description">
-              Typed functions and blocks share one instruction framing: opcode, result
-              type and operand count fit in a single word. The typed graph is optimized
-              before encoding.
-            </p>
-            <a id="version-reference" href="docs/zx04.html"
-              >Read the ZX04 wire specification →</a
-            >
-          </div>
-          <figure class="zx-version-wire">
-            <figcaption id="version-wire-label">ZX04 · first 16 bytes</figcaption>
-            <div id="version-wire">
-              <div><small>Magic</small><code>5a 58 30 34</code></div>
-              <div><small>Revision</small><code>04 00 00 00</code></div>
-              <div><small>Image length</small><code>u32 bytes</code></div>
-              <div><small>Features</small><code>00 00 00 00</code></div>
-            </div>
-            <p id="version-body">
-              Text → Bytes → Signatures → Imports → Modules → Functions → Resources →
-              Entry → Locations
-            </p>
-          </figure>
-        </div>
-        <noscript
-          ><p>
-            Wire specifications: <a href="docs/zx04.html">ZX04</a> ·
-            <a href="docs/zx03.html">ZX03</a> · <a href="docs/zx02.html">ZX02</a> ·
-            <a href="docs/zx01.html">ZX01</a>.
-          </p></noscript
-        >
-      </section>
       <div class="zx-layout">
         <nav class="zx-index" aria-label="ZX04 specification">
           <p class="zx-label">On this page</p>
           <ol>
-            <li><a href="#versions">Version explorer</a></li>
             <li><a href="#architecture">Architecture</a></li>
             <li><a href="#header">Wire format</a></li>
             <li><a href="#instructions">Instructions</a></li>
@@ -354,7 +291,7 @@
               boundary. Readers must check counts and remaining space before allocation.
             </p>
             <p>
-              The <a href="docs/zx04.html#encoding">ZX04 table layouts</a> define the
+              The <a href="docs/zx.html#encoding">ZX04 table layouts</a> define the
               current container and packed instruction framing. Readers must reject
               earlier revisions. Rebuild older images from source. Changing the header
               alone leaves incompatible instructions.
@@ -391,9 +328,9 @@
               unsupported opcode, result type or operand signature.
             </p>
             <p>
-              See the <a href="docs/zx04.html#encoding">ZX04 encoding</a> and the shared
-              <a href="docs/zx04.html#core-operations">operation IDs</a> and
-              <a href="docs/zx04.html#terminators">terminators</a>.
+              See the <a href="docs/zx.html#encoding">ZX04 encoding</a> and the shared
+              <a href="docs/zx.html#core-operations">operation IDs</a> and
+              <a href="docs/zx.html#terminators">terminators</a>.
             </p>
           </section>
           <section aria-labelledby="execution">
@@ -466,9 +403,9 @@
             <p>
               Reject invalid input before running user code. Report the error category,
               byte offset and available source location. The shared rules cover
-              <a href="docs/zx04.html#types-storage-and-control-flow">value types</a>,
-              <a href="docs/zx04.html#numeric-and-memory-rules">memory access</a> and
-              <a href="docs/zx04.html#effects-and-code-motion">observable effects</a>.
+              <a href="docs/zx.html#types-storage-and-control-flow">value types</a>,
+              <a href="docs/zx.html#numeric-and-memory-rules">memory access</a> and
+              <a href="docs/zx.html#effects-and-code-motion">observable effects</a>.
             </p>
           </section>
           <section aria-labelledby="platforms">
@@ -643,7 +580,7 @@ Hello, Ziran! 6
             <h3 id="decoder-test">Test a decoder</h3>
             <p>
               The
-              <a href="docs/zx04.html#reference-vector">132-byte reference vector</a>
+              <a href="docs/zx.html#reference-vector">132-byte reference vector</a>
               contains one module named <code>m</code> and one initializer that returns
               void. At byte 108, change <code>52 00 00 00</code> to
               <code>52 00 ff ff</code>. A reader must reject the resulting extended

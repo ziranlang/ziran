@@ -245,8 +245,12 @@
   `imageFormat`. Check each image header before accepting the artifact.
 
 - Show current benchmark measurements without historical progress cards or
-  experiment selectors. Add a visual ZX specification explorer with ZX04 as
-  the default and archived ZX01–ZX03 references; commands accept ZX04 only.
+  experiment selectors; commands accept ZX04 only.
+
+- Consolidate the ZX image specification into the single current document
+  `plans/zx/image.md` and render it as `site/docs/zx.html`. Remove the
+  archived specification pages, the version explorer and all archived
+  version references from the site and guides.
 
 - Optimize LLVM bodies containing 8,192 through 16,384 instructions for size.
   Preserve the existing optimization limit for larger bodies. Paired Linux
@@ -712,7 +716,7 @@
 - Render full 480 by 120 styled terminal scenes without exhausting native scene
   storage. Keep large paint indices intact and allocate render scratch by use.
 
-- Make [ZX04](plans/zx04/image.md) the default portable image for the SDK.
+- Make [ZX04](plans/zx/image.md) the default portable image for the SDK.
   Compact instruction headers reduce download size. Rebuild ZX03 apps and
   native packages from source. Use `--target zx04` or the default `zx` and
   the `ZIRAN_ZX04_` prefix for JIT, training, profile and AOT cache settings.

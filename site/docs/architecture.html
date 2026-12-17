@@ -20,7 +20,7 @@
     <script defer src="../site.js?v=7cdaed1913aa"></script>
     <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -107,8 +107,7 @@
         <article class="article-body">
           <p>
             All frontends share one linker. Run the program in memory or save a
-            <a href="zx04.html">ZX04 image</a> for
-            <a href="packaging.html">packaging</a>.
+            <a href="zx.html">ZX image</a> for <a href="packaging.html">packaging</a>.
           </p>
           <p>
             <img
@@ -234,8 +233,8 @@ build/greetings
           <ul>
             <li>
               <code>ZX04</code> stores typed blocks, named exports, explicit imports and
-              resources. The loader accepts only ZX04 and verifies each image before
-              execution.
+              resources. The loader accepts only the current ZX format and verifies each
+              image before execution.
             </li>
             <li>
               Numbers are IEEE-754 doubles; strings keep TypeScript's UTF-16 indexing.
@@ -286,18 +285,19 @@ build/greetings
           </ul>
           <h3 id="window-operations">Window operations</h3>
           <p>
-            The linker and the saved-image runner recognize six exact window imports.
+            The linker and the saved-image runner recognize seven exact window imports.
             Linux resolves even cold imports before initialization. Android binds them
             to the activity. For Linux and browser UI images, the capability query
             <code>window.pictureInPictureAvailable</code> returns false. The host also
-            returns false for <code>window.enterPictureInPicture</code> and
-            <code>window.backgroundPlayback</code>. It retains no listener. Calls to
-            <code>window.pictureInPicture</code>, <code>window.tilt</code> and
-            <code>window.accessibilityEnabled</code> raise an error naming the
-            unavailable operation. The latter two require real sensor or accessibility
-            state. These bindings are unavailable to headless Linux and browser images
-            and to downloaded guests. Windows rejects UI images. Run
-            <code>python3 tests/window-host/run.py</code> for the
+            returns false for <code>window.enterPictureInPicture</code>,
+            <code>window.backgroundPlayback</code> and <code>window.keepScreenOn</code>,
+            which Android honors by keeping the window's screen on. It retains no
+            listener. Calls to <code>window.pictureInPicture</code>,
+            <code>window.tilt</code> and <code>window.accessibilityEnabled</code> raise
+            an error naming the unavailable operation. The latter two require real
+            sensor or accessibility state. These bindings are unavailable to headless
+            Linux and browser images and to downloaded guests. Windows rejects UI
+            images. Run <code>python3 tests/window-host/run.py</code> for the
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/window-host/run.py"
               >Linux contract</a

@@ -413,10 +413,6 @@
   font-size: 0.97rem;
   line-height: 1.5;
 }
-.zx-versions {
-  padding-block: 2.5rem;
-  border-bottom: var(--zx-rule);
-}
 .zx-section-intro {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -433,90 +429,14 @@
 .zx-section-intro > p {
   color: var(--site-muted);
 }
-.zx-version-picker {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.7rem;
-  margin: 1.75rem 0 1rem;
-}
 .zx-spec button {
   font: inherit;
   color: inherit;
   cursor: pointer;
 }
-.zx-version-picker button {
-  padding: 1rem;
-  text-align: left;
-  border: var(--zx-rule);
-  border-radius: 9px;
-  background: var(--site-surface);
-}
-.zx-version-picker button strong {
-  display: block;
-  font: 650 1.35rem var(--zx-mono);
-}
-.zx-version-picker button span {
-  display: block;
-  color: var(--site-muted);
-  font-size: 0.78rem;
-  margin-top: 0.5rem;
-  line-height: 1.5;
-}
-.zx-version-picker button[aria-pressed="true"] {
-  border-color: var(--site-accent);
-  box-shadow: inset 0 3px var(--site-accent);
-  background: var(--site-soft);
-}
 .zx-spec button:focus-visible {
   outline: 2px solid var(--site-accent);
   outline-offset: 3px;
-}
-.zx-version-panel {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2rem;
-  padding: clamp(1rem, 3vw, 2rem);
-  background: var(--site-soft);
-  border-radius: 10px;
-}
-.zx-version-panel h3 {
-  margin: 0.5rem 0;
-  font-size: 1.3rem;
-  line-height: 1.35;
-}
-.zx-version-panel p:not(.zx-label),
-.zx-version-panel a {
-  font-size: 0.9rem;
-}
-.zx-version-wire {
-  margin: 0;
-  align-self: center;
-}
-.zx-version-wire figcaption {
-  font-size: 0.8rem;
-  color: var(--site-muted);
-  margin-bottom: 0.7rem;
-}
-#version-wire {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-#version-wire > div {
-  display: grid;
-  gap: 0.35rem;
-  border: var(--zx-rule);
-  border-radius: 6px;
-  background: var(--site-surface);
-  padding: 0.65rem;
-}
-#version-wire small {
-  color: var(--site-muted);
-  font-size: 0.7rem;
-}
-#version-wire code {
-  font-size: 0.85rem;
-  color: var(--site-accent);
 }
 .zx-interactive button {
   background: transparent;
@@ -634,16 +554,9 @@
   font-size: 0.73rem;
 }
 @media (max-width: 760px) {
-  .zx-section-intro,
-  .zx-version-panel {
+  .zx-section-intro {
     grid-template-columns: 1fr;
     gap: 1rem;
-  }
-  .zx-version-picker {
-    grid-template-columns: 1fr 1fr;
-  }
-  .zx-version-picker button {
-    padding: 0.85rem;
   }
 }
 @media (max-width: 420px) {

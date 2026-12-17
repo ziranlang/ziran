@@ -4,11 +4,11 @@ See [architecture](../docs/architecture.md) for the shared ZX program, standalon
 LLVM native build routes. The [libGDX reference suite](../tests/coverage/README.md#libgdx)
 tracks individual signatures.
 
-Use the [ZX04 specification](zx04/image.md) for proposed image,
+Use the [ZX specification](zx/image.md) for proposed image,
 optimizer and execution changes. Its [acceptance criteria](zx04/acceptance.md)
 separate portable module coverage, compiled execution and application speed.
 
-The [current ZX04 implementation](zx04/README.md) covers shared
+The [ZX implementation and measurements](zx04/README.md) covers shared
 optimization before serialization, downloaded apps, backend selection and the
 evidence required to change the format or retire existing code.
 

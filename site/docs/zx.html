@@ -6,22 +6,25 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="Archived typed graph and three-word instruction framing; documentation only."
+      content="Current portable image, typed operations, verification and reference bytes."
     />
-    <title>ZX03 image and instruction set — Ziran docs</title>
-    <link rel="canonical" href="https://ziran-lang.org/docs/zx03" />
+    <title>ZX portable image and instruction set — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/zx" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="ZX03 image and instruction set — Ziran docs" />
+    <meta
+      property="og:title"
+      content="ZX portable image and instruction set — Ziran docs"
+    />
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
     <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
-    <link rel="stylesheet" href="../assets/zx.css?v=00a9cb703917" />
+    <link rel="stylesheet" href="../assets/zx.css?v=27fb5adde668" />
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -101,16 +104,16 @@
     <main id="main" class="article-layout">
       <div class="article-head">
         <p class="eyebrow">Documentation</p>
-        <h1 id="zx03-image-and-instruction-set">ZX03 image and instruction set</h1>
+        <h1 id="zx-portable-image-and-instruction-set">
+          ZX portable image and instruction set
+        </h1>
         <p>
-          Archived typed graph and three-word instruction framing; documentation only.
+          Current portable image, typed operations, verification and reference bytes.
         </p>
       </div>
       <div class="article-grid">
         <nav class="page-toc" aria-label="Format specification">
-          <a href="../zx.html">← ZX04 overview</a
-          ><a href="../zx.html#versions">Explore versions</a
-          ><a href="#encoding">Encoding</a
+          <a href="../zx.html">← ZX overview</a><a href="#encoding">Encoding</a
           ><a href="#types-storage-and-control-flow">Types, storage and control flow</a
           ><a href="#core-operations">Core operations</a
           ><a href="#terminators">Terminators</a
@@ -118,23 +121,27 @@
           ><a href="#effects-and-code-motion">Effects and code motion</a
           ><a href="#closed-semantic-operations">Closed semantic operations</a
           ><a href="#verification-and-errors">Verification and errors</a
+          ><a href="#exact-intrinsic-result-types">Exact intrinsic result types</a
           ><a href="#reference-vector">Reference vector</a>
         </nav>
         <article class="article-body">
           <p>
-            ZX03 is the previous portable image format. <a href="zx04.html">ZX04</a> is
-            the current format; it retains the typed operations below and changes
-            instruction framing. Current readers reject ZX03 images, which must be
-            rebuilt from source.
+            ZX has one evolving specification; no format releases have been published.
+            Current SDK commands and runtime readers accept only the ZX04 container
+            defined here, including its shared typed graph and instruction encoding.
+            Rebuild older applications from source; changing their magic or revision
+            cannot convert them.
           </p>
           <p>
             The
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/README.md"
-              >current compiler and runtime</a
+              >current implementation</a
             >
-            implement ZX04 only. The encoding and reference vector below describe
-            historical ZX03 bytes.
+            supports a checked subset of the operation space below. A reader rejects
+            unsupported instructions and required features before execution.
+            Target-specific native code and profiling state remain outside the portable
+            image.
           </p>
           <h2 id="encoding">Encoding</h2>
           <p>
@@ -162,12 +169,12 @@
                 <tr>
                   <td>0</td>
                   <td>Magic</td>
-                  <td>ASCII <code>ZX03</code>, bytes <code>5a 58 30 33</code></td>
+                  <td>ASCII <code>ZX04</code>, bytes <code>5a 58 30 34</code></td>
                 </tr>
                 <tr>
                   <td>4</td>
                   <td>Revision</td>
-                  <td><code>3</code></td>
+                  <td><code>4</code></td>
                 </tr>
                 <tr>
                   <td>8</td>
@@ -264,11 +271,15 @@
           </div>
           <ul>
             <li>
-              An export is
-              <code>text name, global slot, text publicType, signature? callable</code>.
-              A binding is <code>text name, value</code>. Names at a location describe
-              the visible bindings until the next location in that block. Lines and
-              columns start at one, columns count UTF-16 units. Locations sort by unique
+              An export is <code>text name, global slot, signature? callable</code>.
+              Current readers require <code>none</code> for the signature.
+              Source-language public types belong in external
+              <code>.d.ts</code> bindings, never in export records or the image text
+              pool solely for declarations. Binary source imports require those
+              declarations; readers never fabricate language types from ZX tags. A
+              binding is <code>text name, value</code>. Names at a location describe the
+              visible bindings until the next location in that block. Lines and columns
+              start at one, columns count UTF-16 units. Locations sort by unique
               <code>(function, block, instruction)</code>. Keep binding data when
               required by reflection or the debug library. Files use reproducible
               module-relative names.
@@ -401,13 +412,53 @@
             edge uses its source block's values. Loop-carried values are parameters.
           </p>
           <p>
-            An instruction is <code>opcode, resultType, vec(word) operands</code>. The
-            result ID is implicit. The table below lists the contents of the operand
-            vector. Lowercase <code>x y z p c v</code> denote SSA IDs. Other fields are
-            immediates designated by name. <code>values…</code> consumes the rest of the
-            vector, with no second count. <code>edge</code> includes its internal count.
-            Require exact length and type for every instruction. <code>T</code> means
-            the indicated type must agree at all uses in that row. <code>I</code> is an
+            An instruction starts with one little-endian u32 header, followed by its
+            operand words. The result ID is implicit.
+          </p>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bits</th>
+                  <th>Meaning</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>0–7</td>
+                  <td>Opcode</td>
+                </tr>
+                <tr>
+                  <td>8–15</td>
+                  <td>Result type, including zero for void</td>
+                </tr>
+                <tr>
+                  <td>16–31</td>
+                  <td>
+                    Number of operand words, or <code>0xffff</code> for an extended
+                    count
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            An extended count occupies the next u32 and must be at least 65,535. Exactly
+            that many little-endian u32 operands follow the header and any extension.
+            Nested vectors, including branch arguments, retain their own counts. Check
+            the entire operand span before reading or allocating it. Reject noncanonical
+            extensions, unknown operations, unsupported types and incorrect signatures.
+            A block needs at least 12 bytes and a function at least 32 bytes. For
+            example, <code>text.const</code> with pool index 7 is
+            <code>0x00010902 0x00000007</code>.
+          </p>
+          <p>
+            The table below lists the contents of the operand vector. Lowercase
+            <code>x y z p c v</code> denote SSA IDs. Other fields are immediates
+            designated by name. <code>values…</code> consumes the rest of the vector,
+            with no second count. <code>edge</code> includes its internal count. Require
+            exact length and type for every instruction. <code>T</code> means the
+            indicated type must agree at all uses in that row. <code>I</code> is an
             integer, <code>F</code> is a float, <code>N</code> is either. Number ranges
             list opcodes in order. An instruction with result <code>void</code> defines
             no value. All unlisted opcode numbers are reserved.
@@ -741,7 +792,7 @@
                 </tr>
                 <tr>
                   <td>62</td>
-                  <td><code>lua.info</code></td>
+                  <td><code>debug.info</code></td>
                   <td><code>first last names…</code></td>
                   <td>
                     First instruction in a Lua body. Source line range and text ids for
@@ -750,7 +801,7 @@
                 </tr>
                 <tr>
                   <td>63</td>
-                  <td><code>lua.scope</code></td>
+                  <td><code>debug.scope</code></td>
                   <td><code>line position (name cell)…</code></td>
                   <td>
                     Report the current line and source instruction position to the debug
@@ -760,7 +811,7 @@
                 </tr>
                 <tr>
                   <td>64</td>
-                  <td><code>lua.env</code></td>
+                  <td><code>env.cell</code></td>
                   <td>none</td>
                   <td>
                     <code>cell</code> for the Lua chunk environment. At most once in an
@@ -826,7 +877,7 @@
                 </tr>
                 <tr>
                   <td>86</td>
-                  <td><code>lua.tail</code></td>
+                  <td><code>tail.dyn</code></td>
                   <td><code>callFlags callee values…</code></td>
                   <td>
                     Replace the current Lua frame with a dynamic call. Preserve
@@ -997,11 +1048,11 @@
           <p>
             Each <code>v</code> is a <code>dyn</code> SSA input. <code>v…</code> denotes
             zero or more of them. <code>s</code> is a text index, <code>name?</code> a
-            text index or <code>none</code>. Each result is <code>dyn</code> except the
-            two setters, which are <code>void</code>. Evaluate inputs in source order
-            before the operation. Keep the existing operator selectors and reject
-            unknown IDs, flags and malformed lists. This list is exhaustive for revision
-            3.
+            text index or <code>none</code>. Results are <code>dyn</code> unless an
+            exact result type is permitted below; the two setters are <code>void</code>.
+            Evaluate inputs in source order before the operation. Keep the existing
+            operator selectors and reject unknown IDs, flags and malformed lists. This
+            list describes the current semantic operation space.
           </p>
           <div class="zx-table">
             <table>
@@ -1126,6 +1177,41 @@
               </tbody>
             </table>
           </div>
+          <p>
+            The current portable builtin table has 198 slots (<code>0..197</code>);
+            reserved slots remain rejected. Builtin <code>197</code> is the private
+            ordered-map protocol, with two arguments: an integer operation and a plain
+            payload array. Both the native and portable readers use this same table
+            boundary. C99 reaches it through <code>__zxv_mapping</code>; no legacy
+            builtin mapping is accepted.
+          </p>
+          <p>
+            Operations <code>0</code> and <code>1</code> take
+            <code>[originalFunction]</code> and return runtime-owned primitive hash and
+            equality wrappers. They specialize plain text only while the relevant
+            String/Object prototype methods and iterator behavior remain ordinary;
+            otherwise they invoke the supplied function with the original arguments.
+            Operation <code>2</code> takes
+            <code>[owner, table, nativeMap, seenMap, get, put, sync, keys]</code>, with
+            eight text field keys. It installs private bound get/put closures only when
+            the current owner fields, table policy closures and native Map operations
+            establish the binding. Operation <code>3</code> takes
+            <code>[originalFunction, writeBoolean]</code> and returns a private dispatch
+            closure. Operation <code>4</code> takes
+            <code>[owner, nativeMap, seenMap, sync]</code> to adopt a mirror into an
+            already authenticated owner. Invalid operation or payload shapes throw;
+            unproven adapters retain their ordinary operations.
+          </p>
+          <p>
+            Closure identity and runtime-private captures carry authority; guest field
+            names or marker values alone never authorize a native operation. Revalidate
+            live methods, aliases, policy functions, descriptors, map mirrors and
+            relevant String iteration before direct reads or stores. Preserve custom
+            hash/equality calls, exceptions, insertion order, foreign writes and
+            synchronization. Keep captures rooted through calls and stores. The protocol
+            is shared across frontends and providers and does not itself prove that an
+            LLVM loop entered.
+          </p>
           <p>
             <code>GUARDED</code> evaluates the callee and arguments once, in source
             order. Selectors <code>0..11</code> take the original operation label
@@ -1289,7 +1375,7 @@
             receiver syntax and bits 2–30 for zero or one plus a diagnostic text index.
             Reject expansion without a final input. Service and provider references use
             declared imports. Lua strings use raw bytes. Use <code>tail</code> for typed
-            calls and <code>lua.tail</code> for dynamic Lua dispatch. The current host
+            calls and <code>tail.dyn</code> for dynamic Lua dispatch. The current host
             ABI uses <code>zx.native</code>, <code>zx.service</code> and
             <code>zx.value-service</code> with version <code>1</code> and a convention 1
             signature. Services explicitly listed under
@@ -1343,39 +1429,61 @@
             optimizations outside this schema. Review a format change against native and
             web consumers together.
           </p>
+          <h2 id="exact-intrinsic-result-types">Exact intrinsic result types</h2>
+          <p>
+            A successful array or object creation has the exact <code>array</code> or
+            <code>object</code> tag. The <code>UNARY</code> semantic intrinsic produces
+            <code>bool</code> for selector 0 and <code>f64</code> for selector 2.
+            Numeric normalization still evaluates its operand, performs the specified
+            coercion and may throw. These facts belong to immutable SSA values. A boxed
+            value retains its proven source type; a dynamic block parameter does not
+            inherit a proof from one incoming edge.
+          </p>
+          <p>
+            The encoder and shared C reader use the same result-type table. The reader
+            checks intrinsic arity, selectors, operands, dominance and direct-call
+            signatures before accepting an unbox justified by these facts. Allocation,
+            coercion and parameter checks retain their normal effects. No opcode or
+            instruction framing changes are required.
+          </p>
           <h2 id="reference-vector">Reference vector</h2>
           <p>
-            This complete library has a single text entry <code>m</code>, one
-            <code>() → void</code> signature, module zero, initializer zero with one
-            block returning void and no entry slots. Each row contains hexadecimal bytes
-            in file order. The reader must consume exactly the declared length,
-            initialize once and return without host calls.
+            This 132-byte library has one module <code>m</code>. Its only function is a
+            zero-argument initializer that returns void. The
+            <code>52 00 00 00</code> instruction needs no operands. The four bytes that
+            follow are the empty resource count.
           </p>
-          <pre><code class="language-hex">5a583033 03000000 8c000000 00000000
+          <pre><code class="language-hex">5a583034 04000000 84000000 00000000
 01000000 01000000 6d000000
 00000000
 01000000 00000000 00000000 00000000
 00000000
 01000000 00000000 00000000 00000000 00000000 00000000
 01000000 00000000 00000000 00000000 00000000 01000000
-00000000 01000000 52000000 00000000 00000000
+00000000 01000000 52000000
 00000000
 00000000 ffffffff ffffffff
 00000000
 </code></pre>
           <p>
+            To inspect the program, run <code>./ziran inspect library.zx --graph</code>.
+            Changing <code>52000000</code> to <code>5200ffff</code> makes the following
+            zero resource count appear to be an extended operand count. Both readers
+            must reject this noncanonical length.
+          </p>
+          <p>
             For a function <code>(i32, i32) → i32</code>, entry parameters are values 0
-            and 1. The following complete block body, including parameter and
-            instruction counts, defines value 2 with <code>add</code> and returns it.
+            and 1. This complete block body includes parameter and instruction counts,
+            defines value 2 with <code>add</code> and returns it.
             <code>0xffffffff + 2</code> returns <code>1</code>.
           </p>
           <pre><code class="language-hex">02000000 04000000 04000000 02000000
-0c000000 04000000 02000000 00000000 01000000
-52000000 00000000 01000000 02000000
+0c040200 00000000 01000000
+52000100 02000000
 </code></pre>
           <p>
             Changing the last word to <code>03000000</code> must fail the definition
-            check. Changing the add result type to <code>07000000</code> must fail type
+            check. Changing the add header to <code>0c070200</code> must fail type
             checking. A trailing word, nonzero text padding or an out-of-range
             initializer must fail before startup.
           </p>

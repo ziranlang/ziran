@@ -20,7 +20,7 @@
     <script defer src="../site.js?v=7cdaed1913aa"></script>
     <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
-    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+    <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -812,7 +812,7 @@ root.mainloop()
 </code></pre>
           <p>
             Save the example as <code>counter.py</code>. Run
-            <code>./ziran run counter.py</code> to use ZX04.
+            <code>./ziran run counter.py</code> to use ZX.
           </p>
           <p>
             For repeated launches, build once with
@@ -827,7 +827,7 @@ root.mainloop()
             >.
           </p>
           <p>
-            The Linux Python adapter compiles to ZX04 and calls the system Tcl/Tk 8.6
+            The Linux Python adapter compiles to ZX and calls the system Tcl/Tk 8.6
             libraries. Widget calls pass Tcl object arguments, including lists and
             Unicode text. Python callbacks execute in ZX. Programs can also use
             <code>root.tk.call</code> and <code>root.tk.eval</code>.
@@ -861,8 +861,8 @@ root.mainloop()
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/python"
               >six programs</a
             >
-            with CPython in isolated mode, direct ZX04 execution, the opt-in ZX04 loop
-            JIT and a packaged ZX04 ahead-of-time build.
+            with CPython in isolated mode, direct ZX execution, the opt-in ZX loop JIT
+            and a packaged ZX ahead-of-time build.
           </p>
           <pre><code class="language-sh">python3 tests/benchmarks/python/run.py --jit --runs 9 --output /tmp/python-benchmarks.json
 </code></pre>
@@ -916,7 +916,7 @@ root.mainloop()
 </code></pre>
           <p>
             The harness runs the same source with CPython, an executable compiled by
-            Cython with embedded CPython, the ZX interpreter reading a saved ZX04 image,
+            Cython with embedded CPython, the ZX interpreter reading a saved ZX image,
             and a native package built from that same image. It creates a private X
             display and verifies identical widget state and RGB pixels before timing. It
             rotates launch order over nine repetitions per runtime. The

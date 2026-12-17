@@ -1,6 +1,6 @@
 # Native compilation with LLVM
 
-The current compiler reads verified [ZX04](image.md) images and emits LLVM IR.
+The current compiler reads verified [ZX04](../zx/image.md) images and emits LLVM IR.
 Clang produces machine code. `emit-native` is the only native lowering command;
 the custom machine-code backend and `zx2c` are retired.
 

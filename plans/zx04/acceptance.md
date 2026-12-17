@@ -1,6 +1,6 @@
 # ZX04 delivery and performance criteria
 
-The SDK supports the current [ZX04 wire specification](image.md) only. Keep
+The SDK supports the current [ZX04 wire specification](../zx/image.md) only. Keep
 portable correctness, optimized execution, application speed and deployment as
 separate outcomes. Passing one does not establish the others.
 
@@ -69,7 +69,6 @@ Report correctness independently from speed and coverage independently from
 registered exports. Unsupported and unmeasured cases remain explicit.
 
 Publish current complete captures with dates, revisions, checksums, raw samples
-and scope. Historical wire specifications remain browsable in the
-[version explorer](https://ziran-lang.org/zx#versions); retired commands and
-implementation plans do not define current behavior. See the
-[current implementation](README.md) and [measurement index](suites/run-status.json).
+and scope. Retired commands and implementation plans do not define current
+behavior. See the [current implementation](README.md) and
+[measurement index](suites/run-status.json).

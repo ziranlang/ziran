@@ -203,12 +203,10 @@ first paint. The site theme and exported Material UI theme are independent.
   [Shovey's full-game runner](../tests/benchmarks/applications/shovey/README.md)
   records startup, frame pacing, callback timings, peak RSS and package sizes.
   An unavailable reference retains its real error and computes no gains.
-- `zx.html` is the ZX04 system specification. The docs generator renders
-  `plans/zx04/image.md` as `docs/zx04.html` and retains `docs/zx03.html`
-  as an archived specification. The complete current instruction definitions,
-  type rules and verification contract live in the ZX04 page. The interactive
-  version explorer defaults to ZX04 and links the archived ZX01 and ZX02
-  wire references. Historical specifications restore no runtime or command support.
+- `zx.html` describes the single evolving ZX system specification. The docs
+  generator renders `plans/zx/image.md` as `docs/zx.html`. It defines the current
+  ZX04 container, instruction types and verification contract. There are no
+  released specification versions or archived wire-reference pages.
 - Benchmark charts display the current measured report for each platform.
   Historical optimization experiments stay in source reports; the public page
   has no experiment selector or progress cards.

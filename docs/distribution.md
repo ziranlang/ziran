@@ -56,7 +56,7 @@ activation requirements. Do not enable a merchant based on build identity.
 
 ## Validation
 
-`python3 tools/packages/tests/distribution.py` builds real ZX04 applications,
+`python3 tools/packages/tests/distribution.py` builds real ZX applications,
 inspects decoded graphs and executes the native service for unknown, F-Droid,
 Play, direct-off and direct-on builds. It changes runtime environment variables
 to prove identity remains unchanged, rejects invalid build flags, and checks

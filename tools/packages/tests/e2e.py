@@ -329,6 +329,33 @@ def check_credentials(workspace):
         restore()
 
 
+def check_image_headers(directory):
+    """Even a matching hash and an omitted imageFormat cannot authorize other headers."""
+    path = os.path.join(directory, "manifest.json")
+    image = os.path.join(directory, "array.zx")
+    with open(path, encoding="utf-8") as handle:
+        original = handle.read()
+    with open(image, "rb") as handle:
+        data = handle.read()
+    staged = json.loads(original)
+    del staged["imageFormat"]
+    try:
+        write_text(path, json.dumps(staged))
+        zxpm("verify", "--staged", directory, "--ziran", ZIRAN)
+        for invalid in (b"ZX03" + data[4:], data[:4] + (3).to_bytes(4, "little") + data[8:],
+                        data[:-1], data[:12] + (1).to_bytes(4, "little") + data[16:], data[:4]):
+            with open(image, "wb") as handle:
+                handle.write(invalid)
+            staged["entries"]["array"]["sha256"] = hashlib.sha256(invalid).hexdigest()
+            write_text(path, json.dumps(staged))
+            _, stderr = zxpm("verify", "--staged", directory, "--ziran", ZIRAN, expect_fail=True)
+            check("invalid ZX04 image header" in stderr, "reject invalid staged header: " + stderr)
+    finally:
+        with open(image, "wb") as handle:
+            handle.write(data)
+        write_text(path, original)
+
+
 def run_fixture(workspace, registry):
     modules_root = os.path.join(workspace, "sdk", "modules")
     os.makedirs(modules_root)
@@ -382,10 +409,10 @@ def run_fixture(workspace, registry):
 
     # A package revision cannot silently change its promised binary format.
     descriptor = os.path.join(bytes_root, "zx-package.json")
-    for tag, diagnostic in (("ZX4", "imageFormat requires"), ("ZX02", "requires imageFormat ZX02")):
+    for tag in ("ZX4", "ZX01", "ZX02", "ZX03", "ZX05"):
         write_text(descriptor, json.dumps(dict(BYTES_MANIFEST, imageFormat=tag)) + "\n")
         _, stderr = zxpm("build", "--root", bytes_root, "--ziran", ZIRAN, expect_fail=True)
-        check(diagnostic in stderr, "reject malformed or incompatible imageFormat: " + stderr)
+        check("must be ZX04" in stderr, "reject malformed or incompatible imageFormat: " + stderr)
     write_text(descriptor, json.dumps(BYTES_MANIFEST, indent=2) + "\n")
 
     # Real builds with the current checkout's ./ziran.
@@ -395,12 +422,13 @@ def run_fixture(workspace, registry):
 
     # A valid hash alone cannot make a mismatched format promise true.
     directory = os.path.join(bytes_root, "build", "packages", bytes_commit)
+    check_image_headers(directory)
     path = os.path.join(directory, "manifest.json")
     with open(path, encoding="utf-8") as handle:
         staged_text = handle.read()
     write_text(path, json.dumps(dict(json.loads(staged_text), imageFormat="ZX02")))
     _, stderr = zxpm("verify", "--staged", directory, "--ziran", ZIRAN, expect_fail=True)
-    check("requires imageFormat ZX02" in stderr, "verify the staged image's real tag")
+    check("must be ZX04" in stderr, "reject incompatible staged imageFormat: " + stderr)
     _, stderr = zxpm("publish", "--root", bytes_root, expect_fail=True)
     check("staged imageFormat differs" in stderr, "check the committed package tag before upload")
     check(not registry.generic, "invalid stages must not upload any files")

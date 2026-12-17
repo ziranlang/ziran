@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Require ZX04 for package entries, including packages without an explicit
+  `imageFormat`. Check each image header before accepting the artifact.
+
 - Show current benchmark measurements without historical progress cards or
   experiment selectors. Add a visual ZX specification explorer with ZX04 as
   the default and archived ZX01–ZX03 references; commands accept ZX04 only.

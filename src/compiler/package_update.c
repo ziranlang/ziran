@@ -493,6 +493,7 @@ static ZxValue install_source(Project *p, const char *name, const char *commit) 
     size_t size;
     Arena scratch = {0};
     char *data = package_read(&scratch, path, &size);
+    package_check_image(path, data, size);
     char digest[65];
     zx_sha256_hex(data, size, digest);
     source_free(&scratch);
@@ -592,6 +593,7 @@ static ZxValue install_package(Project *p, const char *name, const char *commit,
   if (strcmp(commit, publication_commit(p, manifest, name))) {
     zx_error("registry manifest commit differs from %s@%s", name, commit);
   }
+  package_check_format(&p->runtime, &p->arena, manifest, name);
   ZxValue files = object(p), record = object(p), entries = object(p);
   ZxValue exports = get(p, manifest, "entries");
   if (exports.type != ZX_OBJECT) {

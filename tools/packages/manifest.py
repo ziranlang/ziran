@@ -37,6 +37,9 @@ class PackageError(Exception):
     """A package manifest or one of its referenced files is invalid."""
 
 
+IMAGE_VERSION = 4
+IMAGE_FORMAT = f"ZX{IMAGE_VERSION:02d}"
+
 NAME_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
 ENTRY_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9_-]*$")
 SYMBOL_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -80,6 +83,13 @@ def require_file(root, relpath, what):
     return relpath
 
 
+def validate_image_format(package):
+    if "imageFormat" in package and (
+        not package.get("entries") or package["imageFormat"] != IMAGE_FORMAT
+    ):
+        raise PackageError(f"imageFormat requires public entries and must be {IMAGE_FORMAT}")
+
+
 def validate_package(root, package):
     """Validate an already parsed manifest object against the checkout."""
     if not isinstance(package, dict):
@@ -93,10 +103,7 @@ def validate_package(root, package):
     entries = package.get("entries", {})
     if not isinstance(entries, dict):
         raise PackageError("entries must be an object")
-    if "imageFormat" in package:
-        required = package["imageFormat"]
-        if not entries or not isinstance(required, str) or not re.fullmatch(r"ZX[0-9]{2}", required):
-            raise PackageError("imageFormat requires public entries and a ZX image tag such as ZX04")
+    validate_image_format(package)
     for key, spec in sorted(entries.items()):
         if not ENTRY_RE.match(key):
             raise PackageError("entry names use letters, digits, hyphen, underscore: %s" % key)

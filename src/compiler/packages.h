@@ -23,6 +23,8 @@ char *package_path(Arena *arena, const char *directory, const char *name);
 char *package_read(Arena *arena, const char *path, size_t *length);
 char *package_verified(Arena *arena, const char *path, const char *expected,
                        size_t *length);
+void package_check_image(const char *path, const char *bytes, size_t length);
+void package_check_format(ZxRuntime *, Arena *, ZxValue manifest, const char *name);
 void package_verify(const char *path, const char *expected);
 int package_exists(const char *path);
 char *package_find_root(Arena *arena, const char *directory);

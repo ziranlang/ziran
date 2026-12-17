@@ -395,7 +395,7 @@ static int primitive(const char *type, const Component *c) {
   }
   memcpy(raw, t->start, n);
   raw[n] = 0;
-  CssNumericContext context = {16, 16, 100, 100};
+  CssNumericContext context = {16, 16, 100, 100, 0};
   if (!strcmp(type, "<base-color>")) {
     unsigned rgb, alpha;
     return css_color(raw, NULL, NULL, &rgb, &alpha);

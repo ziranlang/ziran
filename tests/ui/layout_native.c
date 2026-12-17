@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
   assert(flags("agree") & A11Y_CHECKED);
 
   Node *name = find("name");
-  for (int i = 0; i < 4 && zx_ui_input_node() != name; i++) {
+  for (int i = 0; i < 12 && zx_ui_input_node() != name; i++) {
     zx_ui_key(0xff09, "");
     name = find("name");
   }
@@ -88,6 +88,8 @@ int main(int argc, char **argv) {
   zx_ui_key(0xff1b, "");
   zx_ui_update();
   assert(strstr(find("escapes")->text, "Escapes 1"));
+
+  assert(find("grow")->h == 80 && find("short")->h == 18);
 
   Node *nick = find("nick");
   assert(!strcmp(select_string(nick, SEM_VALUE), "Mira"));
@@ -108,8 +110,6 @@ int main(int argc, char **argv) {
   zx_ui_close();
   zx_dispose(&runtime);
   free(bytes);
-  puts("PASS layout: image without source, titled SVG, SVG text, positioned inline "
-       "box, inset "
-       "stretch, "
-       "inline label activation, Tab selection, document keys and uncontrolled fields");
+  puts("PASS layout: images, SVG title and text, positioned and stretched boxes, "
+       "labels, Tab selection, document keys, uncontrolled fields and field sizing");
 }

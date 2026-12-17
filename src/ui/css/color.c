@@ -249,7 +249,7 @@ static int component(Parser *p, Channel *out) {
   memcpy(text, start, length);
   text[length] = 0;
   CssNumeric value;
-  const CssNumericContext context = {16, 16, 1000, 760};
+  const CssNumericContext context = {16, 16, 1000, 760, 0};
   if (!css_numeric_calculate(text, &context, &value)) {
     return 0;
   }

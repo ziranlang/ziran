@@ -209,7 +209,7 @@ static int metric_value(MediaParser *p, MediaUnit unit, double *out) {
     memcpy(raw, t.start, t.length);
     raw[t.length] = 0;
     CssNumeric result;
-    CssNumericContext ctx = {16, 16, p->width, p->height};
+    CssNumericContext ctx = {16, 16, p->width, p->height, 0};
     if (!css_numeric_read(raw, &ctx, &result) ||
         result.unit != (unit == LENGTH ? CSS_NUM_PX : CSS_NUM_DPPX)) {
       return 0;

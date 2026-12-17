@@ -45,6 +45,16 @@ export default (
       </p>
       <input id="nick" defaultValue="Mira" />
       <textarea id="note" defaultValue="Draft" />
+      <textarea
+        id="grow"
+        defaultValue={"one\ntwo\nthree\nfour\nfive"}
+        style="field-sizing:content;line-height:20px;padding:0;border:0;min-height:2lh;max-height:4lh"
+      />
+      <textarea
+        id="short"
+        defaultValue="a"
+        style="field-sizing:content;line-height:18px;padding:0;border:0;min-height:1lh"
+      />
       <input
         id="name"
         value={() => name.value}

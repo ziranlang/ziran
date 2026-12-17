@@ -100,6 +100,8 @@ static int dimension(NumericParser *p, CssNumeric *out) {
     scale = c->em;
   } else if (!strcasecmp(unit, "rem")) {
     scale = c->rem;
+  } else if (!strcasecmp(unit, "lh")) {
+    scale = c->lh > 0 ? c->lh : 1.2 * c->em;
   } else if (!strcasecmp(unit, "vw")) {
     scale = c->viewport_width / 100;
   } else if (!strcasecmp(unit, "vh")) {

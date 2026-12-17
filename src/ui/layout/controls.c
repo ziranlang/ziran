@@ -201,9 +201,16 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     return by + ih + mb;
   }
   int iw = layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : 140, avail);
-  int ih = layout_limit_height(
-      st,
-      fixed_h ? fixed_h : layout_line_height(st, size, font, weight, italic) + pt + pb);
+  int line = layout_line_height(st, size, font, weight, italic), lines = 1;
+  if (st->field_sizing && !fixed_h && select_tag(n, "textarea")) {
+    const char *value = select_string(n, SEM_VALUE);
+    TextLayout text;
+    text_layout_init(&text, value, iw - pl - pr - 2 * border, 1,
+                     (TextFont){font, size, weight, italic, st->letter_spacing});
+    lines = text.count > 0 ? (int)text.count : 1;
+    text_layout_dispose(&text);
+  }
+  int ih = layout_limit_height(st, fixed_h ? fixed_h : line * lines + pt + pb);
   const SemAttr *val = NULL;
   for (int i = 0; i < n->nsem; i++) {
     if (n->sem[i].key == SEM_VALUE) {

@@ -23,6 +23,7 @@
  * independent the way a browser computes them. The engine is single threaded
  * per UI, so the two statics below do not need locking. */
 static double em_base = 16;
+static double lh_base;
 static int root_font = 16;
 
 void css_root_font_size(int px) {
@@ -51,7 +52,7 @@ typedef struct {
 
 static int numeric_length(const char *text, CssLength *out) {
   const CssNumericContext context = {em_base, root_font, css_viewport_extent(0),
-                                     css_viewport_extent(1)};
+                                     css_viewport_extent(1), lh_base};
   CssNumeric numeric;
   if (!css_numeric_read(text, &context, &numeric)) {
     return 0;
@@ -105,6 +106,9 @@ static int length_unit(const char *name, double amount, CssLength *out) {
   } else if (!strcasecmp(name, "rem")) {
     out->mode = STYLE_PX;
     out->value = amount * root_font;
+  } else if (!strcasecmp(name, "lh")) {
+    out->mode = STYLE_PX;
+    out->value = amount * (lh_base > 0 ? lh_base : 1.2 * em_base);
   } else if (!strcasecmp(name, "vw") || !strcasecmp(name, "vh") ||
              !strcasecmp(name, "vmin") || !strcasecmp(name, "vmax")) {
     int vertical = strcasecmp(name, "vw") != 0;
@@ -3481,8 +3485,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   CssNumericContext image_context = {style->size > 0              ? style->size
                                      : parent && parent->size > 0 ? parent->size
                                                                   : 16,
-                                     16, css_viewport_extent(0),
-                                     css_viewport_extent(1)};
+                                     16, css_viewport_extent(0), css_viewport_extent(1),
+                                     lh_base};
   int dry = source && !strcmp(source, "supports");
   Property property = property_parser(p);
   int result = 0;
@@ -3752,7 +3756,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     const CssWidth *expression = NULL;
     if (!parse_length(v, &mode, &n, 1, 1)) {
       CssNumericContext context = {em_base, root_font, css_viewport_extent(0),
-                                   css_viewport_extent(1)};
+                                   css_viewport_extent(1), lh_base};
       if (p[0] != 'w' || !strchr(v, '%') || !strchr(v, '(') ||
           !css_numeric_length(v, &context, 100, &n)) {
         goto bad;
@@ -3849,6 +3853,14 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     } else if (strcmp(v, "normal") == 0) {
       style->italic = 0;
       style->flags |= STYLE_ITALIC;
+    } else {
+      goto bad;
+    }
+  } else if (strcasecmp(p, "field-sizing") == 0) {
+    if (!strcasecmp(v, "content")) {
+      style->field_sizing = 1;
+    } else if (!strcasecmp(v, "fixed") || wide_keyword(v)) {
+      style->field_sizing = 0;
     } else {
       goto bad;
     }
@@ -4669,7 +4681,7 @@ static void prepare_em_base(const CssProperty *decls, const Style *style,
   double reference = em_reference(style, parent), selected = reference;
   int chosen = 0, chosen_important = 0;
   CssNumericContext ctx = {reference, 16, css_viewport_extent(0),
-                           css_viewport_extent(1)};
+                           css_viewport_extent(1), 0};
   for (const CssProperty *scan = decls; scan; scan = scan->next) {
     if ((strcasecmp(scan->name, "font-size") && strcasecmp(scan->name, "font")) ||
         (chosen && chosen_important > scan->important)) {
@@ -4683,6 +4695,38 @@ static void prepare_em_base(const CssProperty *decls, const Style *style,
     }
   }
   em_base = selected;
+  lh_base = (style->flags & STYLE_LINE_HEIGHT) && style->line_height >= 0
+                ? style->line_height * (style->line_height_relative ? selected : 1)
+                : 1.2 * selected;
+  int lh_important = 0, lh_chosen = 0;
+  for (const CssProperty *scan = decls; scan; scan = scan->next) {
+    if (strcasecmp(scan->name, "line-height") ||
+        (lh_chosen && lh_important > scan->important)) {
+      continue;
+    }
+    char *unit;
+    double number = strtod(scan->value, &unit);
+    while (*unit == ' ') {
+      unit++;
+    }
+    if (!strcasecmp(scan->value, "normal")) {
+      lh_base = 1.2 * selected;
+    } else if (unit == scan->value) {
+      continue;
+    } else if (!*unit) {
+      lh_base = number * selected;
+    } else if (!strcasecmp(unit, "px")) {
+      lh_base = number;
+    } else if (!strcasecmp(unit, "em")) {
+      lh_base = number * selected;
+    } else if (!strcmp(unit, "%")) {
+      lh_base = number * selected / 100;
+    } else {
+      continue;
+    }
+    lh_chosen = 1;
+    lh_important = scan->important;
+  }
 }
 
 void css_writing_declarations(const CssProperty *text, Style *style,

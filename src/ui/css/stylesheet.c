@@ -1729,7 +1729,7 @@ static int container_query(const CssNode *node, const char *query) {
         CssNumeric a, b;
         const Style *computed = ancestor->computed;
         CssNumericContext ctx = {computed && computed->size ? computed->size : 16, 16,
-                                 viewport_width, viewport_height};
+                                 viewport_width, viewport_height, 0};
         if (css_numeric_read(actual, &ctx, &a) && css_numeric_read(value, &ctx, &b)) {
           return a.unit == b.unit && fabs(a.value - b.value) < 1e-8;
         }

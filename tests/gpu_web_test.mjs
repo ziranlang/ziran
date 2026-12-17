@@ -33,7 +33,7 @@ function page() {
     }
     const { default: load } = await import("/gpu-web.mjs");
     const module = await load();
-    const gl = document.getElementById("canvas").getContext("webgl2");
+    let gl;
     const ink = (x, y, width, height, canvas) => {
       const pixels = new Uint8Array(width * height * 4);
       raw.readPixels.call(
@@ -74,6 +74,7 @@ function page() {
     };
     const error = () => module.UTF8ToString(module._test_error());
     const out = { opened: module._test_open() };
+    gl = document.getElementById("canvas").getContext("webgl2");
     if (!out.opened) {
       out.error = error();
       return out;
@@ -104,11 +105,14 @@ function page() {
     out.ready = module._test_ready();
     out.decoded = module._test_present(128, 128, 1, 0, 1);
     out.png = read(118, 30, 128);
+    out.preserved = gl.getContextAttributes().preserveDrawingBuffer;
     const calls = counts.calls;
     out.idle = module._test_present(128, 128, 0, 0, 1);
     out.idleCalls = counts.calls - calls;
     const textures = counts.texImage2D;
+    const before = counts.calls;
     out.recapture = module._test_present(128, 128, 1, 0, 1);
+    out.recaptureCalls = counts.calls - before;
     out.recaptureTextures = counts.texImage2D - textures;
     out.recaptureRed = read(20, 20, 128);
     out.recaptureRasters = module.zxTextRasters;
@@ -224,8 +228,14 @@ try {
     near(result.png, [255, 0, 0], "decoded PNG");
     assert.equal(result.idle, 0);
     assert.equal(result.idleCalls, 0, "idle presentation must not call WebGL");
-    assert.equal(result.recapture, 1);
+    assert.equal(result.recapture, 0, "an unchanged recapture must not submit");
+    assert.equal(
+      result.recaptureCalls,
+      0,
+      "an unchanged recapture must not call WebGL"
+    );
     assert.equal(result.recaptureTextures, 0, "unchanged resources must not upload");
+    assert.equal(result.preserved, true);
     near(result.recaptureRed, [255, 0, 0], "recaptured rect");
     assert.equal(result.recaptureRasters, 3, "unchanged text must not rasterize again");
     assert.equal(result.dense, 1, result.error);
@@ -234,7 +244,7 @@ try {
     assert.equal(result.denseRasters, 6);
     assert.ok(result.denseText.white > 4 * result.text.white * 0.6, "dense text ink");
     assert.equal(result.threeWidth, 24);
-    assert.equal(result.threeDraws, 4);
+    assert.equal(result.threeDraws, 2);
     console.log(
       "gpu_web_test: shared C renderer drew in WebGL 2 with zero idle calls and no unchanged uploads"
     );

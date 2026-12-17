@@ -18,7 +18,7 @@ def write(entries):
         module = entry['module']
         safe = module.replace('.', '_')
         path = g.PREFIX + entry['source']
-        headers['python'].append(f'from entries.{safe}.binding import Library as m{i}' if module == 'builtins.dictionary' else f'import {"builtins" if module.startswith("builtins.") else module} as m{i}')
+        headers['python'].append(f'from entries.{safe}.binding import Library as m{i}' if module in ('builtins.dictionary', 'builtins.system') else f'import {"builtins" if module.startswith("builtins.") else module} as m{i}')
         for lang in ('ts', 'js'):
             headers[lang].append(f'import * as m{i} from "{path}";')
         java_bindings.append(f'examples.Module{i} ./bridge.c')

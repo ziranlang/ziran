@@ -537,5 +537,19 @@
     "package": "ziran/python",
     "entry": "dictionary",
     "limit": null
+  },
+  {
+    "module": "builtins.floats",
+    "source": "python/floats.c",
+    "package": "ziran/python",
+    "entry": "floats",
+    "limit": null
+  },
+  {
+    "module": "builtins.system",
+    "source": "python/system.c",
+    "package": "ziran/python",
+    "entry": "system",
+    "limit": null
   }
 ]

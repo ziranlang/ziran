@@ -505,7 +505,20 @@ void lua_open_base(ZxRuntime *r, ZxValue globals, int guest) {
 
 /* A guest runs without the host's files, environment or process: its os
    table keeps only the clock and calendar functions. */
+static ZxValue error_text(ZxRuntime *r, ZxValue error) {
+  if (error.type == ZX_OBJECT && ZX_ERROR_CONSTRUCTOR(error.heap->builtin)) {
+    error = zx_text(r, error);
+  }
+  if (error.type == ZX_STRING || error.type == ZX_NUMBER) {
+    return zx_lua_tostring(r, error);
+  }
+  char text[128];
+  snprintf(text, sizeof text, "(error object is a %s value)", zx_type_name(error));
+  return lua_text(r, text);
+}
+
 static ZxValue open_globals(ZxRuntime *r, const ZxValue *args, size_t n, int guest) {
+  r->error_text = error_text;
   ZxValue registry = zx_lua_registry(r);
   ZxValue globals = zx_lua_globals(r);
   ZxValue opened = lua_text(r, "opened");

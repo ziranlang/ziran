@@ -256,6 +256,23 @@ static const struct {
                  "exception to reraise');\n"
                  "  return $errors.handled;\n"
                  "}\n"},
+    {"$uncaught",
+     "function $uncaught(e) {\n"
+     "  if (e === null || typeof e !== 'object' || !(e.kind || e.$type)) throw e;\n"
+     "  if (e.kind === 'SystemExit') {\n"
+     "    const code = e.code;\n"
+     "    if (code == null) $system.exit(0);\n"
+     "    if (typeof code === 'boolean' || typeof code === 'bigint' ||\n"
+     "        (typeof code === 'number' && !$isFloat(code)))\n"
+     "      $system.exit(Number(code));\n"
+     "    $system.write_error($str(code) + '\\n');\n"
+     "    $system.exit(1);\n"
+     "  }\n"
+     "  const text = $str(e);\n"
+     "  const kind = e.$type ? e.$type.__name__ : e.kind;\n"
+     "  $system.write_error(kind + (text === '' ? '' : ': ' + text) + '\\n');\n"
+     "  $system.exit(1);\n"
+     "}\n"},
     {"$lib_sys",
      "const $lib_sys = {\n"
      "  exception: (...args) => {\n"
@@ -560,16 +577,9 @@ static const struct {
      "    (value !== null && typeof value === 'object' && value.$python_float === "
      "true);\n"
      "}\n"},
-    {"$floatText",
-     "function $floatText(x) {\n"
-     "  x = Number(x);\n"
-     "  if (x === 0 && 1 / x < 0) return '-0.0';\n"
-     "  if (Number.isNaN(x)) return 'nan';\n"
-     "  if (x === Infinity) return 'inf';\n"
-     "  if (x === -Infinity) return '-inf';\n"
-     "  if (Number.isInteger(x) && Math.abs(x) < 1e16) return String(x) + '.0';\n"
-     "  return String(x);\n"
-     "}\n"},
+    {"$floatText", "function $floatText(x) {\n"
+                   "  return $floatRepr.repr(Number(x));\n"
+                   "}\n"},
     {"$str",
      "function $str(x = \"\") {\n"
      "  if ($isFloat(x)) return $floatText(Number(x));\n"

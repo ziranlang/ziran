@@ -144,21 +144,45 @@ void zx_report_error(const char *message) {
   report(message, 1);
 }
 
+static const char *value_kind(ZxValue value) {
+  switch (value.type) {
+  case ZX_VOID:
+    return "undefined";
+  case ZX_NULL:
+    return "null";
+  case ZX_BOOLEAN:
+    return "boolean";
+  case ZX_ARRAY:
+    return "array";
+  case ZX_FUNCTION:
+    return "function";
+  default:
+    return "object";
+  }
+}
+
+static void report_uncaught(ZxRuntime *r, ZxValue error) {
+  if (r->error_text) {
+    error = r->error_text(r, error);
+  } else if (error.type == ZX_NUMBER ||
+             (error.type == ZX_OBJECT && ZX_ERROR_CONSTRUCTOR(error.heap->builtin))) {
+    error = zx_text(r, error);
+  }
+  if (error.type == ZX_STRING) {
+    char *text = zx_to_utf8(r, error);
+    report(text, 0);
+    free(text);
+    return;
+  }
+  char text[64];
+  snprintf(text, sizeof text, "uncaught %s value", value_kind(error));
+  report(text, 0);
+}
+
 _Noreturn void zx_throw(ZxRuntime *r, ZxValue error) {
   if (!protection) {
     current = r;
-    if (error.type == ZX_OBJECT && ZX_ERROR_CONSTRUCTOR(error.heap->builtin)) {
-      error = zx_text(r, error);
-    }
-    if (error.type == ZX_STRING || error.type == ZX_NUMBER) {
-      char *text = zx_to_utf8(r, zx_lua_tostring(r, error));
-      report(text, 0);
-      free(text);
-    } else {
-      char text[128];
-      snprintf(text, sizeof text, "(error object is a %s value)", zx_type_name(error));
-      report(text, 0);
-    }
+    report_uncaught(r, error);
     exit(1);
   }
   if (protection->handler.type == ZX_FUNCTION) {

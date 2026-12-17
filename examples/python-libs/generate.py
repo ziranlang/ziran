@@ -20,7 +20,7 @@ def inventory():
     parser = (ROOT / 'src/compiler/python/parser.c').read_text()
     table = parser.split('static const char *stdlib_module(', 1)[1].split('for (size_t i', 1)[0]
     entries = re.findall(r'\{"([^"\\]+)", "([^"\\]+)"\}', table)
-    entries.extend([('builtins.buffers', 'python/buffers.c'), ('builtins.io', 'python/builtin_io.c'), ('builtins.exceptions', 'python/exceptions.c'), ('builtins.slices', 'python/slices.c'), ('builtins.descriptors', 'python/descriptors.c'), ('builtins.dictionary', 'python/dictionary.c')])
+    entries.extend([('builtins.buffers', 'python/buffers.c'), ('builtins.io', 'python/builtin_io.c'), ('builtins.exceptions', 'python/exceptions.c'), ('builtins.slices', 'python/slices.c'), ('builtins.descriptors', 'python/descriptors.c'), ('builtins.dictionary', 'python/dictionary.c'), ('builtins.floats', 'python/floats.c'), ('builtins.system', 'python/system.c')])
     result = []
     for name, source in entries:
         package = json.loads((ROOT / 'modules' / source.split('/')[0] / 'zx-package.json').read_text())
@@ -268,7 +268,7 @@ def generate():
             path = PREFIX + entry['source']
             if lang == 'python':
                 text = '# ' + provenance + '\nimport ' + ('builtins' if entry['module'].startswith('builtins.') else entry['module']) + ' as m\nimport tkinter as tk\n\ndef add(a, b):\n    return a + b\n\n' + code + '\n'
-                if entry['module'] == 'builtins.dictionary':
+                if entry['module'] in ('builtins.dictionary', 'builtins.system'):
                     text = text.replace('import builtins as m', 'from binding import Library as m')
                 filename = 'main.py'
             elif lang in ('ts', 'js'):

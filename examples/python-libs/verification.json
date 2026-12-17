@@ -6674,6 +6674,282 @@
       "module_sha256": "e623e91a7191fa1e0b465b2f9700007396419e47245a919b7522b86097db0a72",
       "seconds": 0.039,
       "diagnostic": ""
+    },
+    {
+      "module": "builtins.floats",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_floats/main.py",
+      "compiler_sha256": "1d950d100394d096a9cce85c9f36807f8fe6c619b96a78df68dd9b9c3db30eed",
+      "runner_sha256": "11638bb6b8b779aec13d0773bed971e74c3c3a2a53e28def5bb147d6e9eac374",
+      "source_sha256": "9fbdeacc5f0475e08cc336d10590693c1f4e3db99b6f08c0d87be40d2e521cd8",
+      "inputs": {
+        "modules/math/bigint.h": "5b315e1ff30989243e31a64034cfb983f1a6f67bf7d22a93f87f5e4d09885330",
+        "modules/math/digits.h": "c9386202769552fdd6bec332ae6abad742be9909b7fb3007a50b3b708304b75e",
+        "modules/python/floats.c": "d6dcd86d008c28b4d3cc8397b4d987e23cdd8797dbf1573fe5d671c2f9ff7da1",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/builtins_floats/binding.c": "11b3a82f3fa5abb6760b9ac5aa296bf88842c26fe7a936983b8728d3acbddc57",
+        "examples/python-libs/entries/builtins_floats/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "d6dcd86d008c28b4d3cc8397b4d987e23cdd8797dbf1573fe5d671c2f9ff7da1",
+      "seconds": 0.223,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.floats",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_floats/main.ts",
+      "compiler_sha256": "1d950d100394d096a9cce85c9f36807f8fe6c619b96a78df68dd9b9c3db30eed",
+      "runner_sha256": "11638bb6b8b779aec13d0773bed971e74c3c3a2a53e28def5bb147d6e9eac374",
+      "source_sha256": "ff621ad0db620d442de7d6a5a5e5ee05ef83cf007d2896dffc8f6b12d02c2f5a",
+      "inputs": {
+        "modules/math/bigint.h": "5b315e1ff30989243e31a64034cfb983f1a6f67bf7d22a93f87f5e4d09885330",
+        "modules/math/digits.h": "c9386202769552fdd6bec332ae6abad742be9909b7fb3007a50b3b708304b75e",
+        "modules/python/floats.c": "d6dcd86d008c28b4d3cc8397b4d987e23cdd8797dbf1573fe5d671c2f9ff7da1",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/builtins_floats/binding.c": "11b3a82f3fa5abb6760b9ac5aa296bf88842c26fe7a936983b8728d3acbddc57",
+        "examples/python-libs/entries/builtins_floats/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "d6dcd86d008c28b4d3cc8397b4d987e23cdd8797dbf1573fe5d671c2f9ff7da1",
+      "seconds": 0.04,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.floats",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_floats/main.js",
+      "compiler_sha256": "1d950d100394d096a9cce85c9f36807f8fe6c619b96a78df68dd9b9c3db30eed",
+      "runner_sha256": "11638bb6b8b779aec13d0773bed971e74c3c3a2a53e28def5bb147d6e9eac374",
+      "source_sha256": "30d785998805123cf1e74bec538e0308bfeab03c7c3e63031476a2a300b88498",
+      "inputs": {
+        "modules/math/bigint.h": "5b315e1ff30989243e31a64034cfb983f1a6f67bf7d22a93f87f5e4d09885330",
+        "modules/math/digits.h": "c9386202769552fdd6bec332ae6abad742be9909b7fb3007a50b3b708304b75e",
+        "modules/python/floats.c": "d6dcd86d008c28b4d3cc8397b4d987e23cdd8797dbf1573fe5d671c2f9ff7da1",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/builtins_floats/binding.c": "11b3a82f3fa5abb6760b9ac5aa296bf88842c26fe7a936983b8728d3acbddc57",
+        "examples/python-libs/entries/builtins_floats/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "d6dcd86d008c28b4d3cc8397b4d987e23cdd8797dbf1573fe5d671c2f9ff7da1",
+      "seconds": 0.04,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.floats",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_floats/main.lua",
+      "compiler_sha256": "1d950d100394d096a9cce85c9f36807f8fe6c619b96a78df68dd9b9c3db30eed",
+      "runner_sha256": "11638bb6b8b779aec13d0773bed971e74c3c3a2a53e28def5bb147d6e9eac374",
+      "source_sha256": "a12fae216c5a65a0080ead611cfd603c774240d0aafcf4fc17d6f38e33328c13",
+      "inputs": {
+        "modules/math/bigint.h": "5b315e1ff30989243e31a64034cfb983f1a6f67bf7d22a93f87f5e4d09885330",
+        "modules/math/digits.h": "c9386202769552fdd6bec332ae6abad742be9909b7fb3007a50b3b708304b75e",
+        "modules/python/floats.c": "d6dcd86d008c28b4d3cc8397b4d987e23cdd8797dbf1573fe5d671c2f9ff7da1",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/builtins_floats/binding.c": "11b3a82f3fa5abb6760b9ac5aa296bf88842c26fe7a936983b8728d3acbddc57",
+        "examples/python-libs/entries/builtins_floats/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "d6dcd86d008c28b4d3cc8397b4d987e23cdd8797dbf1573fe5d671c2f9ff7da1",
+      "seconds": 0.073,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.floats",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_floats/main.c",
+      "compiler_sha256": "1d950d100394d096a9cce85c9f36807f8fe6c619b96a78df68dd9b9c3db30eed",
+      "runner_sha256": "11638bb6b8b779aec13d0773bed971e74c3c3a2a53e28def5bb147d6e9eac374",
+      "source_sha256": "660a977559ec9a5e4a5066cc318494e01738fd9ebfc584d9d764486e51a88cea",
+      "inputs": {
+        "modules/math/bigint.h": "5b315e1ff30989243e31a64034cfb983f1a6f67bf7d22a93f87f5e4d09885330",
+        "modules/math/digits.h": "c9386202769552fdd6bec332ae6abad742be9909b7fb3007a50b3b708304b75e",
+        "modules/python/floats.c": "d6dcd86d008c28b4d3cc8397b4d987e23cdd8797dbf1573fe5d671c2f9ff7da1",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/builtins_floats/binding.c": "11b3a82f3fa5abb6760b9ac5aa296bf88842c26fe7a936983b8728d3acbddc57",
+        "examples/python-libs/entries/builtins_floats/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "d6dcd86d008c28b4d3cc8397b4d987e23cdd8797dbf1573fe5d671c2f9ff7da1",
+      "seconds": 0.04,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.floats",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_floats/Main.java",
+      "compiler_sha256": "1d950d100394d096a9cce85c9f36807f8fe6c619b96a78df68dd9b9c3db30eed",
+      "runner_sha256": "11638bb6b8b779aec13d0773bed971e74c3c3a2a53e28def5bb147d6e9eac374",
+      "source_sha256": "8b15b78f42807b5e82aea4fef4e2b09124cbba55cf062e0d94aa67271a27bec4",
+      "inputs": {
+        "modules/math/bigint.h": "5b315e1ff30989243e31a64034cfb983f1a6f67bf7d22a93f87f5e4d09885330",
+        "modules/math/digits.h": "c9386202769552fdd6bec332ae6abad742be9909b7fb3007a50b3b708304b75e",
+        "modules/python/floats.c": "d6dcd86d008c28b4d3cc8397b4d987e23cdd8797dbf1573fe5d671c2f9ff7da1",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/builtins_floats/binding.c": "11b3a82f3fa5abb6760b9ac5aa296bf88842c26fe7a936983b8728d3acbddc57",
+        "examples/python-libs/entries/builtins_floats/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "d6dcd86d008c28b4d3cc8397b4d987e23cdd8797dbf1573fe5d671c2f9ff7da1",
+      "seconds": 0.04,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.system",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_system/main.py",
+      "compiler_sha256": "1d950d100394d096a9cce85c9f36807f8fe6c619b96a78df68dd9b9c3db30eed",
+      "runner_sha256": "11638bb6b8b779aec13d0773bed971e74c3c3a2a53e28def5bb147d6e9eac374",
+      "source_sha256": "ede09bcbd9fbdd3b74191ff0be791064241e97d40e69da7440810ca298953771",
+      "inputs": {
+        "modules/python/py_args.h": "993d4b6187a95b9c44b18ec1587edfffc99a8f72efdc8ff78d3791953ee2cda6",
+        "modules/python/py_common.h": "110f459800e73a8b7e524963fb838f419cf0d265822e271409799f717660d563",
+        "modules/python/py_numeric.h": "068c61bef91b6f53e6966968e8b87c6630df9af5b2ed31d301a7d7bc62c4ddb0",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "modules/python/system.c": "3bae42acb813d8b236ed68b54e3c878b11335027a0cea9a6eeb239b11af109c8",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/builtins_system/binding.c": "4cf86e728a32ca3cd04dd618cc27fffe984951aecafa08c4dab4bfc2e3f0272c",
+        "examples/python-libs/entries/builtins_system/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "3bae42acb813d8b236ed68b54e3c878b11335027a0cea9a6eeb239b11af109c8",
+      "seconds": 0.122,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.system",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_system/main.ts",
+      "compiler_sha256": "1d950d100394d096a9cce85c9f36807f8fe6c619b96a78df68dd9b9c3db30eed",
+      "runner_sha256": "11638bb6b8b779aec13d0773bed971e74c3c3a2a53e28def5bb147d6e9eac374",
+      "source_sha256": "afe1d9d8fdad740bb6dd088c1e554e1069acd1659ad756e52a2f55a879db8ad5",
+      "inputs": {
+        "modules/python/py_args.h": "993d4b6187a95b9c44b18ec1587edfffc99a8f72efdc8ff78d3791953ee2cda6",
+        "modules/python/py_common.h": "110f459800e73a8b7e524963fb838f419cf0d265822e271409799f717660d563",
+        "modules/python/py_numeric.h": "068c61bef91b6f53e6966968e8b87c6630df9af5b2ed31d301a7d7bc62c4ddb0",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "modules/python/system.c": "3bae42acb813d8b236ed68b54e3c878b11335027a0cea9a6eeb239b11af109c8",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/builtins_system/binding.c": "4cf86e728a32ca3cd04dd618cc27fffe984951aecafa08c4dab4bfc2e3f0272c",
+        "examples/python-libs/entries/builtins_system/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "3bae42acb813d8b236ed68b54e3c878b11335027a0cea9a6eeb239b11af109c8",
+      "seconds": 0.04,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.system",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_system/main.js",
+      "compiler_sha256": "1d950d100394d096a9cce85c9f36807f8fe6c619b96a78df68dd9b9c3db30eed",
+      "runner_sha256": "11638bb6b8b779aec13d0773bed971e74c3c3a2a53e28def5bb147d6e9eac374",
+      "source_sha256": "b8d0939df2a661c7cf02f403351354dd6bfce246758a75fd236c0c5290484d74",
+      "inputs": {
+        "modules/python/py_args.h": "993d4b6187a95b9c44b18ec1587edfffc99a8f72efdc8ff78d3791953ee2cda6",
+        "modules/python/py_common.h": "110f459800e73a8b7e524963fb838f419cf0d265822e271409799f717660d563",
+        "modules/python/py_numeric.h": "068c61bef91b6f53e6966968e8b87c6630df9af5b2ed31d301a7d7bc62c4ddb0",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "modules/python/system.c": "3bae42acb813d8b236ed68b54e3c878b11335027a0cea9a6eeb239b11af109c8",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/builtins_system/binding.c": "4cf86e728a32ca3cd04dd618cc27fffe984951aecafa08c4dab4bfc2e3f0272c",
+        "examples/python-libs/entries/builtins_system/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "3bae42acb813d8b236ed68b54e3c878b11335027a0cea9a6eeb239b11af109c8",
+      "seconds": 0.039,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.system",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_system/main.lua",
+      "compiler_sha256": "1d950d100394d096a9cce85c9f36807f8fe6c619b96a78df68dd9b9c3db30eed",
+      "runner_sha256": "11638bb6b8b779aec13d0773bed971e74c3c3a2a53e28def5bb147d6e9eac374",
+      "source_sha256": "1e8ed1c50e42a86724636514acb1e357cbaca85c4822023f7a875fc69fe1019b",
+      "inputs": {
+        "modules/python/py_args.h": "993d4b6187a95b9c44b18ec1587edfffc99a8f72efdc8ff78d3791953ee2cda6",
+        "modules/python/py_common.h": "110f459800e73a8b7e524963fb838f419cf0d265822e271409799f717660d563",
+        "modules/python/py_numeric.h": "068c61bef91b6f53e6966968e8b87c6630df9af5b2ed31d301a7d7bc62c4ddb0",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "modules/python/system.c": "3bae42acb813d8b236ed68b54e3c878b11335027a0cea9a6eeb239b11af109c8",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/builtins_system/binding.c": "4cf86e728a32ca3cd04dd618cc27fffe984951aecafa08c4dab4bfc2e3f0272c",
+        "examples/python-libs/entries/builtins_system/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "3bae42acb813d8b236ed68b54e3c878b11335027a0cea9a6eeb239b11af109c8",
+      "seconds": 0.04,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.system",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_system/main.c",
+      "compiler_sha256": "1d950d100394d096a9cce85c9f36807f8fe6c619b96a78df68dd9b9c3db30eed",
+      "runner_sha256": "11638bb6b8b779aec13d0773bed971e74c3c3a2a53e28def5bb147d6e9eac374",
+      "source_sha256": "7f30fd3bc582d565b4ba09ba71c33e0755d1f0e24594482886e85d7ee9214cb7",
+      "inputs": {
+        "modules/python/py_args.h": "993d4b6187a95b9c44b18ec1587edfffc99a8f72efdc8ff78d3791953ee2cda6",
+        "modules/python/py_common.h": "110f459800e73a8b7e524963fb838f419cf0d265822e271409799f717660d563",
+        "modules/python/py_numeric.h": "068c61bef91b6f53e6966968e8b87c6630df9af5b2ed31d301a7d7bc62c4ddb0",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "modules/python/system.c": "3bae42acb813d8b236ed68b54e3c878b11335027a0cea9a6eeb239b11af109c8",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/builtins_system/binding.c": "4cf86e728a32ca3cd04dd618cc27fffe984951aecafa08c4dab4bfc2e3f0272c",
+        "examples/python-libs/entries/builtins_system/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "3bae42acb813d8b236ed68b54e3c878b11335027a0cea9a6eeb239b11af109c8",
+      "seconds": 0.04,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.system",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_system/Main.java",
+      "compiler_sha256": "1d950d100394d096a9cce85c9f36807f8fe6c619b96a78df68dd9b9c3db30eed",
+      "runner_sha256": "11638bb6b8b779aec13d0773bed971e74c3c3a2a53e28def5bb147d6e9eac374",
+      "source_sha256": "ce0893cc3d27d8f816f7b1d99644b7c0615d8f03f9559a320b3ad1a68c1f4015",
+      "inputs": {
+        "modules/python/py_args.h": "993d4b6187a95b9c44b18ec1587edfffc99a8f72efdc8ff78d3791953ee2cda6",
+        "modules/python/py_common.h": "110f459800e73a8b7e524963fb838f419cf0d265822e271409799f717660d563",
+        "modules/python/py_numeric.h": "068c61bef91b6f53e6966968e8b87c6630df9af5b2ed31d301a7d7bc62c4ddb0",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "modules/python/system.c": "3bae42acb813d8b236ed68b54e3c878b11335027a0cea9a6eeb239b11af109c8",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/builtins_system/binding.c": "4cf86e728a32ca3cd04dd618cc27fffe984951aecafa08c4dab4bfc2e3f0272c",
+        "examples/python-libs/entries/builtins_system/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "3bae42acb813d8b236ed68b54e3c878b11335027a0cea9a6eeb239b11af109c8",
+      "seconds": 0.04,
+      "diagnostic": ""
     }
   ],
   "aggregate": [
@@ -6762,6 +7038,16 @@
     {
       "module": "_opcode",
       "verified_at": "2026-12-17T06:50:02.652784+00:00",
+      "scope": "Six independent frontend programs; prior module and aggregate results retain their original input hashes and were not rerun."
+    },
+    {
+      "module": "builtins.floats",
+      "verified_at": "2026-12-17T15:21:06.944043+00:00",
+      "scope": "Six independent frontend programs; prior module and aggregate results retain their original input hashes and were not rerun."
+    },
+    {
+      "module": "builtins.system",
+      "verified_at": "2026-12-17T15:21:06.944043+00:00",
       "scope": "Six independent frontend programs; prior module and aggregate results retain their original input hashes and were not rerun."
     }
   ]

@@ -112,3 +112,6 @@ try:
     raise ValueError('bad cause') from 3
 except TypeError as caught:
     state(caught)
+print("exit")
+sys.exit()
+print("unreachable")

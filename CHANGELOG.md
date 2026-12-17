@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Print Python floats with CPython's shortest round-trip repr from the shared
+  `math` digits core, and format uncaught errors in each language instead of in
+  the runtime: Lua keeps its standalone messages through the Lua library, and
+  Python prints CPython's final exception line and exits with SystemExit codes
+  through the new `floats` and `system` entries of `ziran/python`.
+
 - Keep Python integer results free of negative zero in multiplication, floor
   division and negation, including guarded fast paths, packed loops and LLVM
   traces; take abs() of big integers; and raise CPython's ZeroDivisionError

@@ -17,3 +17,7 @@ try:
 except TypeError:
     print('unhashable')
 print(hash('ZX') == hash('Z' + 'X'), hash(b'ZX') == hash(bytes([90, 88])))
+print([repr(x) for x in (1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22, 1e23, 1.0000000000000001e23)])
+print([repr(x) for x in (-1543204237181493.0, -1.543204237181493e16, -1.5432042371814928e19, -1.543204237181493e22)])
+print(repr(1e-4), repr(9.999e-5), repr(1.5e-5), repr(1e-7), repr(5e-324), repr(2.2250738585072014e-308))
+print(repr(1.7976931348623157e308), repr(0.1 + 0.2), repr(1e16 - 1), repr(123456789012345678.0), str(-0.0))

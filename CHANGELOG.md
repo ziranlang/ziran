@@ -6,6 +6,10 @@
   callback. Preserve pending edits and password masking without rebuilding the
   entire screen on selection notifications.
 
+- Paint positioned image and badge children inside native buttons while preserving
+  button taps. Resolve their anchors against the final button dimensions, including
+  naturally sized controls.
+
 - Include native image decoders for UI programs using the dynamic assets service
   or explicit AVIF decoding, so runtime AVIF resources paint without static imports.
   Keep headless assets consumers free of UI dependencies.

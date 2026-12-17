@@ -73,7 +73,21 @@ static struct {
   char lock;
 } rasters;
 
-static uint64_t image_ids;
+static uint64_t image_ids, scene_ids;
+
+enum {
+  SCENE_POOL = 4,
+  SCENE_POOL_VERTICES = 65536,
+  SCENE_POOL_BATCHES = 4096,
+  SCENE_POOL_TEXTURES = 1024,
+  SCENE_POOL_PLACED = 4096
+};
+
+static struct {
+  GpuScene *entries[SCENE_POOL];
+  size_t count;
+  char lock;
+} scene_pool;
 
 struct GpuBuilder {
   GpuScene *scene;
@@ -141,12 +155,20 @@ static void rgba(uint32_t c, float *o) {
   o[3] = a;
 }
 
-static GpuBatch *batch(GpuBuilder *b, int kind, int texture) {
+static void state_copy(State *dst, const State *src) {
+  memcpy(dst->matrix, src->matrix, sizeof dst->matrix);
+  dst->clip_count = src->clip_count;
+  if (src->clip_count) {
+    memcpy(dst->clips, src->clips, (size_t)src->clip_count * sizeof(GpuClip));
+  }
+}
+
+static GpuBatch *batch_with_clips(GpuBuilder *b, int kind, int texture,
+                                  const GpuClip *clips, int clip_count) {
   GpuScene *s = b->scene;
   GpuBatch *p = s->batch_count ? &s->batches[s->batch_count - 1] : NULL;
-  if (kind == GPU_DRAW && p && p->kind == GPU_DRAW &&
-      p->clip_count == b->state.clip_count &&
-      !memcmp(p->clips, b->state.clips, p->clip_count * sizeof(GpuClip))) {
+  if (kind == GPU_DRAW && p && p->kind == GPU_DRAW && p->clip_count == clip_count &&
+      (!clip_count || !memcmp(p->clips, clips, (size_t)clip_count * sizeof(GpuClip)))) {
     if (texture < 0 || p->texture == texture) {
       return p;
     }
@@ -160,13 +182,26 @@ static GpuBatch *batch(GpuBuilder *b, int kind, int texture) {
     return NULL;
   }
   p = &s->batches[s->batch_count++];
-  memset(p, 0, sizeof *p);
   p->kind = kind;
   p->texture = texture;
   p->first = (int)s->vertex_count;
-  p->clip_count = b->state.clip_count;
-  memcpy(p->clips, b->state.clips, p->clip_count * sizeof(GpuClip));
+  p->count = 0;
+  p->clip_count = clip_count;
+  p->simple = 0;
+  p->end = 0;
+  p->bounds[0] = p->bounds[1] = p->bounds[2] = p->bounds[3] = 0;
+  p->extent[0] = p->extent[1] = p->extent[2] = p->extent[3] = 0;
+  p->three = NULL;
+  p->width = 0;
+  p->height = 0;
+  if (clip_count) {
+    memcpy(p->clips, clips, (size_t)clip_count * sizeof(GpuClip));
+  }
   return p;
+}
+
+static GpuBatch *batch(GpuBuilder *b, int kind, int texture) {
+  return batch_with_clips(b, kind, texture, b->state.clips, b->state.clip_count);
 }
 
 static int emit(GpuBuilder *b, const float *m, float x, float y, float w, float h,
@@ -198,7 +233,10 @@ static int emit(GpuBuilder *b, const float *m, float x, float y, float w, float 
     v->local[1] = py;
     v->uv[0] = uv[k & 1 ? 2 : 0];
     v->uv[1] = uv[k & 2 ? 3 : 1];
-    memcpy(v->color, color, sizeof v->color);
+    v->color[0] = color[0];
+    v->color[1] = color[1];
+    v->color[2] = color[2];
+    v->color[3] = color[3];
     v->box[0] = x;
     v->box[1] = y;
     v->box[2] = w;
@@ -435,7 +473,11 @@ static void glyph_page_close(GpuBuilder *b) {
   }
   GpuScene *s = b->scene;
   int height = a->y + a->row;
-  PlacementKey *list = b->failed ? NULL : malloc(b->placed_count * sizeof *list);
+  PlacementKey *list = NULL;
+  if (!b->failed &&
+      grow(&s->glyph_keys, &s->glyph_keys_capacity, b->placed_count, sizeof *list)) {
+    list = s->glyph_keys;
+  }
   uint64_t h = 14695981039346656037ull ^ (uint64_t)height;
   for (size_t i = 0; list && i < b->placed_count; i++) {
     const Placement *p = &b->placed[i];
@@ -460,7 +502,6 @@ static void glyph_page_close(GpuBuilder *b) {
       page_store(list, b->placed_count, height, h, page);
     }
   }
-  free(list);
   for (size_t i = 0; i < b->placed_count; i++) {
     gpu_image_release(b->placed[i].image);
   }
@@ -671,10 +712,10 @@ static int clip(GpuBuilder *b, float x, float y, float w, float h, float r, int 
     return fail(b, "clip nesting exceeds GPU_MAX_CLIPS");
   }
   GpuClip *c = &b->state.clips[b->state.clip_count++];
-  memset(c, 0, sizeof *c);
   float *m = b->state.matrix;
   double d = app_transform_determinant(m);
   if (!d) {
+    memset(c, 0, sizeof *c);
     c->box[2] = c->box[3] = -1;
     return 1;
   }
@@ -700,7 +741,7 @@ int gpu_builder_push(GpuBuilder *b, const float *transform, const AppClip *area)
   if (b->push_count == (int)(sizeof b->pushed / sizeof *b->pushed)) {
     return fail(b, "builder state nesting exceeded");
   }
-  b->pushed[b->push_count++] = b->state;
+  state_copy(&b->pushed[b->push_count++], &b->state);
   if (transform) {
     float outer[6];
     memcpy(outer, b->state.matrix, sizeof outer);
@@ -711,7 +752,7 @@ int gpu_builder_push(GpuBuilder *b, const float *transform, const AppClip *area)
 
 void gpu_builder_pop(GpuBuilder *b) {
   if (b->push_count) {
-    b->state = b->pushed[--b->push_count];
+    state_copy(&b->state, &b->pushed[--b->push_count]);
   }
 }
 
@@ -733,12 +774,31 @@ static void raster_unlock(void) {
   __atomic_clear(&rasters.lock, __ATOMIC_RELEASE);
 }
 
+static int raster_key_equal(const RasterKey *a, const RasterKey *b) {
+  if (a->kind != b->kind || a->w != b->w || a->h != b->h || a->radius != b->radius ||
+      memcmp(&a->scale, &b->scale, sizeof a->scale)) {
+    return 0;
+  }
+  if (a->kind == RasterShadow) {
+    return !memcmp(&a->shadow, &b->shadow, sizeof a->shadow);
+  }
+  if (a->kind == RasterBox &&
+      (a->color != b->color || a->gradient_set != b->gradient_set ||
+       memcmp(&a->paint, &b->paint, sizeof a->paint))) {
+    return 0;
+  }
+  if (a->kind == RasterGradient || a->gradient_set) {
+    return !memcmp(&a->gradient, &b->gradient, sizeof a->gradient);
+  }
+  return 1;
+}
+
 static GpuImage *raster_find(const RasterKey *key) {
   GpuImage *image = NULL;
   raster_lock();
   for (size_t i = 0; i < rasters.count && !image; i++) {
     Raster *r = &rasters.entries[i];
-    if (!memcmp(&r->key, key, sizeof *key)) {
+    if (raster_key_equal(&r->key, key)) {
       r->used = ++rasters.clock;
       image = r->image;
       gpu_image_retain(image);
@@ -769,7 +829,26 @@ static void raster_store(const RasterKey *key, GpuImage *image) {
   if (grow((void **)&rasters.entries, &rasters.capacity, rasters.count + 1,
            sizeof(Raster))) {
     gpu_image_retain(image);
-    rasters.entries[rasters.count++] = (Raster){*key, image, bytes, ++rasters.clock};
+    Raster *dst = &rasters.entries[rasters.count++];
+    memset(&dst->key, 0, sizeof dst->key);
+    dst->key.kind = key->kind;
+    dst->key.w = key->w;
+    dst->key.h = key->h;
+    dst->key.radius = key->radius;
+    dst->key.scale = key->scale;
+    if (key->kind == RasterShadow) {
+      dst->key.shadow = key->shadow;
+    } else if (key->kind == RasterBox) {
+      dst->key.color = key->color;
+      dst->key.paint = key->paint;
+      dst->key.gradient_set = key->gradient_set;
+    }
+    if (key->kind == RasterGradient || (key->kind == RasterBox && key->gradient_set)) {
+      dst->key.gradient = key->gradient;
+    }
+    dst->image = image;
+    dst->bytes = bytes;
+    dst->used = ++rasters.clock;
     rasters.bytes += bytes;
   }
   raster_unlock();
@@ -889,13 +968,14 @@ static GpuImage *shadow_raster(const RasterKey *key) {
 static GpuImage *raster(int kind, const AppRect *r, const BoxShadow *shadow,
                         float scale) {
   RasterKey key;
-  memset(&key, 0, sizeof key);
   key.kind = kind;
   key.w = r->w;
   key.h = r->h;
   key.radius = r->radius;
   key.scale = scale;
+  key.gradient_set = 0;
   if (kind == RasterShadow) {
+    memset(&key.shadow, 0, sizeof key.shadow);
     key.shadow = *shadow;
   } else if (kind == RasterBox) {
     key.color = r->color;
@@ -998,11 +1078,8 @@ static int group_end(GpuBuilder *b) {
   begin->bounds[1] = y0;
   begin->bounds[2] = x1;
   begin->bounds[3] = y1;
-  State outer = b->state;
-  b->state.clip_count = begin->clip_count;
-  memcpy(b->state.clips, begin->clips, begin->clip_count * sizeof(GpuClip));
-  GpuBatch *end = batch(b, GPU_GROUP_END, -1);
-  b->state = outer;
+  GpuBatch *end =
+      batch_with_clips(b, GPU_GROUP_END, -1, begin->clips, begin->clip_count);
   if (!end) {
     return 0;
   }
@@ -1104,6 +1181,35 @@ static void finish(GpuScene *s) {
   }
 }
 
+static void pool_lock(void) {
+  while (__atomic_test_and_set(&scene_pool.lock, __ATOMIC_ACQUIRE)) {
+  }
+}
+
+static void pool_unlock(void) {
+  __atomic_clear(&scene_pool.lock, __ATOMIC_RELEASE);
+}
+
+static GpuScene *scene_acquire(void) {
+  GpuScene *s = NULL;
+  pool_lock();
+  if (scene_pool.count) {
+    s = scene_pool.entries[--scene_pool.count];
+  }
+  pool_unlock();
+  return s ? s : calloc(1, sizeof *s);
+}
+
+static void scene_free(GpuScene *s) {
+  free(s->vertices);
+  free(s->quads);
+  free(s->batches);
+  free(s->textures);
+  free(s->placed);
+  free(s->glyph_keys);
+  free(s);
+}
+
 void gpu_scene_destroy(GpuScene *s) {
   if (!s) {
     return;
@@ -1117,11 +1223,51 @@ void gpu_scene_destroy(GpuScene *s) {
     free(s->textures[i].pixels);
     gpu_image_release(s->textures[i].image);
   }
-  free(s->vertices);
-  free(s->quads);
-  free(s->batches);
-  free(s->textures);
-  free(s);
+  s->id = 0;
+  s->vertex_count = 0;
+  s->batch_count = 0;
+  s->texture_count = 0;
+  memset(&s->capture, 0, sizeof s->capture);
+  if (s->vertex_capacity > SCENE_POOL_VERTICES) {
+    free(s->vertices);
+    s->vertices = NULL;
+    s->vertex_capacity = 0;
+  }
+  if (s->quad_capacity > SCENE_POOL_VERTICES / 6) {
+    free(s->quads);
+    s->quads = NULL;
+    s->quad_capacity = 0;
+  }
+  if (s->batch_capacity > SCENE_POOL_BATCHES) {
+    free(s->batches);
+    s->batches = NULL;
+    s->batch_capacity = 0;
+  }
+  if (s->texture_capacity > SCENE_POOL_TEXTURES) {
+    free(s->textures);
+    s->textures = NULL;
+    s->texture_capacity = 0;
+  }
+  if (s->placed_capacity > SCENE_POOL_PLACED) {
+    free(s->placed);
+    s->placed = NULL;
+    s->placed_capacity = 0;
+  }
+  if (s->glyph_keys_capacity > SCENE_POOL_PLACED) {
+    free(s->glyph_keys);
+    s->glyph_keys = NULL;
+    s->glyph_keys_capacity = 0;
+  }
+  int pooled = 0;
+  pool_lock();
+  if (scene_pool.count < SCENE_POOL) {
+    scene_pool.entries[scene_pool.count++] = s;
+    pooled = 1;
+  }
+  pool_unlock();
+  if (!pooled) {
+    scene_free(s);
+  }
 }
 
 int gpu_scene_width(const GpuScene *s) {
@@ -1217,32 +1363,46 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
     }
     return NULL;
   }
-  GpuScene *s = calloc(1, sizeof *s);
+  GpuScene *s = scene_acquire();
   if (!s) {
     if (capacity) {
       snprintf(error, capacity, "scene allocation failed");
     }
     return NULL;
   }
+  s->id = __atomic_add_fetch(&scene_ids, 1, __ATOMIC_RELAXED);
   s->width = a->w;
   s->height = a->h;
   rgb(a->bg, s->background);
   if (capture) {
     s->capture = *capture;
+  } else {
+    memset(&s->capture, 0, sizeof s->capture);
   }
   if (!s->capture.scale) {
     s->capture.scale = 1;
   }
   if (!(s->capture.scale > 0 && s->capture.scale <= 16)) {
-    free(s);
+    gpu_scene_destroy(s);
     if (capacity) {
       snprintf(error, capacity, "invalid capture scale");
     }
     return NULL;
   }
-  GpuBuilder b = {.scene = s, .error = error, .error_size = capacity};
-  b.atlas[0].page = b.atlas[1].page = b.glyphs.page = -1;
+  GpuBuilder b;
+  b.scene = s;
+  b.state.clip_count = 0;
   memcpy(b.state.matrix, identity, sizeof identity);
+  b.error = error;
+  b.error_size = capacity;
+  b.failed = 0;
+  b.atlas[0].page = b.atlas[1].page = b.glyphs.page = -1;
+  b.placed = s->placed;
+  b.placed_count = 0;
+  b.placed_capacity = s->placed_capacity;
+  b.push_count = 0;
+  b.source = 0;
+  b.group_count = 0;
   State stack[GPU_MAX_GROUPS];
   int depth = 0;
   for (int i = 0; i <= a->npaint && !b.failed; i++) {
@@ -1255,33 +1415,38 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
       break;
     }
     const AppPaint *p = &a->paint[i];
-    State saved = b.state;
     if (p->kind == PaintTransformEnd) {
       if (!depth) {
         fail(&b, "unbalanced transform end");
         break;
       }
-      b.state = stack[--depth];
+      state_copy(&b.state, &stack[--depth]);
       continue;
     }
     if (p->kind == PaintOpacityEnd) {
       group_end(&b);
       continue;
     }
+    int saved_clips = b.state.clip_count;
     if (!command_clip(&b, p)) {
       break;
     }
-    if (p->kind == PaintTransformBegin && !app_transform_group(p)) {
-      b.state = saved;
-      continue;
-    }
     if (p->kind == PaintTransformBegin) {
+      if (!app_transform_group(p)) {
+        b.state.clip_count = saved_clips;
+        continue;
+      }
       if (depth == GPU_MAX_GROUPS) {
         fail(&b, "transform nesting exceeded");
         break;
       }
-      stack[depth++] = saved;
-      app_transform_multiply(saved.matrix, p->transform, b.state.matrix);
+      State *frame = &stack[depth++];
+      memcpy(frame->matrix, b.state.matrix, sizeof frame->matrix);
+      frame->clip_count = saved_clips;
+      if (saved_clips) {
+        memcpy(frame->clips, b.state.clips, (size_t)saved_clips * sizeof(GpuClip));
+      }
+      app_transform_multiply(frame->matrix, p->transform, b.state.matrix);
       continue;
     }
     if (p->kind == PaintOpacityBegin) {
@@ -1289,7 +1454,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
     } else if (!paint(&b, a, p)) {
       fail(&b, "capture provider failed");
     }
-    b.state = saved;
+    b.state.clip_count = saved_clips;
   }
   if (!b.failed && (depth || b.group_count || b.push_count)) {
     fail(&b, "unclosed scene group");
@@ -1300,7 +1465,8 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   for (size_t i = 0; i < b.placed_count; i++) {
     gpu_image_release(b.placed[i].image);
   }
-  free(b.placed);
+  s->placed = b.placed;
+  s->placed_capacity = b.placed_capacity;
   if (b.failed) {
     gpu_scene_destroy(s);
     return NULL;

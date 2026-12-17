@@ -725,6 +725,23 @@ int main(void) {
   gpu_renderer_forget(renderer);
   gpu_scene_destroy(s);
   assert(released == retained);
+  /* Recycled scene storage must get a fresh id so the renderer never skips it. */
+  App *first_recycle = calloc(1, sizeof *first_recycle);
+  first_recycle->w = 64;
+  first_recycle->h = 64;
+  first_recycle->bg = 0x102030;
+  GpuScene *recycled_a =
+      gpu_scene_capture(first_recycle, &capture, error, sizeof error);
+  assert(recycled_a && gpu_renderer_draw(renderer, recycled_a, 0, 0) == 1);
+  assert(gpu_renderer_draw(renderer, recycled_a, 0, 0) == 0);
+  gpu_scene_destroy(recycled_a);
+  first_recycle->bg = 0x405060;
+  GpuScene *recycled_b =
+      gpu_scene_capture(first_recycle, &capture, error, sizeof error);
+  assert(recycled_b && gpu_renderer_draw(renderer, recycled_b, 0, 0) == 1);
+  gpu_scene_destroy(recycled_b);
+  free(first_recycle);
+  gpu_renderer_forget(renderer);
   image_test(renderer);
   css_test(renderer);
   button_test(renderer);

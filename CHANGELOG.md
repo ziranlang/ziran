@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Keep native caret and selection changes local when a field has no selection
+  callback. Preserve pending edits and password masking without rebuilding the
+  entire screen on selection notifications.
+
 - Include native image decoders for UI programs using the dynamic assets service
   or explicit AVIF decoding, so runtime AVIF resources paint without static imports.
   Keep headless assets consumers free of UI dependencies.

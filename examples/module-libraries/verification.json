@@ -24311,13 +24311,14 @@
         "examples/module-libraries/entries/math_math/main.c": "49bf2bc58b4bbda8f31c6c5345843d94d78e9988f6afb2f596c08b15f0606a37",
         "examples/module-libraries/entries/math_math/binding.c": "d92a8c9f0a7d5218662824d73edce1a6004c84e432feaf47df2020a3a6f44c91",
         "examples/module-libraries/entries/math_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
       },
-      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
-      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "compiler_sha256": "70731f4845fda2de0b7c12da36c91359c2b72a98cd386d75688f1ac808965c54",
+      "runner_sha256": "ea6faf1689921c534610e2c021c024f2fd4c13a2b720a97fbcf28990db8527a0",
       "prepared_fixture": {},
       "seconds": 0.068,
       "diagnostic": "",
+      "verified_at": "2026-12-17T11:57:45.505161+00:00",
       "package": "ziran/math",
       "entry": "math",
       "module_source": "modules/math/math.ts",
@@ -24342,13 +24343,14 @@
         "examples/module-libraries/entries/math_math/Main.java": "a9547b33711f763f7e687cab7235406210eb14c8a887b20b5ba31a5c3547874c",
         "examples/module-libraries/entries/math_math/binding.c": "d92a8c9f0a7d5218662824d73edce1a6004c84e432feaf47df2020a3a6f44c91",
         "examples/module-libraries/entries/math_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
       },
-      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
-      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "compiler_sha256": "70731f4845fda2de0b7c12da36c91359c2b72a98cd386d75688f1ac808965c54",
+      "runner_sha256": "ea6faf1689921c534610e2c021c024f2fd4c13a2b720a97fbcf28990db8527a0",
       "prepared_fixture": {},
       "seconds": 0.068,
       "diagnostic": "",
+      "verified_at": "2026-12-17T11:57:45.505353+00:00",
       "package": "ziran/math",
       "entry": "math",
       "module_source": "modules/math/math.ts",
@@ -24373,13 +24375,14 @@
         "examples/module-libraries/entries/math_math/main.js": "51631f79fdc1380b8ea001e21a89f5d53130e693d9148e8427a75f9842fd2fea",
         "examples/module-libraries/entries/math_math/binding.c": "d92a8c9f0a7d5218662824d73edce1a6004c84e432feaf47df2020a3a6f44c91",
         "examples/module-libraries/entries/math_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
       },
-      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
-      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "compiler_sha256": "70731f4845fda2de0b7c12da36c91359c2b72a98cd386d75688f1ac808965c54",
+      "runner_sha256": "ea6faf1689921c534610e2c021c024f2fd4c13a2b720a97fbcf28990db8527a0",
       "prepared_fixture": {},
       "seconds": 0.068,
       "diagnostic": "",
+      "verified_at": "2026-12-17T11:57:45.505411+00:00",
       "package": "ziran/math",
       "entry": "math",
       "module_source": "modules/math/math.ts",
@@ -24404,13 +24407,14 @@
         "examples/module-libraries/entries/math_math/main.lua": "830859e9f0af870657aa8a40f2b88dc3e475fb4109862db62991e0be9c94fb1a",
         "examples/module-libraries/entries/math_math/binding.c": "d92a8c9f0a7d5218662824d73edce1a6004c84e432feaf47df2020a3a6f44c91",
         "examples/module-libraries/entries/math_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
       },
-      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
-      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "compiler_sha256": "70731f4845fda2de0b7c12da36c91359c2b72a98cd386d75688f1ac808965c54",
+      "runner_sha256": "ea6faf1689921c534610e2c021c024f2fd4c13a2b720a97fbcf28990db8527a0",
       "prepared_fixture": {},
-      "seconds": 0.669,
+      "seconds": 0.068,
       "diagnostic": "",
+      "verified_at": "2026-12-17T11:57:45.505465+00:00",
       "package": "ziran/math",
       "entry": "math",
       "module_source": "modules/math/math.ts",
@@ -24435,13 +24439,14 @@
         "examples/module-libraries/entries/math_math/main.py": "9d50ede29d6e87f557cc314e2f53e2bfd109f4831caeedc37ebe2ea538e0845f",
         "examples/module-libraries/entries/math_math/binding.c": "d92a8c9f0a7d5218662824d73edce1a6004c84e432feaf47df2020a3a6f44c91",
         "examples/module-libraries/entries/math_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
       },
-      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
-      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "compiler_sha256": "70731f4845fda2de0b7c12da36c91359c2b72a98cd386d75688f1ac808965c54",
+      "runner_sha256": "ea6faf1689921c534610e2c021c024f2fd4c13a2b720a97fbcf28990db8527a0",
       "prepared_fixture": {},
-      "seconds": 0.419,
+      "seconds": 12.392,
       "diagnostic": "",
+      "verified_at": "2026-12-17T11:57:45.505524+00:00",
       "package": "ziran/math",
       "entry": "math",
       "module_source": "modules/math/math.ts",
@@ -24466,13 +24471,14 @@
         "examples/module-libraries/entries/math_math/main.ts": "b2dc4bb3c656b02a28731e2f7c838357bc4bab2cc1739cd9d9703cd6e5673498",
         "examples/module-libraries/entries/math_math/binding.c": "d92a8c9f0a7d5218662824d73edce1a6004c84e432feaf47df2020a3a6f44c91",
         "examples/module-libraries/entries/math_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
       },
-      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
-      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "compiler_sha256": "70731f4845fda2de0b7c12da36c91359c2b72a98cd386d75688f1ac808965c54",
+      "runner_sha256": "ea6faf1689921c534610e2c021c024f2fd4c13a2b720a97fbcf28990db8527a0",
       "prepared_fixture": {},
-      "seconds": 0.068,
+      "seconds": 0.119,
       "diagnostic": "",
+      "verified_at": "2026-12-17T11:57:45.505573+00:00",
       "package": "ziran/math",
       "entry": "math",
       "module_source": "modules/math/math.ts",
@@ -57341,10 +57347,9 @@
       ]
     }
   ],
-  "updated_at": "2026-12-17T11:56:31.025453+00:00",
+  "updated_at": "2026-12-17T11:57:45.510525+00:00",
   "refreshed_modules": [
-    "text/casing",
-    "text/pattern"
+    "math/math"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

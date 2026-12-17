@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Run Lua `math.random` on the shared `math` generator and Lua string patterns
+  on the shared `text` byte-span matcher. Lua keeps its seeds, one-based
+  indices, captures, errors and replacement policy in its adapter.
+
 - Use the shared `text` casing core for JavaScript string casing, RegExp
   code-point scanning and CSS uppercase text, removing the runtime's own
   Unicode case tables.

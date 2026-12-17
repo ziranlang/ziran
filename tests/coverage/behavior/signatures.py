@@ -66,8 +66,12 @@ def main():
                 build(case / (source + ".ts"), case / (source + ".zx"))
             expected = exports(case / "core.zx")
             if name == "public":
-                assert "Array<Branch>" in str(expected)
-                assert "__ZiranType" not in str(expected)
+                bindings = (case / "core.zx.d.ts").read_text()
+                assert "Array<Branch>" in bindings
+                assert "__ZiranType" not in bindings
+            graph = json.loads(run(COMPILER, "inspect", case / "core.zx", "--graph"))
+            assert "publicType" not in json.dumps(graph)
+            assert "=>" not in json.dumps(graph["graph"]["text"])
             assert expected == exports(case / "left.zx") == exports(case / "right.zx"), name
             for source in ["left", "core", "right"]:
                 image = case / (source + "-again.zx")
@@ -106,7 +110,7 @@ def main():
                                   capture_output=True, text=True, timeout=90)
         assert rejected.returncode != 0
         assert "conflicting compiled copies of a shared module" in rejected.stderr
-        assert "export layout" in rejected.stderr, rejected.stderr
+        assert "function metadata" in rejected.stderr, rejected.stderr
         print("PASS incompatible shared public signature rejected")
 
 

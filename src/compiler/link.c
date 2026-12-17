@@ -1,6 +1,6 @@
 /* Link a finished ZX graph. Imports are resolved before tracing so shared
  * packages have one set of globals, including when several libraries use them. */
-#include "check.h"
+#include "frontend.h"
 #include "packages.h"
 #include "lua/lua.h"
 #include "../zx/opcodes.h"
@@ -69,28 +69,10 @@ typedef struct {
   int external;
 } Link;
 
-/* A source class can add overloads while remaining usable by an older
- * Java client. Check the full constructor and instance contract, including
- * the qualified class marker. Other package imports require exact signatures. */
-static int compatible_export(Frontend *f, SourceModule *target, ZxExport old,
-                             ZxExport current, int same_id) {
-  /* ZX04 encodes dynamic slots. Its reader preserves the signature but
-   * has no static slot tag to compare with the source declaration. */
-  if (old.type != UINT8_MAX && old.type != current.type) {
-    return 0;
-  }
-  if (old.signature == current.signature) {
-    return 1;
-  }
-  if (!same_id) {
-    return 0;
-  }
-  Type *expected = frontend_type(f, target->scope,
-                                 frontend_binary_signature(f, target, old.signature));
-  Type *provided = frontend_type(
-      f, target->scope, frontend_binary_signature(f, target, current.signature));
-  return expected->constructor && provided->constructor &&
-         check_assignable(provided, expected, 0);
+/* Images carry no source-language types. A package stub matches its source
+ * host by export name and, when the stub has one, its static slot tag. */
+static int compatible_export(ZxExport old, ZxExport current) {
+  return old.type == UINT8_MAX || old.type == current.type;
 }
 
 static void resolve_packages(Link *link) {
@@ -108,8 +90,7 @@ static void resolve_packages(Link *link) {
       while (j < host->export_count && host->exports[j].name != e.name) {
         j++;
       }
-      if (j == host->export_count ||
-          !compatible_export(f, b->target, e, host->exports[j], stub->id == host->id)) {
+      if (j == host->export_count || !compatible_export(e, host->exports[j])) {
         zx_error("incompatible external package export %s in %s",
                  zx_to_utf8(f->runtime, p->strings[e.name]), b->target->path);
       }
@@ -689,7 +670,7 @@ static void relocate(Arena *arena, ZxProgram *p, IndexMap modules, IndexMap func
     m->init = linked_index(functions, m->init);
     strings[m->id] = 1;
     for (uint32_t j = 0; j < m->export_count; j++) {
-      strings[m->exports[j].name] = strings[m->exports[j].signature] = 1;
+      strings[m->exports[j].name] = 1;
     }
   }
   compact_resources(arena, p, resources);
@@ -704,7 +685,6 @@ static void relocate(Arena *arena, ZxProgram *p, IndexMap modules, IndexMap func
     m->id = strings[m->id];
     for (uint32_t j = 0; j < m->export_count; j++) {
       m->exports[j].name = strings[m->exports[j].name];
-      m->exports[j].signature = strings[m->exports[j].signature];
     }
   }
   for (uint32_t i = 0; i < nf; i++) {

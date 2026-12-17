@@ -221,11 +221,10 @@ static void graph_module(Driver *d, GraphReader *g, GraphWrite ***all, uint32_t 
   uint32_t exports = graph_word(g);
   for (uint32_t i = 0; i < exports; i++) {
     uint32_t name = graph_word(g), slot = graph_word(g);
-    uint32_t public_type = graph_word(g), callable = graph_word(g);
+    uint32_t callable = graph_word(g);
     printf("%s{\"name\":", i ? "," : "");
     string(d, stdout, d->runtime->program.strings[name], 1);
-    printf(",\"slot\":%u,\"publicType\":", slot);
-    string(d, stdout, d->runtime->program.strings[public_type], 1);
+    printf(",\"slot\":%u", slot);
     if (callable != UINT32_MAX) {
       printf(",\"signature\":%u", callable);
     }

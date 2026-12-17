@@ -1,5 +1,4 @@
 #include "../zx/json.h"
-#include "binding_name.h"
 #include "../zx/opcodes.h"
 #include "driver.h"
 #include <stdlib.h>
@@ -156,8 +155,6 @@ void driver_inspect(Driver *d, const ZxImageLayout *layout,
       ZxExport *e = &m->exports[j];
       fputs(j ? ", {\"name\": " : "{\"name\": ", stdout);
       string(d, stdout, p->strings[e->name], 1);
-      fputs(", \"type\": ", stdout);
-      string(d, stdout, p->strings[e->signature], 1);
       printf(", \"slot\": %u, \"kind\": \"%s\"", e->slot, type_name(e->type));
       fputc('}', stdout);
     }
@@ -208,26 +205,6 @@ void driver_declarations(Driver *d, const char *image, const char *types,
   FILE *out = host_fopen(file, "wb");
   if (!out) {
     zx_error("cannot write %s", file);
-  }
-  ZxProgram *p = &d->runtime->program;
-  ZxModule *m = &p->modules[p->root];
-  for (uint32_t i = 0; i < m->export_count; i++) {
-    ZxExport *e = &m->exports[i];
-    char *name = zx_to_utf8(d->runtime, p->strings[e->name]);
-    if (!strcmp(name, "default")) {
-      fputs("declare const _default: ", out);
-      string(d, out, p->strings[e->signature], 0);
-      fputs(";\nexport default _default;\n", out);
-    } else if (binding_needs_alias(name)) {
-      fprintf(out, "declare const _kw_%s: ", name);
-      string(d, out, p->strings[e->signature], 0);
-      fprintf(out, ";\nexport { _kw_%s as %s };\n", name, name);
-    } else {
-      fprintf(out, "export declare const %s: ", name);
-      string(d, out, p->strings[e->signature], 0);
-      fputs(";\n", out);
-    }
-    free(name);
   }
   if ((types_size && fwrite(types, 1, types_size, out) != types_size) || fclose(out)) {
     zx_error("cannot finish %s", file);

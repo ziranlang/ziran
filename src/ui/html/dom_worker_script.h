@@ -160,9 +160,7 @@ static ZxValue append_script(ZxRuntime *r, ZxRuntime *image) {
   module->id = map[module->id];
   module->init += first;
   for (uint32_t i = 0; i < module->export_count; i++) {
-    ZxExport *e = module->exports + i;
-    e->name = map[e->name];
-    e->signature = map[e->signature];
+    module->exports[i].name = map[module->exports[i].name];
   }
   for (uint32_t i = 0; i < q->function_count; i++) {
     ZxFunction *f = p->functions + p->function_count++;

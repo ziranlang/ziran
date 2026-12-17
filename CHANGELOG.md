@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Keep TypeScript types out of ZX images. Export records hold only a name,
+  a slot and an optional callable signature, and the string pool keeps no
+  declaration text. `ziran build` writes public types to the `.zx.d.ts` file
+  beside each image, binary `.zx` imports are checked against that file, and
+  emitted `export declare` declarations parse as top-level declarations.
+
 - Run Lua `math.random` on the shared `math` generator and Lua string patterns
   on the shared `text` byte-span matcher. Lua keeps its seeds, one-based
   indices, captures, errors and replacement policy in its adapter.

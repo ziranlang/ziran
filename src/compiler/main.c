@@ -539,7 +539,7 @@ int main(int argc, char **argv) {
       }
     } else {
       emit(&d, NULL, output, 0, image);
-      if (!lua_source) {
+      if (public_types) {
         driver_declarations(&d, output, public_types, types_size);
       }
       puts(output);

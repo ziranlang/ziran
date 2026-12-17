@@ -750,9 +750,7 @@ static void binary_module(Frontend *f, SourceModule *m) {
     for (uint32_t j = 0; j < value.export_count; j++) {
       value.exports[j] = q->modules[i].exports[j];
       value.exports[j].name = strings[value.exports[j].name];
-      value.exports[j].signature = strings[value.exports[j].signature];
       if (modules[i] < mb && (old->exports[j].name != value.exports[j].name ||
-                              old->exports[j].signature != value.exports[j].signature ||
                               old->exports[j].slot != value.exports[j].slot ||
                               old->exports[j].type != value.exports[j].type)) {
         binary_conflict(f, m, modules[i], "export layout");
@@ -865,59 +863,38 @@ static void binary_module(Frontend *f, SourceModule *m) {
   for (uint32_t i = 0; i < root->export_count; i++) {
     ZxExport *e = &root->exports[i];
     char *name = zx_to_utf8(f->runtime, p->strings[e->name]);
-    Node *n = source_node(&m->source, N_NAME, 0);
-    n->text = source_text(&f->arena, name, strlen(name));
+    Symbol *s = frontend_find(m->scope, name, 0);
+    if (!s || !(s->declaration->flags & F_EXPORT)) {
+      source_error(&m->source, 0, "binary export %s requires an external declaration",
+                   name);
+    }
     free(name);
-    Symbol *s = frontend_declare(f, m->scope, n->text, n, 0);
+    s = frontend_resolve(s);
     s->slot = e->slot;
     s->module = m;
-    n->annotation = frontend_binary_signature(f, m, e->signature);
   }
   zx_dispose(&input);
 }
 
-/* Public signatures use the same type grammar as source declarations. */
-Node *frontend_binary_signature(Frontend *f, SourceModule *m, uint32_t id) {
-  size_t length;
-  char *signature =
-      zx_to_utf8_bytes(f->runtime, f->runtime->program.strings[id], &length);
-  Source *types = source_alloc(&f->arena, sizeof *types);
-  *types =
-      (Source){m->path, source_text(&f->arena, signature, length), length, &f->arena};
-  free(signature);
-  extern Node *compiler_parse_type(Source *);
-  return compiler_parse_type(types);
-}
+static SourceModule *load_module(Frontend *, const char *, Scope *, int, const char *);
 
+/* Language types belong to the published declaration file, never the image. */
 static void binary_types(Frontend *f, SourceModule *m) {
   const char *path = package_type_interface(f, m->path, &m->image_origin);
   if (!path) {
-    return;
+    source_error(&m->source, 0,
+                 "binary imports require an external .d.ts declaration file");
   }
-  size_t size;
-  const char *text = frontend_read_source(f, path, &size);
-  char *types = source_alloc(&f->arena, size + 1), *out = types;
-  while (*text) {
-    const char *newline = strchr(text, '\n');
-    const char *end = newline ? newline + 1 : text + strlen(text);
-    if (!strncmp(text, "export type ", sizeof("export type ") - 1) ||
-        !strncmp(text, "type ", sizeof("type ") - 1)) {
-      size_t length = (size_t)(end - text);
-      memcpy(out, text, length);
-      out += length;
+  SourceModule *declarations = load_module(f, path, f->builtins, 0, NULL);
+  m->scope = declarations->scope;
+  m->type_exports = declarations->type_exports;
+  Scope *queries = m->scope->queries;
+  for (Symbol *s = queries ? queries->symbols : NULL; s; s = s->next) {
+    if (s->is_type || !(s->declaration->flags & F_EXPORT)) {
+      continue;
     }
-    text = end;
-  }
-  *out = 0;
-  Source *declarations = source_alloc(&f->arena, sizeof *declarations);
-  *declarations = (Source){path, types, (size_t)(out - types), &f->arena};
-  Node *tree = source_parse(declarations, 0);
-  for (Node *n = tree->items; n; n = n->next) {
-    if (n->kind != N_TYPE) {
-      source_error(declarations, n->start, "invalid published type declaration");
-    }
-    n->scope = m->scope;
-    n->symbol = frontend_declare(f, m->scope, n->text, n, 1);
+    Symbol *binding = frontend_declare(f, m->scope, s->name, s->declaration, 0);
+    binding->alias = s;
   }
 }
 
@@ -1959,6 +1936,9 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
     source_error(&f.entry->source, 0, "choose a main function or a default UI export");
   }
   if (declarations) {
+    if (!f.entry->c99 || ((C99 *)f.entry->c99)->exports) {
+      frontend_value_declarations(&f, f.entry, declarations);
+    }
     if (f.entry->c99) {
       c99_declarations(f.entry->c99, declarations);
     } else {

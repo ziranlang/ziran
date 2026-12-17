@@ -3589,7 +3589,7 @@ static Node *parse_statement_body(Parser *p) {
       *l = look;
       int ambient = p->ambient;
       p->ambient = 1;
-      n = parse_statement(p);
+      n = parse_statement_body(p);
       p->ambient = ambient;
       n->flags |= F_AMBIENT;
       return n;
@@ -3736,7 +3736,7 @@ static Node *parse_statement_body(Parser *p) {
             "TS2668: Export modifier cannot be applied to ambient modules.");
       }
     }
-    n = parse_statement(p);
+    n = parse_statement_body(p);
     class_declaration_binding(n)->flags |= F_EXPORT;
     if (!p->ambient && n->kind == N_VARIABLES &&
         !frontend_javascript_source(l->source)) {

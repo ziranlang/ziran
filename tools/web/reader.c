@@ -27,7 +27,7 @@ const uint32_t *read_graph(const unsigned char *bytes, size_t size) {
   uint64_t count = 8 + 2ull * p->string_count + 4ull * p->module_count +
                    10ull * p->function_count + 4ull * p->resource_count;
   for (uint32_t i = 0; i < p->module_count; i++) {
-    count += 4ull * p->modules[i].export_count;
+    count += 3ull * p->modules[i].export_count;
   }
   uint32_t *views = count <= SIZE_MAX / 4 ? malloc(count * 4) : NULL;
   if (!views) {
@@ -56,7 +56,6 @@ const uint32_t *read_graph(const unsigned char *bytes, size_t size) {
       const ZxExport *e = &m->exports[j];
       *at++ = e->name;
       *at++ = e->slot;
-      *at++ = e->signature;
       *at++ = e->type;
     }
   }

@@ -156,9 +156,10 @@ const elapsed = Temporal.Duration.from(&quot;PT1H30M&quot;);
           <h2 id="supported-source-constructs">Supported source constructs</h2>
           <ul>
             <li>
-              Static relative TypeScript/TSX imports and <code>.zx</code> imports with
-              embedded public types; generated <code>.zx.d.ts</code> companions support
-              editors. Named exports and default values. Dependency initialization is
+              Static relative TypeScript/TSX imports and <code>.zx</code> imports. A
+              <code>.zx</code> import is typed by the <code>.zx.d.ts</code> file that
+              the build writes beside the image; the image carries no source-language
+              types. Named exports and default values. Dependency initialization is
               ordered; cyclic initialization and external package runtimes are rejected.
             </li>
             <li>

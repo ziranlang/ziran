@@ -3378,7 +3378,7 @@ static size_t spread_count(ZxRuntime *r, const ZxValue *entries, size_t count) {
         const ZxHeap *s = entries[i].heap;
         n = 0;
         for (size_t j = 0; j < s->length; n++) {
-          j += pair_at(s->text, s->length, j) ? 2 : 1;
+          j += zx_text_pair_at(s->text, s->length, j) ? 2 : 1;
         }
       } else if (entries[i].type == ZX_ARRAY) {
         n = entries[i].heap->length;
@@ -3400,7 +3400,7 @@ static void spread_into(ZxRuntime *r, ZxValue *out, const ZxValue *entries,
     if (zx_truth(entries[i + 1]) && entries[i].type == ZX_STRING) {
       const ZxHeap *s = entries[i].heap;
       for (size_t j = 0; j < s->length;) {
-        size_t width = pair_at(s->text, s->length, j) ? 2 : 1;
+        size_t width = zx_text_pair_at(s->text, s->length, j) ? 2 : 1;
         *out++ = string_span(r, s->text + j, width);
         j += width;
       }

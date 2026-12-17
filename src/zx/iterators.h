@@ -163,7 +163,7 @@ static ZxValue string_iterator_next(ZxRuntime *r, ZxValue fn, const ZxValue *arg
     fn.heap->items[0] = zx_void();
     return iterator_step(r, 1, zx_void());
   }
-  size_t width = pair_at(text.heap->text, text.heap->length, index) ? 2 : 1;
+  size_t width = zx_text_pair_at(text.heap->text, text.heap->length, index) ? 2 : 1;
   fn.heap->items[1].number += width;
   return iterator_step(r, 0, zx_string(r, text.heap->text + index, width));
 }

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Use the shared `text` casing core for JavaScript string casing, RegExp
+  code-point scanning and CSS uppercase text, removing the runtime's own
+  Unicode case tables.
+
 - Run Android provider work that must reach the main thread through one
   bounded rendezvous that a UI waiting on the ZX runtime services, so file
   pickers and print dialogs never time out against the runtime thread.

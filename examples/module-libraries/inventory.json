@@ -1490,6 +1490,20 @@
     "example": true
   },
   {
+    "module": "text/casing",
+    "source": "text/casing.c",
+    "package": "ziran/text",
+    "entry": "casing",
+    "example": true
+  },
+  {
+    "module": "text/pattern",
+    "source": "text/pattern.c",
+    "package": "ziran/text",
+    "entry": "pattern",
+    "example": true
+  },
+  {
     "module": "theme/system",
     "source": "theme/system.ts",
     "package": "ziran/theme",

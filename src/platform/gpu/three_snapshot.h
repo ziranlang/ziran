@@ -2,7 +2,10 @@
 #define ZIRAN_GPU_THREE_SNAPSHOT_H
 #include "../../ui/scene3d.h"
 typedef unsigned char *(*GpuThreeDecoder)(const AppImage *, int *, int *);
-Scene3d *gpu_three_snapshot(const Scene3d *, GpuThreeDecoder);
+typedef struct GpuThreeCache GpuThreeCache;
+GpuThreeCache *gpu_three_cache_create(GpuThreeDecoder);
+void gpu_three_cache_destroy(GpuThreeCache *);
+Scene3d *gpu_three_snapshot(GpuThreeCache *, const Scene3d *);
 void gpu_three_snapshot_destroy(Scene3d *);
 unsigned char *gpu_three_snapshot_decode(const AppImage *, int *, int *);
 #endif

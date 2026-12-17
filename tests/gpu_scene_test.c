@@ -120,8 +120,15 @@ static void rect(App *a, int x, int y, int w, int h, int radius, unsigned long c
   a->paint[a->npaint++] = (AppPaint){.kind = PaintRect, .index = n};
 }
 
+static const unsigned char encoded[4] = {1, 2, 3, 4}, broken[4] = {9, 9, 9, 9};
+static int decodes;
+
 static unsigned char *decode(const AppImage *im, int *w, int *h) {
-  assert(im->source == (void *)42);
+  assert(im->bytes == encoded || im->bytes == broken);
+  decodes++;
+  if (im->bytes == broken) {
+    return NULL;
+  }
   *w = *h = 2;
   unsigned char *p = malloc(16);
   memset(p, 127, 16);
@@ -129,30 +136,67 @@ static unsigned char *decode(const AppImage *im, int *w, int *h) {
 }
 
 static void snapshot_test(void) {
-  float pos[] = {1, 2, 3};
-  Scene3dGeometry geometry = {.positions = pos, .vertex_count = 1};
-  Scene3dUniform uniform = {.name = "texture",
-                            .type = Scene3dUniformTexture,
-                            .image = {.source = (void *)42}};
+  float pos[] = {1, 2, 3}, palette[16] = {5};
+  Scene3dGeometry geometry = {.positions = pos, .vertex_count = 1, .key = 7};
+  Scene3dUniform uniforms[3] = {
+      {.name = "texture",
+       .type = Scene3dUniformTexture,
+       .image = {.bytes = encoded, .length = 4, .resource = 3}},
+      {.name = "jointPalette",
+       .type = Scene3dUniformTexture,
+       .image = {.bytes = (const unsigned char *)palette,
+                 .length = sizeof palette,
+                 .mime = "application/x-ziran-skin-palette",
+                 .resource = -9}},
+      {.name = "pending", .type = Scene3dUniformTexture, .image = {.resource = -5}}};
   Scene3dMaterial material = {.has_map = 1,
-                              .map = {.source = (void *)42},
+                              .map = {.bytes = encoded, .length = 4, .resource = 3},
                               .vertex_shader = "void main(){}",
-                              .uniforms = &uniform,
-                              .uniform_count = 1};
-  Scene3dDraw d = {.geometry = &geometry, .material = &material};
-  Scene3d original = {.width = 1, .height = 1, .draws = &d, .draw_count = 1};
-  Scene3d *copy = gpu_three_snapshot(&original, decode);
-  assert(copy);
+                              .uniforms = uniforms,
+                              .uniform_count = 3};
+  Scene3dDraw d[2] = {{.geometry = &geometry, .material = &material},
+                      {.geometry = &geometry, .material = &material}};
+  Scene3d original = {.width = 1, .height = 1, .draws = d, .draw_count = 2};
+  assert(!gpu_three_cache_create(NULL));
+  GpuThreeCache *cache = gpu_three_cache_create(decode);
+  Scene3d *copy = gpu_three_snapshot(cache, &original);
+  assert(copy && decodes == 1);
   pos[0] = 99;
-  uniform.name = "gone";
+  uniforms[0].name = "gone";
+  const Scene3dMaterial *m = copy->draws[0].material;
+  assert(copy->draws[1].geometry == copy->draws[0].geometry &&
+         copy->draws[1].material == m);
   assert(copy->draws[0].geometry->positions[0] == 1);
-  assert(!strcmp(copy->draws[0].material->uniforms[0].name, "texture"));
+  assert(!strcmp(m->uniforms[0].name, "texture"));
+  assert(m->map.bytes == m->uniforms[0].image.bytes && m->map.resource < 0);
+  const AppImage *skin = &m->uniforms[1].image;
+  assert(
+      skin->bytes != (const unsigned char *)palette && skin->length == sizeof palette &&
+      !strcmp(skin->mime, "application/x-ziran-skin-palette") && skin->resource == -9);
+  assert(!m->uniforms[2].image.bytes && m->uniforms[2].image.resource == -5);
   int w, h;
-  unsigned char *p = gpu_three_snapshot_decode(&copy->draws[0].material->map, &w, &h);
+  unsigned char *p = gpu_three_snapshot_decode(&m->map, &w, &h);
   assert(p && w == 2 && h == 2 && p[0] == 127);
   free(p);
+  palette[0] = 6;
+  Scene3d *next = gpu_three_snapshot(cache, &original);
+  assert(next && decodes == 1);
+  assert(next->draws[0].geometry == copy->draws[0].geometry);
+  assert(next->draws[0].material->map.bytes == m->map.bytes);
+  assert(next->draws[0].material->map.resource == m->map.resource);
+  assert(((const float *)next->draws[0].material->uniforms[1].image.bytes)[0] == 6);
+  gpu_three_cache_destroy(cache);
   gpu_three_snapshot_destroy(copy);
-  assert(!gpu_three_snapshot(&original, NULL));
+  assert(next->draws[0].geometry->positions[0] == 1);
+  gpu_three_snapshot_destroy(next);
+  cache = gpu_three_cache_create(decode);
+  material.map.bytes = broken;
+  assert(!gpu_three_snapshot(cache, &original));
+  material.map.resource = -4;
+  Scene3d *pending = gpu_three_snapshot(cache, &original);
+  assert(pending && !pending->draws[0].material->map.bytes);
+  gpu_three_snapshot_destroy(pending);
+  gpu_three_cache_destroy(cache);
 }
 
 static int shared_image(void *u, GpuBuilder *b, const AppImage *im) {

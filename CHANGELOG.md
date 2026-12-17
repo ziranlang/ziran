@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Lex JSON.parse input with the shared `json` RFC 8259 rules that the native
+  JSON provider also uses, keeping the runtime's fast path, messages and
+  error positions.
+
 - Lower scalar C functions to typed ZX registers and direct native typed calls,
   with no boxing of integer or floating-point values; recursive Fibonacci runs
   about 40 times faster and within 1.5 times of cleverWASM.

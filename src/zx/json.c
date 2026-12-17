@@ -1,6 +1,7 @@
 /* JSON operates on runtime values; it has no platform or application state. */
 #include "json.h"
 #include "../numeric_text.h"
+#include "../../modules/json/lex.h"
 #include "heap.h"
 #include <math.h>
 #include <stdlib.h>
@@ -65,8 +66,7 @@ static void *memory(size_t n) {
 }
 
 static void skip(Parser *p) {
-  while (p->at < p->length && (p->text[p->at] == ' ' || p->text[p->at] == '\n' ||
-                               p->text[p->at] == '\r' || p->text[p->at] == '\t')) {
+  while (p->at < p->length && ziran_json_space(p->text[p->at])) {
     p->at++;
   }
 }
@@ -103,27 +103,21 @@ static ZxValue unescaped_string(Parser *p, size_t start, size_t length, int key)
   return *slot = zx_string(p->runtime, text, length);
 }
 
+/* Decode in order so errors still report the first invalid or missing unit. */
 static unsigned unicode_escape(Parser *p) {
-  /* A zero entry marks an invalid digit. Decode in order so errors
-   * still report the first invalid or missing unit. */
-  static const unsigned char hex[] = {
-      ['0'] = 1,  ['1'] = 2,  ['2'] = 3,  ['3'] = 4,  ['4'] = 5,  ['5'] = 6,
-      ['6'] = 7,  ['7'] = 8,  ['8'] = 9,  ['9'] = 10, ['a'] = 11, ['b'] = 12,
-      ['c'] = 13, ['d'] = 14, ['e'] = 15, ['f'] = 16, ['A'] = 11, ['B'] = 12,
-      ['C'] = 13, ['D'] = 14, ['E'] = 15, ['F'] = 16};
   unsigned c = 0;
   size_t count = p->length - p->at;
   if (count > 4) {
     count = 4;
   }
   for (size_t i = 0; i < count; i++) {
-    unsigned h = p->text[p->at + i];
-    if (h >= sizeof hex || !hex[h]) {
+    int h = ziran_json_hex(p->text[p->at + i]);
+    if (h < 0) {
       p->at += i + 1;
       fail(p, "invalid Unicode escape");
       return 0;
     }
-    c = c * 16 + hex[h] - 1;
+    c = c * 16 + (unsigned)h;
   }
   p->at += count;
   if (count < 4) {
@@ -194,22 +188,12 @@ static ZxValue string(Parser *p, int key) {
         break;
       }
       c = p->text[p->at++];
-      if (c == 'b') {
-        c = '\b';
-      } else if (c == 'f') {
-        c = '\f';
-      } else if (c == 'n') {
-        c = '\n';
-      } else if (c == 'r') {
-        c = '\r';
-      } else if (c == 't') {
-        c = '\t';
-      } else if (c == 'u') {
+      if (c == 'u') {
         c = unicode_escape(p);
         if (p->error) {
           break;
         }
-      } else if (c != '"' && c != '\\' && c != '/') {
+      } else if (!(c = ziran_json_escape(c))) {
         fail(p, "invalid string escape");
         break;
       }
@@ -231,41 +215,19 @@ static ZxValue string(Parser *p, int key) {
   return fail(p, "unterminated string");
 }
 
-static int digit(Parser *p) {
-  return p->at < p->length && p->text[p->at] >= '0' && p->text[p->at] <= '9';
-}
-
 static ZxValue number(Parser *p) {
-  size_t start = p->at;
-  int negative = take(p, '-');
-  size_t integer_start = p->at;
-  if (!take(p, '0')) {
-    if (!digit(p)) {
-      return fail(p, "expected number");
-    }
-    while (digit(p)) {
-      p->at++;
-    }
-  }
-  size_t integer_end = p->at;
-  if (take(p, '.')) {
-    if (!digit(p)) {
-      return fail(p, "expected fractional digit");
-    }
-    while (digit(p)) {
-      p->at++;
-    }
-  }
-  if (take(p, 'e') || take(p, 'E')) {
-    if (!take(p, '+')) {
-      take(p, '-');
-    }
-    if (!digit(p)) {
-      return fail(p, "expected exponent digit");
-    }
-    while (digit(p)) {
-      p->at++;
-    }
+  size_t start = p->at, integer_end = start;
+  int negative = p->text[start] == '-';
+  size_t integer_start = start + (size_t)negative;
+  switch (ziran_json_number(p->text, p->length, &p->at, &integer_end)) {
+  case ZIRAN_JSON_NUMBER_INTEGER:
+    return fail(p, "expected number");
+  case ZIRAN_JSON_NUMBER_FRACTION:
+    return fail(p, "expected fractional digit");
+  case ZIRAN_JSON_NUMBER_EXPONENT:
+    return fail(p, "expected exponent digit");
+  case ZIRAN_JSON_NUMBER_OK:
+    break;
   }
   if (p->at == integer_end && integer_end - integer_start <= 15) {
     uint64_t magnitude = 0;

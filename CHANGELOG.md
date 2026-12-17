@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Keep proven numeric and boolean register types across branches and loops in
+  native builds. Remove redundant range checks on sums and differences of
+  32-bit operands while preserving dynamic conversions and debug hooks.
+
 - Require ZX04 for package entries, including packages without an explicit
   `imageFormat`. Check each image header before accepting the artifact.
 

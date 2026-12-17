@@ -35,6 +35,7 @@ type Value = {
   id?: number;
   constant?: number;
   local?: number;
+  wide?: number;
   low?: Projection;
 };
 type Binding = { module: number; slot: number; value: Function };
@@ -102,6 +103,17 @@ function literal(lo: number, hi: number): Value {
         : "f64",
     constant
   };
+}
+
+function widened(v: Value): Value {
+  return v?.wide === undefined
+    ? v
+    : {
+        kind: "f64",
+        local: v.wide,
+        constant: v.constant,
+        low: { max: 0xffffffff, bytes: [~v.local] }
+      };
 }
 
 function read(v: Value) {
@@ -405,6 +417,7 @@ class PackedWords {
 class Frame {
   packed = new PackedWords();
   code: number[] = [];
+  joins = new Set<number>();
   locals: number[] = [];
   assignments: { start: number; end: number; local: number }[] = [];
   slots = new Map<number, number>();
@@ -471,50 +484,60 @@ class Frame {
     projected?: Projection,
     pure = true
   ) {
-    if (this.widen.has(r) && (kind === "i32" || kind === "u32")) {
-      // Evaluate once, retaining the exact integer projection when a reused
-      // physical register also needs a double representation on another edge.
-      const bits = this.assign(r, I32, bytes, pure);
-      const local = this.assign(r, F64, [~bits, kind === "u32" ? op.floatu : op.float]);
-      this.regs[r] = { kind: "f64", local, low: { max: 0xffffffff, bytes: [~bits] } };
-      return;
-    }
     const local = this.assign(r, machine({ kind }), bytes, pure);
+    // A register can also hold unrelated temporaries elsewhere in the frame.
+    // Keep the original signedness for their reads. Only mixed joins need
+    // the double, and finish() removes any unused representation.
+    const wide =
+      this.widen.has(r) && (kind === "i32" || kind === "u32")
+        ? this.assign(r, F64, [~local, kind === "u32" ? op.floatu : op.float])
+        : undefined;
     const low = projected
       ? { max: projected.max, bytes: [~this.assign(r, I32, projected.bytes)] }
       : undefined;
-    this.regs[r] = { kind, local, id, low };
+    this.regs[r] = { kind, local, id, low, wide };
   }
   // Negative tokens denote local.get and 256 + index denotes local.set.
   // Mark from observable operations through all branches and loop iterations.
   // The unused representation of each numeric expression disappears here.
   finish() {
+    // A physical local can be reused by unrelated expressions. Within a
+    // straight-line region each read depends only on its last assignment
+    // (keyed by start offset). At an entry with multiple possible paths,
+    // a negative key conservatively reaches all assignments of that local.
     const definitions = new Map<number, number[]>();
-    const needed = new Set<number>();
+    const latest = new Map<number, number>();
+    const roots: number[] = [];
     let cursor = 0;
-    const visit = (start: number, end: number) => {
+    const visit = (start: number, end: number, uses: number[]) => {
       for (let pc = start; pc < end; pc++) {
-        if (this.code[pc] < 0) {
-          needed.add(~this.code[pc]);
+        if (this.joins.has(pc)) {
+          latest.clear();
+        }
+        const token = this.code[pc];
+        if (token < 0) {
+          uses.push(latest.get(~token) ?? token);
+        } else if (token >= 256) {
+          latest.delete(token - 256);
         }
       }
     };
     for (const { local, start, end } of this.assignments) {
-      visit(cursor, start);
-      if (!definitions.has(local)) {
-        definitions.set(local, []);
+      visit(cursor, start, roots);
+      const deps: number[] = [];
+      visit(start, end, deps);
+      definitions.set(start, deps);
+      latest.set(local, start);
+      if (!definitions.has(~local)) {
+        definitions.set(~local, []);
       }
-      const deps = definitions.get(local);
-      for (let i = start; i < end; i++) {
-        if (this.code[i] < 0) {
-          deps.push(~this.code[i]);
-        }
-      }
+      definitions.get(~local).push(start);
       cursor = end;
     }
-    visit(cursor, this.code.length);
-    for (const local of needed) {
-      for (const dep of definitions.get(local) ?? []) {
+    visit(cursor, this.code.length, roots);
+    const needed = new Set(roots);
+    for (const key of needed) {
+      for (const dep of definitions.get(key) ?? []) {
         needed.add(dep);
       }
     }
@@ -525,8 +548,8 @@ class Frame {
         tokens.push(this.code[cursor++]);
       }
     };
-    for (const { local, start, end } of this.assignments) {
-      if (!needed.has(local)) {
+    for (const { start, end } of this.assignments) {
+      if (!needed.has(start)) {
         append(start);
         cursor = end;
       }
@@ -584,19 +607,17 @@ class Frame {
     let again = false;
     for (let i = 0; i < incoming.length; i++) {
       if (incoming[i] && !same(incoming[i], this.regs[i])) {
-        if (
-          this.regs[i] &&
-          numeric(incoming[i]) &&
-          numeric(this.regs[i]) &&
-          incoming[i].kind !== this.regs[i].kind &&
-          !this.widen.has(i)
-        ) {
-          this.widen.add(i);
-          again = true;
-          continue;
-        }
-        const x = incoming[i],
+        let x = incoming[i],
           y = this.regs[i];
+        if (y && numeric(x) && numeric(y) && x.kind !== y.kind) {
+          if (!this.widen.has(i)) {
+            this.widen.add(i);
+            again = true;
+            continue;
+          }
+          incoming[i] = x = widened(x);
+          y = widened(y);
+        }
         const compatible =
           y &&
           x.kind === y.kind &&
@@ -621,7 +642,7 @@ class Frame {
           continue;
         }
         incoming[i] = compatible
-          ? { kind: x.kind, id: x.id, local: x.local, low }
+          ? { kind: x.kind, id: x.id, local: x.local, wide: x.wide, low }
           : undefined;
       }
     }
@@ -895,6 +916,7 @@ class Frame {
           // Copy both representations into the destination's own locals, even
           // when a loop or branch widens the destination to f64.
           this.set(a, src.kind, read(src), src.id, src.low);
+          this.regs[a].constant = src.constant;
         } else {
           this.regs[a] = src;
         }
@@ -1088,6 +1110,7 @@ class Frame {
     for (this.pc = 0; this.pc <= code.length; this.pc++) {
       const pc = this.pc;
       if (flow.targets.has(pc)) {
+        this.joins.add(this.code.length);
         this.packed.clear();
       }
       const incoming = this.targets.get(pc);
@@ -1102,6 +1125,9 @@ class Frame {
         this.label(label);
         if (label.kind === "loop" && this.live) {
           for (let r = 0; r < this.regs.length; r++) {
+            // The back edge is emitted after the body. Use the common
+            // representation before compiling any reads at the header.
+            this.regs[r] = widened(this.regs[r]);
             if (this.unknown.has(pc * 512 + r)) {
               this.regs[r] = undefined;
             } else if (this.varying.has(pc * 512 + r)) {

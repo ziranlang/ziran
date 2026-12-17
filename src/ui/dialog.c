@@ -16,6 +16,18 @@ int ui_dialog_allows(const Bundle *b, int index) {
   return !b->modal_root || ui_node_contains(b, b->modal_root - 1, index);
 }
 
+int ui_dialog_pointer_allows(const Bundle *b, int index) {
+  if (ui_dialog_allows(b, index)) {
+    return 1;
+  }
+  for (int at = index; at >= 0; at = b->node[at].parent) {
+    if (b->node[at].popover_open && b->node[at].popover_persistent) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static int tabindex(const Node *n, int *value) {
   for (int i = 0; i < n->nsem; i++) {
     if (n->sem[i].key == SEM_TABINDEX) {

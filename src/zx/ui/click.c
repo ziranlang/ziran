@@ -10,7 +10,7 @@ static int dispatch(int index, int secondary, ZxValue payload) {
   for (int at = index; at >= 0; at = zx_ui.bundle->node[at].parent) {
     const Node *node = &zx_ui.bundle->node[at];
     int handler = secondary ? node->context_event : node->event;
-    if (handler != 0xffff && ui_dialog_allows(zx_ui.bundle, at) &&
+    if (handler != 0xffff && ui_dialog_pointer_allows(zx_ui.bundle, at) &&
         !zx_ui_node_flag(node, SEM_DISABLED) &&
         !zx_ui_node_flag(node, SEM_ARIA_DISABLED) &&
         zx_truth(
@@ -32,7 +32,7 @@ int zx_ui_dispatch_click(int index, int x, int y, int detail) {
     Node *node = &zx_ui.bundle->node[at];
 #if defined(__linux__) && !defined(__ANDROID__)
     const char *url = ui_node_web_link(node);
-    if (url && ui_dialog_allows(zx_ui.bundle, at) &&
+    if (url && ui_dialog_pointer_allows(zx_ui.bundle, at) &&
         !zx_ui_node_flag(node, SEM_DISABLED) &&
         !zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
       platform_open_url(url);

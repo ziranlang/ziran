@@ -90,12 +90,14 @@ export function dialogHost(signal: AbortSignal) {
       ).filter(
         (element) =>
           element.tabIndex >= 0 &&
+          !element.closest("[data-ziran-persistent]") &&
           !element.matches(":disabled") &&
           element.getClientRects().length > 0
       );
       const current = controls.indexOf(document.activeElement as HTMLElement);
       if (
         !controls.length ||
+        current < 0 ||
         (event.shiftKey && current === 0) ||
         (!event.shiftKey && current === controls.length - 1)
       ) {

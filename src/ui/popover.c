@@ -15,7 +15,8 @@ int ui_popover_sync(PopoverState *state, DialogState *focus, Bundle *b) {
   static int nodes[BUNDLE_MAX_NODE];
   int count = 0, changed = 0;
   for (int n = 0; n < b->nnode; n++) {
-    if (b->node[n].popover_open && ui_dialog_allows(b, n) && ui_node_visible(b, n)) {
+    if (b->node[n].popover_open && ui_dialog_pointer_allows(b, n) &&
+        ui_node_visible(b, n)) {
       nodes[count++] = n;
     }
   }
@@ -68,6 +69,25 @@ int ui_popover_sync(PopoverState *state, DialogState *focus, Bundle *b) {
         break;
       }
     }
+  }
+  // Stable partition: transient menus keep their opening order; floating
+  // players paint last even when a dialog or another menu opens later.
+  for (size_t i = 1; i < state->count; i++) {
+    PopoverLayer layer = state->layers[i];
+    int at = ui_node_find(b, layer.id);
+    if (at < 0 || b->node[at].popover_persistent) {
+      continue;
+    }
+    size_t j = i;
+    while (j > 0) {
+      int previous = ui_node_find(b, state->layers[j - 1].id);
+      if (previous < 0 || !b->node[previous].popover_persistent) {
+        break;
+      }
+      state->layers[j] = state->layers[j - 1];
+      j--;
+    }
+    state->layers[j] = layer;
   }
   for (size_t i = 0; i < state->count; i++) {
     int at = ui_node_find(b, state->layers[i].id);

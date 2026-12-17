@@ -4,6 +4,7 @@ export interface PopoverSurface {
   placement: string;
   x?: number;
   y?: number;
+  persistent?: boolean;
 }
 // Manual HTML popovers give controlled components a real browser top layer.
 // Placement and close requests follow the same policy as the native host.
@@ -13,13 +14,16 @@ export function popoverHost(
 ) {
   let opened: PopoverSurface[] = [];
   const restore = new WeakMap<HTMLElement, Element>();
+  const homes = new Map<HTMLElement, Comment>();
   let modal: HTMLDialogElement | undefined;
   document.addEventListener(
     "pointerdown",
     (event) => {
-      for (let attempts = opened.length; attempts > 0 && opened.length; attempts--) {
-        const current = opened.at(-1),
-          target = event.target as Node;
+      for (const current of [...opened].reverse()) {
+        if (current.persistent) {
+          continue;
+        }
+        const target = event.target as Node;
         const anchor = document.getElementById(current.anchor);
         if (current.element.contains(target) || anchor?.contains(target)) {
           return;
@@ -36,7 +40,7 @@ export function popoverHost(
   document.addEventListener(
     "keydown",
     (event) => {
-      const current = opened.at(-1);
+      const current = opened.findLast((surface) => !surface.persistent);
       if (event.key !== "Escape" || !current) {
         return;
       }
@@ -109,12 +113,14 @@ export function popoverHost(
     passive: true,
     capture: true
   });
-  return (wanted: PopoverSurface[], currentModal?: HTMLDialogElement) => {
+  const sync = (wanted: PopoverSurface[], currentModal?: HTMLDialogElement) => {
     if (!wanted.length && !opened.length) {
       return;
     }
     modal = currentModal;
-    wanted = wanted.filter((surface) => !modal || modal.contains(surface.element));
+    wanted = wanted.filter(
+      (surface) => surface.persistent || !modal || modal.contains(surface.element)
+    );
     for (let i = opened.length - 1; i >= 0; i--) {
       if (!wanted.some((surface) => surface.element === opened[i].element)) {
         const element = opened[i].element,
@@ -140,13 +146,34 @@ export function popoverHost(
       wanted.find((surface) => surface.element === current.element)
     );
     for (const surface of wanted) {
+      if (surface.persistent && modal && !modal.contains(surface.element)) {
+        const marker = document.createComment("floating layer");
+        surface.element.before(marker);
+        homes.set(surface.element, marker);
+        modal.append(surface.element);
+      }
       if (!opened.some((current) => current.element === surface.element)) {
         restore.set(surface.element, document.activeElement);
-        surface.element.showPopover();
         next.push(surface);
       }
     }
-    opened = next;
+    opened = next.sort((a, b) => Number(!!a.persistent) - Number(!!b.persistent));
+    for (const surface of opened) {
+      if (surface.persistent && surface.element.matches(":popover-open")) {
+        surface.element.hidePopover();
+      }
+      if (!surface.element.matches(":popover-open")) {
+        surface.element.showPopover();
+      }
+    }
     opened.forEach(place);
   };
+  // Restore logical parents before reconciliation; retain the same live nodes.
+  sync.restore = () => {
+    for (const [element, marker] of homes) {
+      marker.replaceWith(element);
+    }
+    homes.clear();
+  };
+  return sync;
 }

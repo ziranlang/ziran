@@ -4,7 +4,8 @@
 
 static int call(int index, int kind, ZxValue *event) {
   Node *n = &zx_ui.bundle->node[index];
-  if (n->pointer_event[kind] == 0xffff || !ui_dialog_allows(zx_ui.bundle, index) ||
+  if (n->pointer_event[kind] == 0xffff ||
+      !ui_dialog_pointer_allows(zx_ui.bundle, index) ||
       zx_ui_node_flag(n, SEM_DISABLED) || zx_ui_node_flag(n, SEM_ARIA_DISABLED)) {
     return 0;
   }

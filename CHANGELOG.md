@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep persistent floating popovers above dialogs and transient menus on native
+  and web, with pointer access and the dialog's keyboard focus boundary preserved.
+
 - Keep native caret and selection changes local when a field has no selection
   callback. Preserve pending edits and password masking without rebuilding the
   entire screen on selection notifications.

@@ -4277,6 +4277,7 @@ export function mount(runtime, container = document.body): MountedView {
     const start = focused?.selectionStart,
       end = focused?.selectionEnd;
     for (let pass = 0; ; pass++) {
+      syncPopovers.restore();
       // Guest bounds must observe a completed layout, never a half-patched
       // dialog or popover. A newly requested ID settles on the next pass.
       measuredLayout.clear();
@@ -4701,7 +4702,8 @@ export function mount(runtime, container = document.body): MountedView {
         anchor: evaluate(props.popoverAnchor),
         placement,
         x: evaluate(props.popoverX),
-        y: evaluate(props.popoverY)
+        y: evaluate(props.popoverY),
+        persistent: !!evaluate(props.popoverPersistent)
       });
     }
     let style = "";
@@ -4726,6 +4728,9 @@ export function mount(runtime, container = document.body): MountedView {
     };
     if (props.pointerMiddle === true) {
       attribute("data-ziran-pointer-middle", "");
+    }
+    if (evaluate(props.popoverPersistent)) {
+      attribute("data-ziran-persistent", "");
     }
     for (const name of Object.keys(props)) {
       const raw = props[name];
@@ -4757,6 +4762,7 @@ export function mount(runtime, container = document.body): MountedView {
           "popoverPlacement",
           "popoverX",
           "popoverY",
+          "popoverPersistent",
           "pointerMiddle"
         ].includes(name)
       ) {

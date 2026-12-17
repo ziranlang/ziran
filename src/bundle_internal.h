@@ -70,6 +70,7 @@ typedef struct {
   int popover_open, popover_order, dismiss_event, popover_end, popover_above;
   char *popover_anchor;
   int popover_point, popover_x, popover_y;
+  int popover_persistent;
   int pointer_event[6];
   int pointer_middle, swipe_threshold;
   int pinch_event, wheel_event, scroll_event, scroll_layout_event;

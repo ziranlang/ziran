@@ -38,9 +38,11 @@ int zx_ui_dismiss(void) {
     zx_ui_update();
     return 1;
   }
-  if (zx_ui.popovers.count) {
-    int at =
-        ui_node_find(zx_ui.bundle, zx_ui.popovers.layers[zx_ui.popovers.count - 1].id);
+  for (size_t i = zx_ui.popovers.count; i > 0; i--) {
+    int at = ui_node_find(zx_ui.bundle, zx_ui.popovers.layers[i - 1].id);
+    if (at >= 0 && zx_ui.bundle->node[at].popover_persistent) {
+      continue;
+    }
     if (at >= 0 && zx_ui.bundle->node[at].dismiss_event != 0xffff) {
       zx_call(zx_ui.runtime,
               zx_ui.events.heap->items[zx_ui.bundle->node[at].dismiss_event], NULL, 0);

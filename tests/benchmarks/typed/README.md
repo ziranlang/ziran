@@ -36,10 +36,25 @@ python3 -B tests/benchmarks/typed/run.py prepare "$before" "$work/recompiled" \
 - The C99 probe checks signed and unsigned conversions, shifts, wraparound,
   the first and last words and writes through overlapping byte and word
   pointers. Clang supplies the reference for the app and its Lua caller.
+- The signed-i32 division/remainder probe checks 90 nonzero-divisor boundary
+  pairs and 1,000 deterministic random pairs, including zero dividends, both
+  signs and `INT32_MIN / -1`. Python supplies the independent reference using
+  unbounded division truncated toward zero, forming the remainder before
+  wrapping the quotient to signed32. ZX04 defines the overflow pair as
+  `INT32_MIN` with zero remainder; the guest probe is never compiled as a
+  native C99 oracle. Preparation checks the saved image in portable, AOT and
+  browser modes with the existing execution profiles. This is a correctness
+  check and adds no timed case. Use fresh preparation folders so the frozen
+  input manifests include the new probe. It checks C99 expression semantics
+  without assuming which arithmetic instructions the frontend selects.
 - Node supplies independent output for the JavaScript conversion and mutable
   view probes and the [numeric and callback fixtures](../backends/README.md).
   The JavaScript probes cover loop-carried type changes, signed and unsigned
   joins, wide sums, BigInt coercion errors and live objects across collections.
+  Word remainder cases cover signed masks, unsigned shifts, mixed boundaries,
+  negative zero observed through its reciprocal, zero-divisor NaN, unproved
+  fractional and infinite operands, one-time object coercions, BigInt results
+  and errors, and branch/backedge type changes against the Node reference.
   The callback reference uses Node's Buffer for hex encoding. The ZX fixtures
   call the actual C99 bytes module. Web verification runs the saved images in
   Node, including the production Lua C/Wasm provider for the Lua consumer.

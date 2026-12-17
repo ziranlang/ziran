@@ -67,7 +67,7 @@ ZX_HEADERS += src/zx/lua_scalar.h src/zx/byte_loop.h src/zx/byte_builder.h src/z
 ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/platform/window.h src/zx/host_bindings.h
 ZX_HEADERS += src/zx/string_methods.h src/zx/string_case.h src/zx/unicode_lower.h src/zx/unicode_upper.h
 ZX_HEADERS += src/zx/small_heap.h src/zx/packed_leaf.h
-ZX_HEADERS += src/zx/trace_compiler.h src/zx/trace_x64.h
+ZX_HEADERS += src/zx/trace_compiler.h src/zx/trace_llvm.h src/zx/llvm_code.h
 ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/trace_reduce.h src/zx/trace_lua.h
 ZX_HEADERS += src/zx/native_abi.h src/zx/aot_profile.h src/zx/closure.h src/zx/ops03.h src/zx/i32.h src/zx/read03.h
 ZX_HEADERS += src/zx/module_import.h src/zx/disposal.h src/zx/function_members.h src/zx/uri.h src/zx/regexp.h src/zx/string_api.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/intl.h src/zx/intl_format.h src/zx/proxy.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/date.h src/zx/temporal.h src/zx/temporal_iso.h src/zx/temporal_duration.h src/zx/date_methods.h src/zx/locale_number.h
@@ -138,14 +138,26 @@ ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host
 # The DOM host shares these display-independent parsers with the UI runner.
 ZX_DOM_CSS := src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c $(CSS_MOTION_SRCS) $(CSS_NUMERIC_SRCS)
 CLI_RUNNER_INPUTS := src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_RUN_SRCS) $(RUNNER_FIXED_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py
+# Explicit native-loop mode reuses the optional guest compiler. Portable hosts
+# do not build, link or load LLVM. llvm-config is needed only for this target.
+LLVM_CONFIG ?= llvm-config-19
+$(BUILD_DIR)/libzxguest.so: src/zx/guest_llvm.c src/zx/llvm_code.h
+	@mkdir -p $(@D)
+	@set -e; output=$$(mktemp "$(@D)/.libzxguest.XXXXXXXX"); \
+	trap 'rm -f "$$output"' EXIT; \
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -Isrc -I$$($(LLVM_CONFIG) --includedir) \
+	  -DZIRAN_GUEST_LLVM -shared -fPIC -fvisibility=hidden src/zx/guest_llvm.c \
+	  $$($(LLVM_CONFIG) --ldflags --libs core executionengine mcjit native irreader passes --system-libs) \
+	  -Wl,--no-undefined -o "$$output"; mv -f "$$output" "$@"
+
 $(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS))
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.ziran-run.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
 	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler/runner" "$$output" $(CC) \
-	  -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) $(shell pkg-config --cflags libxml-2.0) \
+	  -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread $(shell pkg-config --cflags libxml-2.0) \
 	  -- $(ZX_RUN_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_POSIX_HOST) \
-	  --link -Wl,--export-dynamic -s $(shell pkg-config --libs libxml-2.0) -lm -ldl; \
+	  --link -Wl,--export-dynamic -s $(shell pkg-config --libs libxml-2.0) -lm -ldl -pthread; \
 	chmod u+x "$$output"; mv -f "$$output" "$@"
 
 # Loading unrelated GUI, provider and cross-compiler targets scans their

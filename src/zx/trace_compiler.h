@@ -3,13 +3,21 @@
 
 #include "runtime.h"
 
-#if defined(ZIRAN_POSIX_RUNNER) && defined(__linux__) && defined(__x86_64__) &&        \
-    !defined(__ILP32__)
-#define ZX_TRACE_X64 1
+#if defined(ZIRAN_POSIX_RUNNER) && defined(__linux__)
+#define ZX_TRACE_LLVM 1
+#include "llvm_code.h"
 #include <sys/mman.h>
+#include <dlfcn.h>
+#include <unistd.h>
+#include <stdlib.h>
+#include <string.h>
 #include <inttypes.h>
+#include <pthread.h>
+#include <sys/resource.h>
+#include <sys/stat.h>
+#include <time.h>
 
-/* One private code page per trace cache slot, on the root runtime's thread.
+/* Bounded LLVM code published at checked entries on the runtime thread.
    A trace cannot suspend, call out, collect or replace another trace. */
 enum {
   ZX_JIT_SLOTS = sizeof(((ZxRuntime *)0)->trace_sites) / sizeof(void *),
@@ -18,22 +26,215 @@ enum {
   ZX_JIT_BUDGET = 32
 };
 
+/* Jobs own bounded immutable IR, never a VM, heap, frame, trace-cache address
+   or output pointer. One low-priority compiler worker runs per native runtime. */
 typedef struct {
-  void *page;
-  unsigned heat, lookahead;
-  unsigned wide_entry, wide_slot;
+  unsigned refs, busy, started;
+  pthread_t thread;
+  char error[192];
+  uint64_t elapsed;
+  void *library;
+  ZxGuestCompile generate;
+  char path[4096];
+} ZxLoopWorker;
+
+typedef struct {
+  unsigned refs, ready, cancelled;
+  ZxLoopWorker *worker;
+  ZxGuestCode native, wide;
+  char *ir[2];
+  size_t length[2];
+  uint64_t elapsed;
+  unsigned wide_slot, lookahead;
+  int map_only;
+  char error[192];
+} ZxLoopJob;
+
+typedef struct {
+  ZxGuestCode native, wide;
+  ZxLoopJob *pending;
+  unsigned heat, lookahead, wide_slot;
   int map_only, attempted;
 } ZxLoopCode;
 
 typedef struct {
   ZxRuntime *runtime;
+  ZxLoopWorker *worker;
   ZxLoopCode slots[ZX_JIT_SLOTS];
-  void *output; /* Numeric appends, or borrowed slots followed by parsed numbers. */
-  unsigned attempts, compiled, bytes;
+  void *output;
+  unsigned attempts, compiled, bytes, cancelled;
   uint64_t compile_ns, entries, iterations;
 } ZxLoopCompiler;
 
 extern _Thread_local ZxLoopCompiler *zx_loop_compiler;
+
+static inline void zx_loop_mapping_drop(ZxGuestCode *code) {
+  if (code->base && munmap(code->base, code->mapped)) {
+    abort();
+  }
+  *code = (ZxGuestCode){0};
+}
+
+static inline void zx_loop_worker_drop(ZxLoopWorker *worker) {
+  if (__atomic_sub_fetch(&worker->refs, 1, __ATOMIC_ACQ_REL) == 0) {
+    if (worker->library) {
+      dlclose(worker->library);
+    }
+    free(worker);
+  }
+}
+
+static inline void zx_loop_job_drop(ZxLoopJob *job) {
+  if (__atomic_sub_fetch(&job->refs, 1, __ATOMIC_ACQ_REL) == 0) {
+    zx_loop_mapping_drop(&job->native);
+    zx_loop_mapping_drop(&job->wide);
+    free(job->ir[0]);
+    free(job->ir[1]);
+    zx_loop_worker_drop(job->worker);
+    free(job);
+  }
+}
+
+static inline uint64_t zx_loop_ticks(void) {
+  struct timespec now;
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  return (uint64_t)now.tv_sec * UINT64_C(1000000000) + now.tv_nsec;
+}
+
+static inline void *zx_loop_work(void *arg) {
+  ZxLoopJob *job = arg;
+  ZxLoopWorker *worker = job->worker;
+  setpriority(PRIO_PROCESS, 0, 10);
+  uint64_t start = zx_loop_ticks();
+  if (!__atomic_load_n(&job->cancelled, __ATOMIC_ACQUIRE)) {
+    if (!worker->generate) {
+      const char *error = dlerror();
+      snprintf(job->error, sizeof job->error, "requested ZX04 LLVM compiler: %s",
+               error ? error : "missing compile entry");
+    } else {
+      const ZxGuestSymbol symbols[] = {{NULL, NULL}};
+      for (unsigned i = 0;
+           i < 2 && job->ir[i] && !__atomic_load_n(&job->cancelled, __ATOMIC_ACQUIRE);
+           ++i) {
+        ZxGuestCode *result = i ? &job->wide : &job->native;
+        worker->generate(result, symbols, job->ir[i], job->length[i]);
+        if (*result->error) {
+          snprintf(job->error, sizeof job->error, "ZX04 LLVM loop compiler: %.155s",
+                   result->error);
+          break;
+        }
+        if (!result->entry || result->text > ZX_JIT_BYTES ||
+            (i && job->native.text + result->text > ZX_JIT_BYTES)) {
+          zx_loop_mapping_drop(result);
+          break;
+        }
+      }
+    }
+  }
+  if (*job->error) {
+    memcpy(worker->error, job->error, sizeof worker->error);
+  }
+  job->elapsed = zx_loop_ticks() - start;
+  __atomic_add_fetch(&worker->elapsed, job->elapsed, __ATOMIC_RELAXED);
+  __atomic_store_n(&job->ready, 1, __ATOMIC_RELEASE);
+  __atomic_store_n(&worker->busy, 0, __ATOMIC_RELEASE);
+  zx_loop_job_drop(job);
+  return NULL;
+}
+
+/* Explicit native mode validates the actual plugin and entry before execution.
+   Only eligible hot loops start expensive compilation on the worker. */
+static inline void zx_loop_open(ZxLoopCompiler *compiler) {
+  ZxLoopWorker *worker = calloc(1, sizeof *worker);
+  if (!worker) {
+    zx_error("cannot allocate ZX04 LLVM worker");
+  }
+  const char *path = getenv("ZIRAN_ZX04_LLVM");
+  char *adjacent = worker->path;
+  if (!path || !*path) {
+    ssize_t length = readlink("/proc/self/exe", adjacent, sizeof worker->path - 1);
+    if (length < 0 || (size_t)length >= sizeof worker->path - 1) {
+      zx_error("cannot locate the ZX04 LLVM compiler library");
+    }
+    adjacent[length] = 0;
+    char *name = strrchr(adjacent, '/');
+    if (!name ||
+        (size_t)(name - adjacent) + sizeof "/libzxguest.so" > sizeof worker->path) {
+      zx_error("invalid ZX04 LLVM compiler library path");
+    }
+    strcpy(name, "/libzxguest.so");
+    path = adjacent;
+  } else if (strlen(path) >= sizeof worker->path) {
+    zx_error("invalid ZX04 LLVM compiler library path");
+  } else {
+    strcpy(worker->path, path);
+  }
+  struct stat status;
+  if (stat(path, &status) || !S_ISREG(status.st_mode) || access(path, R_OK)) {
+    zx_error("requested ZX04 LLVM compiler is not a readable file: %s", path);
+  }
+  worker->library = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+  if (!worker->library) {
+    zx_error("requested ZX04 LLVM compiler %s: %s", path, dlerror());
+  }
+  worker->generate = (ZxGuestCompile)dlsym(worker->library, "zx_guest_compile");
+  if (!worker->generate) {
+    zx_error("requested ZX04 LLVM compiler entry: %s", dlerror());
+  }
+  worker->refs = 1;
+  compiler->worker = worker;
+}
+
+/* Publish immutable ready code on the runtime thread. Every ordinary trace
+   guard still runs before the entry can borrow any VM storage. */
+static inline void zx_loop_poll(ZxLoopCompiler *compiler, ZxLoopCode *code) {
+  ZxLoopJob *job = code->pending;
+  if (!job || !__atomic_load_n(&job->ready, __ATOMIC_ACQUIRE)) {
+    return;
+  }
+  if (*job->error) {
+    zx_error("%s", job->error);
+  }
+  if (job->native.entry) {
+    if (job->lookahead && !compiler->output) {
+      compiler->output = malloc(4096 * (sizeof(ZxValue *) + sizeof(double)));
+      if (!compiler->output) {
+        zx_error("cannot allocate ZX04 loop output");
+      }
+    }
+    code->native = job->native;
+    code->wide = job->wide;
+    job->native = job->wide = (ZxGuestCode){0};
+    code->wide_slot = job->wide_slot;
+    code->lookahead = job->lookahead;
+    code->map_only = job->map_only;
+    ++compiler->compiled;
+    compiler->bytes += code->native.text + code->wide.text;
+  }
+  code->pending = NULL;
+  zx_loop_job_drop(job);
+}
+
+/* CLI shutdown drains the last worker, including cancelled trace jobs, before
+   the launch-to-exit measurement ends. Errors survive retirement. Execution
+   never waits for compilation at an ordinary trace entry or retirement. */
+static inline void zx_loop_finish(ZxLoopCompiler *compiler) {
+  ZxLoopWorker *worker = compiler->worker;
+  if (worker->started) {
+    int error = pthread_join(worker->thread, NULL);
+    if (error) {
+      zx_error("cannot join ZX04 LLVM compiler: %s", strerror(error));
+    }
+    worker->started = 0;
+  }
+  if (*worker->error) {
+    zx_error("%s", worker->error);
+  }
+  compiler->compile_ns = __atomic_load_n(&worker->elapsed, __ATOMIC_ACQUIRE);
+  for (unsigned i = 0; i < ZX_JIT_SLOTS; ++i) {
+    zx_loop_poll(compiler, compiler->slots + i);
+  }
+}
 
 static inline ZxLoopCode *zx_loop_code(ZxLoopCompiler *compiler, ZxRuntime *r,
                                        size_t slot) {
@@ -65,9 +266,13 @@ static inline void zx_jit_retire(ZxRuntime *r, size_t slot) {
   ZxLoopCompiler *compiler = zx_loop_compiler;
   if (compiler && compiler->runtime == r) {
     ZxLoopCode *code = compiler->slots + slot;
-    if (code->page && munmap(code->page, ZX_JIT_BYTES)) {
-      zx_error("cannot release ZX04 loop code");
+    if (code->pending) {
+      __atomic_store_n(&code->pending->cancelled, 1, __ATOMIC_RELEASE);
+      ++compiler->cancelled;
+      zx_loop_job_drop(code->pending);
     }
+    zx_loop_mapping_drop(&code->native);
+    zx_loop_mapping_drop(&code->wide);
     *code = (ZxLoopCode){0};
   }
 }

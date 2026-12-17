@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Keep Python integer results free of negative zero in multiplication, floor
+  division and negation, including guarded fast paths, packed loops and LLVM
+  traces; take abs() of big integers; and raise CPython's ZeroDivisionError
+  messages for integer and float division, modulo, divmod and zero raised to a
+  negative power.
+
 - Give the shared GPU renderer an optional `damage_region` host callback that
   receives each frame's physical repair rectangle, or the whole surface on full
   frames, before any GL work.

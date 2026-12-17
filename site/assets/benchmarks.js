@@ -318,7 +318,7 @@ function compare(row, data, other, statistic) {
       }
       const reason =
         row.build.error === "Process exit -6"
-          ? "Aborted during validation"
+          ? "Aborted during validation (process exit -6)"
           : row.build.error;
       problems.push(`ZX04 — ${reason}`);
       continue;
@@ -467,6 +467,9 @@ function workload(row, other, tail) {
   }
   for (const message of row.problems || []) {
     breakdown.append(element("p", message));
+  }
+  for (const note of row.notes || []) {
+    breakdown.append(element("p", note, "muted"));
   }
   const complete = ["zx", other].filter(
     (key) =>
@@ -933,6 +936,74 @@ function verifyCleverReport(full) {
   if (inputs.size !== 162 || full.workloads.length !== 162) {
     throw new Error("Incomplete cleverWASM corpus");
   }
+  const { concurrent_load: loads = [], unpaired_causes: causes = {} } =
+    full.disclosures ?? {};
+  for (const load of loads) {
+    if (
+      !load.label ||
+      !load.cpus ||
+      !(Date.parse(load.start) <= Date.parse(load.end)) ||
+      !Array.isArray(load.rows) ||
+      load.rows.some((id) => !inputs.has(id))
+    ) {
+      throw new Error("Invalid concurrent load disclosure");
+    }
+  }
+  for (const id of Object.keys(causes)) {
+    const row = inputs.get(id);
+    if (!row || (!row.build.error && !row.unavailable)) {
+      throw new Error(`Cause disclosed for a paired workload: ${id}`);
+    }
+  }
+}
+
+function utcClock(value) {
+  return new Date(value).toISOString().slice(11, 19);
+}
+
+function cleverNotes(row, data) {
+  const notes = [];
+  const cause = data.disclosures?.unpaired_causes?.[row.id];
+  if (cause) {
+    notes.push(cause);
+  }
+  for (const load of data.disclosures?.concurrent_load ?? []) {
+    if (load.rows.includes(row.id)) {
+      const cpuLabel = /[-,]/.test(load.cpus) ? "CPUs" : "CPU";
+      notes.push(
+        `Measured while ${load.label} ran on ${cpuLabel} ${load.cpus} (${utcClock(load.start)}–${utcClock(load.end)} UTC). Timing stayed on CPU ${data.affinity}.`
+      );
+    }
+  }
+  return notes;
+}
+
+function showCleverNotes(rows, data) {
+  const unpaired = rows.filter((row) => row.problems);
+  byId("clever-unpaired-title").textContent = `Unpaired workloads · ${unpaired.length}`;
+  byId("clever-unpaired").replaceChildren(
+    ...unpaired.map((row) => {
+      const cause = data.disclosures?.unpaired_causes?.[row.id];
+      return element(
+        "li",
+        [row.id, ...row.problems, cause].filter(Boolean).join(" · ")
+      );
+    })
+  );
+  const loads = data.disclosures?.concurrent_load ?? [];
+  const note = byId("clever-load");
+  note.textContent = loads
+    .map((load) => {
+      const count = load.rows.length;
+      const cpuLabel = /[-,]/.test(load.cpus) ? "CPUs" : "CPU";
+      const overlap =
+        count === 1
+          ? "One workload attempt overlaps it; its timing is included and marked."
+          : `The attempts of ${count} workloads overlap it; their timings are included and marked.`;
+      return `${load.label[0].toUpperCase()}${load.label.slice(1)} ran on ${cpuLabel} ${load.cpus} from ${utcClock(load.start)} to ${utcClock(load.end)} UTC. ${overlap}`;
+    })
+    .join(" ");
+  note.hidden = !loads.length;
 }
 
 function show(data, other) {
@@ -1073,6 +1144,8 @@ function show(data, other) {
         `Same Lua · ${matched} of ${rows.length} workloads verified · ${samples} timed samples across both runtimes`;
     }
     if (other === "clever") {
+      rows = rows.map((row) => ({ ...row, notes: cleverNotes(row, data) }));
+      showCleverNotes(rows, data);
       const matched = rows.filter((row) => !row.problems);
       const wins = (key) => matched.filter((row) => row.result === key).length;
       byId("intro").textContent =

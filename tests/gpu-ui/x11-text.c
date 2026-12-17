@@ -46,13 +46,16 @@ int main(void) {
   }
   assert(scene);
   assert(scene->texture_count >= 1);
-  assert(scene->vertex_count >= 18);
+  assert(scene->vertex_count >= 12);
   int coverage = 0;
   for (size_t i = 0; i < scene->texture_count; ++i) {
     GpuTexture *texture = &scene->textures[i];
-    assert(texture->mask);
+    const unsigned char *pixels =
+        texture->image ? texture->image->pixels : texture->pixels;
+    assert(texture->image ? texture->image->mask : texture->mask);
+    assert(pixels);
     for (size_t j = 0; j < (size_t)texture->width * texture->height; ++j) {
-      coverage |= texture->pixels[j];
+      coverage |= pixels[j];
     }
   }
   assert(coverage);
@@ -73,13 +76,12 @@ int main(void) {
          again->vertex_count == scene->vertex_count);
   for (size_t i = 0; i < scene->texture_count; ++i) {
     GpuTexture *a = &scene->textures[i], *b = &again->textures[i];
-    assert(a->width == b->width && a->height == b->height &&
-           !memcmp(a->pixels, b->pixels, (size_t)a->width * a->height));
+    assert(a->image && a->image == b->image && !b->pixels);
   }
   gpu_scene_destroy(again);
   memset(value, 0, sizeof value);
   free(app);
-  assert(scene->textures[0].pixels);
+  assert(scene->textures[0].image && scene->textures[0].image->pixels);
   gpu_scene_destroy(scene);
   x11_gpu_text_close();
   x11_text_font_close(font);

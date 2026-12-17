@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Open the Linux GPU context on its render thread while the app starts, and
+  keep cached text masks as shared GPU images on identity-keyed glyph pages, so
+  unchanged text makes no copy, pixel hash or upload.
+
 - Format JavaScript numbers with the shared `math` shortest-digits core, so
   `Number#toString`, `toExponential()`, string conversion, JSON and numeric
   property keys always use the shortest round-trip spelling (for example

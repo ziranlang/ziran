@@ -398,3 +398,7 @@
 	path = modules/python-keyword
 	url = https://git.waozi.xyz/ziran/python-keyword.git
 	branch = master
+[submodule "modules/ocr"]
+	path = modules/ocr
+	url = https://git.waozi.xyz/ziran/ocr.git
+	branch = master

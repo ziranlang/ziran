@@ -1052,6 +1052,14 @@
     "example": true
   },
   {
+    "module": "ocr/ocr",
+    "source": "ocr/ocr.ts",
+    "package": "ziran/ocr",
+    "entry": "ocr",
+    "example": true,
+    "limitations": "Six-frontends exercise real provider validation/cancel/poll and invalid geometry requests only. Native modules/ocr/test-native.py separately verifies actual Tesseract text, date bounds and original geometry at 0/90/270 degrees. Physical camera acquisition, arbitrary printed task text removal and perspective correction are unexercised here."
+  },
+  {
     "module": "oqs/keys",
     "source": "oqs/keys.c",
     "package": "ziran/oqs",

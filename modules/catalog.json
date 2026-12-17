@@ -12,6 +12,7 @@
     "json": "json.c",
     "math": "ziran_linalg.h",
     "namespace": "path-codec.h",
+    "ocr": "core.c",
     "qr": "encode.c",
     "records": "keymap.c",
     "rpc": "reply.c",

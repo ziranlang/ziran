@@ -1266,6 +1266,20 @@ export async function prepareNatives(
         host
       );
     },
+    valueService(name: string, value: unknown) {
+      return scope(
+        (current) => {
+          const result = wasm._zx_web_value_service(
+            current.string(name),
+            current.write(value)
+          );
+          current.flush();
+          return current.result(result);
+        },
+        host,
+        true
+      );
+    },
     native(name: string, snapshot = false) {
       const callable = scope(
         (current) => current.result(wasm._zx_web_find(current.string(name))),

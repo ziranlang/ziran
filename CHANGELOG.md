@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Deliver HTTP download chunks to ZX as byte arrays through a value service on
+  native, Android and web hosts instead of hexadecimal text, so downloads no
+  longer spend each frame decoding hex on the UI thread.
+
 - Keep TypeScript types out of ZX images. Export records hold only a name,
   a slot and an optional callable signature, and the string pool keeps no
   declaration text. `ziran build` writes public types to the `.zx.d.ts` file

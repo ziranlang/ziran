@@ -175,7 +175,7 @@ export async function buildWeb(
         nativeStringServices
           .map(
             (s) =>
-              `services.set(${JSON.stringify(s.name)},{call:(request)=>natives.service(${JSON.stringify(s.name)},request),${s.name === "graphics" ? "image:natives.graphicsImage," : ""}dispose(){natives.disposeService(${JSON.stringify(s.name)});}});\n`
+              `services.set(${JSON.stringify(s.name)},{call:(request)=>natives.service(${JSON.stringify(s.name)},request),callValue:(request)=>natives.valueService(${JSON.stringify(s.name)},request),${s.name === "graphics" ? "image:natives.graphicsImage," : ""}dispose(){natives.disposeService(${JSON.stringify(s.name)});}});\n`
           )
           .join("")
       : "") +

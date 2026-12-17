@@ -727,6 +727,25 @@ EMSCRIPTEN_KEEPALIVE int zx_web_find_guest(int name) {
   return call(zx_native_closure(&runtime, find_guest_native, NULL, 0), &arg, 1);
 }
 
+static ZxValue registered_value_service(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                                        size_t count) {
+  (void)self;
+  (void)count;
+  if (args[0].type == ZX_STRING) {
+    for (WebValueService *s = web_value_services; s; s = s->next) {
+      if (service_name(s->name, args[0].heap->text, args[0].heap->length)) {
+        return s->call(r, s->state, args[1]);
+      }
+    }
+  }
+  return zx_void();
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_value_service(int name, int request) {
+  ZxValue args[] = {get(name), get(request)};
+  return call(zx_native_closure(&runtime, registered_value_service, NULL, 0), args, 2);
+}
+
 EMSCRIPTEN_KEEPALIVE int zx_web_get(int target, int key) {
   ZxValue args[] = {get(target), get(key)};
   return call(zx_native_closure(&runtime, get_property, NULL, 0), args, 2);

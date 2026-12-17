@@ -386,6 +386,10 @@ struct ZxFunction {
      its portable parameter types, its result type and then the result type
      of each instruction, else NULL. */
   unsigned char *types;
+  /* A decoded function keeps the portable type of each parameter and of its
+     result when one is i32, i64 or f32, which tags cannot express, else NULL.
+     Linking a decoded image encodes those types again. */
+  unsigned char *signature;
   ZxInstruction *code;
   ZxNative native;
   /* Optional pure numeric entry using positional arguments directly. */

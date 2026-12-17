@@ -188,12 +188,15 @@ declare namespace JSX {
     onKeyDown?: (event: import("ziran").KeyEvent) => boolean | void;
     /** Return false for no change, or a live img's next handle to repaint only its pixels. */
     /** Image offsets affect painting only. An optional live source updates in the same frame. */
+    /** Refresh live props/children of this mounted subtree with {bindings:true}. */
     onFrame?: (
       time: number
     ) =>
       | boolean
       | void
       | import("ziran").ImageHandle
+      | { bindings: true }
+      | { scene: true }
       | { scrollY: number }
       | { offsetX: number; offsetY: number; source?: import("ziran").ImageHandle };
     onCancel?: () => void;

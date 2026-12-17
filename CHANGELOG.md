@@ -14,6 +14,10 @@
   or explicit AVIF decoding, so runtime AVIF resources paint without static imports.
   Keep headless assets consumers free of UI dependencies.
 
+- Refresh exact live properties and child values in mounted subtrees with
+  explicit binding frames on native and web. Preserve ordinary reconciliation
+  for structural changes and keep input, event and accessibility state current.
+
 - Reuse optimized Android ThinLTO objects across builds with a bounded per-project,
   per-ABI cache. Invalidate changed code and options without reducing optimization.
 

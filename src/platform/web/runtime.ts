@@ -3923,7 +3923,12 @@ export function mount(runtime, container = document.body): MountedView {
     byId ? document.getElementById(query) : document.querySelector(query);
   runtime.documentLookup = (query: string, byId: boolean) => {
     const found = lookup(query, byId);
-    if (rendering) {
+    if (
+      rendering &&
+      !lookups.some(
+        (entry) => entry.query === query && entry.byId === byId && entry.found === found
+      )
+    ) {
       lookups.push({ query, byId, found });
     }
     return found;
@@ -4071,43 +4076,51 @@ export function mount(runtime, container = document.body): MountedView {
     onUpdate?: (view: { name: string }, types: string[]) => void;
   };
   const views = new Map<string, NamedView>();
-  const frames = frameHost((types) => {
-    if (!types || !views.size) {
-      refresh();
-      return;
-    }
-    const before = new Map(
-      [...views].map(([name, view]) => [name, view.element.outerHTML])
-    );
-    const transition = document.startViewTransition({ types, update: () => refresh() });
-    transition.ready.then(
-      () => {
-        if (signal.aborted) {
-          return;
-        }
-        let notified = false;
-        for (const [name, view] of views) {
-          if (
-            view.onUpdate &&
-            before.has(name) &&
-            before.get(name) !== view.element.outerHTML
-          ) {
-            view.onUpdate({ name }, types);
-            notified = true;
+  const sceneFrame = () => three.update(wantedThrees);
+  const frames = frameHost(
+    (types) => {
+      if (!types || !views.size) {
+        refresh();
+        return;
+      }
+      const before = new Map(
+        [...views].map(([name, view]) => [name, view.element.outerHTML])
+      );
+      const transition = document.startViewTransition({
+        types,
+        update: () => refresh()
+      });
+      transition.ready.then(
+        () => {
+          if (signal.aborted) {
+            return;
+          }
+          let notified = false;
+          for (const [name, view] of views) {
+            if (
+              view.onUpdate &&
+              before.has(name) &&
+              before.get(name) !== view.element.outerHTML
+            ) {
+              view.onUpdate({ name }, types);
+              notified = true;
+            }
+          }
+          if (notified) {
+            refresh();
+          }
+        },
+        (error) => {
+          // A subsequent navigation may skip the animation after the DOM commit.
+          if (error.name !== "AbortError") {
+            throw error;
           }
         }
-        if (notified) {
-          refresh();
-        }
-      },
-      (error) => {
-        // A subsequent navigation may skip the animation after the DOM commit.
-        if (error.name !== "AbortError") {
-          throw error;
-        }
-      }
-    );
-  }, signal);
+      );
+    },
+    signal,
+    sceneFrame
+  );
   const syncPopovers = popoverHost((element) => {
     dismissals.get(element)?.();
     refresh();
@@ -4388,7 +4401,89 @@ export function mount(runtime, container = document.body): MountedView {
     three.update(wantedThrees);
   };
   let three = threeHost(runtime, refresh);
-  const sceneFrame = () => three.update(wantedThrees);
+  const bindingsFrame = (element: HTMLElement | SVGElement, value): boolean => {
+    if (
+      rendering ||
+      !mountedHere(element) ||
+      value.tag === "window" ||
+      wantedDialogs.length ||
+      wantedPopovers.length ||
+      portals.size ||
+      portalChildren.length ||
+      views.size
+    ) {
+      return false;
+    }
+    // Visibility and identity belong to normal reconciliation. A binding
+    // refresh owns the mounted element and its live property/child producers.
+    const current = normalize(value);
+    if (
+      current.length !== 1 ||
+      tag(current[0]) !== element.localName ||
+      key(current[0]) !== (keys.get(element) ?? "")
+    ) {
+      return false;
+    }
+    const inside = (target: Element) => target === element || element.contains(target);
+    wantedFrames = wantedFrames.filter((binding) => !inside(binding.element));
+    wantedThrees = wantedThrees.filter((binding) => !inside(binding.element));
+    for (const registry of [wantedRefs, scrollLayouts, outsideClicks, documentKeys]) {
+      for (const target of registry.keys()) {
+        if (inside(target)) {
+          registry.delete(target);
+        }
+      }
+    }
+    // Bounds producers must see the last completed layout throughout a patch.
+    measuredLayout.clear();
+    for (const id of measurements.keys()) {
+      measuredLayout.set(id, measure(id));
+    }
+    rendering = true;
+    try {
+      patchElement(element, current[0]);
+      runtime.jsxGeneration++;
+    } finally {
+      rendering = false;
+    }
+    // Newly introduced overlays and portals participate in the existing
+    // document reconciliation, including their focus and ownership rules.
+    if (
+      wantedDialogs.length ||
+      wantedPopovers.length ||
+      portalChildren.length ||
+      pendingFocus !== undefined
+    ) {
+      return false;
+    }
+    if (lookups.some(({ query, byId, found }) => lookup(query, byId) !== found)) {
+      return false;
+    }
+    for (const [id, before] of measurements) {
+      const after = measure(id);
+      if (
+        !!before !== !!after ||
+        (before &&
+          after &&
+          (before.x !== after.x ||
+            before.y !== after.y ||
+            before.width !== after.width ||
+            before.height !== after.height))
+      ) {
+        return false;
+      }
+    }
+    syncScrollports();
+    syncRefs();
+    for (const [target, dispose] of pinchElements) {
+      if (!target.isConnected || !handlers.get(target)?.has("onPinch")) {
+        dispose();
+        pinchElements.delete(target);
+      }
+    }
+    frames.update(wantedFrames);
+    return true;
+  };
   const painter = () =>
     imagePainter(runtime.program, refresh, runtime.image, runtime.rgbaImage);
   let paintImage = painter();
@@ -4715,6 +4810,7 @@ export function mount(runtime, container = document.body): MountedView {
           element,
           handler: raw,
           scene: value.tag === "threeCanvas" ? sceneFrame : undefined,
+          bindings: () => bindingsFrame(element, value),
           background: evaluate(props["data-background-frames"]) === "true",
           paint: paintedImage
             ? (src) => {

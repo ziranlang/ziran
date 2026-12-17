@@ -134,6 +134,28 @@ return (
 `useDirectory` is the example's adapter. `onFrame` passes a monotonic time in
 milliseconds. Advance the model once and return whether the view changed.
 Returning `false` preserves the view; other ordinary results request a rebuild.
+A mounted element may return `{bindings: true}` to reevaluate its live property
+and child producers through the shared UI engine. Styles, text and accessibility
+values update at their exact values without evaluating the application root.
+Use functions for changing values; values calculated while constructing the
+component remain snapshots. Structural changes use normal reconciliation.
+Changes outside this subtree still require the ordinary update result.
+
+```tsx
+let started: number | undefined;
+let elapsed = 0;
+const duration = 30000;
+<div onFrame={(time) => {
+  if (started === undefined) started = time;
+  elapsed = time - started;
+  return {bindings: true};
+}}>
+  <LinearProgress id="elapsed" label={() => "Elapsed"}
+    value={() => elapsed / duration * 100} />
+  <p>{() => elapsed.toFixed(2)}</p>
+</div>
+```
+
 A container with `overflow-y:auto`, `scroll` or `hidden` may instead return
 `{scrollY: number}`: finite absolute logical pixels, truncated toward zero and
 clamped to its current scroll bounds. Eligible native scenes retain the tree

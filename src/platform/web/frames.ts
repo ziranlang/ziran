@@ -4,6 +4,7 @@ export interface FrameBinding {
   background?: boolean;
   paint?: (source: unknown) => void;
   scene?: () => void;
+  bindings?: () => boolean;
   handler: Function & { arity?: number; builtin?: number };
 }
 
@@ -17,7 +18,11 @@ const SERVICE_INTERVAL_MS = 250;
 
 // Static views request no frames. A mounted service also needs time to finish
 // app work while a different tab is visible.
-export function frameHost(refresh: (types?: string[]) => void, signal: AbortSignal) {
+export function frameHost(
+  refresh: (types?: string[]) => void,
+  signal: AbortSignal,
+  commitBindings?: () => void
+) {
   let bindings: FrameBinding[] = [];
   const offsets = new WeakMap<HTMLElement, { id: string; translate: string }>();
   let request: { id: number; background: boolean } | undefined;
@@ -49,11 +54,26 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
         : bindings.filter(rendered);
     let types: Set<string> | undefined;
     const scenes = new Set<() => void>();
-    for (const { handler, transitionTypes, paint, scene, element } of visible) {
+    const updates = new Map<Element, () => boolean>();
+    for (const {
+      handler,
+      transitionTypes,
+      paint,
+      scene,
+      bindings,
+      element
+    } of visible) {
       if (signal.aborted) {
         return;
       }
       const result = invokeHandler(handler, time);
+      if (result && typeof result === "object" && "bindings" in result) {
+        if (result.bindings !== true || !bindings) {
+          throw Error("frame bindings requires true on a mounted UI element");
+        }
+        updates.set(element, bindings);
+        continue;
+      }
       if (result && typeof result === "object" && "scene" in result) {
         if (result.scene !== true || !scene) {
           throw Error("frame scene requires true on a threeCanvas");
@@ -113,9 +133,31 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
         }
       }
     }
+    if (!changed) {
+      for (const [element, update] of updates) {
+        // A parent refresh includes its descendants after every callback has
+        // run. Updating them twice would repeat producers and ref effects.
+        if (
+          [...updates.keys()].some(
+            (parent) => parent !== element && parent.contains(element)
+          )
+        ) {
+          continue;
+        }
+        if (!update()) {
+          changed = true;
+          break;
+        }
+      }
+    }
     if (changed) {
       refresh(types && [...types]);
     } else {
+      // Binding patches can add, remove or change scenes. Commit the final
+      // registry once, together with explicit scene frames, after all patches.
+      if (updates.size && commitBindings) {
+        scenes.add(commitBindings);
+      }
       for (const scene of scenes) {
         scene();
       }

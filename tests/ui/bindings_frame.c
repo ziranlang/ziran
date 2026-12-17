@@ -1,0 +1,260 @@
+/* Headless adapter test: real compiled UI and real timestamps, no desktop. */
+#include "../../src/zx/ui/internal.h"
+#include "../../src/zx/styles.h"
+#include "../../src/zx/events.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/resource.h>
+
+static int count_allocations;
+static size_t allocation_requests, requested_bytes;
+void *__real_malloc(size_t);
+void *__real_calloc(size_t, size_t);
+void *__real_realloc(void *, size_t);
+
+void *__wrap_malloc(size_t size) {
+  if (count_allocations) {
+    allocation_requests++;
+    requested_bytes += size;
+  }
+  return __real_malloc(size);
+}
+
+void *__wrap_calloc(size_t count, size_t size) {
+  if (count_allocations) {
+    allocation_requests++;
+    requested_bytes += count * size;
+  }
+  return __real_calloc(count, size);
+}
+
+void *__wrap_realloc(void *pointer, size_t size) {
+  if (count_allocations) {
+    allocation_requests++;
+    requested_bytes += size;
+  }
+  return __real_realloc(pointer, size);
+}
+
+void zx_view_prepare(ZxRuntime *);
+static unsigned collections, root_calls;
+static double clicked;
+
+static ZxValue collect(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  assert(n == 1);
+  zx_collect(r);
+  collections++;
+  return args[0];
+}
+
+static ZxValue root(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)r;
+  (void)self;
+  (void)args;
+  (void)n;
+  root_calls++;
+  return zx_void();
+}
+
+static ZxValue stamp(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)r;
+  (void)self;
+  assert(n == 1);
+  clicked = args[0].number;
+  return zx_void();
+}
+
+static Node *node(const char *id) {
+  int index = ui_node_find(zx_ui.bundle, id);
+  assert(index >= 0);
+  return &zx_ui.bundle->node[index];
+}
+
+static uint64_t hash_bytes(uint64_t h, const void *data, size_t n) {
+  const unsigned char *s = data;
+  for (size_t i = 0; i < n; i++) {
+    h = (h ^ s[i]) * 1099511628211ULL;
+  }
+  return h;
+}
+
+static uint64_t text(uint64_t h, const char *s) {
+  return hash_bytes(h, s ? s : "", s ? strlen(s) + 1 : 1);
+}
+
+static uint64_t snapshot(void) {
+  uint64_t h = 1469598103934665603ULL;
+  Bundle *b = zx_ui.bundle;
+  h = hash_bytes(h, &b->nnode, sizeof b->nnode);
+  for (int i = 0; i < b->nnode; i++) {
+    Node *n = &b->node[i];
+    h = hash_bytes(h, &n->tag, sizeof n->tag);
+    h = text(h, n->key);
+    h = text(h, n->text);
+    h = hash_bytes(h, &n->inline_offset, sizeof n->inline_offset);
+    h = hash_bytes(h, &n->inline_object, sizeof n->inline_object);
+    h = hash_bytes(h, &n->nkids, sizeof n->nkids);
+    h = hash_bytes(h, n->kids, n->nkids * sizeof *n->kids);
+    h = hash_bytes(h, &b->style[n->style_id], sizeof(Style));
+    h = hash_bytes(h, &n->nsem, sizeof n->nsem);
+    for (int j = 0; j < n->nsem; j++) {
+      SemAttr *a = &n->sem[j];
+      h = hash_bytes(h, &a->key, sizeof a->key);
+      h = hash_bytes(h, &a->type, sizeof a->type);
+      if (a->type == SEM_STRING) {
+        h = text(h, a->str);
+      } else {
+        h = hash_bytes(h, &a->int_value, sizeof a->int_value);
+      }
+    }
+  }
+  return h;
+}
+
+int main(int argc, char **argv) {
+  assert(argc == 4);
+  int recording = !strcmp(argv[3], "record");
+  FILE *reference_file = fopen(argv[2], recording ? "wb" : "rb");
+  assert(reference_file);
+  FILE *f = fopen(argv[1], "rb");
+  assert(f);
+  fseek(f, 0, SEEK_END);
+  long n = ftell(f);
+  rewind(f);
+  unsigned char *bytes = malloc((size_t)n);
+  assert(fread(bytes, 1, (size_t)n, f) == (size_t)n);
+  fclose(f);
+  ZxRuntime r = {0};
+  zx_load(&r, bytes, (size_t)n);
+  zx_view_prepare(&r);
+  zx_register_native(&r, "test.collect", collect);
+  zx_register_native(&r, "test.root", root);
+  zx_register_native(&r, "test.stamp", stamp);
+  zx_start(&r);
+  css_reset();
+  zx_ui.runtime = &r;
+  zx_ui.bundle = calloc(1, sizeof *zx_ui.bundle);
+  assert(zx_ui.bundle);
+  zx_ui_tree_refresh();
+  size_t event_count = zx_ui.events.heap->length;
+  int node_count = zx_ui.bundle->nnode, style_count = zx_ui.bundle->nstyle;
+  zx_ui.focused_input = strdup("entry");
+  text_input_sync(&zx_ui.editor, "typed input");
+  text_input_place(&zx_ui.editor, 7, 2);
+  size_t allocated_before = r.allocation_bytes;
+  count_allocations = 1;
+  for (int i = 1; i <= 240; i++) {
+    unsigned before = root_calls;
+    if (recording) {
+      for (size_t j = 0; j < zx_ui.frames.count; j++) {
+        zx_event_call(&r, zx_ui.events.heap->items[zx_ui.frames.items[j].event],
+                      zx_number(i));
+      }
+      zx_ui_tree_refresh();
+    } else {
+      int result = zx_frames_call(&zx_ui.frames, zx_ui.bundle, &r, zx_ui.events, i);
+      assert(result == ZX_FRAME_LAYOUT);
+    }
+    assert(recording || root_calls == before);
+    assert(zx_ui.events.heap->length == event_count);
+    assert(zx_ui.bundle->nnode == node_count && zx_ui.bundle->nstyle == style_count);
+    zx_event_call(&r, zx_ui.events.heap->items[node("action")->event], zx_void());
+    assert(clicked == i);
+    assert(zx_ui.bundle->style[node("clock")->style_id].color ==
+           (unsigned long)(i % 2 ? 0x765432 : 0x234567));
+    assert(zx_ui.bundle->style[node("sibling")->style_id].color ==
+           (unsigned long)(i % 2 ? 0xff0000 : 0x123456));
+    if (recording) {
+      zx_ui_tree_refresh();
+    } else {
+      ZxValue req = zx_object(&r, NULL, NULL, 0);
+      ZxRoots guard = {r.roots, &req, 1};
+      r.roots = &guard;
+      zx_set(&r, req, zx_utf8(&r, "bindings"), zx_boolean(1));
+      assert(zx_ui_bindings_frame(ui_node_find(zx_ui.bundle, "live"), req) ==
+             ZX_FRAME_LAYOUT);
+      r.roots = guard.parent;
+    }
+    assert(!strcmp(zx_ui.editor.value, "typed input"));
+    assert(zx_ui.editor.cursor == 7 && zx_ui.editor.anchor == 2);
+    uint64_t current = snapshot(), expected = 0;
+    if (recording) {
+      assert(fwrite(&current, sizeof current, 1, reference_file) == 1);
+    } else {
+      assert(fread(&expected, sizeof expected, 1, reference_file) == 1);
+      if (current != expected) {
+        fprintf(stderr, "frame %d: retained=%016llx reference=%016llx\n", i,
+                (unsigned long long)current, (unsigned long long)expected);
+        abort();
+      }
+    }
+  }
+  count_allocations = 0;
+  struct rusage usage;
+  assert(getrusage(RUSAGE_SELF, &usage) == 0);
+  printf("native %s: %.2f wrapped allocation requests/frame, %.2f requested "
+         "bytes/frame; process peakRSS=%ldKiB (headless full adapter, excludes "
+         "dynamic-library allocation call sites)\n",
+         recording ? "full reference" : "retained", allocation_requests / 240.0,
+         requested_bytes / 240.0, usage.ru_maxrss);
+  char *old_clock = strdup(node("clock")->text);
+  unsigned idle_roots = root_calls;
+  assert(zx_frames_call(&zx_ui.frames, zx_ui.bundle, &r, zx_ui.events, 900) ==
+         ZX_FRAME_LAYOUT);
+  assert(root_calls == idle_roots && !strcmp(old_clock, node("clock")->text));
+  free(old_clock);
+  unsigned before = root_calls;
+  assert(zx_frames_call(&zx_ui.frames, zx_ui.bundle, &r, zx_ui.events, 500) ==
+         ZX_FRAME_REBUILD);
+  assert(root_calls == before);
+  zx_ui_tree_refresh();
+  assert(node("added"));
+  if (recording) {
+    for (size_t j = 0; j < zx_ui.frames.count; j++) {
+      zx_event_call(&r, zx_ui.events.heap->items[zx_ui.frames.items[j].event],
+                    zx_number(600));
+    }
+  } else {
+    assert(zx_frames_call(&zx_ui.frames, zx_ui.bundle, &r, zx_ui.events, 600) ==
+           ZX_FRAME_REBUILD);
+  }
+  zx_ui_tree_refresh();
+  assert(zx_ui.bundle->style[node("sibling")->style_id].display == STYLE_DISPLAY_FLEX);
+  /* Match the ordinary builder's text attachment, including its structural
+     selector pass. Do not invent a different inline layout for retained UI. */
+  assert(!strcmp(node("sibling")->text, "Unchanged producer child"));
+  assert(!strcmp(node("relocated")->text, " child"));
+  assert(node("relocated")->inline_offset && !node("relocated")->inline_object);
+  uint64_t attachment = snapshot(), reference_attachment = 0;
+  if (recording) {
+    assert(fwrite(&attachment, sizeof attachment, 1, reference_file) == 1);
+  } else {
+    assert(fread(&reference_attachment, sizeof reference_attachment, 1,
+                 reference_file) == 1);
+    assert(attachment == reference_attachment);
+  }
+  fclose(reference_file);
+  assert(zx_frames_call(&zx_ui.frames, zx_ui.bundle, &r, zx_ui.events, 901) ==
+         ZX_FRAME_REBUILD);
+  assert(collections >= 720);
+  printf("bindings: 240 uninterrupted exact full-rebuild comparisons, real Material "
+         "progress + second consumer, CSS/ARIA/text, rebound events, "
+         "topology/booleans, %u forced GC; events=%zu\n",
+         collections, event_count);
+  printf("VM live bytes: start=%zu end=%zu; native node=%zu style=%zu\n",
+         allocated_before, r.allocation_bytes, sizeof(Node), sizeof(Style));
+  free(zx_ui.focused_input);
+  zx_ui.focused_input = NULL;
+  text_input_dispose(&zx_ui.editor);
+  zx_ui_tree_clear();
+  zx_css_storage_clear(1);
+  free(zx_ui.bundle);
+  zx_ui.bundle = NULL;
+  zx_frames_dispose(&zx_ui.frames);
+  css_reset();
+  zx_dispose(&r);
+  free(bytes);
+}

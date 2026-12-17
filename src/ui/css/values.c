@@ -3875,6 +3875,18 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       style->display = STYLE_DISPLAY_NONE;
     } else if (!strcasecmp(v, "grid") || !strcasecmp(v, "inline-grid")) {
       style->display = STYLE_DISPLAY_GRID;
+    } else if (!strcasecmp(v, "table") || !strcasecmp(v, "inline-table")) {
+      style->display = STYLE_DISPLAY_TABLE;
+    } else if (!strcasecmp(v, "table-row-group")) {
+      style->display = STYLE_DISPLAY_TABLE_ROW_GROUP;
+    } else if (!strcasecmp(v, "table-header-group")) {
+      style->display = STYLE_DISPLAY_TABLE_HEADER_GROUP;
+    } else if (!strcasecmp(v, "table-footer-group")) {
+      style->display = STYLE_DISPLAY_TABLE_FOOTER_GROUP;
+    } else if (!strcasecmp(v, "table-row")) {
+      style->display = STYLE_DISPLAY_TABLE_ROW;
+    } else if (!strcasecmp(v, "table-cell")) {
+      style->display = STYLE_DISPLAY_TABLE_CELL;
     } else {
       goto bad;
     }

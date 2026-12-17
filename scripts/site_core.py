@@ -228,7 +228,7 @@ def workbench(name):
     return f'''<section id="example" class="workbench-section">
     <div class="section-head"><div><p class="eyebrow">Runnable examples · 6 languages</p>
     <h2>{escape(title)}</h2></div>
-    <span class="verified-pill"><span class="check" aria-hidden="true">✓</span> Verified in all 6 frontends</span></div>
+    <span class="verified-pill"><span class="check" aria-hidden="true">✓</span> Verified in all 6 languages</span></div>
     <div class="workbench" data-module="{name}">
       <div class="code-studio">
         <div class="studio-bar">
@@ -394,7 +394,7 @@ def check_examples(only_module=None, skip_network=False):
                     )
                 checked += 1
         print(f'{name}: all 6 languages passed', flush=True)
-    print(f'Verified {checked} core examples across 6 frontends.', flush=True)
+    print(f'Verified {checked} core examples across 6 languages.', flush=True)
 
 
 def page(name, title, description, body):

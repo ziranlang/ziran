@@ -1,6 +1,6 @@
 # Python on ZX
 
-Ziran compiles `.py` source files into ordinary ZX images. The Python frontend is experimental. Put CPython 3.13 on `PATH` as `python3` for compilation. Saved images and native executables run without Python, Cython or a Python environment.
+Ziran compiles `.py` source files into ordinary ZX images. Python support is experimental. Put CPython 3.13 on `PATH` as `python3` for compilation. Saved images and native executables run without Python, Cython or a Python environment.
 
 ## Run a program
 
@@ -29,7 +29,7 @@ Both runs print `[1, 9, 25, 49]`. The entry runs the module body once. A functio
 
 Use `import helper` or `from helper import scale` for a sibling `helper.py` or a portable C99 `helper.c` that publishes exports with `zxv_export`. When both files exist, the Python source takes precedence. Use `from ziran.i18n.i18n import createI18n` to import the `i18n` entry of a locked `ziran/i18n` package. The usual [package workflow](packaging.md) applies. The linker resolves these imports while building the image.
 
-CPython supplies the abstract syntax tree and validates the source without running the program. The [C frontend](../src/compiler/python/parser.c) translates Python operations, functions and control flow into the shared dynamic syntax tree. The linker includes the required operations in the image. There is no runtime source evaluation.
+CPython supplies the abstract syntax tree and validates the source without running the program. The [C parser](../src/compiler/python/parser.c) translates Python operations, functions and control flow into the shared dynamic syntax tree. The linker includes the required operations in the image. There is no runtime source evaluation.
 
 Repeated builds can reuse CPython’s syntax tree for each unchanged file in the project cache. The key covers the source bytes, grammar driver and installed Python executable’s path, size, change time and file identity on POSIX. Source with parser warnings or errors and unsaved edits stay out of the cache. Compilation still requires `python3` on `PATH`.
 

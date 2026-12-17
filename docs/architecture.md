@@ -1,6 +1,6 @@
 # Ziran architecture
 
-All frontends share one linker. Run the program in memory or save a
+All languages share one linker. Run the program in memory or save a
 [ZX image](../plans/zx/image.md) for [packaging](packaging.md).
 
 <img src="ziran-architecture.svg" width="540" alt="Ziran links the app and its modules into one .zx image for the ZX runner, the browser or a native build.">
@@ -38,7 +38,7 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
 
 | Path | Owns |
 | --- | --- |
-| `src/compiler/` | Language frontends, type checking, linking, ZX encoding and build commands |
+| `src/compiler/` | Language parsers and lowering, type checking, linking, ZX encoding and build commands |
 | `src/compiler/llvm.c` | Direct lowering from ZX instructions to LLVM IR |
 | `src/zx/compiled.c` | Shared operations for native code |
 | `src/zx/compiled_main.c` | Standalone executable startup |
@@ -110,10 +110,10 @@ no audio provider.
 | Vectors and collisions | `gdx.c` adapts `Vector2` and `Rectangle`. It includes `math/ziran_vector.h`, also used by `math/ziran_physics.h`. | These two types run headlessly. The existing physics solver is part of the math provider. |
 | Sprites and input | `gdx/game.c` manages lifecycle, pointer state, viewport and draw order. It uses affine transforms from `math/ziran_batch.h` and builds image elements. | The UI host supplies events, decodes image resources and draws the elements. |
 | Audio | The optional `gdx/audio.c` entry tracks sound instances and music controls. | The existing audio provider plays the resource and controls voices on the target. |
-| LÖVE | The Lua frontend compiles game code into ZX and links the LÖVE API. | The LÖVE provider uses shared batch and physics headers. It still contains framework logic alongside window, input and drawing operations. |
+| LÖVE | The Lua support compiles game code into ZX and links the LÖVE API. | The LÖVE provider uses shared batch and physics headers. It still contains framework logic alongside window, input and drawing operations. |
 | Three.js | The TypeScript interface links portable objects from `three/objects.c`. | The Three.js provider supplies native components and model handling. The UI host renders scenes. |
 
-A C file imported as portable source goes through the C99 frontend. A file
+A C file imported as portable source goes through the C99 language support. A file
 listed as provider code in `native.json` is built for the host. A header can be
 shared between both, as the math examples show. See the [module model](vision.md)
 for the migration of reusable code into ZX.
@@ -140,7 +140,7 @@ digests are diagrammed in [package-flow.svg](package-flow.svg).
 
 ## Migration and security
 
-- The checked frontend supports the documented subset
+- The checked TypeScript language supports the documented subset
   ([typescript.md](typescript.md)) and rejects unsupported constructs with a
   source location.
 - Reviewed security modules carry per-module findings and source fingerprints:

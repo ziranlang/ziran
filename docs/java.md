@@ -63,7 +63,7 @@ match their module names. For example, `app/module-info.java` can declare
 `module scoring { exports api; }`. An entry in `app/client/Main.java` can
 then import `api.Score` from `scoring/api/Score.java`.
 
-The frontend reads ordinary and transitive dependencies, exports, opens,
+The Java compiler reads ordinary and transitive dependencies, exports, opens,
 `uses` and `provides`. With a declared service use, `ServiceLoader.load`
 can construct source providers using their zero-argument constructors.
 The available operations include `iterator` and `findFirst`. Resolution uses
@@ -73,7 +73,7 @@ create runtime layers or handle the full module resolution and reflection APIs.
 ## Supported subset and differences
 
 - Classes can have fields, initializer blocks, constructors, static and
-  instance methods, inheritance and overrides. The frontend accepts abstract
+  instance methods, inheritance and overrides. The Java compiler accepts abstract
   classes and methods. Member classes can be static or have an enclosing
   instance. Local and anonymous classes can capture method locals. Support for
   nested types is limited to the same source file. Interface fields and static
@@ -149,7 +149,7 @@ create runtime layers or handle the full module resolution and reflection APIs.
   and parallel execution are unsupported. A deadlock can raise a runtime error.
   This subset does not model every execution permitted by the Java memory model.
   An unbound native method throws `UnsatisfiedLinkError` on invocation.
-- The frontend accepts declarations with annotations, `throws`, `sealed`,
+- The Java compiler accepts declarations with annotations, `throws`, `sealed`,
   `transient` and `volatile`. It does not enforce all Java modifier, annotation,
   visibility or checked exception rules. General reflection, Java
   binary loading and the general Java class library are unsupported.
@@ -158,7 +158,7 @@ create runtime layers or handle the full module resolution and reflection APIs.
   pinned Android 17 / API 37.0 values. For example, importing
   `android.view.View` permits `View.GONE`, and a static import permits `GONE`.
   Fully qualified and package wildcard access are supported too. The C99
-  frontend retains their declared Java types and needs no Android runtime.
+  language support retains their declared Java types and needs no Android runtime.
   Android objects, methods, constructors and other fields remain unsupported.
   The [Android API report](https://ziran-lang.org/coverage/android) measures
   constant access separately from Java language compatibility.

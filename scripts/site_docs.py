@@ -56,7 +56,7 @@ DESCRIPTIONS = {
     'windows': 'Build tools and native executables for Windows.',
     'compiler-cache': 'Which files the compiler keeps and when it clears them.',
     'data-formats': 'Shared Markdown, CSV and JSON processing, library adapters and measured format coverage.',
-    'c99': 'The portable C99 frontend: source modules, supported constructs and documented limits.',
+    'c99': 'The portable C99 language: source modules, supported constructs and documented limits.',
     'java': 'The experimental Java source subset, module imports and execution on ZX.',
     'libgdx': 'Portable game API bindings, shared math and comparisons with libGDX 1.14.2.',
     'lua': 'Lua 5.1, LuaJIT extensions and shared ZX modules.',

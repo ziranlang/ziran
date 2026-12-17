@@ -44,7 +44,7 @@ ZIRAN_ANDROID_APK="$PWD/build/petal-catch.apk" \
 ```
 
 All three targets use [the same ZX program model](architecture.md). The Java
-frontend compiles the game logic directly into ZX. Android's platform activity
+language support compiles the game logic directly into ZX. Android's platform activity
 hosts the app. No target loads a libGDX JAR or needs a JVM for the game logic.
 
 ## What the compatibility layer provides
@@ -140,7 +140,7 @@ signature and its Java and TypeScript results. The
 inventories declared public types, nested types, fields, constructors and
 method overloads by package. Each measured case compares the upstream Java
 result with both a Java and a TypeScript client compiled to ZX. The runner also
-executes each frontend's image on the portable runtime, as a native executable
+executes each language's image on the portable runtime, as a native executable
 and in headless Chromium, comparing each result with the same upstream value.
 `--zx-only` skips those targets for a focused development check and cannot emit
 published suite results. A method with
@@ -149,7 +149,7 @@ stays untested. The reference JDK and JAR stay outside distributed applications.
 
 The verified checkpoint passes **3,030 of 14,986** inventoried signatures
 (20.22%): 158 constructors, 1,948 fields and 924 methods. The fixed 20% target
-is 2,998 signatures. All 5,521 expressions per frontend match the pinned Java
+is 2,998 signatures. All 5,521 expressions per language match the pinned Java
 reference through Java and TypeScript on ZX, native, portable and Chromium.
 The remaining 11,956 signatures retain their untested status. Numeric GL tokens
 and enum constants measure values and identity, rather than graphics calls.

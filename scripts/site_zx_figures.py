@@ -334,7 +334,7 @@ def instructions(reference: Image, library: Image) -> str:
 def pipeline(reference: Image) -> str:
     steps = [
         ('Sources', 'C99 · TS · JS · Lua · Python · Java'),
-        ('Frontends', 'one typed graph, optimized once'),
+        ('Languages', 'one typed graph, optimized once'),
         ('.zx image', f'{reference.info["format"]} · revision {reference.info["version"]}'),
         ('Verifier', 'whole image checked before any code runs'),
         ('Execute', 'interpreter or LLVM native code'),

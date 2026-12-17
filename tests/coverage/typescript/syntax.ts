@@ -1,10 +1,16 @@
 import type { Probes } from "./probes.ts";
 
 export function syntax(p: Probes) {
-  function run(name: string, body: string, expected: string, declarations = "") {
+  function run(
+    name: string,
+    body: string,
+    expected: string,
+    declarations = "",
+    feature = name
+  ) {
     p.programs.push({
       id: `syntax-${name}`,
-      feature: `syntax/${name}`,
+      feature: `syntax/${feature}`,
       expected,
       source: `${declarations}\nexport function main() {\n${body}\n}`
     });
@@ -25,18 +31,23 @@ while (n < 1) {
   print(check("clean"), check("\x00"), check("\r"), check("\n"), check("\x1b"));
   n++;
 }`,
-    "false true true true true"
+    "false true true true true",
+    "",
+    "RegularExpressionLiteral"
   );
   run(
     "ComparisonBeforeRegexpArray",
     String.raw`const values = [1 < 2].map(value => /[\r\n]/.test("\n")); print(values[0]);`,
-    "true"
+    "true",
+    "",
+    "RegularExpressionLiteral"
   );
   run(
     "NestedTypeArgumentDelimiters",
     "print(identity<(n: number) => number>(n => n + 1)(4)); print(identity<[number, number]>([2, 3])[1]);",
     "5\n3",
-    "function identity<T>(value: T): T { return value; }"
+    "function identity<T>(value: T): T { return value; }",
+    "CallExpression"
   );
   run("ArrayLiteralExpression", "const a = [4, 2 + 3]; print(a.length, a[1]);", "2 5");
   run("ArrayType", 'const a: string[] = ["abc"]; print(a[0].length);', "3");

@@ -16,6 +16,10 @@ void web_clipboard_write(const char *);
 void web_clipboard_read(void);
 void web_wake(void);
 void web_editor(int, int, int, int, int);
+void *web_scene3d_capture(const AppImage *) __attribute__((weak));
+void web_scene3d_release(void *) __attribute__((weak));
+int web_scene3d_draw(void *, void *, unsigned, int, int) __attribute__((weak));
+void web_scene3d_close(void) __attribute__((weak));
 
 ZxRuntime *zx_web_runtime(void);
 
@@ -183,6 +187,18 @@ int platform_wake(int descriptor, int on) {
   return -1;
 }
 
+static void *retain_three(void *user, const AppImage *image) {
+  (void)user;
+  return web_scene3d_capture ? web_scene3d_capture(image) : NULL;
+}
+
+static void release_three(void *user, void *frame) {
+  (void)user;
+  if (web_scene3d_release) {
+    web_scene3d_release(frame);
+  }
+}
+
 static void images_changed(void *user) {
   (void)user;
   web.damage.valid = 0;
@@ -199,8 +215,11 @@ int platform_open(const App *a) {
                              .box = web_gpu_capture_box,
                              .button = web_gpu_capture_button,
                              .editor = web_gpu_capture_editor,
+                             .retain_three = retain_three,
+                             .release_three = release_three,
                              .scale = (float)web.density};
-  web.gpu = web_gpu_open(web.selector, NULL, error, sizeof error);
+  GpuRenderHost host = {.three = web_scene3d_draw};
+  web.gpu = web_gpu_open(web.selector, &host, error, sizeof error);
   if (!web.gpu) {
     zx_error("%s", error);
   }
@@ -261,6 +280,9 @@ void platform_redraw(const App *a) {
 }
 
 void platform_close(void) {
+  if (web_scene3d_close && web_gpu_current(web.gpu)) {
+    web_scene3d_close();
+  }
   web_gpu_close(web.gpu);
   web.gpu = NULL;
   ui_damage_dispose(&web.damage);

@@ -32,6 +32,10 @@ static int current(WebGpu *gpu, char *error, size_t capacity) {
   return 1;
 }
 
+int web_gpu_current(WebGpu *gpu) {
+  return gpu && current(gpu, NULL, 0);
+}
+
 void web_gpu_close(WebGpu *gpu) {
   if (!gpu) {
     return;

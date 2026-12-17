@@ -1,7 +1,13 @@
 #include "platform/web/gpu.h"
 #include "platform/web/gpu_capture.h"
 #include "platform/gpu/internal.h"
+#include "platform/gpu/three_snapshot.h"
+#include "bundle_internal.h"
+#include "ui/scene3d_internal.h"
 #include "ui/svg.h"
+#include "../modules/three/surface.h"
+#include <stdarg.h>
+#include <stdio.h>
 #include <GLES3/gl3.h>
 #include <emscripten.h>
 #include <math.h>
@@ -13,7 +19,58 @@ static GpuImage *photo;
 static char error[512];
 static int three_draws, three_width;
 static float scale = 1;
-static int ready;
+static int ready, real_draws;
+static Bundle *bundle;
+static GpuThreeCache *frames;
+static ThreeSurface *surface;
+
+void bundle_fatal(const char *format, ...) {
+  va_list args;
+  va_start(args, format);
+  vfprintf(stderr, format, args);
+  va_end(args);
+  fputc('\n', stderr);
+  abort();
+}
+
+static int node(const char *tag, int parent) {
+  int at = bundle->nnode++;
+  Node *n = &bundle->node[at];
+  n->scene3d = scene3d_create(tag);
+  n->parent = parent;
+  n->event = n->context_event = n->wheel_event = 0xffff;
+  for (int i = 0; i < 6; i++) {
+    n->pointer_event[i] = 0xffff;
+  }
+  if (parent >= 0) {
+    Node *owner = &bundle->node[parent];
+    owner->kids[owner->nkids++] = at;
+  }
+  return at;
+}
+
+static const Scene3d *box(void) {
+  if (!bundle) {
+    bundle = calloc(1, sizeof *bundle);
+    int root = node("threeCanvas", -1), mesh = node("mesh", root);
+    int geometry = node("boxGeometry", mesh);
+    for (int i = 0; i < 3; i++) {
+      scene3d_argument_number(bundle->node[geometry].scene3d, i, 6);
+    }
+    int material = node("meshBasicMaterial", mesh);
+    scene3d_text(bundle->node[material].scene3d, "color", "#ff0000");
+    scene3d_layout(bundle, root, 60, 30, 24, 24);
+  }
+  return &bundle->node[0].scene3d->scene;
+}
+
+static unsigned char *no_textures(const AppImage *image, int *w, int *h) {
+  (void)image;
+  (void)w;
+  (void)h;
+  return NULL;
+}
+
 static const unsigned char png[] = {
     137, 80,  78,  71, 13,  10, 26, 10, 0,  0,  0,   13,  73,  72,  68,
     82,  0,   0,   0,  2,   0,  0,  0,  2,  8,  6,   0,   0,   0,   114,
@@ -85,21 +142,36 @@ static int image(void *u, GpuBuilder *b, const AppImage *im) {
                            1);
 }
 
+static int token = 42;
+
 static void *retain(void *u, const AppImage *im) {
   (void)u;
-  (void)im;
-  static int token = 42;
+  if (im->scene3d != (const void *)1) {
+    if (!frames) {
+      frames = gpu_three_cache_create(no_textures);
+    }
+    return gpu_three_frame(frames, im->scene3d);
+  }
   return &token;
 }
 
 static void release(void *u, void *p) {
   (void)u;
-  (void)p;
+  if (p != &token) {
+    gpu_three_frame_release(p);
+  }
 }
 
 static int three(void *u, void *p, unsigned fbo, int w, int h) {
   (void)u;
-  (void)p;
+  if (p != &token) {
+    if (!surface) {
+      surface = three_surface_create(gpu_three_snapshot_decode);
+    }
+    three_surface_draw_into(surface, gpu_three_frame_scene(p), fbo, w, h);
+    real_draws++;
+    return 1;
+  }
   three_draws++;
   three_width = w;
   glBindFramebuffer(GL_FRAMEBUFFER, fbo);
@@ -136,7 +208,7 @@ static GpuScene *capture(void) {
                          .decoration = DECORATION_UNDERLINE,
                          .decoration_color = 0x00ff00};
   a->paint[a->npaint++] = (AppPaint){.kind = PaintText, .index = 1};
-  a->nimage = 5;
+  a->nimage = 6;
   a->image[0] = (AppImage){.x = 70, .y = 5, .w = 8, .h = 8};
   a->paint[a->npaint++] = (AppPaint){.kind = PaintImage};
   a->image[1] = (AppImage){.x = 100, .y = 5, .w = 12, .h = 12, .scene3d = (void *)1};
@@ -156,7 +228,8 @@ static GpuScene *capture(void) {
                            .bytes = raw,
                            .length = sizeof raw,
                            .mime = "image/x-ziran-rgba"};
-  for (int i = 2; i < 5; i++) {
+  a->image[5] = (AppImage){.x = 60, .y = 30, .w = 24, .h = 24, .scene3d = box()};
+  for (int i = 2; i < 6; i++) {
     a->paint[a->npaint++] = (AppPaint){.kind = PaintImage, .index = i};
   }
   a->paint[a->npaint++] = (AppPaint){.kind = PaintOpacityBegin, .index = 32768};
@@ -200,6 +273,10 @@ EMSCRIPTEN_KEEPALIVE const char *test_error(void) {
   return error;
 }
 
+EMSCRIPTEN_KEEPALIVE int test_real_draws(void) {
+  return real_draws;
+}
+
 EMSCRIPTEN_KEEPALIVE int test_ready(void) {
   return ready;
 }
@@ -239,6 +316,9 @@ EMSCRIPTEN_KEEPALIVE int test_present(int width, int height, int recapture, int 
 }
 
 EMSCRIPTEN_KEEPALIVE void test_close(void) {
+  web_gpu_current(gpu);
+  three_surface_destroy(surface);
+  gpu_three_cache_destroy(frames);
   web_gpu_close(gpu);
   gpu_image_release(photo);
   gpu = NULL;

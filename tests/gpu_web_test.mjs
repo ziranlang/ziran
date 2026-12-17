@@ -91,8 +91,10 @@ function page() {
       overlap: read(18, 65, 128),
       outside: read(90, 60, 128),
       inside: read(100, 70, 128),
-      shadow: read(72, 112, 128)
+      shadow: read(72, 112, 128),
+      cube: read(72, 42, 128)
     };
+    out.realDraws = module._test_real_draws();
     out.text = ink(4, 100, 44, 28, 128);
     out.editor = ink(38, 62, 48, 18, 128);
     out.rasters = module.zxTextRasters;
@@ -146,6 +148,14 @@ try {
       "src/ui/text_layout.c",
       "src/platform/gpu/scene.c",
       "src/platform/gpu/renderer.c",
+      "src/platform/gpu/three_snapshot.c",
+      "modules/three/renderer.c",
+      "modules/three/surface.c",
+      "src/ui/scene3d.c",
+      "src/ui/scene3d_layout.c",
+      "src/ui/scene3d_geometry.c",
+      "src/ui/scene3d_math.c",
+      "src/ui/scene3d_color.c",
       "src/ui/masks.c",
       "src/ui/css/border.c",
       "src/ui/css/gradient.c",
@@ -180,6 +190,11 @@ try {
     const tab = await browser.newPage();
     const failures = [];
     tab.on("pageerror", (error) => failures.push(error.message));
+    tab.on("console", (message) => {
+      if (message.type() !== "log") {
+        console.error(message.text());
+      }
+    });
     const types = {
       ".html": "text/html",
       ".mjs": "text/javascript",
@@ -212,6 +227,12 @@ try {
     near(result.pixels.overlap, [128, 0, 0], "opacity group overlap");
     near(result.pixels.outside, [0, 0, 0], "elliptical clip outside");
     near(result.pixels.inside, [255, 0, 0], "elliptical clip inside");
+    const [red, green, blue] = result.pixels.cube;
+    assert.ok(
+      red > 200 && green < 60 && blue < 60,
+      `Three renderer in the presenter context: ${result.pixels.cube}`
+    );
+    assert.equal(result.realDraws, 1);
     assert.ok(result.pixels.shadow[2] > 0, `box shadow: ${result.pixels.shadow}`);
     assert.ok(result.text.white > 20, `text ink: ${JSON.stringify(result.text)}`);
     assert.ok(result.text.green > 10, `text underline: ${JSON.stringify(result.text)}`);

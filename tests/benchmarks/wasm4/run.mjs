@@ -209,7 +209,8 @@ function build() {
       }
       const execute = runtime.execute.bind(runtime);
       runtime.execute = (...args) => {counts.interpreted_entries++;return execute(...args);};
-      window.readProfile = () => ({...counts,kernels,
+      // The next draw mutates the live counters. Snapshot both levels.
+      window.readProfile = () => ({...counts,kernels:{...kernels},
         image_bodies:program.functions.length,
         javascript_compiled_bodies:Object.keys(runtime.compiled || {}).length,
         numeric_candidates:runtime.numericCandidates?.length || 0,
@@ -313,6 +314,13 @@ async function measure(runtime, script, diagnostic = false) {
                   ])
                   .filter(([, value]) => value > 0)
               );
+              const hits = Object.values(delta.kernels).reduce(
+                (sum, count) => sum + count,
+                0
+              );
+              if (hits !== delta.numeric_success) {
+                throw Error(`Inconsistent numeric kernel counts for ${task}/${seed}`);
+              }
               drawProfiles.push(delta);
             }
             if (seed >= 2) {

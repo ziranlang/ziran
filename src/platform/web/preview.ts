@@ -1,11 +1,13 @@
 import { decode, hasMountedService, type ZxProgram } from "../../zx/format.ts";
 import type { MountedView, Runtime } from "./runtime.ts";
+import type { SceneView } from "./ui.ts";
 
 type Update =
   { kind: "lua"; path: string; source: string } | { kind: "zx"; image: Uint8Array };
 
 type App = {
   runtime: Runtime;
+  ui?: (container: HTMLElement, failure: (error: unknown) => void) => SceneView;
   start(): Promise<void>;
   dispose(): void;
 };
@@ -61,19 +63,23 @@ async function start(app: App, previous: Map<string, Signal[]>) {
 export async function launchPreview(
   bytes: Uint8Array,
   prepare: (bytes: Uint8Array, program: ZxProgram) => Promise<App>,
-  mount?: (runtime: Runtime) => MountedView,
+  mount?: (app: App, failure: (error: unknown) => void) => SceneView,
   attach?: (runtime: Runtime, bytes: Uint8Array, view: MountedView) => Promise<void>
 ) {
   const { program: initial, host } = previewImage(bytes);
   let active = await prepare(bytes, initial);
   let signals: Map<string, Signal[]>;
-  let view: MountedView | undefined;
+  let view: SceneView | undefined;
+  const failure = (error: unknown) => {
+    view = undefined;
+    reportError(error);
+  };
   let reloadLua: ReturnType<Runtime["native"]> | undefined;
   try {
     signals = await start(active, new Map());
-    view = mount?.(active.runtime);
+    view = mount?.(active, failure);
     if (attach) {
-      await attach(active.runtime, bytes, view!);
+      await attach(active.runtime, bytes, view as unknown as MountedView);
     }
   } catch (error) {
     view?.dispose();
@@ -138,8 +144,9 @@ export async function launchPreview(
         return;
       }
       if (view) {
-        view.replace(next.runtime);
+        view.dispose();
         active.dispose();
+        view = mount!(next, failure);
       }
       active = next;
       reloadLua = undefined;

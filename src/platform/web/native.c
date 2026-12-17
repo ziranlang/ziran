@@ -709,6 +709,10 @@ static ZxValue find_export(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return *zx_global(r, module, r->program.modules[module].exports[index].slot);
 }
 
+ZxRuntime *zx_web_runtime(void) {
+  return &runtime;
+}
+
 EMSCRIPTEN_KEEPALIVE int zx_web_view(void) {
   return put(runtime.root);
 }

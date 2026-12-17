@@ -2995,6 +2995,21 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     if (expr->op == C_TOK_LOGICAL_AND || expr->op == C_TOK_LOGICAL_OR) {
       c99_error(e->m->c, expr->line, expr->file, "internal: logical operator");
     }
+    /* A shift by one full word needs no count branches or cross-word OR.
+     * Snapshot the input once. Signed right shift replicates the sign bit. */
+    if ((expr->op == C_TOK_SHIFT_LEFT || expr->op == C_TOK_SHIFT_RIGHT) &&
+        c99_is_wide_integer(expr->a->type) && expr->b->kind == CX_INT &&
+        expr->b->integer == 32) {
+      Wide words = wide_words(e, expression(e, expr->a));
+      if (expr->op == C_TOK_SHIFT_LEFT) {
+        return wide_value(e, (Wide){const32(e, 0), words.lo});
+      }
+      uint32_t high =
+          expr->a->type->is_unsigned
+              ? const32(e, 0)
+              : norm_u32(e, TEMP(e, BINARY, BIN_ASHR, words.hi, const32(e, 31)));
+      return wide_value(e, (Wide){words.hi, high});
+    }
     return binary_value(e, expr->op, expression(e, expr->a), expression(e, expr->b),
                         expr->a->type, expr->b->type, expr->type);
   case CX_LOGICAL: {

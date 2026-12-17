@@ -239,10 +239,12 @@ static uint32_t declared_read(Function *f, Node *member, uint32_t value) {
     return value;
   }
   Type *type = NULL;
+  int optional = 0;
   if (member->kind == N_GET) {
     if (member->symbol && member->symbol->declaration &&
         member->symbol->declaration->annotation && member->symbol->type) {
       type = member->symbol->type;
+      optional = member->symbol->optional;
     }
     if (!type && member->text) {
       /* A plain interface read resolves through the receiver's declared
@@ -253,6 +255,7 @@ static uint32_t declared_read(Function *f, Node *member, uint32_t value) {
           if (!strcmp(field->name, member->text)) {
             if (field->declaration && field->declaration->annotation && field->type) {
               type = field->type;
+              optional = field->optional;
             }
             break;
           }
@@ -260,13 +263,14 @@ static uint32_t declared_read(Function *f, Node *member, uint32_t value) {
       }
     }
   } else if (member->kind == N_INDEX) {
-    Node *base = member->a;
-    if (base && base->symbol && base->symbol->declaration &&
-        base->symbol->declaration->annotation && base->type && base->type->element) {
-      type = base->type->element;
-    }
+    /* An indexed read on a declared array stays dynamic: TypeScript's
+       noUncheckedIndexedAccess is off, so the element type lies about
+       out-of-range reads, which return undefined. */
+    return value;
   }
-  if (!type || type->optional) {
+  /* Optionality lives on the field's symbol, not on its type; a declared
+     optional read may legally miss, so it stays dynamic. */
+  if (!type || type->optional || optional) {
     return value;
   }
   int kind = signature_kind(type);

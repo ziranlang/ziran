@@ -313,6 +313,13 @@ static inline ZxValue zx_typed_unbox(unsigned type, ZxValue v) {
   return v;
 }
 
+/* The same rule without raising; the interpreter reports a failing unbox
+   with the read, both types and the source position. */
+static inline int zx_unbox_matches(unsigned type, ZxValue v) {
+  return type == V3_BOOL ? v.type == ZX_BOOLEAN
+                         : type == V3_F64 && v.type == ZX_NUMBER;
+}
+
 /* ---------- linear C memory ---------- */
 
 static inline uint32_t zx_typed_address(ZxValue v) {

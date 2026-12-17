@@ -1,5 +1,8 @@
 #include "heap.h"
+#include "image.h"
 #include "memory.h"
+#include "opcodes.h"
+#include "typed.h"
 #ifdef ZIRAN_POSIX_RUNNER
 #include "execution_profile.h"
 #endif
@@ -145,6 +148,67 @@ void zx_report_error(const char *message) {
   report(message, 1);
 }
 
+/* A declared read met a value that violates its declaration. Name the read
+   (its field or index, from the register the unbox consumed), the value's
+   real type and the declared type, with the module, line and function. Zero
+   cost until an unbox fails; a caught error leaks nothing here. */
+void zx_report_unbox(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
+                     uint32_t pc, unsigned type, uint32_t source, ZxValue value) {
+  current = r;
+  static const char *const names[] = {"undefined", "number", "boolean", "string",
+                                      "array",     "object", "function", "null",
+                                      "cell",      "userdata", "table", "promise"};
+  const char *actual =
+      value.type == ZX_WORD
+          ? "integer"
+          : value.type >= 0 && value.type < (int)(sizeof names / sizeof *names)
+                ? names[value.type]
+                : "value";
+  char field[112];
+  field[0] = 0;
+  if (code && frame) {
+    for (uint32_t j = pc; j-- > 0 && pc - j <= 8;) {
+      const ZxInstruction *op = &code[j];
+      if (op->op == ZX_OP_GET && op->count >= 3 && op->args[0] == source) {
+        ZxValue key = *zx_frame_register(frame, op->args[2]);
+        if (key.type == ZX_STRING) {
+          char *text = zx_to_utf8(r, key);
+          snprintf(field, sizeof field, "%s", text);
+          free(text);
+        } else if (key.type == ZX_NUMBER) {
+          snprintf(field, sizeof field, "[%g]", key.number);
+        }
+        break;
+      }
+    }
+  }
+  char head[256], where[128];
+  head[0] = 0;
+  if (frame && frame->closure.type == ZX_FUNCTION &&
+      frame->closure.heap->builtin == ZX_HEAP_CLOSURE) {
+    ZxFunction *f = &r->program.functions[frame->closure.heap->function];
+    char *module =
+        zx_to_utf8(r, r->program.strings[r->program.modules[f->module].id]);
+    char *name = zx_to_utf8(r, r->program.strings[f->name]);
+    /* Images do not carry per-function source lines yet; omit the line
+       rather than print a meaningless zero. */
+    if (f->source_line) {
+      snprintf(head, sizeof head, "%s:%u: in %s: ", module, f->source_line, name);
+    } else {
+      snprintf(head, sizeof head, "%s: in %s: ", module, name);
+    }
+    free(module);
+    free(name);
+  }
+  if (field[0]) {
+    snprintf(where, sizeof where, "%s is a %s", field, actual);
+  } else {
+    snprintf(where, sizeof where, "%s value", actual);
+  }
+  zx_error("unbox type mismatch: %s%s, declared %s", head, where,
+           type == V3_BOOL ? "boolean" : "number");
+}
+
 static const char *value_kind(ZxValue value) {
   switch (value.type) {
   case ZX_VOID:
@@ -264,8 +328,8 @@ int zx_protected_body_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t
   return protected_call(r, fn, args, count, zx_void(), 1, result);
 }
 
-int zx_protected_load(ZxRuntime *r, const unsigned char *bytes, size_t size,
-                      char *message, size_t message_size) {
+static int protected_load(ZxRuntime *r, const unsigned char *bytes, size_t size,
+                          char *message, size_t message_size, int trusted) {
   ZxProtection frame = {.parent = protection, .handler = zx_void()};
   ZxRuntime *saved_current = current;
   current = r;
@@ -274,7 +338,13 @@ int zx_protected_load(ZxRuntime *r, const unsigned char *bytes, size_t size,
   uint32_t saved_span = zx_module_trace(r) ? zx_module_trace(r)->active : 0;
 #endif
   if (!setjmp(frame.jump)) {
-    zx_load(r, bytes, size);
+    if (trusted) {
+      /* An installed application whose artifact digest matched install.json:
+         the checks were paid at install, never at every launch. */
+      zx_load_resident_trusted(r, bytes, size, NULL);
+    } else {
+      zx_load(r, bytes, size);
+    }
     protection = frame.parent;
     current = saved_current;
     return 1;
@@ -292,4 +362,46 @@ int zx_protected_load(ZxRuntime *r, const unsigned char *bytes, size_t size,
   pending.has_value = 0;
   pending.value = zx_void();
   return 0;
+}
+
+int zx_protected_load(ZxRuntime *r, const unsigned char *bytes, size_t size,
+                      char *message, size_t message_size) {
+  return protected_load(r, bytes, size, message, message_size, 0);
+}
+
+/* Trusted resident load: BYTES must stay valid for the runtime's lifetime
+   (see zx_load_resident_trusted). */
+int zx_protected_load_trusted(ZxRuntime *r, const unsigned char *bytes, size_t size,
+                              char *message, size_t message_size) {
+  return protected_load(r, bytes, size, message, message_size, 1);
+}
+
+/* Decodes one lazy resident-image function under a fresh protection frame so
+   a failed decode releases its gate instead of unwinding past it. Returns 1
+   on success, 0 on failure (the pending message stays for zx_reraise). */
+int zx_protected_lazy_decode(ZxRuntime *r, uint32_t index) {
+  ZxProtection frame = {.parent = protection, .handler = zx_void()};
+  ZxRuntime *saved_current = current;
+  current = r;
+  protection = &frame;
+  if (!setjmp(frame.jump)) {
+    zx_decode_function(r, index);
+    protection = frame.parent;
+    current = saved_current;
+    return 1;
+  }
+  protection = frame.parent;
+  current = saved_current;
+  return 0;
+}
+
+/* Re-raises the message of the most recent caught error through the caller's
+   own protection, or reports and exits when none is armed. */
+void zx_reraise(void) {
+  const char *message = pending.message ? pending.message : "error";
+  if (!protection) {
+    zx_report_error(message);
+    exit(1);
+  }
+  zx_raise_message(message);
 }

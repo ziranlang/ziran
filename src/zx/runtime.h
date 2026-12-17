@@ -394,6 +394,14 @@ struct ZxFunction {
   ZxNative native;
   /* Optional pure numeric entry using positional arguments directly. */
   ZxNative numeric;
+  /* Resident images decode each body on its first call. `body` holds the
+     byte offset of the undecoded wire body — 0 once decoded, and a record
+     never starts at 0 — while `wire_signature` indexes the retained
+     signature table the decode needs. `decode_gate` arbitrates a concurrent
+     first call: 0 pending, 1 decoding, 2 decoded. */
+  size_t body;
+  uint32_t wire_signature;
+  uint32_t decode_gate;
 };
 
 typedef struct {
@@ -417,6 +425,12 @@ struct ZxProgram {
   ZxValue *strings;
   ZxModule *modules;
   ZxFunction *functions;
+  /* Resident image bytes: when set, undecoded function bodies and resource
+     payloads read this image in place. The runtime releases the mapping and
+     the retained decode tables (`reader`) at disposal. */
+  const unsigned char *mapped;
+  size_t mapped_size;
+  struct ZxImageReader *reader;
 };
 
 typedef struct ZxStackChunk ZxStackChunk;
@@ -729,6 +743,19 @@ void zx_local_new(ZxRuntime *, ZxFrame *, uint32_t, ZxValue);
 ZxValue *zx_global(ZxRuntime *, uint32_t, uint32_t);
 void zx_load(ZxRuntime *, const unsigned char *, size_t);
 void zx_load_file(ZxRuntime *, const char *);
+/* Decodes an undecoded resident-image function; run_closure calls it before
+   the first call executes the body. */
+void zx_lazy_function(ZxRuntime *, uint32_t index);
+/* The raw first-call decode, run under the gate by zx_lazy_function. */
+void zx_decode_function(ZxRuntime *, uint32_t);
+/* Frees the retained decode tables and releases the resident mapping. */
+void zx_image_release(ZxProgram *);
+/* Launch digest store: nonzero when the digest is recorded as verified, i.e.
+   a launch of that image may skip the checked decode. Recording is the
+   launch side of verify-once: the checks are paid when the image is first
+   launched, never again. Desktop hosts only; absent elsewhere. */
+int zx_digest_verified(const char digest[65]);
+void zx_digest_record(const char digest[65]);
 void zx_initialize(ZxRuntime *);
 ZxValue zx_export(ZxRuntime *, const char *module_id, const char *name);
 ZxValue zx_start(ZxRuntime *);
@@ -799,6 +826,14 @@ int zx_protected_call_handler(ZxRuntime *, ZxValue fn, const ZxValue *args,
                               size_t count, ZxValue handler, ZxValue *result);
 int zx_protected_load(ZxRuntime *, const unsigned char *, size_t, char *message,
                       size_t message_size);
+/* Trusted resident load: BYTES must stay valid for the runtime's lifetime. */
+int zx_protected_load_trusted(ZxRuntime *, const unsigned char *, size_t,
+                              char *message, size_t message_size);
+/* Decodes one lazy resident-image function under a fresh protection frame so
+   a failure releases its decode gate. */
+int zx_protected_lazy_decode(ZxRuntime *, uint32_t index);
+/* Re-raises the most recent caught error through the caller's protection. */
+void zx_reraise(void);
 /* Async functions, promises and awaited values. Calls to functions whose
    result byte is ZX_RESULT_ASYNC run up to their first await immediately.
    Runtime jobs use zx_async_call to queue work at a microtask checkpoint. */

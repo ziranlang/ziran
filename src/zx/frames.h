@@ -4,7 +4,7 @@
 #include "../bundle_internal.h"
 
 typedef struct {
-  int node, event;
+  int node, event, transition_types;
 } ZxUiFrame;
 
 typedef struct {
@@ -13,6 +13,7 @@ typedef struct {
 } ZxUiFrames;
 
 void zx_frames_add(ZxUiFrames *, int node, int event);
+void zx_frames_add_transition(ZxUiFrames *, int node, int event, int transition_types);
 int zx_frames_pending(const ZxUiFrames *, const Bundle *);
 
 enum {
@@ -25,6 +26,8 @@ enum {
 
 int zx_frames_call(const ZxUiFrames *, Bundle *, ZxRuntime *, ZxValue events,
                    double time);
+int zx_frames_call_with_types(const ZxUiFrames *, Bundle *, ZxRuntime *, ZxValue events,
+                              double time, ZxValue *types_out);
 double zx_frame_clock(void);
 void zx_frames_dispose(ZxUiFrames *);
 #endif

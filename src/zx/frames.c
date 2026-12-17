@@ -7,9 +7,11 @@
 #include "../ui/layout/images.h"
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
-void zx_frames_add(ZxUiFrames *frames, int node, int event) {
+void zx_frames_add_transition(ZxUiFrames *frames, int node, int event,
+                              int transition_types) {
   if (frames->count == frames->capacity) {
     size_t capacity = frames->capacity ? frames->capacity * 2 : 8;
     ZxUiFrame *items = realloc(frames->items, capacity * sizeof *items);
@@ -19,7 +21,11 @@ void zx_frames_add(ZxUiFrames *frames, int node, int event) {
     frames->items = items;
     frames->capacity = capacity;
   }
-  frames->items[frames->count++] = (ZxUiFrame){node, event};
+  frames->items[frames->count++] = (ZxUiFrame){node, event, transition_types};
+}
+
+void zx_frames_add(ZxUiFrames *frames, int node, int event) {
+  zx_frames_add_transition(frames, node, event, EVENT_ENTRY);
 }
 
 int zx_frames_pending(const ZxUiFrames *frames, const Bundle *b) {
@@ -102,8 +108,39 @@ static int image_frame(Bundle *b, int index, ZxValue result) {
   return automatic && (source_changed || measure_ready) ? ZX_FRAME_LAYOUT : dirty;
 }
 
-int zx_frames_call(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r, ZxValue events,
-                   double time) {
+static void append_transition_types(ZxRuntime *r, ZxValue *out, ZxValue list) {
+  if (list.type != ZX_ARRAY || !list.heap->length) {
+    return;
+  }
+  if (out->type != ZX_ARRAY) {
+    *out = zx_array(r, NULL, 0);
+  }
+  for (size_t i = 0; i < list.heap->length; i++) {
+    ZxValue item = list.heap->items[i];
+    if (item.type != ZX_STRING) {
+      continue;
+    }
+    int exists = 0;
+    for (size_t j = 0; j < out->heap->length; j++) {
+      ZxValue prev = out->heap->items[j];
+      if (prev.type == ZX_STRING && prev.heap->length == item.heap->length &&
+          !memcmp(prev.heap->text, item.heap->text,
+                  item.heap->length * sizeof *item.heap->text)) {
+        exists = 1;
+        break;
+      }
+    }
+    if (!exists) {
+      zx_set(r, *out, zx_number((double)out->heap->length), item);
+    }
+  }
+}
+
+int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
+                              ZxValue events, double time, ZxValue *types_out) {
+  if (types_out) {
+    *types_out = zx_void();
+  }
   if (!isfinite(time) || time < 0) {
     zx_error("invalid UI frame timestamp");
   }
@@ -113,31 +150,39 @@ int zx_frames_call(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r, ZxValue ev
   /* Guest callbacks can replace the tree. Snapshot and root their values on
      the reusable VM stack before making the first call. */
   ZxScratch scratch;
-  ZxValue *callbacks = zx_scratch_begin(r, &scratch, 1 + 3 * frames->count);
+  ZxValue *callbacks = zx_scratch_begin(r, &scratch, 2 + 4 * frames->count);
   callbacks[0] = events;
-  size_t count = 1;
+  callbacks[1] = zx_void();
+  size_t count = 2;
   for (size_t i = 0; i < frames->count; i++) {
     if (ui_node_rendered(b, frames->items[i].node)) {
+      int tslot = frames->items[i].transition_types;
       callbacks[count++] = events.heap->items[frames->items[i].event];
       callbacks[count++] = zx_number(frames->items[i].node);
       callbacks[count++] = zx_void();
+      callbacks[count++] = tslot != EVENT_ENTRY && (size_t)tslot < events.heap->length
+                               ? events.heap->items[tslot]
+                               : zx_void();
     }
   }
   scratch.roots.count = count;
   /* Every callback observes the same mounted snapshot. Refresh bindings only
    * after all callbacks have published this frame's signal changes. */
-  for (size_t i = 1; i < count; i += 3) {
+  for (size_t i = 2; i < count; i += 4) {
     callbacks[i + 2] = zx_event_call(r, callbacks[i], zx_number(time));
   }
   int changed = ZX_FRAME_IDLE;
   /* An ordinary request wins before any retained updates are attempted. */
-  for (size_t i = 1; i < count; i += 3) {
+  for (size_t i = 2; i < count; i += 4) {
     ZxValue result = callbacks[i + 2];
     if (result.type != ZX_OBJECT && !(result.type == ZX_BOOLEAN && !result.number)) {
       changed = ZX_FRAME_REBUILD;
+      if (types_out) {
+        append_transition_types(r, &callbacks[1], callbacks[i + 3]);
+      }
     }
   }
-  for (size_t i = 1; i < count; i += 3) {
+  for (size_t i = 2; i < count; i += 4) {
     ZxValue result = callbacks[i + 2];
     if (changed == ZX_FRAME_REBUILD || (result.type == ZX_BOOLEAN && !result.number)) {
       continue;
@@ -150,7 +195,7 @@ int zx_frames_call(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r, ZxValue ev
       if (binding.type == ZX_BOOLEAN && binding.number) {
         for (int ancestor = b->node[index].parent; ancestor >= 0 && !covered;
              ancestor = b->node[ancestor].parent) {
-          for (size_t j = 1; j < count; j += 3) {
+          for (size_t j = 2; j < count; j += 4) {
             if ((int)callbacks[j + 1].number == ancestor &&
                 callbacks[j + 2].type == ZX_OBJECT) {
               ZxValue parent_binding = zx_ui_get(callbacks[j + 2], "bindings");
@@ -189,8 +234,16 @@ int zx_frames_call(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r, ZxValue ev
       changed = mode;
     }
   }
+  if (types_out) {
+    *types_out = callbacks[1];
+  }
   zx_scratch_end(r, &scratch);
   return changed;
+}
+
+int zx_frames_call(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r, ZxValue events,
+                   double time) {
+  return zx_frames_call_with_types(frames, b, r, events, time, NULL);
 }
 
 double zx_frame_clock(void) {

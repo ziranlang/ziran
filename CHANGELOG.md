@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Specialize Three shaders by lighting model and skip zero-weight skin influences.
+  Preserve lighting accumulation order, rendered pixels and synchronous frame
+  delivery across GLES and WebGL.
+
 - Remove superseded ZX03 backend planning guides and document the comparison
   harness against the current ZX04 LLVM pipeline.
 

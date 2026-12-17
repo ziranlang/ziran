@@ -26,6 +26,7 @@ static struct {
   GpuRenderer *renderer;
   int ages, width, height;
   PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC swap_damage;
+  PFNEGLSETDAMAGEREGIONKHRPROC set_damage;
 } gpu = {.life = PTHREAD_MUTEX_INITIALIZER, .lock = PTHREAD_MUTEX_INITIALIZER};
 
 static _Noreturn void fail(const char *message) {
@@ -90,6 +91,14 @@ static int buffer_age(void *unused) {
   return age;
 }
 
+static void damage_region(void *unused, const int rect[4]) {
+  (void)unused;
+  EGLint region[4] = {rect[0], rect[1], rect[2], rect[3]};
+  if (gpu.set_damage && !gpu.set_damage(gpu.display, gpu.surface, region, 1)) {
+    fail("cannot set the GLES3 surface damage region");
+  }
+}
+
 static void create_context(void) {
   gpu.display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
   if (gpu.display == EGL_NO_DISPLAY || !eglInitialize(gpu.display, NULL, NULL) ||
@@ -124,7 +133,11 @@ static void create_context(void) {
     fail("cannot create the GLES3 context");
   }
   const char *extensions = eglQueryString(gpu.display, EGL_EXTENSIONS);
-  gpu.ages = extension(extensions, "EGL_EXT_buffer_age");
+  int partial = extension(extensions, "EGL_KHR_partial_update");
+  gpu.ages = partial || extension(extensions, "EGL_EXT_buffer_age");
+  gpu.set_damage =
+      partial ? (PFNEGLSETDAMAGEREGIONKHRPROC)eglGetProcAddress("eglSetDamageRegionKHR")
+              : NULL;
   gpu.swap_damage = NULL;
   if (extension(extensions, "EGL_KHR_swap_buffers_with_damage")) {
     gpu.swap_damage = (PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC)eglGetProcAddress(
@@ -135,7 +148,9 @@ static void create_context(void) {
   }
   gpu.width = gpu.height = 0;
   char error[256];
-  GpuRenderHost host = {.three = android_scene3d_gpu, .buffer_age = buffer_age};
+  GpuRenderHost host = {.three = android_scene3d_gpu,
+                        .buffer_age = buffer_age,
+                        .damage_region = damage_region};
   gpu.renderer = gpu_renderer_create(&host, error, sizeof error);
   if (!gpu.renderer) {
     fail(error);

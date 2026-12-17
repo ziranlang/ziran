@@ -18,7 +18,8 @@
   cleverWASM, down from over 100 times.
 
 - Repaint only damaged regions of Android GPU surfaces. The presenter reports
-  EGL_EXT_buffer_age to the shared renderer, presents partial frames with
+  EGL_EXT_buffer_age to the shared renderer, limits each frame to its repair
+  region with EGL_KHR_partial_update, presents partial frames with
   eglSwapBuffersWithDamage, keeps the renderer's last frame across scene
   replacements, and forces full frames only for new or resized surfaces.
 

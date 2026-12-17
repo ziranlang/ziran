@@ -42,9 +42,9 @@ export default {
       });
     }
     const redirects = {
-      "/docs/bundle": "/docs/zx",
-      "/docs/bundle.html": "/docs/zx",
-      "/docs/bundle/": "/docs/zx",
+      "/docs/bundle": "/zx",
+      "/docs/bundle.html": "/zx",
+      "/docs/bundle/": "/zx",
       "/api": "/docs",
       "/api.html": "/docs",
       "/language": "/docs",

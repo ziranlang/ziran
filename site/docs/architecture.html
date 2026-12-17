@@ -107,7 +107,8 @@
         <article class="article-body">
           <p>
             All languages share one linker. Run the program in memory or save a
-            <a href="zx.html">ZX image</a> for <a href="packaging.html">packaging</a>.
+            <a href="../zx.html">ZX image</a> for
+            <a href="packaging.html">packaging</a>.
           </p>
           <p>
             <img
@@ -399,9 +400,11 @@ build/greetings
               value semantics.
             </li>
             <li>
-              Native and Android host the same scene; Android uses system EditText for
-              IME, selection and clipboard. The browser adapter creates DOM elements.
-              Headless modules import neither adapter.
+              Native, Android and the browser host the same scene. Android uses system
+              EditText for IME, selection and clipboard. The browser draws the scene
+              with WebGL 2 and mirrors the accessibility tree into transparent DOM
+              elements, whose text fields serve IME, selection and clipboard. Headless
+              modules import neither adapter.
             </li>
             <li>
               CSS parsing, cascade and property values live in

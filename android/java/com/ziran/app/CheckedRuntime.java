@@ -37,8 +37,15 @@ final class CheckedRuntime {
         return ZxRuntimeThread.uiCall(command);
     }
 
-    static void post(Runnable command) {
+    private static long posted;
+
+    static synchronized long post(Runnable command) {
         owner().post(command);
+        return ++posted;
+    }
+
+    static synchronized long posted() {
+        return posted;
     }
 
     private CheckedRuntime() {

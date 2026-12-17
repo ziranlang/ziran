@@ -72,6 +72,8 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -180,14 +182,72 @@ public class ZxActivity extends ResultActivity {
         CheckedRuntime.post(() -> runtimeFinishKey());
     }
     private native void runtimeText(String value, int anchor, int caret);
+    private final class TextPost implements Runnable {
+        private final SceneView.RuntimeFrames frames = view.frames;
+        private String value;
+        private int anchor, caret, revision;
+        private boolean taken;
+        private long sequence;
+
+        synchronized boolean merge(String value, int anchor, int caret, int revision) {
+            if (taken)
+                return false;
+            this.value = value;
+            this.anchor = anchor;
+            this.caret = caret;
+            this.revision = revision;
+            return true;
+        }
+
+        @Override
+        public void run() {
+            String text;
+            int start, end, edited;
+            synchronized (this) {
+                taken = true;
+                text = value;
+                start = anchor;
+                end = caret;
+                edited = revision;
+            }
+            boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
+            if (tracing)
+                Trace.beginSection("ZX text input");
+            try {
+                runtimeText(text, start, end);
+            } finally {
+                if (tracing)
+                    Trace.endSection();
+            }
+            textRevision = edited;
+            frames.request(true);
+        }
+    }
+    private TextPost textPost;
     private void nativeText(String value, int anchor, int caret) {
         int revision = editorRevision;
-        SceneView.RuntimeFrames frames = view.frames;
-        CheckedRuntime.post(() -> {
-            runtimeText(value, anchor, caret);
-            textRevision = revision;
-            frames.request(true);
-        });
+        TextPost post = textPost;
+        synchronized (CheckedRuntime.class) {
+            if (post != null && post.sequence == CheckedRuntime.posted()
+                && post.merge(value, anchor, caret, revision))
+                return;
+        }
+        post = new TextPost();
+        post.merge(value, anchor, caret, revision);
+        post.sequence = CheckedRuntime.post(post);
+        textPost = post;
+    }
+    private boolean editorBatch, editorBatchText, editorBatchSelection;
+    private void flushEditor() {
+        boolean text = editorBatchText, selection = editorBatchSelection;
+        editorBatchText = editorBatchSelection = false;
+        if (editor == null || !started)
+            return;
+        int anchor = editor.getSelectionStart(), caret = editor.getSelectionEnd();
+        if (text)
+            nativeText(editor.getText().toString(), anchor, caret);
+        else if (selection && anchor >= 0 && caret >= 0)
+            nativeSelection(anchor, caret);
     }
     private native void runtimeSelection(int anchor, int caret);
     private void nativeSelection(int anchor, int caret) {
@@ -293,7 +353,7 @@ public class ZxActivity extends ResultActivity {
     private String[] editorLayout;
     private float editorScale, editorOffsetX, editorOffsetY;
     private int textChangeDepth, editorRevision;
-    private final ArrayList<CharacterStyle> editorStyles = new ArrayList<>();
+    private final ArrayList<EditorRun> editorRuns = new ArrayList<>();
     private boolean pictureEnabled, pictureEntering;
     private volatile boolean pictureVisible, playbackEnabled;
     private boolean stopped, resumed, openingOwnScreen, watchingRecents;
@@ -480,6 +540,7 @@ public class ZxActivity extends ResultActivity {
         resumed = false;
         watchRecents(false);
         if (started) {
+            flushEditor();
             nativePause();
         }
         super.onPause();
@@ -858,6 +919,7 @@ public class ZxActivity extends ResultActivity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (started) {
+            flushEditor();
             int code = KeyInput.code(event);
             boolean editing = editor != null && editor.hasFocus();
             if (code != 0) {
@@ -887,11 +949,19 @@ public class ZxActivity extends ResultActivity {
     }
 
     @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (started)
+            flushEditor();
+        return super.dispatchTouchEvent(event);
+    }
+
+    @Override
     public void onBackPressed() {
         if (!started) {
             closeProgram();
             return;
         }
+        flushEditor();
         CheckedRuntime.post(() -> {
             boolean handled = runtimeDismiss();
             runOnUiThread(() -> {
@@ -1526,12 +1596,39 @@ public class ZxActivity extends ResultActivity {
         return true;
     }
 
-    private void editorStyle(Editable text, CharacterStyle style, int start, int end) {
-        editorStyles.add(style);
+    private static final class EditorRun {
+        final int[] style;
+        final ArrayList<CharacterStyle> spans = new ArrayList<>();
+
+        EditorRun(int[] style) {
+            this.style = style;
+        }
+    }
+
+    private static String editorRunKey(int start, int end, int[] style) {
+        return start + "," + end + "," + style[2] + "," + style[3] + "," + style[4]
+            + "," + style[5];
+    }
+
+    private static void editorStyle(
+        Editable text, EditorRun run, CharacterStyle style, int start, int end) {
+        run.spans.add(style);
         text.setSpan(style, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
     private void applyEditor(String[] input, int revision) {
+        boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
+        if (tracing)
+            Trace.beginSection("ZX editor sync");
+        try {
+            syncEditor(input, revision);
+        } finally {
+            if (tracing)
+                Trace.endSection();
+        }
+    }
+
+    private void syncEditor(String[] input, int revision) {
         if (!started || revision != editorRevision)
             return;
         if (input == null) {
@@ -1542,7 +1639,8 @@ public class ZxActivity extends ResultActivity {
                 editorLayer = null;
                 editor = null;
                 editorLayout = null;
-                editorStyles.clear();
+                editorRuns.clear();
+                editorBatch = editorBatchText = editorBatchSelection = false;
                 editorSelectionSpan = null;
                 configuredType = -1;
                 maximumLength = -2;
@@ -1563,8 +1661,28 @@ public class ZxActivity extends ResultActivity {
                     if (editor == this) {
                         updateSelectionColor();
                         if (!updating && started && textChangeDepth == 0 && start >= 0
-                            && end >= 0)
-                            nativeSelection(start, end);
+                            && end >= 0) {
+                            if (editorBatch)
+                                editorBatchSelection = true;
+                            else
+                                nativeSelection(start, end);
+                        }
+                    }
+                }
+
+                @Override
+                public void onBeginBatchEdit() {
+                    super.onBeginBatchEdit();
+                    if (editor == this)
+                        editorBatch = true;
+                }
+
+                @Override
+                public void onEndBatchEdit() {
+                    super.onEndBatchEdit();
+                    if (editor == this) {
+                        editorBatch = false;
+                        flushEditor();
                     }
                 }
             };
@@ -1577,6 +1695,7 @@ public class ZxActivity extends ResultActivity {
                 if (event != null || action != EditorInfo.IME_ACTION_DONE
                     || field != editor || !started || updating)
                     return false;
+                flushEditor();
                 boolean consumed = nativeKey(KeyInput.ENTER, "", 0, true);
                 if (!consumed)
                     nativeFinishKey();
@@ -1596,8 +1715,11 @@ public class ZxActivity extends ResultActivity {
                         return;
                     if (!updating && started) {
                         editorRevision++;
-                        nativeText(e.toString(), editor.getSelectionStart(),
-                            editor.getSelectionEnd());
+                        if (editorBatch)
+                            editorBatchText = true;
+                        else
+                            nativeText(e.toString(), editor.getSelectionStart(),
+                                editor.getSelectionEnd());
                     }
                     updateSelectionColor();
                 }
@@ -1716,11 +1838,7 @@ public class ZxActivity extends ResultActivity {
         // Remove only our own spans. The keyboard owns composing underlines,
         // suggestions and other transient styles on this same Editable.
         Editable styled = editor.getText();
-        for (CharacterStyle span : editorStyles)
-            styled.removeSpan(span);
-        editorStyles.clear();
-        if (runs.isEmpty())
-            return;
+        LinkedHashMap<String, int[]> wanted = new LinkedHashMap<>();
         int runStart = 0;
         for (String encoded : runs.split(";")) {
             if (encoded.isEmpty())
@@ -1730,22 +1848,37 @@ public class ZxActivity extends ResultActivity {
                 Math.max(runStart, Math.min(Integer.parseInt(run[0]), styled.length()));
             if (runEnd > runStart) {
                 int weight = Integer.parseInt(run[2]);
-                int style = (weight == 1 || weight >= 60 ? Typeface.BOLD : 0)
-                    | (Integer.parseInt(run[3]) != 0 ? Typeface.ITALIC : 0);
-                editorStyle(styled, new StyleSpan(style), runStart, runEnd);
-                editorStyle(styled,
-                    new AbsoluteSizeSpan(Math.round(Integer.parseInt(run[1]) * scale)),
-                    runStart, runEnd);
-                editorStyle(styled,
-                    new ForegroundColorSpan(0xff000000 | Integer.parseInt(run[4])),
-                    runStart, runEnd);
-                int decoration = Integer.parseInt(run[5]);
-                if ((decoration & 1) != 0)
-                    editorStyle(styled, new UnderlineSpan(), runStart, runEnd);
-                if ((decoration & 2) != 0)
-                    editorStyle(styled, new StrikethroughSpan(), runStart, runEnd);
+                int[] style = {runStart, runEnd,
+                    (weight == 1 || weight >= 60 ? Typeface.BOLD : 0)
+                        | (Integer.parseInt(run[3]) != 0 ? Typeface.ITALIC : 0),
+                    Math.round(Integer.parseInt(run[1]) * scale),
+                    0xff000000 | Integer.parseInt(run[4]), Integer.parseInt(run[5])};
+                wanted.put(editorRunKey(runStart, runEnd, style), style);
             }
             runStart = runEnd;
+        }
+        for (Iterator<EditorRun> current = editorRuns.iterator(); current.hasNext();) {
+            EditorRun run = current.next();
+            CharacterStyle first = run.spans.get(0);
+            if (wanted.remove(editorRunKey(
+                    styled.getSpanStart(first), styled.getSpanEnd(first), run.style))
+                == null) {
+                for (CharacterStyle span : run.spans)
+                    styled.removeSpan(span);
+                current.remove();
+            }
+        }
+        for (int[] style : wanted.values()) {
+            EditorRun run = new EditorRun(style);
+            int start = style[0], end = style[1];
+            editorStyle(styled, run, new StyleSpan(style[2]), start, end);
+            editorStyle(styled, run, new AbsoluteSizeSpan(style[3]), start, end);
+            editorStyle(styled, run, new ForegroundColorSpan(style[4]), start, end);
+            if ((style[5] & 1) != 0)
+                editorStyle(styled, run, new UnderlineSpan(), start, end);
+            if ((style[5] & 2) != 0)
+                editorStyle(styled, run, new StrikethroughSpan(), start, end);
+            editorRuns.add(run);
         }
         updateSelectionColor();
     }

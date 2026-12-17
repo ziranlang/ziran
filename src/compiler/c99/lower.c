@@ -3720,6 +3720,50 @@ static void emit_unwind(Emit *e) {
   words_free(&e->continuations);
 }
 
+/* Only the unit initializer writes this private handle, publishing it before
+ * user initializers or callbacks can enter a C function. Its contents remain
+ * mutable: retain every data load, pointer update and cross-unit ensure call.
+ * Inspect actual lowered uses so functions without static storage pay nothing.
+ * A register above the completed body's peak survives every scoped CLEAR, and
+ * the entry definition dominates branches, loops, gotos and longjmp resumes. */
+static void reuse_static_block(Emit *e) {
+  ZxFunction *out = output(e);
+  uint32_t module = (uint32_t)e->m->module->index;
+  int used = 0;
+  for (uint32_t i = 0; i < out->length; i++) {
+    ZxInstruction *op = &out->code[i];
+    if (op->op == ZX_OP_GLOBAL_GET && op->args[1] == module &&
+        op->args[2] == SLOT_STATIC_BLOCK) {
+      used = 1;
+      break;
+    }
+  }
+  if (!used) {
+    return;
+  }
+  ZxInstruction *body = out->code;
+  uint32_t length = out->length;
+  out->code = NULL;
+  out->length = 0;
+  e->code = (CodeBuffer){0};
+  e->registers = e->peak;
+  uint32_t block = TEMP(e, GLOBAL_GET, module, SLOT_STATIC_BLOCK);
+  for (uint32_t i = 0; i < length; i++) {
+    ZxInstruction *op = &body[i];
+    if (op->op == ZX_OP_GLOBAL_GET && op->args[1] == module &&
+        op->args[2] == SLOT_STATIC_BLOCK) {
+      EMIT(e, MOVE, op->args[0], block);
+    } else if (op->op == ZX_OP_JUMP) {
+      EMIT(e, JUMP, op->args[0] + 1);
+    } else if (op->op == ZX_OP_BRANCH) {
+      EMIT(e, BRANCH, op->args[0], op->args[1] + 1);
+    } else {
+      emit_words(e, op->op, op->args, op->count);
+    }
+  }
+  free(body);
+}
+
 static void emit_function(CModule *m, CFn *fn, uint32_t index) {
   Emit e = {0};
   e.frontend = m->frontend;
@@ -3795,6 +3839,7 @@ static void emit_function(CModule *m, CFn *fn, uint32_t index) {
   EMIT(&e, RETURN, fallback);
   emit_unwind(&e);
   resolve_gotos(&e);
+  reuse_static_block(&e);
   out->registers = e.peak;
   free(e.wide_defs);
   free(e.parents);

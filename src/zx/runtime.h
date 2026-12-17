@@ -545,6 +545,12 @@ struct ZxRuntime {
 };
 
 _Noreturn void zx_error(const char *, ...);
+/* Describe a failed typed unbox: the read's field or index when the caller
+   can identify it, the value's real type and the declared type, with the
+   module, line and function. code and pc name the site when the interpreter
+   has them, else NULL and zero. */
+void zx_report_unbox(ZxRuntime *, ZxFrame *, const ZxInstruction *, uint32_t pc,
+                     unsigned type, uint32_t source, ZxValue value);
 ZxValue zx_apps_service(ZxRuntime *, ZxValue name, ZxValue request);
 ZxValue zx_app_export_service(ZxRuntime *, const char *name, ZxValue request);
 int zx_app_service_frame(ZxRuntime *, const char *name);

@@ -65,6 +65,18 @@ int package_hex(const char *text, size_t length) {
   return strlen(text) == length && strspn(text, "0123456789abcdef") == length;
 }
 
+/* A published version is a full module commit, optionally qualified with
+   the toolchain commit that produced one immutable build:
+   "<commit>" or "<commit>+<toolchain>". */
+int package_version(const char *text) {
+  size_t length = strlen(text);
+  if (length == 40) {
+    return package_hex(text, 40);
+  }
+  return length == 81 && text[40] == '+' && package_hex(text, 40) &&
+         package_hex(text + 41, 40);
+}
+
 char *package_path(Arena *arena, const char *directory, const char *name) {
   size_t size = strlen(directory) + strlen(name) + 2;
   char *path = source_alloc(arena, size);
@@ -341,8 +353,9 @@ static void validate_requests(ZxRuntime *runtime, Arena *arena, ZxValue requests
         package_string(runtime, arena, requests.heap->keys[i], "dependency name"));
     const char *version =
         package_string(runtime, arena, requests.heap->items[i], "version");
-    if (strcmp(version, "latest") && !package_hex(version, 40)) {
-      zx_error("package version must be latest or a full published Git commit: %s",
+    if (strcmp(version, "latest") && !package_version(version)) {
+      zx_error("package version must be latest, a full published Git commit,"
+               " or a build-qualified commit (<commit>+<build>): %s",
                version);
     }
   }
@@ -547,10 +560,22 @@ ZxValue package_locked(ZxRuntime *r, Arena *arena, const char *path, ZxValue req
       zx_error("package manifest changed; run ziran update");
     }
     ZxValue record = zx_get(r, packages, key);
-    if (!package_local_record(r, record) && value.heap->length == 40 &&
-        strcmp(package_string(r, arena, value, "pinned version"),
-               package_string(r, arena, package_field(r, record, "commit"),
-                              "locked commit"))) {
+    if (package_local_record(r, record)) {
+      continue;
+    }
+    const char *pin = package_string(r, arena, value, "pinned version");
+    const char *locked = package_string(r, arena, package_field(r, record, "commit"),
+                                        "locked commit");
+    ZxValue build = package_field(r, record, "build");
+    const char *locked_build = build.type == ZX_STRING
+                                   ? package_string(r, arena, build, "locked build")
+                                   : NULL;
+    int differs = value.heap->length == 40
+                      ? strcmp(pin, locked)
+                      : value.heap->length == 81 &&
+                            (memcmp(pin, locked, 40) || !locked_build ||
+                             strcmp(pin + 41, locked_build));
+    if (differs) {
       zx_error("locked package version differs from its pin; run ziran update");
     }
   }

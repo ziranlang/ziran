@@ -8,8 +8,9 @@ this tool for its whole lifecycle:
                 ./ziran compiler and stage immutable commit-addressed
                 artifacts plus a sha256 manifest under build/packages/
   zxpm publish  upload the staged artifacts to the Gitea generic registry
-                under the full module commit, then move the latest pointer
-                only after every uploaded byte has been verified
+                under the build-qualified version (<commit>+<toolchain>),
+                then move the latest pointer only after every uploaded
+                byte has been verified
   zxpm publish-group
                 verify connected versions and move one owner's index once
   zxpm update   fetch the latest published manifest, validate every hash and
@@ -279,36 +280,55 @@ def sibling_directories(root):
 
 
 def resolve_dependency(name, wanted, root, reg):
-    """Resolve one peer dependency to an exact commit.
+    """Resolve one peer dependency to an exact published build.
 
-    A sibling checkout wins when it matches the requested pin exactly; a
-    latest request otherwise resolves through the registry's latest
-    manifest.  Every result records where its commit came from.
+    A build-qualified pin (<commit>+<toolchain>) resolves through the
+    registry and pins both the module version and the build.  A bare
+    commit prefers a matching sibling checkout; a latest request resolves
+    from the sibling checkout or the registry's latest manifest.  Registry
+    results carry the resolved toolchain build; sibling results record
+    only the module commit, because the publishing toolchain is the
+    build.
     """
     if wanted != "latest":
-        for directory in sibling_directories(root):
-            if not os.path.isdir(directory):
-                continue
-            for entry in sorted(os.listdir(directory)):
-                path = os.path.join(directory, entry)
-                if not os.path.isfile(os.path.join(path, "zx-package.json")):
+        commit, build = pkg_manifest.split_version(wanted)
+        if build is None:
+            for directory in sibling_directories(root):
+                if not os.path.isdir(directory):
                     continue
-                try:
-                    package = pkg_manifest.load_package(path)
-                except pkg_manifest.PackageError:
-                    continue
-                if package["name"] != name:
-                    continue
-                commit = repository_commit(path)
-                if commit == wanted:
-                    label = os.path.relpath(path, os.path.dirname(root))
-                    return {"commit": commit, "source": "sibling:" + label}
-                raise CommandError(
-                    "dependency %s is pinned to %s but sibling checkout %s"
-                    " is at %s; align the checkout"
-                    % (name, wanted[:12], path, commit[:12])
-                )
-        return {"commit": wanted, "source": "manifest"}
+                for entry in sorted(os.listdir(directory)):
+                    path = os.path.join(directory, entry)
+                    if not os.path.isfile(os.path.join(path, "zx-package.json")):
+                        continue
+                    try:
+                        package = pkg_manifest.load_package(path)
+                    except pkg_manifest.PackageError:
+                        continue
+                    if package["name"] != name:
+                        continue
+                    sibling = repository_commit(path)
+                    if sibling == wanted:
+                        label = os.path.relpath(path, os.path.dirname(root))
+                        return {"commit": sibling, "source": "sibling:" + label}
+                    raise CommandError(
+                        "dependency %s is pinned to %s but sibling checkout %s"
+                        " is at %s; align the checkout"
+                        % (name, wanted[:12], path, sibling[:12])
+                    )
+            return {"commit": wanted, "source": "manifest"}
+        owner, package = pkg_registry.Registry.split_name(name)
+        data = reg.manifest_bytes(owner, package, wanted)
+        resolved = pkg_registry.Registry.parse_manifest(data, name)
+        toolchain = resolved.get("toolchain")
+        if (
+            resolved.get("commit") != commit
+            or not isinstance(toolchain, dict)
+            or toolchain.get("commit") != build
+        ):
+            raise CommandError(
+                "dependency %s@%s does not match its registry manifest" % (name, wanted)
+            )
+        return {"commit": commit, "build": build, "source": "registry"}
     for directory in sibling_directories(root):
         if not os.path.isdir(directory):
             continue
@@ -332,7 +352,12 @@ def resolve_dependency(name, wanted, root, reg):
             "dependency %s has no latest manifest; publish it first" % name
         )
     resolved = pkg_registry.Registry.parse_manifest(latest, name)
-    return {"commit": resolved["commit"], "source": "registry"}
+    toolchain = resolved.get("toolchain")
+    build = toolchain.get("commit") if isinstance(toolchain, dict) else None
+    result = {"commit": resolved["commit"], "source": "registry"}
+    if build is not None:
+        result["build"] = build
+    return result
 
 
 def publication_dependencies(root, requested, registry):
@@ -361,14 +386,20 @@ def publication_dependencies(root, requested, registry):
     for name, wanted in sorted(requested.items()):
         record = packages.get(name)
         commit = record.get("commit") if isinstance(record, dict) else None
+        build = record.get("build") if isinstance(record, dict) else None
         digest = record.get("manifest_sha256") if isinstance(record, dict) else None
         if not isinstance(commit, str) or not pkg_manifest.COMMIT_RE.fullmatch(commit):
             raise CommandError("%s has no published commit in ziran.lock" % name)
+        if build is not None and not pkg_manifest.COMMIT_RE.fullmatch(build):
+            raise CommandError("%s has no valid toolchain build in ziran.lock" % name)
         if not isinstance(digest, str) or not pkg_manifest.SHA256_RE.fullmatch(digest):
             raise CommandError("%s has no published manifest digest in ziran.lock" % name)
-        if wanted != "latest" and commit != wanted:
+        if wanted != "latest" and commit != pkg_manifest.split_version(wanted)[0]:
             raise CommandError("%s is pinned to %s but ziran.lock selects %s" % (name, wanted, commit))
-        dependencies[name] = {"commit": commit, "source": "registry"}
+        resolved = {"commit": commit, "source": "registry"}
+        if build is not None:
+            resolved["build"] = build
+        dependencies[name] = resolved
     return dependencies
 
 
@@ -390,7 +421,10 @@ def command_build(options):
     dependencies = publication_dependencies(root, requested, reg)
     dirty_peers = dirty_sibling_dependencies(root, dependencies)
 
-    output = os.path.abspath(options.out or os.path.join(root, "build", "packages", commit))
+    output = os.path.abspath(
+        options.out
+        or os.path.join(root, "build", "packages", pkg_manifest.build_id(commit, core_commit))
+    )
     os.makedirs(output, exist_ok=True)
 
     entries = {}
@@ -567,19 +601,27 @@ def load_staged_publication(root, directory):
     return data, publication
 
 
-def ensure_pointer_moves_forward(root, previous, current):
+def ensure_pointer_moves_forward(root, previous, current,
+                                 previous_build=None, current_build=None):
     """Refuse to move the stable pointer backwards or across histories.
 
     A delayed CI job or a stray checkout must never rewind latest to an
     older revision: the new commit must be a descendant of the commit the
-    pointer already names.
+    pointer already names.  The one exception is a new build of the same
+    module version (a new toolchain): both versions are exact builds of
+    the same sources, so the pointer may name the new build.
     """
     if not isinstance(previous, str) or not pkg_manifest.COMMIT_RE.match(previous):
         raise CommandError("latest pointer names no full commit; refusing to overwrite it")
     if previous == current:
+        if (previous_build and current_build
+                and previous_build != current_build
+                and pkg_manifest.COMMIT_RE.match(previous_build)
+                and pkg_manifest.COMMIT_RE.match(current_build)):
+            return
         raise CommandError(
-            "latest already names %s with different bytes; refusing to overwrite"
-            % previous[:12]
+            "latest already names %s@%s with different bytes; refusing to overwrite"
+            % (previous[:12], previous_build or "legacy")
         )
     result = subprocess.run(
         ["git", "-C", root, "merge-base", "--is-ancestor", previous, current],
@@ -594,9 +636,15 @@ def ensure_pointer_moves_forward(root, previous, current):
         )
 
 
+def publication_version(publication):
+    """The immutable version a staged publication publishes under."""
+    return pkg_manifest.build_id(publication["commit"], publication["toolchain"]["commit"])
+
+
 def upload_publication(reg, output, data, publication):
     owner, package_name = pkg_registry.Registry.split_name(publication["name"])
     commit = publication["commit"]
+    version = publication_version(publication)
     files = artifact_hashes(publication)
     files[MANIFEST_NAME] = pkg_manifest.sha256_bytes(data)
     for filename, expected in files.items():
@@ -604,14 +652,14 @@ def upload_publication(reg, output, data, publication):
             blob = data
         else:
             blob = read_staged_artifact(output, filename, expected)
-        if reg.put_file(owner, package_name, commit, filename, blob):
-            print("uploaded %s/%s@%s %s" % (owner, package_name, commit[:12], filename))
+        if reg.put_file(owner, package_name, version, filename, blob):
+            print("uploaded %s/%s@%s %s" % (owner, package_name, version[:26], filename))
         else:
-            print("verified %s/%s@%s %s" % (owner, package_name, commit[:12], filename))
+            print("verified %s/%s@%s %s" % (owner, package_name, version[:26], filename))
 
     # Verify every uploaded byte before moving the latest pointer.
     for filename, expected in files.items():
-        stored = reg.get_file(owner, package_name, commit, filename)
+        stored = reg.get_file(owner, package_name, version, filename)
         if stored is None:
             raise CommandError("upload did not persist: %s" % filename)
         if pkg_manifest.sha256_bytes(stored) != expected:
@@ -631,10 +679,15 @@ def command_publish(options):
     upload_publication(reg, output, data, publication)
 
     def validate_previous(previous):
-        pointer_commit = pkg_registry.Registry.parse_manifest(previous, package["name"]).get(
-            "commit"
+        previous_manifest = pkg_registry.Registry.parse_manifest(previous, package["name"])
+        toolchain = previous_manifest.get("toolchain")
+        ensure_pointer_moves_forward(
+            root,
+            previous_manifest.get("commit"),
+            commit,
+            toolchain.get("commit") if isinstance(toolchain, dict) else None,
+            publication["toolchain"]["commit"],
         )
-        ensure_pointer_moves_forward(root, pointer_commit, commit)
 
     if reg.put_latest_manifest(owner, package_name, data, validate_previous):
         print("published latest -> %s/%s@%s" % (owner, package_name, commit[:12]))
@@ -667,15 +720,21 @@ def command_publish_group(options):
 
     def validate_previous(package, data):
         previous = reg.parse_manifest(data, owner + "/" + package)
-        ensure_pointer_moves_forward(packages[package][0], previous.get("commit"),
-                                     staged_manifests[package]["commit"])
+        toolchain = previous.get("toolchain")
+        ensure_pointer_moves_forward(
+            packages[package][0],
+            previous.get("commit"),
+            staged_manifests[package]["commit"],
+            toolchain.get("commit") if isinstance(toolchain, dict) else None,
+            staged_manifests[package]["toolchain"]["commit"],
+        )
 
     cached = {}
 
     def validate_snapshot(index):
         after = staged_manifests.copy()
         for package, pointer in index["packages"].items():
-            key = (package, pointer["commit"], pointer["manifest_sha256"])
+            key = (package, pointer["commit"], pointer.get("build"), pointer["manifest_sha256"])
             if key not in cached:
                 data = reg.pinned_manifest_bytes(owner, package, pointer)
                 cached[key] = (data, reg.parse_manifest(data, owner + "/" + package))
@@ -690,11 +749,16 @@ def command_publish_group(options):
                 peer_owner, peer = reg.split_name(name)
                 if peer_owner != owner:
                     continue
-                actual = after.get(peer, {}).get("commit")
-                expected = dependency["commit"]
-                if actual != expected:
-                    raise CommandError("%s requires %s@%s, but the next index selects %s"
-                                       % (manifest["name"], name, expected, actual or "no version"))
+                resolved = after.get(peer, {})
+                if resolved.get("commit") != dependency.get("commit") or (
+                    dependency.get("build") is not None
+                    and resolved.get("toolchain", {}).get("commit") != dependency["build"]
+                ):
+                    raise CommandError(
+                        "%s requires %s@%s, but the next index selects %s"
+                        % (manifest["name"], name, dependency.get("commit"),
+                           resolved.get("commit") or "no version")
+                )
 
     current = reg.read_latest_index(owner)
     validate_snapshot(current)
@@ -767,10 +831,30 @@ def entry_file_names(publication):
     return names
 
 
-def validate_publication(reg, publication, name, ziran_path, workdir):
+def version_manifest_conflict(version, publication, name):
+    """How a parsed manifest fails to be the publication a version names."""
+    commit, build = pkg_manifest.split_version(version)
+    if publication.get("commit") != commit:
+        return "manifest names %s but %s was requested" % (
+            str(publication.get("commit"))[:12],
+            commit[:12],
+        )
+    toolchain = publication.get("toolchain")
+    toolchain_commit = toolchain.get("commit") if isinstance(toolchain, dict) else None
+    if build is not None and toolchain_commit != build:
+        return "manifest build %s does not match the requested %s" % (
+            str(toolchain_commit)[:12],
+            build[:12],
+        )
+    return None
+
+
+def validate_publication(reg, publication, name, ziran_path, workdir, version):
     """Validate structure, every download hash and each image API.
 
-    Returns each package filename and its validated temporary download path.
+    Downloads resolve at the exact published version (commit or
+    commit+build).  Returns each package filename and its validated
+    temporary download path.
     """
     commit = publication.get("commit")
     if not isinstance(commit, str) or not pkg_manifest.COMMIT_RE.match(commit):
@@ -783,13 +867,16 @@ def validate_publication(reg, publication, name, ziran_path, workdir):
         toolchain["commit"]
     ):
         raise CommandError("%s: toolchain commit is not a full commit" % name)
+    conflict = version_manifest_conflict(version, publication, name)
+    if conflict:
+        raise CommandError("%s: %s" % (name, conflict))
 
     owner, package_name = pkg_registry.Registry.split_name(name)
     fetched = {}
     for filename in entry_file_names(publication):
-        stored = reg.get_file(owner, package_name, commit, filename)
+        stored = reg.get_file(owner, package_name, version, filename)
         if stored is None:
-            raise CommandError("%s: registry lacks %s@%s/%s" % (name, owner, commit[:12], filename))
+            raise CommandError("%s: registry lacks %s@%s/%s" % (name, owner, version[:26], filename))
         suffix = ".zx" if filename.endswith(".zx") else ""
         with tempfile.NamedTemporaryFile(dir=workdir, suffix=suffix, delete=False) as handle:
             handle.write(stored)
@@ -897,7 +984,9 @@ def install_publication(sdk_root, publication, fetched):
     owner, package_name = pkg_registry.Registry.split_name(publication["name"])
     base = os.path.join(sdk_root, owner, package_name)
     os.makedirs(base, exist_ok=True)
-    tree = os.path.join(base, publication["commit"])
+    tree = os.path.join(
+        base, pkg_manifest.build_id(publication["commit"], publication["toolchain"]["commit"])
+    )
     if os.path.isdir(tree):
         if tree_matches(tree, publication):
             return tree, False
@@ -936,6 +1025,7 @@ def install_publication(sdk_root, publication, fetched):
 def lock_record(publication, fetched):
     record = {
         "commit": publication["commit"],
+        "build": publication["toolchain"]["commit"],
         "dir": dependency_directory(publication["name"]),
         "toolchain": publication["toolchain"],
         "entries": {},
@@ -1015,13 +1105,18 @@ def command_update(options):
             owner, package_name = pkg_registry.Registry.split_name(name)
             locked = lock["packages"].get(name)
             if pinned is not None:
-                data = reg.manifest_bytes(owner, package_name, pinned)
+                version = pinned
+                data = reg.manifest_bytes(owner, package_name, version)
                 origin = "dependency"
             elif locked and not options.latest:
                 commit = locked.get("commit")
                 if not isinstance(commit, str) or not pkg_manifest.COMMIT_RE.match(commit):
                     raise CommandError("%s: lock entry has no full commit" % name)
-                data = reg.manifest_bytes(owner, package_name, commit)
+                build = locked.get("build")
+                if build is not None and not pkg_manifest.COMMIT_RE.match(build):
+                    raise CommandError("%s: lock entry has no full build" % name)
+                version = commit if build is None else pkg_manifest.build_id(commit, build)
+                data = reg.manifest_bytes(owner, package_name, version)
                 if pkg_manifest.sha256_bytes(data) != locked.get("manifest_sha256"):
                     raise CommandError(
                         "%s: locked manifest sha256 does not match the registry;"
@@ -1029,14 +1124,22 @@ def command_update(options):
                     )
                 origin = "locked"
             else:
-                data = reg.latest_manifest_bytes(owner, package_name)
+                row = reg.latest_row(owner, package_name)
+                if row is None:
+                    data = None
+                else:
+                    version = reg.row_version(row)
+                    data = reg.pinned_manifest_bytes(owner, package_name, row)
                 if data is None:
                     raise CommandError(
                         "%s: no latest manifest published; update fails" % name
                     )
                 origin = "latest"
             publication = pkg_registry.Registry.parse_manifest(data, name)
-            if pinned is not None and publication.get("commit") != pinned:
+            conflict = version_manifest_conflict(version, publication, name)
+            if conflict:
+                raise CommandError("%s: %s" % (name, conflict))
+            if pinned is not None and publication.get("commit") != pkg_manifest.split_version(pinned)[0]:
                 raise CommandError("%s: dependency manifest does not match pinned commit %s" % (name, pinned))
             previous = resolved_commits.get(name)
             if previous is not None and previous != publication["commit"]:
@@ -1046,13 +1149,17 @@ def command_update(options):
                     " dependent package so the closure agrees"
                     % (name, previous[:12], name, publication["commit"][:12])
                 )
-            fetched = validate_publication(reg, publication, name, ziran_path, workdir)
+            fetched = validate_publication(reg, publication, name, ziran_path, workdir, version)
             lock["packages"][name] = lock_record(publication, fetched)
             lock["packages"][name]["manifest_sha256"] = pkg_manifest.sha256_bytes(data)
             resolved_commits[name] = publication["commit"]
             install_plan.append((publication, origin, fetched))
             for dependency, resolved in sorted(publication.get("dependencies", {}).items()):
-                pending.append((dependency, resolved["commit"]))
+                wanted = resolved["commit"]
+                build = resolved.get("build")
+                if build is not None:
+                    wanted = pkg_manifest.build_id(wanted, build)
+                pending.append((dependency, wanted))
         # The SDK stays untouched until every package and peer has been validated.
         cache = sdk_home(options.sdk)
         for publication, origin, fetched in install_plan:

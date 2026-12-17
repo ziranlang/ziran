@@ -13,12 +13,13 @@ Publishing is a root decision: the pinned gitlink cohort of ziran/ziran is
 the package publisher.  `cohort publish` validates that every root HEAD
 gitlink matches a clean checked-out module commit and that every staged
 manifest and its dependency closure agree with the cohort and the core
-toolchain, reuses an existing immutable version manifest only when its
-pinned closure still agrees, uploads and byte-verifies every immutable
+toolchain, publishes every module as an immutable build of its version
+(<module commit>+<toolchain commit>, so a new core publishes new builds
+without new module commits), uploads and byte-verifies every immutable
 artifact before writing one atomic latest generation for the cohort, and
-never replaces published bytes: a disagreement names the exact stale peer
-commit and requires a new module version.  Module repositories stage and
-test candidates only and never publish.
+never replaces published bytes: the same build (commit and toolchain) must
+stage byte-identically, and a disagreement names the exact differing keys.
+Module repositories stage and test candidates only and never publish.
 '''
 
 import argparse
@@ -385,33 +386,34 @@ def closure_summary(existing_data, staged_data):
     return 'differing: ' + (', '.join(differing) if differing else 'unknown fields')
 
 
-def reusable_publication(existing_data, staged, root_commit):
-    existing = pkg_registry.Registry.parse_manifest(existing_data, staged['name'])
-    original_toolchain = existing.get('toolchain')
-    if not isinstance(original_toolchain, dict):
-        return None
-    original_core = original_toolchain.get('commit')
-    if (original_toolchain.get('repository') not in zxpm_module.CORE_HISTORY_ORIGINS
-            or original_toolchain.get('dirty')
-            or not isinstance(original_core, str)
-            or not re.fullmatch(r'[0-9a-f]{40}', original_core)):
-        return None
-    if dict(existing, toolchain=staged['toolchain']) != staged:
-        return None
-    known = subprocess.run(
-        ['git', '-C', CORE, 'merge-base', '--is-ancestor', original_core, root_commit],
-        capture_output=True,
+def artifact_signature(manifest):
+    '''The bytes and pins a build contributes, independent of the toolchain.
+
+    Two builds of one module commit that agree here contribute identical
+    bytes, so the cohort leaves their latest pointer alone.
+    '''
+    entries = {}
+    for key, record in sorted((manifest.get('entries') or {}).items()):
+        entries[key] = tuple(
+            record.get(field) for field in (
+                'file', 'sha256', 'capability', 'excludedSource', 'excludedFile',
+                'interface', 'interface_sha256',
+            )
+        )
+    return (
+        entries,
+        (manifest.get('bundle') or {}).get('sha256'),
+        json.dumps(manifest.get('dependencies') or {}, sort_keys=True),
     )
-    return existing if known.returncode == 0 else None
 
 
-def verify_files(reg, owner, package, commit, files):
+def verify_files(reg, owner, package, version, files):
     for filename, expected in files.items():
-        stored = reg.get_file(owner, package, commit, filename)
+        stored = reg.get_file(owner, package, version, filename)
         if stored is None:
-            raise CohortError('registry is missing %s/%s@%s/%s' % (owner, package, commit, filename))
+            raise CohortError('registry is missing %s/%s@%s/%s' % (owner, package, version, filename))
         if pkg_manifest.sha256_bytes(stored) != expected:
-            raise CohortError('registry bytes differ for %s/%s@%s/%s' % (owner, package, commit, filename))
+            raise CohortError('registry bytes differ for %s/%s@%s/%s' % (owner, package, version, filename))
 
 
 def closure_conflicts(publication, rows_by_name, root_commit):
@@ -528,45 +530,58 @@ def _publish_cohort(options, rows, reg):
     for directory, slug, name in rows:
         data, publication = publications[directory]
         owner, package = pkg_registry.Registry.split_name(publication['name'])
-        commit = publication['commit']
+        version = zxpm_module.publication_version(publication)
         staging = os.path.join(staging_root, directory)
         files = zxpm_module.artifact_hashes(publication)
-        existing = reg.get_file(owner, package, commit, zxpm_module.MANIFEST_NAME)
+
+        previous = reg.latest_manifest_bytes(owner, package)
+        previous_manifest = None
+        if previous is not None:
+            previous_manifest = pkg_registry.Registry.parse_manifest(previous, publication['name'])
+            if (
+                previous_manifest['commit'] == publication['commit']
+                and artifact_signature(previous_manifest) == artifact_signature(publication)
+            ):
+                # The new toolchain compiled the same committed sources to the
+                # same bytes: nothing to upload and latest stays where it is.
+                pointers[directory] = 'latest stays (identical bytes)'
+                uploads[directory] = 'nothing to upload (identical bytes)'
+                continue
+        existing = reg.get_file(owner, package, version, zxpm_module.MANIFEST_NAME)
         if existing is not None and existing != data:
-            reused = reusable_publication(existing, publication, root_commit)
-            if reused is None:
-                raise CohortError(
-                    '%s/%s already holds an immutable manifest for %s (%s);'
-                    ' published bytes are never replaced, publish a new module version'
-                    % (owner, package, commit[:12], closure_summary(existing, data))
-                )
-            data = existing
-            publications[directory] = (data, reused)
+            raise CohortError(
+                '%s/%s already holds immutable bytes for build %s (%s);'
+                ' one build must stay deterministic, and published bytes are'
+                ' never replaced'
+                % (owner, package, version, closure_summary(existing, data))
+            )
         if existing is not None:
-            verify_files(reg, owner, package, commit, files)
+            verify_files(reg, owner, package, version, files)
             uploads[directory] = 'already published (%d files verified)' % (len(files) + 1)
         else:
             files[zxpm_module.MANIFEST_NAME] = pkg_manifest.sha256_bytes(data)
-            plans[directory] = (owner, package, commit, staging, files)
+            plans[directory] = (owner, package, version, staging, files)
             uploads[directory] = 'would upload %d files' % len(files)
 
-        previous = reg.latest_manifest_bytes(owner, package)
         if previous is None:
             pointers[directory] = 'would create latest'
         elif previous == data:
-            pointers[directory] = 'latest already at commit'
+            pointers[directory] = 'latest already at this build'
         else:
-            previous_commit = pkg_registry.Registry.parse_manifest(previous, publication['name'])['commit']
-            if previous_commit == commit:
-                raise CohortError('latest %s disagrees with its immutable manifest at %s' % (name, commit))
-            root = os.path.join(MODULES, directory)
-            zxpm_module.ensure_pointer_moves_forward(root, previous_commit, commit)
+            previous_toolchain = previous_manifest.get('toolchain')
+            zxpm_module.ensure_pointer_moves_forward(
+                os.path.join(MODULES, directory),
+                previous_manifest['commit'],
+                publication['commit'],
+                previous_toolchain.get('commit') if isinstance(previous_toolchain, dict) else None,
+                publication['toolchain']['commit'],
+            )
             pointers[directory] = 'would move latest'
 
     # Phase A: every immutable upload, byte-verified, before any pointer.
     if not options.dry_run:
         print('Uploading and verifying %d new immutable versions' % len(plans), flush=True)
-    for directory, (owner, package, commit, staging, files) in (() if options.dry_run else plans.items()):
+    for directory, (owner, package, version, staging, files) in (() if options.dry_run else plans.items()):
         uploaded = 0
         data = publications[directory][0]
         for filename, expected in files.items():
@@ -574,9 +589,9 @@ def _publish_cohort(options, rows, reg):
                 blob = data
             else:
                 blob = zxpm_module.read_staged_artifact(staging, filename, expected)
-            if reg.put_file(owner, package, commit, filename, blob):
+            if reg.put_file(owner, package, version, filename, blob):
                 uploaded += 1
-        verify_files(reg, owner, package, commit, files)
+        verify_files(reg, owner, package, version, files)
         if uploaded:
             uploads[directory] = 'uploaded %d of %d files' % (uploaded, len(files))
         else:
@@ -590,9 +605,14 @@ def _publish_cohort(options, rows, reg):
         def validate_previous(package, previous):
             directory = directories[package]
             publication = publications[directory][1]
-            previous_commit = pkg_registry.Registry.parse_manifest(previous, publication['name'])['commit']
+            previous_manifest = pkg_registry.Registry.parse_manifest(previous, publication['name'])
+            previous_toolchain = previous_manifest.get('toolchain')
             zxpm_module.ensure_pointer_moves_forward(
-                os.path.join(MODULES, directory), previous_commit, publication['commit'],
+                os.path.join(MODULES, directory),
+                previous_manifest['commit'],
+                publication['commit'],
+                previous_toolchain.get('commit') if isinstance(previous_toolchain, dict) else None,
+                publication['toolchain']['commit'],
             )
 
         def validate_snapshot(index):
@@ -602,12 +622,21 @@ def _publish_cohort(options, rows, reg):
                     raise CohortError('latest %s/%s changed during retirement' % (owner, package))
 
         print('All immutable versions verified. Publishing one latest index generation', flush=True)
+        moving = {
+            package: directory
+            for package, directory in directories.items()
+            if pointers[directory] != 'latest stays (identical bytes)'
+        }
         moved = reg.put_latest_manifests(
-            owner, {package: publications[directory][0] for package, directory in directories.items()},
+            owner, {package: publications[directory][0] for package, directory in moving.items()},
             validate_previous, validate_snapshot=validate_snapshot, retire=retired,
         )
         for package, directory in directories.items():
-            pointers[directory] = 'published latest' if package in moved else 'latest already at commit'
+            pointers[directory] = (
+                pointers[directory]
+                if pointers[directory] == 'latest stays (identical bytes)'
+                else ('published latest' if package in moved else 'latest already at commit')
+            )
         for package in sorted(retired):
             print('%s/%s: %s' % (owner, package, 'latest retired' if package in moved else 'already retired'))
 

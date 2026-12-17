@@ -115,7 +115,10 @@ class LocalRegistry:
         if key is None:
             return None
         row = json.loads(self.generic[key])["packages"].get(package)
-        return None if row is None else self.get(owner, package, row["commit"], "manifest.json")
+        if row is None:
+            return None
+        version = row["commit"] if not row.get("build") else row["commit"] + "+" + row["build"]
+        return self.get(owner, package, version, "manifest.json")
 
     def get(self, owner, package, version, filename):
         return self.generic.get((owner, package, version, filename))
@@ -373,6 +376,15 @@ def run_fixture(workspace, registry):
         os.path.join(REAL_MODULES, "text"), text_root, manifest=TEXT_MANIFEST
     )
     meshy_commit = make_meshy_module(meshy_root)
+    # Publications stage and install under the build-qualified version.
+    sdk_head = git(SDK_ROOT, "rev-parse", "HEAD")
+
+    def build_id(commit):
+        return commit + "+" + sdk_head
+
+    def staged_dir(root, commit, build=None):
+        return os.path.join(root, "build", "packages", build_id(commit) if build is None
+                            else commit + "+" + build)
 
     def update_args(*extra):
         return [
@@ -421,7 +433,7 @@ def run_fixture(workspace, registry):
     zxpm("build", "--root", meshy_root, "--ziran", ZIRAN)
 
     # A valid hash alone cannot make a mismatched format promise true.
-    directory = os.path.join(bytes_root, "build", "packages", bytes_commit)
+    directory = staged_dir(bytes_root, bytes_commit)
     check_image_headers(directory)
     path = os.path.join(directory, "manifest.json")
     with open(path, encoding="utf-8") as handle:
@@ -446,8 +458,8 @@ def run_fixture(workspace, registry):
     check(published["commit"] == text_commit, "the pointer must name the built commit")
     check(published["dirty"] is False, "a clean tree must publish a clean manifest")
     check(
-        registry.get("ziran", "text", text_commit, "utf8.zx") is not None,
-        "entry images are stored under the full commit",
+        registry.get("ziran", "text", build_id(text_commit), "utf8.zx") is not None,
+        "entry images are stored under the build-qualified version",
     )
     check(
         registry.latest("ziran", "meshy-module") is not None,
@@ -470,16 +482,16 @@ def run_fixture(workspace, registry):
         "the lock records the installed commit",
     )
     check(
-        os.path.isfile(os.path.join(sdk, "ziran", "text", text_commit, "utf8.zx")),
+        os.path.isfile(os.path.join(sdk, "ziran", "text", build_id(text_commit), "utf8.zx")),
         "entry images install into the SDK cache",
     )
     check(
-        os.path.isfile(os.path.join(sdk, "ziran", "bytes", bytes_commit, "array.zx")),
+        os.path.isfile(os.path.join(sdk, "ziran", "bytes", build_id(bytes_commit), "array.zx")),
         "transitive dependencies install into the SDK cache",
     )
     check(
         os.path.isfile(
-            os.path.join(sdk, "ziran", "meshy-module", meshy_commit, "service.json")
+            os.path.join(sdk, "ziran", "meshy-module", build_id(meshy_commit), "service.json")
         ),
         "host files install at their repository-relative paths",
     )
@@ -497,7 +509,7 @@ def run_fixture(workspace, registry):
     zxpm(
         "verify",
         "--directory",
-        os.path.join(sdk, "ziran", "text", text_commit),
+        os.path.join(sdk, "ziran", "text", build_id(text_commit)),
         "--ziran",
         ZIRAN,
     )
@@ -509,7 +521,7 @@ def run_fixture(workspace, registry):
     zxpm("build", "--root", text_root, "--ziran", ZIRAN)
 
     def staged(root, commit):
-        return root, os.path.join(root, "build", "packages", commit)
+        return root, staged_dir(root, commit)
 
     revision_two = ("publish-group", "--package", *staged(bytes_root, bytes_commit_two),
                     "--package", *staged(text_root, text_commit_two))
@@ -608,6 +620,98 @@ def run_fixture(workspace, registry):
     stdout, _ = zxpm(*revision_three)
     check("verified" in stdout, "an identical republication verifies every file")
     check("0 latest entries moved" in stdout, "identical republication leaves latest intact")
+
+    # A new toolchain publishes a new immutable build of the same version.
+    saved_repository_commit = zxpm_module.repository_commit
+    fake_toolchain = {"commit": None}
+
+    def with_fake_toolchain(root):
+        commit = saved_repository_commit(root)
+        if os.path.realpath(root) == os.path.realpath(SDK_ROOT):
+            return fake_toolchain["commit"] or commit
+        return commit
+
+    try:
+        zxpm_module.repository_commit = with_fake_toolchain
+        toolchain_one = "a1" * 20
+        toolchain_two = "b2" * 20
+        fake_toolchain["commit"] = toolchain_one
+        zxpm("build", "--root", text_root, "--ziran", ZIRAN)
+        build_one = staged_dir(text_root, text_commit_three, toolchain_one)
+        zxpm("publish", "--root", text_root)
+        check(
+            registry.get("ziran", "text",
+                         text_commit_three + "+" + toolchain_one, "manifest.json") is not None,
+            "a new toolchain publishes a new immutable build of the same version",
+        )
+        check(
+            registry.get("ziran", "text",
+                         text_commit_three + "+" + sdk_head, "manifest.json") is not None,
+            "the previous build stays downloadable",
+        )
+        row = json.loads(registry.generic[registry.index_key("ziran")])["packages"]["text"]
+        check(row["build"] == toolchain_one and row["commit"] == text_commit_three,
+              "the latest row names the new build")
+        zxpm(*update_args("--name", "ziran/text", "--latest"))
+        lock = load_json(lock_path)
+        check(lock["packages"]["ziran/text"]["build"] == toolchain_one,
+              "the lock pins the installed build")
+        check(os.path.isfile(
+            os.path.join(sdk, "ziran", "text", text_commit_three + "+" + toolchain_one, "utf8.zx")
+        ), "each build installs into its own SDK cache tree")
+
+        # The same build republishes as verified bytes, never a second copy.
+        stdout, _ = zxpm("publish", "--root", text_root)
+        check("verified" in stdout, "an identical build republication verifies")
+        manifest_path = os.path.join(build_one, "manifest.json")
+        staged_bytes = open(manifest_path, "rb").read()
+        write_text(manifest_path, json.dumps(
+            dict(json.loads(staged_bytes), description="tampered")) + "\n")
+        _, stderr = zxpm("publish", "--root", text_root, expect_fail=True)
+        check("already holds different bytes" in stderr,
+              "one build is immutable, whatever restaged: " + stderr)
+        write_text(manifest_path, staged_bytes.decode("utf-8"))
+
+        # A second build of the same version moves latest again.
+        fake_toolchain["commit"] = toolchain_two
+        zxpm("build", "--root", text_root, "--ziran", ZIRAN)
+        zxpm("publish", "--root", text_root)
+        row = json.loads(registry.generic[registry.index_key("ziran")])["packages"]["text"]
+        check(row["build"] == toolchain_two, "the pointer follows the newer build")
+
+        # A qualified pin resolves through the registry at the exact build.
+        pinner_commit = copy_module(
+            os.path.join(REAL_MODULES, "bytes"),
+            os.path.join(modules_root, "pinner"),
+            manifest={
+                "format": 1,
+                "name": "ziran/pinner",
+                "entries": {"array": {"source": "array.ts", "kind": "library"}},
+                "dependencies": {"ziran/text": text_commit_three + "+" + toolchain_one},
+            },
+        )
+        zxpm("build", "--root", os.path.join(modules_root, "pinner"), "--ziran", ZIRAN)
+        peers = json.loads(zxpm("peers", "--root", os.path.join(modules_root, "pinner"))[0])
+        peer = next(item for item in peers if item["name"] == "ziran/text")
+        check(peer["commit"] == text_commit_three and peer["build"] == toolchain_one,
+              "a qualified pin resolves the exact build")
+        staged = json.loads(open(os.path.join(
+            staged_dir(os.path.join(modules_root, "pinner"), pinner_commit),
+            "manifest.json"), encoding="utf-8").read())
+        check(staged["dependencies"]["ziran/text"]["build"] == toolchain_one,
+              "the staged manifest pins the peer build")
+        descriptor = os.path.join(modules_root, "pinner", "zx-package.json")
+        write_text(descriptor, json.dumps(dict(
+            json.loads(open(descriptor, encoding="utf-8").read()),
+            dependencies={"ziran/text": text_commit_three + "+" + "c3" * 20},
+        ), indent=2) + "\n")
+        commit_all(os.path.join(modules_root, "pinner"), "pin a missing build")
+        _, stderr = zxpm("build", "--root", os.path.join(modules_root, "pinner"),
+                         "--ziran", ZIRAN, expect_fail=True)
+        check("no manifest published" in stderr,
+              "a pin to an unpublished build fails: " + stderr)
+    finally:
+        zxpm_module.repository_commit = saved_repository_commit
 
 
 def main():

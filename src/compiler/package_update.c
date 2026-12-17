@@ -287,6 +287,7 @@ static ZxValue index_generation(Project *p, const char *owner, uint32_t generati
   for (size_t i = 0; i < packages.heap->length; i++) {
     const char *slug = text(p, packages.heap->keys[i], "latest package name");
     ZxValue pointer = packages.heap->items[i];
+    ZxValue build = get(p, pointer, "build");
     if (!strspn(slug,
                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") ||
         strspn(slug,
@@ -294,7 +295,10 @@ static ZxValue index_generation(Project *p, const char *owner, uint32_t generati
             strlen(slug) ||
         !strcasecmp(slug, index_slug) ||
         !package_hex(member(p, pointer, "commit"), 40) ||
-        !package_hex(member(p, pointer, "manifest_sha256"), 64)) {
+        !package_hex(member(p, pointer, "manifest_sha256"), 64) ||
+        (build.type != ZX_VOID &&
+         (build.type != ZX_STRING ||
+          !package_hex(text(p, build, "index build"), 40)))) {
       zx_error("invalid latest pointer for %s/%s", owner, slug);
     }
   }
@@ -350,7 +354,14 @@ static const char *latest(Project *p, const char *name, char digest[65]) {
     zx_error("no published latest version for %s", name);
   }
   memcpy(digest, member(p, pointer, "manifest_sha256"), 65);
-  return member(p, pointer, "commit");
+  const char *commit = member(p, pointer, "commit");
+  ZxValue build = get(p, pointer, "build");
+  if (build.type == ZX_VOID) {
+    return commit;
+  }
+  char *version = source_alloc(&p->arena, 82);
+  snprintf(version, 82, "%s+%s", commit, text(p, build, "latest build"));
+  return version;
 }
 
 static const char *publication_commit(Project *p, ZxValue manifest, const char *name) {
@@ -561,11 +572,11 @@ static ZxValue install_source(Project *p, const char *name, const char *commit) 
   return record;
 }
 
-static ZxValue install_package(Project *p, const char *name, const char *commit,
+static ZxValue install_package(Project *p, const char *name, const char *version,
                                const char *expected_digest) {
   if (get(p, p->sources, name).type == ZX_STRING) {
     package_slug(name);
-    return install_source(p, name, commit);
+    return install_source(p, name, version);
   }
   /* Stage the complete publication before separating images and host inputs. */
   const char *slug = package_slug(name);
@@ -580,18 +591,28 @@ static ZxValue install_package(Project *p, const char *name, const char *commit,
     zx_error("cannot stage %s: %s", name, strerror(errno));
   }
   const char *path = package_path(&p->arena, directory, "manifest.json");
-  fetch_file(p, name, commit, "manifest.json", path);
+  fetch_file(p, name, version, "manifest.json", path);
   size_t length;
   const char *bytes = package_read(&p->arena, path, &length);
   char digest[65];
   zx_sha256_hex(bytes, length, digest);
   if (expected_digest && strcmp(digest, expected_digest)) {
-    zx_error("registry manifest SHA-256 differs from the lock for %s@%s", name, commit);
+    zx_error("registry manifest SHA-256 differs from the lock for %s@%s", name, version);
   }
   ZxValue manifest =
       zx_json_parse(&p->runtime, zx_utf8_bytes(&p->runtime, bytes, length), 0);
-  if (strcmp(commit, publication_commit(p, manifest, name))) {
-    zx_error("registry manifest commit differs from %s@%s", name, commit);
+  const char *plus = strchr(version, '+');
+  size_t commit_length = plus ? (size_t)(plus - version) : strlen(version);
+  const char *published = publication_commit(p, manifest, name);
+  if (strlen(published) != commit_length || memcmp(version, published, commit_length)) {
+    zx_error("registry manifest commit differs from %s@%s", name, version);
+  }
+  if (plus) {
+    ZxValue toolchain = get(p, manifest, "toolchain");
+    if (toolchain.type != ZX_OBJECT ||
+        strcmp(plus + 1, member(p, toolchain, "toolchain commit"))) {
+      zx_error("registry manifest build differs from %s@%s", name, version);
+    }
   }
   package_check_format(&p->runtime, &p->arena, manifest, name);
   ZxValue files = object(p), record = object(p), entries = object(p);
@@ -608,7 +629,7 @@ static ZxValue install_package(Project *p, const char *name, const char *commit,
     size_t size = strlen(key) + sizeof(".zx.d.ts");
     char *filename = source_alloc(&p->arena, size);
     snprintf(filename, size, "%s.zx", key);
-    fetch_entry(p, name, commit, directory, files, entry, "file", "sha256", filename);
+    fetch_entry(p, name, version, directory, files, entry, "file", "sha256", filename);
     set(p, item, "file", get(p, entry, "file"));
     if (get(p, entry, "capability").type != ZX_VOID) {
       set(p, item, "capability", get(p, entry, "capability"));
@@ -616,7 +637,7 @@ static ZxValue install_package(Project *p, const char *name, const char *commit,
     }
     if (get(p, entry, "interface").type != ZX_VOID) {
       snprintf(filename, size, "%s.zx.d.ts", key);
-      fetch_entry(p, name, commit, directory, files, entry, "interface",
+      fetch_entry(p, name, version, directory, files, entry, "interface",
                   "interface_sha256", filename);
       set(p, item, "interface", get(p, entry, "interface"));
     }
@@ -630,7 +651,7 @@ static ZxValue install_package(Project *p, const char *name, const char *commit,
       zx_error("invalid package bundle filename for %s", name);
     }
     bundle_path = stage_path(p, "bundle.tar");
-    fetch_file(p, name, commit, file, bundle_path);
+    fetch_file(p, name, version, file, bundle_path);
     package_verify(bundle_path, member(p, bundle, "sha256"));
     set(p, record, "bundle", bundle);
   }
@@ -645,7 +666,11 @@ static ZxValue install_package(Project *p, const char *name, const char *commit,
   if (asset_files.type != ZX_VOID) {
     set(p, record, "assets_files", asset_files);
   }
-  set(p, record, "commit", zx_utf8(&p->runtime, commit));
+  set(p, record, "commit",
+      zx_utf8(&p->runtime, source_text(&p->arena, version, commit_length)));
+  if (plus) {
+    set(p, record, "build", zx_utf8(&p->runtime, plus + 1));
+  }
   set(p, record, "manifest_sha256", zx_utf8(&p->runtime, digest));
   set(p, record, "entries", entries);
   set(p, record, "files", files);
@@ -679,7 +704,7 @@ static int equal(Project *p, ZxValue first, ZxValue second) {
 }
 
 static void require_version(Project *p, const char *name, const char *commit,
-                            const char *parent) {
+                            const char *build, const char *parent) {
   ZxValue record = get(p, p->records, name);
   if (package_local_record(&p->runtime, record)) {
     zx_error("dependency conflict: %s requires %s@%s, which is linked locally and not "
@@ -687,9 +712,21 @@ static void require_version(Project *p, const char *name, const char *commit,
              parent, name, commit);
   }
   const char *selected = member(p, record, "commit");
-  if (strcmp(selected, commit)) {
-    zx_error("dependency conflict: %s requires %s@%s but the project resolves %s@%s",
+  if (strlen(selected) != 40 || memcmp(selected, commit, 40)) {
+    zx_error("dependency conflict: %s requires %s@%.40s but the project resolves %s@%s",
              parent, name, commit, name, selected);
+  }
+  if (build) {
+    ZxValue selected_build = get(p, record, "build");
+    if (selected_build.type == ZX_VOID ||
+        strcmp(text(p, selected_build, "resolved build"), build)) {
+      zx_error("dependency conflict: %s requires %s@%.40s+%s but the project resolves "
+               "%s@%.40s%s%s",
+               parent, name, commit, build, name, commit,
+               selected_build.type == ZX_VOID ? "" : "+",
+               selected_build.type == ZX_VOID ? ""
+                                              : text(p, selected_build, "resolved build"));
+    }
   }
 }
 
@@ -723,11 +760,13 @@ static void resolve(Project *p, const char *name, const char *selector,
     zx_error("pin %s to an exact [dependencies] commit for [sources]", name);
   }
   const char *commit = track_latest ? latest(p, name, digest) : selector;
-  if (!package_hex(commit, 40)) {
+  if (!package_version(commit)) {
     zx_error("invalid published version for %s: %s", name, commit);
   }
   if (prior.type == ZX_OBJECT) {
-    require_version(p, name, commit, parent ? parent : PACKAGE_MANIFEST);
+    const char *plus = strchr(commit, '+');
+    require_version(p, name, commit, plus ? plus + 1 : NULL,
+                    parent ? parent : PACKAGE_MANIFEST);
     if (track_latest && strcmp(digest, member(p, prior, "manifest_sha256"))) {
       zx_error("latest pointer and registry manifest differ for %s@%s", name, commit);
     }
@@ -739,7 +778,16 @@ static void resolve(Project *p, const char *name, const char *selector,
   for (size_t i = 0; i < dependencies.heap->length; i++) {
     const char *dependency =
         text(p, dependencies.heap->keys[i], "published dependency");
-    resolve(p, dependency, member(p, dependencies.heap->items[i], "commit"), name);
+    ZxValue required = dependencies.heap->items[i];
+    const char *required_commit = member(p, required, "commit");
+    ZxValue required_build = get(p, required, "build");
+    const char *selector_version = required_commit;
+    if (required_build.type != ZX_VOID) {
+      selector_version = source_alloc(&p->arena, 82);
+      snprintf((char *)selector_version, 82, "%s+%s", required_commit,
+               text(p, required_build, "dependency build"));
+    }
+    resolve(p, dependency, selector_version, name);
   }
 }
 
@@ -930,12 +978,22 @@ static void sync_project(Project *p, int update, ZxValue new_links,
       if (!package_hex(commit, 40)) {
         zx_error("invalid locked version for %s: %s", name, commit);
       }
+      ZxValue build = get(p, expected, "build");
+      const char *lock_version = commit;
+      if (build.type != ZX_VOID) {
+        const char *build_text = text(p, build, "locked build");
+        if (!package_hex(build_text, 40)) {
+          zx_error("invalid locked build for %s: %s", name, build_text);
+        }
+        lock_version = source_alloc(&p->arena, 82);
+        snprintf((char *)lock_version, 82, "%s+%s", commit, build_text);
+      }
       ZxValue record =
-          install_package(p, name, commit, member(p, expected, "manifest_sha256"));
+          install_package(p, name, lock_version, member(p, expected, "manifest_sha256"));
       if (!equal(p, record, expected)) {
         zx_error(
             "locked metadata differs from published package %s@%s; run ziran update",
-            name, commit);
+            name, lock_version);
       }
       set(p, p->records, name, record);
     }
@@ -943,8 +1001,12 @@ static void sync_project(Project *p, int update, ZxValue new_links,
       ZxValue dependencies = get(p, locked.heap->items[i], "dependencies");
       const char *parent = text(p, locked.heap->keys[i], "locked package name");
       for (size_t j = 0; j < dependencies.heap->length; j++) {
+        ZxValue required = dependencies.heap->items[j];
+        ZxValue build = get(p, required, "build");
         require_version(p, text(p, dependencies.heap->keys[j], "dependency name"),
-                        member(p, dependencies.heap->items[j], "commit"), parent);
+                        member(p, required, "commit"),
+                        build.type == ZX_VOID ? NULL : text(p, build, "dependency build"),
+                        parent);
       }
     }
   }
@@ -996,8 +1058,11 @@ static void sync_project(Project *p, int update, ZxValue new_links,
     if (package_local_record(&p->runtime, p->records.heap->items[i])) {
       continue;
     }
-    printf("installed %s@%s\n", text(p, p->records.heap->keys[i], "package name"),
-           member(p, p->records.heap->items[i], "commit"));
+    ZxValue record = p->records.heap->items[i];
+    ZxValue build = get(p, record, "build");
+    printf("installed %s@%s%s%s\n", text(p, p->records.heap->keys[i], "package name"),
+           member(p, record, "commit"), build.type == ZX_VOID ? "" : "+",
+           build.type == ZX_VOID ? "" : text(p, build, "installed build"));
   }
   puts(update ? "Updated modules/ and " PACKAGE_LOCK
               : "Restored modules/ from " PACKAGE_LOCK);

@@ -90,6 +90,12 @@ int main(int argc, char **argv) {
   assert(strstr(find("escapes")->text, "Escapes 1"));
 
   assert(find("grow")->h == 80 && find("short")->h == 18);
+  const Bundle *b = zx_ui.bundle;
+  assert(b->style[find("styled")->style_id].letter_spacing == 3);
+  zx_ui_activate((int)(find("unstyle") - zx_ui.bundle->node));
+  zx_ui_update();
+  assert(zx_ui.bundle->style[find("styled")->style_id].letter_spacing == 0);
+  (void)b;
   Node *wrap = find("wrap");
   assert(wrap->w > 0 && !(flags("wrapped") & A11Y_CHECKED));
   zx_ui_pointer_down(wrap->x + wrap->w / 2, wrap->y + wrap->h / 2, "mouse");
@@ -128,7 +134,6 @@ int main(int argc, char **argv) {
   zx_dispose(&runtime);
   free(bytes);
   puts("PASS layout: images, SVG title and text, positioned and stretched boxes, "
-       "labels, Tab selection, document keys, outside clicks, uncontrolled fields and "
-       "field "
-       "sizing");
+       "labels, Tab selection, document keys, outside clicks, style elements, "
+       "uncontrolled fields and field sizing");
 }

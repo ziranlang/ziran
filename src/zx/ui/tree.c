@@ -306,10 +306,15 @@ int zx_ui_scene3d_frame(int index, ZxValue result) {
   return scene3d_refresh(zx_ui.bundle, index) ? ZX_FRAME_PAINT : ZX_FRAME_IDLE;
 }
 
+static char *document_css;
+
 static void sync_stylesheets(void) {
   ZxValue styles = zx_ui.runtime->styles;
-  if (styles.type != ZX_ARRAY) {
+  if (styles.type != ZX_ARRAY || zx_ui.stylesheet_count >= styles.heap->length) {
     return;
+  }
+  if (document_css) {
+    css_document_text(NULL);
   }
   for (; zx_ui.stylesheet_count < styles.heap->length; zx_ui.stylesheet_count++) {
     ZxValue style = styles.heap->items[zx_ui.stylesheet_count];
@@ -325,6 +330,38 @@ static void sync_stylesheets(void) {
       free(text);
     }
   }
+  if (document_css) {
+    css_document_text(document_css);
+  }
+}
+
+static int sync_document_styles(void) {
+  size_t length = 0;
+  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+    const Node *node = &zx_ui.bundle->node[i];
+    if (node->tag == UI_TAG_style && node->text) {
+      length += strlen(node->text) + 1;
+    }
+  }
+  char *css = length ? malloc(length + 1) : NULL;
+  if (length && !css) {
+    zx_error("out of memory");
+  }
+  size_t used = 0;
+  for (int i = 0; css && i < zx_ui.bundle->nnode; i++) {
+    const Node *node = &zx_ui.bundle->node[i];
+    if (node->tag == UI_TAG_style && node->text) {
+      used += (size_t)sprintf(css + used, "%s\n", node->text);
+    }
+  }
+  if (!strcmp(css ? css : "", document_css ? document_css : "")) {
+    free(css);
+    return 0;
+  }
+  free(document_css);
+  document_css = css;
+  css_document_text(document_css);
+  return 1;
 }
 
 static int flattens_text(const Node *node, const Style *style) {
@@ -1316,6 +1353,8 @@ static void clear_tree(int keep) {
 }
 
 void zx_ui_tree_clear(void) {
+  free(document_css);
+  document_css = NULL;
   forget_prior_tree();
   free(prior_nodes);
   free(prior_styles);
@@ -1596,6 +1635,14 @@ void zx_ui_tree_refresh(void) {
   css_cache_tree(0);
   zx_ui_evaluations_close();
   zx_ui.runtime->jsx_generation++;
+  if (sync_document_styles()) {
+    css_cache_tree(1);
+    for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+      apply_style(i);
+      zx_ui.bundle->style[zx_ui.bundle->node[i].style_id] = retained[i].base;
+    }
+    css_cache_tree(0);
+  }
   for (size_t i = 0; i < moved; i++) {
     for (size_t j = 0; j < zx_ui.frames.count; j++) {
       Node *node = &zx_ui.bundle->node[zx_ui.frames.items[j].node];

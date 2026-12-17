@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Emit Lua numeric `for` bounds that are number literals directly, without
+  the runtime coercion operation; other bounds keep Lua's checks and errors.
+
 - Name the function debug, scope, chunk environment and dynamic tail-call
   operations `debug.info`, `debug.scope`, `env.cell` and `tail.dyn` instead of
   Lua-specific names. Operation numbers and existing images are unchanged.

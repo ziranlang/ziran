@@ -904,10 +904,18 @@ static void repeat_statement(Emit *e, LuaNode *n) {
   leave_loop(e, &loop, here(e));
 }
 
+/* A numeric literal, including a folded negation, is already a number. */
+static uint32_t for_number(Emit *e, LuaNode *n, uint32_t operand) {
+  if (n->kind == LUA_NUMBER) {
+    return number(e, n->number);
+  }
+  return TEMP(e, LUA_FOR_NUMBER, expression(e, n), operand);
+}
+
 static void numeric_for(Emit *e, LuaNode *n) {
-  uint32_t start = TEMP(e, LUA_FOR_NUMBER, expression(e, n->a), 0);
-  uint32_t limit = TEMP(e, LUA_FOR_NUMBER, expression(e, n->b), 1);
-  uint32_t step = n->c ? TEMP(e, LUA_FOR_NUMBER, expression(e, n->c), 2) : number(e, 1);
+  uint32_t start = for_number(e, n->a, 0);
+  uint32_t limit = for_number(e, n->b, 1);
+  uint32_t step = n->c ? for_number(e, n->c, 2) : number(e, 1);
   uint32_t counter = fresh(e);
   move(e, counter, start);
   uint32_t zero = number(e, 0);

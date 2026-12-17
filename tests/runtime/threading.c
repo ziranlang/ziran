@@ -1,9 +1,13 @@
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include "../../src/runtime/threading.h"
 #include <assert.h>
 #include <errno.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 typedef struct {
   pthread_mutex_t mutex;
@@ -95,6 +99,9 @@ typedef struct {
 static void square(void *payload) {
   Pure *p = payload;
   assert(zx_executor_is_owner(p->pool));
+  char name[16];
+  assert(!pthread_getname_np(pthread_self(), name, sizeof name));
+  assert(!strcmp(name, "ZX job"));
   p->output = p->input * p->input;
 }
 
@@ -124,7 +131,7 @@ int main(void) {
     concurrent();
     pool();
   }
-  puts("runtime threading: bounded admission, ownership, concurrent producers, pure "
-       "jobs, drain/join passed");
+  puts("runtime threading: bounded admission, ownership, concurrent producers, named "
+       "pure jobs, drain/join passed");
   return 0;
 }

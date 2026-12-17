@@ -16,7 +16,8 @@ typedef struct {
   unsigned workers;
   size_t capacity;
   ZxTaskRun enter, leave;
-  void *context; /* immutable or independently synchronized hook context */
+  void *context;    /* immutable or independently synchronized hook context */
+  const char *name; /* optional thread name for traces, at most 15 bytes kept */
 } ZxExecutorConfig;
 
 ZxExecutor *zx_executor_create(const ZxExecutorConfig *config);

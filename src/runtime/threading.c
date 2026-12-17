@@ -1,6 +1,10 @@
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include "threading.h"
 #include <errno.h>
 #include <pthread.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -14,10 +18,14 @@ struct ZxExecutor {
   int closed;
   ZxTaskRun enter, leave;
   void *context;
+  char name[16];
 };
 
 static void *executor_main(void *argument) {
   ZxExecutor *e = argument;
+  if (e->name[0]) {
+    pthread_setname_np(pthread_self(), e->name);
+  }
   if (e->enter) {
     e->enter(e->context);
   }
@@ -58,6 +66,9 @@ ZxExecutor *zx_executor_create(const ZxExecutorConfig *c) {
   e->enter = c->enter;
   e->leave = c->leave;
   e->context = c->context;
+  if (c->name) {
+    snprintf(e->name, sizeof e->name, "%s", c->name);
+  }
   e->queue = calloc(c->capacity, sizeof *e->queue);
   e->threads = calloc(c->workers, sizeof *e->threads);
   if (!e->queue || !e->threads) {
@@ -201,10 +212,12 @@ int zx_runtime_threads_create(ZxRuntimeThreads *t, unsigned workers, size_t capa
     return EINVAL;
   }
   memset(t, 0, sizeof *t);
-  ZxExecutorConfig c = {.workers = 1, .capacity = capacity};
+  ZxExecutorConfig c = {.workers = 1, .capacity = capacity, .name = "ZX app"};
   t->app = zx_executor_create(&c);
+  c.name = "ZX render";
   t->render = zx_executor_create(&c);
   c.workers = workers;
+  c.name = "ZX job";
   t->jobs = zx_executor_create(&c);
   if (!t->app || !t->render || !t->jobs) {
     zx_runtime_threads_destroy(t);

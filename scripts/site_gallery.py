@@ -141,6 +141,9 @@ def gallery_runtimes(library, runtime, variants, styles=None):
     """Bundle each frontend once. Instantiate only the example in this frame."""
     runtimes = {'tsx': runtime}
     with TemporaryDirectory(prefix='ziran-gallery-') as directory:
+        # Relative imports must resolve from the directory the compiler sees,
+        # not from a symlinked TMPDIR path.
+        directory = os.path.realpath(directory)
         staging = Path(directory)
         modules = os.path.relpath(ROOT / 'modules', staging)
         prefix = 'ziran/cui/' if library == 'cui' else '../../modules/'

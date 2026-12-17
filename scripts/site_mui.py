@@ -78,6 +78,9 @@ def collect(staging):
 
 def build():
     with TemporaryDirectory(prefix='ziran-material-') as staging:
+        # Relative imports must resolve from the directory the compiler sees,
+        # not from a symlinked TMPDIR path.
+        staging = os.path.realpath(staging)
         demos, imports, count = collect(staging)
         # A single shared ZX image, one isolated document per visible example.
         # The gallery sets the document ID before the first render.

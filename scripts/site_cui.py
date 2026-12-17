@@ -77,6 +77,9 @@ def build():
     demos = examples(set(functions))
     variants = language_examples('cui', {name: demo[0] for name, demo in demos.items()})
     with TemporaryDirectory(prefix='ziran-cui-') as directory:
+        # Relative imports must resolve from the directory the compiler sees,
+        # not from a symlinked TMPDIR path.
+        directory = os.path.realpath(directory)
         entry = Path(directory) / 'gallery.tsx'
         path = json.dumps(os.path.relpath(EXAMPLES.with_suffix(''), directory))
         names = ', '.join(demos)

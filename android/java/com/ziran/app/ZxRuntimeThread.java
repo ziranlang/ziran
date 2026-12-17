@@ -120,7 +120,7 @@ final class ZxRuntimeThread {
         }
     }
 
-    private final HandlerThread thread = new HandlerThread("ZX app runtime");
+    private final HandlerThread thread = new HandlerThread("zx-runtime");
     private final Handler handler;
     private final Semaphore slots = new Semaphore(128);
 

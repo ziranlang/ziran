@@ -212,12 +212,12 @@ int zx_runtime_threads_create(ZxRuntimeThreads *t, unsigned workers, size_t capa
     return EINVAL;
   }
   memset(t, 0, sizeof *t);
-  ZxExecutorConfig c = {.workers = 1, .capacity = capacity, .name = "ZX app"};
+  ZxExecutorConfig c = {.workers = 1, .capacity = capacity, .name = "zx-app"};
   t->app = zx_executor_create(&c);
-  c.name = "ZX render";
+  c.name = "zx-render";
   t->render = zx_executor_create(&c);
   c.workers = workers;
-  c.name = "ZX job";
+  c.name = "zx-job";
   t->jobs = zx_executor_create(&c);
   if (!t->app || !t->render || !t->jobs) {
     zx_runtime_threads_destroy(t);

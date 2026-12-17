@@ -345,13 +345,35 @@ return (
             <code>onFrame</code> passes a monotonic time in milliseconds. Advance the
             model once and return whether the view changed. Returning
             <code>false</code> preserves the view; other ordinary results request a
-            rebuild. A container with <code>overflow-y:auto</code>,
-            <code>scroll</code> or <code>hidden</code> may instead return
-            <code>{scrollY: number}</code>: finite absolute logical pixels, truncated
-            toward zero and clamped to its current scroll bounds. Eligible native scenes
-            retain the tree and layout while moving paint, clipping and input geometry
-            together. Scroll observers and ineligible scenes retain their normal update
-            behavior. The web host sets the same container's scroll position.
+            rebuild. A mounted element may return <code>{bindings: true}</code> to
+            reevaluate its live property and child producers through the shared UI
+            engine. Styles, text and accessibility values update at their exact values
+            without evaluating the application root. Use functions for changing values;
+            values calculated while constructing the component remain snapshots.
+            Structural changes use normal reconciliation. Changes outside this subtree
+            still require the ordinary update result.
+          </p>
+          <pre><code class="language-tsx">let started: number | undefined;
+let elapsed = 0;
+const duration = 30000;
+&lt;div onFrame={(time) =&gt; {
+  if (started === undefined) started = time;
+  elapsed = time - started;
+  return {bindings: true};
+}}&gt;
+  &lt;LinearProgress id=&quot;elapsed&quot; label={() =&gt; &quot;Elapsed&quot;}
+    value={() =&gt; elapsed / duration * 100} /&gt;
+  &lt;p&gt;{() =&gt; elapsed.toFixed(2)}&lt;/p&gt;
+&lt;/div&gt;
+</code></pre>
+          <p>
+            A container with <code>overflow-y:auto</code>, <code>scroll</code> or
+            <code>hidden</code> may instead return <code>{scrollY: number}</code>:
+            finite absolute logical pixels, truncated toward zero and clamped to its
+            current scroll bounds. Eligible native scenes retain the tree and layout
+            while moving paint, clipping and input geometry together. Scroll observers
+            and ineligible scenes retain their normal update behavior. The web host sets
+            the same container's scroll position.
           </p>
           <p>
             <code>onWheel</code> also accepts

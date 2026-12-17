@@ -80,6 +80,16 @@ export default (
           <p style="margin:0;height:20px">Row {row}</p>
         ))}
       </div>
+      <div id="rows" style="display:table-header-group">
+        <div id="row" style="display:table-row;width:200px">
+          <div id="cell-a" style="display:table-cell">
+            A
+          </div>
+          <div id="cell-b" style="display:table-cell">
+            B
+          </div>
+        </div>
+      </div>
       <input id="nick" defaultValue="Mira" />
       <textarea id="note" defaultValue="Draft" />
       <textarea

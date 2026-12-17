@@ -90,6 +90,10 @@ int main(int argc, char **argv) {
   assert(strstr(find("escapes")->text, "Escapes 1"));
 
   assert(find("grow")->h == 80 && find("short")->h == 18);
+  Node *cell_a = find("cell-a"), *cell_b = find("cell-b");
+  assert(cell_a->y == cell_b->y && cell_b->x > cell_a->x);
+  assert(zx_ui.bundle->style[find("rows")->style_id].display ==
+         STYLE_DISPLAY_TABLE_HEADER_GROUP);
   Node *scroller = find("scroller");
   assert(find("heading")->y == scroller->y);
   assert(zx_ui_scroll_element_by(&runtime, "scroller", 60));
@@ -156,5 +160,5 @@ int main(int argc, char **argv) {
   free(bytes);
   puts("PASS layout: images, SVG title and text, positioned and stretched boxes, "
        "labels, Tab selection, document keys, outside clicks, style elements, sticky "
-       "headings, uncontrolled fields and field sizing");
+       "headings, table display, uncontrolled fields and field sizing");
 }

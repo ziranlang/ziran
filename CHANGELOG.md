@@ -51,6 +51,10 @@
   its nearest scrollport, or the page, while it scrolls, never leaves its
   parent box, and paints above the content that scrolls under it.
 
+- Accept the table `display` values: `table-row` and `table-cell` lay out like
+  `<tr>` and `<td>`, and tables and row groups as blocks, so MUI tables built
+  from other elements keep their rows.
+
 - Keep persistent popovers in the accessibility tree while a modal dialog is
   open, since they stay above it and keep their input.
 

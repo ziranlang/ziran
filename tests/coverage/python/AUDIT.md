@@ -1,4 +1,4 @@
-# Python inventory audit, 16 December 2026
+# Python inventory audit, 17 December 2026
 
 The completed full979 reference run is retained at
 `/var/tmp/harmony/coord108-python979-20261216/report.json`, managed command
@@ -9,9 +9,32 @@ portable execution passed 818 and failed one (GUI cases do not run there).
 Its fixtures target 524 of 686 IDs, leaving 162 untested. These are retained
 measurements, not a passing aggregate after subsequent fixes.
 
-The two shared failures were array slice deletion and Tcl double widget option
-values. Array deletion now normalizes the slice through the shared C99 Python
-slice implementation, then mutates the existing byte storage in descending index
+The separate 382-program, 994-association run completed on 17 December as
+managed command `52785fdfc1be0a92ceda3fb45fef3d7b7b51`. Compilation passed
+994 associations; ZX and native execution each passed 985 and failed nine;
+portable execution passed 824 and failed nine. The command exited zero while
+the report recorded failures. Its fixtures target 527 of 686 IDs, leaving
+159 untested. The nine failing associations come from eight programs:
+`dataclass_custom`, `dataclass_defaults`, `dataclass_inheritance`,
+`dataclass_options`, `typing_deferred` (two IDs), `enum_errors`, `errno_aliases`
+and `lookup_errors`. They fail on all three execution backends.
+
+That immutable report is
+`/var/tmp/harmony/python-full994-20261217/report.json`, SHA-256
+`abeb487c5fcfb5b2d9ee074e33ce46592fe9eff1d0eb55805d3bffd75fb84404`.
+Its source capture SHA-256 is
+`2a26cec3364a96b50044b759465de994db0edcb810524aeb5ed47521780df988`;
+the compiler SHA-256 is
+`8d16cdb527007ef6e93aa8e013b8fba0339262a00d4801c596ca731960d13c72`.
+Inputs were checked at capture, and frozen execution artifacts and SDK imports
+remained stable. The run took 3241.77 seconds, with a maximum child RSS of
+1,003,792 KiB. It captures an intermediate native-call implementation and
+excludes the subsequent float representation changes. It does not replace the
+historical 979 results or establish compatibility for the remaining IDs.
+
+The two shared failures in the earlier 979 run were array slice deletion and
+Tcl double widget option values. Array deletion now normalizes the slice through
+the shared C99 Python slice implementation, then mutates the existing byte storage in descending index
 order. Tcl option queries inspect the public Tcl 8.6 object type before decoding
 a double; numeric-looking strings stay strings. CPython 3.13 reported a native
 Tcl double after `Progressbar.step(5)`. No integer-string conversion was relaxed.

@@ -289,6 +289,50 @@ static void image_test(GpuRenderer *renderer) {
   gpu_renderer_forget(renderer);
 }
 
+static int labels;
+
+static int label(void *u, GpuBuilder *b, const AppButton *button) {
+  (void)u;
+  labels++;
+  return !button->appearance.kind ||
+         gpu_builder_rect(b, button->x, button->y, button->w, button->h, 0, 0, 0x00ff00,
+                          0);
+}
+
+static void button_test(GpuRenderer *renderer) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  a->nbutton = 2;
+  a->button[0] = (AppButton){.x = 10,
+                             .y = 10,
+                             .w = 30,
+                             .h = 20,
+                             .color = 0xff0000,
+                             .border = 2,
+                             .border_color = 0x0000ff};
+  a->button[1] = (AppButton){.x = 60,
+                             .y = 10,
+                             .w = 30,
+                             .h = 20,
+                             .color = 0xff0000,
+                             .appearance = {AppNativeButton, 0}};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintButton, .index = 0};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintButton, .index = 1};
+  GpuCapture capture = {.button = label};
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+  assert(s && labels == 2);
+  gpu_renderer_viewport(renderer, 0, 0);
+  assert(gpu_renderer_draw(renderer, s, 0, 0) == 1);
+  pixel(25, 20, 255, 0, 0);
+  pixel(10, 20, 0, 0, 255);
+  pixel(75, 20, 0, 255, 0);
+  gpu_renderer_forget(renderer);
+  gpu_scene_destroy(s);
+  free(a);
+}
+
 static void css_test(GpuRenderer *renderer) {
   App *a = calloc(1, sizeof *a);
   assert(a);
@@ -497,13 +541,15 @@ int main(void) {
   assert(released == retained);
   image_test(renderer);
   css_test(renderer);
+  button_test(renderer);
   gpu_renderer_destroy(renderer);
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   eglDestroySurface(display, surface);
   eglDestroyContext(display, context);
   eglTerminate(display);
   puts("gpu_scene_test: passed immutable capture, batching, glyph atlas, textures, "
-       "rounded/ellipse clips, opacity, transform, shadow, CSS boxes, Three, density, "
+       "rounded/ellipse clips, opacity, transform, shadow, CSS boxes, buttons, Three, "
+       "density, "
        "shared images and idle submission");
   return 0;
 }

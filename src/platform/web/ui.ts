@@ -292,7 +292,10 @@ export function mountScene(
       canvas,
       "pointerdown",
       (event: PointerEvent) => {
-        canvas.focus();
+        event.preventDefault();
+        if (document.activeElement !== field) {
+          canvas.focus({ preventScroll: true });
+        }
         const [x, y] = point(event);
         if (event.button === 1) {
           event.preventDefault();
@@ -469,7 +472,7 @@ export function mountScene(
     ]
   ];
   for (const [target, name, listener] of listeners) {
-    target.addEventListener(name, listener, { passive: name !== "wheel" });
+    target.addEventListener(name, listener, { passive: false });
   }
   const resize = () =>
     input(() => {

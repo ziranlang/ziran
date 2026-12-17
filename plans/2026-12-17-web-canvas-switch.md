@@ -49,3 +49,22 @@ and native select passing since.
   `onError` on every host.
 - MUI Popper `document` surface in the ZX UI host; Portal container.
 - Form submit with required fields; Autocomplete highlight.
+
+## Decisions and designs
+
+- box-sizing (coordinator, option a): CSS-correct `content-box` default.
+  Today every width and height is border-box in the C layout. Before landing,
+  screenshot the main Breeze, Practice and Jungle screens and the Kryon
+  starters natively on private Xvfb, before and after. A shift that converges
+  on the browser rendering is intended. Otherwise send `box-sizing:
+  border-box` resets, with crops, to the owning sessions and land them in the
+  same window as the core change. MUI CssBaseline apps must not change.
+- position sticky: parse `sticky` as an in-flow position. After
+  `layout_scroll_contents` applies a container's offset, and after the root
+  `shift_scene(-scroll_y)`, clamp each sticky descendant whose nearest
+  scrollport is that container: its top stays at or below the scrollport top
+  plus `top`, and its bottom stays inside its containing block. Containers
+  and the root with sticky descendants disable the retained scroll paths
+  (`retained`, `can_retain_scroll`), so each scroll relayouts. Native test on
+  Xvfb scrolls a list with a sticky heading.
+

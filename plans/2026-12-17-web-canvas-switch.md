@@ -27,20 +27,25 @@ MUI 260/260, CUI 20/20) or each remaining gap is fixed in the shared C core.
 6651bd5c2 accessibility layers, 85ead7e93 positioned inline layout, labels,
 Tab, images without src; 70b3b90a5 reserved transform slots in GPU capture;
 f5c974205 SVG title; f297e5041 uncontrolled inputs and textareas; 3777db1b2
-renderer damage regions.
+renderer damage regions; fb00dc376 `onDocumentKeyDown`; cf909b46c SVG text;
+0ef238086 `lh` and `field-sizing: content`; 1fcb8e595 `onClickOutside`;
+a223b4160 wrapping labels as inline objects.
+
+Suites on the held switch: CUI 20/20, React 73/83, MUI 219/260 at the last
+full run, with transition visibility, SpeedDial, click-outside, Stepper, SVG
+and native select passing since.
 
 ## Remaining gaps (shared C core)
 
 - Runtime-threads lane: host element refs; whole-view rebuild after each
-  async step (React render counts).
+  async step (React render counts). Menu focus, keyboard navigation and
+  dialog focus return follow its handle API.
 - ViewTransition `onUpdate` and transition types.
-- CSS engine: `position: sticky`, `box-sizing`, table display groups,
+- CSS engine: `box-sizing`, `position: sticky`, table display groups and
   `border-collapse`, grid track and span serialization, `animation-name`,
-  background image URLs.
-- SVG `<text>` (MUI StepIcon numbers).
-- Image `src` URLs that are not bundled resources.
-- Escape and Tab dismissal reasons for Modal, Drawer, Popover, Snackbar, Menu,
-  SpeedDial; Chip delete key.
-- Menu focus and keyboard navigation (after host refs).
-- Native select value and keyboard; textarea autosize; label wrapping input.
-- MUI Popper `document` surface in the ZX UI host.
+  background image URLs, `word-spacing`, GlobalStyles precedence, CSS `fill`
+  on SVG children.
+- Image `src` URLs that are not bundled resources, with `onLoad` and
+  `onError` on every host.
+- MUI Popper `document` surface in the ZX UI host; Portal container.
+- Form submit with required fields; Autocomplete highlight.

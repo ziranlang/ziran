@@ -25,7 +25,7 @@ static int read_number(const char **text, double *out) {
 }
 
 int css_time_read(const char *text, double *out) {
-  const CssNumericContext context = {16, 16, 0, 0};
+  const CssNumericContext context = {16, 16, 0, 0, 0};
   CssNumeric numeric;
   if (!css_numeric_read(text, &context, &numeric) || numeric.unit != CSS_NUM_SECONDS ||
       !isfinite(numeric.value * 1000)) {

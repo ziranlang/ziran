@@ -10,7 +10,7 @@ int main(int argc, char **argv) {
   CssGradient gradient, before;
   memset(&gradient, 0x5a, sizeof gradient);
   before = gradient;
-  CssNumericContext context = {16, 16, 1000, 760};
+  CssNumericContext context = {16, 16, 1000, 760, 0};
   if (!css_gradient_read(argv[1], NULL, NULL, &context, &gradient)) {
     printf("{\"valid\":false,\"unchanged\":%s}\n",
            !memcmp(&before, &gradient, sizeof gradient) ? "true" : "false");

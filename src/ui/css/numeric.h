@@ -22,6 +22,7 @@ typedef struct {
 typedef struct {
   double em, rem;
   double viewport_width, viewport_height;
+  double lh;
 } CssNumericContext;
 
 /* Retain infinities and NaN until the consuming property resolves its range. */

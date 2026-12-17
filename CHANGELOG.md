@@ -36,6 +36,10 @@
 - Draw SVG `<text>` with its `x`, `y` and `text-anchor`, scaled by the view box
   and painted above the SVG's shapes, as MUI StepIcon numbers need.
 
+- Support the CSS `lh` unit and `field-sizing: content`: a textarea sized to
+  its content grows and shrinks with its wrapped lines between its minimum and
+  maximum height, as MUI TextareaAutosize expects.
+
 - Keep persistent popovers in the accessibility tree while a modal dialog is
   open, since they stay above it and keep their input.
 

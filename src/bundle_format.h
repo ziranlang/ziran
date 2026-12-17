@@ -303,6 +303,7 @@ typedef struct {
   float clip_radius, clip_center_x, clip_center_y;
   /* Runtime list presentation; serialized legacy style fields stay unchanged. */
   unsigned char list_type, list_position;
+  unsigned char field_sizing;
 } Style;
 
 enum {

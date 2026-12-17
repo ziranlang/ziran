@@ -26,7 +26,7 @@ int main(int argc, char **argv) {
   CssGridTracks list, before;
   memset(&list, 0x5a, sizeof list);
   before = list;
-  CssNumericContext context = {16, 16, 1000, 760};
+  CssNumericContext context = {16, 16, 1000, 760, 0};
   if (!css_grid_read(argv[1], &context, &list)) {
     printf("{\"valid\":false,\"unchanged\":%s}\n",
            !memcmp(&list, &before, sizeof list) ? "true" : "false");

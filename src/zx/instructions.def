@@ -147,7 +147,19 @@ ZX_INSTRUCTION(TYPED_CONVERT, 98, 5,
 ZX_INSTRUCTION(TYPED_CONST, 99, 4, R(a[0]) = zx_typed_const(a[1], a[2], a[3]);)
 ZX_INSTRUCTION(TYPED_SELECT, 100, 4,
                R(a[0]) = zx_condition(R(a[1])) ? R(a[2]) : R(a[3]);)
-ZX_INSTRUCTION(TYPED_UNBOX, 101, 3, R(a[0]) = zx_typed_unbox(a[1], R(a[2]));)
+#ifndef ZX_COMPILED_OPS
+ZX_INSTRUCTION(TYPED_UNBOX, 101, 3,
+               if (!zx_unbox_matches(a[1], R(a[2]))) {
+                 zx_report_unbox(r, &frame, code, pc, a[1], a[2], R(a[2]));
+               }
+               R(a[0]) = zx_typed_unbox(a[1], R(a[2]));)
+#else
+ZX_INSTRUCTION(TYPED_UNBOX, 101, 3,
+               if (!zx_unbox_matches(a[1], R(a[2]))) {
+                 zx_report_unbox(r, &frame, NULL, 0, a[1], a[2], R(a[2]));
+               }
+               R(a[0]) = zx_typed_unbox(a[1], R(a[2]));)
+#endif
 ZX_INSTRUCTION(TYPED_ARGUMENT, 102, 3,
                R(a[0]) = zx_typed_argument(a[2], a[1] < argc ? args[a[1]] : zx_void());)
 /* Linear C memory: a load or store kind, an i32 address and, for a store,

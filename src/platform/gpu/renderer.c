@@ -32,7 +32,7 @@ enum { HISTORY = 4 };
 
 struct GpuRenderer {
   GpuRenderHost host;
-  const GpuScene *uploaded, *drawn;
+  uint64_t uploaded_id, drawn_id;
   unsigned last_target;
   int output_w, output_h, limit;
   Program general, simple;
@@ -43,6 +43,10 @@ struct GpuRenderer {
   Target layers[GPU_MAX_GROUPS], three;
   GpuQuad *previous;
   size_t previous_count, previous_capacity;
+  Key *keys;
+  size_t keys_capacity;
+  size_t *match;
+  size_t match_capacity;
   int previous_valid, previous_w, previous_h;
   unsigned previous_target;
   float previous_background[4];
@@ -333,13 +337,13 @@ void gpu_renderer_viewport(GpuRenderer *r, int w, int h) {
   if (r->output_w != w || r->output_h != h) {
     r->output_w = w;
     r->output_h = h;
-    r->drawn = NULL;
+    r->drawn_id = 0;
   }
 }
 
 void gpu_renderer_forget(GpuRenderer *r) {
   if (r) {
-    r->uploaded = r->drawn = NULL;
+    r->uploaded_id = r->drawn_id = 0;
     r->previous_valid = r->history_count = 0;
   }
 }
@@ -377,6 +381,8 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   glDeleteProgram(r->general.program);
   glDeleteProgram(r->simple.program);
   free(r->previous);
+  free(r->keys);
+  free(r->match);
   free(r);
 }
 
@@ -455,13 +461,25 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
     return 0;
   }
   size_t n = s->vertex_count / 6, m = r->previous_count;
-  Key *keys = malloc((n + m ? n + m : 1) * sizeof *keys);
-  size_t *match = malloc((n ? n : 1) * sizeof *match);
-  if (!keys || !match) {
-    free(keys);
-    free(match);
-    return 0;
+  size_t need_keys = n + m ? n + m : 1, need_match = n ? n : 1;
+  if (need_keys > r->keys_capacity) {
+    Key *grown = realloc(r->keys, need_keys * sizeof *grown);
+    if (!grown) {
+      return 0;
+    }
+    r->keys = grown;
+    r->keys_capacity = need_keys;
   }
+  if (need_match > r->match_capacity) {
+    size_t *grown = realloc(r->match, need_match * sizeof *grown);
+    if (!grown) {
+      return 0;
+    }
+    r->match = grown;
+    r->match_capacity = need_match;
+  }
+  Key *keys = r->keys;
+  size_t *match = r->match;
   Key *now = keys, *before = keys + n;
   for (size_t i = 0; i < n; i++) {
     now[i] = (Key){s->quads[i].key, i};
@@ -495,8 +513,6 @@ static int changes(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h
       seen = 1;
     }
   }
-  free(keys);
-  free(match);
   return 1;
 }
 
@@ -548,11 +564,11 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
   if (!r || !s) {
     return -1;
   }
-  if (r->drawn == s && r->last_target == fbo && !force) {
+  if (r->drawn_id && r->drawn_id == s->id && r->last_target == fbo && !force) {
     return 0;
   }
   r->error[0] = 0;
-  r->drawn = NULL;
+  r->drawn_id = 0;
   int w = r->output_w ? r->output_w : s->width,
       h = r->output_h ? r->output_h : s->height;
   float sx = w / (float)s->width, sy = h / (float)s->height;
@@ -580,10 +596,10 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
     if (!remember(r, s, fbo, w, h)) {
       return fail(r, "GPU damage state allocation failed");
     }
-    if (r->uploaded != s) {
-      r->uploaded = NULL;
+    if (r->uploaded_id != s->id) {
+      r->uploaded_id = 0;
     }
-    r->drawn = s;
+    r->drawn_id = s->id;
     r->last_target = fbo;
     return 0;
   }
@@ -592,13 +608,13 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
   if (r->host.damage_region) {
     r->host.damage_region(r->host.user, r->scissor);
   }
-  if (r->uploaded != s) {
-    r->uploaded = NULL;
+  if (!r->uploaded_id || r->uploaded_id != s->id) {
+    r->uploaded_id = 0;
     if (upload(r, s) < 0) {
       r->previous_valid = r->history_count = 0;
       return -1;
     }
-    r->uploaded = s;
+    r->uploaded_id = s->id;
   }
   state(r, s, fbo, w, h);
   glClearColor(s->background[0], s->background[1], s->background[2], s->background[3]);
@@ -689,7 +705,7 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
   if (!remember(r, s, fbo, w, h)) {
     return fail(r, "GPU damage state allocation failed");
   }
-  r->drawn = s;
+  r->drawn_id = s->id;
   r->last_target = fbo;
   return 1;
 }

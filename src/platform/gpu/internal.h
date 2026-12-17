@@ -43,6 +43,7 @@ typedef struct {
 } GpuTexture;
 
 struct GpuScene {
+  uint64_t id;
   int width, height;
   float background[4];
   GpuVertex *vertices;
@@ -53,6 +54,10 @@ struct GpuScene {
   size_t batch_count, batch_capacity;
   GpuTexture *textures;
   size_t texture_count, texture_capacity;
+  void *placed;
+  size_t placed_capacity;
+  void *glyph_keys;
+  size_t glyph_keys_capacity;
   GpuCapture capture;
 };
 #endif

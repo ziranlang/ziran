@@ -176,6 +176,7 @@ static int shorthand(const char *text, Style *s, const Style *parent,
   Style next = *s;
   next.background_css = (CssBackground){0};
   next.background_gradient = NULL;
+  next.background_image = NULL;
   next.bg = STYLE_TRANSPARENT;
   next.flags |= STYLE_BG;
   int image = 0, color = 0, rep = 0, attach = 0, boxes = 0, pos = 0, slash = 0;
@@ -227,7 +228,8 @@ static int shorthand(const char *text, Style *s, const Style *parent,
       if (!size(v, ctx, &next.background_css)) {
         return 0;
       }
-    } else if (equal(t[i], "none") || strstr(t[i], "gradient(")) {
+    } else if (equal(t[i], "none") || strstr(t[i], "gradient(") ||
+               !strncasecmp(t[i], "url(", 4)) {
       if (image++ || css_gradient_declaration("background-image", t[i], &next, parent,
                                               ctx, dry) != 1) {
         return 0;
@@ -346,6 +348,7 @@ int css_background_declaration(const char *p, const char *text, Style *s,
     b->set |= mask;
     if (whole) {
       next.background_gradient = inherit && parent ? parent->background_gradient : NULL;
+      next.background_image = inherit && parent ? parent->background_image : NULL;
       next.bg = inherit && parent && (parent->flags & STYLE_BG) ? parent->bg
                                                                 : STYLE_TRANSPARENT;
       next.flags |= STYLE_BG;

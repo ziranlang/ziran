@@ -59,8 +59,21 @@ export default (
         </span>
         <span style="margin-left:8px">Allow</span>
       </label>
-      {styled.value ? <style>{"#styled{letter-spacing:3px}"}</style> : null}
+      {styled.value ? (
+        <style>{"#styled{letter-spacing:3px;word-spacing:9px}"}</style>
+      ) : null}
       <p id="styled">Styled</p>
+      <div id="art" style='background-image:url("/art.png");border-collapse:collapse' />
+      <svg
+        id="filled"
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        style="color:#112233;fill:currentColor"
+      >
+        <path d="M0 0 L8 8 L0 8 Z" />
+        <path d="M8 0 L16 8 L8 8 Z" style="fill:#445566" />
+      </svg>
       <button
         id="unstyle"
         onClick={() => {

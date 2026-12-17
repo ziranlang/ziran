@@ -1,5 +1,6 @@
 #include "../../src/zx/ui/internal.h"
 #include "../../src/accessibility.h"
+#include "../../src/ui/svg.h"
 #include "../../src/ui/tree.h"
 #include "../../src/platform/x11/svg.h"
 #include <assert.h>
@@ -51,7 +52,8 @@ int main(int argc, char **argv) {
   for (int i = 0; i < zx_ui.bundle->scene.npaint; i++) {
     const AppPaint *paint = &zx_ui.bundle->scene.paint[i];
     if (paint->kind == PaintImage && zx_ui.bundle->scene.image[paint->index].svg &&
-        zx_ui.bundle->scene.image[paint->index].x == step->x) {
+        zx_ui.bundle->scene.image[paint->index].x == step->x &&
+        zx_ui.bundle->scene.image[paint->index].y == step->y) {
       image = i;
     } else if (paint->kind == PaintText &&
                !strcmp(zx_ui.bundle->scene.text[paint->index].text, "4")) {
@@ -117,9 +119,26 @@ int main(int argc, char **argv) {
   assert(heading_paint > row_paint && row_paint >= 0);
   const Bundle *b = zx_ui.bundle;
   assert(b->style[find("styled")->style_id].letter_spacing == 3);
+  assert(b->style[find("styled")->style_id].word_spacing == 9);
+  const Style *art_style = &b->style[find("art")->style_id];
+  assert(art_style->border_collapse == 1);
+  assert(art_style->background_image &&
+         !strcmp(art_style->background_image, "/art.png"));
+  Node *filled = find("filled");
+  const SvgImage *filled_svg = NULL;
+  for (int i = 0; i < b->scene.nimage; i++) {
+    if (b->scene.image[i].svg && b->scene.image[i].x == filled->x &&
+        b->scene.image[i].y == filled->y) {
+      filled_svg = b->scene.image[i].svg;
+    }
+  }
+  assert(filled_svg && filled_svg->count == 2);
+  assert(filled_svg->paths[0].fill == 0xff112233u);
+  assert(filled_svg->paths[1].fill == 0xff445566u);
   zx_ui_activate((int)(find("unstyle") - zx_ui.bundle->node));
   zx_ui_update();
   assert(zx_ui.bundle->style[find("styled")->style_id].letter_spacing == 0);
+  assert(zx_ui.bundle->style[find("styled")->style_id].word_spacing == 0);
   (void)b;
   Node *wrap = find("wrap");
   assert(wrap->w > 0 && !(flags("wrapped") & A11Y_CHECKED));

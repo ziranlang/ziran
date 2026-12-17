@@ -2,6 +2,7 @@
 #include <math.h>
 #include <stddef.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include <strings.h>
 
@@ -653,13 +654,73 @@ typedef struct GradientEntry {
   char text[];
 } GradientEntry;
 
+typedef struct UrlEntry {
+  struct UrlEntry *next;
+  char url[];
+} UrlEntry;
+
 static GradientEntry *images;
+static UrlEntry *urls;
+
+static int parse_url(const char *value, char out[512]) {
+  const char *cursor = value;
+  CssLexeme token, end;
+  do {
+    css_token_next(&cursor, &token);
+  } while (token.kind == CSS_TOKEN_WHITESPACE);
+  if (token.kind == CSS_TOKEN_FUNCTION && !strcasecmp(token.text, "url")) {
+    do {
+      css_token_next(&cursor, &token);
+    } while (token.kind == CSS_TOKEN_WHITESPACE);
+    if (token.kind != CSS_TOKEN_STRING || token.truncated || !*token.text) {
+      return 0;
+    }
+    do {
+      css_token_next(&cursor, &end);
+    } while (end.kind == CSS_TOKEN_WHITESPACE);
+    if (end.kind != ')') {
+      return 0;
+    }
+  } else if (token.kind != CSS_TOKEN_URL || token.truncated || !*token.text) {
+    return 0;
+  }
+  do {
+    css_token_next(&cursor, &end);
+  } while (end.kind == CSS_TOKEN_WHITESPACE);
+  if (end.kind) {
+    return 0;
+  }
+  snprintf(out, 512, "%s", token.text);
+  return 1;
+}
+
+static const char *intern_url(const char *url) {
+  for (UrlEntry *entry = urls; entry; entry = entry->next) {
+    if (!strcmp(entry->url, url)) {
+      return entry->url;
+    }
+  }
+  size_t length = strlen(url);
+  UrlEntry *entry = malloc(sizeof *entry + length + 1);
+  if (!entry) {
+    return NULL;
+  }
+  memcpy(entry->url, url, length + 1);
+  entry->next = urls;
+  urls = entry;
+  return entry->url;
+}
 
 void css_gradient_reset(void) {
   while (images) {
     GradientEntry *next = images->next;
     free(images);
     images = next;
+  }
+  while (urls) {
+    UrlEntry *next = urls->next;
+    free(urls);
+    urls = next;
   }
 }
 
@@ -672,6 +733,7 @@ int css_gradient_declaration(const char *property, const char *value, Style *sty
   }
   if (!strcasecmp(value, "inherit")) {
     style->background_gradient = parent ? parent->background_gradient : NULL;
+    style->background_image = parent ? parent->background_image : NULL;
     if (shorthand) {
       style->bg = parent && (parent->flags & STYLE_BG) ? parent->bg : STYLE_TRANSPARENT;
       style->flags |= STYLE_BG;
@@ -681,6 +743,24 @@ int css_gradient_declaration(const char *property, const char *value, Style *sty
   if (!strcasecmp(value, "none") || !strcasecmp(value, "initial") ||
       !strcasecmp(value, "unset") || !strcasecmp(value, "revert")) {
     style->background_gradient = NULL;
+    style->background_image = NULL;
+    if (shorthand) {
+      style->bg = STYLE_TRANSPARENT;
+      style->flags |= STYLE_BG;
+    }
+    return 1;
+  }
+  char url[512];
+  if (parse_url(value, url)) {
+    if (dry_run) {
+      return 1;
+    }
+    const char *interned = intern_url(url);
+    if (!interned) {
+      return -1;
+    }
+    style->background_gradient = NULL;
+    style->background_image = interned;
     if (shorthand) {
       style->bg = STYLE_TRANSPARENT;
       style->flags |= STYLE_BG;
@@ -725,6 +805,7 @@ int css_gradient_declaration(const char *property, const char *value, Style *sty
     images = entry;
   }
   style->background_gradient = &entry->image;
+  style->background_image = NULL;
   if (shorthand) {
     style->bg = STYLE_TRANSPARENT;
     style->flags |= STYLE_BG;

@@ -2312,6 +2312,10 @@ void css_compute(const CssNode *node, Style *style) {
     style->line_height = parent->line_height;
     style->line_height_relative = parent->line_height_relative;
     style->letter_spacing = parent->letter_spacing;
+    style->word_spacing = parent->word_spacing;
+    style->border_collapse = parent->border_collapse;
+    style->fill = parent->fill;
+    style->fill_set = parent->fill_set & 3;
     style->text_align = (inherited & STYLE_TEXT_ALIGN) ? parent->text_align : 0;
     style->white_space = parent->white_space;
     style->color = parent->color;

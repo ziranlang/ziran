@@ -168,8 +168,29 @@ int compiler_uses_native(const ZxProgram *p, const char *name) {
   return 0;
 }
 
+static int uses_assets(const ZxProgram *p) {
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    const ZxFunction *f = &p->functions[i];
+    for (uint32_t j = 0; j < f->length; j++) {
+      const ZxInstruction *op = &f->code[j];
+      if ((op->op == ZX_OP_SERVICE || op->op == ZX_OP_VALUE_SERVICE) &&
+          string_is(p, op->args[1], "assets")) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
 static unsigned ui_features(const ZxProgram *p, unsigned depth) {
   unsigned flags = c_element_features(p);
+  /* The assets provider appends resources after linking, so their MIME types
+     cannot be enumerated here. Include its supported image decoders for UI
+     consumers, including C callers of the same service. Explicit AVIF decoding
+     also permits images without a statically imported AVIF resource. */
+  if (uses_assets(p) || compiler_uses_native(p, "avif.decode")) {
+    flags |= COMPILER_UI_IMAGES | COMPILER_UI_AVIF;
+  }
   if (uses_element(p, "img") || compiler_uses_native(p, "cui.view")) {
     flags |= COMPILER_UI_IMAGES;
   }

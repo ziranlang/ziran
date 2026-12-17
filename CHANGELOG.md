@@ -10,6 +10,11 @@
   control-flow joins, avoiding repeated conversions in drawing loops while
   retaining bounds checks and specialization guards.
 
+- Keep reused browser numeric registers in their original integer signedness
+  until a mixed join needs a double, carry integer constants across moves and
+  drop assignments that no later read reaches. Drawing loops no longer call
+  JavaScript for remainders, and every WASM-4 drawing workload runs faster.
+
 - Avoid frame construction for proven numeric LLVM leaf calls, preserving live
   callee guards, stack limits, debugging, collection and original entry counters.
   Retain matching callee hints across control-flow joins.

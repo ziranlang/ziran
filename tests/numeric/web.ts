@@ -241,6 +241,92 @@ const load = [
   [OP.GET, 4, 2, 3],
   [OP.RETURN, 4]
 ];
+// Moving a literal preserves the divisor even when the source is reused.
+// The checked index consumes the remainder's word and original double.
+const movedDivisor = setup(
+  [
+    ...load.slice(0, 4),
+    number(4, 2),
+    [OP.MOVE, 5, 4],
+    number(4, 0),
+    [OP.BINARY, 6, 4, 3, 5],
+    [OP.GET, 7, 2, 6],
+    [OP.RETURN, 7]
+  ],
+  1,
+  new Uint32Array([13, 21])
+);
+assert.equal(movedDivisor.run(3), 21);
+assert.equal(movedDivisor.run(-2), 13);
+assert.throws(() => movedDivisor.run(-3), /numeric operator requires numbers/);
+movedDivisor.program.functions[1].code[4] = number(4, 0);
+assert.equal(movedDivisor.link(), undefined, "a zero divisor can produce NaN");
+
+// Both definitions reach the join. The selected divisor and the sign of a
+// zero remainder must survive even though the same registers are reused.
+const selectedDivisor = setup(
+  [
+    [OP.ARGUMENT, 0, 0],
+    [OP.ARGUMENT, 1, 1],
+    number(2, 2),
+    number(3, 3),
+    [OP.BRANCH, 0, 7],
+    [OP.MOVE, 4, 2],
+    [OP.JUMP, 8],
+    [OP.MOVE, 4, 3],
+    [OP.BINARY, 1, 4, 1, 4],
+    [OP.RETURN, 1]
+  ],
+  2
+);
+assert.equal(selectedDivisor.run(1, 5), 1);
+assert.equal(selectedDivisor.run(0, 5), 2);
+assert.equal(selectedDivisor.run(0, -6), -0);
+
+// An overwritten load still has an observable bounds check.
+const unusedLoad = setup(
+  [...load.slice(0, 5), number(4, 8), [OP.RETURN, 4]],
+  1,
+  new Uint32Array([7])
+);
+assert.equal(unusedLoad.run(0), 8);
+assert.throws(() => unusedLoad.run(1), /numeric operator requires numbers/);
+
+// Discarding a call's result must keep the call and all its inputs.
+const written = new Uint32Array([0]);
+const unusedCall = setup(
+  [[OP.ARGUMENT, 0, 0], [OP.DIRECT, 1, 2, 0], number(1, 9), [OP.RETURN, 1]],
+  1,
+  written
+);
+unusedCall.program.functions.push(
+  body([
+    ...load.slice(0, 4),
+    [OP.BINARY, 4, 17, 3, 1],
+    [OP.SET, 2, 1, 4],
+    [OP.RETURN, 3]
+  ])
+);
+assert.equal(unusedCall.run(-1), 9);
+assert.equal(written[0], 0xffffffff);
+
+// The first join needs a double. A later unsigned result reusing the
+// register can still feed a typed operation that requires a word.
+const reusedWord = setup([
+  [OP.ARGUMENT, 0, 0],
+  [OP.BRANCH, 0, 4],
+  number(1, 0.5),
+  [OP.JUMP, 5],
+  number(1, 1),
+  number(2, 0),
+  [OP.BINARY, 1, 17, 0, 2],
+  [OP.I32, 3, V3.NEG, 0, 1, 31],
+  [OP.RETURN, 3]
+]);
+for (const x of [0, 1, -1, -0x80000000]) {
+  assert.equal(reusedWord.run(x), -x >>> 0);
+}
+
 // Both paths provide a checked integer index. One is a signed constant,
 // the other an unsigned word. The join must keep the word and the double.
 const joinedIndex = setup(

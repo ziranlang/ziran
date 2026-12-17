@@ -123,8 +123,41 @@ static void image_details(Driver *d, const ZxImageLayout *layout) {
 
 #include "inspect_graph.h"
 
-void driver_inspect(Driver *d, const ZxImageLayout *layout,
-                    const unsigned char *graph) {
+/* Wire opcode numbers are fixed; consumers map them to names from
+ * instructions.def (tools/zx-opcodes.py derives the same numbering). One
+ * histogram per module, so frontend-compiled and native package modules
+ * can be measured separately. */
+static void op_histogram(const ZxProgram *p) {
+  fputs(",\n  \"ops\": [", stdout);
+  int separator = 0;
+  for (uint32_t m = 0; m < p->module_count; m++) {
+    unsigned long long counts[256] = {0}, total = 0;
+    for (uint32_t i = 0; i < p->function_count; i++) {
+      if (p->functions[i].module != m) {
+        continue;
+      }
+      for (uint32_t j = 0; j < p->functions[i].length; j++) {
+        counts[p->functions[i].code[j].op]++;
+        total++;
+      }
+    }
+    if (!total) {
+      continue;
+    }
+    printf("%s\n    {\"module\": %u, \"count\": %llu", separator++ ? "," : "", m,
+           total);
+    for (int value = 0; value < 256; value++) {
+      if (counts[value]) {
+        printf(", \"%d\": %llu", value, counts[value]);
+      }
+    }
+    fputc('}', stdout);
+  }
+  fputs("\n  ]", stdout);
+}
+
+void driver_inspect(Driver *d, const ZxImageLayout *layout, const unsigned char *graph,
+                    int ops) {
   ZxProgram *p = &d->runtime->program;
   /* One-based links keep declaration order. Stamp each binding once per
      module, then reuse the table for the program-wide service list. */
@@ -182,6 +215,9 @@ void driver_inspect(Driver *d, const ZxImageLayout *layout,
     }
   }
   fputc(']', stdout);
+  if (ops) {
+    op_histogram(p);
+  }
   free(first);
   free(next);
   free(seen);

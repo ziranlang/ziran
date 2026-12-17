@@ -253,7 +253,7 @@ int main(int argc, char **argv) {
   const char *sdk_from = NULL;
   int external_packages = 0;
   int functions_only = 0, overlay = 0;
-  int graph = 0;
+  int graph = 0, ops = 0;
   ZxImageLayout layout = {0}, *details = NULL;
   int program_first = argc;
   for (int i = run_here ? entry : entry + 1; i < argc; i++) {
@@ -271,11 +271,13 @@ int main(int argc, char **argv) {
       sdk_from = argv[++i];
     } else if (!strcmp(argv[i], "--overlay-stdin")) {
       overlay = 1;
-    } else if (!strcmp(argv[i], "--details") || !strcmp(argv[i], "--graph")) {
+    } else if (!strcmp(argv[i], "--details") || !strcmp(argv[i], "--graph") ||
+               !strcmp(argv[i], "--ops")) {
       if (strcmp(command, "inspect") || (strcmp(input, "-") && !ends(input, ".zx"))) {
         zx_error("%s requires inspect with a ZX image", argv[i]);
       }
       graph |= !strcmp(argv[i], "--graph");
+      ops |= !strcmp(argv[i], "--ops");
       details = &layout;
     } else if (!strcmp(argv[i], "--functions-only")) {
       functions_only = 1;
@@ -470,7 +472,7 @@ int main(int argc, char **argv) {
   } else if (!strcmp(command, "check")) {
     printf("%s: types and supported constructs verified\n", input);
   } else if (!strcmp(command, "inspect")) {
-    driver_inspect(&d, details, graph ? image.data : NULL);
+    driver_inspect(&d, details, graph ? image.data : NULL, ops);
     free(layout.module_offsets);
     free(layout.function_offsets);
     free(layout.resource_payloads);
@@ -533,7 +535,7 @@ int main(int argc, char **argv) {
       }
       const char *inspect = driver_environment(&d, "ZIRAN_PREVIEW_INSPECT");
       if (inspect && !strcmp(inspect, "1")) {
-        driver_inspect(&d, NULL, NULL);
+        driver_inspect(&d, NULL, NULL, 0);
       } else {
         puts(output);
       }

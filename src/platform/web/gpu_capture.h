@@ -14,4 +14,5 @@ int web_gpu_capture_text(void *, GpuBuilder *, const AppText *);
 int web_gpu_capture_box(void *, GpuBuilder *, const AppRect *);
 int web_gpu_capture_button(void *, GpuBuilder *, const AppButton *);
 int web_gpu_capture_image(void *, GpuBuilder *, const AppImage *);
+int web_gpu_capture_editor(void *, GpuBuilder *, const AppEditor *);
 #endif

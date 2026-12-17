@@ -196,6 +196,7 @@ int platform_open(const App *a) {
                              .image = web_gpu_capture_image,
                              .box = web_gpu_capture_box,
                              .button = web_gpu_capture_button,
+                             .editor = web_gpu_capture_editor,
                              .scale = (float)web.density};
   web.gpu = web_gpu_open(web.selector, NULL, error, sizeof error);
   if (!web.gpu) {

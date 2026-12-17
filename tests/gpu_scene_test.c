@@ -34,6 +34,18 @@ void __wrap_glTexImage2D(GLenum t, GLint l, GLint i, GLsizei w, GLsizei h, GLint
   __real_glTexImage2D(t, l, i, w, h, b, f, y, p);
 }
 
+static int scissor[4], age;
+
+void __real_glScissor(GLint, GLint, GLsizei, GLsizei);
+
+void __wrap_glScissor(GLint x, GLint y, GLsizei w, GLsizei h) {
+  scissor[0] = x;
+  scissor[1] = y;
+  scissor[2] = w;
+  scissor[3] = h;
+  __real_glScissor(x, y, w, h);
+}
+
 void __real_glDeleteTextures(GLsizei, const GLuint *);
 
 void __wrap_glDeleteTextures(GLsizei n, const GLuint *ids) {
@@ -287,6 +299,95 @@ static void image_test(GpuRenderer *renderer) {
   gpu_image_release(photo);
   gpu_image_release(mask);
   gpu_renderer_forget(renderer);
+}
+
+static int buffer_age(void *u) {
+  (void)u;
+  return age;
+}
+
+static GpuScene *squares(unsigned long first, unsigned long second) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  rect(a, 10, 10, 20, 20, 0, first);
+  rect(a, 60, 10, 20, 20, 0, second);
+  rect(a, 10, 60, 20, 20, 0, 0x0000ff);
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &(GpuCapture){0}, error, sizeof error);
+  free(a);
+  assert(s && s->batch_count == 1 && s->batches[0].simple);
+  return s;
+}
+
+static GpuScene *stacked(int swap) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  rect(a, swap ? 40 : 30, 40, 30, 30, 0, swap ? 0x00ff00 : 0xff0000);
+  rect(a, swap ? 30 : 40, 40, 30, 30, 0, swap ? 0xff0000 : 0x00ff00);
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &(GpuCapture){0}, error, sizeof error);
+  free(a);
+  assert(s);
+  return s;
+}
+
+static void frame(unsigned char *out) {
+  glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, out);
+}
+
+static void damage_test(void) {
+  char error[256];
+  GpuRenderer *r = gpu_renderer_create(&(GpuRenderHost){.buffer_age = buffer_age},
+                                       error, sizeof error);
+  assert(r);
+  int rect[4];
+  static unsigned char partial[128 * 128 * 4], full[128 * 128 * 4];
+  age = 1;
+  GpuScene *a = squares(0xff0000, 0x00ff00);
+  assert(gpu_renderer_draw(r, a, 0, 0) == 1 && !gpu_renderer_damage(r, rect));
+  GpuScene *b = squares(0xff0000, 0xffff00);
+  assert(gpu_renderer_draw(r, b, 0, 0) == 1 && gpu_renderer_damage(r, rect));
+  assert(rect[0] >= 57 && rect[0] <= 60 && rect[2] >= 20 && rect[2] <= 26);
+  assert(rect[1] >= 128 - 33 && rect[3] >= 20 && rect[3] <= 26);
+  assert(!memcmp(scissor, rect, sizeof rect));
+  pixel(70, 20, 255, 255, 0);
+  pixel(20, 20, 255, 0, 0);
+  pixel(20, 70, 0, 0, 255);
+  frame(partial);
+  assert(gpu_renderer_draw(r, b, 0, 1) == 1 && !gpu_renderer_damage(r, rect));
+  frame(full);
+  assert(!memcmp(partial, full, sizeof full));
+  gpu_scene_destroy(a);
+  age = 2;
+  GpuScene *c = squares(0xffffff, 0xffff00);
+  assert(gpu_renderer_draw(r, c, 0, 0) == 1 && gpu_renderer_damage(r, rect));
+  assert(rect[0] <= 10 && rect[2] <= 26 && scissor[0] <= 10 && scissor[2] >= 20);
+  pixel(20, 20, 255, 255, 255);
+  gpu_scene_destroy(b);
+  age = 1;
+  int before = draws;
+  GpuScene *same = squares(0xffffff, 0xffff00);
+  assert(gpu_renderer_draw(r, same, 0, 0) == 0 && draws == before);
+  gpu_scene_destroy(c);
+  age = 0;
+  GpuScene *d = squares(0xffffff, 0x00ffff);
+  assert(gpu_renderer_draw(r, d, 0, 0) == 1 && !gpu_renderer_damage(r, rect));
+  pixel(70, 20, 0, 255, 255);
+  age = 1;
+  GpuScene *below = stacked(0), *above = stacked(1);
+  assert(gpu_renderer_draw(r, below, 0, 0) == 1);
+  pixel(50, 50, 0, 255, 0);
+  assert(gpu_renderer_draw(r, above, 0, 0) == 1 && gpu_renderer_damage(r, rect));
+  assert(rect[2] <= 34 && rect[3] <= 34);
+  pixel(50, 50, 255, 0, 0);
+  gpu_renderer_forget(r);
+  gpu_scene_destroy(same);
+  gpu_scene_destroy(d);
+  gpu_scene_destroy(below);
+  gpu_scene_destroy(above);
+  gpu_renderer_destroy(r);
 }
 
 static GpuImage *glyphs[3];
@@ -604,12 +705,14 @@ int main(void) {
   button_test(renderer);
   glyph_image_test(renderer);
   gpu_renderer_destroy(renderer);
+  damage_test();
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   eglDestroySurface(display, surface);
   eglDestroyContext(display, context);
   eglTerminate(display);
   puts("gpu_scene_test: passed immutable capture, batching, glyph atlas, textures, "
-       "rounded/ellipse clips, opacity, transform, shadow, CSS boxes, buttons, glyph "
+       "rounded/ellipse clips, opacity, transform, shadow, CSS boxes, buttons, partial "
+       "redraw, glyph "
        "pages, Three, "
        "density, "
        "shared images and idle submission");

@@ -17,7 +17,9 @@ static inline int zx_window_binding(const ZxHeap *name) {
          (name->length == sizeof u"window.enterPictureInPicture" / 2 - 1 &&
           !memcmp(name->text, u"window.enterPictureInPicture", name->length * 2)) ||
          (name->length == sizeof u"window.backgroundPlayback" / 2 - 1 &&
-          !memcmp(name->text, u"window.backgroundPlayback", name->length * 2));
+          !memcmp(name->text, u"window.backgroundPlayback", name->length * 2)) ||
+         (name->length == sizeof u"window.keepScreenOn" / 2 - 1 &&
+          !memcmp(name->text, u"window.keepScreenOn", name->length * 2));
 }
 
 /* Both the packager and standalone image loader must leave host operations

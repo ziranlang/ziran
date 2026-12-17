@@ -89,6 +89,15 @@ static int click_disabled(const AppButton *b) {
          zx_ui_node_flag(&zx_ui.bundle->node[b->arg], SEM_ARIA_DISABLED);
 }
 
+/* A finger lands less precisely than a mouse, so repeat taps use the
+ * platform double-tap distance. */
+static int click_slop(void) {
+  return zx_ui.pointer_type && strcmp(zx_ui.pointer_type, "mouse") &&
+                 *zx_ui.pointer_type
+             ? 100
+             : 4;
+}
+
 void zx_ui_click(int x, int y) {
   if (x < 0 || y < 0 || x >= zx_ui.bundle->scene.w || y >= zx_ui.bundle->scene.h) {
     return;
@@ -114,17 +123,16 @@ void zx_ui_click(int x, int y) {
     free(zx_ui.dropdown.id);
     zx_ui.dropdown.id = NULL;
     zx_ui.dropdown.open = 0;
+    int clicks = ui_pointer_click(&zx_ui.pointer, zx_ui.bundle, b->arg, x, y,
+                                  zx_frame_clock(), click_slop());
     if (b->kind == 3) {
-      int clicks = ui_pointer_click(&zx_ui.pointer, zx_ui.bundle, b->arg, x, y,
-                                    zx_frame_clock());
       zx_ui_input_position(b, lx, ly, (platform_modifiers() & PlatformShift) != 0,
                            clicks);
       zx_ui.selecting = zx_ui.focused_input != NULL;
     } else {
-      zx_ui.pointer.click_count = 0;
       zx_ui_input_focus(-1);
     }
-    int consumed = zx_ui_dispatch_click(b->arg, x, y, 1);
+    int consumed = zx_ui_dispatch_click(b->arg, x, y, clicks);
     if (consumed) {
       zx_ui_update();
       return;
@@ -386,9 +394,6 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
     if (zx_ui.bundle->style[node->style_id].pointer_events) {
       continue;
     }
-    if (b->kind != 3) {
-      zx_ui.pointer.click_count = 0;
-    }
     if (b->kind == 10) {
       if (!scene3d_hit(zx_ui.bundle, b->arg, lx, ly)) {
         continue;
@@ -449,7 +454,7 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
     if (b->kind == 3 && !click_disabled(b) &&
         (strcmp(zx_ui.pointer_type, "touch") ||
          ui_pointer_repeat(&zx_ui.pointer, zx_ui.bundle, b->arg, x, y,
-                           zx_frame_clock()))) {
+                           zx_frame_clock(), click_slop()))) {
       zx_ui_click(x, y);
       return 1;
     }

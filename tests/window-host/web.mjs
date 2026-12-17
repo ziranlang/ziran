@@ -46,7 +46,7 @@ try {
     });
   assert.equal(
     await page.locator("#requests").textContent(),
-    "[false,false,false,false]"
+    "[false,false,false,false,false,false]"
   );
   for (const [selector, operation] of [
     ["picture", "pictureInPicture"],

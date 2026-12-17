@@ -65,7 +65,7 @@ def check(directory, web):
     image = directory / 'app.zx'
     run('./ziran', 'build', source, '-o', image)
     values = json.loads(run(runner, '--call', 'requests', '[]', image))
-    assert len(values) == 4 and all(value is False for value in values), values
+    assert len(values) == 6 and all(value is False for value in values), values
     for function, operation in [('tilt', 'tilt'), ('accessibility', 'accessibilityEnabled'),
                                 ('configure', 'pictureInPicture')]:
         run(runner, '--call', function, '[]', image,

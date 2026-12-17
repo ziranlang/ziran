@@ -757,8 +757,20 @@ static void binary_module(Frontend *f, SourceModule *m) {
       }
     }
     if (modules[i] < mb) {
+      if ((old->types == NULL) != (value.types == NULL) ||
+          (old->types && memcmp(old->types, value.types, value.slots))) {
+        binary_conflict(f, m, modules[i], "module slot types");
+      }
       free(value.exports);
     } else {
+      if (value.types) {
+        unsigned char *types = malloc(value.slots ? value.slots : 1);
+        if (!types) {
+          zx_error("out of memory");
+        }
+        memcpy(types, value.types, value.slots);
+        value.types = types;
+      }
       *old = value;
     }
   }
@@ -767,11 +779,19 @@ static void binary_module(Frontend *f, SourceModule *m) {
     ZxFunction value = q->functions[i];
     value.name = strings[value.name];
     value.module = modules[value.module];
+    value.types = NULL;
     value.parameters = malloc(value.arity ? value.arity : 1);
     if (!value.parameters) {
       zx_error("out of memory");
     }
     memcpy(value.parameters, q->functions[i].parameters, value.arity);
+    if (value.signature) {
+      value.signature = malloc((size_t)value.arity + 1);
+      if (!value.signature) {
+        zx_error("out of memory");
+      }
+      memcpy(value.signature, q->functions[i].signature, (size_t)value.arity + 1);
+    }
     /* The editable copy below owns each instruction's operands separately. */
     value.packed_operands = 0;
     value.code = calloc(value.length, sizeof *value.code);
@@ -839,6 +859,7 @@ static void binary_module(Frontend *f, SourceModule *m) {
       }
       free(value.code);
       free(value.parameters);
+      free(value.signature);
     } else {
       p->functions[functions[i]] = value;
     }

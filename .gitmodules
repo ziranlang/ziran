@@ -203,6 +203,11 @@
 	url = https://git.waozi.xyz/ziran/migrate.git
 	branch = master
 	shallow = true
+[submodule "modules/pcre2"]
+	path = modules/pcre2
+	url = https://git.waozi.xyz/ziran/pcre2.git
+	branch = master
+	shallow = true
 [submodule "modules/place"]
 	path = modules/place
 	url = https://git.waozi.xyz/ziran/place.git

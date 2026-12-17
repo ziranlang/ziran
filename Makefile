@@ -59,6 +59,8 @@ $(BUILD_DIR)/ziran-cache: tools/cache-retain.c src/compiler/cache_retention.h
 # UI-independent ZX execution and checked TypeScript frontend.
 ZX_CORE := src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c
 ZX_CORE += src/zx/async.c src/zx/fiber.c src/zx/context.c
+# RegExp links the 16-bit PCRE2 library on every target.
+ZX_CORE += src/pcre2.c
 ZX_POSIX_HOST := src/platform/posix/host.c
 ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/context.h src/zx/runtime.h src/zx/heap.h src/zx/image.h src/zx/lua_ops.h src/zx/lua_fast.h src/zx/loops.h src/zx/series.h src/zx/series_loop.h src/zx/record_loop.h src/zx/row_loop.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
 ZX_HEADERS += modules/crypto/sha256.h
@@ -68,6 +70,8 @@ ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src
 ZX_HEADERS += src/zx/string_methods.h src/zx/string_case.h modules/text/case.h modules/text/unicode_lower.h modules/text/unicode_upper.h
 ZX_HEADERS += modules/math/random.h modules/math/bigint.h modules/math/digits.h modules/text/pattern.h modules/time/gregorian.h modules/time/zone.h modules/bytes/ieee754.h modules/json/lex.h
 ZX_HEADERS += src/zx/small_heap.h src/zx/packed_leaf.h
+ZX_HEADERS += src/pcre2.h modules/pcre2/ziran/pcre2.h modules/pcre2/ziran/config.h
+ZX_HEADERS += modules/pcre2/src/pcre2.h.generic modules/pcre2/src/config.h.generic
 ZX_HEADERS += src/zx/trace_compiler.h src/zx/trace_llvm.h src/zx/llvm_code.h
 ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/trace_reduce.h src/zx/trace_lua.h
 ZX_HEADERS += src/zx/native_abi.h src/zx/aot_profile.h src/zx/closure.h src/zx/ops03.h src/zx/i32.h src/zx/typed.h src/zx/memory.h src/zx/read03.h
@@ -316,7 +320,7 @@ endif
 
 # Compile the shared graph reader only for clients of the JavaScript VM.
 EMCC ?= $(if $(shell command -v emcc),emcc,$(HOME)/emsdk/upstream/emscripten/emcc)
-$(BUILD_DIR)/zx-reader.wasm: tools/web/reader.c src/zx/load.c src/zx/value.c src/zx/native.c $(ZX_HEADERS)
+$(BUILD_DIR)/zx-reader.wasm: tools/web/reader.c src/zx/load.c src/zx/value.c src/zx/native.c src/pcre2.c $(ZX_HEADERS)
 	@mkdir -p $(@D)
 	EMCC_CORES=1 $(EMCC) -Oz -Isrc -ffunction-sections -fdata-sections --no-entry \
 		-sSTANDALONE_WASM -sALLOW_MEMORY_GROWTH -sFILESYSTEM=0 \

@@ -1,18 +1,9 @@
 /* RegExp operates on UTF-16 offsets. In ordinary mode even a lone surrogate
  * is a matchable code unit. Only u and v request Unicode code points. */
-#if defined(__linux__) && !defined(__ANDROID__) && !defined(ZX_PORTABLE) &&            \
-    defined(__has_include)
-#if __has_include(<pcre2.h>)
-#define ZX_PCRE16 1
-#define PCRE2_CODE_UNIT_WIDTH 16
-#include <pcre2.h>
+#include "../pcre2.h"
 #include <ctype.h>
-#include <dlfcn.h>
-#include <pthread.h>
 #ifdef ZX_INTL_CATEGORY
 #include <unicode/uset.h>
-#endif
-#endif
 #endif
 
 static ZxValue regexp_escape(ZxRuntime *r, ZxValue input, int literal) {
@@ -136,25 +127,6 @@ static double regexp_length(ZxRuntime *r, ZxValue value) {
   return fmin(9007199254740991., fmax(0, trunc(property_number(r, value))));
 }
 
-#ifdef ZX_PCRE16
-static pthread_once_t regexp_once = PTHREAD_ONCE_INIT;
-static void *regexp_library;
-
-static void regexp_load(void) {
-  regexp_library = dlopen("libpcre2-16.so.0", RTLD_NOW | RTLD_LOCAL);
-}
-
-static void *regexp_lookup(const char *name) {
-  pthread_once(&regexp_once, regexp_load);
-  void *symbol = regexp_library ? dlsym(regexp_library, name) : NULL;
-  if (!symbol) {
-    zx_error("missing PCRE2-16 operation %s", name);
-  }
-  return symbol;
-}
-
-#define RX(name) ((__typeof__(&pcre2_##name##_16))regexp_lookup("pcre2_" #name "_16"))
-
 enum {
   RX_INDICES = 1,
   RX_GLOBAL = 2,
@@ -178,8 +150,8 @@ typedef struct {
 
 static void regexp_free(void *p) {
   Regexp *re = p;
-  RX(match_data_free)(re->match);
-  RX(code_free)(re->code);
+  pcre2_match_data_free(re->match);
+  pcre2_code_free(re->code);
   free(re);
 }
 
@@ -1176,11 +1148,9 @@ static ZxValue regexp_new(ZxRuntime *r, ZxValue pattern, ZxValue flags) {
   if (mode & (RX_UNICODE | RX_SETS)) {
     options |= PCRE2_UTF;
   }
-#ifdef PCRE2_ALT_EXTENDED_CLASS
   if (mode & RX_SETS) {
     options |= PCRE2_ALT_EXTENDED_CLASS;
   }
-#endif
   ZxValue names = zx_object(r, NULL, NULL, 0);
   ZxValue compiled = regexp_pattern(r, pattern, &mode, names, &options);
   compiled = regexp_leading_run(r, compiled, &mode);
@@ -1188,25 +1158,25 @@ static ZxValue regexp_new(ZxRuntime *r, ZxValue pattern, ZxValue flags) {
   compiled = regexp_repetitions(r, compiled, &mode, parents);
   int error;
   PCRE2_SIZE at;
-  pcre2_compile_context *context = RX(compile_context_create)(NULL);
+  pcre2_compile_context *context = pcre2_compile_context_create(NULL);
   if (!context) {
     zx_error("cannot allocate regexp context");
   }
-  RX(set_newline)(context, PCRE2_NEWLINE_ANY);
+  pcre2_set_newline(context, PCRE2_NEWLINE_ANY);
   uint32_t extra = (mode & (RX_UNICODE | RX_SETS)) ? PCRE2_EXTRA_ALT_BSUX
                                                    : PCRE2_EXTRA_BAD_ESCAPE_IS_LITERAL;
-  RX(set_compile_extra_options)(context, extra);
-  pcre2_code *code = RX(compile)(compiled.heap->text, compiled.heap->length, options,
-                                 &error, &at, context);
+  pcre2_set_compile_extra_options(context, extra);
+  pcre2_code *code = pcre2_compile(compiled.heap->text, compiled.heap->length, options,
+                                   &error, &at, context);
   if (!code && error == PCRE2_ERROR_DUPLICATE_SUBPATTERN_NAME &&
       disjoint_capture_names(r, &compiled, &mode)) {
-    code = RX(compile)(compiled.heap->text, compiled.heap->length,
-                       options | PCRE2_DUPNAMES, &error, &at, context);
+    code = pcre2_compile(compiled.heap->text, compiled.heap->length,
+                         options | PCRE2_DUPNAMES, &error, &at, context);
   }
-  RX(compile_context_free)(context);
+  pcre2_compile_context_free(context);
   if (!code) {
     uint16_t diagnostic[256];
-    int size = RX(get_error_message)(error, diagnostic, 256);
+    int size = pcre2_get_error_message(error, diagnostic, 256);
     if (size < 0) {
       regexp_error(r, "invalid regular expression");
     }
@@ -1216,22 +1186,22 @@ static ZxValue regexp_new(ZxRuntime *r, ZxValue pattern, ZxValue flags) {
   Regexp *re = allocate(sizeof *re);
   re->code = code;
   re->mode = mode;
-  re->match = RX(match_data_create_from_pattern)(code, NULL);
+  re->match = pcre2_match_data_create_from_pattern(code, NULL);
   if (!re->match) {
     regexp_free(re);
     zx_error("cannot allocate regular expression match");
   }
-  RX(pattern_info)(code, PCRE2_INFO_CAPTURECOUNT, &re->captures);
+  pcre2_pattern_info(code, PCRE2_INFO_CAPTURECOUNT, &re->captures);
   re->parents = parents;
   /* PCRE reports names in lexical order. Keep the public keys in capture
    * order, including when a reference precedes its named group. */
   uint32_t named_count;
-  RX(pattern_info)(code, PCRE2_INFO_NAMECOUNT, &named_count);
+  pcre2_pattern_info(code, PCRE2_INFO_NAMECOUNT, &named_count);
   if (named_count) {
     uint32_t width;
     PCRE2_SPTR table;
-    RX(pattern_info)(code, PCRE2_INFO_NAMEENTRYSIZE, &width);
-    RX(pattern_info)(code, PCRE2_INFO_NAMETABLE, &table);
+    pcre2_pattern_info(code, PCRE2_INFO_NAMEENTRYSIZE, &width);
+    pcre2_pattern_info(code, PCRE2_INFO_NAMETABLE, &table);
     re->group_names = heap(r, ZX_ARRAY, re->captures + 1);
     for (uint32_t i = 0; i < named_count; i++) {
       PCRE2_SPTR entry = table + i * width;
@@ -1308,21 +1278,21 @@ static PCRE2_SIZE *regexp_find(ZxRuntime *r, Regexp *re, ZxValue input, size_t s
   RegexpSubject subject = {input, start, re->mode & RX_STICKY, re};
   pcre2_match_context *context = NULL;
   if (re->mode & RX_CALLOUT) {
-    context = RX(match_context_create)(NULL);
+    context = pcre2_match_context_create(NULL);
     if (!context) {
       zx_error("cannot allocate regular expression match context");
     }
-    RX(set_callout)(context, regexp_check, &subject);
+    pcre2_set_callout(context, regexp_check, &subject);
   }
   if (re->mode & (RX_UNICODE | RX_SETS)) {
     input = well_formed(r, input, 1);
   }
   int prefix = re->mode & RX_PREFIX;
   int found =
-      RX(match)(re->code, input.heap->text, input.heap->length, prefix ? 0 : start,
-                subject.sticky && !prefix ? PCRE2_ANCHORED : 0, re->match, context);
+      pcre2_match(re->code, input.heap->text, input.heap->length, prefix ? 0 : start,
+                  subject.sticky && !prefix ? PCRE2_ANCHORED : 0, re->match, context);
   if (context) {
-    RX(match_context_free)(context);
+    pcre2_match_context_free(context);
   }
   if (found == PCRE2_ERROR_NOMATCH) {
     return NULL;
@@ -1330,7 +1300,7 @@ static PCRE2_SIZE *regexp_find(ZxRuntime *r, Regexp *re, ZxValue input, size_t s
   if (found < 0) {
     zx_error("regular expression match failed (%d)", found);
   }
-  PCRE2_SIZE *pairs = RX(get_ovector_pointer)(re->match);
+  PCRE2_SIZE *pairs = pcre2_get_ovector_pointer(re->match);
   for (size_t i = 1; i <= re->captures && i < re->parents.heap->length; i++) {
     size_t parent = (size_t)re->parents.heap->items[i].number;
     if (parent && parent < i &&
@@ -1422,27 +1392,6 @@ static ZxValue regexp_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
 #undef RX_ICU
 #undef RX_STRING
 #undef RX_STRING_INNER
-#undef RX
-#else
-static ZxValue regexp_fields(ZxValue target) {
-  (void)target;
-  return zx_void();
-}
-
-static ZxValue regexp_new(ZxRuntime *r, ZxValue pattern, ZxValue flags) {
-  (void)pattern;
-  (void)flags;
-  property_error(r, "native regular expressions require PCRE2-16 on Linux");
-  return zx_void();
-}
-
-static ZxValue regexp_exec(ZxRuntime *r, ZxValue pattern, ZxValue input) {
-  (void)pattern;
-  (void)input;
-  property_error(r, "RegExp.exec requires a regular expression");
-  return zx_void();
-}
-#endif
 
 /* IsRegExp performs an observable symbol lookup even on real matchers. */
 static int regexp_like(ZxRuntime *r, ZxValue value) {
@@ -1463,7 +1412,6 @@ static ZxValue regexp_create(ZxRuntime *r, ZxValue input, ZxValue flags, int cal
   ZxValue values[] = {input, flags};
   ZxRoots roots = {r->roots, values, 2};
   r->roots = &roots;
-#ifdef ZX_PCRE16
   Regexp *original = zx_userdata_data(input, &regexp_class);
   if (original) {
     values[0] = original->pattern;
@@ -1472,7 +1420,6 @@ static ZxValue regexp_create(ZxRuntime *r, ZxValue input, ZxValue flags, int cal
     }
     like = 0;
   }
-#endif
   if (like) {
     values[0] = read_field(r, input, "source");
     if (flags.type == ZX_VOID) {
@@ -1510,12 +1457,10 @@ static ZxValue regexp_getter(ZxRuntime *r, ZxValue receiver, int property) {
     }
     return zx_utf8(r, flags);
   }
-#ifdef ZX_PCRE16
   Regexp *re = zx_userdata_data(receiver, &regexp_class);
   if (re) {
     return property == 8 ? re->source : zx_boolean(re->mode & (1u << property));
   }
-#endif
   if (!equal(receiver, known_prototype(r, "RegExp"))) {
     property_error(r, "incompatible RegExp getter receiver");
   }

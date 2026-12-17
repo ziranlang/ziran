@@ -1377,11 +1377,22 @@ def catalog_page(catalog, counts):
     for label, _ in GROUPS.values():
         category_chips.append(f'<button type="button" class="chip" '
                               f'data-category="{escape(label)}">{escape(label)}</button>')
+    legacy_anchors = {
+        'ui': ('frameworks', 'web'),
+        'frontends': ('languages',),
+        'system': ('platforms',),
+        'text': ('document-apis',),
+        'numbers': ('science',),
+        'storage': ('core',),
+    }
     groups = []
     for key, (label, names) in GROUPS.items():
         cards = ''.join(catalog[name] for name in names)
-        anchor = '<span id="frameworks" class="catalog-anchor" aria-hidden="true"></span>' if key == 'ui' else ''
-        groups.append(f'<section class="catalog-group" id="{key}">{anchor}'
+        anchors = ''.join(
+            f'<span id="{alias}" class="catalog-anchor" aria-hidden="true"></span>'
+            for alias in legacy_anchors.get(key, ())
+        )
+        groups.append(f'<section class="catalog-group" id="{key}">{anchors}'
                       f'<h2 class="coverage-category">{escape(label)}'
                       f'<span aria-label="{len(names)} entries">{len(names)}</span></h2>'
                       f'<div class="catalog-grid">{cards}</div></section>')

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Reuse each C99 function's stable static-storage handle across branches and
+  loops, while preserving live global values, pointer aliases and initializer
+  callbacks in portable, native and web execution.
+
 - Read Android 3D frames directly into presentation bitmaps, removing an extra
   full-frame copy while preserving pixel layout and Canvas composition. Align
   public UI module dependencies with the current shared UI implementation.

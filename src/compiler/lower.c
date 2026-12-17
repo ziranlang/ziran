@@ -1249,15 +1249,17 @@ static int signature_kind(Type *type) {
   return frontend_empty_structure(type) ? TYPE_UNKNOWN : frontend_kind(type);
 }
 
-/* A TypeScript number or boolean result is a typed f64 or bool. A returned
- * value of another type fails where it leaves the function, as a typed
- * parameter does where it enters. */
+/* A declared TypeScript number or boolean result is a typed f64 or bool. A
+ * returned value of another type fails where it leaves the function, as a
+ * typed parameter does where it enters. An inferred result stays dynamic:
+ * TypeScript infers boolean for `record[key]` that may be undefined. */
 static unsigned result_kind(Function *f, Node *node, Type *type) {
   if (node->flags & F_ASYNC) {
     return ZX_RESULT_ASYNC;
   }
   int kind = signature_kind(type->result);
-  if (frontend_javascript(f->module) || (node->flags & (F_GENERATOR | F_CLASS))) {
+  if (frontend_javascript(f->module) || (node->flags & (F_GENERATOR | F_CLASS)) ||
+      !node->annotation) {
     return kind;
   }
   return kind == ZX_NUMBER    ? ZX03_TYPED_TAG | V3_F64

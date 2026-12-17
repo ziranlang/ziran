@@ -40,6 +40,10 @@
   its content grows and shrinks with its wrapped lines between its minimum and
   maximum height, as MUI TextareaAutosize expects.
 
+- Add `onClickOutside` to UI elements: a click whose target lies outside the
+  element calls it on every host, as MUI ClickAwayListener and Autocomplete
+  expect.
+
 - Keep persistent popovers in the accessibility tree while a modal dialog is
   open, since they stay above it and keep their input.
 

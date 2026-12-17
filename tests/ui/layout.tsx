@@ -2,6 +2,7 @@ import { signal, type KeyEvent } from "ziran";
 
 const name = signal("Ada");
 const escapes = signal(0);
+const outside = signal(0);
 
 export default (
   <window title="Layout fixes" w={420} h={320}>
@@ -43,6 +44,14 @@ export default (
       >
         Escapes {escapes.value}
       </p>
+      <div
+        id="zone"
+        onClickOutside={() => {
+          outside.value++;
+        }}
+      >
+        <button id="inside">Outside {outside.value}</button>
+      </div>
       <input id="nick" defaultValue="Mira" />
       <textarea id="note" defaultValue="Draft" />
       <textarea

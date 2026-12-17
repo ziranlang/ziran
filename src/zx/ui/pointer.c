@@ -96,10 +96,28 @@ static int click_slop(void) {
              : 4;
 }
 
+static void click_outside(int x, int y) {
+  int hit = ui_pointer_hit(zx_ui.bundle, x, y), called = 0;
+  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+    const Node *node = &zx_ui.bundle->node[i];
+    if (node->outside_event == EVENT_ENTRY ||
+        (hit >= 0 && ui_node_contains(zx_ui.bundle, i, hit))) {
+      continue;
+    }
+    zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[node->outside_event],
+                  zx_void());
+    called = 1;
+  }
+  if (called) {
+    zx_ui_update();
+  }
+}
+
 void zx_ui_click(int x, int y) {
   if (x < 0 || y < 0 || x >= zx_ui.bundle->scene.w || y >= zx_ui.bundle->scene.h) {
     return;
   }
+  click_outside(x, y);
   int option = -1, result = select_click(&zx_ui.dropdown, zx_ui.bundle, x, y, &option);
   if (result) {
     zx_ui.pointer.click_count = 0;
@@ -451,8 +469,8 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
     }
     if (b->kind == 3 && !click_disabled(b) &&
         (strcmp(zx_ui.pointer_type, "touch") ||
-         ui_pointer_repeat(&zx_ui.pointer, zx_ui.bundle, b->arg, x, y,
-                           zx_frame_clock(), click_slop()))) {
+         ui_pointer_repeat(&zx_ui.pointer, zx_ui.bundle, b->arg, x, y, zx_frame_clock(),
+                           click_slop()))) {
       zx_ui_click(x, y);
       return 1;
     }

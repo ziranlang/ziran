@@ -671,7 +671,14 @@ def command_publish(options):
     package = pkg_manifest.load_package(root)
     owner, package_name = pkg_registry.Registry.split_name(package["name"])
     commit = repository_commit(root)
-    output = options.out or os.path.join(root, "build", "packages", commit)
+    if options.out:
+        output = options.out
+    else:
+        ziran_path = find_ziran(options.ziran, root)
+        output = os.path.join(
+            root, "build", "packages",
+            pkg_manifest.build_id(commit, repository_commit(os.path.dirname(ziran_path))),
+        )
     data, publication = load_staged_publication(root, output)
     if publication["name"] != package["name"]:
         raise CommandError("staged manifest belongs to another package")
@@ -1259,11 +1266,11 @@ def parser():
 
     build = sub.add_parser("build", help="build all public entry images")
     common(build)
-    build.add_argument("--out", help="staging directory (default build/packages/<commit>)")
+    build.add_argument("--out", help="staging directory (default build/packages/<commit>+<toolchain>)")
 
     publish = sub.add_parser("publish", help="publish staged artifacts; latest last")
     common(publish)
-    publish.add_argument("--out", help="staging directory (default build/packages/<commit>)")
+    publish.add_argument("--out", help="staging directory (default build/packages/<commit>+<toolchain>)")
 
     group = sub.add_parser("publish-group", help="publish coherent versions for one owner together")
     common(group)

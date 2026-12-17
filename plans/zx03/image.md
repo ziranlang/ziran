@@ -4,9 +4,8 @@ ZX03 is the previous portable image format. [ZX04](../zx04/image.md) is the
 current format; it retains the typed operations below and changes instruction
 framing. Current readers reject ZX03 images, which must be rebuilt from source.
 
-The [compiler and runtime](README.md) implement a subset of these operations.
-The verifier rejects unsupported instructions and required features. The
-encoding and reference vector below describe historical ZX03 bytes.
+The [current compiler and runtime](../zx04/README.md) implement ZX04 only.
+The encoding and reference vector below describe historical ZX03 bytes.
 
 ## Encoding
 
@@ -20,28 +19,28 @@ The total size fits one word. Checked arithmetic precedes every allocation,
 offset and multiplication. A reader must reject counts impossible in the
 remaining bytes before reserving space.
 
-| Byte offset | Header field | Value |
-| --- | --- | --- |
-| 0 | Magic | ASCII `ZX03`, bytes `5a 58 30 33` |
-| 4 | Revision | `3` |
-| 8 | Total bytes | Entire image including header and padding |
-| 12 | Required feature bits | `0` in this revision |
+| Byte offset | Header field          | Value                                     |
+| ----------- | --------------------- | ----------------------------------------- |
+| 0           | Magic                 | ASCII `ZX03`, bytes `5a 58 30 33`         |
+| 4           | Revision              | `3`                                       |
+| 8           | Total bytes           | Entire image including header and padding |
+| 12          | Required feature bits | `0` in this revision                      |
 
 The following records occur exactly once in this order. Each row except Entry
 is a vector of the indicated record. Field names without a nested record are
 one word. Forward table references are allowed and checked after decoding.
 
-| Table | Record fields in order |
-| --- | --- |
-| Text | `vec16` consisting of a single word giving the number of UTF-16 code units, that many little-endian 16-bit units and two zero bytes for an odd count |
-| Bytes | `blob` for raw byte strings and resource payloads |
-| Signatures | `vec(type) parameters, type result, convention` |
-| Imports | `text interface, text operation, text abiVersion, signature` |
-| Modules | `text identity, function initializer, vec(module) dependencies, vec(type) globals, vec(export) exports` |
-| Functions | `module owner, text name, signature, captureCount, vec(block) body` |
-| Resources | `text mime, bytes payload` |
-| Entry | `module root, global? program, global? view` with global indices relative to root |
-| Locations | `function, block, instruction, text file, line, column, vec(binding) names` |
+| Table      | Record fields in order                                                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text       | `vec16` consisting of a single word giving the number of UTF-16 code units, that many little-endian 16-bit units and two zero bytes for an odd count |
+| Bytes      | `blob` for raw byte strings and resource payloads                                                                                                    |
+| Signatures | `vec(type) parameters, type result, convention`                                                                                                      |
+| Imports    | `text interface, text operation, text abiVersion, signature`                                                                                         |
+| Modules    | `text identity, function initializer, vec(module) dependencies, vec(type) globals, vec(export) exports`                                              |
+| Functions  | `module owner, text name, signature, captureCount, vec(block) body`                                                                                  |
+| Resources  | `text mime, bytes payload`                                                                                                                           |
+| Entry      | `module root, global? program, global? view` with global indices relative to root                                                                    |
+| Locations  | `function, block, instruction, text file, line, column, vec(binding) names`                                                                          |
 
 - An export is `text name, global slot, text publicType, signature? callable`. A binding is `text name, value`. Names at a location describe the visible bindings until the next location in that block. Lines and columns start at one, columns count UTF-16 units. Locations sort by unique `(function, block, instruction)`. Keep binding data when required by reflection or the debug library. Files use reproducible module-relative names.
 - Deduplicate identical text, bytes and signatures. Preserve UTF-16 units exactly. Identity, import and export names are nonempty and contain no NUL. Require unique module identities, export names within a module and import triples. String equality uses exact code units. Do not normalize names at load time.
@@ -51,18 +50,18 @@ one word. Forward table references are allowed and checked after decoding.
 
 ## Types, storage and control flow
 
-| ID | Type | Meaning |
-| --- | --- | --- |
-| 0 | `void` | No result, forbidden for values and storage |
-| 1 | `bool` | Exactly false or true |
-| 2, 3, 4, 5 | `i8, i16, i32, i64` | Bit vectors, signed interpretation selected by operation |
-| 6, 7 | `f32, f64` | IEEE binary32 and binary64 |
-| 8 | `dyn` | Dynamic ZX value, including nil or undefined, null and result packs |
-| 9, 10 | `text, bytes` | Immutable UTF-16 units and byte strings respectively |
-| 11 | `fn` | Checked function identity and captured cells |
-| 12 | `cell` | Shared mutable location containing `dyn` |
-| 13 | `ptr` | Portable C block handle and byte offset |
-| 14 | `handle` | Opaque host reference with checked owner and lifetime |
+| ID         | Type                  | Meaning                                                                                  |
+| ---------- | --------------------- | ---------------------------------------------------------------------------------------- |
+| 0          | `void`                | No result, forbidden for values and storage                                              |
+| 1          | `bool`                | Exactly false or true                                                                    |
+| 2, 3, 4, 5 | `i8, i16, i32, i64`   | Bit vectors, signed interpretation selected by operation                                 |
+| 6, 7       | `f32, f64`            | IEEE binary32 and binary64                                                               |
+| 8          | `dyn`                 | Dynamic ZX value, including nil or undefined, null and result packs                      |
+| 9, 10      | `text, bytes`         | Immutable UTF-16 units and byte strings respectively                                     |
+| 11         | `fn`                  | Checked function identity and captured cells                                             |
+| 12         | `cell`                | Shared mutable location containing `dyn`                                                 |
+| 13         | `ptr`                 | Portable C block handle and byte offset                                                  |
+| 14         | `handle`              | Opaque host reference with checked owner and lifetime                                    |
 | 15, 16, 17 | `array, object, null` | Checked positional parameter types. Object accepts userdata under the shared runtime ABI |
 
 A block is `vec(type) parameters, vec(instruction) instructions`. The first block
@@ -88,67 +87,67 @@ with result `void` defines no value. All unlisted opcode numbers are reserved.
 
 ### Core operations
 
-| Decimal | Operation | Operands | Result and constraints |
-| --- | --- | --- | --- |
-| 1 | `const` | `bits` | `bool` or `N`, one word through 32 bits with unused high bits zero, two for 64 bits. Floats use their bit representation |
-| 2, 3 | `text.const, bytes.const` | `index` | `text` or `bytes` from its respective pool |
-| 4, 5 | `undefined, null` | empty | `dyn` for the corresponding sentinel |
-| 6, 7 | `box, unbox` | `x` | `T → dyn` or `dyn → T`, excluding `dyn, void, cell`. Exact tag check, failed unbox throws, no implicit numeric conversion |
-| 8 | `is` | `x type` | `dyn → bool` using the same tag test as unbox |
-| 9 | `convert` | `mode x` | `N → N`, modes below |
-| 10 | `bits` | `x` | Equal-width numeric bit reinterpretation |
-| 11 | `select` | `c x y` | `bool, T, T → T`, both operands already evaluated |
-| 12–14 | `add, sub, mul` | `x y` | `N, N → N` |
-| 15–18 | `sdiv, udiv, srem, urem` | `x y` | `I, I → I` |
-| 19, 20 | `fdiv, frem` | `x y` | `F, F → F` |
-| 21–26 | `and, or, xor, shl, lshr, ashr` | `x y` | `I, I → I` |
-| 27 | `compare` | `predicate x y` | Matching numeric operands → `bool`. Booleans, pointers, functions, cells and handles permit only equality and inequality |
-| 28 | `neg` | `x` | `N → N` |
-| 29 | `not` | `x` | `bool → bool` |
-| 30 | `global.get` | `module slot` | Declared slot type |
-| 31 | `global.set` | `module slot x` | `void`, x matches slot |
-| 32–34 | `cell.new, cell.get, cell.set` | `x` or `c` or `c x` | `dyn → cell`, `cell → dyn`, `cell, dyn → void` |
-| 35 | `capture` | `ordinal` | `cell`, ordinal below captureCount |
-| 36 | `closure` | `function values…` | `fn`, exactly the declared number of cells in capture order |
-| 37 | `call` | `function values…` | Declared result and parameters, capture-free target |
-| 38 | `call.indirect` | `signature x values…` | x is `fn`. Check signature at runtime before entry. Remaining operands match parameters |
-| 39 | `host.call` | `import values…` | Imported result and parameters, all effects assumed |
-| 40 | `resource` | `resourceIndex` | `bytes` with the associated immutable MIME metadata |
-| 41 | `intrinsic` | `operation operands…` | Closed semantic operation table below |
-| 42 | `ptr.null` | empty | `ptr` with block and offset zero |
-| 43 | `alloc` | `x` | `i32 → ptr`, unsigned byte count, uninitialized, null on allocation failure |
-| 44 | `free` | `p` | `ptr → void`, only live allocation bases or null |
-| 45 | `ptr.add` | `p x` | `ptr, i32 → ptr`, signed byte displacement, check range including one past end |
-| 46 | `ptr.diff` | `p x` | `ptr, ptr → i32`, same live block, signed byte difference, trap if unrepresentable |
-| 47, 48 | `load, store` | `p` or `p x` | `ptr → T` or `ptr, T → void` for numeric types and `ptr` |
-| 49 | `copy` | `p x y` | `ptr, ptr, i32 → void`, destination, source, unsigned bytes, overlap-safe |
-| 50, 51 | `ptr.encode, ptr.decode` | `x` | `ptr → i64` or `i64 → ptr`, checked image-local round trip |
-| 52 | `host.bind` | `import` | `fn` bound to exactly the declared host operation |
-| 53 | `argument.pack` | `values…` | `dyn` pack of dynamic values with explicit count |
-| 54 | `argument.get` | `x ordinal` | `dyn` pack → `dyn`, zero-based, absent yields undefined |
-| 55 | `argument.rest` | `x ordinal` | `dyn` pack → `dyn` pack from ordinal through end, possibly empty |
-| 56 | `cell.renew` | `c x` | Rebind a local cell to fresh storage initialized to `dyn` x. Closures keep their previous storage. Captures cannot be rebound |
-| 57 | `ptr.resize` | `p x` | `ptr, i32 → ptr`, standard portable `realloc` behavior |
-| 58 | `ptr.clear` | `p x` | `ptr, i32 → void`, set x bytes at p to zero |
-| 59 | `ptr.fill` | `p x y` | `ptr, i8, i32 → void`, fill unsigned byte count with x |
-| 60 | `function.check` | `x signature` | `fn → fn`, throws on mismatch |
-| 61 | `line` | `line` | Record a source line for diagnostics |
-| 62 | `lua.info` | `first last names…` | First instruction in a Lua body. Source line range and text ids for named upvalues, excluding the environment |
-| 63 | `lua.scope` | `line position (name cell)…` | Report the current line and source instruction position to the debug hook. Pairs bind text names to mutable local cells. Line zero denotes call entry |
-| 64 | `lua.env` | none | `cell` for the Lua chunk environment. At most once in an initializer entry block. It aliases the implicit environment on the initializer closure and leaves the public `() → void` signature unchanged |
+| Decimal | Operation                       | Operands                     | Result and constraints                                                                                                                                                                                 |
+| ------- | ------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1       | `const`                         | `bits`                       | `bool` or `N`, one word through 32 bits with unused high bits zero, two for 64 bits. Floats use their bit representation                                                                               |
+| 2, 3    | `text.const, bytes.const`       | `index`                      | `text` or `bytes` from its respective pool                                                                                                                                                             |
+| 4, 5    | `undefined, null`               | empty                        | `dyn` for the corresponding sentinel                                                                                                                                                                   |
+| 6, 7    | `box, unbox`                    | `x`                          | `T → dyn` or `dyn → T`, excluding `dyn, void, cell`. Exact tag check, failed unbox throws, no implicit numeric conversion                                                                              |
+| 8       | `is`                            | `x type`                     | `dyn → bool` using the same tag test as unbox                                                                                                                                                          |
+| 9       | `convert`                       | `mode x`                     | `N → N`, modes below                                                                                                                                                                                   |
+| 10      | `bits`                          | `x`                          | Equal-width numeric bit reinterpretation                                                                                                                                                               |
+| 11      | `select`                        | `c x y`                      | `bool, T, T → T`, both operands already evaluated                                                                                                                                                      |
+| 12–14   | `add, sub, mul`                 | `x y`                        | `N, N → N`                                                                                                                                                                                             |
+| 15–18   | `sdiv, udiv, srem, urem`        | `x y`                        | `I, I → I`                                                                                                                                                                                             |
+| 19, 20  | `fdiv, frem`                    | `x y`                        | `F, F → F`                                                                                                                                                                                             |
+| 21–26   | `and, or, xor, shl, lshr, ashr` | `x y`                        | `I, I → I`                                                                                                                                                                                             |
+| 27      | `compare`                       | `predicate x y`              | Matching numeric operands → `bool`. Booleans, pointers, functions, cells and handles permit only equality and inequality                                                                               |
+| 28      | `neg`                           | `x`                          | `N → N`                                                                                                                                                                                                |
+| 29      | `not`                           | `x`                          | `bool → bool`                                                                                                                                                                                          |
+| 30      | `global.get`                    | `module slot`                | Declared slot type                                                                                                                                                                                     |
+| 31      | `global.set`                    | `module slot x`              | `void`, x matches slot                                                                                                                                                                                 |
+| 32–34   | `cell.new, cell.get, cell.set`  | `x` or `c` or `c x`          | `dyn → cell`, `cell → dyn`, `cell, dyn → void`                                                                                                                                                         |
+| 35      | `capture`                       | `ordinal`                    | `cell`, ordinal below captureCount                                                                                                                                                                     |
+| 36      | `closure`                       | `function values…`           | `fn`, exactly the declared number of cells in capture order                                                                                                                                            |
+| 37      | `call`                          | `function values…`           | Declared result and parameters, capture-free target                                                                                                                                                    |
+| 38      | `call.indirect`                 | `signature x values…`        | x is `fn`. Check signature at runtime before entry. Remaining operands match parameters                                                                                                                |
+| 39      | `host.call`                     | `import values…`             | Imported result and parameters, all effects assumed                                                                                                                                                    |
+| 40      | `resource`                      | `resourceIndex`              | `bytes` with the associated immutable MIME metadata                                                                                                                                                    |
+| 41      | `intrinsic`                     | `operation operands…`        | Closed semantic operation table below                                                                                                                                                                  |
+| 42      | `ptr.null`                      | empty                        | `ptr` with block and offset zero                                                                                                                                                                       |
+| 43      | `alloc`                         | `x`                          | `i32 → ptr`, unsigned byte count, uninitialized, null on allocation failure                                                                                                                            |
+| 44      | `free`                          | `p`                          | `ptr → void`, only live allocation bases or null                                                                                                                                                       |
+| 45      | `ptr.add`                       | `p x`                        | `ptr, i32 → ptr`, signed byte displacement, check range including one past end                                                                                                                         |
+| 46      | `ptr.diff`                      | `p x`                        | `ptr, ptr → i32`, same live block, signed byte difference, trap if unrepresentable                                                                                                                     |
+| 47, 48  | `load, store`                   | `p` or `p x`                 | `ptr → T` or `ptr, T → void` for numeric types and `ptr`                                                                                                                                               |
+| 49      | `copy`                          | `p x y`                      | `ptr, ptr, i32 → void`, destination, source, unsigned bytes, overlap-safe                                                                                                                              |
+| 50, 51  | `ptr.encode, ptr.decode`        | `x`                          | `ptr → i64` or `i64 → ptr`, checked image-local round trip                                                                                                                                             |
+| 52      | `host.bind`                     | `import`                     | `fn` bound to exactly the declared host operation                                                                                                                                                      |
+| 53      | `argument.pack`                 | `values…`                    | `dyn` pack of dynamic values with explicit count                                                                                                                                                       |
+| 54      | `argument.get`                  | `x ordinal`                  | `dyn` pack → `dyn`, zero-based, absent yields undefined                                                                                                                                                |
+| 55      | `argument.rest`                 | `x ordinal`                  | `dyn` pack → `dyn` pack from ordinal through end, possibly empty                                                                                                                                       |
+| 56      | `cell.renew`                    | `c x`                        | Rebind a local cell to fresh storage initialized to `dyn` x. Closures keep their previous storage. Captures cannot be rebound                                                                          |
+| 57      | `ptr.resize`                    | `p x`                        | `ptr, i32 → ptr`, standard portable `realloc` behavior                                                                                                                                                 |
+| 58      | `ptr.clear`                     | `p x`                        | `ptr, i32 → void`, set x bytes at p to zero                                                                                                                                                            |
+| 59      | `ptr.fill`                      | `p x y`                      | `ptr, i8, i32 → void`, fill unsigned byte count with x                                                                                                                                                 |
+| 60      | `function.check`                | `x signature`                | `fn → fn`, throws on mismatch                                                                                                                                                                          |
+| 61      | `line`                          | `line`                       | Record a source line for diagnostics                                                                                                                                                                   |
+| 62      | `lua.info`                      | `first last names…`          | First instruction in a Lua body. Source line range and text ids for named upvalues, excluding the environment                                                                                          |
+| 63      | `lua.scope`                     | `line position (name cell)…` | Report the current line and source instruction position to the debug hook. Pairs bind text names to mutable local cells. Line zero denotes call entry                                                  |
+| 64      | `lua.env`                       | none                         | `cell` for the Lua chunk environment. At most once in an initializer entry block. It aliases the implicit environment on the initializer closure and leaves the public `() → void` signature unchanged |
 
 ### Terminators
 
-| Decimal | Operation | Operands | Behavior |
-| --- | --- | --- | --- |
-| 80 | `jump` | `edge` | Transfer to target |
-| 81 | `branch` | `c edge edge` | `bool`, true edge first |
-| 82 | `return` | empty or `x` | Match function result exactly |
-| 83 | `throw` | `x` | Raise `dyn`, unwind to nearest active handler |
-| 84 | `tail` | `signature x values…` | As indirect call with identical result type, replace current frame |
-| 85 | `unreachable` | empty | Trap if executed, never permission for host undefined behavior |
-| 86 | `lua.tail` | `callFlags callee values…` | Replace the current Lua frame with a dynamic call. Preserve receiver, diagnostics, expansion and multiple returns. Bit 0 must be zero |
-| 87 | `scope.exit` | `edge` | End lifetimes of block temporaries and jump. Preserve entry values, live dominating values and live cells. The entry block cannot use this terminator |
+| Decimal | Operation     | Operands                   | Behavior                                                                                                                                              |
+| ------- | ------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 80      | `jump`        | `edge`                     | Transfer to target                                                                                                                                    |
+| 81      | `branch`      | `c edge edge`              | `bool`, true edge first                                                                                                                               |
+| 82      | `return`      | empty or `x`               | Match function result exactly                                                                                                                         |
+| 83      | `throw`       | `x`                        | Raise `dyn`, unwind to nearest active handler                                                                                                         |
+| 84      | `tail`        | `signature x values…`      | As indirect call with identical result type, replace current frame                                                                                    |
+| 85      | `unreachable` | empty                      | Trap if executed, never permission for host undefined behavior                                                                                        |
+| 86      | `lua.tail`    | `callFlags callee values…` | Replace the current Lua frame with a dynamic call. Preserve receiver, diagnostics, expansion and multiple returns. Bit 0 must be zero                 |
+| 87      | `scope.exit`  | `edge`                     | End lifetimes of block temporaries and jump. Preserve entry values, live dominating values and live cells. The entry block cannot use this terminator |
 
 Terminators have type `void`. Protected evaluation uses the `TRY` intrinsic
 with closures. Propagate exceptions through direct and indirect calls and
@@ -170,15 +169,15 @@ verifier derives the following conservative effects. Optimizers may remove an
 effect only with a proof valid on every incoming path. Apply the union for
 instructions that belong to several rows.
 
-| Operations | Minimum treatment |
-| --- | --- |
-| Constants, tag tests, bitcasts, comparisons, pure arithmetic and selection | No externally observable effect. Keep dependencies on operands |
-| Checked unboxing, conversions, integer division and remainder, pointer checks and signature checks | May throw. Prove safety before speculation |
-| Globals, cells, captures and memory | Track reads and writes by alias set. Loads and stores may trap. A failed operation leaves the destination unchanged |
-| Closures, boxing, packs, allocation, resize and deallocation | Track identity, lifetime, allocation failure, collection and live roots. Unboxed materialization may be deferred only with a reconstruction recipe |
-| Known calls | Compute transitive effects to a fixed point over recursive components. Start conservatively. Never infer purity from a signature |
-| Indirect calls, host operations and semantic intrinsics | Assume reads, writes, allocation, throw, reentry and suspension until safely narrowed by a verified definition |
-| Terminators | Preserve control, exception and return dependencies. A tail call also has the effects of its callee |
+| Operations                                                                                         | Minimum treatment                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Constants, tag tests, bitcasts, comparisons, pure arithmetic and selection                         | No externally observable effect. Keep dependencies on operands                                                                                     |
+| Checked unboxing, conversions, integer division and remainder, pointer checks and signature checks | May throw. Prove safety before speculation                                                                                                         |
+| Globals, cells, captures and memory                                                                | Track reads and writes by alias set. Loads and stores may trap. A failed operation leaves the destination unchanged                                |
+| Closures, boxing, packs, allocation, resize and deallocation                                       | Track identity, lifetime, allocation failure, collection and live roots. Unboxed materialization may be deferred only with a reconstruction recipe |
+| Known calls                                                                                        | Compute transitive effects to a fixed point over recursive components. Start conservatively. Never infer purity from a signature                   |
+| Indirect calls, host operations and semantic intrinsics                                            | Assume reads, writes, allocation, throw, reentry and suspension until safely narrowed by a verified definition                                     |
+| Terminators                                                                                        | Preserve control, exception and return dependencies. A tail call also has the effects of its callee                                                |
 
 ## Closed semantic operations
 
@@ -197,25 +196,25 @@ setters, which are `void`. Evaluate inputs in source order before the operation.
 Keep the existing operator selectors and reject unknown IDs, flags and malformed
 lists. This list is exhaustive for revision 3.
 
-| ID | Operation | Operands after ID |
-| --- | --- | --- |
-| 13, 14 | `BINARY, UNARY` | `selector v v` or `selector v` |
-| 17 | `CALL` | `v v…` for callee and arguments |
-| 20, 21 | `ARRAY, OBJECT` | `v…` or repeated `s v` pairs |
-| 22, 23 | `GET, SET` | `v v` or `v v v` for object, key and optional stored value |
-| 24 | `BUILTIN` | `builtinID` for a defined portable runtime primitive |
-| 25 | `METHOD` | `v s v…` |
-| 32, 33 | `LUA_INDEX, LUA_SET_INDEX` | `v v name?` or `v v v` |
-| 34 | `LUA_ARITH` | `selector v v name? name?` |
-| 35, 36, 37 | `LUA_UNARY, LUA_COMPARE, LUA_TEST` | `selector v`, `selector v v` or `v` |
-| 38, 39 | `LUA_CALL, LUA_METHOD` | `callFlags v v…` or `callFlags v s v…` |
-| 40 | `LUA_TABLE` | `listFlags arrayCount v…` with arrayCount positional inputs then key/value pairs |
-| 41, 42 | `LUA_VALUES, LUA_SELECT` | `listFlags v…` or `v ordinal` |
-| 45, 46 | `LUA_CONCAT, LUA_FOR_NUMBER` | `v…` or `v which`, where `0..2` mean initial value, limit and step |
-| 66, 67 | `TRY, AWAIT` | `v v v` for body, catch and finally, or `v` for awaited value |
-| 70, 71 | `SPREAD_ARRAY, SPREAD_OBJECT` | Repeated `v v` or `v v v` groups using the base spread markers |
-| 72, 73 | `CALL_SPREAD, METHOD_SPREAD` | `v` or `v s` followed by repeated `v v` groups |
-| 74 | `GUARDED` | `selector callee arg…` where the callee and each argument are `dyn` values |
+| ID         | Operation                          | Operands after ID                                                                |
+| ---------- | ---------------------------------- | -------------------------------------------------------------------------------- |
+| 13, 14     | `BINARY, UNARY`                    | `selector v v` or `selector v`                                                   |
+| 17         | `CALL`                             | `v v…` for callee and arguments                                                  |
+| 20, 21     | `ARRAY, OBJECT`                    | `v…` or repeated `s v` pairs                                                     |
+| 22, 23     | `GET, SET`                         | `v v` or `v v v` for object, key and optional stored value                       |
+| 24         | `BUILTIN`                          | `builtinID` for a defined portable runtime primitive                             |
+| 25         | `METHOD`                           | `v s v…`                                                                         |
+| 32, 33     | `LUA_INDEX, LUA_SET_INDEX`         | `v v name?` or `v v v`                                                           |
+| 34         | `LUA_ARITH`                        | `selector v v name? name?`                                                       |
+| 35, 36, 37 | `LUA_UNARY, LUA_COMPARE, LUA_TEST` | `selector v`, `selector v v` or `v`                                              |
+| 38, 39     | `LUA_CALL, LUA_METHOD`             | `callFlags v v…` or `callFlags v s v…`                                           |
+| 40         | `LUA_TABLE`                        | `listFlags arrayCount v…` with arrayCount positional inputs then key/value pairs |
+| 41, 42     | `LUA_VALUES, LUA_SELECT`           | `listFlags v…` or `v ordinal`                                                    |
+| 45, 46     | `LUA_CONCAT, LUA_FOR_NUMBER`       | `v…` or `v which`, where `0..2` mean initial value, limit and step               |
+| 66, 67     | `TRY, AWAIT`                       | `v v v` for body, catch and finally, or `v` for awaited value                    |
+| 70, 71     | `SPREAD_ARRAY, SPREAD_OBJECT`      | Repeated `v v` or `v v v` groups using the base spread markers                   |
+| 72, 73     | `CALL_SPREAD, METHOD_SPREAD`       | `v` or `v s` followed by repeated `v v` groups                                   |
+| 74         | `GUARDED`                          | `selector callee arg…` where the callee and each argument are `dyn` values       |
 
 `GUARDED` evaluates the callee and arguments once, in source order. Selectors
 `0..11` take the original operation label followed by two operands. Numeric

@@ -83,7 +83,7 @@ seven) and makes `--cpu-profile` and `--campaign` opt-in. `--keep`
 retains the scratch tree under TMPDIR. Use the same filesystem for all runs
 when comparing reports. It holds both participants' isolated save folders.
 
-For the [Shovey performance target](../../../../plans/zx03/acceptance.md), use
+For the [Shovey performance target](../../../../plans/zx04/acceptance.md), use
 seven alternating pairs. The production Ziran player's median launch-to-exit
 time must be at most half the stock LÖVE median in that same comparison.
 `validation.passed` records workload correctness. Evaluate speed separately.

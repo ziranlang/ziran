@@ -61,15 +61,15 @@ execution and output capture. Every output matched byte for byte. Both AOT
 packages used the same packaging compiler, runtime and Lua provider. Profiles
 were collected separately. The SDK had concurrent edits, so the exact artifact
 hashes below identify the comparison. These are isolated diagnostics. The
-[full rendered game contract](../zx03/acceptance.md#linux-shovey-performance-contract)
+[full rendered game contract](acceptance.md#linux-shovey-performance-contract)
 requires a separate comparison with stock LÖVE.
 
-| Median elapsed time | Before (ms) | After (ms) | Faster pairs |
-| --- | ---: | ---: | ---: |
-| Campaign AOT | 447.046 | 433.566 | 9/9 |
-| Campaign portable | 1,189.295 | 1,179.589 | 5/9 |
-| TypeScript probe AOT | 18.711 | 17.031 | 9/9 |
-| TypeScript probe portable | 63.795 | 54.243 | 9/9 |
+| Median elapsed time       | Before (ms) | After (ms) | Faster pairs |
+| ------------------------- | ----------: | ---------: | -----------: |
+| Campaign AOT              |     447.046 |    433.566 |          9/9 |
+| Campaign portable         |   1,189.295 |  1,179.589 |          5/9 |
+| TypeScript probe AOT      |      18.711 |     17.031 |          9/9 |
+| TypeScript probe portable |      63.795 |     54.243 |          9/9 |
 
 The AOT campaign median decreased by 3.02%. Portable campaign results were
 mixed. The TypeScript probe includes the scan checks and is dominated by

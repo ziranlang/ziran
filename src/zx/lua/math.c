@@ -129,7 +129,6 @@ static ZxValue lua_min(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n
   return extreme(args, n, 0, "min");
 }
 
-/* Lua owns the initial seed and seed coercion; math owns the generator. */
 static ZxRandom random_state;
 static int random_seeded;
 

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Run JavaScript BigInt, Python int and Temporal nanosecond arithmetic on the
+  shared `math` big-integer core instead of the runtime's own limb code.
+
 - Deliver HTTP download chunks to ZX as byte arrays through a value service on
   native, Android and web hosts instead of hexadecimal text, so downloads no
   longer spend each frame decoding hex on the UI thread.

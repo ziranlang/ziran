@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Show current benchmark measurements without historical progress cards or
+  experiment selectors. Add a visual ZX specification explorer with ZX04 as
+  the default and archived ZX01–ZX03 references; commands accept ZX04 only.
+
 - Optimize LLVM bodies containing 8,192 through 16,384 instructions for size.
   Preserve the existing optimization limit for larger bodies. Paired Linux
   tests reduced 256-bit arithmetic time by 13.7% and Base64 time by 6.8%;

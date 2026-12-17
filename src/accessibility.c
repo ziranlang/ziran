@@ -10,6 +10,7 @@
 #include "ui/range.h"
 #include "ui/gauge.h"
 #include "ui/labels.h"
+#include "ui/dialog.h"
 
 static A11yNode tree[BUNDLE_MAX_NODE + 1];
 static int tree_count;
@@ -180,6 +181,7 @@ static int add_node(int parent, int x, int y, int w, int h) {
   memset(n, 0, sizeof *n);
   n->id = tree_count;
   n->parent = parent;
+  n->source = -1;
   n->x = x;
   n->y = y;
   n->w = w;
@@ -490,6 +492,7 @@ static void build_node(Bundle *b, int idx, int parent, int ax, int ay, int aw, i
   if (id < 0) {
     return;
   }
+  tree[id].source = idx;
   tree[id].click_event = src->event;
   tree[id].click_arg = src->arg;
   source_nodes[id] = src;
@@ -508,6 +511,22 @@ int a11y_revision(void) {
   return tree_revision;
 }
 
+static int persistent_layer(const Bundle *b, int index) {
+  if (ui_dialog_allows(b, index)) {
+    return 0;
+  }
+  int layer = 0;
+  for (int at = index; at >= 0; at = b->node[at].parent) {
+    if (b->node[at].popover_open && b->node[at].popover_persistent) {
+      if (at != index) {
+        return 0;
+      }
+      layer = 1;
+    }
+  }
+  return layer;
+}
+
 int a11y_build(Bundle *b) {
   int requested_focus = focused_id;
 
@@ -522,6 +541,11 @@ int a11y_build(Bundle *b) {
   tree[0].flags = A11Y_FOCUSED | A11Y_FOCUSABLE;
   if (b->modal_root) {
     build_node(b, b->modal_root - 1, 0, 0, 0, b->scene.w, b->scene.h);
+    for (int i = 0; i < b->nnode; i++) {
+      if (persistent_layer(b, i)) {
+        build_node(b, i, 0, 0, 0, b->scene.w, b->scene.h);
+      }
+    }
   } else {
     for (int i = 0; i < b->nrootkids; i++) {
       build_node(b, b->rootkids[i], 0, 0, 0, b->scene.w, b->scene.h);

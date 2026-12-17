@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add bounded runtime/render executors and independent pure worker queues with
+  explicit task ownership, ordered calls, drain/join teardown and desktop TSan
+  stress coverage.
+
 - Report double taps as `event.detail` 2 on every ZX click target, with the
   platform double-tap distance for touch, and add `window.keepScreenOn`,
   which Android honors and other hosts decline.

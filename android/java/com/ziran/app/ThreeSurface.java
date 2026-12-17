@@ -3,6 +3,8 @@ package com.ziran.app;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.os.Build;
+import android.os.Trace;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 
@@ -82,14 +84,33 @@ public final class ThreeSurface {
 
     public static void drawGl(
         Canvas canvas, ByteBuffer pixels, int width, int height, int x, int y) {
-        update(pixels, width, height);
+        boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
+        if (tracing) {
+            if (Build.VERSION.SDK_INT >= 29)
+                Trace.setCounter("ZX Three pixels", (long) width * height);
+            Trace.beginSection(
+                pixels == null ? "ZX Three reuse" : "ZX Three bitmap copy");
+        }
+        try {
+            update(pixels, width, height);
+        } finally {
+            if (tracing)
+                Trace.endSection();
+        }
         // OpenGL returns the bottom row first. Flip during composition so
         // animated poses do not require an extra full-frame memory copy.
         int saved = canvas.save();
-        canvas.translate(x, y + height);
-        canvas.scale(1, -1);
-        canvas.drawBitmap(frame, 0, 0, null);
-        canvas.restoreToCount(saved);
+        if (tracing)
+            Trace.beginSection("ZX Three Canvas");
+        try {
+            canvas.translate(x, y + height);
+            canvas.scale(1, -1);
+            canvas.drawBitmap(frame, 0, 0, null);
+        } finally {
+            if (tracing)
+                Trace.endSection();
+            canvas.restoreToCount(saved);
+        }
     }
 
     public static void close() {

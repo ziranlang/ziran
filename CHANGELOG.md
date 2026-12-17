@@ -5,6 +5,9 @@
 - Reuse optimized Android ThinLTO objects across builds with a bounded per-project,
   per-ABI cache. Invalidate changed code and options without reducing optimization.
 
+- Show Android Three frame reuse, GLES submission, pixel readback, bitmap
+  copying and Canvas recording separately in system traces.
+
 - Allow composed apps to register image providers across the signed handle
   namespace instead of failing startup after four image-producing modules.
 

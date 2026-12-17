@@ -113,28 +113,64 @@ int zx_frames_call(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r, ZxValue ev
   /* Guest callbacks can replace the tree. Snapshot and root their values on
      the reusable VM stack before making the first call. */
   ZxScratch scratch;
-  ZxValue *callbacks = zx_scratch_begin(r, &scratch, 1 + 2 * frames->count);
+  ZxValue *callbacks = zx_scratch_begin(r, &scratch, 1 + 3 * frames->count);
   callbacks[0] = events;
   size_t count = 1;
   for (size_t i = 0; i < frames->count; i++) {
     if (ui_node_rendered(b, frames->items[i].node)) {
       callbacks[count++] = events.heap->items[frames->items[i].event];
       callbacks[count++] = zx_number(frames->items[i].node);
+      callbacks[count++] = zx_void();
     }
   }
   scratch.roots.count = count;
+  /* Every callback observes the same mounted snapshot. Refresh bindings only
+   * after all callbacks have published this frame's signal changes. */
+  for (size_t i = 1; i < count; i += 3) {
+    callbacks[i + 2] = zx_event_call(r, callbacks[i], zx_number(time));
+  }
   int changed = ZX_FRAME_IDLE;
-  for (size_t i = 1; i < count; i += 2) {
-    ZxValue result = zx_event_call(r, callbacks[i], zx_number(time));
+  /* An ordinary request wins before any retained updates are attempted. */
+  for (size_t i = 1; i < count; i += 3) {
+    ZxValue result = callbacks[i + 2];
+    if (result.type != ZX_OBJECT && !(result.type == ZX_BOOLEAN && !result.number)) {
+      changed = ZX_FRAME_REBUILD;
+    }
+  }
+  for (size_t i = 1; i < count; i += 3) {
+    ZxValue result = callbacks[i + 2];
     if (changed == ZX_FRAME_REBUILD || (result.type == ZX_BOOLEAN && !result.number)) {
       continue;
     }
     int mode = ZX_FRAME_REBUILD;
     if (result.type == ZX_OBJECT && events.heap == zx_ui.events.heap) {
       int index = (int)callbacks[i + 1].number;
+      ZxValue binding = zx_ui_get(result, "bindings");
+      int covered = 0;
+      if (binding.type == ZX_BOOLEAN && binding.number) {
+        for (int ancestor = b->node[index].parent; ancestor >= 0 && !covered;
+             ancestor = b->node[ancestor].parent) {
+          for (size_t j = 1; j < count; j += 3) {
+            if ((int)callbacks[j + 1].number == ancestor &&
+                callbacks[j + 2].type == ZX_OBJECT) {
+              ZxValue parent_binding = zx_ui_get(callbacks[j + 2], "bindings");
+              covered = parent_binding.type == ZX_BOOLEAN && parent_binding.number;
+              if (covered) {
+                break;
+              }
+            }
+          }
+        }
+      }
+      if (covered) {
+        continue;
+      }
       ZxRoots roots = {r->roots, &result, 1};
       r->roots = &roots;
-      mode = zx_ui_scene3d_frame(index, result);
+      mode = zx_ui_bindings_frame(index, result);
+      if (mode < 0) {
+        mode = zx_ui_scene3d_frame(index, result);
+      }
       if (mode < 0) {
         mode = zx_ui_scroll_frame(index, result);
       }

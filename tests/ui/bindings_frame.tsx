@@ -1,0 +1,91 @@
+import "./bindings_frame.css";
+import { native, signal } from "ziran";
+import { LinearProgress } from "../../modules/mui/linear-progress";
+
+const collect = native("test.collect") as (value: any) => any;
+const root = native("test.root") as () => void;
+const stamp = native("test.stamp") as (value: number) => void;
+const tick = signal(0);
+const clicks = signal(0);
+const later = signal(0);
+
+function frame(time: number): any {
+  tick.value = time;
+  if (time === 900) {
+    return false;
+  }
+  if (time === 901) {
+    return true;
+  }
+  return { bindings: true };
+}
+
+function action() {
+  const value = tick.value;
+  return (
+    <button
+      id="action"
+      onClick={() => {
+        stamp(value);
+        clicks.value++;
+      }}
+    >
+      Count {clicks.value}
+    </button>
+  );
+}
+
+export default () => {
+  root();
+  return (
+    <window title="Retained bindings" w={400} h={300}>
+      <main>
+        <div
+          id="live"
+          onFrame={frame}
+          className={() =>
+            tick.value >= 600 ? "moved" : tick.value % 2 ? "active" : ""
+          }
+          data-phase={() =>
+            tick.value >= 600 ? "move" : tick.value % 2 ? "odd" : "even"
+          }
+        >
+          <LinearProgress
+            id="progress"
+            label={() => collect("Timer " + tick.value)}
+            value={() => collect(tick.value / 7)}
+            valueText={() => "Exact " + tick.value / 7}
+          />
+          <p id="clock">
+            Time {tick.value / 7}
+            <span> sec {later.value}</span>
+          </p>
+          {action()}
+          <input id="entry" value="preserve" disabled={() => tick.value % 2 === 1} />
+          {tick.value >= 500 ? <b id="added">Added</b> : null}
+        </div>
+        <aside id="sibling">
+          Unchanged producer<span id="relocated"> child</span>
+        </aside>
+        <section
+          id="second"
+          onFrame={(time: number) => {
+            later.value = time / 13;
+            return { bindings: true };
+          }}
+          style={() => collect("width:" + (100 + tick.value / 11) + "px")}
+        >
+          <p id="other">Other {tick.value / 11}</p>
+          <div
+            onFrame={(time: number) => {
+              later.value = time / 17;
+              return { bindings: true };
+            }}
+          >
+            Nested callback
+          </div>
+        </section>
+      </main>
+    </window>
+  );
+};

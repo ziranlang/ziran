@@ -122,6 +122,7 @@ int zx_ui_scroll_frame(int index, ZxValue result);
 int zx_ui_present_scroll_frame(void);
 void zx_ui_tree_refresh(void);
 int zx_ui_scene3d_frame(int index, ZxValue result);
+int zx_ui_bindings_frame(int index, ZxValue result);
 
 typedef enum { ZX_RESTYLE_REBUILD, ZX_RESTYLE_SAME, ZX_RESTYLE_CHANGED } ZxRestyle;
 

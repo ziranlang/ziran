@@ -1,0 +1,23 @@
+main {
+  color: #123456;
+  --tone: #234567;
+}
+#live.active {
+  --tone: #765432;
+}
+#live > p:nth-child(2) {
+  color: var(--tone);
+}
+main:has(#live.active) > aside {
+  color: #ff0000;
+}
+#live[data-phase="odd"] button {
+  background: #abcdef;
+}
+input:disabled {
+  color: #888888;
+}
+
+main:has(#live.moved) > aside {
+  display: flex;
+}

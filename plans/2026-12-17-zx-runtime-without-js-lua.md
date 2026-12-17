@@ -68,7 +68,11 @@ equality, typeof, descriptors/getters/setters, Proxy, array-length exotics
 and the builtins. The zxv API grows neutral primitives (type tests, raw
 get/set, symbol keys, call with receiver). Its JavaScript-flavoured entries
 (`zxv_to_string`, `zxv_typeof`, `zxv_get` with getters) move behind the module
-last, because every remaining builtin still uses them.
+last, because every remaining builtin still uses them. Bulk primitives come
+first: a string from bytes and an array from bytes without per-unit loops.
+Without them a C99 codec cannot beat a ZX loop. The frame lane measured the
+bytes hex codec per 32 KiB at 20.6 ms encode and 12 ms decode in ZX against
+0.15 ms and 0.2 ms native.
 
 ## Performance sequencing
 

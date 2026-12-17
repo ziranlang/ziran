@@ -186,6 +186,7 @@ declare namespace JSX {
       event: import("ziran").WheelEvent
     ) => boolean | void | { handled: boolean; changed: boolean };
     onKeyDown?: (event: import("ziran").KeyEvent) => boolean | void;
+    onDocumentKeyDown?: (event: import("ziran").KeyEvent) => boolean | void;
     /** Return false for no change, or a live img's next handle to repaint only its pixels. */
     /** Image offsets affect painting only. An optional live source updates in the same frame. */
     /** Refresh live props/children of this mounted subtree with {bindings:true}. */

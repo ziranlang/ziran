@@ -70,6 +70,10 @@ int main(int argc, char **argv) {
   assert(zx_ui_input_node() == name);
   assert(zx_ui.editor.anchor == 0 && zx_ui.editor.cursor == strlen("Ada"));
 
+  zx_ui_key(0xff1b, "");
+  zx_ui_update();
+  assert(strstr(find("escapes")->text, "Escapes 1"));
+
   Node *nick = find("nick");
   assert(!strcmp(select_string(nick, SEM_VALUE), "Mira"));
   zx_ui_input_focus((int)(nick - zx_ui.bundle->node));
@@ -91,5 +95,5 @@ int main(int argc, char **argv) {
   free(bytes);
   puts("PASS layout: image without source, titled SVG, positioned inline box, inset "
        "stretch, "
-       "inline label activation, Tab selection and uncontrolled fields");
+       "inline label activation, Tab selection, document keys and uncontrolled fields");
 }

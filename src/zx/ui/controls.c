@@ -216,6 +216,15 @@ int zx_ui_key_event(unsigned long key, const char *text) {
       break;
     }
   }
+  for (int i = 0; !handled && i < zx_ui.bundle->nnode; i++) {
+    const Node *node = &zx_ui.bundle->node[i];
+    if (node->document_key_event == EVENT_ENTRY) {
+      continue;
+    }
+    invoked++;
+    handled = zx_truth(zx_event_call(
+        zx_ui.runtime, zx_ui.events.heap->items[node->document_key_event], payload));
+  }
   zx_ui.runtime->roots = guard.parent;
   // Forwarded input may only affect a later frame. Never suppress a refresh
   // owed to an earlier handler or a pending focus request.

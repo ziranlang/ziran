@@ -505,8 +505,8 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
           layout_scene_shift(b, meta->from, meta->to, x, dy);
           layout_shift_nodes(b, meta->object - 1, x, dy);
           meta->placed = 1;
-          if (meta->owner >= 0) {
-            Node *owner = &b->node[meta->owner];
+          Node *owner = meta->owner >= 0 ? &b->node[meta->owner] : NULL;
+          if (owner && (owner->event != 0xffff || ui_node_web_link(owner))) {
             layout_add_button(b, x, dy, advance, meta->height, 0, NULL, owner->event,
                               meta->owner, 9, 0, 0, 0, 0, 0, 0, 0);
           }

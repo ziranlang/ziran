@@ -34,7 +34,7 @@ static char *text_value(ZxScene3dValues *values, ZxValue value) {
   return zx_to_utf8(values->runtime, evaluate(values, value));
 }
 
-static int scene3d_generic_property(const char *key) {
+int zx_scene3d_generic_property(const char *key) {
   static const char *const generic[] = {"children", "key",    "id",    "className",
                                         "style",    "when",   "title", "role",
                                         "tabIndex", "hidden", NULL};
@@ -262,7 +262,7 @@ Scene3dNode *zx_scene3d_properties(ZxScene3dValues *values, const char *name,
   }
   for (size_t i = 0; i < props.heap->length; i++) {
     char *key = text_value(values, props.heap->keys[i]);
-    if (!scene3d_generic_property(key)) {
+    if (!zx_scene3d_generic_property(key)) {
       scene3d_property(values, scene, key, evaluate(values, props.heap->items[i]));
     }
     free(key);

@@ -8,6 +8,7 @@
 #include "../bundle_internal.h"
 
 #include <float.h>
+#include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -243,18 +244,127 @@ static void register_target(Layout *layout, int index) {
   node->y = layout->y;
   node->w = layout->width;
   node->h = layout->height;
-  if (b->scene.nbutton >= MAX_BUTTON) {
-    scene3d_fail("too many interactive 3D objects");
+  int at = -1;
+  for (int i = 0; i < b->scene.nbutton; i++) {
+    if (b->scene.button[i].owner == b && b->scene.button[i].kind == 10 &&
+        b->scene.button[i].arg == index) {
+      at = i;
+      break;
+    }
   }
-  b->scene.button[b->scene.nbutton++] = (AppButton){.x = layout->x,
-                                                    .y = layout->y,
-                                                    .w = layout->width,
-                                                    .h = layout->height,
-                                                    .event = node->event,
-                                                    .arg = index,
-                                                    .owner = b,
-                                                    .kind = 10};
+  if (at < 0) {
+    if (b->scene.nbutton >= MAX_BUTTON) {
+      scene3d_fail("too many interactive 3D objects");
+    }
+    at = b->scene.nbutton++;
+  }
+  b->scene.button[at] = (AppButton){.x = layout->x,
+                                    .y = layout->y,
+                                    .w = layout->width,
+                                    .h = layout->height,
+                                    .event = node->event,
+                                    .arg = index,
+                                    .owner = b,
+                                    .kind = 10};
 }
+
+/* Keep exact input bytes, rather than a hash: a collision must never retain
+ * an old pose or attribute buffer. No dependency stores a borrowed pointer. */
+typedef struct {
+  unsigned char *data;
+  size_t size;
+} GeometryInputs;
+
+static void input_bytes(GeometryInputs *inputs, const void *data, size_t size) {
+  if (!size) {
+    return;
+  }
+  if (size > SIZE_MAX - inputs->size) {
+    scene3d_fail("3D geometry inputs are too large");
+  }
+  unsigned char *next = realloc(inputs->data, inputs->size + size);
+  if (!next) {
+    scene3d_fail("cannot allocate 3D geometry inputs");
+  }
+  inputs->data = next;
+  memcpy(next + inputs->size, data, size);
+  inputs->size += size;
+}
+
+#define INPUT(value) input_bytes(inputs, &(value), sizeof(value))
+
+static void input_array(GeometryInputs *inputs, const void *data, size_t count,
+                        size_t size) {
+  int present = data != NULL;
+  INPUT(present);
+  INPUT(count);
+  if (present) {
+    if (count > SIZE_MAX / size) {
+      scene3d_fail("3D geometry inputs are too large");
+    }
+    input_bytes(inputs, data, count * size);
+  }
+}
+
+static void input_node(GeometryInputs *inputs, const Scene3dNode *node) {
+  INPUT(node->kind);
+  size_t length = node->attach ? strlen(node->attach) + 1 : 0;
+  input_array(inputs, node->attach, length, 1);
+  for (int i = 0; i < SCENE3D_MAX_ARGS; i++) {
+    const Scene3dArgument *a = &node->args[i];
+    INPUT(a->set);
+    INPUT(a->is_text);
+    INPUT(a->number);
+    length = a->text ? strlen(a->text) + 1 : 0;
+    input_array(inputs, a->text, length, 1);
+    input_array(inputs, a->numbers, a->count, sizeof *a->numbers);
+  }
+  INPUT(node->item_size);
+  input_array(inputs, node->array, node->array_count, sizeof *node->array);
+}
+
+static void prepare_geometry(Bundle *b, int index, int primitive) {
+  Node *node = &b->node[index];
+  Scene3dNode *s = node->scene3d;
+  Scene3dNode *mesh = b->node[node->parent].scene3d;
+  /* Shared geometry is already resolved (including baked morph targets).
+   * Its immutable source is replaced by update, never rebuilt from children. */
+  if (s->geometry.references) {
+    s->primitive = primitive;
+    return;
+  }
+  GeometryInputs value = {0}, *inputs = &value;
+  INPUT(primitive);
+  INPUT(mesh->kind);
+  input_array(inputs, mesh->bone_matrices, mesh->bone_count * 16,
+              sizeof *mesh->bone_matrices);
+  input_node(inputs, s);
+  INPUT(node->nkids);
+  for (int k = 0; k < node->nkids; k++) {
+    Scene3dNode *attribute = b->node[node->kids[k]].scene3d;
+    if (!attribute || attribute->kind != Scene3dBufferAttribute ||
+        s->kind != Scene3dBufferGeometry) {
+      scene3d_fail("geometry children must be bufferAttribute elements");
+    }
+    input_node(inputs, attribute);
+  }
+  if (s->geometry_inputs && (s->geometry_inputs_size != value.size ||
+                             memcmp(s->geometry_inputs, value.data, value.size))) {
+    scene3d_geometry_clear(&s->geometry);
+    s->geometry_ready = 0;
+  }
+  if (s->geometry_inputs && s->geometry_inputs_size == value.size &&
+      !memcmp(s->geometry_inputs, value.data, value.size)) {
+    free(value.data);
+  } else {
+    free(s->geometry_inputs);
+    s->geometry_inputs = value.data;
+    s->geometry_inputs_size = value.size;
+  }
+  s->primitive = primitive;
+}
+
+#undef INPUT
 
 static void traverse(Layout *layout, int index, const double parent[16], int pickable);
 
@@ -286,7 +396,7 @@ static void traverse_children(Layout *layout, int index, const double world[16],
         if (geometry) {
           scene3d_fail("a mesh takes one geometry");
         }
-        s->primitive = primitive;
+        prepare_geometry(layout->bundle, child, primitive);
         scene3d_geometry_build(layout->bundle, child, s);
         geometry = &s->geometry;
       } else {
@@ -507,7 +617,7 @@ static void default_camera(Layout *layout) {
   layout->camera_zoom = settings->has_zoom ? settings->zoom : 1;
 }
 
-void scene3d_layout(Bundle *b, int index, int x, int y, int width, int height) {
+static void compute_scene(Bundle *b, int index, int x, int y, int width, int height) {
   Node *root_node = &b->node[index];
   Scene3dNode *root = root_node->scene3d;
   if (!root || root->kind != Scene3dRoot) {
@@ -523,7 +633,11 @@ void scene3d_layout(Bundle *b, int index, int x, int y, int width, int height) {
   scene->height = height;
   scene->tone_mapping = !root->flat;
   scene->output_srgb = !root->linear;
-  root->pick_generation++;
+  root->frame_revision = scene3d_revision();
+  root->scene_x = x;
+  root->scene_y = y;
+  root->pick_generation =
+      (root->pick_generation == INT_MAX) ? 0 : root->pick_generation + 1;
   root->pick_valid = 0;
 
   Layout layout = {.bundle = b,
@@ -606,7 +720,16 @@ void scene3d_layout(Bundle *b, int index, int x, int y, int width, int height) {
   if (!mat4_invert(root->inverse_view_projection, view_projection)) {
     scene3d_fail("the 3D camera projection cannot be inverted");
   }
+}
 
+void scene3d_layout(Bundle *b, int index, int x, int y, int width, int height) {
+  compute_scene(b, index, x, y, width, height);
+  b->node[index].scene3d->rendered_hash =
+      scene3d_frame_hash(&b->node[index].scene3d->scene);
+  if (width <= 0 || height <= 0) {
+    return;
+  }
+  Scene3d *scene = &b->node[index].scene3d->scene;
   if (b->scene.nimage >= MAX_IMAGE || b->scene.npaint >= MAX_PAINT) {
     scene3d_fail("too many images in the scene");
   }
@@ -614,6 +737,43 @@ void scene3d_layout(Bundle *b, int index, int x, int y, int width, int height) {
   b->scene.image[at] =
       (AppImage){.scene3d = scene, .x = x, .y = y, .w = width, .h = height};
   b->scene.paint[b->scene.npaint++] = (AppPaint){.kind = PaintImage, .index = at};
+}
+
+int scene3d_refresh(Bundle *b, int index) {
+  Scene3dNode *root = b->node[index].scene3d;
+  if (!root || root->kind != Scene3dRoot) {
+    scene3d_fail("scene3d_refresh needs a threeCanvas");
+  }
+  AppImage *image = NULL;
+  for (int i = 0; i < b->scene.nimage; i++) {
+    if (b->scene.image[i].scene3d == &root->scene) {
+      image = &b->scene.image[i];
+      break;
+    }
+  }
+  if (!image) {
+    scene3d_fail("scene3d_refresh needs an existing canvas image");
+  }
+  /* Disable previous targets, including objects now hidden or removed. Reuse
+   * their slots during traversal; preserve unrelated 2D hit targets. */
+  for (int i = 0; i < b->scene.nbutton; i++) {
+    AppButton *button = &b->scene.button[i];
+    if (button->owner != b || button->kind != 10) {
+      continue;
+    }
+    for (int at = button->arg; at >= 0; at = b->node[at].parent) {
+      if (at == index) {
+        button->w = button->h = 0;
+        break;
+      }
+    }
+  }
+  uint64_t previous = root->rendered_hash;
+  compute_scene(b, index, image->x, image->y, image->w, image->h);
+  root->rendered_hash = scene3d_frame_hash(&root->scene);
+  image->scene3d = &root->scene;
+  /* PaintImage already references this image slot, retaining paint order. */
+  return previous != root->rendered_hash;
 }
 
 static int intersect_triangle(const double origin[3], const double direction[3],
@@ -834,13 +994,19 @@ static int intersect_stroke(const Scene3dNode *root, const Scene3dDraw *draw, do
 static int pick(const Bundle *b, int root_index, int x, int y) {
   const Node *root_node = &b->node[root_index];
   Scene3dNode *root = root_node->scene3d;
+  if (root->frame_revision != scene3d_revision()) {
+    scene3d_refresh((Bundle *)b, root_index);
+  }
+  if (root->scene.width <= 0 || root->scene.height <= 0) {
+    return -1;
+  }
   if (root->pick_valid && root->pick_x == x && root->pick_y == y) {
     return root->pick_node;
   }
 
   const Scene3d *scene = &root->scene;
-  double ndc_x = ((x - root_node->x) + 0.5) / scene->width * 2 - 1;
-  double ndc_y = -(((y - root_node->y) + 0.5) / scene->height * 2 - 1);
+  double ndc_x = ((x - root->scene_x) + 0.5) / scene->width * 2 - 1;
+  double ndc_y = -(((y - root->scene_y) + 0.5) / scene->height * 2 - 1);
   double near_point[3] = {ndc_x, ndc_y, -1}, far_point[3] = {ndc_x, ndc_y, 1};
   double origin[3], target[3], direction[3];
   vec3_project(origin, root->inverse_view_projection, near_point);

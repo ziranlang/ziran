@@ -4388,6 +4388,7 @@ export function mount(runtime, container = document.body): MountedView {
     three.update(wantedThrees);
   };
   let three = threeHost(runtime, refresh);
+  const sceneFrame = () => three.update(wantedThrees);
   const painter = () =>
     imagePainter(runtime.program, refresh, runtime.image, runtime.rgbaImage);
   let paintImage = painter();
@@ -4713,6 +4714,7 @@ export function mount(runtime, container = document.body): MountedView {
         wantedFrames.push({
           element,
           handler: raw,
+          scene: value.tag === "threeCanvas" ? sceneFrame : undefined,
           background: evaluate(props["data-background-frames"]) === "true",
           paint: paintedImage
             ? (src) => {

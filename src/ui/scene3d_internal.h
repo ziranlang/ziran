@@ -143,14 +143,22 @@ struct Scene3dNode {
   /* Layout results. */
   Scene3dGeometry geometry;
   int geometry_ready;
+  /* Exact dependencies: attributes, primitive and skin pose. */
+  unsigned char *geometry_inputs;
+  size_t geometry_inputs_size;
   Scene3d scene;
   size_t draw_capacity;
   size_t light_capacity;
   int *draw_pickable;
   double inverse_view_projection[16];
+  int scene_x, scene_y;
+  uint64_t frame_revision;
+  uint64_t rendered_hash;
   int pick_generation;
   int pick_x, pick_y, pick_node, pick_valid;
 };
+
+uint64_t scene3d_revision(void);
 
 _Noreturn void scene3d_fail(const char *format, ...);
 void *scene3d_allocate(size_t count, size_t size);

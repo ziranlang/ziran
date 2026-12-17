@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Allow composed apps to register image providers across the signed handle
+  namespace instead of failing startup after four image-producing modules.
+
 - Merge selected Android service content providers into app manifests, resolving
   final package authorities and rejecting conflicting app-owned declarations.
 

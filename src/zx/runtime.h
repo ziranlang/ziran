@@ -311,7 +311,9 @@ typedef struct {
   void *host;
 } ZxImageProvider;
 
-enum { ZX_IMAGE_PROVIDERS = 4, ZX_IMAGE_SPAN = 1 << 24 };
+/* Keep provider namespaces and their exclusive upper bound in signed handles.
+ * Composed apps can load many independent image-producing modules. */
+enum { ZX_IMAGE_SPAN = 1 << 24, ZX_IMAGE_PROVIDERS = INT32_MAX / ZX_IMAGE_SPAN };
 
 /* Embedded first in a numeric view. Fixed non-shared words never move,
  * but their owning buffer can still detach between two operations. */

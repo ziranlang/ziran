@@ -1,8 +1,8 @@
 # Python-compatible SDK libraries in six languages
 
 These runnable examples exercise all **68 Python import-table rows**, including
-aliases and submodules, plus the five builtin support entries. Together they
-reach **58 library entries in 28 SDK packages**. The inventory is extracted from
+aliases and submodules, plus the six builtin support entries. Together they
+reach **59 library entries in 28 SDK packages**. The inventory is extracted from
 `stdlib_module` in `src/compiler/python/parser.c` and checked against actual
 `zx-package.json` library entries. Compiler intrinsic modules without SDK library
 entries are outside this inventory.
@@ -62,6 +62,16 @@ source files changed after verification. Edit observable operations in `cases.py
 and rendering in `generate.py` / `aggregate.py`; new import-table or package
 entries require explicit examples rather than silently disappearing.
 
-The descriptor constructor entry has a separate focused six-frontend check.
-Its rows retain their own input hashes in `verification.json`; the earlier
-aggregate results were not rerun for this addition.
+The descriptor constructor and dictionary adapter entries each have a focused
+six-frontend check. Their rows retain their own input hashes in
+`verification.json`. The six earlier aggregate results cover 72 entries and
+were not rerun for either addition. Current aggregate sources include the new
+entries; those complete programs remain unverified at their current hashes.
+The dictionary entry exercises the shared C99 factory with frontend callbacks.
+CPython dictionary behavior is compared separately by the reference fixtures
+under `tests/coverage/python/programs/dict_*.py`.
+
+For a focused update, use `generate.py --module builtins.dictionary`,
+`verify.py --module builtins.dictionary --output /tmp/zx-python-dictionary`,
+and `report.py --module builtins.dictionary /tmp/zx-python-dictionary/results.json`.
+The focused report preserves prior rows and their original verification scope.

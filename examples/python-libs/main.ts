@@ -74,6 +74,7 @@ import * as m69 from "../../modules/python/builtin_io.c";
 import * as m70 from "../../modules/python/exceptions.c";
 import * as m71 from "../../modules/python/slices.c";
 import * as m72 from "../../modules/python/descriptors.c";
+import * as m73 from "../../modules/python/dictionary.c";
 
 const add = (a: number, b: number) => a + b;
 
@@ -998,5 +999,71 @@ export function main() {
       throw new Error("m72.classmethod(add).__func__(4, 5)");
     }
     print("PASS builtins.descriptors -> modules/python/descriptors.c");
+  }
+
+  {
+    const d = m73.create(
+      (key: any) => key,
+      (stored: any, query: any) => stored === query,
+      null,
+      (value: any) => "value",
+      (value: any) => value,
+      null,
+      (source: any) => source,
+      (source: any, key: any) => source[key]
+    );
+    d.__setitem__(7, null);
+    if (!(d.__len__() == 1)) {
+      throw new Error("d.__len__()");
+    }
+    if (!(d.__contains__(7) == true)) {
+      throw new Error("d.__contains__(7)");
+    }
+    if (!((d.get(7) === null) == true)) {
+      throw new Error("d.get(7) is None");
+    }
+    d.__setitem__(9, 31);
+    const view = d.keys();
+    if (!(view.__len__() == 2)) {
+      throw new Error("view.__len__()");
+    }
+    const iterator = d.__iter__();
+    if (!(iterator.__next__() == 7)) {
+      throw new Error("iterator.__next__()");
+    }
+    const copy = d.copy();
+    d.__setitem__(7, 19);
+    if (!((copy.get(7) === null) == true)) {
+      throw new Error("copy.get(7) is None");
+    }
+    const mapping = m73.mapping(d);
+    const alias = m73.adopt(
+      m73.create(
+        (key: any) => key,
+        (stored: any, query: any) => stored === query,
+        null,
+        (value: any) => "value",
+        (value: any) => value,
+        null,
+        (source: any) => source,
+        (source: any, key: any) => source[key]
+      ),
+      mapping
+    );
+    alias.__setitem__(7, 41);
+    if (!(d.get(7) == 41)) {
+      throw new Error("d.get(7)");
+    }
+    if (!(d.pop(7) == 41)) {
+      throw new Error("d.pop(7)");
+    }
+    if (!(view.__len__() == 1)) {
+      throw new Error("view.__len__()");
+    }
+    d.clear();
+    if (!(d.__len__() == 0)) {
+      throw new Error("d.__len__()");
+    }
+    print("PASS builtins.dictionary -> modules/python/dictionary.c");
   }
 }

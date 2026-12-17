@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no example authored. U is not a pass or a proven implementation defect.
 
-240 example entries / 240 manifest library entries outside the Python compatibility inventory.
+241 example entries / 241 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -191,6 +191,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/react:webview` | [react/webview.c](../../modules/react/webview.c) | P | P | P | P | P | P |
 | `ziran/records:order` | [records/order.ts](../../modules/records/order.ts) | P | P | P | P | P | P |
 | `ziran/records:records` | [records/records.ts](../../modules/records/records.ts) | P | P | P | P | P | P |
+| `ziran/records:keymap` | [records/keymap.c](../../modules/records/keymap.c) | P | P | P | P | P | P |
 | `ziran/rpc:reply` | [rpc/reply.ts](../../modules/rpc/reply.ts) | P | P | P | P | P | P |
 | `ziran/scroll:index` | [scroll/index.ts](../../modules/scroll/index.ts) | P | P | P | P | P | P |
 | `ziran/server:server` | [server/server.ts](../../modules/server/server.ts) | P | P | P | P | P | P |
@@ -247,6 +248,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 240}; ts {'passed': 240}; js {'passed': 240}; lua {'passed': 240}; c99 {'passed': 240}; java {'passed': 240}.
+Per frontend: python {'passed': 241}; ts {'passed': 241}; js {'passed': 241}; lua {'passed': 241}; c99 {'passed': 241}; java {'passed': 241}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

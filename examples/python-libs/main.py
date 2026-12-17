@@ -72,6 +72,7 @@ import builtins as m69
 import builtins as m70
 import builtins as m71
 import builtins as m72
+from entries.builtins_dictionary.binding import Library as m73
 import tkinter as tk
 def add(a, b):
     return a + b
@@ -530,6 +531,30 @@ def example_72():
     assert m72.classmethod(add).__func__(4, 5) == 9, "m72.classmethod(add).__func__(4, 5)"
     print("PASS builtins.descriptors -> modules/python/descriptors.c")
 
+def example_73():
+    d = m73.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key]))
+    d.__setitem__(7, None)
+    assert d.__len__() == 1, "d.__len__()"
+    assert d.__contains__(7) == True, "d.__contains__(7)"
+    assert (d.get(7) is None) == True, "d.get(7) is None"
+    d.__setitem__(9, 31)
+    view = d.keys()
+    assert view.__len__() == 2, "view.__len__()"
+    iterator = d.__iter__()
+    assert iterator.__next__() == 7, "iterator.__next__()"
+    copy = d.copy()
+    d.__setitem__(7, 19)
+    assert (copy.get(7) is None) == True, "copy.get(7) is None"
+    mapping = m73.mapping(d)
+    alias = m73.adopt(m73.create((lambda key: key), (lambda stored, query: (stored == query)), None, (lambda value: "value"), (lambda value: value), None, (lambda source: source), (lambda source, key: source[key])), mapping)
+    alias.__setitem__(7, 41)
+    assert d.get(7) == 41, "d.get(7)"
+    assert d.pop(7) == 41, "d.pop(7)"
+    assert view.__len__() == 1, "view.__len__()"
+    d.clear()
+    assert d.__len__() == 0, "d.__len__()"
+    print("PASS builtins.dictionary -> modules/python/dictionary.c")
+
 example_0()
 example_1()
 example_2()
@@ -603,3 +628,4 @@ example_69()
 example_70()
 example_71()
 example_72()
+example_73()

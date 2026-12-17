@@ -12,6 +12,7 @@ import textwrap
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / 'python-libs'))
+import callbacks
 _front_spec = importlib.util.spec_from_file_location('python_example_frontends', HERE.parent / 'python-libs/generate.py')
 front = importlib.util.module_from_spec(_front_spec)
 _front_spec.loader.exec_module(front)
@@ -44,24 +45,22 @@ def fixture_alias(module, name):
 
 
 def render(node, lang):
-    if isinstance(node, ast.Lambda):
-        if node.args.vararg or node.args.kwarg or node.args.kwonlyargs or node.args.defaults:
-            raise ValueError('Example callbacks require fixed named arguments')
-        name, captures, _ = CALLBACKS[ast.dump(node)]
-        parameters = [argument.arg for argument in node.args.args]
-        arguments = ', '.join(parameters)
-        expression = render(node.body, lang)
-        if lang == 'python':
-            return '(lambda' + (' ' + arguments if arguments else '') + ': ' + expression + ')'
-        if lang in ('ts', 'js'):
-            typed = ', '.join(parameter + (': any' if lang == 'ts' else '') for parameter in parameters)
-            return '((' + typed + ') => ' + expression + ')'
-        if lang == 'lua':
-            return '(function(' + arguments + ') return ' + expression + ' end)'
+    callback = callbacks.expression(node, lang, CALLBACKS, render)
+    if callback is not None:
+        return callback
+    if isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], (ast.Eq, ast.NotEq)):
+        left, right = render(node.left, lang), render(node.comparators[0], lang)
+        negate = isinstance(node.ops[0], ast.NotEq)
+        if lang == 'c99':
+            return 'zx_bool(' + ('!' if negate else '') + 'zx_equal(' + left + ', ' + right + '))'
         if lang == 'java':
-            return 'Values.get(' + name + ', "apply")'
-        context = 'zx_props(' + ', '.join(part for capture in captures for part in (json.dumps(capture), capture)) + ')' if captures else 'zx_object()'
-        return 'zxv_bind(' + name + ', ' + context + ')'
+            return ('!' if negate else '') + 'Values.equal(' + left + ', ' + right + ')'
+        op = ('~=' if negate else '==') if lang == 'lua' else ('!=' if negate else '==') if lang == 'python' else ('!==' if negate else '===')
+        return '(' + left + ' ' + op + ' ' + right + ')'
+    if isinstance(node, ast.Attribute) and lang == 'java' and isinstance(node.value, ast.Name):
+        parameters = {argument.arg for _, _, callback in CALLBACKS.values() for argument in callback.args.args}
+        if node.value.id in parameters:
+            return 'Values.get(' + render(node.value, lang) + ', ' + json.dumps(node.attr) + ')'
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'fixture':
         module, name = [ast.literal_eval(arg) for arg in node.args[:2]]
         alias = fixture_alias(module, name)
@@ -253,14 +252,7 @@ def generate(entry, operations):
     folder = HERE / 'entries' / re.sub(r'[^a-zA-Z0-9_]', '_', entry['module'])
     folder.mkdir(parents=True, exist_ok=True)
     trees = [ast.parse(source) for source, _ in operations]
-    local_names = {statement.targets[0].id for tree in trees for statement in tree.body if isinstance(statement, ast.Assign)}
-    CALLBACKS = {}
-    for tree in trees:
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Lambda) and ast.dump(node) not in CALLBACKS:
-                parameters = {argument.arg for argument in node.args.args}
-                captures = sorted(({name.id for name in ast.walk(node.body) if isinstance(name, ast.Name)} & local_names) - parameters)
-                CALLBACKS[ast.dump(node)] = ('_callback_' + str(len(CALLBACKS)), captures, node)
+    CALLBACKS = callbacks.collect(trees)
     deferred = [tree.body[0] for tree in trees if isinstance(tree.body[0], ast.Expr)
                 and isinstance(tree.body[0].value, ast.Call)
                 and isinstance(tree.body[0].value.func, ast.Name)
@@ -327,26 +319,11 @@ def generate(entry, operations):
             text = '-- ' + notice + f'\nlocal m = require("{path}")\nlocal values = require("../../../python-libs/values.c")\nlocal function add(a, b) return a + b end\n' + code + '\n'
         elif lang == 'c99':
             code = code.replace(', add,', ', zxv_callback(add),')
-            callbacks = ''
-            for name, captures, node in CALLBACKS.values():
-                callbacks += 'static Value ' + name + '(Value context, Value arguments) {\n(void)arguments;\n'
-                callbacks += ''.join('Value ' + capture + ' = zx_get(context, ' + json.dumps(capture) + ');\n' for capture in captures)
-                callbacks += ''.join('Value ' + argument.arg + ' = zx_get(arguments, ' + str(index) + ');\n' for index, argument in enumerate(node.args.args))
-                callbacks += 'return ' + render(node.body, lang) + ';\n}\n'
-            text = '// ' + notice + '\n#include <zx.h>\n#include <math.h>\nstatic Value add(double a, double b) { return zx(a + b); }\n' + callbacks + 'int main(void) {\n' + code + '\nreturn 0;\n}\n'
+            callback_code = callbacks.c99(CALLBACKS, render)
+            text = '// ' + notice + '\n#include <zx.h>\n#include <math.h>\nstatic Value add(double a, double b) { return zx(a + b); }\n' + callback_code + 'int main(void) {\n' + code + '\nreturn 0;\n}\n'
         else:
-            for name, captures, node in CALLBACKS.values():
-                parameters = ', '.join(argument.arg for argument in node.args.args)
-                arity = len(node.args.args)
-                declaration = ('ExampleCallback' + str(arity) + ' ' + name + ' = (' + parameters + ') -> { return ' + render(node.body, lang) + '; };\n') if arity else ('ExampleCallback ' + name + ' = () -> { ' + render(node.body, lang) + '; return null; };\n')
-                lines = code.splitlines()
-                index = next(index for index, line in enumerate(lines) if 'Values.get(' + name + ',' in line)
-                lines.insert(index, declaration)
-                code = '\n'.join(lines)
+            code, interface = callbacks.java(code, CALLBACKS, render)
             code = re.sub(r'\bm\.', 'Library.', code).replace('.partial(add,', '.partial(Values.add,')
-            interface = 'interface ExampleCallback { Object apply(); }\n' if CALLBACKS else ''
-            for arity in sorted({len(node.args.args) for _, _, node in CALLBACKS.values()} - {0}):
-                interface += 'interface ExampleCallback' + str(arity) + ' { Object apply(' + ', '.join('Object arg' + str(index) for index in range(arity)) + '); }\n'
             text = '// ' + notice + '\nimport examples.Library;\nimport examples.Values;\n' + interface + 'public class Main { public static void main(String[] args) {\n' + code + '\n} }\n'
         if lang in ('ts', 'js'):
             imports = ''.join('import { ' + name + ' as ' + fixture_alias(module, name) + ' } from "../../' + module + '";\n' for module, name in fixture_imports)

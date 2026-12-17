@@ -79,6 +79,7 @@ P = asserted behavior passed; C = limited checks only; F = failed.
 | `builtins.exceptions` | [python/exceptions.c](../../modules/python/exceptions.c) | P | P | P | P | P | P |
 | `builtins.slices` | [python/slices.c](../../modules/python/slices.c) | P | P | P | P | P | P |
 | `builtins.descriptors` | [python/descriptors.c](../../modules/python/descriptors.c) | P | P | P | P | P | P |
+| `builtins.dictionary` | [python/dictionary.c](../../modules/python/dictionary.c) | P | P | P | P | P | P |
 
 The six complete entry points: python passed (72 entries), ts passed (72 entries), js passed (72 entries), lua passed (72 entries), c99 passed (72 entries), java passed (72 entries).
 
@@ -86,3 +87,5 @@ The Tk examples verify No and Cancel responses from real dialogs on a private di
 
 The descriptor row comes from a separate focused six-frontend run. Earlier rows
 and complete entry-point results retain their original hashes and run scope.
+
+The complete entry-point results above retain their earlier input hashes. Current aggregate sources contain 74 entries and were not reverified by this focused update.

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Generate six ZX frontend examples from inspected module operations."""
 import ast
+import argparse
+import callbacks
 import json
 from pathlib import Path
 import re
@@ -11,13 +13,14 @@ ROOT = HERE.parents[1]
 LANGS = ('python', 'ts', 'js', 'lua', 'c99', 'java')
 PREFIX = '../../../../modules/'
 CURRENT = None
+CALLBACKS = {}
 
 
 def inventory():
     parser = (ROOT / 'src/compiler/python/parser.c').read_text()
     table = parser.split('static const char *stdlib_module(', 1)[1].split('for (size_t i', 1)[0]
     entries = re.findall(r'\{"([^"\\]+)", "([^"\\]+)"\}', table)
-    entries.extend([('builtins.buffers', 'python/buffers.c'), ('builtins.io', 'python/builtin_io.c'), ('builtins.exceptions', 'python/exceptions.c'), ('builtins.slices', 'python/slices.c'), ('builtins.descriptors', 'python/descriptors.c')])
+    entries.extend([('builtins.buffers', 'python/buffers.c'), ('builtins.io', 'python/builtin_io.c'), ('builtins.exceptions', 'python/exceptions.c'), ('builtins.slices', 'python/slices.c'), ('builtins.descriptors', 'python/descriptors.c'), ('builtins.dictionary', 'python/dictionary.c')])
     result = []
     for name, source in entries:
         package = json.loads((ROOT / 'modules' / source.split('/')[0] / 'zx-package.json').read_text())
@@ -39,13 +42,36 @@ def inventory():
 
 def literal(x, lang):
     if x is None:
-        return {'python': 'None', 'lua': 'nil', 'c99': 'zx_null()'}.get(lang, 'null')
+        return {'python': 'None', 'lua': 'values.nullValue', 'c99': 'zx_null()'}.get(lang, 'null')
     if isinstance(x, bool):
         return str(x) if lang == 'python' else ('zx_bool(%d)' % x if lang == 'c99' else str(x).lower())
+    if lang == 'java' and isinstance(x, str) and len(json.dumps(x, ensure_ascii=False)) > 32:
+        # Keep generated literals below clang-format's split threshold. Repeated
+        # splitting of a long Java concatenation otherwise changes a second pass.
+        parts, part = [], ''
+        for char in x:
+            if len(json.dumps(part + char, ensure_ascii=False)) > 32:
+                parts.append(json.dumps(part, ensure_ascii=False))
+                part = ''
+            part += char
+        parts.append(json.dumps(part, ensure_ascii=False))
+        return '(' + ' + '.join(parts) + ')'
     return json.dumps(x, ensure_ascii=False)
 
 
 def render(node, lang):
+    callback = callbacks.expression(node, lang, CALLBACKS, render)
+    if callback is not None:
+        return callback
+    if isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], (ast.Eq, ast.NotEq)):
+        left, right = render(node.left, lang), render(node.comparators[0], lang)
+        negate = isinstance(node.ops[0], ast.NotEq)
+        if lang == 'c99':
+            return 'zx_bool(' + ('!' if negate else '') + 'zx_equal(' + left + ', ' + right + '))'
+        if lang == 'java':
+            return ('!' if negate else '') + 'Values.equal(' + left + ', ' + right + ')'
+        op = ('~=' if negate else '==') if lang == 'lua' else ('!=' if negate else '==') if lang == 'python' else ('!==' if negate else '===')
+        return '(' + left + ' ' + op + ' ' + right + ')'
     if isinstance(node, ast.Constant):
         return literal(node.value, lang)
     if (isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd))
@@ -91,6 +117,8 @@ def render(node, lang):
                 source = CURRENT['source'] if obj == 'm' else 'tkinter/tkinter.c'
                 return f'zx_import("{PREFIX}{source}", "{node.attr}")'
             return f'zx_get({obj}, "{node.attr}")'
+        if lang == 'java' and isinstance(node.value, ast.Name) and any(node.value.id == argument.arg for _, _, callback in CALLBACKS.values() for argument in callback.args.args):
+            return 'Values.get(' + obj + ', ' + json.dumps(node.attr) + ')'
         if lang == 'java' and node.attr == 'new':
             return obj + '.create'
         return obj + '.' + node.attr
@@ -132,7 +160,21 @@ def body(entry, lang):
         node = ast.parse(source).body[0]
         if isinstance(node, ast.Assign):
             decl = {'python': '', 'lua': 'local ', 'c99': 'Value ', 'java': 'var '}.get(lang, 'const ')
-            line = decl + node.targets[0].id + ' = ' + render(node.value, lang)
+            target = node.targets[0]
+            if isinstance(target, ast.Name):
+                line = decl + target.id + ' = ' + render(node.value, lang)
+            elif isinstance(target, (ast.Attribute, ast.Subscript)):
+                obj = render(target.value, lang)
+                key = literal(target.attr, lang) if isinstance(target, ast.Attribute) else render(target.slice, lang)
+                value = render(node.value, lang)
+                if lang == 'c99':
+                    line = f'zx_set({obj}, {key}, {value})'
+                elif lang == 'java':
+                    line = f'Values.set({obj}, {key}, {value})'
+                else:
+                    line = render(target, lang) + ' = ' + value
+            else:
+                raise ValueError('Unsupported example assignment target: ' + ast.dump(target))
         elif expected is None:
             line = render(node.value, lang)
         else:
@@ -168,13 +210,22 @@ def body(entry, lang):
 
 
 def generate():
+    global CALLBACKS
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--module', action='append')
+    args = parser.parse_args()
     entries = inventory()
+    if args.module and set(args.module) - {entry['module'] for entry in entries}:
+        parser.error('Unknown module filter')
     generated = HERE / 'entries'
     generated.mkdir(exist_ok=True)
     for entry in entries:
+        if args.module and entry['module'] not in args.module:
+            continue
         folder = generated / entry['module'].replace('.', '_')
         folder.mkdir(exist_ok=True)
         trees = [ast.parse(src) for src, _ in CASES[Path(entry['source']).name]]
+        CALLBACKS = callbacks.collect(trees)
         exports = sorted({n.attr for tree in trees for n in ast.walk(tree) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == 'm'})
         bridge = ['#include <zx.h>', 'static void zx_module_init(void) {', 'Value api = zx_object();']
         for export in exports:
@@ -193,6 +244,8 @@ def generate():
             path = PREFIX + entry['source']
             if lang == 'python':
                 text = '# ' + provenance + '\nimport ' + ('builtins' if entry['module'].startswith('builtins.') else entry['module']) + ' as m\nimport tkinter as tk\n\ndef add(a, b):\n    return a + b\n\n' + code + '\n'
+                if entry['module'] == 'builtins.dictionary':
+                    text = text.replace('import builtins as m', 'from binding import Library as m')
                 filename = 'main.py'
             elif lang in ('ts', 'js'):
                 text = '// ' + provenance + f'\nimport {{ print }} from "ziran";\nimport * as m from "{path}";\nimport * as tk from "{PREFIX}tkinter/tkinter.c";\nconst add = (a, b) => a + b;\nexport function main() {{\n' + code + '\n}\n'
@@ -204,13 +257,14 @@ def generate():
                 filename = 'main.lua'
             elif lang == 'c99':
                 code = code.replace('zx_call(zx_import("' + path + '", "partial"), add,', 'zx_call(zx_import("' + path + '", "partial"), zxv_callback(add),')
-                text = '// ' + provenance + '\n#include <zx.h>\n#include <math.h>\nstatic Value add(double a, double b) { return zx(a + b); }\nint main(void) {\n' + code + '\nreturn 0;\n}\n'
+                text = '// ' + provenance + '\n#include <zx.h>\n#include <math.h>\nstatic Value add(double a, double b) { return zx(a + b); }\n' + callbacks.c99(CALLBACKS, render) + 'int main(void) {\n' + code + '\nreturn 0;\n}\n'
                 filename = 'main.c'
             else:
                 code = re.sub(r'\bm\.', 'Library.', code)
                 code = re.sub(r'\btk\.', 'Tk.', code)
                 code = code.replace('Library.partial(add,', 'Library.partial(Values.add,')
-                text = '// ' + provenance + '\nimport examples.Library;\nimport examples.Values;\nimport examples.Tk;\npublic class Main { public static void main(String[] args) {\n' + code + '\n} }\n'
+                code, interface = callbacks.java(code, CALLBACKS, render)
+                text = '// ' + provenance + '\nimport examples.Library;\nimport examples.Values;\nimport examples.Tk;\n' + interface + 'public class Main { public static void main(String[] args) {\n' + code + '\n} }\n'
                 filename = 'Main.java'
             if not uses_tk:
                 text = '\n'.join(line for line in text.split('\n') if not (
@@ -219,7 +273,8 @@ def generate():
             (folder / filename).write_text(text)
     (HERE / 'inventory.json').write_text(json.dumps(entries, indent=2) + '\n')
     from aggregate import write
-    write(entries)
+    if not args.module:
+        write(entries)
     print(f'Generated {len(entries)} imports × {len(LANGS)} frontends')
 
 

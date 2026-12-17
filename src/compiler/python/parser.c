@@ -1775,7 +1775,7 @@ static void comp(Python *p, Tree *n, const PyConsumer *consumer) {
   if (!generator) {
     emit(p, "%s;",
          consumer ? consumer->initial
-         : dict   ? "new Map()"
+         : dict   ? "$dict()"
          : set    ? "new Set()"
                   : "[]");
   }
@@ -1810,7 +1810,7 @@ static void comp(Python *p, Tree *n, const PyConsumer *consumer) {
     }
   }
   if (dict) {
-    emit(p, "$out.set(");
+    emit(p, "$put($out,");
     expr(p, field(n, "key"));
     emit(p, ",");
     expr(p, field(n, "value"));
@@ -1844,22 +1844,29 @@ static void comp(Python *p, Tree *n, const PyConsumer *consumer) {
 static const char *method_receivers(const char *name) {
   static const struct {
     const char *name, *types;
-  } methods[] = {{"append", "list"},     {"clear", "list"},
-                 {"copy", "list"},       {"count", "list tuple"},
-                 {"extend", "list"},     {"insert", "list"},
-                 {"pop", "list"},        {"reverse", "list"},
-                 {"sort", "list"},       {"get", "dict"},
-                 {"items", "dict"},      {"keys", "dict"},
-                 {"setdefault", "dict"}, {"update", "dict"},
-                 {"values", "dict"},     {"add", "set"},
-                 {"discard", "set"},     {"hex", "bytes bytearray memoryview"},
-                 {"join", "str bytes"},  {"splitlines", "str bytes"},
-                 {"encode", "str"},      {"decode", "bytes bytearray"},
-                 {"endswith", "str"},    {"find", "str"},
-                 {"islower", "str"},     {"isupper", "str"},
-                 {"lower", "str"},       {"replace", "str"},
-                 {"split", "str"},       {"startswith", "str"},
-                 {"strip", "str"},       {"upper", "str"}};
+  } methods[] = {{"__repr__", "dict"},     {"__ior__", "dict"},
+                 {"__ror__", "dict"},      {"__or__", "dict"},
+                 {"__eq__", "dict"},       {"__len__", "dict"},
+                 {"__reversed__", "dict"}, {"__iter__", "dict"},
+                 {"__contains__", "dict"}, {"__delitem__", "dict"},
+                 {"__setitem__", "dict"},  {"__getitem__", "dict"},
+                 {"append", "list"},       {"clear", "list dict"},
+                 {"copy", "list dict"},    {"count", "list tuple"},
+                 {"extend", "list"},       {"insert", "list"},
+                 {"pop", "list dict"},     {"reverse", "list"},
+                 {"sort", "list"},         {"get", "dict"},
+                 {"popitem", "dict"},      {"fromkeys", "dict"},
+                 {"items", "dict"},        {"keys", "dict"},
+                 {"setdefault", "dict"},   {"update", "dict"},
+                 {"values", "dict"},       {"add", "set"},
+                 {"discard", "set"},       {"hex", "bytes bytearray memoryview"},
+                 {"join", "str bytes"},    {"splitlines", "str bytes"},
+                 {"encode", "str"},        {"decode", "bytes bytearray"},
+                 {"endswith", "str"},      {"find", "str"},
+                 {"islower", "str"},       {"isupper", "str"},
+                 {"lower", "str"},         {"replace", "str"},
+                 {"split", "str"},         {"startswith", "str"},
+                 {"strip", "str"},         {"upper", "str"}};
 
   for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
     if (!strcmp(name, methods[i].name)) {
@@ -2013,22 +2020,48 @@ static void expr(Python *p, Tree *n) {
     expr(p, value);
     emit(p, ")");
   } else if (is(n, "Dict")) {
-    emit(p, "new Map([");
-    for (Tree *k = field(n, "keys"), *v = field(n, "values"); k;
-         k = more(k), v = more(v)) {
+    /* CPython 3.13.5 builds bounded groups of up to 17 pairs before
+       merging them. Small groups evaluate all pairs before hashing. */
+    emit(p, "(()=>{let $literal=null;");
+    Tree *k = field(n, "keys"), *v = field(n, "values");
+    while (k) {
       if (is(k, "NoneType")) {
-        emit(p, "...");
+        emit(p, "if($literal===null)$literal=$dict();$dictUnpack($literal,");
         expr(p, v);
-        emit(p, ",");
+        emit(p, ");");
+        k = more(k);
+        v = more(v);
+        continue;
+      }
+      int count = 0;
+      for (Tree *part = k; part && !is(part, "NoneType") && count < 17;
+           part = more(part)) {
+        count++;
+      }
+      emit(p, "{const $chunk=");
+      if (count <= 15) {
+        emit(p, "$dict([");
       } else {
-        emit(p, "[");
+        emit(p, "(()=>{const $chunk=$dict();");
+      }
+      for (int i = 0; i < count; i++, k = more(k), v = more(v)) {
+        if (count <= 15) {
+          if (i) {
+            emit(p, ",");
+          }
+          emit(p, "[");
+        } else {
+          emit(p, "$put($chunk,");
+        }
         expr(p, k);
         emit(p, ",");
         expr(p, v);
-        emit(p, "],");
+        emit(p, count <= 15 ? "]" : ");");
       }
+      emit(p, count <= 15 ? "]);" : "return $chunk;})();");
+      emit(p, "if($literal===null)$literal=$chunk;else $dictUnpack($literal,$chunk);}");
     }
-    emit(p, "])");
+    emit(p, "return $literal===null?$dict():$literal;})()");
   } else if (comprehension(n)) {
     comp(p, n, NULL);
   } else if (is(n, "Lambda")) {
@@ -2815,7 +2848,7 @@ static void pattern(Python *p, Tree *n, const char *subject) {
     if (is(n, "MatchMapping")) {
       emit(p, "if(!($s instanceof Map))return false;");
       if (rest) {
-        emit(p, "const $rest=new Map($s);");
+        emit(p, "const $rest=$method($s,'copy');");
       }
     }
     int index = 0, after = 0;
@@ -2824,9 +2857,11 @@ static void pattern(Python *p, Tree *n, const char *subject) {
       if (keys) {
         emit(p, "const $k=");
         expr(p, keys);
-        emit(p, ";if(!$s.has($k))return false;const $part=$s.get($k);");
+        emit(p,
+             ";const $missing={};const "
+             "$part=$method($s,'get',$k,$missing);if($part===$missing)return false;");
         if (rest) {
-          emit(p, "$rest.delete($k);");
+          emit(p, "$remove($rest,$k);");
         }
         keys = more(keys);
       } else if (is(v, "MatchStar")) {
@@ -3287,7 +3322,9 @@ static void block(Python *p, Tree *body) {
       }
     } else if (is(n, "AugAssign")) {
       const char *op = operator_name(p, field(n, "op"));
-      const char *apply = !strcmp(op, "+") || !strcmp(op, "*") ? "$inplace" : "$binary";
+      const char *apply = !strcmp(op, "+") || !strcmp(op, "*") || !strcmp(op, "|")
+                              ? "$inplace"
+                              : "$binary";
       if (is(t, "Subscript")) {
         emit(p, "{const $obj=");
         expr(p, field(t, "value"));
@@ -3492,6 +3529,7 @@ static size_t link_intrinsics(Python *p) {
                       {"$codecs", "python-codecs/codecs.c"},
                       {"$dates", "python-datetime/datetime.c"},
                       {"$descriptors", "python/descriptors.c"},
+                      {"$dictionaryAPI", "python/dictionary.c"},
                       {"$errors", "python/exception_registry.c"},
                       {"$fiGzip", "python-compression/gzip.c"},
                       {"$fiIo", "python-io/io.c"},

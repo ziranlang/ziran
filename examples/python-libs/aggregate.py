@@ -1,5 +1,8 @@
 """Keep the six original entry points as complete, asserted examples."""
 import re
+import ast
+import callbacks
+from pathlib import Path
 import generate as g
 
 
@@ -8,19 +11,26 @@ def write(entries):
     headers = {lang: [] for lang in g.LANGS}
     bodies = {lang: [] for lang in g.LANGS}
     java_bindings = ['examples.Values ./values.c', 'examples.Tk ./tk.c']
+    callback_code = []
+    callback_interfaces = set()
     bridge = ['#include <zx.h>', 'static void zx_module_init(void) {']
     for i, entry in enumerate(entries):
         module = entry['module']
         safe = module.replace('.', '_')
         path = g.PREFIX + entry['source']
-        headers['python'].append(f'import {"builtins" if module.startswith("builtins.") else module} as m{i}')
+        headers['python'].append(f'from entries.{safe}.binding import Library as m{i}' if module == 'builtins.dictionary' else f'import {"builtins" if module.startswith("builtins.") else module} as m{i}')
         for lang in ('ts', 'js'):
             headers[lang].append(f'import * as m{i} from "{path}";')
         java_bindings.append(f'examples.Module{i} ./bridge.c')
         headers['java'].append(f'import examples.Module{i};')
         bridge.append(f'zxv_export("Module{i}", zx_import("./entries/{safe}/binding.c", "Library"), "any");')
+        g.CALLBACKS = callbacks.collect([ast.parse(source) for source, _ in g.CASES[Path(entry['source']).name]], '_callback_' + str(i) + '_')
+        callback_code.append(callbacks.c99(g.CALLBACKS, g.render))
         for lang in g.LANGS:
             code = g.body(entry, lang)
+            if lang == 'java':
+                code, interface = callbacks.java(code, g.CALLBACKS, g.render)
+                callback_interfaces.update(interface.splitlines())
             code = re.sub(r'\bm\.', f'Module{i}.' if lang == 'java' else f'm{i}.', code)
             if lang == 'python':
                 code = 'def example_' + str(i) + '():\n' + '\n'.join('    ' + line for line in code.splitlines())
@@ -51,9 +61,9 @@ def write(entries):
             text = '-- ' + notice + '\nlocal tk = require("../../modules/tkinter/tkinter.c")\nlocal values = require("./values.c")\nlocal function add(a, b) return a + b end\n' + body + '\n'
             filename = 'main.lua'
         elif lang == 'c99':
-            text = '// ' + notice + '\n#include <zx.h>\n#include <math.h>\nstatic Value add(double a, double b) { return zx(a + b); }\nint main(void) {\n' + body + '\nreturn 0;\n}\n'
+            text = '// ' + notice + '\n#include <zx.h>\n#include <math.h>\nstatic Value add(double a, double b) { return zx(a + b); }\n' + ''.join(callback_code) + 'int main(void) {\n' + body + '\nreturn 0;\n}\n'
             filename = 'main.c'
         else:
-            text = '// ' + notice + '\nimport examples.Values;\nimport examples.Tk;\n' + header + '\npublic class Main { public static void main(String[] args) {\n' + body + '\n} }\n'
+            text = '// ' + notice + '\nimport examples.Values;\nimport examples.Tk;\n' + header + '\n' + '\n'.join(sorted(callback_interfaces)) + '\npublic class Main { public static void main(String[] args) {\n' + body + '\n} }\n'
             filename = 'Main.java'
         (g.HERE / filename).write_text(text)

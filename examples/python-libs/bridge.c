@@ -88,4 +88,6 @@ static void zx_module_init(void) {
              "any");
   zxv_export("Module72",
              zx_import("./entries/builtins_descriptors/binding.c", "Library"), "any");
+  zxv_export("Module73",
+             zx_import("./entries/builtins_dictionary/binding.c", "Library"), "any");
 }

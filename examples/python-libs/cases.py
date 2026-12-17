@@ -1,5 +1,24 @@
 """Observable module operations rendered into each frontend, not a demo bridge."""
 CASES = {
+    'dictionary.c': [
+        ('d = m.create(lambda key: key, lambda stored, query: stored == query, '
+         'None, lambda value: "value", lambda value: value, None, '
+         'lambda source: source, lambda source, key: source[key])', None),
+        ('d.__setitem__(7, None)', None), ('d.__len__()', 1),
+        ('d.__contains__(7)', True), ('d.get(7) is None', True),
+        ('d.__setitem__(9, 31)', None), ('view = d.keys()', None),
+        ('view.__len__()', 2), ('iterator = d.__iter__()', None),
+        ('iterator.__next__()', 7), ('copy = d.copy()', None),
+        ('d.__setitem__(7, 19)', None), ('copy.get(7) is None', True),
+        ('mapping = m.mapping(d)', None),
+        ('alias = m.adopt(m.create(lambda key: key, '
+         'lambda stored, query: stored == query, None, lambda value: "value", '
+         'lambda value: value, None, lambda source: source, '
+         'lambda source, key: source[key]), mapping)', None),
+        ('alias.__setitem__(7, 41)', None), ('d.get(7)', 41),
+        ('d.pop(7)', 41), ('view.__len__()', 1), ('d.clear()', None),
+        ('d.__len__()', 0),
+    ],
     'descriptors.c': [('p = m.property(add)', None), ('p.fget(6, 7)', 13),
         ('q = p.setter(add)', None), ('q.fset(7, 8)', 15), ('p.fset is None', True),
         ('m.staticmethod(add).__func__(3, 4)', 7), ('m.classmethod(add).__func__(4, 5)', 9)],

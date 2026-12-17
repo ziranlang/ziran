@@ -24,6 +24,12 @@ static Value get(Value unused, Value args) {
   return zxv_get(zx_get(args, 0), zx_get(args, 1));
 }
 
+static Value set(Value unused, Value args) {
+  (void)unused;
+  zxv_set(zx_get(args, 0), zx_get(args, 1), zx_get(args, 2));
+  return zx_null();
+}
+
 static Value add(Value unused, Value args) {
   (void)unused;
   return zx(zx_number(zx_get(args, 0)) + zx_number(zx_get(args, 1)));
@@ -35,14 +41,17 @@ static Value equal(Value unused, Value args) {
 }
 
 static void zx_module_init(void) {
+  zxv_export("nullValue", zx_null(), "null");
   zxv_export("get", zxv_bind(get, zx_null()), "(object: any, key: any) => any");
   zxv_export("bytes", zxv_bind(bytes, zx_null()), "(data: any) => Uint8Array");
-  Value api = zx_props(
-      "equal", zxv_bind(equal, zx_null()), "array", zxv_bind(array, zx_null()),
-      "record", zxv_bind(record, zx_null()), "bytes", zxv_bind(bytes, zx_null()), "get",
-      zxv_bind(get, zx_null()), "add", zxv_bind(add, zx_null()));
+  Value api =
+      zx_props("equal", zxv_bind(equal, zx_null()), "array", zxv_bind(array, zx_null()),
+               "record", zxv_bind(record, zx_null()), "bytes",
+               zxv_bind(bytes, zx_null()), "get", zxv_bind(get, zx_null()), "add",
+               zxv_bind(add, zx_null()), "set", zxv_bind(set, zx_null()));
   zxv_export("Values", api,
              "{ equal(a: any, b: any): boolean; array(...items: any[]): any; "
              "record(...pairs: any[]): any; bytes(data: any): any; get(object: any, "
-             "key: any): any; add(a: number, b: number): number }");
+             "key: any): any; set(object: any, key: any, value: any): void; add(a: "
+             "number, b: number): number }");
 }

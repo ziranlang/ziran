@@ -1599,7 +1599,9 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     m->globals = alloc(m->slots, sizeof *m->globals);
     for (uint32_t k = 0; k < m->slots; k++) {
       uint32_t type = word(in);
-      require03(in, type == V3_DYN || type == V3_I32, "unsupported global type");
+      require03(in, type == V3_DYN || type == V3_I32 || type == V3_I64 || type == V3_F32 ||
+                        type == V3_F64,
+                "unsupported global type");
       if (type != V3_DYN) {
         if (!m->types) {
           m->types = alloc(m->slots, 1);

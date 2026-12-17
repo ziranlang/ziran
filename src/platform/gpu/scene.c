@@ -1271,15 +1271,17 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
     if (!command_clip(&b, p)) {
       break;
     }
+    if (p->kind == PaintTransformBegin && !app_transform_group(p)) {
+      b.state = saved;
+      continue;
+    }
     if (p->kind == PaintTransformBegin) {
       if (depth == GPU_MAX_GROUPS) {
         fail(&b, "transform nesting exceeded");
         break;
       }
       stack[depth++] = saved;
-      if (app_transform_group(p)) {
-        app_transform_multiply(saved.matrix, p->transform, b.state.matrix);
-      }
+      app_transform_multiply(saved.matrix, p->transform, b.state.matrix);
       continue;
     }
     if (p->kind == PaintOpacityBegin) {

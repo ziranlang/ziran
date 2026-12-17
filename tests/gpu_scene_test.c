@@ -588,6 +588,7 @@ static App *scene_app(void) {
   a->paint[a->npaint - 1].shape_count = 1;
   a->paint[a->npaint - 1].shape =
       (AppShape){.kind = APP_SHAPE_CIRCLE, .x = 90, .y = 60, .w = 20, .h = 20};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintTransformBegin};
   a->paint[a->npaint++] = (AppPaint){
       .kind = PaintTransformBegin, .index = 1, .transform = {1, 0, 0, 1, 30, 0}};
   rect(a, 2, 90, 10, 10, 0, 0xff0000);

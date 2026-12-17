@@ -145,17 +145,23 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
     out.push(`if(${mismatch})badArgument();`);
   });
   // Crossing into Wasm and synchronizing C storage costs more than a few
-  // scalar operations. Enter at loops and substantial arithmetic blocks.
+  // scalar operations. Enter at loops and substantial scalar arithmetic blocks.
+  // A storage leaf without a loop pays a full copy per call (often per pixel).
   // Small callees still compile as part of a larger numeric graph.
   const numeric =
     !fn.captures &&
     fn.parameters.every((type) => type === 1) &&
     code.some(([op]) => op === OP.BINARY) &&
     !code.some(
-      ([op]) => op === OP.METHOD || op === OP.CLOSURE || op === OP.CELL_LOCAL
+      ([op, , id, ...captures]) =>
+        op === OP.METHOD ||
+        op === OP.CELL_LOCAL ||
+        (op === OP.CLOSURE &&
+          (captures.length > 0 || program.functions[id]?.captures !== 0))
     ) &&
     (flow.before.some((labels) => labels.some(({ kind }) => kind === "loop")) ||
-      code.filter(([op]) => op === OP.BINARY).length >= 16);
+      (code.filter(([op]) => op === OP.BINARY).length >= 16 &&
+        !code.some(([op]) => op === OP.GET || op === OP.SET)));
   if (numeric) {
     out.push(
       `const kernel=vm.numeric?.[${id}];`,

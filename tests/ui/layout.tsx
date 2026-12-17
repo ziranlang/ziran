@@ -52,6 +52,12 @@ export default (
       >
         <button id="inside">Outside {outside.value}</button>
       </div>
+      <label id="wrap" style="display:inline-flex;align-items:center">
+        <span style="padding:12px">
+          <input id="wrapped" type="checkbox" />
+        </span>
+        <span style="margin-left:8px">Allow</span>
+      </label>
       <input id="nick" defaultValue="Mira" />
       <textarea id="note" defaultValue="Draft" />
       <textarea

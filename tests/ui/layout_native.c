@@ -90,6 +90,11 @@ int main(int argc, char **argv) {
   assert(strstr(find("escapes")->text, "Escapes 1"));
 
   assert(find("grow")->h == 80 && find("short")->h == 18);
+  Node *wrap = find("wrap");
+  assert(wrap->w > 0 && !(flags("wrapped") & A11Y_CHECKED));
+  zx_ui_pointer_down(wrap->x + wrap->w / 2, wrap->y + wrap->h / 2, "mouse");
+  zx_ui_pointer_tap(wrap->x + wrap->w / 2, wrap->y + wrap->h / 2);
+  assert(flags("wrapped") & A11Y_CHECKED);
   zx_ui_update();
   int before = atoi(strstr(find("inside")->text, " ") + 1);
   Node *inside = find("inside");

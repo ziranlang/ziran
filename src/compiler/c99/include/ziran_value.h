@@ -208,85 +208,13 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 
 /* Decode a counted UTF-8 range to a ZX string, replacing malformed
  * sequences with U+FFFD. ZX strings store UTF-16 units on every runner.
- * Units are joined in bounded chunks, which keeps decoding linear in the
- * length of the text. The portable compiler lowers direct calls to shared
- * bulk instructions; these bodies run when the same source is built into a
- * native provider. */
-static zx_value __zxv_decode_units(const unsigned char *at, unsigned int count) {
-  zx_value chunks = zxv_array();
-  zx_value units = zxv_array();
-  unsigned int chunk_count = 0;
-  unsigned int unit_count = 0;
-  const unsigned char *end = at + count;
-  while (at < end) {
-    unsigned int first = *at++;
-    unsigned int code = first;
-    unsigned int remaining = 0;
-    unsigned int minimum = 0;
-    if (first >= 0xc2 && first <= 0xdf) {
-      code = first & 31;
-      remaining = 1;
-      minimum = 0x80;
-    } else if (first >= 0xe0 && first <= 0xef) {
-      code = first & 15;
-      remaining = 2;
-      minimum = 0x800;
-    } else if (first >= 0xf0 && first <= 0xf4) {
-      code = first & 7;
-      remaining = 3;
-      minimum = 0x10000;
-    } else if (first >= 0x80) {
-      code = 0xfffd;
-    }
-    while (remaining && at < end && *at >= 0x80 && *at <= 0xbf) {
-      code = code * 64 + (*at++ & 63);
-      remaining--;
-    }
-    if (remaining || code < minimum || code > 0x10ffff ||
-        (code >= 0xd800 && code <= 0xdfff)) {
-      code = 0xfffd;
-    }
-    if (code > 0xffff) {
-      code -= 0x10000;
-      zxv_set(units, zxv_number(unit_count++), zxv_char(0xd800 + code / 1024));
-      code = 0xdc00 + code % 1024;
-    }
-    zxv_set(units, zxv_number(unit_count++), zxv_char(code));
-    if (unit_count >= 4096) {
-      zxv_set(chunks, zxv_number(chunk_count++),
-              zxv_method1(units, "join", __zxv_empty_string()));
-      units = zxv_array();
-      unit_count = 0;
-    }
-  }
-  zxv_set(chunks, zxv_number(chunk_count),
-          zxv_method1(units, "join", __zxv_empty_string()));
-  return zxv_method1(chunks, "join", __zxv_empty_string());
-}
-
-static zx_value __zxv_decode_utf8(const char *text) {
-  zx_value literal = __zxv_literal_string(text);
-  if (zxv_is_string(literal)) {
-    return literal;
-  }
-  unsigned int length = 0;
-  while (text[length]) {
-    length++;
-  }
-  return __zxv_decode_units((const unsigned char *)text, length);
-}
-
-static zx_value __zxv_string_from_utf8(const void *bytes, unsigned int count) {
-  return __zxv_decode_units(bytes, count);
-}
-
-static zx_value __zxv_array_from(const zx_value *values, unsigned int count) {
-  zx_value array = zxv_array();
-  for (unsigned int i = 0; i < count; i++) {
-    zxv_set(array, zxv_number(i), values[i]);
-  }
-  return array;
-}
+ * The portable compiler lowers direct calls to shared bulk instructions,
+ * and the native-provider path provides the entries against the same
+ * decoder the runner uses, so both builds decode identically. A provider
+ * build without the entries fails to link by name. */
+zx_value __zxv_decode_utf8(const char *text);
+zx_value __zxv_string_from_utf8(const void *bytes, unsigned int count);
+zx_value __zxv_array_from(const zx_value *values, unsigned int count);
 
 #define zxv_string __zxv_decode_utf8
 #define zxv_string_from_utf8 __zxv_string_from_utf8

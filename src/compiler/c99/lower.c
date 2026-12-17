@@ -2324,20 +2324,19 @@ static uint32_t linear_intrinsic(Emit *e, CExpr *x, const char *name) {
 /* Library and ZX value builtins. Returns 0 for an ordinary C function. */
 static int linear_builtin(Emit *e, CExpr *x, CVar *var, uint32_t *out) {
   const char *name = var->name;
-  if (var->function && !strcmp(name, "__zxv_decode_utf8") && x->args &&
-      !x->args->next) {
+  if (!strcmp(name, "__zxv_decode_utf8") && x->args && !x->args->next) {
     *out = linear_text(e, x->args);
     return 1;
   }
-  if (var->function && !strcmp(name, "__zxv_string_from_utf8") && x->args &&
-      x->args->next && !x->args->next->next) {
+  if (!strcmp(name, "__zxv_string_from_utf8") && x->args && x->args->next &&
+      !x->args->next->next) {
     CType *word = linear_word();
     uint32_t address = linear_argument(e, x->args, 0, word);
     uint32_t bytes = linear_argument(e, x->args, 1, word);
     *out = linear_memory(e, ZX_MEMORY_TEXT_BYTES, address, bytes, bytes);
     return 1;
   }
-  if (var->function && !strcmp(name, "__zxv_array_from") && x->args && x->args->next &&
+  if (!strcmp(name, "__zxv_array_from") && x->args && x->args->next &&
       !x->args->next->next) {
     CType *word = linear_word();
     uint32_t address = linear_argument(e, x->args, 0, word);

@@ -1696,6 +1696,11 @@
   `zxv_string` keeps its NUL-terminated form and malformed UTF-8 becomes
   U+FFFD in every path.
 
+- Native provider builds and ZX images of the same C module now share one
+  decoder: the bulk value entries are declared against the runner's decoder
+  instead of carrying a second copy of UTF-8 decoding in the portable header,
+  and a provider build without them fails to link by name.
+
 ### TypeScript
 
 - Distinguish duplicate fields from method overloads, infer class indexes from

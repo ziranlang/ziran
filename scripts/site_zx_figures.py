@@ -51,8 +51,8 @@ def inspect(path: Path) -> dict:
     return json.loads(run('inspect', path, '--graph'))
 
 
-def plural(count: int, noun: str) -> str:
-    return f'{count} {noun}{"" if count == 1 else "s"}'
+def plural(count: int, noun: str, many: str | None = None) -> str:
+    return f'{count} {noun if count == 1 else many or noun + "s"}'
 
 
 def quoted(text: str) -> str:

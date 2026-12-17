@@ -1,0 +1,218 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const emcc =
+  process.env.EMCC ?? path.join(os.homedir(), "emsdk/upstream/emscripten/emcc");
+const output = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-gpu-web-"));
+
+function page() {
+  return async () => {
+    const counts = { calls: 0, texImage2D: 0, drawArrays: 0 };
+    const raw = {};
+    const proto = WebGL2RenderingContext.prototype;
+    for (const name of Object.getOwnPropertyNames(proto)) {
+      const descriptor = Object.getOwnPropertyDescriptor(proto, name);
+      if (name === "constructor" || typeof descriptor.value !== "function") {
+        continue;
+      }
+      const original = descriptor.value;
+      raw[name] = original;
+      proto[name] = function (...args) {
+        counts.calls++;
+        if (name in counts) {
+          counts[name]++;
+        }
+        return original.apply(this, args);
+      };
+    }
+    const { default: load } = await import("/gpu-web.mjs");
+    const module = await load();
+    const gl = document.getElementById("canvas").getContext("webgl2");
+    const ink = (x, y, width, height, canvas) => {
+      const pixels = new Uint8Array(width * height * 4);
+      raw.readPixels.call(
+        gl,
+        x,
+        canvas - y - height,
+        width,
+        height,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        pixels
+      );
+      let white = 0,
+        green = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        white += pixels[i] > 200 && pixels[i + 1] > 200 && pixels[i + 2] > 200;
+        green += pixels[i] < 60 && pixels[i + 1] > 200 && pixels[i + 2] < 60;
+      }
+      return { white, green };
+    };
+    const read = (x, y, height) => {
+      const pixel = new Uint8Array(4);
+      raw.readPixels.call(
+        gl,
+        x,
+        height - 1 - y,
+        1,
+        1,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        pixel
+      );
+      return [...pixel.slice(0, 3)];
+    };
+    const error = () => module.UTF8ToString(module._test_error());
+    const out = { opened: module._test_open() };
+    if (!out.opened) {
+      out.error = error();
+      return out;
+    }
+    out.first = module._test_present(128, 128, 1, 0, 1);
+    out.error = error();
+    out.pixels = {
+      red: read(20, 20, 128),
+      corner: read(4, 4, 128),
+      glyph: read(52, 7, 128),
+      image: read(72, 7, 128),
+      three: read(105, 10, 128),
+      half: read(6, 65, 128),
+      overlap: read(18, 65, 128),
+      outside: read(90, 60, 128),
+      inside: read(100, 70, 128),
+      shadow: read(72, 112, 128)
+    };
+    out.text = ink(4, 100, 44, 28, 128);
+    out.rasters = module.zxTextRasters;
+    const calls = counts.calls;
+    out.idle = module._test_present(128, 128, 0, 0, 1);
+    out.idleCalls = counts.calls - calls;
+    const textures = counts.texImage2D;
+    out.recapture = module._test_present(128, 128, 1, 0, 1);
+    out.recaptureTextures = counts.texImage2D - textures;
+    out.recaptureRed = read(20, 20, 128);
+    out.recaptureRasters = module.zxTextRasters;
+    out.dense = module._test_present(256, 256, 1, 0, 2);
+    out.denseRed = read(40, 40, 256);
+    out.denseHalf = read(12, 130, 256);
+    out.denseText = ink(8, 200, 88, 56, 256);
+    out.denseRasters = module.zxTextRasters;
+    out.threeWidth = module._test_three_width();
+    out.threeDraws = module._test_three_draws();
+    module._test_close();
+    return out;
+  };
+}
+
+try {
+  execFileSync(
+    emcc,
+    [
+      "-std=gnu11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-Isrc",
+      "tests/gpu_web_test.c",
+      "src/platform/web/gpu.c",
+      "src/platform/web/gpu_capture.c",
+      "src/ui/text_input.c",
+      "src/platform/gpu/scene.c",
+      "src/platform/gpu/renderer.c",
+      "src/ui/masks.c",
+      "src/ui/css/border.c",
+      "src/ui/css/gradient.c",
+      "src/ui/css/background.c",
+      "--no-entry",
+      "-sMIN_WEBGL_VERSION=2",
+      "-sMAX_WEBGL_VERSION=2",
+      "-sMODULARIZE=1",
+      "-sEXPORT_ES6=1",
+      "-sENVIRONMENT=web",
+      "-sALLOW_MEMORY_GROWTH=1",
+      "-sEXPORTED_RUNTIME_METHODS=UTF8ToString",
+      "-o",
+      path.join(output, "gpu-web.mjs")
+    ],
+    { cwd: root, stdio: "inherit", env: { ...process.env, EMCC_CORES: "2" } }
+  );
+  fs.writeFileSync(
+    path.join(output, "index.html"),
+    '<!doctype html><canvas id="canvas" style="width:128px;height:128px"></canvas>'
+  );
+  const browser = await chromium.launch({
+    headless: true,
+    executablePath:
+      process.env.CHROMIUM ??
+      execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
+    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+  });
+  try {
+    const tab = await browser.newPage();
+    const failures = [];
+    tab.on("pageerror", (error) => failures.push(error.message));
+    const types = {
+      ".html": "text/html",
+      ".mjs": "text/javascript",
+      ".wasm": "application/wasm"
+    };
+    await tab.route("http://127.0.0.1/**", (route) => {
+      const name = path.basename(new URL(route.request().url()).pathname);
+      const file = path.join(output, name);
+      if (!fs.existsSync(file)) {
+        return route.abort();
+      }
+      return route.fulfill({ path: file, contentType: types[path.extname(name)] });
+    });
+    await tab.goto("http://127.0.0.1/index.html");
+    const result = await tab.evaluate(page());
+    assert.deepEqual(failures, []);
+    assert.equal(result.opened, 1, result.error);
+    assert.equal(result.first, 1, result.error);
+    const near = (actual, expected, label) =>
+      assert.ok(
+        actual.every((value, index) => Math.abs(value - expected[index]) <= 3),
+        `${label}: ${actual} expected ${expected}`
+      );
+    near(result.pixels.red, [255, 0, 0], "rounded rect");
+    near(result.pixels.corner, [0, 0, 0], "rounded corner");
+    near(result.pixels.glyph, [255, 255, 255], "glyph atlas");
+    near(result.pixels.image, [0, 0, 255], "shared image");
+    near(result.pixels.three, [0, 255, 0], "Three framebuffer");
+    near(result.pixels.half, [128, 0, 0], "opacity group");
+    near(result.pixels.overlap, [128, 0, 0], "opacity group overlap");
+    near(result.pixels.outside, [0, 0, 0], "elliptical clip outside");
+    near(result.pixels.inside, [255, 0, 0], "elliptical clip inside");
+    assert.ok(result.pixels.shadow[2] > 0, `box shadow: ${result.pixels.shadow}`);
+    assert.ok(result.text.white > 20, `text ink: ${JSON.stringify(result.text)}`);
+    assert.ok(result.text.green > 10, `text underline: ${JSON.stringify(result.text)}`);
+    assert.equal(result.rasters, 1);
+    assert.equal(result.idle, 0);
+    assert.equal(result.idleCalls, 0, "idle presentation must not call WebGL");
+    assert.equal(result.recapture, 1);
+    assert.equal(result.recaptureTextures, 0, "unchanged resources must not upload");
+    near(result.recaptureRed, [255, 0, 0], "recaptured rect");
+    assert.equal(result.recaptureRasters, 1, "unchanged text must not rasterize again");
+    assert.equal(result.dense, 1, result.error);
+    near(result.denseRed, [255, 0, 0], "device density");
+    near(result.denseHalf, [128, 0, 0], "device density opacity");
+    assert.equal(result.denseRasters, 2);
+    assert.ok(result.denseText.white > 4 * result.text.white * 0.6, "dense text ink");
+    assert.equal(result.threeWidth, 24);
+    assert.equal(result.threeDraws, 3);
+    console.log(
+      "gpu_web_test: shared C renderer drew in WebGL 2 with zero idle calls and no unchanged uploads"
+    );
+  } finally {
+    await browser.close();
+  }
+} finally {
+  fs.rmSync(output, { recursive: true, force: true });
+}

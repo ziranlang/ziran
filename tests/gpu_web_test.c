@@ -1,0 +1,154 @@
+#include "platform/web/gpu.h"
+#include "platform/web/gpu_capture.h"
+#include "platform/gpu/internal.h"
+#include <GLES3/gl3.h>
+#include <emscripten.h>
+#include <stdlib.h>
+#include <string.h>
+
+static WebGpu *gpu;
+static GpuImage *photo;
+static char error[512];
+static int three_draws, three_width;
+static float scale = 1;
+
+static const char *family(void *u, int font) {
+  (void)u;
+  return font == 1 ? "sans-serif" : NULL;
+}
+
+static int text(void *u, GpuBuilder *b, const AppText *t) {
+  (void)u;
+  if (t->font == 1) {
+    WebGpuCapture web = {.family = family, .scale = scale};
+    return web_gpu_capture_text(&web, b, t);
+  }
+  unsigned char mask[64];
+  memset(mask, 255, sizeof mask);
+  GpuPixels p = {mask, 8, 8, 8, 1};
+  return gpu_builder_glyph(b, &p, t->x, t->y, 0xffffff);
+}
+
+static int image(void *u, GpuBuilder *b, const AppImage *im) {
+  (void)u;
+  return gpu_builder_image(b, photo, im->x, im->y, im->w, im->h, 0, 0xffffffff, 0, 0, 1,
+                           1);
+}
+
+static void *retain(void *u, const AppImage *im) {
+  (void)u;
+  (void)im;
+  static int token = 42;
+  return &token;
+}
+
+static void release(void *u, void *p) {
+  (void)u;
+  (void)p;
+}
+
+static int three(void *u, void *p, unsigned fbo, int w, int h) {
+  (void)u;
+  (void)p;
+  three_draws++;
+  three_width = w;
+  glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+  glViewport(0, 0, w, h);
+  glClearColor(0, 1, 0, 1);
+  glClear(GL_COLOR_BUFFER_BIT);
+  return 1;
+}
+
+static void rect(App *a, int x, int y, int w, int h, int radius, unsigned long color) {
+  int n = a->nrect++;
+  a->rect[n] =
+      (AppRect){.x = x, .y = y, .w = w, .h = h, .radius = radius, .color = color};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintRect, .index = n};
+}
+
+static GpuScene *capture(void) {
+  App *a = calloc(1, sizeof *a);
+  if (!a) {
+    return NULL;
+  }
+  a->w = a->h = 128;
+  rect(a, 4, 4, 40, 40, 10, 0xff0000);
+  a->ntext = 2;
+  a->text[0] = (AppText){.text = "glyph", .x = 50, .y = 5};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintText};
+  a->text[1] = (AppText){.text = "Ziran",
+                         .x = 4,
+                         .y = 100,
+                         .size = 20,
+                         .font = 1,
+                         .weight = 70,
+                         .color = 0xffffff,
+                         .decoration = DECORATION_UNDERLINE,
+                         .decoration_color = 0x00ff00};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintText, .index = 1};
+  a->nimage = 2;
+  a->image[0] = (AppImage){.x = 70, .y = 5, .w = 8, .h = 8};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintImage};
+  a->image[1] = (AppImage){.x = 100, .y = 5, .w = 12, .h = 12, .scene3d = (void *)1};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintImage, .index = 1};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintOpacityBegin, .index = 32768};
+  rect(a, 4, 60, 20, 20, 0, 0xff0000);
+  rect(a, 14, 60, 20, 20, 0, 0xff0000);
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintOpacityEnd};
+  rect(a, 90, 60, 30, 30, 0, 0xff0000);
+  a->paint[a->npaint - 1].shape_count = 1;
+  a->paint[a->npaint - 1].shape =
+      (AppShape){.kind = APP_SHAPE_CIRCLE, .x = 90, .y = 60, .w = 20, .h = 20};
+  rect(a, 50, 90, 20, 20, 4, 0xffffff);
+  a->rect[a->nrect - 1].shadows = (BoxShadows){
+      .count = 1, .layers = {{.x = 3, .y = 3, .blur = 4, .color = 0x800000ff}}};
+  GpuCapture capture = {.text = text,
+                        .image = image,
+                        .retain_three = retain,
+                        .release_three = release,
+                        .scale = scale};
+  GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+  free(a);
+  return s;
+}
+
+EMSCRIPTEN_KEEPALIVE const char *test_error(void) {
+  return error;
+}
+
+EMSCRIPTEN_KEEPALIVE int test_three_draws(void) {
+  return three_draws;
+}
+
+EMSCRIPTEN_KEEPALIVE int test_three_width(void) {
+  return three_width;
+}
+
+EMSCRIPTEN_KEEPALIVE int test_open(void) {
+  unsigned char pixels[16];
+  for (int i = 0; i < 4; i++) {
+    pixels[i * 4] = pixels[i * 4 + 1] = 0;
+    pixels[i * 4 + 2] = pixels[i * 4 + 3] = 255;
+  }
+  photo = gpu_image_create(&(GpuPixels){pixels, 2, 2, 8, 0});
+  GpuRenderHost host = {.three = three};
+  gpu = web_gpu_open("#canvas", &host, error, sizeof error);
+  return photo && gpu;
+}
+
+EMSCRIPTEN_KEEPALIVE int test_present(int width, int height, int recapture, int force,
+                                      float density) {
+  GpuScene *next = NULL;
+  scale = density;
+  if (recapture && !(next = capture())) {
+    return -2;
+  }
+  return web_gpu_present(gpu, next, width, height, force, error, sizeof error);
+}
+
+EMSCRIPTEN_KEEPALIVE void test_close(void) {
+  web_gpu_close(gpu);
+  gpu_image_release(photo);
+  gpu = NULL;
+  photo = NULL;
+}

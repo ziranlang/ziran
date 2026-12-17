@@ -1,0 +1,13 @@
+#ifndef ZIRAN_X11_GPU_CAPTURE_H
+#define ZIRAN_X11_GPU_CAPTURE_H
+#include "../gpu/renderer.h"
+#include "text.h"
+
+const GpuCapture *x11_gpu_capture(X11TextFont *(*font)(int, int, int, int));
+const GpuRenderHost *x11_gpu_render_host(void);
+void x11_gpu_render_close(void);
+void x11_gpu_images_prune(const App *);
+int x11_gpu_images_prepare(void);
+void x11_gpu_capture_close(void);
+int x11_gpu_capture_text(void *, GpuBuilder *, const AppText *);
+#endif

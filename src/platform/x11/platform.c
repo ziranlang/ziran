@@ -1,7 +1,5 @@
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
-#include <X11/extensions/Xrender.h>
-#include <X11/Xft/Xft.h>
 #include <X11/keysym.h>
 #include <X11/Xutil.h>
 #include <X11/extensions/Xrandr.h>
@@ -21,61 +19,16 @@
 #include "platform.h"
 #include "appearance.h"
 #include "clipboard.h"
-#include "images.h"
-#include "svg.h"
-#include "scene3d.h"
-#include "text_field.h"
 #include "text.h"
-#include "frame.h"
-#include "shadows.h"
-#include "gradient.h"
-#include "../../ui/masks.h"
+#include "gpu_capture.h"
+#include "gpu_view.h"
 #include "../../ui/text_layout.h"
 #include <math.h>
 #include "../../ui/text_input.h"
 
 #include <X11/cursorfont.h>
-#include <cairo/cairo-xlib.h>
 #define MAX_FONTS 64
 #define MAX_COLORS 256
-
-static void (*draw_svg)(Display *, Drawable, const AppImage *, int, int,
-                        const AppClip *);
-
-void x11_svg_host(void (*draw)(Display *, Drawable, const AppImage *, int, int,
-                               const AppClip *)) {
-  draw_svg = draw;
-}
-
-static void (*draw_scene3d)(Display *, Drawable, const AppImage *, const AppClip *);
-
-void x11_scene3d_host(void (*draw)(Display *, Drawable, const AppImage *,
-                                   const AppClip *)) {
-  draw_scene3d = draw;
-}
-
-static void (*draw_image)(Display *, Drawable, const AppImage *, const AppClip *,
-                          cairo_t *);
-static void (*close_images)(Display *);
-static void (*prune_images)(Display *, const App *);
-static int (*prepare_image)(Display *, Window);
-static X11AppearanceDraw draw_appearance;
-static void *appearance_state;
-
-void x11_appearance_host(X11AppearanceDraw draw, void *state) {
-  draw_appearance = draw;
-  appearance_state = state;
-}
-
-void x11_image_host(void (*draw)(Display *, Drawable, const AppImage *, const AppClip *,
-                                 cairo_t *),
-                    void (*prune)(Display *, const App *),
-                    int (*prepare)(Display *, Window), void (*close)(Display *)) {
-  draw_image = draw;
-  prune_images = prune;
-  prepare_image = prepare;
-  close_images = close;
-}
 
 typedef struct {
   unsigned long rgb;
@@ -114,14 +67,12 @@ static struct {
   int cursor;
   char *committed_text;
   int committed_capacity;
-  GC gc;
   Atom wm_delete;
   Colormap cmap;
   Visual *visual;
   int w, h;
-  XftDraw *draw;
-  cairo_t *text_painter;
-  X11Frame frame;
+  X11GpuView *gpu;
+  int exposed;
   FontEntry fonts[MAX_FONTS];
   uint64_t font_clock;
   int nfontstacks;
@@ -600,12 +551,6 @@ static void set_title(const char *title) {
   XStoreName(x11.d, x11.win, title);
 }
 
-static XRenderColor render_color(unsigned long rgb) {
-  return (XRenderColor){(unsigned short)(((rgb >> 16) & 255) * 257),
-                        (unsigned short)(((rgb >> 8) & 255) * 257),
-                        (unsigned short)((rgb & 255) * 257), 0xffff};
-}
-
 int platform_text_width(int font, int size, int weight, int italic, float spacing,
                         const char *s) {
   X11TextFont *f = resolve_font(font, size, weight, italic);
@@ -750,9 +695,6 @@ int platform_open(const App *a) {
     XChangeProperty(x11.d, x11.win, xdnd.aware, XA_ATOM, 32, PropModeReplace,
                     (unsigned char *)&version, 1);
   }
-  x11.gc = XCreateGC(x11.d, x11.win, 0, NULL);
-  XSetGraphicsExposures(x11.d, x11.gc, False);
-
   {
     /* Motif decoration policy and EWMH initial state are read before mapping. */
     unsigned long hints[5] = {2, 0, window_options.decorated ? 1 : 0, 0, 0};
@@ -800,6 +742,15 @@ int platform_open(const App *a) {
     platform_close();
     return 0;
   }
+  XSync(x11.d, False);
+  char error[256];
+  x11.gpu = x11_gpu_view_open(DisplayString(x11.d), x11.win,
+                              x11_gpu_capture(resolve_font), x11_gpu_render_host(),
+                              x11_gpu_render_close, error, sizeof error);
+  if (!x11.gpu) {
+    die_x11("cannot open the GPU renderer: %s", error);
+  }
+  x11.exposed = 1;
   return 1;
 }
 
@@ -852,1017 +803,21 @@ int platform_apply(const App *a) {
     x11.background = a->bg;
     XSetWindowBackground(x11.d, x11.win, get_pixel(a->bg));
   }
-  x11_frame_size(&x11.frame, x11.d, x11.win, a->w, a->h);
-  x11.draw = x11.frame.draw;
   return 0;
 }
 
-static int round_radius(int w, int h, int r) {
-  if (r < 0) {
-    r = 0;
-  }
-  if (r * 2 > w) {
-    r = w / 2;
-  }
-  if (r * 2 > h) {
-    r = h / 2;
-  }
-  return r;
-}
-
-/* Antialiased rounded rectangles draw through the Render extension: each
-   shape decomposes into exact integer strips plus corner fans whose arc
-   edges the server rasterizes with true pixel coverage. */
-#define CORNER_SEGMENTS 16
-#define MAX_TRAPEZOIDS (4 + 2 * 2 * 4 * CORNER_SEGMENTS)
-
-static void set_edge(XLineFixed *edge, double x1, double y1, double x2, double y2) {
-  if (y1 <= y2) {
-    edge->p1.x = XDoubleToFixed(x1);
-    edge->p1.y = XDoubleToFixed(y1);
-    edge->p2.x = XDoubleToFixed(x2);
-    edge->p2.y = XDoubleToFixed(y2);
-  } else {
-    edge->p1.x = XDoubleToFixed(x2);
-    edge->p1.y = XDoubleToFixed(y2);
-    edge->p2.x = XDoubleToFixed(x1);
-    edge->p2.y = XDoubleToFixed(y1);
-  }
-}
-
-static void push_trap(XTrapezoid **out, double top, double bottom, double l1x,
-                      double l1y, double l2x, double l2y, double r1x, double r1y,
-                      double r2x, double r2y) {
-  XTrapezoid *t = (*out)++;
-
-  t->top = XDoubleToFixed(top);
-  t->bottom = XDoubleToFixed(bottom);
-  set_edge(&t->left, l1x, l1y, l2x, l2y);
-  set_edge(&t->right, r1x, r1y, r2x, r2y);
-}
-
-static void push_strip(XTrapezoid **out, double x0, double y0, double x1, double y1) {
-  push_trap(out, y0, y1, x0, y0, x0, y1, x1, y0, x1, y1);
-}
-
-/* One triangle becomes one or two trapezoids split at the middle vertex. */
-static void push_triangle(XTrapezoid **out, double ax, double ay, double bx, double by,
-                          double cx, double cy) {
-  double swap, split;
-
-  if (by < ay) {
-    swap = ax;
-    ax = bx;
-    bx = swap;
-    swap = ay;
-    ay = by;
-    by = swap;
-  }
-  if (cy < ay) {
-    swap = ax;
-    ax = cx;
-    cx = swap;
-    swap = ay;
-    ay = cy;
-    cy = swap;
-  }
-  if (cy < by) {
-    swap = bx;
-    bx = cx;
-    cx = swap;
-    swap = by;
-    by = cy;
-    cy = swap;
-  }
-  if (ay >= cy) {
-    return;
-  }
-  split = ax + (cx - ax) * (by - ay) / (cy - ay);
-  if (ay == by) {
-    if (bx <= split) {
-      push_trap(out, ay, cy, bx, by, cx, cy, ax, ay, cx, cy);
-    } else {
-      push_trap(out, ay, cy, ax, ay, cx, cy, bx, by, cx, cy);
-    }
-    return;
-  }
-  if (by == cy) {
-    if (bx <= split) {
-      push_trap(out, ay, cy, ax, ay, bx, by, ax, ay, cx, cy);
-    } else {
-      push_trap(out, ay, cy, ax, ay, cx, cy, ax, ay, bx, by);
-    }
-    return;
-  }
-  if (bx <= split) {
-    push_trap(out, ay, by, ax, ay, bx, by, ax, ay, split, by);
-    push_trap(out, by, cy, bx, by, cx, cy, split, by, cx, cy);
-  } else {
-    push_trap(out, ay, by, ax, ay, split, by, ax, ay, bx, by);
-    push_trap(out, by, cy, split, by, cx, cy, bx, by, cx, cy);
-  }
-}
-
-/* Fan the corner disc (thickness 0) or annulus quarter (thickness line). */
-static void round_arcs(XTrapezoid **out, double x0, double y0, double x1, double y1,
-                       double outer, double inner) {
-  static const double starts[4] = {M_PI, 1.5 * M_PI, 0, 0.5 * M_PI};
-  static const double centers[4][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
-  const double step = 0.5 * M_PI / CORNER_SEGMENTS;
-
-  for (int corner = 0; corner < 4; corner++) {
-    double ccx = centers[corner][0] ? x1 : x0;
-    double ccy = centers[corner][1] ? y1 : y0;
-    for (int k = 0; k < CORNER_SEGMENTS; k++) {
-      double t1 = starts[corner] + step * k;
-      double t2 = t1 + step;
-      double o1x = ccx + outer * cos(t1), o1y = ccy + outer * sin(t1);
-      double o2x = ccx + outer * cos(t2), o2y = ccy + outer * sin(t2);
-      if (inner <= 0) {
-        push_triangle(out, ccx, ccy, o1x, o1y, o2x, o2y);
-        continue;
-      }
-      double i1x = ccx + inner * cos(t1), i1y = ccy + inner * sin(t1);
-      double i2x = ccx + inner * cos(t2), i2y = ccy + inner * sin(t2);
-      push_triangle(out, o1x, o1y, o2x, o2y, i2x, i2y);
-      push_triangle(out, o1x, o1y, i2x, i2y, i1x, i1y);
-    }
-  }
-}
-
-static int round_trapezoids(XTrapezoid *trapezoids, int x, int y, int w, int h, int r,
-                            int line) {
-  XTrapezoid *out = trapezoids;
-  if (line <= 0) {
-    push_strip(&out, x + r, y, x + w - r, y + r);
-    push_strip(&out, x + r, y + h - r, x + w - r, y + h);
-    push_strip(&out, x + r, y + r, x + w - r, y + h - r);
-    push_strip(&out, x, y + r, x + r, y + h - r);
-    push_strip(&out, x + w - r, y + r, x + w, y + h - r);
-    round_arcs(&out, x + r, y + r, x + w - r, y + h - r, r, 0);
-  } else if (r == 0) {
-    push_strip(&out, x, y, x + w, y + line);
-    push_strip(&out, x, y + h - line, x + w, y + h);
-    push_strip(&out, x, y + line, x + line, y + h - line);
-    push_strip(&out, x + w - line, y + line, x + w, y + h - line);
-  } else {
-    int inner = r > line ? r - line : 0;
-    push_strip(&out, x + r, y, x + w - r, y + line);
-    push_strip(&out, x + r, y + h - line, x + w - r, y + h);
-    push_strip(&out, x, y + r, x + line, y + h - r);
-    push_strip(&out, x + w - line, y + r, x + w, y + h - r);
-    round_arcs(&out, x + r, y + r, x + w - r, y + h - r, r, inner);
-  }
-  return (int)(out - trapezoids);
-}
-
-enum { ROUND_MASK_COUNT = 64, ROUND_MASK_BYTES = 4 * 1024 * 1024 };
-
-typedef struct {
-  int w, h, radius, line, count;
-  Picture picture;
-  uint64_t used;
-  XTrapezoid geometry[MAX_TRAPEZOIDS];
-} RoundMask;
-
-static RoundMask round_masks[ROUND_MASK_COUNT];
-static size_t round_mask_bytes;
-static uint64_t round_mask_clock;
-
-static size_t round_mask_size(int w, int h) {
-  return (((size_t)w + 3) & ~(size_t)3) * h;
-}
-
-static void round_mask_discard(RoundMask *mask) {
-  if (mask->picture) {
-    XRenderFreePicture(x11.d, mask->picture);
-    round_mask_bytes -= round_mask_size(mask->w, mask->h);
-    mask->picture = None;
-  }
-}
-
-static RoundMask *round_mask_oldest(void) {
-  RoundMask *oldest = NULL;
-  for (int i = 0; i < ROUND_MASK_COUNT; i++) {
-    RoundMask *mask = &round_masks[i];
-    if (mask->picture && (!oldest || mask->used < oldest->used)) {
-      oldest = mask;
-    }
-  }
-  return oldest;
-}
-
-static void round_mask_relative(XTrapezoid *geometry, int count, int x, int y) {
-  XFixed dx = x * 65536, dy = y * 65536;
-  for (int i = 0; i < count; i++) {
-    XTrapezoid *t = &geometry[i];
-    t->top -= dy;
-    t->bottom -= dy;
-    t->left.p1.x -= dx;
-    t->left.p1.y -= dy;
-    t->left.p2.x -= dx;
-    t->left.p2.y -= dy;
-    t->right.p1.x -= dx;
-    t->right.p1.y -= dy;
-    t->right.p2.x -= dx;
-    t->right.p2.y -= dy;
-  }
-}
-
-static Picture round_mask(int w, int h, int radius, int line, XTrapezoid *geometry,
-                          int count, XRenderPictFormat *format) {
-  RoundMask *available = NULL;
-  for (int i = 0; i < ROUND_MASK_COUNT; i++) {
-    RoundMask *mask = &round_masks[i];
-    if (!mask->picture) {
-      available = mask;
-    } else if (mask->w == w && mask->h == h && mask->radius == radius &&
-               mask->line == line && mask->count == count &&
-               !memcmp(mask->geometry, geometry, (size_t)count * sizeof *geometry)) {
-      mask->used = ++round_mask_clock;
-      return mask->picture;
-    }
-  }
-  size_t bytes = round_mask_size(w, h);
-  while (!available || round_mask_bytes + bytes > ROUND_MASK_BYTES) {
-    RoundMask *oldest = round_mask_oldest();
-    round_mask_discard(oldest);
-    available = oldest;
-  }
-  Pixmap pixmap = XCreatePixmap(x11.d, x11.frame.pixels, (unsigned)w, (unsigned)h, 8);
-  Picture picture = XRenderCreatePicture(x11.d, pixmap, format, 0, NULL);
-  XRenderColor clear = {0}, opaque = {65535, 65535, 65535, 65535};
-  XRenderFillRectangle(x11.d, PictOpSrc, picture, &clear, 0, 0, (unsigned)w,
-                       (unsigned)h);
-  Picture source = XRenderCreateSolidFill(x11.d, &opaque);
-  XRenderCompositeTrapezoids(x11.d, PictOpOver, source, picture, format, 0, 0, geometry,
-                             count);
-  XRenderFreePicture(x11.d, source);
-  XFreePixmap(x11.d, pixmap);
-  available->w = w;
-  available->h = h;
-  available->radius = radius;
-  available->line = line;
-  available->count = count;
-  available->picture = picture;
-  available->used = ++round_mask_clock;
-  memcpy(available->geometry, geometry, (size_t)count * sizeof *geometry);
-  round_mask_bytes += bytes;
-  return picture;
-}
-
-static int clip_round_trapezoids(XTrapezoid *trapezoids, int count, int y, int h,
-                                 XRectangle clip) {
-  int top = y > clip.y ? y : clip.y;
-  int clip_end = clip.y + clip.height;
-  int bottom = y + h < clip_end ? y + h : clip_end;
-  if (top >= bottom) {
-    return 0;
-  }
-  XFixed fixed_top = top * 65536, fixed_bottom = bottom * 65536;
-  int visible = 0;
-  for (int i = 0; i < count; i++) {
-    XTrapezoid shape = trapezoids[i];
-    if (shape.top < fixed_top) {
-      shape.top = fixed_top;
-    }
-    if (shape.bottom > fixed_bottom) {
-      shape.bottom = fixed_bottom;
-    }
-    if (shape.top < shape.bottom) {
-      trapezoids[visible++] = shape;
-    }
-  }
-  return visible;
-}
-
-static void x11_round_shape(int x, int y, int w, int h, int radius, int line,
-                            unsigned long rgb, const AppClip *clip) {
-  if (w <= 0 || h <= 0) {
-    return;
-  }
-  int r = round_radius(w, h, radius);
-  if (line <= 0 || line >= w / 2 + w % 2 || line >= h / 2 + h % 2) {
-    line = 0;
-  }
-  XRectangle region = {(short)clip->x, (short)clip->y, (unsigned short)clip->w,
-                       (unsigned short)clip->h};
-  Picture destination = XftDrawPicture(x11.draw);
-  XRenderColor color = render_color(rgb);
-  unsigned alpha = style_background_alpha(rgb);
-  color.red = color.red * alpha / 255;
-  color.green = color.green * alpha / 255;
-  color.blue = color.blue * alpha / 255;
-  color.alpha = alpha * 257;
-  XRenderSetPictureClipRectangles(x11.d, destination, 0, 0, &region, 1);
-  if (r == 0 && line == 0) {
-    XRenderFillRectangle(x11.d, PictOpOver, destination, &color, x, y, (unsigned)w,
-                         (unsigned)h);
-    return;
-  }
-  Picture fill = XRenderCreateSolidFill(x11.d, &color);
-  XRenderPictFormat *format = XRenderFindStandardFormat(x11.d, PictStandardA8);
-  XTrapezoid trapezoids[MAX_TRAPEZOIDS];
-  int count = round_trapezoids(trapezoids, x, y, w, h, r, line);
-  int bounded = w <= SHRT_MAX && h <= SHRT_MAX && x >= SHRT_MIN && y >= SHRT_MIN &&
-                x <= SHRT_MAX - w && y <= SHRT_MAX - h;
-  if (r && bounded && round_mask_size(w, h) <= ROUND_MASK_BYTES / 4) {
-    round_mask_relative(trapezoids, count, x, y);
-    Picture mask = round_mask(w, h, r, line, trapezoids, count, format);
-    XRenderComposite(x11.d, PictOpOver, fill, mask, destination, 0, 0, 0, 0, x, y,
-                     (unsigned)w, (unsigned)h);
-  } else {
-    /* Render clips the result after rasterizing its mask. Limit the mask to the
-     * visible rows first, keeping the original line equations for coverage. */
-    if (bounded) {
-      count = clip_round_trapezoids(trapezoids, count, y, h, region);
-    }
-    if (count) {
-      XRenderCompositeTrapezoids(x11.d, PictOpOver, fill, destination, format, 0, 0,
-                                 trapezoids, count);
-    }
-  }
-  XRenderFreePicture(x11.d, fill);
-}
-
-int x11_round_moves(int x, int y, int w, int h, int radius, int line, int dy) {
-  if (w <= 0 || h <= 0) {
-    return 1;
-  }
-  int r = round_radius(w, h, radius);
-  if (!r) {
-    return 1;
-  }
-  if (line <= 0 || line >= w / 2 + w % 2 || line >= h / 2 + h % 2) {
-    line = 0;
-  }
-  int from = y - dy;
-  if (w > SHRT_MAX || h > SHRT_MAX || x < SHRT_MIN || x > SHRT_MAX - w ||
-      y < SHRT_MIN || y > SHRT_MAX - h || from < SHRT_MIN || from > SHRT_MAX - h) {
-    return 0;
-  }
-  XTrapezoid now[MAX_TRAPEZOIDS], before[MAX_TRAPEZOIDS];
-  int n = round_trapezoids(now, x, y, w, h, r, line);
-  int m = round_trapezoids(before, x, from, w, h, r, line);
-  if (n != m) {
-    return 0;
-  }
-  round_mask_relative(now, n, x, y);
-  round_mask_relative(before, n, x, from);
-  return memcmp(now, before, (size_t)n * sizeof *now) == 0;
-}
-
-static void fill_round(int x, int y, int w, int h, int radius, unsigned long rgb,
-                       const AppClip *clip) {
-  x11_round_shape(x, y, w, h, radius, 0, rgb, clip);
-}
-
-static void stroke_round(int x, int y, int w, int h, int radius, int line,
-                         unsigned long rgb, const AppClip *clip) {
-  x11_round_shape(x, y, w, h, radius, line, rgb, clip);
-}
-
-static void draw_label(X11TextFont *font, unsigned long color, int x, int baseline,
-                       const char *text, float spacing) {
-  XftColor foreground = {.color = render_color(color)};
-  x11_text_draw(x11.text_painter, font, &foreground, x, baseline, text, strlen(text),
-                spacing);
-}
-
 void x11_appearance_changed(void) {
-  x11.frame.damage.valid = 0;
-}
-
-static void text_clip_set(const XRectangle *clip) {
-  cairo_reset_clip(x11.text_painter);
-  cairo_rectangle(x11.text_painter, clip->x, clip->y, clip->width, clip->height);
-  cairo_clip(x11.text_painter);
-}
-
-typedef struct {
-  AppClip box;
-  Pixmap before;
-  int alpha;
-} OpacityLayer;
-
-static OpacityLayer opacity_begin(AppClip box, int alpha, GC copy) {
-  Display *display = x11.d;
-  Pixmap before =
-      XCreatePixmap(display, x11.frame.pixels, (unsigned)box.w, (unsigned)box.h,
-                    DefaultDepth(display, DefaultScreen(display)));
-  XCopyArea(display, x11.frame.pixels, before, copy, box.x, box.y, (unsigned)box.w,
-            (unsigned)box.h, 0, 0);
-  return (OpacityLayer){box, before, alpha};
-}
-
-static void opacity_end(OpacityLayer layer, XRenderPictFormat *format,
-                        Picture destination) {
-  Display *display = x11.d;
-  Picture before = XRenderCreatePicture(display, layer.before, format, 0, NULL);
-  XRenderColor alpha = {0, 0, 0, (unsigned short)(65535 - layer.alpha)};
-  Picture mask = XRenderCreateSolidFill(display, &alpha);
-  /* The group has painted over the copied pixels. Restoring part of that
-   * backdrop applies group opacity once, including to overlapping children. */
-  XRenderComposite(display, PictOpOver, before, mask, destination, 0, 0, 0, 0,
-                   layer.box.x, layer.box.y, (unsigned)layer.box.w,
-                   (unsigned)layer.box.h);
-  XRenderFreePicture(display, mask);
-  XRenderFreePicture(display, before);
-  XFreePixmap(display, layer.before);
-}
-
-static int scroll_text_ink(const App *app, AppPaint paint, AppClip clip, int *top,
-                           int *bottom, int far_edge, int *repair_seam, int upper) {
-  int ink = 0;
-  if (paint.kind == PaintText) {
-    const AppText *text = &app->text[paint.index];
-    if (text->clip_w > 0) {
-      clip = app_clip_intersect(
-          clip, (AppClip){text->clip_x, text->clip_y, text->clip_w, text->clip_h});
-    }
-    if (clip.w > 0 && clip.h > 0 && text->text) {
-      X11TextFont *font =
-          resolve_font(text->font, text->size, text->weight, text->italic);
-      char *masked = text->password ? text_input_mask(text->text) : NULL;
-      ink = x11_text_ink_y(font, masked ? masked : text->text, text->letter_spacing,
-                           text->y + font->ascent, top, bottom);
-      free(masked);
-    }
-  } else if (paint.kind == PaintButton) {
-    const AppButton *button = &app->button[paint.index];
-    if (button->label) {
-      X11TextFont *font =
-          resolve_font(button->font, button->size, button->weight, button->italic);
-      int baseline = button->y + (button->h + font->ascent - font->descent) / 2;
-      ink = x11_text_ink_y(font, button->label, button->letter_spacing, baseline, top,
-                           bottom);
-    }
-  }
-  if (!ink) {
-    return 0;
-  }
-  /* Newly clipped glyphs at the opposite edge must also be repainted. */
-  if (*top < far_edge && *bottom > far_edge) {
-    if (upper && *top < *repair_seam) {
-      *repair_seam = *top;
-    } else if (!upper && *bottom > *repair_seam) {
-      *repair_seam = *bottom;
-    }
-  }
-  *top = *top > clip.y ? *top : clip.y;
-  *bottom = *bottom < clip.y + clip.h ? *bottom : clip.y + clip.h;
-  return *top < *bottom;
-}
-
-/* Cairo may choose different glyph rasterization when a clip cuts through an
- * ink band. Move the seam to an uncovered row, so formerly clipped glyphs
- * are redrawn whole instead of combining two different rasterizations. */
-int x11_scroll_text_strip(const App *app, AppClip port, int dy, AppClip *strip,
-                          AppClip *repair) {
-  const AppScrollPaint scroll = app->scrollport;
-  int upper = dy > 0;
-  int far_edge = upper ? port.y + port.h : port.y;
-  int seam = far_edge + (upper ? dy - port.h : port.h + dy);
-  int repair_seam = far_edge;
-
-  struct InkBand {
-    int top, bottom;
-  };
-
-  size_t capacity = (size_t)(scroll.end - scroll.first);
-  struct InkBand *bands = capacity ? malloc(capacity * sizeof *bands) : NULL;
-  if (capacity && !bands) {
-    die_x11("cannot allocate scroll text bands");
-  }
-
-  int count = 0;
-  for (int i = scroll.first; i < scroll.end; i++) {
-    int top, bottom;
-    if (scroll_text_ink(app, app->paint[i], port, &top, &bottom, far_edge, &repair_seam,
-                        upper)) {
-      bands[count].top = top;
-      bands[count++].bottom = bottom;
-    }
-  }
-  int previous, previous_repair;
-  do {
-    previous = seam;
-    previous_repair = repair_seam;
-    for (int i = 0; i < count; i++) {
-      if (bands[i].top < seam && bands[i].bottom > seam) {
-        seam = upper ? bands[i].bottom : bands[i].top;
-      }
-      if (bands[i].top < repair_seam && bands[i].bottom > repair_seam) {
-        repair_seam = upper ? bands[i].top : bands[i].bottom;
-      }
-    }
-  } while (seam != previous || repair_seam != previous_repair);
-
-  free(bands);
-  *strip = port;
-  *repair = port;
-  if (upper) {
-    if (seam >= repair_seam) {
-      return 0;
-    }
-    strip->h = seam - port.y;
-    repair->y = repair_seam;
-    repair->h = far_edge - repair_seam;
-  } else {
-    if (repair_seam >= seam) {
-      return 0;
-    }
-    strip->y = seam;
-    strip->h = port.y + port.h - seam;
-    repair->h = repair_seam - far_edge;
-  }
-  return 1;
-}
-
-static void paint_line(const AppText *line) {
-  cairo_t *cr = x11.text_painter;
-  cairo_save(cr);
-  if (line->clip_w > 0) {
-    cairo_rectangle(cr, line->clip_x, line->clip_y, line->clip_w, line->clip_h);
-    cairo_clip(cr);
-  }
-  char *masked = line->password ? text_input_mask(line->text) : NULL;
-  const char *value = masked ? masked : line->text;
-  X11TextFont *f = resolve_font(line->font, line->size, line->weight, line->italic);
-  draw_label(f, line->color, line->x, line->y + f->ascent, value, line->letter_spacing);
-  if (line->decoration && value) {
-    /* Underline sits just under the baseline; the strike crosses the
-     * upper part of the x-height. The text painter keeps the clip. */
-    unsigned long ink = line->decoration_color;
-    XRenderColor rgb = render_color(ink);
-    cairo_set_source_rgba(x11.text_painter, rgb.red / 65535.0, rgb.green / 65535.0,
-                          rgb.blue / 65535.0, rgb.alpha / 65535.0);
-    int text_width = x11_text_width(f, value, strlen(value), line->letter_spacing);
-    if (line->decoration & DECORATION_UNDERLINE) {
-      cairo_rectangle(x11.text_painter, line->x,
-                      line->y + f->ascent + f->descent / 2 + 1, text_width, 1);
-      cairo_fill(x11.text_painter);
-    }
-    if (line->decoration & DECORATION_LINE_THROUGH) {
-      cairo_rectangle(x11.text_painter, line->x, line->y + f->ascent - f->ascent / 3,
-                      text_width, 1);
-      cairo_fill(x11.text_painter);
-    }
-  }
-  free(masked);
-  cairo_restore(cr);
-}
-
-static void local_clip(cairo_t *cr, const AppPaint *p) {
-  if (p->clipped) {
-    /* Overflow can be unbounded on just one axis. Limit those coordinates
-     * before Cairo converts the transformed path to fixed point. */
-    double left, top, right, bottom;
-    cairo_clip_extents(cr, &left, &top, &right, &bottom);
-    left = fmax(floor(left), p->clip.x);
-    top = fmax(floor(top), p->clip.y);
-    right = fmin(ceil(right), (double)p->clip.x + p->clip.w);
-    bottom = fmin(ceil(bottom), (double)p->clip.y + p->clip.h);
-    cairo_rectangle(cr, left, top, fmax(0, right - left), fmax(0, bottom - top));
-    cairo_clip(cr);
-  }
-  if (p->shape_count) {
-    const AppShape *shape = &p->shape;
-    if (shape->kind == APP_SHAPE_CIRCLE && shape->w > 0 && shape->h > 0) {
-      cairo_save(cr);
-      cairo_translate(cr, shape->x + shape->w / 2.0, shape->y + shape->h / 2.0);
-      cairo_scale(cr, shape->w / 2.0, shape->h / 2.0);
-      cairo_arc(cr, 0, 0, 1, 0, 2 * M_PI);
-      cairo_restore(cr);
-    } else {
-      x11_round_path(cr, shape->x, shape->y, shape->w, shape->h, shape->radius);
-    }
-    cairo_clip(cr);
-  }
-}
-
-/* Native theme, SVG and 3D providers draw over an opaque X visual. Recover
- * their premultiplied pixels without including the window behind them:
- * over black gives source RGB, over white adds (1 - alpha) to each channel. */
-static void transform_provider(cairo_t *cr, AppClip box, const AppImage *source,
-                               AppAppearance appearance, unsigned long *foreground) {
-  if (box.w <= 0 || box.h <= 0) {
-    return;
-  }
-  if (box.w > 16384 || box.h > 16384 || (long long)box.w * box.h > 16777216) {
-    die_x11("transformed provider surface exceeds 16 megapixels");
-  }
-  Display *d = x11.d;
-  int screen = DefaultScreen(d);
-  AppClip area = {0, 0, box.w, box.h};
-  Pixmap target =
-      XCreatePixmap(d, x11.frame.pixels, box.w, box.h, DefaultDepth(d, screen));
-  cairo_surface_t *surface =
-      cairo_xlib_surface_create(d, target, DefaultVisual(d, screen), box.w, box.h);
-  cairo_surface_t *samples[2];
-  for (int white = 0; white < 2; white++) {
-    cairo_t *base = cairo_create(surface);
-    cairo_set_source_rgb(base, white, white, white);
-    cairo_paint(base);
-    cairo_destroy(base);
-    cairo_surface_flush(surface);
-    if (source) {
-      AppImage image = *source;
-      image.x = image.y = 0;
-      if (image.svg && draw_svg) {
-        draw_svg(d, target, &image, box.w, box.h, &area);
-      } else if (image.scene3d && draw_scene3d) {
-        draw_scene3d(d, target, &image, &area);
-      } else {
-        die_x11("transformed image renderer is unavailable");
-      }
-    } else if (draw_appearance) {
-      draw_appearance(appearance_state, d, target, box.w, box.h, area, area, appearance,
-                      foreground);
-    } else {
-      die_x11("transformed control appearance provider is unavailable");
-    }
-    cairo_surface_mark_dirty(surface);
-    samples[white] = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, box.w, box.h);
-    cairo_t *copy = cairo_create(samples[white]);
-    cairo_set_source_surface(copy, surface, 0, 0);
-    cairo_paint(copy);
-    if (cairo_status(copy) != CAIRO_STATUS_SUCCESS) {
-      die_x11("cannot read transformed provider surface");
-    }
-    cairo_destroy(copy);
-    cairo_surface_flush(samples[white]);
-  }
-  cairo_surface_destroy(surface);
-  XFreePixmap(d, target);
-  uint32_t *black = (uint32_t *)cairo_image_surface_get_data(samples[0]);
-  uint32_t *white = (uint32_t *)cairo_image_surface_get_data(samples[1]);
-  for (int i = 0; i < box.w * box.h; i++) {
-    unsigned alpha = 255 - ((white[i] & 255) - (black[i] & 255));
-    black[i] = (black[i] & 0xffffff) | (alpha << 24);
-  }
-  cairo_surface_mark_dirty(samples[0]);
-  cairo_set_source_surface(cr, samples[0], box.x, box.y);
-  cairo_pattern_set_extend(cairo_get_source(cr), CAIRO_EXTEND_PAD);
-  cairo_rectangle(cr, box.x, box.y, box.w, box.h);
-  cairo_fill(cr);
-  cairo_surface_destroy(samples[0]);
-  cairo_surface_destroy(samples[1]);
-}
-
-static void paint_transformed(const App *app, const AppPaint *command) {
-  cairo_t *cr = x11.text_painter;
-  int i = command->index;
-  cairo_save(cr);
-  local_clip(cr, command);
-  if (command->kind == PaintText) {
-    paint_line(&app->text[i]);
-  } else if (command->kind == PaintImage) {
-    const AppImage *image = &app->image[i];
-    if (image->svg || image->scene3d) {
-      transform_provider(cr, (AppClip){image->x, image->y, image->w, image->h}, image,
-                         (AppAppearance){0}, NULL);
-    } else if (draw_image) {
-      draw_image(x11.d, x11.frame.pixels, image, NULL, cr);
-    } else {
-      die_x11("transformed bitmap renderer is unavailable");
-    }
-  } else if (command->kind == PaintRect || command->kind == PaintButton) {
-    const AppButton *button = command->kind == PaintButton ? &app->button[i] : NULL;
-    AppRect face;
-    const AppRect *r;
-    unsigned long foreground = 0;
-    if (button) {
-      face = (AppRect){.x = button->x,
-                       .y = button->y,
-                       .w = button->w,
-                       .h = button->h,
-                       .color = button->color,
-                       .radius = button->radius,
-                       .border = button->border,
-                       .border_color = button->border_color,
-                       .shadows = button->shadows,
-                       .css_box = button->css_box,
-                       .background_gradient = button->background_gradient,
-                       .appearance = button->appearance};
-      foreground = button->foreground;
-      r = &face;
-    } else {
-      r = &app->rect[i];
-    }
-    if (r->appearance.kind) {
-      transform_provider(cr, (AppClip){r->x, r->y, r->w, r->h}, NULL, r->appearance,
-                         button ? &foreground : NULL);
-    } else if (!x11_transformed_box(cr, r)) {
-      die_x11("cannot rasterize transformed CSS box");
-    }
-    if (button && button->label) {
-      X11TextFont *font =
-          resolve_font(button->font, button->size, button->weight, button->italic);
-      int width = x11_text_width(font, button->label, strlen(button->label),
-                                 button->letter_spacing);
-      draw_label(font, foreground, r->x + (r->w - width) / 2,
-                 r->y + (r->h + font->ascent - font->descent) / 2, button->label,
-                 button->letter_spacing);
-    }
-  } else {
-    die_x11("unsupported transformed paint kind %d", command->kind);
-  }
-  cairo_restore(cr);
-  if (cairo_status(cr) != CAIRO_STATUS_SUCCESS) {
-    die_x11("transformed paint failed: %s", cairo_status_to_string(cairo_status(cr)));
-  }
-}
-
-static void paint_region(const App *a, const AppClip *damage) {
-  cairo_surface_t *text_surface = cairo_xlib_surface_create(
-      x11.d, x11.frame.pixels, DefaultVisual(x11.d, DefaultScreen(x11.d)), a->w, a->h);
-  x11.text_painter = cairo_create(text_surface);
-  XRectangle clip = {damage->x, damage->y, (unsigned short)damage->w,
-                     (unsigned short)damage->h};
-  XSetClipRectangles(x11.d, x11.gc, 0, 0, &clip, 1, Unsorted);
-  XftDrawSetClipRectangles(x11.draw, 0, 0, &clip, 1);
-  text_clip_set(&clip);
-  AppClip active = *damage;
-  XSetForeground(x11.d, x11.gc, get_pixel(a->bg));
-  XFillRectangle(x11.d, x11.frame.pixels, x11.gc, damage->x, damage->y,
-                 (unsigned)damage->w, (unsigned)damage->h);
-  int depth = 0, max_depth = 0;
-  for (int at = 0; at < a->npaint; at++) {
-    if (a->paint[at].kind == PaintOpacityBegin) {
-      if (++depth > max_depth) {
-        max_depth = depth;
-      }
-    } else if (a->paint[at].kind == PaintOpacityEnd) {
-      depth--;
-    }
-  }
-  OpacityLayer *opacity =
-      max_depth ? malloc((size_t)max_depth * sizeof *opacity) : NULL;
-  if (max_depth && !opacity) {
-    die_x11("cannot allocate opacity layers");
-  }
-  int opacity_depth = 0, transforms = 0;
-  GC opacity_copy = NULL;
-  XRenderPictFormat *opacity_format = NULL;
-  Picture opacity_destination = None;
-  const AppEditor *editor = &a->editor;
-  for (int at = 0; at <= a->npaint; at++) {
-    if (editor->visible && at == editor->paint_after &&
-        (!editor->transformed || app_transform_determinant(editor->transform))) {
-      X11TextFont *font =
-          resolve_font(editor->font, editor->size, editor->weight, editor->italic);
-      XftColor selected = {.color = render_color(editor->selection_color)};
-      cairo_save(x11.text_painter);
-      text_clip_set(&clip);
-      cairo_surface_mark_dirty(text_surface);
-      x11_text_field_draw(x11.text_painter, font, &selected, editor, resolve_font);
-      cairo_surface_flush(text_surface);
-      cairo_restore(x11.text_painter);
-    }
-    if (at == a->npaint) {
-      break;
-    }
-    if (!ui_paint_intersects(&x11.frame.damage, at, damage)) {
-      continue;
-    }
-    AppPaint command = a->paint[at];
-    if (command.kind == PaintTransformBegin) {
-      if (app_transform_group(&command)) {
-        cairo_t *cr = x11.text_painter;
-        cairo_save(cr);
-        if (!transforms++) {
-          cairo_surface_mark_dirty(text_surface);
-          text_clip_set(&clip);
-        }
-        local_clip(cr, &command);
-        const float *m = command.transform;
-        cairo_matrix_t matrix = {m[0], m[1], m[2], m[3], m[4], m[5]};
-        cairo_transform(cr, &matrix);
-      }
-      continue;
-    }
-    if (command.kind == PaintTransformEnd) {
-      cairo_restore(x11.text_painter);
-      if (!--transforms) {
-        cairo_surface_flush(text_surface);
-      }
-      continue;
-    }
-    if (command.kind == PaintOpacityBegin) {
-      if (!opacity_copy) {
-        opacity_copy = XCreateGC(x11.d, x11.frame.pixels, 0, NULL);
-        opacity_format =
-            XRenderFindVisualFormat(x11.d, DefaultVisual(x11.d, DefaultScreen(x11.d)));
-        opacity_destination =
-            XRenderCreatePicture(x11.d, x11.frame.pixels, opacity_format, 0, NULL);
-      }
-      AppClip box = app_clip_intersect(*damage, x11.frame.damage.paints[at].box);
-      cairo_surface_flush(text_surface);
-      opacity[opacity_depth++] = opacity_begin(box, command.index, opacity_copy);
-      continue;
-    }
-    if (command.kind == PaintOpacityEnd) {
-      cairo_surface_flush(text_surface);
-      opacity_end(opacity[--opacity_depth], opacity_format, opacity_destination);
-      cairo_surface_mark_dirty(text_surface);
-      continue;
-    }
-    if (transforms) {
-      paint_transformed(a, &command);
-      continue;
-    }
-    AppClip paint_clip =
-        command.clipped ? app_clip_intersect(*damage, command.clip) : *damage;
-    if (paint_clip.w <= 0 || paint_clip.h <= 0) {
-      continue;
-    }
-    int i = command.index;
-    AppClip area = paint_clip;
-    /* A shape clip is not a rectangle, so each merged run of rows with the
-     * same covered span becomes one clipped paint. */
-    for (int run_y = paint_clip.y; run_y <= area.y + area.h;) {
-      if (command.shape_count) {
-        int span_x = 0, span_w = 0;
-        if (!ui_shape_row(&command.shape, run_y, area.x, area.x + area.w, &span_x,
-                          &span_w)) {
-          run_y++;
-          continue;
-        }
-        int bottom = run_y + 1;
-        while (bottom < area.y + area.h) {
-          int next_x = 0, next_w = 0;
-          if (!ui_shape_row(&command.shape, bottom, area.x, area.x + area.w, &next_x,
-                            &next_w) ||
-              next_x != span_x || next_w != span_w) {
-            break;
-          }
-          bottom++;
-        }
-        paint_clip = (AppClip){span_x, run_y, span_w, bottom - run_y};
-        run_y = bottom;
-      } else {
-        run_y = area.y + area.h + 1;
-      }
-      XRectangle command_clip = {paint_clip.x, paint_clip.y,
-                                 (unsigned short)paint_clip.w,
-                                 (unsigned short)paint_clip.h};
-      if (memcmp(&active, &paint_clip, sizeof active)) {
-        XSetClipRectangles(x11.d, x11.gc, 0, 0, &command_clip, 1, Unsorted);
-        XftDrawSetClipRectangles(x11.draw, 0, 0, &command_clip, 1);
-        text_clip_set(&command_clip);
-        active = paint_clip;
-      }
-      if (command.kind == PaintBackdrop) {
-        unsigned int paint = (unsigned int)i, alpha = (paint & 255) * 257;
-        XRenderColor color = {(unsigned short)(((paint >> 24) & 255) * alpha / 255),
-                              (unsigned short)(((paint >> 16) & 255) * alpha / 255),
-                              (unsigned short)(((paint >> 8) & 255) * alpha / 255),
-                              (unsigned short)alpha};
-        XRenderFillRectangle(x11.d, PictOpOver, XftDrawPicture(x11.draw), &color, 0, 0,
-                             a->w, a->h);
-      } else if (command.kind == PaintRect) {
-        const AppRect *r = &a->rect[i];
-        if (r->appearance.kind) {
-          if (!draw_appearance) {
-            die_x11("native control appearance provider is unavailable");
-          }
-          draw_appearance(appearance_state, x11.d, x11.frame.pixels, a->w, a->h,
-                          (AppClip){r->x, r->y, r->w, r->h}, paint_clip, r->appearance,
-                          NULL);
-          continue;
-        }
-        x11_shadows_draw(x11.d, XftDrawPicture(x11.draw), &r->shadows, r->x, r->y, r->w,
-                         r->h, r->radius, &paint_clip);
-        if (!r->css_box.active && r->color != STYLE_TRANSPARENT) {
-          fill_round(r->x, r->y, r->w, r->h, r->radius, r->color, &paint_clip);
-        }
-        if ((r->background_gradient || r->css_box.active) &&
-            !x11_gradient_draw(x11.d, x11.frame.pixels, a->w, a->h, r, &paint_clip)) {
-          die_x11("gradient painting failed");
-        }
-        if (!r->css_box.active && r->border) {
-          stroke_round(r->x, r->y, r->w, r->h, r->radius, r->border, r->border_color,
-                       &paint_clip);
-        }
-      } else if (command.kind == PaintText) {
-        paint_line(&a->text[i]);
-      } else if (command.kind == PaintButton) {
-        const AppButton *b = &a->button[i];
-        X11TextFont *f = resolve_font(b->font, b->size, b->weight, b->italic);
-        unsigned long foreground = b->foreground;
-        if (b->appearance.kind) {
-          if (!draw_appearance) {
-            die_x11("native control appearance provider is unavailable");
-          }
-          draw_appearance(appearance_state, x11.d, x11.frame.pixels, a->w, a->h,
-                          (AppClip){b->x, b->y, b->w, b->h}, paint_clip, b->appearance,
-                          &foreground);
-        } else {
-          x11_shadows_draw(x11.d, XftDrawPicture(x11.draw), &b->shadows, b->x, b->y,
-                           b->w, b->h, b->radius, &paint_clip);
-          if (b->css_box.active) {
-            AppRect face = {.x = b->x,
-                            .y = b->y,
-                            .w = b->w,
-                            .h = b->h,
-                            .color = b->color,
-                            .css_box = b->css_box,
-                            .background_gradient = b->background_gradient};
-            if (!x11_gradient_draw(x11.d, x11.frame.pixels, a->w, a->h, &face,
-                                   &paint_clip)) {
-              die_x11("CSS button border painting failed");
-            }
-          }
-          if (!b->css_box.active && b->color != STYLE_TRANSPARENT) {
-            fill_round(b->x, b->y, b->w, b->h, b->radius, b->color, &paint_clip);
-          }
-          if (!b->css_box.active && b->border) {
-            stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border, b->border_color,
-                         &paint_clip);
-          }
-        }
-        if (b->label) {
-          int tw;
-          tw = text_font_width(
-              (TextFont){b->font, b->size, b->weight, b->italic, b->letter_spacing},
-              b->label);
-          int tx = b->x + (b->w - tw) / 2;
-          int ty = b->y + (b->h + f->ascent - f->descent) / 2;
-          draw_label(f, foreground, tx, ty, b->label, b->letter_spacing);
-        }
-      } else if (command.kind == PaintImage) {
-        if (a->image[i].scene3d) {
-          if (!draw_scene3d) {
-            die_x11("3D renderer module is unavailable");
-          }
-          draw_scene3d(x11.d, x11.frame.pixels, &a->image[i], &paint_clip);
-          continue;
-        }
-        if (a->image[i].svg) {
-          if (!draw_svg) {
-            die_x11("SVG renderer module is unavailable");
-          }
-          draw_svg(x11.d, x11.frame.pixels, &a->image[i], a->w, a->h, &paint_clip);
-          continue;
-        }
-        if (!draw_image) {
-          die_x11("image renderer module is unavailable");
-        }
-        draw_image(x11.d, x11.frame.pixels, &a->image[i], &paint_clip, NULL);
-      }
-      if (!command.shape_count) {
-        break;
-      }
-    }
-  }
-  free(opacity);
-  if (opacity_copy) {
-    XRenderFreePicture(x11.d, opacity_destination);
-    XFreeGC(x11.d, opacity_copy);
-  }
-  XSetClipRectangles(x11.d, x11.gc, 0, 0, &clip, 1, Unsorted);
-  XftDrawSetClipRectangles(x11.draw, 0, 0, &clip, 1);
-  text_clip_set(&clip);
-  XftDrawSetClip(x11.draw, NULL);
-  cairo_destroy(x11.text_painter);
-  x11.text_painter = NULL;
-  cairo_surface_destroy(text_surface);
+  x11_gpu_view_invalidate(x11.gpu);
 }
 
 void platform_redraw(const App *a) {
-  if (prune_images) {
-    prune_images(x11.d, a);
+  x11_gpu_images_prune(a);
+  char error[256];
+  int exposed = x11.exposed;
+  x11.exposed = 0;
+  if (x11_gpu_view_draw(x11.gpu, a, exposed, error, sizeof error) < 0) {
+    die_x11("GPU frame failed: %s", error);
   }
-  int changed = x11_frame_begin(&x11.frame, a);
-  if (!changed) {
-    x11_frame_present(&x11.frame, x11.d, x11.win, x11.gc, 0);
-    return;
-  }
-  if (x11.frame.scroll_dx) {
-    AppClip area = x11.frame.scroll_area;
-    int dx = x11.frame.scroll_dx;
-    int to = area.x + (dx > 0 ? dx : 0);
-    XSetClipMask(x11.d, x11.gc, None);
-    XCopyArea(x11.d, x11.frame.pixels, x11.frame.pixels, x11.gc, to - dx, area.y,
-              (unsigned)(area.w - abs(dx)), (unsigned)area.h, to, area.y);
-  }
-  if (x11.frame.scroll_dy) {
-    AppClip area = x11.frame.scroll_area;
-    int dy = x11.frame.scroll_dy;
-    int to = area.y + (dy > 0 ? x11.frame.clip.h : x11.frame.scroll_repair.h);
-    int overlap = area.h - x11.frame.clip.h - x11.frame.scroll_repair.h;
-    if (overlap > 0) {
-      XSetClipMask(x11.d, x11.gc, None);
-      XCopyArea(x11.d, x11.frame.pixels, x11.frame.pixels, x11.gc, area.x, to - dy,
-                (unsigned)area.w, (unsigned)overlap, area.x, to);
-    }
-  }
-  paint_region(a, &x11.frame.clip);
-  if (x11.frame.scroll_repair.h > 0) {
-    paint_region(a, &x11.frame.scroll_repair);
-  }
-  x11_frame_present(&x11.frame, x11.d, x11.win, x11.gc, 1);
 }
 
 unsigned platform_modifiers(void) {
@@ -1978,26 +933,9 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
         return ev | clipboard;
       }
       if (e.type == Expose) {
-        x11.frame.exposed = 1;
+        x11.exposed = 1;
         if (e.xexpose.count == 0) {
           ev |= PlatformExpose;
-        }
-      } else if (e.type == UnmapNotify || e.type == MapNotify) {
-        /* X tiles a background pixmap into any exposed space as a window grows.
-         * Retain it only while hidden, for an immediate repaint on remap. An
-         * embedded window can be hidden by either it or its parent unmapping. */
-        Window target = e.type == UnmapNotify ? e.xunmap.window : e.xmap.window;
-        unsigned bit = target == x11.win ? 1 : target == embed_parent ? 2 : 0;
-        if (bit && e.type == UnmapNotify) {
-          x11.frame.unmapped |= bit;
-          if (x11.frame.damage.valid) {
-            XSetWindowBackgroundPixmap(x11.d, x11.win, x11.frame.pixels);
-          }
-        } else if (x11.frame.unmapped & bit) {
-          x11.frame.unmapped &= ~bit;
-          if (!x11.frame.unmapped) {
-            XSetWindowBackground(x11.d, x11.win, get_pixel(x11.background));
-          }
         }
       } else if (e.type == ConfigureNotify) {
         if (embed_parent != None && e.xconfigure.window == embed_parent) {
@@ -2021,7 +959,7 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
           XPeekEvent(x11.d, &next);
           if (next.type == Expose && next.xexpose.window == x11.win) {
             XNextEvent(x11.d, &next);
-            x11.frame.exposed = 1;
+            x11.exposed = 1;
             ev |= PlatformExpose;
           } else if (next.type == ConfigureNotify &&
                      next.xconfigure.window == x11.win) {
@@ -2185,7 +1123,7 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
 
     // Decode one packaged page image between events, after presentation.
     // Return to the frame scheduler between layers, even on a quiet display.
-    if (timeout_ms && prepare_image && prepare_image(x11.d, x11.win)) {
+    if (timeout_ms && x11_gpu_images_prepare()) {
       return 0;
     }
     struct pollfd watch[2 + WAKE_SLOTS] = {{.fd = fd, .events = POLLIN},
@@ -2238,29 +1176,19 @@ void platform_close(void) {
   free(drop_queue);
   drop_queue = NULL;
   drop_count = drop_capacity = 0;
-  if (close_images) {
-    close_images(x11.d);
-  }
-  x11_shadows_close(x11.d);
-  x11_gradient_close();
-  for (int i = 0; i < ROUND_MASK_COUNT; i++) {
-    round_mask_discard(&round_masks[i]);
-  }
-  round_mask_clock = 0;
+  x11_gpu_view_close(x11.gpu);
+  x11.gpu = NULL;
+  x11_gpu_capture_close();
   free(x11.committed_text);
   free(x11.title);
   for (int i = 0; i < MAX_FONTS; i++) {
     x11_text_font_close(x11.fonts[i].font);
   }
-  x11_frame_close(&x11.frame, x11.d);
   if (x11.ic) {
     XDestroyIC(x11.ic);
   }
   if (x11.im) {
     XCloseIM(x11.im);
-  }
-  if (x11.gc) {
-    XFreeGC(x11.d, x11.gc);
   }
   for (int i = 0; i <= CURSOR_NONE; i++) {
     if (x11.cursors[i]) {

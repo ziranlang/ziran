@@ -31,7 +31,6 @@ static void *render(void *argument) {
   glViewport(0, 0, 64, 64);
   glClearColor(0.25f, 0.5f, 0.75f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT);
-  /* Readback is test-only: check the actual default framebuffer. */
   unsigned char pixel[4] = {0};
   glReadPixels(32, 32, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
   assert(pixel[0] >= 63 && pixel[0] <= 65);

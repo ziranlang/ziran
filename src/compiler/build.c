@@ -657,38 +657,40 @@ void driver_native(Driver *d, const char *target, const char *output,
     driver_ui_sources(d);
   }
   if (p->view >= 0 || ui_service) {
-    static const char *const x11[] = {
-        "src/platform/x11/text.c",      "src/platform/x11/text_field.c",
-        "src/platform/x11/platform.c",  "src/platform/x11/frame.c",
-        "src/platform/x11/shadows.c",   "src/platform/x11/gradient.c",
-        "src/platform/x11/clipboard.c", NULL};
+    static const char *const x11[] = {"src/platform/x11/text.c",
+                                      "src/platform/x11/text_field.c",
+                                      "src/platform/x11/platform.c",
+                                      "src/platform/x11/clipboard.c",
+                                      "src/platform/x11/gpu.c",
+                                      "src/platform/x11/gpu_view.c",
+                                      "src/platform/x11/gpu_capture.c",
+                                      "src/platform/x11/gpu_text.c",
+                                      "src/platform/gpu/scene.c",
+                                      "src/platform/gpu/renderer.c",
+                                      "src/platform/gpu/three_snapshot.c",
+                                      "src/runtime/threading.c",
+                                      NULL};
     for (size_t i = 0; x11[i]; i++) {
       driver_argument(d, driver_path(d, d->root, x11[i]));
     }
-    static const char *const required[] = {"xft",        "xrender",    "xrandr",
-                                           "pangocairo", "cairo-xlib", NULL};
+    static const char *const required[] = {"xft",   "xrender", "xrandr", "pangocairo",
+                                           "cairo", "egl",     "glesv2", NULL};
     packages(d, required);
     unsigned features = compiler_ui_features(p);
     if (features & COMPILER_UI_SVG) {
       driver_argument(d, "-DZIRAN_APP_SVG");
       driver_argument(d, driver_path(d, d->root, "modules/graphics/cairo_x11.c"));
-      static const char *const cairo[] = {"cairo-xlib", NULL};
-      packages(d, cairo);
     }
     if (features & COMPILER_UI_3D) {
       driver_argument(d, "-DZIRAN_APP_3D");
       driver_argument(d, driver_path(d, d->root, "modules/three/renderer.c"));
       driver_argument(d, driver_path(d, d->root, "modules/three/x11.c"));
       driver_argument(d, driver_path(d, d->root, "modules/three/surface.c"));
-      static const char *const gl[] = {"egl", "glesv2", NULL};
-      packages(d, gl);
     }
     if (features & COMPILER_UI_IMAGES) {
       driver_argument(d, "-DZIRAN_APP_IMAGES");
       driver_argument(d, driver_path(d, d->root, "src/platform/x11/images.c"));
-      driver_argument(d, driver_path(d, d->root, "src/platform/x11/image_mask.c"));
-      static const char *const codecs[] = {"libpng", "libwebp", "xrender",
-                                           "gdk-pixbuf-2.0", NULL};
+      static const char *const codecs[] = {"libpng", "libwebp", "gdk-pixbuf-2.0", NULL};
       packages(d, codecs);
     }
     if (features & COMPILER_UI_AVIF) {
@@ -703,6 +705,7 @@ void driver_native(Driver *d, const char *target, const char *output,
     }
     driver_argument(d, "-lX11");
     driver_argument(d, "-lfontconfig");
+    driver_argument(d, "-lpthread");
   }
   if (ui_host && !d->windows) {
     driver_ui_libraries(d, d);

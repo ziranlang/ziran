@@ -235,7 +235,7 @@ lists. This list describes the current semantic operation space.
 | 38, 39     | `LUA_CALL, LUA_METHOD`             | `callFlags v v…` or `callFlags v s v…`                                           |
 | 40         | `LUA_TABLE`                        | `listFlags arrayCount v…` with arrayCount positional inputs then key/value pairs |
 | 41, 42     | `LUA_VALUES, LUA_SELECT`           | `listFlags v…` or `v ordinal`                                                    |
-| 45, 46     | `LUA_CONCAT, LUA_FOR_NUMBER`       | `v…` or `v which`, where `0..2` mean initial value, limit and step               |
+| 45         | `LUA_CONCAT`                       | `v…`                                                                             |
 | 66, 67     | `TRY, AWAIT`                       | `v v v` for body, catch and finally, or `v` for awaited value                    |
 | 70, 71     | `SPREAD_ARRAY, SPREAD_OBJECT`      | Repeated `v v` or `v v v` groups using the base spread markers                   |
 | 72, 73     | `CALL_SPREAD, METHOD_SPREAD`       | `v` or `v s` followed by repeated `v v` groups                                   |

@@ -91,7 +91,6 @@ ZX_INSTRUCTION(LUA_CONCAT, 45, -2, {
   ZX_VALUES(values, R, 1, 1);
   R(a[0]) = zx_lua_concat(r, values, ZX_COUNT(values));
 })
-ZX_INSTRUCTION(LUA_FOR_NUMBER, 46, 3, R(a[0]) = zx_lua_for_number(r, R(a[1]), a[2]);)
 ZX_INSTRUCTION(LUA_STRING, 47, 2, R(a[0]) = zx_lua_literal(r, a[1], S(a[1]));)
 ZX_INSTRUCTION(LINE, 48, 1, frame.line = a[0];)
 ZX_INSTRUCTION(CLEAR, 50, 2, zx_clear_registers(&frame, a[0], a[1]);)

@@ -269,7 +269,6 @@ static inline const char *zx03_roles(uint32_t op) {
   case ZX_OP_LUA_TABLE:
     return "iiv*";
   case ZX_OP_LUA_SELECT:
-  case ZX_OP_LUA_FOR_NUMBER:
     return "vi";
   case ZX_OP_SPREAD_ARRAY:
   case ZX_OP_SPREAD_OBJECT:

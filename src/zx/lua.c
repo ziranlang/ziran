@@ -940,16 +940,6 @@ ZxValue zx_lua_literal(ZxRuntime *r, uint32_t index, ZxValue text) {
   return value;
 }
 
-ZxValue zx_lua_for_number(ZxRuntime *r, ZxValue value, uint32_t which) {
-  (void)r;
-  double number;
-  if (!zx_lua_tonumber(value, &number)) {
-    static const char *const names[] = {"initial value", "limit", "step"};
-    zx_error("'for' %s must be a number", names[which < 3 ? which : 0]);
-  }
-  return zx_number(number);
-}
-
 ZxValue zx_lua_tostring(ZxRuntime *r, ZxValue value) {
   ZxValue handler = zx_lua_metamethod(r, value, "__tostring");
   if (handler.type != ZX_VOID) {

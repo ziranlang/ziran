@@ -206,8 +206,12 @@ export function freeze(
   fs.copyFileSync(path.join(root, "build/ziran-compile"), compiler);
   fs.copyFileSync(path.join(root, "build/ziran-run"), runner);
   freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker);
+  // Module headers keep their repo-relative includes (src headers reach them
+  // through ../modules), so the frozen include tree copies both roots.
   const headers = before.inputs.filter(
-    (item) => item.path.startsWith("src/") && /\.(h|inc|def)$/.test(item.path)
+    (item) =>
+      (item.path.startsWith("src/") || item.path.startsWith("modules/")) &&
+      /\.(h|inc|def|generic)$/.test(item.path)
   );
   const include = path.join(dir, "include");
   for (const item of headers) {

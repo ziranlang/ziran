@@ -57,6 +57,8 @@ and `kryon/`. Only SDK modules are pinned here. Examples stay in `examples/`.
 | `modules/ocr` | [ziran/ocr](https://git.waozi.xyz/ziran/ocr) |
 | `modules/oqs` | [ziran/oqs](https://git.waozi.xyz/ziran/oqs) |
 | `modules/paint` | [ziran/paint](https://git.waozi.xyz/ziran/paint) |
+| `modules/pcre2` | [ziran/pcre2](https://git.waozi.xyz/ziran/pcre2) |
+| `modules/pdf` | [ziran/pdf](https://git.waozi.xyz/ziran/pdf) |
 | `modules/place` | [ziran/place](https://git.waozi.xyz/ziran/place) |
 | `modules/print` | [ziran/print](https://git.waozi.xyz/ziran/print) |
 | `modules/numpy` | [ziran/numpy](https://git.waozi.xyz/ziran/numpy) |

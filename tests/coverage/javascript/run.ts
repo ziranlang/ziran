@@ -50,9 +50,12 @@ export async function javascript(
     return JSON.parse(fs.readFileSync(file, "utf8"));
   }
   const captured = capture("javascript-inputs-before.json");
+  // The PCRE2 wrapper headers keep repo-relative module includes, so the
+  // frozen tree mirrors the modules/ roots they reach.
   const headers = captured.inputs.filter(
     (item: { path: string }) =>
-      item.path.startsWith("src/") && /\.(h|inc|def)$/.test(item.path)
+      (item.path.startsWith("src/") || item.path.startsWith("modules/")) &&
+      /\.(h|inc|def|generic)$/.test(item.path)
   );
   const frozenRoot = path.join(scratch, "javascript-headers");
   for (const item of headers) {

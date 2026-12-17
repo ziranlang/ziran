@@ -876,6 +876,13 @@ static int paint(GpuBuilder *b, const App *a, const AppPaint *p) {
                     .color = STYLE_TRANSPARENT,
                     .border_color = STYLE_TRANSPARENT,
                     .shadows = btn->shadows};
+    if (!btn->appearance.kind) {
+      face.color = btn->color;
+      face.border = btn->border;
+      face.border_color = btn->border_color;
+      face.css_box = btn->css_box;
+      face.background_gradient = btn->background_gradient;
+    }
     return box(b, &face) && s->capture.button(s->capture.user, b, btn);
   }
   case PaintImage:

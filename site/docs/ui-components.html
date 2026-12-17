@@ -343,7 +343,27 @@ return (
           <p>
             <code>useDirectory</code> is the example's adapter.
             <code>onFrame</code> passes a monotonic time in milliseconds. Advance the
-            model once and return whether the view changed.
+            model once and return whether the view changed. Returning
+            <code>false</code> preserves the view; other ordinary results request a
+            rebuild. A container with <code>overflow-y:auto</code>,
+            <code>scroll</code> or <code>hidden</code> may instead return
+            <code>{scrollY: number}</code>: finite absolute logical pixels, truncated
+            toward zero and clamped to its current scroll bounds. Eligible native scenes
+            retain the tree and layout while moving paint, clipping and input geometry
+            together. Scroll observers and ineligible scenes retain their normal update
+            behavior. The web host sets the same container's scroll position.
+          </p>
+          <p>
+            <code>onWheel</code> also accepts
+            <code>{handled: boolean, changed: boolean}</code>.
+            <code>handled</code> consumes the event (preventing native scrolling and
+            propagation); <code>changed</code> requests a view rebuild. Use
+            <code>{handled:true, changed:false}</code> when a later frame will apply the
+            model's scroll position. Legacy boolean wheel results keep their behavior:
+            <code>true</code> consumes and rebuilds, while <code>false</code> permits
+            default scrolling and refresh.
+          </p>
+          <p>
             <code>loading</code> describes the remaining pages. <code>error</code> and
             <code>watchError</code> distinguish an unreadable directory from a failed
             subscription. File jobs can run across frames in the same way. Call

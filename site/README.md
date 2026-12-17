@@ -205,11 +205,12 @@ first paint. The site theme and exported Material UI theme are independent.
   An unavailable reference retains its real error and computes no gains.
 - `zx.html` is the ZX04 system specification. The docs generator renders
   `plans/zx04/image.md` as `docs/zx04.html` and retains `docs/zx03.html`
-  for the previous format and shared instruction definitions.
-- `scripts/site_cleverwasm.py` packages the follow-up reports from the ZX04
-  suite index and binds them to the complete Linux report by SHA-256. The
-  `report` parameter selects `full`, `views`, `core`, `core-only`, `shared` or `integer`. Each
-  selection uses a single measurement batch for its scores and charts.
+  for the previous format and shared instruction definitions. The interactive
+  version explorer defaults to ZX04 and links the archived ZX01 and ZX02
+  wire references. Historical specifications restore no runtime or command support.
+- Benchmark charts display the current measured report for each platform.
+  Historical optimization experiments stay in source reports; the public page
+  has no experiment selector or progress cards.
 - `docs.html` plus `docs/*.html`: rendered from the repository `docs/` by
   `python3 scripts/site_docs.py`. Links to other rendered guides stay on the
   site; links to repository files retain their complete Gitea source paths.

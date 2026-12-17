@@ -14,9 +14,10 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="assets/zx.css?v=601333ab7b45" />
+    <link rel="stylesheet" href="assets/zx.css?v=00a9cb703917" />
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
+    <script defer src="assets/zx.js?v=3a7be082d878"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -151,10 +152,71 @@
           </table>
         </figure>
       </header>
+      <section class="zx-versions" aria-labelledby="versions">
+        <div class="zx-section-intro">
+          <div>
+            <p class="zx-label">The format, over time</p>
+            <h2 id="versions">Explore every ZX version</h2>
+          </div>
+          <p>
+            Build, run, inspect and package use <strong>ZX04 only</strong>. Earlier
+            versions are preserved here as specifications.
+          </p>
+        </div>
+        <div class="zx-version-picker" aria-label="Specification version">
+          <button type="button" data-version="04" aria-pressed="true">
+            <strong>ZX04</strong><span>Current · packed typed instructions</span>
+          </button>
+          <button type="button" data-version="03" aria-pressed="false">
+            <strong>ZX03</strong><span>Archived · typed blocks</span>
+          </button>
+          <button type="button" data-version="02" aria-pressed="false">
+            <strong>ZX02</strong><span>Archived · register instructions</span>
+          </button>
+          <button type="button" data-version="01" aria-pressed="false">
+            <strong>ZX01</strong><span>Archived · scenes and handlers</span>
+          </button>
+        </div>
+        <div class="zx-version-panel" aria-live="polite">
+          <div>
+            <p class="zx-label" id="version-status">Current SDK format</p>
+            <h3 id="version-title">ZX04 · one packed instruction header</h3>
+            <p id="version-description">
+              Typed functions and blocks share one instruction framing: opcode, result
+              type and operand count fit in a single word. The typed graph is optimized
+              before encoding.
+            </p>
+            <a id="version-reference" href="docs/zx04.html"
+              >Read the ZX04 wire specification →</a
+            >
+          </div>
+          <figure class="zx-version-wire">
+            <figcaption id="version-wire-label">ZX04 · first 16 bytes</figcaption>
+            <div id="version-wire">
+              <div><small>Magic</small><code>5a 58 30 34</code></div>
+              <div><small>Revision</small><code>04 00 00 00</code></div>
+              <div><small>Image length</small><code>u32 bytes</code></div>
+              <div><small>Features</small><code>00 00 00 00</code></div>
+            </div>
+            <p id="version-body">
+              Text → Bytes → Signatures → Imports → Modules → Functions → Resources →
+              Entry → Locations
+            </p>
+          </figure>
+        </div>
+        <noscript
+          ><p>
+            Wire specifications: <a href="docs/zx04.html">ZX04</a> ·
+            <a href="docs/zx03.html">ZX03</a> · <a href="docs/zx02.html">ZX02</a> ·
+            <a href="docs/zx01.html">ZX01</a>.
+          </p></noscript
+        >
+      </section>
       <div class="zx-layout">
         <nav class="zx-index" aria-label="ZX04 specification">
           <p class="zx-label">On this page</p>
           <ol>
+            <li><a href="#versions">Version explorer</a></li>
             <li><a href="#architecture">Architecture</a></li>
             <li><a href="#header">Wire format</a></li>
             <li><a href="#instructions">Instructions</a></li>
@@ -173,12 +235,36 @@
               linker. Each frontend translates the supported language features into
               operations on a typed graph of functions and basic blocks.
             </p>
-            <ol class="zx-path" aria-label="From source to execution">
-              <li><strong>Source</strong>Language rules</li>
-              <li><strong>Typed graph</strong>Link and optimize</li>
-              <li><strong>ZX04 image</strong>Encode and store</li>
-              <li><strong>Host</strong>Verify and run</li>
+            <ol class="zx-path zx-interactive" aria-label="From source to execution">
+              <li>
+                <button type="button" data-stage="source" aria-pressed="false">
+                  <strong>Source</strong>Language rules
+                </button>
+              </li>
+              <li>
+                <button type="button" data-stage="graph" aria-pressed="true">
+                  <strong>Typed graph</strong>Link and optimize
+                </button>
+              </li>
+              <li>
+                <button type="button" data-stage="image" aria-pressed="false">
+                  <strong>ZX04 image</strong>Encode and store
+                </button>
+              </li>
+              <li>
+                <button type="button" data-stage="host" aria-pressed="false">
+                  <strong>Host</strong>Verify and run
+                </button>
+              </li>
             </ol>
+            <div class="zx-stage-detail" aria-live="polite">
+              <p class="zx-label" id="stage-label">02 · Shared optimizer</p>
+              <p id="stage-detail">
+                Every frontend reaches the same typed graph. The optimizer works before
+                the image is written, so portable execution and native compilation
+                consume the same optimized program.
+              </p>
+            </div>
             <p>
               The linker resolves modules and their initialization order. The compiler
               optimizes the linked graph and verifies it before encoding. CPU addresses,
@@ -197,9 +283,9 @@
           <section aria-labelledby="header">
             <h2 id="header">Wire format</h2>
             <p>
-              ZX04 is the default SDK image format. The first 16 bytes identify the
-              revision and delimit the entire image. All words are unsigned 32-bit
-              integers in little-endian byte order.
+              ZX04 is the only image format accepted by current SDK commands. The first
+              16 bytes identify the revision and delimit the entire image. All words are
+              unsigned 32-bit integers in little-endian byte order.
             </p>
             <div class="table-wrap">
               <table aria-label="Required image header fields">
@@ -317,6 +403,32 @@
               A host must verify the whole image before initialization. A valid file can
               still require a provider or permission the host cannot supply.
             </p>
+            <figure class="zx-flow" aria-labelledby="flow-title">
+              <figcaption id="flow-title">
+                A value follows every incoming path
+              </figcaption>
+              <div class="zx-flow-start">
+                <code>entry(flag)</code><span>Branch on flag</span>
+              </div>
+              <div class="zx-flow-branches">
+                <div>
+                  <small>True edge</small><code>a = 10 : i32</code
+                  ><span>jump join(a)</span>
+                </div>
+                <div>
+                  <small>False edge</small><code>b = 20 : i32</code
+                  ><span>jump join(b)</span>
+                </div>
+              </div>
+              <div class="zx-flow-end">
+                <code>join(x : i32)</code
+                ><span>Both edges supply one i32 → return x</span>
+              </div>
+              <p>
+                The join receives a block parameter. Each edge must supply the declared
+                type. A fact from only one edge cannot prove a dynamic value’s type.
+              </p>
+            </figure>
             <dl class="zx-rules">
               <dt>Decode</dt>
               <dd>
@@ -368,6 +480,30 @@
               LLVM IR and uses Clang to produce a target object. The package supplies
               the matching runtime and providers.
             </p>
+            <figure class="zx-execution-map" aria-labelledby="execution-map-title">
+              <figcaption id="execution-map-title">
+                One image, two ways to execute its code
+              </figcaption>
+              <div class="zx-map-root">
+                <code>app.zx · ZX04</code><span>Decode → verify typed graph</span>
+              </div>
+              <div class="zx-map-branches">
+                <div>
+                  <p class="zx-label">Portable</p>
+                  <strong>Execute verified instructions</strong
+                  ><span>Immediate execution, including downloaded guests</span>
+                </div>
+                <div>
+                  <p class="zx-label">Native package</p>
+                  <strong>Typed graph → LLVM → machine code</strong
+                  ><span>Compile ahead of time with target tools</span>
+                </div>
+              </div>
+              <div class="zx-map-root">
+                <strong>Shared runtime + providers</strong
+                ><span>Values · calls · garbage collection · device I/O</span>
+              </div>
+            </figure>
             <div class="table-wrap zx-targets">
               <table aria-label="Execution paths by platform">
                 <thead>
@@ -421,6 +557,23 @@
               expected digest separately from image verification. A well-formed file
               alone cannot establish who published it.
             </p>
+            <figure class="zx-guest-flow" aria-label="Downloaded application lifecycle">
+              <div>
+                <span>01</span><strong>Download</strong><small>Complete image</small>
+              </div>
+              <span aria-hidden="true">→</span>
+              <div>
+                <span>02</span><strong>Verify</strong><small>Identity + image</small>
+              </div>
+              <span aria-hidden="true">→</span>
+              <div>
+                <span>03</span><strong>Open</strong><small>Portable first input</small>
+              </div>
+              <span aria-hidden="true">→</span>
+              <div>
+                <span>04</span><strong>Close</strong><small>Cancel pending work</small>
+              </div>
+            </figure>
             <ol class="zx-steps">
               <li>
                 Stage the complete download privately. Verify the signed metadata and

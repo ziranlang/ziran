@@ -752,61 +752,6 @@ dd {
   }
 }
 
-#clever-progress {
-  margin-block: 1.25rem;
-  padding: 1.1rem 1.35rem;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--panel);
-}
-#clever-progress .section-head {
-  margin: 0 0 0.9rem;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.4rem 1rem;
-}
-#progress-title {
-  font-size: 1.2rem;
-  margin: 0;
-}
-#progress-runs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-}
-#progress-runs a {
-  display: grid;
-  gap: 0.2rem;
-  color: inherit;
-  text-decoration: none;
-  border-left: 3px solid var(--zx);
-  padding-left: 0.85rem;
-}
-#progress-runs strong {
-  color: var(--zx);
-  font-size: clamp(1rem, 2vw, 1.45rem);
-  font-variant-numeric: tabular-nums;
-}
-#progress-runs a:hover span,
-#progress-runs a:focus-visible span {
-  text-decoration: underline;
-}
-#progress-runs small {
-  color: var(--muted);
-}
-#progress-note {
-  margin: 0.9rem 0 0;
-}
-@media (max-width: 760px) {
-  #progress-runs {
-    grid-template-columns: 1fr;
-    gap: 0.85rem;
-  }
-  #clever-progress {
-    padding: 1rem;
-  }
-}
-
 .ratio-reference {
   font-size: 0.72rem;
 }

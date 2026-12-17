@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="description"
+      content="Archived scene records and handler bytecode; documentation only."
+    />
+    <title>ZX01 archived image specification — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/zx01" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
+    <meta property="og:type" content="article" />
+    <meta
+      property="og:title"
+      content="ZX01 archived image specification — Ziran docs"
+    />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
+    <link rel="stylesheet" href="../assets/zx.css?v=00a9cb703917" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html" aria-current="page">Docs</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1 id="zx01-archived-image-specification">
+          ZX01 archived image specification
+        </h1>
+        <p>Archived scene records and handler bytecode; documentation only.</p>
+      </div>
+      <div class="article-grid">
+        <nav class="page-toc" aria-label="Format specification">
+          <a href="../zx.html">← ZX04 overview</a
+          ><a href="../zx.html#versions">Explore versions</a
+          ><a href="#container">Container</a><a href="#records">Records</a
+          ><a href="#elem">ELEM</a><a href="#sem-attributes">SEM attributes</a
+          ><a href="#style-records">STYLE records</a><a href="#tags">Tags</a
+          ><a href="#handler-bytecode">Handler bytecode</a>
+        </nav>
+        <article class="article-body">
+          <p>
+            This is a historical wire-format reference.
+            <strong>The current SDK accepts ZX04 only.</strong> Rebuild applications
+            from source with the current SDK. Changing the magic cannot convert an old
+            image.
+          </p>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/zx.html#versions"
+              >Explore ZX versions</a
+            >
+            · <a href="zx04.html">Current ZX04 specification</a>
+          </p>
+          <p>
+            The definitions below are preserved from
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/commit/c6071821ca4c78f5c7f9a4371732cf2e744b1d92/docs/bundle.md"
+              >the original specification</a
+            >. They describe that snapshot, not current commands or runtime support.
+          </p>
+          <p>
+            A compiled image for the Ziran runtime. Application images contain identity,
+            app metadata, embedded images, a scene tree, styles and handler bytecode.
+            Library images contain the module identity and exported functions. The
+            runtime computes layout and paints applications; there are no absolute
+            coordinates in the UI.
+          </p>
+          <h2 id="container">Container</h2>
+          <p>Little-endian.</p>
+          <pre><code>&quot;ZX01&quot; or &quot;ZXL1&quot;  4 bytes magic; ZX01 is an app, ZXL1 is a library
+u8 version        3 for apps, 1 for libraries
+u8 reserved[3]    zero
+records...         tag-prefixed
+0xFF              end
+</code></pre>
+          <h2 id="records">Records</h2>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>tag</th>
+                  <th>record</th>
+                  <th>payload</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>0x02</td>
+                  <td>WINDOW</td>
+                  <td>u16 w, u16 h, u32 bg, str title</td>
+                </tr>
+                <tr>
+                  <td>0x03</td>
+                  <td>ELEM</td>
+                  <td>
+                    u8 tag, u16 style id, str text, u8 nslots, slots..., u8 event, u8
+                    has_arg, [u32 arg], u8 has_when, [u16 len, code], u8 sem_tag, [SEM],
+                    u16 nchildren, children...
+                  </td>
+                </tr>
+                <tr>
+                  <td>0x04</td>
+                  <td>DATA</td>
+                  <td>u8 slot, u32 initial interpreted as i32, str key</td>
+                </tr>
+                <tr>
+                  <td>0x05</td>
+                  <td>STATE</td>
+                  <td>u8 slot, u32 initial interpreted as i32</td>
+                </tr>
+                <tr>
+                  <td>0x06</td>
+                  <td>HANDLER</td>
+                  <td>u8 event, u16 len, code</td>
+                </tr>
+                <tr>
+                  <td>0x07</td>
+                  <td>STYLE</td>
+                  <td>u16 flags, fields per flag (see below)</td>
+                </tr>
+                <tr>
+                  <td>0x08</td>
+                  <td>ARRAY</td>
+                  <td>u16 base slot, u16 count</td>
+                </tr>
+                <tr>
+                  <td>0x09</td>
+                  <td>SEM</td>
+                  <td>u8 count, attributes...</td>
+                </tr>
+                <tr>
+                  <td>0x0A</td>
+                  <td>TEXT</td>
+                  <td>u16 style id, str text, u8 nslots, u8 slots[nslots]</td>
+                </tr>
+                <tr>
+                  <td>0x0B</td>
+                  <td>APP_ID</td>
+                  <td>str module/application id</td>
+                </tr>
+                <tr>
+                  <td>0x0C</td>
+                  <td>IMPORT</td>
+                  <td>u8 kind (0 library, 1 app, 2 wildcard), str alias, str id</td>
+                </tr>
+                <tr>
+                  <td>0x0D</td>
+                  <td>EXPORT</td>
+                  <td>str name, u8 public, u8 arity, u16 len, code</td>
+                </tr>
+                <tr>
+                  <td>0x0E</td>
+                  <td>META</td>
+                  <td>
+                    u8 count, then each <code>u8 key_len</code>, key,
+                    <code>u8 value_len</code>, value
+                  </td>
+                </tr>
+                <tr>
+                  <td>0x0F</td>
+                  <td>ASSET</td>
+                  <td>u8 kind, u8 image format, u32 len, image bytes</td>
+                </tr>
+                <tr>
+                  <td>0xFF</td>
+                  <td>END</td>
+                  <td>—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Strings are <code>u16 length</code> followed by bytes. META keys and values
+            are <code>u8 length</code> followed by UTF-8 bytes. APP_ID, imports and
+            metadata form a prefix that packagers can inspect without decoding the UI.
+            Image kinds are 1 icon and 2 social image; image formats are 1 PNG, 2 JPEG
+            and 3 WebP. A bundle carries at most two images, each at most 192 KiB, up to
+            64 unique metadata keys, 64-byte keys and 256-byte values. APP_ID must be
+            non-empty and use module-ID segments.
+          </p>
+          <p>
+            A bundle with no WINDOW record is a <strong>script</strong>: its HANDLER
+            with event 255 (<code>EVENT_ENTRY</code>) is the entry point, run once at
+            load. GUI bundles always carry a WINDOW.
+          </p>
+          <h3 id="elem">ELEM</h3>
+          <p>
+            <code>u8 tag</code>, <code>u16 style id</code>, <code>str text</code>,
+            <code>u8 nslots</code>, <code>u8 slots[nslots]</code>,
+            <code>u8 event</code>, <code>u8 has_arg</code>, then when 1 a
+            <code>u32</code> click argument (the handler parameter, pushed by
+            <code>OP_ARG</code>); then <code>u8 has_when</code>, then when 1 a
+            <code>u16 len</code> and <code>len</code> bytes of
+            <code>when</code> bytecode; then a semantic tag byte; then
+            <code>u16 nchildren</code> and pre-order children. <code>text</code> is the
+            compact native paint string with <code>%d</code> for each slot and
+            <code>%%</code> for a literal percent. <code>event</code> is 255 when there
+            is no click handler. The runtime evaluates <code>when</code> before layout
+            and hides the element and its subtree while it evaluates to zero.
+          </p>
+          <p>
+            Children are either ELEM or TEXT records. TEXT preserves literal source text
+            and dynamic expression nodes in source order; it has no event, semantic
+            metadata, or children. ELEM additionally preserves semantic inline elements
+            such as links and labels. Layout paints the parent's flattened
+            <code>text</code>; the semantic tree traverses the actual child records
+            without painting them twice.
+          </p>
+          <h3 id="sem-attributes">SEM attributes</h3>
+          <p>
+            A non-zero SEM tag is followed by <code>u8 count</code> (at most 16). Each
+            attribute is <code>u8 key</code>, <code>u8 type</code>, then a typed value:
+          </p>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>type</th>
+                  <th>value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>0 STRING</td>
+                  <td>str</td>
+                </tr>
+                <tr>
+                  <td>1 BOOL</td>
+                  <td>u8 0 or 1</td>
+                </tr>
+                <tr>
+                  <td>2 INT</td>
+                  <td>u32 (interpreted as i32)</td>
+                </tr>
+                <tr>
+                  <td>3 CODE</td>
+                  <td>
+                    u16 len, handler bytecode; evaluated as a boolean/int when read
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Keys are the ordered enum in <code>src/bundle_format.h</code>: identity and
+            relations (<code>id</code>, <code>role</code>, <code>href</code>,
+            <code>for</code>, <code>alt</code>, <code>title</code>,
+            <code>aria-label</code>, <code>aria-labelledby</code>,
+            <code>aria-describedby</code>, <code>aria-details</code>,
+            <code>aria-controls</code>, <code>aria-owns</code>,
+            <code>aria-activedescendant</code>), control values (<code>value</code>,
+            <code>placeholder</code>, <code>name</code>, <code>type</code>,
+            <code>target</code>, <code>rel</code>, <code>lang</code>, range value
+            fields), naming/state (<code>aria-valuetext</code>, <code>live</code>,
+            <code>current</code>, <code>pressed</code>, <code>orientation</code>), and
+            booleans (<code>aria-disabled</code>, <code>aria-checked</code>,
+            <code>aria-expanded</code>, <code>aria-selected</code>,
+            <code>aria-required</code>, <code>aria-hidden</code>, <code>readonly</code>,
+            <code>disabled</code>, <code>checked</code>, <code>required</code>). This
+            compact representation keeps the meaningful inline element and its
+            attributes instead of flattening it into paint text.
+          </p>
+          <p>
+            The accessibility model infers roles from tags (<code>a</code> to link,
+            <code>label</code> to label, headings, lists/tables/forms, etc.); an
+            explicit <code>role</code> wins. Boolean state expressions are evaluated
+            with current state, so <code>aria-disabled</code>,
+            <code>aria-expanded</code>, and similar attributes update after handlers
+            run. Names, relationships, values, bounds, focus, actions and live regions
+            are exposed by the native accessibility bridge described in
+            <code>src/accessibility.h</code>.
+          </p>
+          <h3 id="style-records">STYLE records</h3>
+          <p>
+            The packer computes final styles (attributes plus compile-time CSS) and
+            emits each unique style once, at most 256 per bundle; elements reference a
+            style by u16 id. Payload: <code>u16 flags</code>, then each flagged field in
+            order:
+          </p>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>bit</th>
+                  <th>field</th>
+                  <th>payload</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td>margin</td>
+                  <td>4 × i16 (top, right, bottom, left)</td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td>padding</td>
+                  <td>4 × i16</td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td>width</td>
+                  <td>u8 mode, i16 value</td>
+                </tr>
+                <tr>
+                  <td>8</td>
+                  <td>height</td>
+                  <td>u8 mode, i16 value</td>
+                </tr>
+                <tr>
+                  <td>16</td>
+                  <td>bg</td>
+                  <td>u32 color</td>
+                </tr>
+                <tr>
+                  <td>32</td>
+                  <td>color</td>
+                  <td>u32 text color</td>
+                </tr>
+                <tr>
+                  <td>64</td>
+                  <td>size</td>
+                  <td>u8 font size</td>
+                </tr>
+                <tr>
+                  <td>128</td>
+                  <td>display</td>
+                  <td>u8</td>
+                </tr>
+                <tr>
+                  <td>256</td>
+                  <td>direction</td>
+                  <td>u8</td>
+                </tr>
+                <tr>
+                  <td>512</td>
+                  <td>justify</td>
+                  <td>u8</td>
+                </tr>
+                <tr>
+                  <td>1024</td>
+                  <td>align</td>
+                  <td>u8</td>
+                </tr>
+                <tr>
+                  <td>2048</td>
+                  <td>gap</td>
+                  <td>i16</td>
+                </tr>
+                <tr>
+                  <td>4096</td>
+                  <td>grow</td>
+                  <td>u8</td>
+                </tr>
+                <tr>
+                  <td>8192</td>
+                  <td>radius</td>
+                  <td>u8</td>
+                </tr>
+                <tr>
+                  <td>16384</td>
+                  <td>border</td>
+                  <td>u8</td>
+                </tr>
+                <tr>
+                  <td>32768</td>
+                  <td>border color</td>
+                  <td>u32 color</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Width/height modes: 0 auto, 1 px, 2 percent. Display: 0 default, 1 block, 2
+            flex, 3 none. Direction: 0 row, 1 column. Justify: 0 start, 1 center, 2 end,
+            3 space-between, 4 space-around. Align: 0 start, 1 center, 2 end, 3 stretch.
+          </p>
+          <h3 id="tags">Tags</h3>
+          <p>
+            Tag ids and defaults come from <code>src/elements.h</code>, the single
+            registry shared by the packer and runtime. It covers the HTML tag set:
+            document/semantic blocks, headings, text and inline tags, links, lists,
+            tables, form controls, and media.
+          </p>
+          <p>Kinds:</p>
+          <ul>
+            <li>
+              <code>NONE</code> — not rendered (<code>head</code>, <code>script</code>,
+              <code>meta</code>, <code>title</code>, …)
+            </li>
+            <li><code>BLOCK</code> — stacks children vertically</li>
+            <li>
+              <code>INLINE</code> — flattened into the parent block's text at pack time
+            </li>
+            <li><code>BUTTON</code> — intrinsic box with label and click event</li>
+            <li><code>BR</code> / <code>HR</code> — line break / rule</li>
+            <li><code>IMG</code> — placeholder box</li>
+            <li>
+              <code>INPUT</code> — placeholder box with a <code>value</code> string
+            </li>
+            <li>
+              <code>ROW</code> / <code>CELL</code> — horizontal row and table cell
+            </li>
+          </ul>
+          <h2 id="handler-bytecode">Handler bytecode</h2>
+          <p>Stack machine, ends at <code>0xFF</code>:</p>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>op</th>
+                  <th>name</th>
+                  <th>operand</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>0x01</td>
+                  <td>PUSH</td>
+                  <td>i32</td>
+                </tr>
+                <tr>
+                  <td>0x02</td>
+                  <td>LOAD</td>
+                  <td>u8 slot</td>
+                </tr>
+                <tr>
+                  <td>0x03</td>
+                  <td>ADD</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>0x04</td>
+                  <td>SUB</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>0x05</td>
+                  <td>STORE</td>
+                  <td>u8 slot</td>
+                </tr>
+                <tr>
+                  <td>0x06</td>
+                  <td>INC</td>
+                  <td>u8 slot</td>
+                </tr>
+                <tr>
+                  <td>0x07</td>
+                  <td>PRINT</td>
+                  <td>u16 len, bytes, u8 nslots, slots</td>
+                </tr>
+                <tr>
+                  <td>0x08</td>
+                  <td>JMP</td>
+                  <td>u16 target</td>
+                </tr>
+                <tr>
+                  <td>0x09</td>
+                  <td>JZ</td>
+                  <td>u16 target (pops)</td>
+                </tr>
+                <tr>
+                  <td>0x0a-0x0f</td>
+                  <td>LT LE GT GE EQ NE</td>
+                  <td>pops b, a; pushes a OP b as 1/0</td>
+                </tr>
+                <tr>
+                  <td>0x10-0x12</td>
+                  <td>MUL DIV MOD</td>
+                  <td>pops b, a; DIV/MOD by zero abort</td>
+                </tr>
+                <tr>
+                  <td>0x13</td>
+                  <td>NOT</td>
+                  <td>pops, pushes !v</td>
+                </tr>
+                <tr>
+                  <td>0x14</td>
+                  <td>NEG</td>
+                  <td>pops, pushes -v</td>
+                </tr>
+                <tr>
+                  <td>0x15</td>
+                  <td>TODAY</td>
+                  <td>pushes days since 1970-01-01 (UTC)</td>
+                </tr>
+                <tr>
+                  <td>0x16</td>
+                  <td>LAND</td>
+                  <td>pops b, a; pushes a &amp;&amp; b</td>
+                </tr>
+                <tr>
+                  <td>0x17</td>
+                  <td>LOR</td>
+                  <td>pops b, a; pushes a</td>
+                </tr>
+                <tr>
+                  <td>0x18</td>
+                  <td>ARG</td>
+                  <td>pushes the click argument</td>
+                </tr>
+                <tr>
+                  <td>0x19</td>
+                  <td>LOADX</td>
+                  <td>pops idx, base; pushes state[base + idx]</td>
+                </tr>
+                <tr>
+                  <td>0x1a</td>
+                  <td>STOREX</td>
+                  <td>pops v, idx, base; state[base + idx] = v</td>
+                </tr>
+                <tr>
+                  <td>0xFF</td>
+                  <td>END</td>
+                  <td>—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            PRINT writes the bytes as one line to stdout; each <code>%d</code> in the
+            bytes is replaced with the referenced slot's current state value.
+          </p>
+          <p>
+            Jumps target absolute code offsets. <code>when</code> bytecode reuses this
+            machine; its stack top at END is the visibility flag.
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
+          ><a href="../index.html#support">Support</a
+          ><a href="../showcase.html">Showcase</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
+</html>

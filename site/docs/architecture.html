@@ -263,7 +263,11 @@ build/greetings
           <ul>
             <li>
               <code>service("name")</code> binds an optional host callable with string
-              requests and replies; a missing provider returns undefined.
+              requests and replies. An explicitly unbound service returns
+              <code>undefined</code>. A provider descriptor with
+              <code>"native": null</code> declares that contract for Linux, just as
+              <code>"web": null</code> does for browsers. The launcher preserves the
+              declared name while checking all other imports.
               <code>modules/host</code> owns the per-runtime registry.
               <code>modules/http</code> supplies polled UTF-8 transfers through libcurl,
               Android HTTP or browser fetch.
@@ -280,6 +284,30 @@ build/greetings
               cycles and mutations.
             </li>
           </ul>
+          <h3 id="window-operations">Window operations</h3>
+          <p>
+            The linker and the saved-image runner recognize six exact window imports.
+            Linux resolves even cold imports before initialization. Android binds them
+            to the activity. For Linux and browser UI images, the capability query
+            <code>window.pictureInPictureAvailable</code> returns false. The host also
+            returns false for <code>window.enterPictureInPicture</code> and
+            <code>window.backgroundPlayback</code>. It retains no listener. Calls to
+            <code>window.pictureInPicture</code>, <code>window.tilt</code> and
+            <code>window.accessibilityEnabled</code> raise an error naming the
+            unavailable operation. The latter two require real sensor or accessibility
+            state. These bindings are unavailable to headless Linux and browser images
+            and to downloaded guests. Windows rejects UI images. Run
+            <code>python3 tests/window-host/run.py</code> for the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/window-host/run.py"
+              >Linux contract</a
+            >
+            and add <code>--web</code> to check the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/window-host/web.mjs"
+              >same image in Chromium</a
+            >.
+          </p>
           <h2 id="shared-modules">Shared modules</h2>
           <p>
             <a href="libgdx.html#play-petal-catch">Petal Catch</a> links a

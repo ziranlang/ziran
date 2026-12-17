@@ -505,6 +505,16 @@ Value red = zx_method(counts, &quot;get&quot;, &quot;red&quot;);
             reads and writes of that property.
           </p>
           <p>
+            <code>zxv_delete_property(object, key)</code> removes a property like
+            <code>Reflect.deleteProperty</code>, returning a boolean value. An absent
+            property returns true; a non-configurable property returns false and remains
+            present. Deletion does not invoke an accessor's getter or setter. For
+            example:
+          </p>
+          <pre><code class="language-c">zx_value record = zxv_record(&quot;temporary&quot;, zxv_number(1));
+int removed = zxv_truth(zxv_delete_property(record, zxv_string(&quot;temporary&quot;)));
+</code></pre>
+          <p>
             <code>zxv_new_bytes(length)</code> creates a zeroed <code>Uint8Array</code>,
             and an array or another view as the argument copies its bytes.
             <code>zxv_new_data_view(buffer)</code> shares an existing

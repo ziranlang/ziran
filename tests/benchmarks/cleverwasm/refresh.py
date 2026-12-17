@@ -274,6 +274,132 @@ def main(options):
     print(now(), 'verified', receipt, flush=True)
 
 
+def remainder(options):
+    # Complete an unfinished full162 capture with exactly its frozen inputs.
+    sys.dont_write_bytecode = True
+    source = options.reuse_frozen.resolve()
+    work = options.work.resolve()
+    retained = options.inputs.resolve()
+    if work.exists():
+        raise ValueError('Fresh output directory required; inspect saved receipt before retrying')
+    if read(source / 'submitted.json')['capture_scope'] != 'full162' or (source / 'receipt.json').exists():
+        raise ValueError('Source must be an unfinished full162 capture')
+    revision = read(source / 'revision.json')
+    baseline = read(source / 'baseline.json')
+    cases = read(source / 'cases.json')
+    order = selection(baseline, True)[2]
+    finished = [i for i in order if (source / 'zx' / str(i) / 'measured.json').exists()]
+    missing = [i for i in order if i not in finished]
+    if sorted(options.indices) != sorted(missing):
+        raise ValueError('Indices must be exactly the unmeasured rows: ' + ','.join(map(str, sorted(missing))))
+    earlier = {i: digest(source / 'zx' / str(i) / 'measured.json') for i in finished}
+    available = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()
+                         if line.startswith('MemAvailable:'))) * 1024
+    if available < (options.memory_mib + 2048) * 1048576:
+        raise ValueError('Insufficient measured memory for task allowance plus 2GiB headroom')
+    if shutil.disk_usage(work.parent).free < 4 * 1024**3:
+        raise ValueError('Need 4GiB scratch admission')
+    work.mkdir()
+    save(work / 'submitted.json', {'started': now(), 'command': sys.argv,
+         'memory_allowance_mib': options.memory_mib, 'headroom_mib': 2048,
+         'available_memory_bytes': available, 'status': 'running',
+         'capture_scope': 'full162-remainder', 'source': str(source),
+         'source_revision_sha256': digest(source / 'revision.json'), 'indices': missing,
+         'driver_sha256': digest(Path(__file__))})
+    names = ['ziran-compile', 'ziran-run', 'cases.json', 'clever-jit', 'baseline.json', 'revision.json',
+             'sdk.json', 'previous-fixed.json', 'previous-expanded.json', 'fixed.json', 'expanded.json']
+    for name in names:
+        copy_file(source / name, work / name)
+    for case in cases:
+        copy_file(source / case['wasm'], work / case['wasm'])
+    for folder in ['harness', 'sdk']:
+        for path in sorted((source / folder).rglob('*')):
+            if path.is_file():
+                copy_file(path, work / path.relative_to(source))
+    wasm2c = retained / 'tooling/node_modules/.bin/wasm2c'
+
+    def verify():
+        verify_manifest(work / 'sdk', read(work / 'sdk.json'))
+        verify_manifest(work / 'harness', revision['harness'])
+        assert digest(work / 'sdk.json') == revision['sdk_sha256']
+        assert digest(work / 'baseline.json') == revision['baseline_sha256']
+        assert digest(work / 'ziran-compile') == revision['compiler']
+        assert digest(work / 'ziran-run') == revision['runner']
+        assert digest(work / 'clever-jit') == baseline['host_sha256']
+        assert digest(work / 'cases.json') == revision['manifest_sha256']
+        assert all(digest(work / case['wasm']) == case['sha256'] for case in cases)
+        assert digest(wasm2c) == revision['wasm2c']
+        for tool, value in revision['toolchains'].items():
+            assert str(Path(shutil.which(tool)).resolve()) == value['path'], tool
+            assert digest(Path(value['path'])) == value['sha256'], tool
+        assert all(digest(source / 'zx' / str(i) / 'measured.json') == value for i, value in earlier.items())
+
+    verify()
+    assert baseline['affinity'] == options.cpu and options.cpu in os.sched_getaffinity(0)
+    sys.path.insert(0, str(work / 'harness'))
+    from build import package
+    from run import check, measure, PAIRS, WARMUPS, SAMPLES, TIMEOUT, CLEVER, CORPUS
+    from compare import medians
+    assert [PAIRS, WARMUPS, SAMPLES, TIMEOUT, CLEVER, CORPUS] == [baseline[k] for k in
+        ['pairs', 'warmups', 'samples', 'timeout', 'clever', 'corpus']]
+    os.environ.update(ZIRAN_ROOT=str(work / 'sdk'), BUILD_DIR=str(work), MAKEFLAGS='-j1',
+        PATH=str(wasm2c.parent) + ':' + os.environ['PATH'])
+    env = {k: v for k, v in os.environ.items() if not k.startswith('ZIRAN_')}
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    os.sched_setaffinity(0, {options.cpu})
+    previous = [read(work / 'previous-fixed.json'), read(work / 'previous-expanded.json')]
+    (work / 'zx').mkdir()
+    print(now(), 'frozen', source, revision['compiler'], revision['runner'], flush=True)
+    measured = {}
+    for index in missing:
+        case = cases[index]
+        folder = work / 'zx' / str(index)
+        start = monotonic()
+        print(now(), 'building', index, case['id'], flush=True)
+        build = package(work, case, folder)
+        build['packaging_seconds'] = monotonic() - start
+        record_source(folder, build, [report['workloads'][index] for report in previous])
+        if (folder / 'diagnostic').exists():
+            build['diagnostic_sha256'] = digest(folder / 'diagnostic')
+        if 'error' not in build:
+            assert digest(folder / 'app/ziran-run') == revision['runner']
+        save(folder / 'build.json', build)
+        validated = check(work, case, index, env)
+        if (folder / 'entries.tsv').exists():
+            validated['profile_sha256'] = digest(folder / 'entries.tsv')
+        save(folder / 'validation.json', validated)
+        row = measure(work, case, index, env, validated)
+        row['measured'] = now()
+        measured[index] = row
+        save(folder / 'measured.json', row)
+        print(now(), 'measured', index, case['id'], medians(row, zx04=True, phases=True),
+              row['build'].get('error', ''), flush=True)
+    combined = {i: read(source / 'zx' / str(i) / 'measured.json') for i in finished}
+    combined.update(measured)
+    composed = dict(revision, composition=dict(
+        interrupted=dict(work=str(source), submitted_sha256=digest(source / 'submitted.json'),
+                         indices=finished, measured_sha256={str(i): v for i, v in earlier.items()}),
+        remainder=dict(work=str(work), indices=missing, driver_sha256=digest(Path(__file__)))))
+    assemble(work / 'full.json', baseline, work / 'baseline.json',
+             {i: combined[i] for i in order}, composed, 'full162')
+    full = read(work / 'full.json')
+    full['extension'] = {'fixed_sha256': digest(work / 'fixed.json'),
+                         'expanded_sha256': digest(work / 'expanded.json'),
+                         'added_indices': order[76:], 'remeasured_indices': missing}
+    save(work / 'full.json', full)
+    for name in ['fixed', 'expanded', 'full']:
+        result = subprocess.check_output([sys.executable, '-B', work / 'harness/compare.py', '--zx04', '--baseline',
+                                          work / 'baseline.json', work / (name + '.json')], cwd=work)
+        (work / (name + '-comparison.json')).write_bytes(result)
+    verify()
+    receipt = read(work / 'submitted.json')
+    receipt.update(status='verified', finished=now(), compiler=revision['compiler'], runner=revision['runner'],
+        consumed_inputs_unchanged=True, full_sha256=digest(work / 'full.json'),
+        peak_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+    save(work / 'receipt.json', receipt)
+    print(now(), 'verified', receipt, flush=True)
+
+
 def assemble(path, baseline, baseline_path, measured, revision, scope):
     from compare import medians
     report = {k: copy.deepcopy(v) for k, v in baseline.items() if k not in {'workloads', 'measured', 'ziran'}}
@@ -304,9 +430,13 @@ if __name__ == '__main__':
     parser.add_argument('--memory-mib', type=int, default=4096)
     parser.add_argument('--all', action='store_true',
                         help='Attempt all 162 original inputs; retain fixed65 and expanded76 checkpoints')
+    parser.add_argument('--reuse-frozen', type=Path,
+                        help='Unfinished full162 work directory whose frozen inputs measure the remaining rows')
+    parser.add_argument('--indices', type=lambda text: [int(i) for i in text.split(',')], default=[],
+                        help='With --reuse-frozen, exactly the comma-separated unmeasured indices')
     options = parser.parse_args()
     try:
-        main(options)
+        remainder(options) if options.reuse_frozen else main(options)
     except Exception:
         if options.work.exists():
             save(options.work / 'failed.json', {'finished': now(), 'status': 'failed', 'type': str(sys.exc_info()[0]), 'error': str(sys.exc_info()[1])})

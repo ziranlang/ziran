@@ -50,10 +50,10 @@ FOOTER = '''  </article></div>
 
 DESCRIPTIONS = {
     'architecture': 'From one ZX image to the interpreter, browser or native code.',
-    'zx04': 'Current portable image header, instruction encoding and reference bytes.',
+    'zx04': 'Current portable image, typed operations, verification and reference bytes.',
     'zx01': 'Archived scene records and handler bytecode; documentation only.',
     'zx02': 'Archived register instructions and compact records; documentation only.',
-    'zx03': 'Previous format and the typed operations shared with ZX04.',
+    'zx03': 'Archived typed graph and three-word instruction framing; documentation only.',
     'embedding': 'Host a ZX interface inside an X11 window.',
     'ui-components': 'Components, layouts, forms and reactive bindings.',
     'windows': 'Build tools and native executables for Windows.',

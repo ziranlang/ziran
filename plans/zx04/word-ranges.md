@@ -1,6 +1,6 @@
 # Shared integer proofs
 
-The [ZX04](image.md) optimizer runs before the image is serialized. C99,
+The [ZX04](../zx/image.md) optimizer runs before the image is serialized. C99,
 TypeScript, JavaScript, Lua, Python and Java feed the same graph; target
 emitters consume its verified operations. Optimizations belong to this shared
 path whenever they preserve the source language semantics.

@@ -2,7 +2,7 @@
 
 ## Current ZX04 consumers
 
-The SDK writes [ZX04 revision 4](image.md) by default. Rebuild earlier
+The SDK writes [ZX04 revision 4](../zx/image.md) by default. Rebuild earlier
 images from source. The [LLVM backend](llvm.md) consumes the reopened
 verified graph. [Current measurements](migration.md) track execution separately from decoding.
 

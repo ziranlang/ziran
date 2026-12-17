@@ -1,8 +1,7 @@
 # Current ZX04 measurements
 
-The current SDK accepts ZX04 only. The [wire specification](image.md) is
-self-contained; [earlier versions](https://ziran-lang.org/zx#versions) are
-archival specifications, without command or runtime support. Rebuild older
+The current SDK accepts ZX04 only. The [wire specification](../zx/image.md) is
+self-contained and defines the only supported image version. Rebuild older
 applications and packages from source.
 
 The [report index](suites/run-status.json) records each current suite's source

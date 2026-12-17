@@ -2,9 +2,9 @@
 
 **ZX04 is the default and only supported executable image version.** All SDK
 commands, package validation and runtime readers use the current format.
-The [complete wire specification](image.md) defines the container, typed graph,
-operations and verification rules. The [visual explorer](https://ziran-lang.org/zx)
-defaults to ZX04; earlier versions remain documentation only.
+The [complete wire specification](../zx/image.md) defines the container, typed graph,
+operations and verification rules, presented on the site at
+<https://ziran-lang.org/zx>.
 
 ## One program across targets
 

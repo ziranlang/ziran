@@ -502,11 +502,11 @@ ttk.Button(root, text='Advance', command=advance).pack()
 root.mainloop()
 ```
 
-Save the example as `counter.py`. Run `./ziran run counter.py` to use ZX04.
+Save the example as `counter.py`. Run `./ziran run counter.py` to use ZX.
 
 For repeated launches, build once with `./ziran build counter.py -o build/counter.zx` and use `./ziran run build/counter.zx`. To measure packaged native code, run `./ziran package build/counter.zx -o build/counter-player` and launch `build/counter-player/ziran-run --config build/counter-player/launch.json`.
 
-The Linux Python adapter compiles to ZX04 and calls the system Tcl/Tk 8.6 libraries. Widget calls pass Tcl object arguments, including lists and Unicode text. Python callbacks execute in ZX. Programs can also use `root.tk.call` and `root.tk.eval`.
+The Linux Python adapter compiles to ZX and calls the system Tcl/Tk 8.6 libraries. Widget calls pass Tcl object arguments, including lists and Unicode text. Python callbacks execute in ZX. Programs can also use `root.tk.call` and `root.tk.eval`.
 
 The [Tkinter report](https://ziran-lang.org/coverage/tkinter) compares [the same Python program](../tests/coverage/tkinter/behavior.py) on CPython, the ZX interpreter and a native Linux executable. It exercises public exports of `tkinter`, `tkinter.ttk` and `tkinter.messagebox`, plus the public methods of 14 selected classes. Inherited methods run on each listed class. Dialog cases invoke real Tk buttons on a private display. The smaller cross-language examples exercise the portable C99 modules separately.
 
@@ -514,7 +514,7 @@ A passing case covers its inputs. Other Tk submodules, option combinations and p
 
 ## Compare Python core performance
 
-Build the Linux compiler and runner, then compare the [six programs](../tests/benchmarks/python) with CPython in isolated mode, direct ZX04 execution, the opt-in ZX04 loop JIT and a packaged ZX04 ahead-of-time build.
+Build the Linux compiler and runner, then compare the [six programs](../tests/benchmarks/python) with CPython in isolated mode, direct ZX execution, the opt-in ZX loop JIT and a packaged ZX ahead-of-time build.
 
 ```sh
 python3 tests/benchmarks/python/run.py --jit --runs 9 --output /tmp/python-benchmarks.json
@@ -534,7 +534,7 @@ Run the [benchmark](../tests/benchmarks/tk) on Linux with CPython 3.13, Cython, 
 python3 tests/benchmarks/tk/run.py --output /tmp/tk-benchmarks.json
 ```
 
-The harness runs the same source with CPython, an executable compiled by Cython with embedded CPython, the ZX interpreter reading a saved ZX04 image, and a native package built from that same image. It creates a private X display and verifies identical widget state and RGB pixels before timing. It rotates launch order over nine repetitions per runtime. The [results](https://ziran-lang.org/coverage/python#tk-benchmark) separate time to first window, 120 button callbacks with 2,400 rectangle updates, and complete process time. Compilation is excluded.
+The harness runs the same source with CPython, an executable compiled by Cython with embedded CPython, the ZX interpreter reading a saved ZX image, and a native package built from that same image. It creates a private X display and verifies identical widget state and RGB pixels before timing. It rotates launch order over nine repetitions per runtime. The [results](https://ziran-lang.org/coverage/python#tk-benchmark) separate time to first window, 120 button callbacks with 2,400 rectangle updates, and complete process time. Compilation is excluded.
 
 ## Scope and limits
 

@@ -76,6 +76,12 @@ static void llvm_loop_range(ZxLoopIR *b, unsigned value) {
       b, llvm_loop_ir(b, "fcmp ole double %%n%u, 0x433FFFFFFFFFFFFF", magnitude), 0);
 }
 
+static void llvm_loop_unsigned_zero(ZxLoopIR *b, unsigned value) {
+  unsigned bits = llvm_loop_ir(b, "bitcast double %%n%u to i64", value);
+  llvm_loop_guard(b, llvm_loop_ir(b, "icmp ne i64 %%n%u, -9223372036854775808", bits),
+                  0);
+}
+
 static unsigned llvm_loop_integer(ZxLoopIR *b, unsigned value, int word) {
   if (word) {
     unsigned low = llvm_loop_ir(b, "fcmp oge double %%n%u, -2.147483648e+09", value);
@@ -176,6 +182,9 @@ static int llvm_loop_step(ZxLoopIR *b, const ZxTraceStep *s, unsigned slot,
       number = llvm_loop_ir(b, "fdiv double %%n%u, %%n%u", x, y);
     }
     result = llvm_loop_ir(b, "call double @llvm.floor.f64(double %%n%u)", number);
+    if (op == ZX_GUARD_FLOOR_DIV) {
+      llvm_loop_unsigned_zero(b, result);
+    }
     if (op == ZX_GUARD_FLOOR_MOD) {
       unsigned product = llvm_loop_ir(b, "fmul double %%n%u, %%n%u", result, y);
       result = llvm_loop_ir(b, "fsub double %%n%u, %%n%u", x, product);
@@ -189,6 +198,9 @@ static int llvm_loop_step(ZxLoopIR *b, const ZxTraceStep *s, unsigned slot,
                           names[op >= ZX_TRACE_PLAIN ? op - ZX_TRACE_PLAIN : op], x, y);
     if (op < ZX_GUARD_DIV) {
       llvm_loop_range(b, result);
+    }
+    if (op == ZX_GUARD_MUL) {
+      llvm_loop_unsigned_zero(b, result);
     }
   } else {
     return 0;

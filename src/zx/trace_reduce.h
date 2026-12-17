@@ -44,6 +44,11 @@ __attribute__((target("avx"))) static int zx_reduce_vector(const ZxColumn *c) {
         }
       }
     }
+    if ((op == ZX_GUARD_MUL || op == ZX_GUARD_FLOOR_DIV) &&
+        _mm256_movemask_pd(_mm256_and_pd(
+            _mm256_cmp_pd(result, _mm256_setzero_pd(), _CMP_EQ_OQ), result))) {
+      return 0;
+    }
     _mm256_storeu_pd(c->out + i, result);
   }
   return 1;

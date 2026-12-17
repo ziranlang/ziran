@@ -32,6 +32,9 @@ ZX_TRACE_INLINE int zx_guard_number(unsigned op, double x, double y, double *val
     break;
   case ZX_GUARD_MUL:
     *value = x * y;
+    if (!*value && signbit(*value)) {
+      return 0;
+    }
     break;
   case ZX_GUARD_DIV:
     if (!y) {
@@ -44,7 +47,7 @@ ZX_TRACE_INLINE int zx_guard_number(unsigned op, double x, double y, double *val
       return 0;
     }
     *value = floor(x / y);
-    return 1;
+    return *value || !signbit(*value);
   case ZX_GUARD_FLOOR_MOD:
     if (!y) {
       return 0;

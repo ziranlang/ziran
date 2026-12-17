@@ -13,9 +13,9 @@
     <title>statistics · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
-    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -112,17 +112,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 9cdc3c6ba</p>
+          <p class="eyebrow">C99 module · 386cf82d5</p>
           <a
-            href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/moments.h"
+            href="https://git.waozi.xyz/ziran/statistics/src/commit/386cf82d5414a7530ddb270b80633f49b4b0a0a6/moments.h"
             >moments.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/zx-package.json"
+            href="https://git.waozi.xyz/ziran/statistics/src/commit/386cf82d5414a7530ddb270b80633f49b4b0a0a6/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/statistics/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12"
+            href="https://git.waozi.xyz/ziran/statistics/commit/386cf82d5414a7530ddb270b80633f49b4b0a0a6"
             >Pinned commit ↗</a
           >
         </div>
@@ -173,17 +173,17 @@
                 ><button
                   type="button"
                   role="tab"
-                  id="tab-c99"
+                  id="tab-c"
                   aria-selected="false"
-                  aria-controls="panel-c99"
+                  aria-controls="panel-c"
                   tabindex="-1"
-                  data-lang="c99"
+                  data-lang="c"
                   data-command="./ziran run examples/core/statistics/main.c"
                   data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/statistics/main.c"
                   data-file="main.c"
                   data-note=""
                 >
-                  C99</button
+                  C</button
                 ><button
                   type="button"
                   role="tab"
@@ -239,7 +239,7 @@
               </div>
             </div>
             <div class="studio-panels">
-              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
 import { appendSample, average100 } from &quot;../../../modules/statistics/samples.ts&quot;;
 
@@ -250,7 +250,13 @@ export function main() {
   print(average100(samples));
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
 import { appendSample, average100 } from &quot;../../../modules/statistics/samples.ts&quot;;
 
@@ -261,7 +267,13 @@ export function main() {
   print(average100(samples));
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
@@ -274,7 +286,13 @@ int main(void) {
   return 0;
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-lua">local stats = require(&quot;statistics.samples&quot;)
 
 local samples = table.array(1, 2, 3)
@@ -286,6 +304,7 @@ print(stats.average100(samples))</code></pre>
                 role="tabpanel"
                 id="panel-python"
                 aria-labelledby="tab-python"
+                tabindex="0"
                 hidden
               >
                 <pre><code class="language-python">import statistics
@@ -295,7 +314,13 @@ samples = samples[1:] + [9]
 print(samples[0])
 print(round(statistics.mean(samples) * 100))</code></pre>
               </div>
-              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-java">import ziran.Statistics;
 import ziran.Values;
 
@@ -372,7 +397,7 @@ circularCut: (values: number[], period: number) =&gt; number</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/samples.ts"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/386cf82d5414a7530ddb270b80633f49b4b0a0a6/samples.ts"
                 >Source · samples.ts ↗</a
               >
               <div class="tags">
@@ -441,7 +466,7 @@ static inline double ziran_normal_overlap(double m, double s, double u, double v
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/density.h"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/386cf82d5414a7530ddb270b80633f49b4b0a0a6/density.h"
                 >Header · density.h ↗</a
               >
             </div>
@@ -462,7 +487,7 @@ static inline void ziran_covariance_matrix(const double *x, size_t rows, size_t 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/moments.h"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/386cf82d5414a7530ddb270b80633f49b4b0a0a6/moments.h"
                 >Header · moments.h ↗</a
               >
             </div>
@@ -483,7 +508,7 @@ static uint32_t ziran_mt_temper(uint32_t x);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/statistics/src/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12/mt19937.h"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/386cf82d5414a7530ddb270b80633f49b4b0a0a6/mt19937.h"
                 >Header · mt19937.h ↗</a
               >
             </div>

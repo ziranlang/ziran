@@ -13,9 +13,9 @@
     <title>formula · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
-    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -109,17 +109,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · c6ae7e4a8</p>
+          <p class="eyebrow">C99 module · 1cb04f01b</p>
           <a
-            href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/reference.c"
+            href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/reference.c"
             >reference.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/zx-package.json"
+            href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/formula/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e"
+            href="https://git.waozi.xyz/ziran/formula/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215"
             >Pinned commit ↗</a
           >
         </div>
@@ -170,17 +170,17 @@
                 ><button
                   type="button"
                   role="tab"
-                  id="tab-c99"
+                  id="tab-c"
                   aria-selected="false"
-                  aria-controls="panel-c99"
+                  aria-controls="panel-c"
                   tabindex="-1"
-                  data-lang="c99"
+                  data-lang="c"
                   data-command="./ziran run examples/core/formula/main.c"
                   data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/formula/main.c"
                   data-file="main.c"
                   data-note=""
                 >
-                  C99</button
+                  C</button
                 ><button
                   type="button"
                   role="tab"
@@ -236,7 +236,7 @@
               </div>
             </div>
             <div class="studio-panels">
-              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
 import { relocate, shiftReferences } from &quot;../../../modules/formula/reference.ts&quot;;
 
@@ -248,7 +248,13 @@ export function main() {
   );
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
 import { relocate, shiftReferences } from &quot;../../../modules/formula/reference.ts&quot;;
 
@@ -260,7 +266,13 @@ export function main() {
   );
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
@@ -273,7 +285,13 @@ int main(void) {
   return 0;
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-lua">local formula = require(&quot;formula.reference&quot;)
 
 local copy = formula.relocate(&quot;=A1*$B$2&quot;, 2, 1)
@@ -288,6 +306,7 @@ print(formula.shiftReferences(copy, &quot;Sales&quot;, table.torecord({
                 role="tabpanel"
                 id="panel-python"
                 aria-labelledby="tab-python"
+                tabindex="0"
                 hidden
               >
                 <pre><code class="language-python">import binding as formula
@@ -296,7 +315,13 @@ copy = formula.relocate(&quot;=A1*$B$2&quot;, 2, 1)
 edit = formula.record(&quot;local&quot;, True, &quot;rows&quot;, True, &quot;start&quot;, 0, &quot;count&quot;, 1)
 print(formula.shiftReferences(copy, &quot;Sales&quot;, edit))</code></pre>
               </div>
-              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-java">import ziran.Formula;
 import ziran.Values;
 
@@ -446,7 +471,7 @@ export interface AxisEdit {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/reference.c"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/reference.c"
                 >Source · reference.c ↗</a
               >
               <div class="tags">
@@ -514,7 +539,7 @@ export interface AxisEdit {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/integer.ts"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/integer.ts"
                 >Source · integer.ts ↗</a
               >
               <div class="tags">
@@ -572,7 +597,7 @@ export interface AxisEdit {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/number.ts"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/number.ts"
                 >Source · number.ts ↗</a
               >
               <div class="tags">
@@ -628,7 +653,7 @@ static inline bool formula_shift_interval(int *first, int *last, int start, int 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/axis.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/axis.h"
                 >Header · axis.h ↗</a
               >
             </div>
@@ -648,7 +673,7 @@ static inline bool formula_decimal_places(const char *pattern, int limit, int *m
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/decimal.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/decimal.h"
                 >Header · decimal.h ↗</a
               >
             </div>
@@ -677,7 +702,7 @@ typedef struct {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/reference.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/reference.h"
                 >Header · reference.h ↗</a
               >
             </div>

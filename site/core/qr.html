@@ -13,9 +13,9 @@
     <title>qr · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
-    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -112,17 +112,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 7f7721aab</p>
+          <p class="eyebrow">C99 module · 4140e7cef</p>
           <a
-            href="https://git.waozi.xyz/ziran/qr/src/commit/7f7721aab1512b64267cc935953b0d24e5bdc2c9/encode.c"
+            href="https://git.waozi.xyz/ziran/qr/src/commit/4140e7cefe4d0989cc818bfadcc5a1fb8d367466/encode.c"
             >encode.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/qr/src/commit/7f7721aab1512b64267cc935953b0d24e5bdc2c9/zx-package.json"
+            href="https://git.waozi.xyz/ziran/qr/src/commit/4140e7cefe4d0989cc818bfadcc5a1fb8d367466/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/qr/commit/7f7721aab1512b64267cc935953b0d24e5bdc2c9"
+            href="https://git.waozi.xyz/ziran/qr/commit/4140e7cefe4d0989cc818bfadcc5a1fb8d367466"
             >Pinned commit ↗</a
           >
         </div>
@@ -173,17 +173,17 @@
                 ><button
                   type="button"
                   role="tab"
-                  id="tab-c99"
+                  id="tab-c"
                   aria-selected="false"
-                  aria-controls="panel-c99"
+                  aria-controls="panel-c"
                   tabindex="-1"
-                  data-lang="c99"
+                  data-lang="c"
                   data-command="./ziran run examples/core/qr/main.c"
                   data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/qr/main.c"
                   data-file="main.c"
                   data-note=""
                 >
-                  C99</button
+                  C</button
                 ><button
                   type="button"
                   role="tab"
@@ -239,7 +239,7 @@
               </div>
             </div>
             <div class="studio-panels">
-              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
 import { encode } from &quot;../../../modules/qr/encode.ts&quot;;
 
@@ -253,7 +253,13 @@ export function main() {
   }
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
 import { encode } from &quot;../../../modules/qr/encode.ts&quot;;
 
@@ -267,7 +273,13 @@ export function main() {
   }
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
@@ -282,7 +294,13 @@ int main(void) {
   return 0;
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-lua">local qr = require(&quot;qr.encode&quot;)
 
 local code = qr.encode(&quot;Ziran core&quot;, &quot;M&quot;)
@@ -297,6 +315,7 @@ end</code></pre>
                 role="tabpanel"
                 id="panel-python"
                 aria-labelledby="tab-python"
+                tabindex="0"
                 hidden
               >
                 <pre><code class="language-python">import binding as qr
@@ -308,7 +327,13 @@ if code.ok:
 else:
     print(code.error)</code></pre>
               </div>
-              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-java">import ziran.Qr;
 import ziran.Values;
 
@@ -401,7 +426,7 @@ export type Failure = { ok: false; error: string };</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/qr/src/commit/7f7721aab1512b64267cc935953b0d24e5bdc2c9/encode.ts"
+                href="https://git.waozi.xyz/ziran/qr/src/commit/4140e7cefe4d0989cc818bfadcc5a1fb8d367466/encode.ts"
                 >Source · encode.ts ↗</a
               >
               <div class="tags">
@@ -473,7 +498,7 @@ request: (message: string) =&gt; string | undefined</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/qr/src/commit/7f7721aab1512b64267cc935953b0d24e5bdc2c9/qr.ts"
+                href="https://git.waozi.xyz/ziran/qr/src/commit/4140e7cefe4d0989cc818bfadcc5a1fb8d367466/qr.ts"
                 >Source · qr.ts ↗</a
               >
               <div class="tags">
@@ -541,7 +566,7 @@ request: (message: string) =&gt; string | undefined</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/qr/src/commit/7f7721aab1512b64267cc935953b0d24e5bdc2c9/frame.ts"
+                href="https://git.waozi.xyz/ziran/qr/src/commit/4140e7cefe4d0989cc818bfadcc5a1fb8d367466/frame.ts"
                 >Source · frame.ts ↗</a
               >
               <div class="tags">
@@ -598,7 +623,7 @@ ZxValue zx_qr_host_image_with_decoder(ZxRuntime *r, ZxValue handle, ZxQrImageDec
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/qr/src/commit/7f7721aab1512b64267cc935953b0d24e5bdc2c9/image-host.h"
+                href="https://git.waozi.xyz/ziran/qr/src/commit/4140e7cefe4d0989cc818bfadcc5a1fb8d367466/image-host.h"
                 >Header · image-host.h ↗</a
               >
             </div>
@@ -619,7 +644,7 @@ ZxValue zx_qr_host_image_with_decoder(ZxRuntime *r, ZxValue handle, ZxQrImageDec
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/qr/src/commit/7f7721aab1512b64267cc935953b0d24e5bdc2c9/scan.h"
+                href="https://git.waozi.xyz/ziran/qr/src/commit/4140e7cefe4d0989cc818bfadcc5a1fb8d367466/scan.h"
                 >Header · scan.h ↗</a
               >
             </div>

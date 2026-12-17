@@ -13,9 +13,9 @@
     <title>records · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
-    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -112,17 +112,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 4ed7f9af5</p>
+          <p class="eyebrow">C99 module · 2b6f1a609</p>
           <a
-            href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/keymap.c"
+            href="https://git.waozi.xyz/ziran/records/src/commit/2b6f1a6093929e6cad334c59c19b6544000ed9ce/keymap.c"
             >keymap.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/zx-package.json"
+            href="https://git.waozi.xyz/ziran/records/src/commit/2b6f1a6093929e6cad334c59c19b6544000ed9ce/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/records/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2"
+            href="https://git.waozi.xyz/ziran/records/commit/2b6f1a6093929e6cad334c59c19b6544000ed9ce"
             >Pinned commit ↗</a
           >
         </div>
@@ -173,17 +173,17 @@
                 ><button
                   type="button"
                   role="tab"
-                  id="tab-c99"
+                  id="tab-c"
                   aria-selected="false"
-                  aria-controls="panel-c99"
+                  aria-controls="panel-c"
                   tabindex="-1"
-                  data-lang="c99"
+                  data-lang="c"
                   data-command="./ziran run examples/core/records/main.c"
                   data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/records/main.c"
                   data-file="main.c"
                   data-note=""
                 >
-                  C99</button
+                  C</button
                 ><button
                   type="button"
                   role="tab"
@@ -239,7 +239,7 @@
               </div>
             </div>
             <div class="studio-panels">
-              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
 import { orderedIndices } from &quot;../../../modules/records/order.ts&quot;;
 
@@ -251,7 +251,13 @@ export function main() {
   print(names[0]);
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
 import { orderedIndices } from &quot;../../../modules/records/order.ts&quot;;
 
@@ -263,7 +269,13 @@ export function main() {
   print(names[0]);
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
@@ -276,7 +288,13 @@ int main(void) {
   return 0;
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-lua">local records = require(&quot;records.order&quot;)
 
 local names = table.array(&quot;beta&quot;, &quot;alpha&quot;, &quot;alpha&quot;)
@@ -289,6 +307,7 @@ print(names[1])</code></pre>
                 role="tabpanel"
                 id="panel-python"
                 aria-labelledby="tab-python"
+                tabindex="0"
                 hidden
               >
                 <pre><code class="language-python">import binding as records
@@ -299,7 +318,13 @@ print(order[0])
 print(order[1])
 print(names[0])</code></pre>
               </div>
-              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-java">import ziran.Records;
 import ziran.Values;
 
@@ -384,7 +409,7 @@ beta</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/order.ts"
+                href="https://git.waozi.xyz/ziran/records/src/commit/2b6f1a6093929e6cad334c59c19b6544000ed9ce/order.ts"
                 >Source · order.ts ↗</a
               >
               <div class="tags">
@@ -456,7 +481,7 @@ metaSet: (meta: string, index: number, value: number) =&gt; string</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/records.ts"
+                href="https://git.waozi.xyz/ziran/records/src/commit/2b6f1a6093929e6cad334c59c19b6544000ed9ce/records.ts"
                 >Source · records.ts ↗</a
               >
               <div class="tags">
@@ -536,7 +561,7 @@ export interface KeyMap {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/keymap.c"
+                href="https://git.waozi.xyz/ziran/records/src/commit/2b6f1a6093929e6cad334c59c19b6544000ed9ce/keymap.c"
                 >Source · keymap.c ↗</a
               >
               <div class="tags">
@@ -606,7 +631,7 @@ static Value km_copy(Value table);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/keymap.h"
+                href="https://git.waozi.xyz/ziran/records/src/commit/2b6f1a6093929e6cad334c59c19b6544000ed9ce/keymap.h"
                 >Header · keymap.h ↗</a
               >
             </div>

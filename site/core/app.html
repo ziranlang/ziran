@@ -13,9 +13,9 @@
     <title>app · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
-    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -111,17 +111,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · e28b9736e</p>
+          <p class="eyebrow">C99 module · 3a15c5bae</p>
           <a
-            href="https://git.waozi.xyz/ziran/app/src/commit/e28b9736e3771ae6f277fb12f45cda7dcf38b074/links-core.c"
+            href="https://git.waozi.xyz/ziran/app/src/commit/3a15c5bae455c6f91ece64d901dd0e58e1189cdf/links-core.c"
             >links-core.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/app/src/commit/e28b9736e3771ae6f277fb12f45cda7dcf38b074/zx-package.json"
+            href="https://git.waozi.xyz/ziran/app/src/commit/3a15c5bae455c6f91ece64d901dd0e58e1189cdf/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/app/commit/e28b9736e3771ae6f277fb12f45cda7dcf38b074"
+            href="https://git.waozi.xyz/ziran/app/commit/3a15c5bae455c6f91ece64d901dd0e58e1189cdf"
             >Pinned commit ↗</a
           >
         </div>
@@ -172,17 +172,17 @@
                 ><button
                   type="button"
                   role="tab"
-                  id="tab-c99"
+                  id="tab-c"
                   aria-selected="false"
-                  aria-controls="panel-c99"
+                  aria-controls="panel-c"
                   tabindex="-1"
-                  data-lang="c99"
+                  data-lang="c"
                   data-command="./ziran run examples/core/app/main.c"
                   data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/app/main.c"
                   data-file="main.c"
                   data-note=""
                 >
-                  C99</button
+                  C</button
                 ><button
                   type="button"
                   role="tab"
@@ -238,7 +238,7 @@
               </div>
             </div>
             <div class="studio-panels">
-              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
 import { encodeLinkEdit, validLinkName } from &quot;../../../modules/app/links&quot;;
 
@@ -253,7 +253,13 @@ print(
   })
 );</code></pre>
               </div>
-              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
 import { encodeLinkEdit, validLinkName } from &quot;../../../modules/app/links&quot;;
 
@@ -268,7 +274,13 @@ print(
   })
 );</code></pre>
               </div>
-              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
@@ -281,7 +293,13 @@ int main(void) {
   return 0;
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-lua">local links = require(&quot;../../../modules/app/links.c&quot;)
 
 print(links.validLinkName(&quot;notes.v1&quot;))
@@ -297,6 +315,7 @@ print(links.encodeLinkEdit(table.torecord({
                 role="tabpanel"
                 id="panel-python"
                 aria-labelledby="tab-python"
+                tabindex="0"
                 hidden
               >
                 <pre><code class="language-python">import binding as links
@@ -311,7 +330,13 @@ edit = links.record(
 )
 print(links.encodeLinkEdit(edit))</code></pre>
               </div>
-              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-java">import ziran.Links;
 import ziran.Values;
 
@@ -557,7 +582,7 @@ export interface InstalledLinks {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/app/src/commit/e28b9736e3771ae6f277fb12f45cda7dcf38b074/links.c"
+                href="https://git.waozi.xyz/ziran/app/src/commit/3a15c5bae455c6f91ece64d901dd0e58e1189cdf/links.c"
                 >Source · links.c ↗</a
               >
               <div class="tags">
@@ -678,7 +703,7 @@ export interface InstalledInvocation {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/app/src/commit/e28b9736e3771ae6f277fb12f45cda7dcf38b074/installed.ts"
+                href="https://git.waozi.xyz/ziran/app/src/commit/3a15c5bae455c6f91ece64d901dd0e58e1189cdf/installed.ts"
                 >Source · installed.ts ↗</a
               >
               <div class="tags">
@@ -766,7 +791,7 @@ export interface Application {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/app/src/commit/e28b9736e3771ae6f277fb12f45cda7dcf38b074/protocol.ts"
+                href="https://git.waozi.xyz/ziran/app/src/commit/3a15c5bae455c6f91ece64d901dd0e58e1189cdf/protocol.ts"
                 >Source · protocol.ts ↗</a
               >
               <div class="tags">

@@ -13,9 +13,9 @@
     <title>color · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
-    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -110,17 +110,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · b3ba1c3d1</p>
+          <p class="eyebrow">C99 module · 779777521</p>
           <a
-            href="https://git.waozi.xyz/ziran/color/src/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78/ziran_color.h"
+            href="https://git.waozi.xyz/ziran/color/src/commit/77977752164767c3e52b0f095401023320abdd58/ziran_color.h"
             >ziran_color.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/color/src/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78/zx-package.json"
+            href="https://git.waozi.xyz/ziran/color/src/commit/77977752164767c3e52b0f095401023320abdd58/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/color/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78"
+            href="https://git.waozi.xyz/ziran/color/commit/77977752164767c3e52b0f095401023320abdd58"
             >Pinned commit ↗</a
           >
         </div>
@@ -171,17 +171,17 @@
                 ><button
                   type="button"
                   role="tab"
-                  id="tab-c99"
+                  id="tab-c"
                   aria-selected="false"
-                  aria-controls="panel-c99"
+                  aria-controls="panel-c"
                   tabindex="-1"
-                  data-lang="c99"
+                  data-lang="c"
                   data-command="./ziran run examples/core/color/main.c"
                   data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/color/main.c"
                   data-file="main.c"
                   data-note=""
                 >
-                  C99</button
+                  C</button
                 ><button
                   type="button"
                   role="tab"
@@ -237,7 +237,7 @@
               </div>
             </div>
             <div class="studio-panels">
-              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
 import { rgb } from &quot;../../../modules/color/rgb.ts&quot;;
 
@@ -246,7 +246,13 @@ export function main() {
   print(accent);
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
 import { rgb } from &quot;../../../modules/color/rgb.ts&quot;;
 
@@ -255,7 +261,13 @@ export function main() {
   print(accent);
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
@@ -264,7 +276,13 @@ int main(void) {
   return 0;
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-lua">local color = require(&quot;color.rgb&quot;)
 
 print(color.rgb(255, 0, 128))</code></pre>
@@ -273,6 +291,7 @@ print(color.rgb(255, 0, 128))</code></pre>
                 role="tabpanel"
                 id="panel-python"
                 aria-labelledby="tab-python"
+                tabindex="0"
                 hidden
               >
                 <pre><code class="language-python">import colorsys
@@ -287,7 +306,13 @@ def hex2(channel):
 
 print(&quot;#&quot; + hex2(r) + hex2(g) + hex2(b))</code></pre>
               </div>
-              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-java">import ziran.Color;
 
 public class Main {
@@ -362,7 +387,7 @@ public class Main {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/color/src/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78/rgb.ts"
+                href="https://git.waozi.xyz/ziran/color/src/commit/77977752164767c3e52b0f095401023320abdd58/rgb.ts"
                 >Source · rgb.ts ↗</a
               >
               <div class="tags">
@@ -430,7 +455,7 @@ static inline int zx_color_convert(int mode, const double c[3], double result[3]
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/color/src/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78/ziran_color.h"
+                href="https://git.waozi.xyz/ziran/color/src/commit/77977752164767c3e52b0f095401023320abdd58/ziran_color.h"
                 >Header · ziran_color.h ↗</a
               >
             </div>

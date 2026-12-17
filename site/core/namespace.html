@@ -13,9 +13,9 @@
     <title>namespace · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
-    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -111,17 +111,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 6325b6b6d</p>
+          <p class="eyebrow">C99 module · fe08741e1</p>
           <a
-            href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/path-codec.h"
+            href="https://git.waozi.xyz/ziran/namespace/src/commit/fe08741e1e8676529d59fdcbb81e530dc1a928de/path-codec.h"
             >path-codec.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/zx-package.json"
+            href="https://git.waozi.xyz/ziran/namespace/src/commit/fe08741e1e8676529d59fdcbb81e530dc1a928de/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/namespace/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9"
+            href="https://git.waozi.xyz/ziran/namespace/commit/fe08741e1e8676529d59fdcbb81e530dc1a928de"
             >Pinned commit ↗</a
           >
         </div>
@@ -172,17 +172,17 @@
                 ><button
                   type="button"
                   role="tab"
-                  id="tab-c99"
+                  id="tab-c"
                   aria-selected="false"
-                  aria-controls="panel-c99"
+                  aria-controls="panel-c"
                   tabindex="-1"
-                  data-lang="c99"
+                  data-lang="c"
                   data-command='ZX_NAMESPACE_ROOT="$PWD" ./ziran run examples/core/namespace/main.c'
                   data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/namespace/main.c"
                   data-file="main.c"
                   data-note=""
                 >
-                  C99</button
+                  C</button
                 ><button
                   type="button"
                   role="tab"
@@ -238,7 +238,7 @@
               </div>
             </div>
             <div class="studio-panels">
-              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
 import { namespaceRequest } from &quot;../../../modules/namespace/namespace.ts&quot;;
 
@@ -251,7 +251,13 @@ export function main() {
   }
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
 import { namespaceRequest } from &quot;../../../modules/namespace/namespace.ts&quot;;
 
@@ -264,7 +270,13 @@ export function main() {
   }
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
@@ -279,7 +291,13 @@ int main(void) {
   return 0;
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-lua">local ns = require(&quot;namespace.namespace&quot;)
 
 local result = ns.namespaceRequest(table.torecord({ op = &quot;pwd&quot; }))
@@ -293,6 +311,7 @@ end</code></pre>
                 role="tabpanel"
                 id="panel-python"
                 aria-labelledby="tab-python"
+                tabindex="0"
                 hidden
               >
                 <pre><code class="language-python">import binding as ns
@@ -303,7 +322,13 @@ if result.ok:
 else:
     print(result.message)</code></pre>
               </div>
-              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-java">import ziran.Namespace;
 import ziran.Values;
 
@@ -410,7 +435,7 @@ export type NamespaceResult =
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/namespace.ts"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/fe08741e1e8676529d59fdcbb81e530dc1a928de/namespace.ts"
                 >Source · namespace.ts ↗</a
               >
               <div class="tags">
@@ -501,7 +526,7 @@ export type Directory = {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/directory.ts"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/fe08741e1e8676529d59fdcbb81e530dc1a928de/directory.ts"
                 >Source · directory.ts ↗</a
               >
               <div class="tags">
@@ -612,7 +637,7 @@ export type FileJob = {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/operations.ts"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/fe08741e1e8676529d59fdcbb81e530dc1a928de/operations.ts"
                 >Source · operations.ts ↗</a
               >
               <div class="tags">
@@ -748,7 +773,7 @@ export type FileResult =
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/filesystem.ts"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/fe08741e1e8676529d59fdcbb81e530dc1a928de/filesystem.ts"
                 >Source · filesystem.ts ↗</a
               >
               <div class="tags">
@@ -806,7 +831,7 @@ void zx_namespace_prepare(ZxRuntime *, void *platform);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/namespace.h"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/fe08741e1e8676529d59fdcbb81e530dc1a928de/namespace.h"
                 >Header · namespace.h ↗</a
               >
             </div>
@@ -859,7 +884,7 @@ static ZxValue fs_request(ZxRuntime *r, ZxNamespace *space, ZxValue req);</code>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/filesystem-host.h"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/fe08741e1e8676529d59fdcbb81e530dc1a928de/filesystem-host.h"
                 >Header · filesystem-host.h ↗</a
               >
             </div>
@@ -885,7 +910,7 @@ static inline int fs_open_rooted(int root_fd, const char *path);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/path-codec.h"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/fe08741e1e8676529d59fdcbb81e530dc1a928de/path-codec.h"
                 >Header · path-codec.h ↗</a
               >
             </div>
@@ -916,7 +941,7 @@ static ZxValue fs_trash(ZxRuntime *r, ZxNamespace *space, const char *action, co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/6325b6b6da519c18f081cffa67f872b34a6ea9a9/trash-host.h"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/fe08741e1e8676529d59fdcbb81e530dc1a928de/trash-host.h"
                 >Header · trash-host.h ↗</a
               >
             </div>

@@ -10,9 +10,9 @@
     <title>time · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
-    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -102,22 +102,22 @@
           <p class="lead">Dates, calendars, durations and time pickers.</p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
-            ><a href="#headers">C99 headers (1)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#headers">C99 headers (2)</a><a href="#benchmarks">Benchmarks</a
             ><a href="#consumers">Used by (5)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 45ca11efc</p>
+          <p class="eyebrow">C99 module · c55220081</p>
           <a
-            href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/gregorian.h"
+            href="https://git.waozi.xyz/ziran/time/src/commit/c55220081868199b6383aa7bf216105a3e8f4f32/gregorian.h"
             >gregorian.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/zx-package.json"
+            href="https://git.waozi.xyz/ziran/time/src/commit/c55220081868199b6383aa7bf216105a3e8f4f32/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/time/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9"
+            href="https://git.waozi.xyz/ziran/time/commit/c55220081868199b6383aa7bf216105a3e8f4f32"
             >Pinned commit ↗</a
           >
         </div>
@@ -168,17 +168,17 @@
                 ><button
                   type="button"
                   role="tab"
-                  id="tab-c99"
+                  id="tab-c"
                   aria-selected="false"
-                  aria-controls="panel-c99"
+                  aria-controls="panel-c"
                   tabindex="-1"
-                  data-lang="c99"
+                  data-lang="c"
                   data-command="./ziran run examples/core/time/main.c"
                   data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/time/main.c"
                   data-file="main.c"
                   data-note=""
                 >
-                  C99</button
+                  C</button
                 ><button
                   type="button"
                   role="tab"
@@ -234,7 +234,7 @@
               </div>
             </div>
             <div class="studio-panels">
-              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
 import { calendarDate, dayOrdinal } from &quot;../../../modules/time/calendar.ts&quot;;
 
@@ -244,7 +244,13 @@ export function main() {
   print(calendarDate(day + 2));
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
 import { calendarDate, dayOrdinal } from &quot;../../../modules/time/calendar.ts&quot;;
 
@@ -254,7 +260,13 @@ export function main() {
   print(calendarDate(day + 2));
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
@@ -266,7 +278,13 @@ int main(void) {
   return 0;
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-lua">local calendar = require(&quot;time.calendar&quot;)
 
 local day = calendar.dayOrdinal(20240228)
@@ -277,6 +295,7 @@ print(calendar.calendarDate(day + 2))</code></pre>
                 role="tabpanel"
                 id="panel-python"
                 aria-labelledby="tab-python"
+                tabindex="0"
                 hidden
               >
                 <pre><code class="language-python">from datetime import date, timedelta
@@ -285,7 +304,13 @@ day = date(2024, 2, 28)
 print((day + timedelta(days=1)).strftime(&quot;%Y%m%d&quot;))
 print((day + timedelta(days=2)).strftime(&quot;%Y%m%d&quot;))</code></pre>
               </div>
-              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-java">import ziran.Time;
 
 public class Main {
@@ -372,7 +397,7 @@ dayOrdinal: (date: number) =&gt; number</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/calendar.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/c55220081868199b6383aa7bf216105a3e8f4f32/calendar.ts"
                 >Source · calendar.ts ↗</a
               >
               <div class="tags">
@@ -431,7 +456,7 @@ dayOrdinal: (date: number) =&gt; number</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/duration.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/c55220081868199b6383aa7bf216105a3e8f4f32/duration.ts"
                 >Source · duration.ts ↗</a
               >
               <div class="tags">
@@ -501,7 +526,7 @@ monthGrid: (date: number, offset?: number, firstWeekday?: number) =&gt; Month</c
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/month.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/c55220081868199b6383aa7bf216105a3e8f4f32/month.ts"
                 >Source · month.ts ↗</a
               >
               <div class="tags">
@@ -566,7 +591,7 @@ pickerOffset: (row: number, visible: number, count: number) =&gt; number</code><
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/picker.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/c55220081868199b6383aa7bf216105a3e8f4f32/picker.ts"
                 >Source · picker.ts ↗</a
               >
               <div class="tags">
@@ -625,7 +650,7 @@ pickerOffset: (row: number, visible: number, count: number) =&gt; number</code><
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/rfc3339.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/c55220081868199b6383aa7bf216105a3e8f4f32/rfc3339.ts"
                 >Source · rfc3339.ts ↗</a
               >
               <div class="tags">
@@ -694,7 +719,7 @@ fromLocalMinute: (date: number, minute: number) =&gt; number</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/time.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/c55220081868199b6383aa7bf216105a3e8f4f32/time.ts"
                 >Source · time.ts ↗</a
               >
               <div class="tags">
@@ -754,7 +779,7 @@ parseUtc: (text: string) =&gt; number</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/utc.ts"
+                href="https://git.waozi.xyz/ziran/time/src/commit/c55220081868199b6383aa7bf216105a3e8f4f32/utc.ts"
                 >Source · utc.ts ↗</a
               >
               <div class="tags">
@@ -794,7 +819,7 @@ parseUtc: (text: string) =&gt; number</code></pre>
             <p class="eyebrow">Native C99 interface</p>
             <h2>C99 headers</h2>
           </div>
-          <span class="muted">1 public header</span>
+          <span class="muted">2 public headers</span>
         </div>
         <details class="entry header-entry" id="header-gregorian-h">
           <summary>
@@ -820,8 +845,28 @@ static inline int ziran_days_weekday(double days);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/time/src/commit/45ca11efc2b6af246ef6e79c90c3a727b96c11f9/gregorian.h"
+                href="https://git.waozi.xyz/ziran/time/src/commit/c55220081868199b6383aa7bf216105a3e8f4f32/gregorian.h"
                 >Header · gregorian.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-zone-h">
+          <summary>
+            <div class="entry-title">
+              <code>zone.h</code><span class="entry-count">2 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;zone.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int ziran_zone_instants(double local, ZiranZoneOffset offset, void *context, double *earliest, double *latest);
+static inline double ziran_zone_compatible(double local, ZiranZoneOffset offset, void *context);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/time/src/commit/c55220081868199b6383aa7bf216105a3e8f4f32/zone.h"
+                >Header · zone.h ↗</a
               >
             </div>
           </div>

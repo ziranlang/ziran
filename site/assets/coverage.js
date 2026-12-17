@@ -635,6 +635,127 @@ function conformanceExplorer() {
   });
 }
 
+function initCodeTabs() {
+  const LANG_KEY = "ziran-example-language";
+  const LANG_ALIASES = { tsx: "ts", c99: "c", py: "python" };
+  const normalize = (raw) => LANG_ALIASES[raw] || raw;
+  const readLang = () => {
+    try {
+      const raw = localStorage.getItem(LANG_KEY);
+      return raw ? normalize(raw) : "";
+    } catch {
+      return "";
+    }
+  };
+  const saveLang = (lang) => {
+    try {
+      localStorage.setItem(LANG_KEY, normalize(lang));
+    } catch {
+      /* Storage may be unavailable in private windows. */
+    }
+  };
+
+  const blocks = [...document.querySelectorAll("[data-code-tabs]")];
+  if (!blocks.length) {
+    return;
+  }
+  const syncers = [];
+  for (const block of blocks) {
+    const tabs = [...block.querySelectorAll('[role="tab"]')];
+    if (!tabs.length) {
+      continue;
+    }
+    const copyBtn = block.querySelector("[data-copy]");
+    const sourceLink = block.querySelector("[data-source-link]");
+    let activeTab = tabs[0];
+    let copyTimer;
+
+    function selectTab(tab, persist) {
+      clearTimeout(copyTimer);
+      activeTab = tab;
+      for (const item of tabs) {
+        const selected = item === tab;
+        item.setAttribute("aria-selected", String(selected));
+        item.tabIndex = selected ? 0 : -1;
+        const panel = byId(item.getAttribute("aria-controls"));
+        if (panel) {
+          panel.hidden = !selected;
+        }
+      }
+      if (sourceLink && tab.dataset.source) {
+        sourceLink.href = tab.dataset.source;
+      }
+      if (copyBtn) {
+        copyBtn.textContent = "Copy";
+      }
+      if (persist) {
+        tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+        if (tab.dataset.lang) {
+          const normalized = normalize(tab.dataset.lang);
+          saveLang(normalized);
+          for (const sync of syncers) {
+            sync(normalized, block);
+          }
+        }
+      }
+    }
+
+    syncers.push((lang, origin) => {
+      if (origin === block) {
+        return;
+      }
+      const match = tabs.find((tab) => normalize(tab.dataset.lang) === lang);
+      if (match) {
+        selectTab(match, false);
+      }
+    });
+
+    for (const [index, tab] of tabs.entries()) {
+      tab.addEventListener("click", () => selectTab(tab, true));
+      tab.addEventListener("keydown", (event) => {
+        const next = {
+          ArrowRight: index + 1,
+          ArrowLeft: index - 1,
+          Home: 0,
+          End: tabs.length - 1
+        }[event.key];
+        if (next === undefined) {
+          return;
+        }
+        event.preventDefault();
+        const target = tabs[(next + tabs.length) % tabs.length];
+        target.focus();
+        selectTab(target, true);
+      });
+    }
+
+    const saved = readLang();
+    const initial =
+      (saved && tabs.find((tab) => normalize(tab.dataset.lang) === saved)) || tabs[0];
+    selectTab(initial, false);
+
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        const panel = byId(activeTab.getAttribute("aria-controls"));
+        if (!panel) {
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(panel.textContent || "");
+          copyBtn.textContent = "Copied";
+        } catch {
+          copyBtn.textContent = "Copy failed";
+        }
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyBtn.textContent = "Copy";
+        }, 1600);
+      });
+    }
+  }
+}
+
+initCodeTabs();
 if (byId("conformance-cases")) {
   conformanceExplorer();
 }

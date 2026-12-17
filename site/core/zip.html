@@ -13,9 +13,9 @@
     <title>zip · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
-    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -110,17 +110,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · e4344afce</p>
+          <p class="eyebrow">C99 module · 89c4d7777</p>
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/deflate.c"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/deflate.c"
             >deflate.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/zx-package.json"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab"
+            href="https://git.waozi.xyz/ziran/zip/commit/89c4d7777b62853d0d20a639c67254c723e38ddb"
             >Pinned commit ↗</a
           >
         </div>
@@ -171,17 +171,17 @@
                 ><button
                   type="button"
                   role="tab"
-                  id="tab-c99"
+                  id="tab-c"
                   aria-selected="false"
-                  aria-controls="panel-c99"
+                  aria-controls="panel-c"
                   tabindex="-1"
-                  data-lang="c99"
+                  data-lang="c"
                   data-command="./ziran run examples/core/zip/main.c"
                   data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/zip/main.c"
                   data-file="main.c"
                   data-note=""
                 >
-                  C99</button
+                  C</button
                 ><button
                   type="button"
                   role="tab"
@@ -237,7 +237,7 @@
               </div>
             </div>
             <div class="studio-panels">
-              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
 import { gzipSync, gunzipSync } from &quot;../../../modules/zip/zlib&quot;;
 
@@ -249,7 +249,13 @@ export function main() {
   print(original[1]);
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
 import { gzipSync, gunzipSync } from &quot;../../../modules/zip/zlib&quot;;
 
@@ -261,7 +267,13 @@ export function main() {
   print(original[1]);
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
@@ -275,7 +287,13 @@ int main(void) {
   return 0;
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-lua">local zlib = require(&quot;zip.zlib&quot;)
 
 local packed = zlib.gzipSync(table.array(0, 255, 65, 66), table.torecord({ level = 6 }))
@@ -287,6 +305,7 @@ print(original[2])</code></pre>
                 role="tabpanel"
                 id="panel-python"
                 aria-labelledby="tab-python"
+                tabindex="0"
                 hidden
               >
                 <pre><code class="language-python">import gzip
@@ -296,7 +315,13 @@ original = gzip.decompress(packed)
 print(len(original))
 print(original[1])</code></pre>
               </div>
-              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-java">import ziran.Values;
 import ziran.Zip;
 
@@ -397,7 +422,7 @@ export interface ZlibOperation {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/zlib.c"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/zlib.c"
                 >Source · zlib.c ↗</a
               >
               <div class="tags">
@@ -503,7 +528,7 @@ export interface ByteBuffer {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/zip.ts"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/zip.ts"
                 >Source · zip.ts ↗</a
               >
               <div class="tags">
@@ -563,7 +588,7 @@ ZIRAN_ZIP_API uint8_t *zc_decompress(ZcFormat, const uint8_t *, size_t, size_t l
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/codecs.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/codecs.h"
                 >Header · codecs.h ↗</a
               >
             </div>
@@ -585,7 +610,7 @@ ZIRAN_ZIP_API uint32_t ziran_zip_crc32(uint32_t crc, const unsigned char *bytes,
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/deflate.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/deflate.h"
                 >Header · deflate.h ↗</a
               >
             </div>
@@ -628,7 +653,7 @@ int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/e4344afce30285ba14f9c93067fe4cb1d6ce9cab/archive.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/archive.h"
                 >Header · archive.h ↗</a
               >
             </div>

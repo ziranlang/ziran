@@ -13,9 +13,9 @@
     <title>http · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
-    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -109,17 +109,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 3bd9bf0d7</p>
+          <p class="eyebrow">C99 module · 071d760a8</p>
           <a
-            href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/validation.h"
+            href="https://git.waozi.xyz/ziran/http/src/commit/071d760a832cd713ff45a1581346a37b1da827bb/validation.h"
             >validation.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/zx-package.json"
+            href="https://git.waozi.xyz/ziran/http/src/commit/071d760a832cd713ff45a1581346a37b1da827bb/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/http/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541"
+            href="https://git.waozi.xyz/ziran/http/commit/071d760a832cd713ff45a1581346a37b1da827bb"
             >Pinned commit ↗</a
           >
         </div>
@@ -170,17 +170,17 @@
                 ><button
                   type="button"
                   role="tab"
-                  id="tab-c99"
+                  id="tab-c"
                   aria-selected="false"
-                  aria-controls="panel-c99"
+                  aria-controls="panel-c"
                   tabindex="-1"
-                  data-lang="c99"
+                  data-lang="c"
                   data-command="./ziran run examples/core/http/main.c"
                   data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/http/main.c"
                   data-file="main.c"
                   data-note=""
                 >
-                  C99</button
+                  C</button
                 ><button
                   type="button"
                   role="tab"
@@ -236,7 +236,7 @@
               </div>
             </div>
             <div class="studio-panels">
-              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
 import { start, poll } from &quot;../../../modules/http/text.ts&quot;;
 import { sleep } from &quot;../../../modules/process/process.ts&quot;;
@@ -266,7 +266,13 @@ export function main() {
   }
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
 import { start, poll } from &quot;../../../modules/http/text.ts&quot;;
 import { sleep } from &quot;../../../modules/process/process.ts&quot;;
@@ -296,7 +302,13 @@ export function main() {
   }
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
@@ -323,7 +335,13 @@ int main(void) {
   return 0;
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-lua">local http = require(&quot;http.text&quot;)
 local proc = require(&quot;process.process&quot;)
 
@@ -354,6 +372,7 @@ end</code></pre>
                 role="tabpanel"
                 id="panel-python"
                 aria-labelledby="tab-python"
+                tabindex="0"
                 hidden
               >
                 <pre><code class="language-python">import requests
@@ -361,7 +380,13 @@ end</code></pre>
 response = requests.get(&quot;https://ziran-lang.org/core&quot;, timeout=10)
 print(response.status_code)</code></pre>
               </div>
-              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-java">import ziran.Http;
 import ziran.Values;
 
@@ -530,7 +555,7 @@ export type BinaryExecuteResult =
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/text.c"
+                href="https://git.waozi.xyz/ziran/http/src/commit/071d760a832cd713ff45a1581346a37b1da827bb/text.c"
                 >Source · text.c ↗</a
               >
               <div class="tags">
@@ -609,7 +634,7 @@ export interface MimeDatabase {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/mime.c"
+                href="https://git.waozi.xyz/ziran/http/src/commit/071d760a832cd713ff45a1581346a37b1da827bb/mime.c"
                 >Source · mime.c ↗</a
               >
               <div class="tags">
@@ -696,7 +721,7 @@ int zx_http_utf8(const unsigned char *, size_t);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/protocol.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/071d760a832cd713ff45a1581346a37b1da827bb/protocol.h"
                 >Header · protocol.h ↗</a
               >
             </div>
@@ -727,7 +752,7 @@ static inline void zx_multipart_end(ZxMultipart *out, const char *boundary);</co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/multipart.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/071d760a832cd713ff45a1581346a37b1da827bb/multipart.h"
                 >Header · multipart.h ↗</a
               >
             </div>
@@ -751,7 +776,7 @@ static inline int http_start_fields_with_url(ZxRuntime *r, ZxValue v, ZxHttpRequ
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/request.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/071d760a832cd713ff45a1581346a37b1da827bb/request.h"
                 >Header · request.h ↗</a
               >
             </div>
@@ -788,7 +813,7 @@ static inline int http_valid_header(const char *name, const char *value);</code>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/validation.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/071d760a832cd713ff45a1581346a37b1da827bb/validation.h"
                 >Header · validation.h ↗</a
               >
             </div>
@@ -832,7 +857,7 @@ static inline zx_value http_mime_extensions(zx_value inverse, zx_value key);</co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/3bd9bf0d7fbe6ec4f65ff86b682c953458af3541/mime.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/071d760a832cd713ff45a1581346a37b1da827bb/mime.h"
                 >Header · mime.h ↗</a
               >
             </div>

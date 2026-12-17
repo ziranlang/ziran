@@ -56,8 +56,6 @@ footer {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
-  padding-bottom: 0.9rem;
-  border-bottom: 1px solid var(--line);
 }
 
 .hero-stats strong {
@@ -74,52 +72,6 @@ footer {
   font-size: 0.78rem;
   color: var(--muted);
   font-weight: 600;
-}
-
-.lang-picker {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.picker-label {
-  font-size: 0.74rem;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  font-weight: 750;
-  color: var(--muted);
-}
-
-.lang-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.lang-pref {
-  min-height: 32px;
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background 120ms,
-    color 120ms,
-    border-color 120ms;
-}
-
-.lang-pref:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.lang-pref[aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--panel);
 }
 
 /* Search & filter toolbar */
@@ -484,7 +436,10 @@ footer {
   overflow-x: auto;
   gap: 0.2rem;
   scrollbar-width: none;
+  scroll-padding-inline: 0.4rem;
+  -webkit-overflow-scrolling: touch;
   min-width: 0;
+  max-width: 100%;
 }
 
 .lang-tabs::-webkit-scrollbar {
@@ -493,20 +448,30 @@ footer {
 
 .lang-tabs [role="tab"] {
   flex: none;
-  min-height: 34px;
-  padding: 0.32rem 0.72rem;
+  min-height: 32px;
+  padding: 0.28rem 0.68rem;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.81rem;
   font-weight: 750;
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    background 120ms,
+    color 120ms,
+    border-color 120ms;
 }
 
 .lang-tabs [role="tab"]:hover {
   color: var(--accent);
   background: color-mix(in srgb, var(--panel) 65%, transparent);
+}
+
+.lang-tabs [role="tab"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .lang-tabs [role="tab"][aria-selected="true"] {
@@ -545,6 +510,11 @@ footer {
   color: var(--accent);
 }
 
+.studio-panels [role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 .studio-panels pre {
   margin: 0;
   border: 0;
@@ -559,6 +529,8 @@ footer {
 .studio-panels pre code {
   font-size: 0.85rem;
   line-height: 1.65;
+  overflow-wrap: normal;
+  white-space: pre;
 }
 
 .run-panel {
@@ -973,10 +945,12 @@ footer {
   }
   .studio-bar {
     flex-wrap: wrap;
+    gap: 0.4rem;
   }
   .lang-tabs {
-    flex-wrap: wrap;
-    overflow-x: visible;
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
   }
   .studio-actions {
     width: 100%;

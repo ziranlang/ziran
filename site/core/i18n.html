@@ -13,9 +13,9 @@
     <title>i18n · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
-    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -109,17 +109,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 1621a1c2c</p>
+          <p class="eyebrow">C99 module · 36e03739b</p>
           <a
-            href="https://git.waozi.xyz/ziran/i18n/src/commit/1621a1c2c0e52de60166ba16be4c4991d5e087b7/i18n.c"
+            href="https://git.waozi.xyz/ziran/i18n/src/commit/36e03739b06b8f2a5d708f0882cd71bed90a1740/i18n.c"
             >i18n.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/i18n/src/commit/1621a1c2c0e52de60166ba16be4c4991d5e087b7/zx-package.json"
+            href="https://git.waozi.xyz/ziran/i18n/src/commit/36e03739b06b8f2a5d708f0882cd71bed90a1740/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/i18n/commit/1621a1c2c0e52de60166ba16be4c4991d5e087b7"
+            href="https://git.waozi.xyz/ziran/i18n/commit/36e03739b06b8f2a5d708f0882cd71bed90a1740"
             >Pinned commit ↗</a
           >
         </div>
@@ -170,17 +170,17 @@
                 ><button
                   type="button"
                   role="tab"
-                  id="tab-c99"
+                  id="tab-c"
                   aria-selected="false"
-                  aria-controls="panel-c99"
+                  aria-controls="panel-c"
                   tabindex="-1"
-                  data-lang="c99"
+                  data-lang="c"
                   data-command="./ziran run examples/core/i18n/main.c"
                   data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/i18n/main.c"
                   data-file="main.c"
                   data-note=""
                 >
-                  C99</button
+                  C</button
                 ><button
                   type="button"
                   role="tab"
@@ -236,7 +236,7 @@
               </div>
             </div>
             <div class="studio-panels">
-              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
 import { createI18n } from &quot;../../../modules/i18n/i18n.ts&quot;;
 
@@ -246,7 +246,13 @@ export function main() {
   print(translate(1, &quot;hello&quot;));
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
 import { createI18n } from &quot;../../../modules/i18n/i18n.ts&quot;;
 
@@ -256,7 +262,13 @@ export function main() {
   print(translate(1, &quot;hello&quot;));
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
@@ -267,7 +279,13 @@ int main(void) {
   return 0;
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-lua">local i18n = require(&quot;i18n.i18n&quot;)
 
 local translate = i18n.createI18n(table.array(&quot;hello|Hello\n&quot;, &quot;hello|Hola\n&quot;))
@@ -278,6 +296,7 @@ print(translate(1, &quot;hello&quot;))</code></pre>
                 role="tabpanel"
                 id="panel-python"
                 aria-labelledby="tab-python"
+                tabindex="0"
                 hidden
               >
                 <pre><code class="language-python">import binding as i18n
@@ -286,7 +305,13 @@ translate = i18n.createI18n([&quot;hello|Hello\n&quot;, &quot;hello|Hola\n&quot;
 print(translate(0, &quot;hello&quot;))
 print(translate(1, &quot;hello&quot;))</code></pre>
               </div>
-              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-java">import ziran.I18n;
 
 public class Main {
@@ -377,7 +402,7 @@ Hola</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/i18n/src/commit/1621a1c2c0e52de60166ba16be4c4991d5e087b7/i18n.ts"
+                href="https://git.waozi.xyz/ziran/i18n/src/commit/36e03739b06b8f2a5d708f0882cd71bed90a1740/i18n.ts"
                 >Source · i18n.ts ↗</a
               >
               <div class="tags">
@@ -442,7 +467,7 @@ languageDirections: (&quot;ltr&quot; | &quot;rtl&quot;)[]</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/i18n/src/commit/1621a1c2c0e52de60166ba16be4c4991d5e087b7/languages.ts"
+                href="https://git.waozi.xyz/ziran/i18n/src/commit/36e03739b06b8f2a5d708f0882cd71bed90a1740/languages.ts"
                 >Source · languages.ts ↗</a
               >
               <div class="tags">

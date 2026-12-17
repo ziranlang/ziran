@@ -1,26 +1,30 @@
 (() => {
   const LANG_KEY = "ziran-example-language";
 
-  const LANG_ALIASES = { tsx: "ts", c: "c99" };
+  const LANG_ALIASES = { tsx: "ts", c99: "c", py: "python" };
+
+  function normalizeLang(raw) {
+    return LANG_ALIASES[raw] || raw;
+  }
 
   function readLang() {
     try {
-      const raw = localStorage.getItem(LANG_KEY) || "ts";
-      return LANG_ALIASES[raw] || raw;
+      const raw = localStorage.getItem(LANG_KEY);
+      return raw ? normalizeLang(raw) : "";
     } catch {
-      return "ts";
+      return "";
     }
   }
 
   function saveLang(lang) {
     try {
-      localStorage.setItem(LANG_KEY, lang);
+      localStorage.setItem(LANG_KEY, normalizeLang(lang));
     } catch {
       /* Storage may be unavailable in private windows. */
     }
   }
 
-  // Overview page: search, category chips, consumer filter and preferred language pills.
+  // Overview page: search, category chips and consumer filter.
   const directory = document.querySelector("#directory");
   if (directory) {
     const search = document.querySelector("#core-search");
@@ -30,23 +34,7 @@
     const clearBtn = document.querySelector("#clear-filters");
     const cards = [...directory.querySelectorAll(".module")];
     const chips = [...document.querySelectorAll("[data-category].chip")];
-    const langPrefs = [...document.querySelectorAll("[data-pref-lang]")];
     let activeCategory = "";
-
-    function syncLangPrefs() {
-      const current = readLang();
-      for (const btn of langPrefs) {
-        btn.setAttribute("aria-pressed", String(btn.dataset.prefLang === current));
-      }
-    }
-
-    for (const btn of langPrefs) {
-      btn.addEventListener("click", () => {
-        saveLang(btn.dataset.prefLang);
-        syncLangPrefs();
-      });
-    }
-    syncLangPrefs();
 
     function syncFromUrl() {
       const params = new URL(location.href).searchParams;
@@ -145,9 +133,13 @@
   }
 
   // Detail page: six-language workbench tabs with localStorage persistence + copy button.
-  const workbench = document.querySelector(".workbench");
-  if (workbench) {
+  const workbenches = [...document.querySelectorAll(".workbench")];
+  const syncers = [];
+  for (const workbench of workbenches) {
     const tabs = [...workbench.querySelectorAll('[role="tab"]')];
+    if (!tabs.length) {
+      continue;
+    }
     const copyBtn = workbench.querySelector("[data-copy]");
     const sourceLink = workbench.querySelector("[data-source-link]");
     const runCmd = workbench.querySelector("[data-run-cmd]");
@@ -184,10 +176,27 @@
       if (copyBtn) {
         copyBtn.textContent = "Copy";
       }
-      if (persist && tab.dataset.lang) {
-        saveLang(tab.dataset.lang);
+      if (persist) {
+        tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+        if (tab.dataset.lang) {
+          const normalized = normalizeLang(tab.dataset.lang);
+          saveLang(normalized);
+          for (const sync of syncers) {
+            sync(normalized, workbench);
+          }
+        }
       }
     }
+
+    syncers.push((lang, origin) => {
+      if (origin === workbench) {
+        return;
+      }
+      const match = tabs.find((tab) => normalizeLang(tab.dataset.lang) === lang);
+      if (match) {
+        selectTab(match, false);
+      }
+    });
 
     for (const [index, tab] of tabs.entries()) {
       tab.addEventListener("click", () => selectTab(tab, true));
@@ -210,7 +219,9 @@
     }
 
     const saved = readLang();
-    const initial = tabs.find((tab) => tab.dataset.lang === saved) || tabs[0];
+    const initial =
+      (saved && tabs.find((tab) => normalizeLang(tab.dataset.lang) === saved)) ||
+      tabs[0];
     selectTab(initial, false);
 
     if (copyBtn) {

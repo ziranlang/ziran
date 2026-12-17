@@ -25,7 +25,7 @@ BENCH = SDK + 'tests/benchmarks/core/'
 EXAMPLE_TABS = [
     ('ts', 'TypeScript', 'main.ts', 'typescript'),
     ('js', 'JavaScript', 'main.js', 'javascript'),
-    ('c99', 'C99', 'main.c', 'c'),
+    ('c', 'C', 'main.c', 'c'),
     ('lua', 'Lua', 'main.lua', 'lua'),
     ('python', 'Python', 'main.py', 'python'),
     ('java', 'Java', 'Main.java', 'java'),
@@ -220,7 +220,7 @@ def workbench(name):
             f'data-file="{escape(filename)}" data-note="{escape(note)}">{label}</button>'
         )
         panels.append(
-            f'<div role="tabpanel" id="panel-{lang_id}" aria-labelledby="tab-{lang_id}"{hidden}>'
+            f'<div role="tabpanel" id="panel-{lang_id}" aria-labelledby="tab-{lang_id}" tabindex="0"{hidden}>'
             f'<pre><code class="language-{prism_lang}">{escape(source)}</code></pre></div>'
         )
     first_cmd = example_command(name, EXAMPLE_TABS[0][2])
@@ -435,10 +435,6 @@ def overview(data, graph, manifests, api, headers_map):
         for key, row in manifests[name]['entries'].items()
         if row['kind'] == 'library'
     )
-    lang_pills = ''.join(
-        f'<button type="button" class="lang-pref" data-pref-lang="{lang_id}">{label}</button>'
-        for lang_id, label, _, _ in EXAMPLE_TABS
-    )
     cat_buttons = ['<button type="button" class="chip active" data-category="">All</button>']
     for cat in CATEGORY_ORDER:
         cat_buttons.append(
@@ -489,10 +485,6 @@ def overview(data, graph, manifests, api, headers_map):
           <div><strong>{len(CORE)}</strong><span>C99 modules</span></div>
           <div><strong>{total_entries}</strong><span>library entries</span></div>
           <div><strong>{total_exports}</strong><span>typed exports</span></div>
-        </div>
-        <div class="lang-picker">
-          <span class="picker-label">Default example language</span>
-          <div class="lang-pills" role="group" aria-label="Preferred example language">{lang_pills}</div>
         </div>
       </div>
     </header>

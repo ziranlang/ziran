@@ -91,19 +91,52 @@ for name in PY_LIB_SUITES - {"tkinter"}:
 def python_library_examples(name):
     directory = Path("examples/python-libs/entries") / name
     base = f"https://git.waozi.xyz/ziran/ziran/src/branch/master/{directory}"
-    files = (("Python", "main.py"), ("TypeScript", "main.ts"),
-             ("JavaScript", "main.js"), ("Lua", "main.lua"),
-             ("Java", "Main.java"), ("C", "main.c"))
-    examples = []
-    for language, filename in files:
+    files = (
+        ("python", "Python", "main.py", "python"),
+        ("ts", "TypeScript", "main.ts", "typescript"),
+        ("js", "JavaScript", "main.js", "javascript"),
+        ("lua", "Lua", "main.lua", "lua"),
+        ("java", "Java", "Main.java", "java"),
+        ("c", "C", "main.c", "c"),
+    )
+    tabs = []
+    panels = []
+    for index, (lang_id, language, filename, prism_lang) in enumerate(files):
         source = (ROOT / directory / filename).read_text().rstrip()
-        examples.append(f'<details><summary>{language}</summary>'
-                        f'<pre><code>{escape(source)}</code></pre>'
-                        f'<a href="{base}/{filename}">View {filename} →</a></details>')
-    return ('<details><summary>Use in Python, TypeScript, JavaScript, Lua, Java &amp; C</summary>'
-            f'<p>Run the examples from <a href="{base}">{directory}</a> in the SDK checkout. '
-            f'Java imports the functions in <a href="{base}/java.bindings">java.bindings</a>.</p>'
-            + ''.join(examples) + '</details>')
+        tab_id = f"{name}-example-tab-{lang_id}"
+        panel_id = f"{name}-example-panel-{lang_id}"
+        selected = "true" if index == 0 else "false"
+        tabindex = "0" if index == 0 else "-1"
+        hidden = "" if index == 0 else " hidden"
+        tabs.append(
+            f'<button type="button" role="tab" id="{tab_id}" '
+            f'aria-selected="{selected}" aria-controls="{panel_id}" '
+            f'tabindex="{tabindex}" data-lang="{lang_id}" '
+            f'data-source="{base}/{filename}" data-file="{filename}">'
+            f'{language}</button>'
+        )
+        panels.append(
+            f'<div role="tabpanel" id="{panel_id}" aria-labelledby="{tab_id}" tabindex="0"{hidden}>'
+            f'<pre><code class="language-{prism_lang}">{escape(source)}</code></pre></div>'
+        )
+    first_src = f"{base}/{files[0][2]}"
+    label = escape(SUITES[name][0])
+    return (
+        f'<div class="code-example" id="{name}-examples">'
+        f'<div class="code-tabs" data-code-tabs>'
+        f'<div class="code-tabs-bar">'
+        f'<div class="code-tab-list" role="tablist" aria-label="{label} example language">'
+        f'{"".join(tabs)}</div>'
+        f'<div class="code-tabs-actions">'
+        f'<button type="button" class="code-tab-btn" data-copy>Copy</button>'
+        f'<a class="code-tab-link" data-source-link href="{first_src}">Source ↗</a>'
+        f'</div></div>'
+        f'<div class="code-tab-panels">{"".join(panels)}</div>'
+        f'</div>'
+        f'<p class="code-example-note">Run from <a href="{base}">{directory}</a> in the SDK checkout. '
+        f'Java imports the functions in <a href="{base}/java.bindings">java.bindings</a>.</p>'
+        f'</div>'
+    )
 
 
 SPREADSHEET_FORMATS = ('gnumeric', 'ods', 'xlsx')
@@ -825,8 +858,6 @@ CATALOG_STYLES = '''<style>
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.7rem;
-  padding-bottom: 0.85rem;
-  border-bottom: 1px solid var(--line);
 }
 .catalog-stats strong {
   display: block;
@@ -841,43 +872,6 @@ CATALOG_STYLES = '''<style>
   font-size: 0.76rem;
   color: var(--muted);
   font-weight: 600;
-}
-.picker-label {
-  font-size: 0.74rem;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  font-weight: 750;
-  color: var(--muted);
-}
-.catalog-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-top: 0.45rem;
-}
-.catalog-pill {
-  min-height: 32px;
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background 120ms,
-    color 120ms,
-    border-color 120ms;
-}
-.catalog-pill:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.catalog-pill[aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--panel);
 }
 .catalog-bar {
   position: sticky;
@@ -1126,38 +1120,6 @@ CATALOG_STYLES = '''<style>
 
 CATALOG_SCRIPT = '''<script>
 (() => {
-  const LANG_KEY = "ziran-example-language";
-  const LANG_ALIASES = { tsx: "ts", c: "c99" };
-  function readLang() {
-    try {
-      const raw = localStorage.getItem(LANG_KEY) || "ts";
-      return LANG_ALIASES[raw] || raw;
-    } catch {
-      return "ts";
-    }
-  }
-  function saveLang(lang) {
-    try {
-      localStorage.setItem(LANG_KEY, lang);
-    } catch {
-      /* Storage may be unavailable in private windows. */
-    }
-  }
-  const pills = [...document.querySelectorAll("[data-pref-lang]")];
-  function syncLangPrefs() {
-    const current = readLang();
-    for (const btn of pills) {
-      btn.setAttribute("aria-pressed", String(btn.dataset.prefLang === current));
-    }
-  }
-  for (const btn of pills) {
-    btn.addEventListener("click", () => {
-      saveLang(btn.dataset.prefLang);
-      syncLangPrefs();
-    });
-  }
-  syncLangPrefs();
-
   const search = document.querySelector("#catalog-search");
   if (!search) return;
   const select = document.querySelector("#catalog-reference");
@@ -1396,11 +1358,6 @@ def catalog_page(catalog, counts):
                       f'<h2 class="coverage-category">{escape(label)}'
                       f'<span aria-label="{len(names)} entries">{len(names)}</span></h2>'
                       f'<div class="catalog-grid">{cards}</div></section>')
-    pills = []
-    for language, code in (('TypeScript', 'ts'), ('JavaScript', 'js'), ('C99', 'c99'),
-                           ('Lua', 'lua'), ('Python', 'python'), ('Java', 'java')):
-        pills.append(f'<button type="button" class="catalog-pill" '
-                     f'data-pref-lang="{code}">{language}</button>')
     return (f'<header class="catalog-hero">\n'
             f'  <div>\n    <p class="eyebrow">Ziran SDK</p>\n'
             f'    <h1>Compatibility coverage</h1>\n'
@@ -1411,10 +1368,6 @@ def catalog_page(catalog, counts):
             f'      <div><strong>{entries}</strong><span>entries</span></div>\n'
             f'      <div><strong>{percent}%</strong><span>passing</span></div>\n'
             f'      <div><strong>{len(references)}</strong><span>references</span></div>\n'
-            f'    </div>\n    <div>\n'
-            f'      <span class="picker-label">Default example language</span>\n'
-            f'      <div class="catalog-pills" role="group" '
-            f'aria-label="Preferred example language">{"".join(pills)}</div>\n'
             f'    </div>\n  </div>\n</header>\n'
             f'<section class="catalog-bar" aria-label="Filter capabilities">\n'
             f'  <div class="catalog-bar-row">\n'
@@ -1875,10 +1828,10 @@ def section(name, suite, measured):
             {sampling}
             <p class="measurement"><time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time> · {reference_link(name, suite)}</p>
           </details>
-          {examples_drilldown}
         </div>
         {card(name, suite, detail=True)}
       </div>
+      {examples_drilldown}
       <h2>Inventory by category</h2>
       <div class="table-wrap"><table class="inventory" aria-label="{label} inventory categories"><thead><tr><th scope="col">Category</th><th scope="col">Total</th><th scope="col">Passing</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
       {recognition}{backend_table}

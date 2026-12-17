@@ -13,9 +13,9 @@
     <title>Compatibility coverage · Ziran</title>
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="assets/coverage.css?v=d89a5495a85c" />
+    <link rel="stylesheet" href="assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="assets/behavior.css?v=413417faa512" />
-    <script defer src="assets/coverage.js?v=2a4fad94dce2"></script>
+    <script defer src="assets/coverage.js?v=d981348f7a7e"></script>
     <style>
       .catalog-hero,
       .catalog-bar,
@@ -54,8 +54,6 @@
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 0.7rem;
-        padding-bottom: 0.85rem;
-        border-bottom: 1px solid var(--line);
       }
       .catalog-stats strong {
         display: block;
@@ -70,43 +68,6 @@
         font-size: 0.76rem;
         color: var(--muted);
         font-weight: 600;
-      }
-      .picker-label {
-        font-size: 0.74rem;
-        text-transform: uppercase;
-        letter-spacing: 0.09em;
-        font-weight: 750;
-        color: var(--muted);
-      }
-      .catalog-pills {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.35rem;
-        margin-top: 0.45rem;
-      }
-      .catalog-pill {
-        min-height: 32px;
-        padding: 0.25rem 0.65rem;
-        border-radius: 999px;
-        border: 1px solid var(--line);
-        background: var(--bg);
-        color: var(--muted);
-        font-size: 0.8rem;
-        font-weight: 700;
-        cursor: pointer;
-        transition:
-          background 120ms,
-          color 120ms,
-          border-color 120ms;
-      }
-      .catalog-pill:hover {
-        border-color: var(--accent);
-        color: var(--accent);
-      }
-      .catalog-pill[aria-pressed="true"] {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: var(--panel);
       }
       .catalog-bar {
         position: sticky;
@@ -442,28 +403,6 @@
             <div><strong>45</strong><span>entries</span></div>
             <div><strong>17.2%</strong><span>passing</span></div>
             <div><strong>37</strong><span>references</span></div>
-          </div>
-          <div>
-            <span class="picker-label">Default example language</span>
-            <div
-              class="catalog-pills"
-              role="group"
-              aria-label="Preferred example language"
-            >
-              <button type="button" class="catalog-pill" data-pref-lang="ts">
-                TypeScript</button
-              ><button type="button" class="catalog-pill" data-pref-lang="js">
-                JavaScript</button
-              ><button type="button" class="catalog-pill" data-pref-lang="c99">
-                C99</button
-              ><button type="button" class="catalog-pill" data-pref-lang="lua">
-                Lua</button
-              ><button type="button" class="catalog-pill" data-pref-lang="python">
-                Python</button
-              ><button type="button" class="catalog-pill" data-pref-lang="java">
-                Java
-              </button>
-            </div>
           </div>
         </div>
       </header>
@@ -4550,41 +4489,6 @@
       </nav>
       <script>
         (() => {
-          const LANG_KEY = "ziran-example-language";
-          const LANG_ALIASES = { tsx: "ts", c: "c99" };
-          function readLang() {
-            try {
-              const raw = localStorage.getItem(LANG_KEY) || "ts";
-              return LANG_ALIASES[raw] || raw;
-            } catch {
-              return "ts";
-            }
-          }
-          function saveLang(lang) {
-            try {
-              localStorage.setItem(LANG_KEY, lang);
-            } catch {
-              /* Storage may be unavailable in private windows. */
-            }
-          }
-          const pills = [...document.querySelectorAll("[data-pref-lang]")];
-          function syncLangPrefs() {
-            const current = readLang();
-            for (const btn of pills) {
-              btn.setAttribute(
-                "aria-pressed",
-                String(btn.dataset.prefLang === current)
-              );
-            }
-          }
-          for (const btn of pills) {
-            btn.addEventListener("click", () => {
-              saveLang(btn.dataset.prefLang);
-              syncLangPrefs();
-            });
-          }
-          syncLangPrefs();
-
           const search = document.querySelector("#catalog-search");
           if (!search) return;
           const select = document.querySelector("#catalog-reference");

@@ -13,9 +13,9 @@
     <title>ocr · Core modules · Ziran</title>
     <script src="/assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="/assets/core.css?v=a152a28b8118" />
-    <script defer src="/assets/core.js?v=2fb3eeff3dee"></script>
+    <link rel="stylesheet" href="/assets/coverage.css?v=044f5893b8d1" />
+    <link rel="stylesheet" href="/assets/core.css?v=e53066fe1969" />
+    <script defer src="/assets/core.js?v=57e612a7e643"></script>
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -112,17 +112,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · ff3cfbdc8</p>
+          <p class="eyebrow">C99 module · 0e02d5241</p>
           <a
-            href="https://git.waozi.xyz/ziran/ocr/src/commit/ff3cfbdc8209ee145fc05d5d9d90cae31c26412b/core.c"
+            href="https://git.waozi.xyz/ziran/ocr/src/commit/0e02d5241b25264f6559801e87f50c4b0cd964e2/core.c"
             >core.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/ocr/src/commit/ff3cfbdc8209ee145fc05d5d9d90cae31c26412b/zx-package.json"
+            href="https://git.waozi.xyz/ziran/ocr/src/commit/0e02d5241b25264f6559801e87f50c4b0cd964e2/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/ocr/commit/ff3cfbdc8209ee145fc05d5d9d90cae31c26412b"
+            href="https://git.waozi.xyz/ziran/ocr/commit/0e02d5241b25264f6559801e87f50c4b0cd964e2"
             >Pinned commit ↗</a
           >
         </div>
@@ -173,17 +173,17 @@
                 ><button
                   type="button"
                   role="tab"
-                  id="tab-c99"
+                  id="tab-c"
                   aria-selected="false"
-                  aria-controls="panel-c99"
+                  aria-controls="panel-c"
                   tabindex="-1"
-                  data-lang="c99"
+                  data-lang="c"
                   data-command="./ziran run examples/core/ocr/main.c"
                   data-source="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/ocr/main.c"
                   data-file="main.c"
                   data-note=""
                 >
-                  C99</button
+                  C</button
                 ><button
                   type="button"
                   role="tab"
@@ -239,7 +239,7 @@
               </div>
             </div>
             <div class="studio-panels">
-              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+              <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
 import { recognize } from &quot;../../../modules/ocr/ocr&quot;;
 
@@ -249,7 +249,13 @@ export function main() {
   print(result.reason);
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-js" aria-labelledby="tab-js" hidden>
+              <div
+                role="tabpanel"
+                id="panel-js"
+                aria-labelledby="tab-js"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
 import { recognize } from &quot;../../../modules/ocr/ocr&quot;;
 
@@ -259,7 +265,13 @@ export function main() {
   print(result.reason);
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-c99" aria-labelledby="tab-c99" hidden>
+              <div
+                role="tabpanel"
+                id="panel-c"
+                aria-labelledby="tab-c"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
@@ -270,7 +282,13 @@ int main(void) {
   return 0;
 }</code></pre>
               </div>
-              <div role="tabpanel" id="panel-lua" aria-labelledby="tab-lua" hidden>
+              <div
+                role="tabpanel"
+                id="panel-lua"
+                aria-labelledby="tab-lua"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-lua">local ocr = require(&quot;ocr.ocr&quot;)
 
 local result = ocr.recognize(-1)
@@ -281,6 +299,7 @@ print(result.reason)</code></pre>
                 role="tabpanel"
                 id="panel-python"
                 aria-labelledby="tab-python"
+                tabindex="0"
                 hidden
               >
                 <pre><code class="language-python">import binding as ocr
@@ -289,7 +308,13 @@ result = ocr.recognize(-1)
 print(result.state)
 print(result.reason)</code></pre>
               </div>
-              <div role="tabpanel" id="panel-java" aria-labelledby="tab-java" hidden>
+              <div
+                role="tabpanel"
+                id="panel-java"
+                aria-labelledby="tab-java"
+                tabindex="0"
+                hidden
+              >
                 <pre><code class="language-java">import ziran.Ocr;
 import ziran.Values;
 
@@ -409,7 +434,7 @@ export interface Status {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ocr/src/commit/ff3cfbdc8209ee145fc05d5d9d90cae31c26412b/ocr.ts"
+                href="https://git.waozi.xyz/ziran/ocr/src/commit/0e02d5241b25264f6559801e87f50c4b0cd964e2/ocr.ts"
                 >Source · ocr.ts ↗</a
               >
               <div class="tags">
@@ -464,7 +489,7 @@ export interface Status {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ocr/src/commit/ff3cfbdc8209ee145fc05d5d9d90cae31c26412b/geometry.h"
+                href="https://git.waozi.xyz/ziran/ocr/src/commit/0e02d5241b25264f6559801e87f50c4b0cd964e2/geometry.h"
                 >Header · geometry.h ↗</a
               >
             </div>
@@ -498,7 +523,7 @@ int ocr_trace(const uint8_t *, int, int, int, int, int, int, OcrPathSink, void *
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ocr/src/commit/ff3cfbdc8209ee145fc05d5d9d90cae31c26412b/core.h"
+                href="https://git.waozi.xyz/ziran/ocr/src/commit/0e02d5241b25264f6559801e87f50c4b0cd964e2/core.h"
                 >Header · core.h ↗</a
               >
             </div>

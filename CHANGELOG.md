@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Lower constant 32-bit shifts of 64-bit C99 integers to word moves and sign
+  or zero extension. Cover signed shifts and single evaluation of arguments
+  with side effects on the three ZX executors.
+
 - Bind class-assigned Python functions while preserving unbound builtin values.
   Share portable property, staticmethod and classmethod constructors across six
   frontends and verify class behavior against CPython on three execution paths.

@@ -19,7 +19,7 @@ const run = (file, args, extraEnv = {}) =>
 try {
   run("make", ["-s", "-j1", "build/ziran-compile", "build/ziran-run"]);
   const fixtures = [
-    ["wide_locals.c", 132],
+    ["wide_locals.c", 142],
     ["wide_returns.c", 338],
     ["wide_arguments.c", 321],
     ["wide_slots.c", 704]

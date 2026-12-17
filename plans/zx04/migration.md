@@ -209,3 +209,29 @@ byte for byte. The earlier suite comparison with cleverWASM remains separate.
 Run `node tests/coverage/behavior/wide_locals.mjs` to check the three executors,
 including nested calls and callbacks. The private result loop allocated 30
 objects at both one and 4,097 iterations.
+
+## C99 shifts by 32 bits
+
+For a 64-bit integer shifted by a constant 32, the compiler moves one word
+and fills the other with zero or the sign bit. It evaluates the input once.
+`node tests/coverage/behavior/wide_locals.mjs` checks both signs, an unsigned
+wide shift count and post-increment on all three executors.
+
+| Workload | Warm median ms | p95 ms | ZX04 bytes saved |
+| --- | ---: | ---: | ---: |
+| 128-bit division | 261.884 → 259.397 | 966.669 → 969.740 | 2,680 |
+| 256-bit arithmetic | 46.282 → 45.256 | 88.469 → 88.185 | 1,864 |
+| xxHash64 | 95.002 → 90.117 | 97.727 → 91.050 | 3,432 |
+
+These checkout measurements compare against the private return convention
+above. All three medians improved in each of four alternating pairs on CPU 31.
+Each process made three warmup calls and five measured calls. All outputs
+matched. The 128-bit p95 rose 0.32%. Its median gain varied from 8.84% in
+the isolated run to 0.95% here, with identical native library hashes.
+
+The [samples and hashes](migration-samples.json) under `word_shifts` include
+both runs. The checkout reproduced all four experiment images. The base64
+image was unchanged from the control. Separate profiles of the three changed
+programs recorded 11,855,119 compiled entries across 69 guest bodies per build,
+zero interpreted entries and identical allocation counts. Host execution is
+excluded.

@@ -55,6 +55,14 @@ int main(void) {
   adjust(&memory);
   pair(y);
   pair(memory);
+  /* A whole word shift must preserve the sign and evaluate the input once. */
+  uint64_t bits = 0x800000017fffffffull;
+  pair(bits++ << 32);
+  pair(bits);
+  pair(bits >> 32ull);
+  int64_t positive = (int64_t)(~bits);
+  pair((uint64_t)(-positive >> 32));
+  pair((uint64_t)(positive >> 32));
   for (unsigned i = 0; i < 12; ++i) {
     uint64_t v = sequence(y + i, 13 * i + 1);
     pair(v);

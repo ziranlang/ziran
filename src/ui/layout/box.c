@@ -18,7 +18,7 @@ int layout_node_kind(const Bundle *b, const Node *node) {
       parent && (parent->flags & STYLE_DISPLAY) &&
       (parent->display == STYLE_DISPLAY_FLEX || parent->display == STYLE_DISPLAY_GRID);
   if (kind == ELEM_INLINE &&
-      (flex_item ||
+      (flex_item || layout_out_of_flow(style) ||
        ((style->flags & STYLE_DISPLAY) && (style->display == STYLE_DISPLAY_BLOCK ||
                                            style->display == STYLE_DISPLAY_LIST_ITEM ||
                                            style->display == STYLE_DISPLAY_FLEX ||

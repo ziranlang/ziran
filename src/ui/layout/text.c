@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "../tree.h"
+#include "../labels.h"
 #include <stdint.h>
 #include "../../../modules/text/case.h"
 #include <math.h>
@@ -195,7 +196,8 @@ static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t s
       next.background = style->bg;
     }
     next.decoration |= style->decoration;
-    if (child->event != 0xffff || ui_node_web_link(child)) {
+    if (child->event != 0xffff || ui_node_web_link(child) ||
+        label_target(b, node->kids[i]) >= 0) {
       next.owner = node->kids[i];
     }
     if (child->inline_object) {
@@ -520,8 +522,14 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
                   &decoration);
         if (meta->owner >= 0 && advance > 0) {
           Node *owner = &b->node[meta->owner];
-          layout_add_button(b, x, y, advance, height, 0, NULL, owner->event,
-                            meta->owner, 9, 0, 0, 0, 0, 0, 0, 0);
+          if (owner->event != 0xffff || ui_node_web_link(owner)) {
+            layout_add_button(b, x, y, advance, height, 0, NULL, owner->event,
+                              meta->owner, 9, 0, 0, 0, 0, 0, 0, 0);
+          }
+          if (label_target(b, meta->owner) >= 0) {
+            layout_add_button(b, x, y, advance, height, 0, NULL, 0, meta->owner, 7, 0,
+                              0, 0, 0, 0, 0, 0);
+          }
           if (!owner->h) {
             owner->x = x;
             owner->y = y;

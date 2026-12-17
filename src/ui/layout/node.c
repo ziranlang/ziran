@@ -99,9 +99,18 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
 
   int outer_height = containing_height;
   containing_height = cbh;
+  Style original = *st;
+  if (top != INT_MIN && bottom != INT_MIN && !(st->flags & STYLE_HEIGHT)) {
+    int margin_t = (st->flags & STYLE_MARGIN) ? st->margin[0] : dm;
+    int height = cbh - top - bottom - margin_t - margin_b;
+    st->flags |= STYLE_HEIGHT;
+    st->height_mode = STYLE_PX;
+    st->height = (short)(height > 0 ? height : 0);
+  }
   LayoutMark from = layout_scene_mark(b);
   layout_node_uncached(b, d->index, x, y, avail, d->color, d->size, d->font, d->weight,
                        d->italic);
+  *st = original;
   int dx = 0, dy = 0;
   if (left == INT_MIN && right != INT_MIN) {
     dx = cbx + cbw - right - margin_r - n->w - n->x;

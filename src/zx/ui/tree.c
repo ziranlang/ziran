@@ -333,6 +333,9 @@ static int flattens_text(const Node *node, const Style *style) {
 /* The builder and retained cascade must agree about text attachment. */
 static int text_attachment(const Node *node, const Style *style,
                            const CssNode *css_parent) {
+  if (style->position == POSITION_ABSOLUTE || style->position == POSITION_FIXED) {
+    return 0;
+  }
   int flex_item = css_parent && css_parent->computed &&
                   (css_parent->computed->flags & STYLE_DISPLAY) &&
                   (css_parent->computed->display == STYLE_DISPLAY_FLEX ||
@@ -340,8 +343,7 @@ static int text_attachment(const Node *node, const Style *style,
   int replaced = node->tag == UI_TAG_img || node->tag == UI_TAG_input ||
                  node->tag == UI_TAG_textarea || node->tag == UI_TAG_select ||
                  node->tag == UI_TAG_button;
-  if (!flex_item && style->position != POSITION_ABSOLUTE &&
-      style->position != POSITION_FIXED &&
+  if (!flex_item &&
       (style->inline_box || (replaced && !(style->flags & STYLE_DISPLAY)))) {
     return 1;
   }

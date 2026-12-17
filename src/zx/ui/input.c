@@ -98,6 +98,12 @@ static void input_tab(int backwards) {
     } else if (select_tag(&zx_ui.bundle->node[index], "input") ||
                select_tag(&zx_ui.bundle->node[index], "textarea")) {
       zx_ui_input_focus(index);
+      if (select_tag(&zx_ui.bundle->node[index], "input") && zx_ui.editor.value) {
+        text_input_place(
+            &zx_ui.editor,
+            text_input_utf16(zx_ui.editor.value, strlen(zx_ui.editor.value)), 0);
+        zx_ui_input_selection(zx_ui_input_node());
+      }
     }
   }
   zx_ui.reveal_focus = 1;

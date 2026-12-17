@@ -500,7 +500,9 @@ int zx_ui_image_resource(ZxValue source, AppImage *image) {
 
 void zx_ui_image_properties(Node *node, ZxValue props) {
   ZxValue source = zx_ui_evaluate(zx_ui_get(props, "src"));
-  if (source.type == ZX_STRING) {
+  if (source.type == ZX_VOID || source.type == ZX_NULL) {
+    node->image = (AppImage){0};
+  } else if (source.type == ZX_STRING) {
     char *url = zx_ui_text_value(source);
     CssResource file;
     if (!zx_ui_site_resource(NULL, url, &file) || strncmp(file.mime, "image/", 6)) {

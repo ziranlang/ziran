@@ -47,11 +47,17 @@ minimal `const base = 3; const total = base + 0;` case.
   apps already use; committed lock untouched). The publishing action
   belongs to the package-workflow lane, not this lane.
 
-## Coordination done
+## Coordination
 
-- Reported commit `8e4e04739` to the typed-core lane
-  (task `1af3f200d7b0f4dd6e91ef587b3fa9a8e2a4`) — their decoded-body
-  ARGUMENT fix was holding until zx03.c landed.
+- The typed-core lane's decoded-body ARGUMENT fix (their
+  `plans/zx03/2026-12-17-typed-core-continue.md` records the full root cause
+  and patch sketch) was holding until zx03.c landed. Their session
+  `glm-ziran-zx-typed-core-continue` is no longer live, so the handoff
+  message could not be delivered: **commit `8e4e04739`** is the landing
+  their fix waits on, recorded here for whoever picks that task up.
+- The published-index staleness that blocks studio-style installs is owned
+  by the active republish lanes (`claude-ziran-republish-modules-zx01`,
+  `claude-ziran-zx01-republish`, module cohort c8b20f31f); no action here.
 
 ## Next (charter)
 

@@ -58,6 +58,31 @@ engine. The Math slice:
    operation; any other argument type calls the module entry.
 3. Engine math builtins accept numbers only, and the coercion leaves value.c.
 
+## Boundary (main, 2026-12-17)
+
+The runtime keeps only a language-neutral dynamic object model: values,
+property maps, prototype chains, closures, exceptions, the scheduler and the
+typed core. Every JavaScript-specific rule moves into `ziran/javascript` over
+neutral zxv primitives: ToNumber/ToPrimitive, operator semantics, abstract
+equality, typeof, descriptors/getters/setters, Proxy, array-length exotics
+and the builtins. The zxv API grows neutral primitives (type tests, raw
+get/set, symbol keys, call with receiver). Its JavaScript-flavoured entries
+(`zxv_to_string`, `zxv_typeof`, `zxv_get` with getters) move behind the module
+last, because every remaining builtin still uses them.
+
+## Performance sequencing
+
+Compatibility modules run as ZX bodies compiled from C99. Families that are
+hot in apps, such as JSON.parse, string and array methods, Date and Math, run
+as native C today. They move only when the C99 → ZX → native path measures
+within noise of the current native code for that family, timed under the
+lock on Alpha. Cold families move first, or with an extracted neutral core,
+while the typed-core and type-inference lanes close the gap:
+Temporal, Atomics, Intl locale tables (into a neutral i18n core), the Date
+class surface, and BigInt object methods. Math's neutral numeric operations
+stay engine operations (the C99 frontend shares them). Only its coercion
+moves, and a statically typed call keeps the direct operation.
+
 ## Order for the JavaScript families
 
 Math → JSON → Date/Temporal → BigInt → typed arrays/DataView/Atomics → Intl

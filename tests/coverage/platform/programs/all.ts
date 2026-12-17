@@ -8,11 +8,13 @@ import { run as files } from "./files.ts";
 import { run as http } from "./http.ts";
 import { run as modules } from "./modules.ts";
 import { run as sqlite } from "./sqlite.ts";
+import { run as storage } from "./storage.ts";
 import { finish } from "./harness.ts";
 
 async function main(): Promise<void> {
   await sqlite();
   files();
+  await storage();
   await http();
   await audio();
   modules();

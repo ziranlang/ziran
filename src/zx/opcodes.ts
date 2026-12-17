@@ -148,13 +148,13 @@ export const V3 = {
   REST: 55,
   RENEW: 56,
   LINE: 61,
-  LUA_INFO: 62,
-  LUA_SCOPE: 63,
-  LUA_ENV: 64,
+  DEBUG_INFO: 62,
+  DEBUG_SCOPE: 63,
+  ENV_CELL: 64,
   JUMP: 80,
   BRANCH: 81,
   RETURN: 82,
   THROW: 83,
-  LUA_TAIL: 86,
+  TAIL_DYN: 86,
   SCOPE_EXIT: 87
 } as const;

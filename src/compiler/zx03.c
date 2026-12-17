@@ -876,7 +876,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   }
   start_block(l, l->next);
   if (f->code[0].op == ZX_OP_LUA_DEBUG_INFO) {
-    instruction(l, V3_LUA_INFO, V3_VOID, f->code[0].count, f->code[0].args);
+    instruction(l, V3_DEBUG_INFO, V3_VOID, f->code[0].count, f->code[0].args);
   }
   l->nil = instruction(l, V3_UNDEFINED, V3_DYN, 0, NULL);
   for (uint32_t i = 0; i < f->locals; i++) {
@@ -890,8 +890,8 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     }
   }
   for (uint32_t i = 0; i < f->captures; i++) {
-    l->captures[i] =
-        l->init ? instruction(l, V3_LUA_ENV, V3_CELL, 0, NULL) : EMIT(CAPTURE, CELL, i);
+    l->captures[i] = l->init ? instruction(l, V3_ENV_CELL, V3_CELL, 0, NULL)
+                             : EMIT(CAPTURE, CELL, i);
   }
   for (uint32_t i = 0; i < f->registers; i++) {
     if (l->spill[i] != NONE) {
@@ -1011,7 +1011,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
         uint32_t slot = a[k] >> 1;
         scope[k] = (a[k] & 1) ? l->locals[slot] : l->spill[slot];
       }
-      instruction(l, V3_LUA_SCOPE, V3_VOID, op->count, scope);
+      instruction(l, V3_DEBUG_SCOPE, V3_VOID, op->count, scope);
       continue;
     }
     case ZX_OP_UNDEFINED:
@@ -1077,7 +1077,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       for (uint32_t k = 2; k < op->count; k++) {
         args[k - 1] = read_value(l, a[k]);
       }
-      instruction(l, V3_LUA_TAIL, V3_VOID, op->count - 1, args);
+      instruction(l, V3_TAIL_DYN, V3_VOID, op->count - 1, args);
       continue;
     }
     case ZX_OP_MOVE:

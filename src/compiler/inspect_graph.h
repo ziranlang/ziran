@@ -163,7 +163,7 @@ static void graph_instruction(Driver *d, GraphReader *g, GraphBody *body) {
     *head = w;
   } else if (op == V3_INTRINSIC) {
     printf(",\"intrinsic\":\"%s\"", intrinsics[first]);
-  } else if (op == V3_LINE || op == V3_LUA_SCOPE) {
+  } else if (op == V3_LINE || op == V3_DEBUG_SCOPE) {
     printf(",\"line\":%u", first);
   } else if (op == V3_BRANCH || op == V3_JUMP || op == V3_SCOPE_EXIT) {
     int branch = op == V3_BRANCH;

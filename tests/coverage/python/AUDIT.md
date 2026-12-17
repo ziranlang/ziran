@@ -32,6 +32,44 @@ remained stable. The run took 3241.77 seconds, with a maximum child RSS of
 excludes the subsequent float representation changes. It does not replace the
 historical 979 results or establish compatibility for the remaining IDs.
 
+The later focused numeric gate `a0d1f7a42f2ec2e7c2a955928c81616000a8`
+finished successfully with 18 checks. All nine unchanged core workloads and
+work budgets passed. Four real CPython programs (`probe`, `float_identity`,
+`import_colorsys` and the core `color` client) matched ZX, native and portable
+execution: 12 program/backend comparisons. Three mixed TypeScript/Python
+checks and a separate two-runtime check retained typed numeric results,
+independent Python float identities, immutable metadata descriptors, signed
+zero, NaN, `valueOf` and unmodified `Number.prototype`. A further color heap
+check matched CPython with a complete allocation trace.
+The ZX checks set `ZIRAN_ZX04_JIT=0`; this gate does not compare JIT modes.
+
+The receipt is
+`/var/tmp/harmony/python-integral-float-20261217/gate8/report.json`, SHA-256
+`920ec90ac12ae4993f45cf08151bdccdc3e7f041fb00cbae0f3ec8759ded6e89`;
+its source capture is
+`8d25733719122edf063ceef05fa5051e2d918fafcc32fd3d9c5de0258f0ce92e`.
+Compiler, runtime, native headers, portable worker and imported SDK sources
+were frozen and checked for stability. The compiler SHA-256 is
+`987ce3b5db152a1c71a4e5095107d49a885fcdc5a991ea097fc0033f5d578a7b`.
+
+Explicit Python floats reuse ZX's existing boxed Number representation.
+Shared C99 numeric adapters carry the float factory in each binding or
+constructed object; ordinary typed exports remain numeric. Literal constants
+are shared within a compilation unit, with signed-zero bits kept distinct.
+Retained references to existing Object builtins avoid temporary method
+argument arrays during float construction. The color diagnostic allocated
+4,026 objects and 544,096 bytes; the preceding focused gate allocated 4,107
+objects and failed the unchanged allocation budget. These are different
+recorded source checkpoints, including mapping initialization changes, not
+an isolated performance comparison. Earlier failed gates remain retained.
+
+This focused result does not replace the failed 994-association aggregate.
+The source inventory remains 527 targeted IDs out of 686, with 159 untested.
+Constant folding, float subclasses, several signed-zero arithmetic cases,
+remaining module float-producing APIs and integral float identity from JSON
+parsing remain gaps. The public `opcode` and `dis` modules are not established
+by `_opcode` introspection fixtures.
+
 The two shared failures in the earlier 979 run were array slice deletion and
 Tcl double widget option values. Array deletion now normalizes the slice through
 the shared C99 Python slice implementation, then mutates the existing byte storage in descending index

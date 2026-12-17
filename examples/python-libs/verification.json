@@ -6530,6 +6530,150 @@
       "module_sha256": "627e181b75638e1e2577c28aedf8487203538d8ece1e94c904e3e2ff834245fd",
       "seconds": 0.023,
       "diagnostic": ""
+    },
+    {
+      "module": "_opcode",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_opcode/main.py",
+      "compiler_sha256": "598336930130f13156468bccb734069813326d9c5fb2192cf7c07b800f1e56cd",
+      "runner_sha256": "2aa8e4d23e17acfa10a7ce6d3773c8dab02d69cf55e6123ea9930b5752889317",
+      "source_sha256": "86437571e476521025b5c2de1f3abcd6d18571c05453aae788464699d88bfcc9",
+      "inputs": {
+        "modules/python/opcode.c": "e623e91a7191fa1e0b465b2f9700007396419e47245a919b7522b86097db0a72",
+        "modules/python/opcode_behavior.h": "4b8c10baf447cd4494a7ed4bd8d9cae239f82420af4fa1ed43fede77c624e10c",
+        "modules/python/py_args.h": "a5e2bb7150a0d91726fc6c76ec831727daee15d5f0bcd33eea10339457950c2c",
+        "modules/python/py_common.h": "6affc85ab619955e3807367be5e77a9cb20d426e186df12dc2fe127e94ff0bc8",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_opcode/binding.c": "38cda035e0ddac2ab0b2b76571ffbe24c7cafb87e673e95a8e1a005dc7421aef",
+        "examples/python-libs/entries/_opcode/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "e623e91a7191fa1e0b465b2f9700007396419e47245a919b7522b86097db0a72",
+      "seconds": 1.379,
+      "diagnostic": ""
+    },
+    {
+      "module": "_opcode",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_opcode/main.ts",
+      "compiler_sha256": "598336930130f13156468bccb734069813326d9c5fb2192cf7c07b800f1e56cd",
+      "runner_sha256": "2aa8e4d23e17acfa10a7ce6d3773c8dab02d69cf55e6123ea9930b5752889317",
+      "source_sha256": "36cedb0c53d31edc516f0b4118b7ab8f0477720d99c58ca1523a9edac39e006d",
+      "inputs": {
+        "modules/python/opcode.c": "e623e91a7191fa1e0b465b2f9700007396419e47245a919b7522b86097db0a72",
+        "modules/python/opcode_behavior.h": "4b8c10baf447cd4494a7ed4bd8d9cae239f82420af4fa1ed43fede77c624e10c",
+        "modules/python/py_args.h": "a5e2bb7150a0d91726fc6c76ec831727daee15d5f0bcd33eea10339457950c2c",
+        "modules/python/py_common.h": "6affc85ab619955e3807367be5e77a9cb20d426e186df12dc2fe127e94ff0bc8",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_opcode/binding.c": "38cda035e0ddac2ab0b2b76571ffbe24c7cafb87e673e95a8e1a005dc7421aef",
+        "examples/python-libs/entries/_opcode/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "e623e91a7191fa1e0b465b2f9700007396419e47245a919b7522b86097db0a72",
+      "seconds": 0.039,
+      "diagnostic": ""
+    },
+    {
+      "module": "_opcode",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_opcode/main.js",
+      "compiler_sha256": "598336930130f13156468bccb734069813326d9c5fb2192cf7c07b800f1e56cd",
+      "runner_sha256": "2aa8e4d23e17acfa10a7ce6d3773c8dab02d69cf55e6123ea9930b5752889317",
+      "source_sha256": "dc2dbe7ed6c4f0dc25e60b71a1df44321897bd5bbda8d0c333019e9fcedd2e88",
+      "inputs": {
+        "modules/python/opcode.c": "e623e91a7191fa1e0b465b2f9700007396419e47245a919b7522b86097db0a72",
+        "modules/python/opcode_behavior.h": "4b8c10baf447cd4494a7ed4bd8d9cae239f82420af4fa1ed43fede77c624e10c",
+        "modules/python/py_args.h": "a5e2bb7150a0d91726fc6c76ec831727daee15d5f0bcd33eea10339457950c2c",
+        "modules/python/py_common.h": "6affc85ab619955e3807367be5e77a9cb20d426e186df12dc2fe127e94ff0bc8",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_opcode/binding.c": "38cda035e0ddac2ab0b2b76571ffbe24c7cafb87e673e95a8e1a005dc7421aef",
+        "examples/python-libs/entries/_opcode/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "e623e91a7191fa1e0b465b2f9700007396419e47245a919b7522b86097db0a72",
+      "seconds": 0.039,
+      "diagnostic": ""
+    },
+    {
+      "module": "_opcode",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_opcode/main.lua",
+      "compiler_sha256": "598336930130f13156468bccb734069813326d9c5fb2192cf7c07b800f1e56cd",
+      "runner_sha256": "2aa8e4d23e17acfa10a7ce6d3773c8dab02d69cf55e6123ea9930b5752889317",
+      "source_sha256": "6e138dc92116d9e8b12d6f9a3b75c404e8a784a4c7a4b287aa823707824c3648",
+      "inputs": {
+        "modules/python/opcode.c": "e623e91a7191fa1e0b465b2f9700007396419e47245a919b7522b86097db0a72",
+        "modules/python/opcode_behavior.h": "4b8c10baf447cd4494a7ed4bd8d9cae239f82420af4fa1ed43fede77c624e10c",
+        "modules/python/py_args.h": "a5e2bb7150a0d91726fc6c76ec831727daee15d5f0bcd33eea10339457950c2c",
+        "modules/python/py_common.h": "6affc85ab619955e3807367be5e77a9cb20d426e186df12dc2fe127e94ff0bc8",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_opcode/binding.c": "38cda035e0ddac2ab0b2b76571ffbe24c7cafb87e673e95a8e1a005dc7421aef",
+        "examples/python-libs/entries/_opcode/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "e623e91a7191fa1e0b465b2f9700007396419e47245a919b7522b86097db0a72",
+      "seconds": 0.122,
+      "diagnostic": ""
+    },
+    {
+      "module": "_opcode",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_opcode/main.c",
+      "compiler_sha256": "598336930130f13156468bccb734069813326d9c5fb2192cf7c07b800f1e56cd",
+      "runner_sha256": "2aa8e4d23e17acfa10a7ce6d3773c8dab02d69cf55e6123ea9930b5752889317",
+      "source_sha256": "6faea6802a5de59d35ffc46720cd9c6bc768aa27dc2f5ba15f2cf26173d34f6c",
+      "inputs": {
+        "modules/python/opcode.c": "e623e91a7191fa1e0b465b2f9700007396419e47245a919b7522b86097db0a72",
+        "modules/python/opcode_behavior.h": "4b8c10baf447cd4494a7ed4bd8d9cae239f82420af4fa1ed43fede77c624e10c",
+        "modules/python/py_args.h": "a5e2bb7150a0d91726fc6c76ec831727daee15d5f0bcd33eea10339457950c2c",
+        "modules/python/py_common.h": "6affc85ab619955e3807367be5e77a9cb20d426e186df12dc2fe127e94ff0bc8",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_opcode/binding.c": "38cda035e0ddac2ab0b2b76571ffbe24c7cafb87e673e95a8e1a005dc7421aef",
+        "examples/python-libs/entries/_opcode/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "e623e91a7191fa1e0b465b2f9700007396419e47245a919b7522b86097db0a72",
+      "seconds": 0.039,
+      "diagnostic": ""
+    },
+    {
+      "module": "_opcode",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/_opcode/Main.java",
+      "compiler_sha256": "598336930130f13156468bccb734069813326d9c5fb2192cf7c07b800f1e56cd",
+      "runner_sha256": "2aa8e4d23e17acfa10a7ce6d3773c8dab02d69cf55e6123ea9930b5752889317",
+      "source_sha256": "6341d76c882cf49ecf3e7f606045757e1c14fe8f8c626e814f9fcd792016dcb3",
+      "inputs": {
+        "modules/python/opcode.c": "e623e91a7191fa1e0b465b2f9700007396419e47245a919b7522b86097db0a72",
+        "modules/python/opcode_behavior.h": "4b8c10baf447cd4494a7ed4bd8d9cae239f82420af4fa1ed43fede77c624e10c",
+        "modules/python/py_args.h": "a5e2bb7150a0d91726fc6c76ec831727daee15d5f0bcd33eea10339457950c2c",
+        "modules/python/py_common.h": "6affc85ab619955e3807367be5e77a9cb20d426e186df12dc2fe127e94ff0bc8",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38",
+        "examples/python-libs/entries/_opcode/binding.c": "38cda035e0ddac2ab0b2b76571ffbe24c7cafb87e673e95a8e1a005dc7421aef",
+        "examples/python-libs/entries/_opcode/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "e623e91a7191fa1e0b465b2f9700007396419e47245a919b7522b86097db0a72",
+      "seconds": 0.039,
+      "diagnostic": ""
     }
   ],
   "aggregate": [
@@ -6613,6 +6757,11 @@
     {
       "module": "_opcode_metadata",
       "verified_at": "2026-12-17T01:49:36.681536+00:00",
+      "scope": "Six independent frontend programs; prior module and aggregate results retain their original input hashes and were not rerun."
+    },
+    {
+      "module": "_opcode",
+      "verified_at": "2026-12-17T06:50:02.652784+00:00",
       "scope": "Six independent frontend programs; prior module and aggregate results retain their original input hashes and were not rerun."
     }
   ]

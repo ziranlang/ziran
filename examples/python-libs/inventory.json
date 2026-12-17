@@ -112,6 +112,13 @@
     "limit": null
   },
   {
+    "module": "_opcode",
+    "source": "python/opcode.c",
+    "package": "ziran/python",
+    "entry": "opcode",
+    "limit": null
+  },
+  {
     "module": "keyword",
     "source": "python-keyword/keyword.c",
     "package": "ziran/python-keyword",

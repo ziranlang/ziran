@@ -1909,7 +1909,231 @@ static uint32_t intern_ascii(Graph *g, const ZxProgram *p, const char *name,
   return id;
 }
 
+/* The compacted program owns rewritten argument vectors the original shares,
+   so they are tracked for release. */
+typedef struct PrunedProgram {
+  ZxProgram program;
+  uint32_t ***args;
+  uint32_t *counts;
+} PrunedProgram;
+
+/* Drop functions and whole modules the entry, view, root initializer and
+   reachable cross-module references cannot reach. ZX_OP_DIRECT a[1] is a call
+   edge; ZX_OP_CLOSURE or LUA_CALL immediates escape into values the program
+   may store anywhere, so those targets stay; GLOBAL_GET a[1] and GLOBAL_SET
+   a[0] name the module whose slots they touch. The package linker remaps
+   function ids in exactly the same operands, so compacting them with the same
+   rule is sound. Returns NULL when nothing is droppable; the caller frees the
+   result with free_pruned_program. */
+static PrunedProgram *prune_program(const ZxProgram *p) {
+  uint32_t n = p->function_count;
+  if (!n) {
+    return NULL;
+  }
+  unsigned char *keep = calloc(n, 1);
+  uint32_t *pending = malloc(n * sizeof *pending);
+  if (!keep || !pending) {
+    zx_error("out of memory");
+  }
+  size_t top = 0;
+  unsigned char *live_m = calloc(p->module_count ? p->module_count : 1, 1);
+  if (!live_m) {
+    zx_error("out of memory");
+  }
+  /* Entry, view and the root initializer run without a caller. A library
+     module is live when reachable code reads or writes its slots, and a live
+     module's initializer runs at startup, so it is a root too. */
+  if (p->entry >= 0 && !keep[p->entry]) {
+    keep[p->entry] = 1;
+    pending[top++] = (uint32_t)p->entry;
+  }
+  if (p->view >= 0 && !keep[p->view]) {
+    keep[p->view] = 1;
+    pending[top++] = (uint32_t)p->view;
+  }
+  if (p->root < p->module_count && !live_m[p->root]) {
+    live_m[p->root] = 1;
+    if (p->modules[p->root].init < n && !keep[p->modules[p->root].init]) {
+      keep[p->modules[p->root].init] = 1;
+      pending[top++] = p->modules[p->root].init;
+    }
+  }
+  while (top) {
+    const ZxFunction *f = &p->functions[pending[--top]];
+    if (!live_m[f->module]) {
+      live_m[f->module] = 1;
+      uint32_t init = p->modules[f->module].init;
+      if (init < n && !keep[init]) {
+        keep[init] = 1;
+        pending[top++] = init;
+      }
+    }
+    for (uint32_t j = 0; j < f->length; j++) {
+      const ZxInstruction *op = &f->code[j];
+      if (op->op == ZX_OP_GLOBAL_SET && op->count >= 1 &&
+          op->args[0] < p->module_count && !live_m[op->args[0]]) {
+        live_m[op->args[0]] = 1;
+        uint32_t init = p->modules[op->args[0]].init;
+        if (init < n && !keep[init]) {
+          keep[init] = 1;
+          pending[top++] = init;
+        }
+      }
+      if (op->op == ZX_OP_GLOBAL_GET && op->count >= 2 &&
+          op->args[1] < p->module_count && !live_m[op->args[1]]) {
+        live_m[op->args[1]] = 1;
+        uint32_t init = p->modules[op->args[1]].init;
+        if (init < n && !keep[init]) {
+          keep[init] = 1;
+          pending[top++] = init;
+        }
+      }
+      if (op->count < 2) {
+        continue;
+      }
+      if (op->op == ZX_OP_DIRECT || op->op == ZX_OP_CLOSURE ||
+          op->op == ZX_OP_LUA_CALL) {
+        uint32_t target = op->args[1];
+        if (target < n && !keep[target]) {
+          keep[target] = 1;
+          pending[top++] = target;
+        }
+      }
+    }
+  }
+  uint32_t kept = 0, kept_m = 0;
+  for (uint32_t i = 0; i < n; i++) {
+    kept += keep[i] != 0;
+  }
+  for (uint32_t m = 0; m < p->module_count; m++) {
+    kept_m += live_m[m] != 0;
+  }
+  if (kept == n && kept_m == p->module_count) {
+    free(keep);
+    free(pending);
+    free(live_m);
+    return NULL;
+  }
+  uint32_t *remap = malloc(n * sizeof *remap);
+  uint32_t *m_remap = malloc((p->module_count ? p->module_count : 1) * sizeof *m_remap);
+  PrunedProgram *owned = malloc(sizeof *owned);
+  ZxFunction *functions = malloc(kept * sizeof *functions);
+  ZxModule *modules = malloc((kept_m ? kept_m : 1) * sizeof *modules);
+  if (!remap || !m_remap || !owned || !functions || !modules) {
+    zx_error("out of memory");
+  }
+  uint32_t out = 0;
+  for (uint32_t i = 0; i < n; i++) {
+    remap[i] = keep[i] ? out++ : 0xffffffffu;
+  }
+  uint32_t om = 0;
+  for (uint32_t m = 0; m < p->module_count; m++) {
+    m_remap[m] = live_m[m] ? om++ : 0xffffffffu;
+  }
+  owned->args = malloc(kept * sizeof *owned->args);
+  owned->counts = malloc(kept * sizeof *owned->counts);
+  if (!owned->args || !owned->counts) {
+    zx_error("out of memory");
+  }
+  for (uint32_t i = 0; i < n; i++) {
+    if (!keep[i]) {
+      continue;
+    }
+    ZxFunction f = p->functions[i];
+    f.module = m_remap[f.module];
+    f.code = malloc((f.length ? f.length : 1) * sizeof *f.code);
+    if (!f.code) {
+      zx_error("out of memory");
+    }
+    memcpy(f.code, p->functions[i].code, f.length * sizeof *f.code);
+    uint32_t rewrites = 0;
+    for (uint32_t j = 0; j < f.length; j++) {
+      ZxInstruction *op = &f.code[j];
+      if ((op->count >= 2 &&
+               (op->op == ZX_OP_DIRECT || op->op == ZX_OP_CLOSURE)) ||
+          (op->op == ZX_OP_GLOBAL_SET && op->count >= 1) ||
+          (op->op == ZX_OP_GLOBAL_GET && op->count >= 2)) {
+        rewrites++;
+      }
+    }
+    owned->args[remap[i]] = rewrites ? malloc(rewrites * sizeof **owned->args) : NULL;
+    owned->counts[remap[i]] = 0;
+    uint32_t w = 0;
+    for (uint32_t j = 0; j < f.length; j++) {
+      ZxInstruction *op = &f.code[j];
+      int rewrite = (op->count >= 2 &&
+                         (op->op == ZX_OP_DIRECT || op->op == ZX_OP_CLOSURE)) ||
+                    (op->op == ZX_OP_GLOBAL_SET && op->count >= 1) ||
+                    (op->op == ZX_OP_GLOBAL_GET && op->count >= 2);
+      if (rewrite) {
+        uint32_t *args = malloc(op->count * sizeof *args);
+        if (!args || !owned->args[remap[i]]) {
+          zx_error("out of memory");
+        }
+        memcpy(args, op->args, op->count * sizeof *args);
+        if (op->op == ZX_OP_DIRECT || op->op == ZX_OP_CLOSURE) {
+          args[1] = remap[args[1]];
+        } else if (op->op == ZX_OP_GLOBAL_SET) {
+          args[0] = m_remap[args[0]];
+        } else {
+          args[1] = m_remap[args[1]];
+        }
+        op->args = args;
+        owned->args[remap[i]][w++] = args;
+        owned->counts[remap[i]] = w;
+      }
+    }
+    functions[remap[i]] = f;
+  }
+  for (uint32_t m = 0; m < p->module_count; m++) {
+    if (!live_m[m]) {
+      continue;
+    }
+    modules[m_remap[m]] = p->modules[m];
+    modules[m_remap[m]].init = remap[p->modules[m].init];
+  }
+  free(keep);
+  free(pending);
+  free(live_m);
+  owned->program = *p;
+  owned->program.function_count = kept;
+  owned->program.functions = functions;
+  owned->program.module_count = kept_m;
+  owned->program.modules = modules;
+  owned->program.root = m_remap[owned->program.root];
+  if (owned->program.entry >= 0) {
+    owned->program.entry = (int32_t)remap[owned->program.entry];
+  }
+  if (owned->program.view >= 0) {
+    owned->program.view = (int32_t)remap[owned->program.view];
+  }
+  free(remap);
+  free(m_remap);
+  return owned;
+}
+static void free_pruned_program(PrunedProgram *owned) {
+  if (!owned) {
+    return;
+  }
+  for (uint32_t i = 0; i < owned->program.function_count; i++) {
+    for (uint32_t j = 0; j < owned->counts[i]; j++) {
+      free(owned->args[i][j]);
+    }
+    free(owned->args[i]);
+    free(owned->program.functions[i].code);
+  }
+  free(owned->args);
+  free(owned->counts);
+  free(owned->program.functions);
+  free(owned->program.modules);
+  free(owned);
+}
+
 CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue android) {
+  PrunedProgram *pruned = prune_program(p);
+  if (pruned) {
+    p = &pruned->program;
+  }
   uint32_t scoped[3] = {0};
   uint32_t *mime = slots(p->resource_count), *imports[3], interface[3] = {0}, abi = 0,
            import_count = 0;
@@ -2252,5 +2476,6 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
   ZxRuntime verifier = {0};
   zx_load(&verifier, data, g->size * 4);
   zx_dispose(&verifier);
+  free_pruned_program(pruned);
   return (CompilerImage){data, g->size * 4, g->capacity * 4};
 }

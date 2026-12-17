@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Read and write storage documents as bytes through a value service on native,
+  Android, Windows and web providers, keeping the existing at-rest format so
+  cached packs stay readable and no hex conversion runs in ZX.
+
 - Run JavaScript BigInt, Python int and Temporal nanosecond arithmetic on the
   shared `math` big-integer core instead of the runtime's own limb code.
 

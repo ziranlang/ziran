@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Route Python `_compat_pickle` and `_opcode_metadata` through shared typed
+  modules with reproducible CPython 3.13.5 tables. Verify both inventory members
+  against CPython in portable and native execution and through all six frontends.
+
 - Share ordered cached-hash key storage through Records and route Python
   dictionary construction, lookup, mutation, copy, views and mapping patterns
   through one C99 adapter. Preserve native Map aliases and compare callback

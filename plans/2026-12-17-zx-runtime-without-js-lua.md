@@ -21,6 +21,7 @@ dynamic frontends infer types (2026-12-17). This plan is owned by the runtime la
 | Lua wire ops renamed to neutral names | 44a13f44d | — |
 | No TypeScript types in image exports | 952d3d399 | — |
 | One evolving spec with figures | 8356fb033, 412a8106f | — |
+| Bulk zxv string and array primitives | 8596fef0e | header `ziran_value.h` |
 
 The gate on the current tree is green: make check, coverage:javascript
 256/256 (sampled), coverage:lua 271/271, coverage:typescript 2144/2144 and

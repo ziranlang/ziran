@@ -5,7 +5,6 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.os.Build;
 import android.os.Trace;
-import java.nio.ByteBuffer;
 import java.util.ArrayList;
 
 /** Pixel decoding and Canvas presentation for the shared C GLES renderer. */
@@ -50,21 +49,22 @@ public final class ThreeSurface {
         return image;
     }
 
-    private static void update(ByteBuffer pixels, int width, int height) {
-        // Native can replay its last scene without another GL readback.
-        if (pixels == null) {
-            if (used == 0) {
-                int last = frames.indexOf(frame);
-                if (last < 0) {
-                    frames.add(0, frame);
-                } else if (last > 0) {
-                    frames.set(last, frames.get(0));
-                    frames.set(0, frame);
-                }
-                used++;
+    private static void retainFrame() {
+        if (used == 0) {
+            int last = frames.indexOf(frame);
+            if (last < 0) {
+                frames.add(0, frame);
+            } else if (last > 0) {
+                frames.set(last, frames.get(0));
+                frames.set(0, frame);
             }
-            return;
+            used++;
         }
+    }
+
+    // Preserve separate bitmaps for separate draws recorded in one frame.
+    // Native writes the target while locked, then publishes it by unlocking.
+    public static Bitmap target(int width, int height) {
         if (used == frames.size())
             frames.add(null);
         frame = frames.get(used);
@@ -73,30 +73,14 @@ public final class ThreeSurface {
             frames.set(used, frame);
         }
         used++;
-        frame.copyPixelsFromBuffer(pixels);
+        return frame;
     }
 
-    public static void draw(
-        Canvas canvas, ByteBuffer pixels, int width, int height, int x, int y) {
-        update(pixels, width, height);
-        canvas.drawBitmap(frame, x, y, null);
-    }
-
-    public static void drawGl(
-        Canvas canvas, ByteBuffer pixels, int width, int height, int x, int y) {
+    public static void drawGl(Canvas canvas, int width, int height, int x, int y) {
+        retainFrame();
         boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
-        if (tracing) {
-            if (Build.VERSION.SDK_INT >= 29)
-                Trace.setCounter("ZX Three pixels", (long) width * height);
-            Trace.beginSection(
-                pixels == null ? "ZX Three reuse" : "ZX Three bitmap copy");
-        }
-        try {
-            update(pixels, width, height);
-        } finally {
-            if (tracing)
-                Trace.endSection();
-        }
+        if (tracing && Build.VERSION.SDK_INT >= 29)
+            Trace.setCounter("ZX Three pixels", (long) width * height);
         // OpenGL returns the bottom row first. Flip during composition so
         // animated poses do not require an extra full-frame memory copy.
         int saved = canvas.save();

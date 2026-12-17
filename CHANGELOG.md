@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Remove superseded ZX03 backend planning guides and document the comparison
+  harness against the current ZX04 LLVM pipeline.
+
 - Upload Three camera, lighting and fog state once per shader program in each
   frame. Preserve per-object matrices, materials and custom uniform overrides
   across native GLES and WebGL rendering.
@@ -647,7 +650,7 @@
   second, less precise assignment error on its enclosing declaration.
 
 - Exercise JIT code retirement across exceptions, recursive calls and shutdown
-  in the [optional backend experiment](plans/zx04/reentry.md#retiring-a-live-entry).
+  in the [optional backend experiment](https://git.waozi.xyz/ziran/ziran/src/commit/7619585a4f94aac1cdf66183aa711588f6550b83/plans/zx04/reentry.md#retiring-a-live-entry).
 
 - Use the same ZX entry and export rules when linking and running images.
   Scripts with an unused default export slot no longer pull in unrelated
@@ -660,9 +663,9 @@
 
 - Speed up Number remainder in the portable executor and guarded native loops
   for small positive sums and exact unsigned integers. Preserve negative zero,
-  fractional operands and coercion behavior. See the [measurements](plans/zx04/reentry.md#remainder-and-call-costs).
+  fractional operands and coercion behavior. See the [measurements](https://git.waozi.xyz/ziran/ziran/src/commit/7619585a4f94aac1cdf66183aa711588f6550b83/plans/zx04/reentry.md#remainder-and-call-costs).
 
-- Extend the [ZX backend comparison](plans/zx04/reentry.md) with original
+- Extend the [ZX backend comparison](https://git.waozi.xyz/ziran/ziran/src/commit/7619585a4f94aac1cdf66183aa711588f6550b83/plans/zx04/reentry.md) with original
   Wasm and native C controls, recursive callbacks, exceptions, garbage
   collection and an experimental switch from portable to compiled calls.
   Production execution defaults are unchanged.
@@ -695,7 +698,7 @@
 - Accelerate read-only `Uint8Array` scans in the portable executor and
   generated C. Recheck the view on every batch and validate the range once
   for proven unit-stride loops. Add an optional [comparison
-  of typed C, LLVM and Cranelift](plans/zx04/native-probe.md) on one ZX image.
+  of typed C, LLVM and Cranelift](https://git.waozi.xyz/ziran/ziran/src/commit/7619585a4f94aac1cdf66183aa711588f6550b83/plans/zx04/native-probe.md) on one ZX image.
 
 - Refresh TypeScript inventory coverage to 2,141 passing cases: 1,313
   programs on ZX, portable JavaScript and native execution, plus 704 checker

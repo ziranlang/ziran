@@ -7,18 +7,32 @@ from indirect import lower_indirect
 HERE = Path(__file__).resolve().parent
 
 
-def adapt(path, case, samples=5, warmups=3):
+def adapt(path, case, samples=5, warmups=3, *, external=False):
     raw = path.read_text()
     head, sep, body = raw.rpartition('  return NULL;\n}')
     if not sep or 'FUNC_PROLOGUE' not in body:
         raise ValueError('Unrecognized wasm2c output')
-    if case['id'].startswith('calls/'):
+    boundary = case['id'].startswith('calls/')
+    if boundary and not external:
         raise ValueError('Host boundary requires an equivalent external call')
+    if external and (not boundary or len(case['args']) != 1):
+        raise ValueError('Expected a one-argument external boundary fixture')
     # Decide once from the instructions. No workload names or sample results
     # participate in the choice of linear-memory representation.
     float_memory = bool(re.search(r'f(?:32|64)_(?:load|store)_default32\(', body))
     pieces = ['#define GUEST_FLOAT_MEMORY 1'] if float_memory else []
     pieces.append((HERE / 'guest.h').read_text())
+    if external and case['id'] == 'calls/wasm-to-host':
+        # The identity lives in the embedding process, not in guest code.
+        # Keep this call opaque to guest optimization and count it in the host.
+        body, imports = re.subn(
+            r'w2c_env_host_id\(instance->w2c_env_instance, (\w+)\)',
+            r'(u32)zxv_as_number(zxv_call1(bench_host_identity, zx(\1)))', body)
+        if imports != 1:
+            raise ValueError('Expected exactly one imported identity call site')
+        pieces.append('''static zx_value bench_host_identity;
+void bench_set_host(zx_value function) { bench_host_identity = function; }
+''')
     if '_reinterpret_' in body:
         pieces.append((HERE / "bits.h").read_text())
     init = []
@@ -89,6 +103,14 @@ def adapt(path, case, samples=5, warmups=3):
         pieces.append('static '+signature[:-2]+';')
     pieces.extend(dispatchers)
     pieces.append(body)
+    if external:
+        # The native driver initializes once, then times public zx_call().
+        # Running this image with the normal CLI must not emit fake samples.
+        pieces.append(f'''void bench_initialize(void) {{ {' '.join(init)} }}
+u32 bench_call(u32 argument) {{ return {entry[1]}(argument); }}
+int main(void) {{ return 0; }}
+''')
+        return '\n'.join(pieces)
     args = ', '.join(str(x)+'u' for x in case['args'])
     pieces.append(f'''int main(void) {{
       {' '.join(init)}

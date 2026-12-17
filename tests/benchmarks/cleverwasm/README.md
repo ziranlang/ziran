@@ -69,10 +69,46 @@ adapter hash must still match. Failed builds retain their available source,
 diagnostic and profile hashes alongside the files and error. No older timings
 fill a missing or failed attempt.
 
+Add `--external-calls` to a fresh `--all` refresh command to enable the two explicit
+`calls/host-to-wasm` and `calls/wasm-to-host` contracts. The driver builds
+`zx-host.c` with the ordinary production runner sources and flags, replacing
+only the CLI main. It freezes the native host, compiler identity, recipe and
+transitive source/header inputs in `external-host.json` and
+`external-host-inputs/`. This extends the initial source capture window through
+the host build. It leaves existing captures unchanged.
+
+For these two cases the guest has no timing loop. A fresh embedding process
+loads the actual AOT package, initializes once and times eight public `zx_call`
+invocations with the original argument. The imported identity is a native
+callback in that process. Every warmup and sample must report exactly the
+expected callback count. A separate execution profile must show eight entries
+to the exported wrapper, compiled entries to its original `w2c_guest_` body,
+zero interpreted entries and the exact total callback count. The execution
+contract binds the host hash, Wasm hash, export, argument and sample settings;
+the checked graph is bound to the same image. The same four alternating pairs,
+three warmups, five scored samples and 15-second runtime deadline apply.
+Without this explicit option the adapter refuses external-call fixtures.
+
 Run through the managed project command service and shared performance lock,
 with `MAKEFLAGS=-j1` and `JOBS=1`. The refresh preserves the pinned CPU and
 experiment settings. It requires a 4 GiB task memory allowance plus 2 GiB of
-available host headroom, and 4 GiB of free scratch storage. It freezes the
+available host headroom, and 4 GiB of free scratch storage. `--memory-mib`
+also enforces a sampled aggregate RSS allowance for the refresh driver and its
+managed compiler/runner descendants, including simultaneous descendants. A
+procfs watchdog runs on another permitted CPU; children retain the caller's
+affinity and timed pairs remain serial on the requested CPU. The RSS sum counts
+shared pages per process. Sampling every 50 ms can miss short peaks and can
+overshoot the allowance; this is not a hard kernel memory limit. Over-budget
+commands are terminated as isolated process groups, with observed descendants
+also cleaned up. Image compilation keeps its 45-second timeout, AOT packaging
+300 seconds, and each runtime process 15 seconds. Timeout cleanup permits at
+most three seconds before killing surviving descendants. Phase, actual exit
+status, bounded stderr tails, sampled peak, limit and resource failures are
+retained in per-command/per-workload diagnostics, `command-resources.jsonl` and
+`resource-budget.json`. A failed workload remains unpaired; no replacement
+backend or earlier result is used. The focused real-process check is
+`python3 -B tests/benchmarks/cleverwasm/test_budget.py`; schedule it in the shared
+benchmark lock slot, like other tests. The driver freezes the
 harness, SDK, baseline and tool hashes and verifies them after capture. The
 canonical compiler build and input-copy window must be unchanged. After that
 window, every workload consumes the captured compiler, runner, SDK and harness;

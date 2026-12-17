@@ -75,39 +75,31 @@
       "report": "plans/zx04/suites/tk.json",
       "sha256": "a8cef965fc63db7630b43c116fc8eed6029bff365591f4722841fc0e5d9ef29b",
       "measured": "2026-12-16T13:24:57.784768+00:00",
-      "runtimes": [
-        "CPython",
-        "Cython",
-        "ZX04",
-        "ZX04 AOT"
-      ]
+      "runtimes": ["CPython", "Cython", "ZX04", "ZX04 AOT"]
     },
     "modules": {
       "report": "plans/zx04/suites/modules.json",
       "sha256": "91c8b89b0910cc1004ea00a5c449a0412e7ab5815ccb96ac816bb3486868bfaf",
       "measured": "2026-12-16T13:29:51+00:00",
-      "modules": [
-        "marked",
-        "xterm"
-      ]
+      "modules": ["marked", "xterm"]
     },
     "shovey": {
       "report": "site/assets/shovey-benchmarks-linux.json",
-      "sha256": "02a24eb657decccfee5d820feb106b6d94e888505e7666f889da98f557646db1",
-      "measured": "2026-12-16T22:54:44+00:00",
+      "sha256": "d643d8846984608576750de1d4e5f9dc46f26ba0db8cd415a4a0836be2f1d2d8",
+      "measured": "2026-12-17T10:09:15+00:00",
       "metrics": 26,
       "alternating_pairs": 7,
       "levels": 176,
-      "speedup": 1.8405099864497823,
-      "verdict": "missed",
-      "summary": "plans/zx04/suites/shovey-current-20261216.md"
+      "speedup": 2.1460943740887433,
+      "verdict": "met",
+      "summary": "plans/zx04/suites/shovey-current-20261217.md"
     },
     "shovey-phases": {
       "report": "site/assets/shovey-phases-linux.json",
-      "sha256": "a6fb90dec1495dd060e1d78e3dfa6c6f4fb5568a34dac79dc002c3ecd0f54d70",
-      "measured": "2026-12-16T22:55:20+00:00",
+      "sha256": "cf6b26389980846d99a097d2c3fd6d4d786696d56d8bc17bcc33832562d0a8ca",
+      "measured": "2026-12-17T10:09:53+00:00",
       "samples_per_runtime": 7,
-      "summary": "plans/zx04/suites/shovey-current-20261216.md"
+      "summary": "plans/zx04/suites/shovey-current-20261217.md"
     },
     "cleverwasm": {
       "report": "site/assets/cleverwasm-benchmarks-linux.json",
@@ -136,7 +128,7 @@
   "open": {
     "cleverwasm": "Current 76 paired inputs take 199.91 times as long on the geometric mean of warm medians. The fixed 65 alone take 198.36 times as long. All pairs favor cleverWASM; 84 inputs were not remeasured and two interrupted builds remain unknown.",
     "wasm4": "ZX04 takes 1.24 times as long as stock WASM-4 across nine paired median ratios and wins three workloads. Monochrome sprites have the largest gap at 1.96 times the stock median.",
-    "shovey": "The current seven-pair rendered median ratio is 1.84051. The 2x target is missed by 52.4955ms at this L\u00d6VE median. Move processing, encoding and board setup remain slower than L\u00d6VE.",
+    "shovey": "The fresh seven-pair rendered ratio is 2.146094, meeting the 2x target in this capture. The move-write-subtracted diagnostic is 1.534938x. The unrendered campaign, actions, encoding and board setup remain slower than L\u00d6VE.",
     "android": "Downloaded ZX04 execution and ARMv7 checks do not establish ARM64 native promotion or Android performance parity."
   }
 }

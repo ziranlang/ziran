@@ -11,23 +11,29 @@ Different suites and dates must not be treated as one compiler experiment.
 
 ## Shovey and LÖVE
 
-The [seven-pair Linux capture](suites/shovey-current-20261216.md) measured
-658.292 ms for ZX04 and 1,211.593 ms for stock LÖVE 11.5 with LuaJIT from
-launch through exit. The **1.84051×** ratio misses the 2× target by **52.4955 ms**
-at that LÖVE median. All rendered checkpoints and all 176 campaign final boards
-matched. The separate execution diagnostic recorded 407,605 compiled closure
-entries across 704 entered bodies, with zero interpreted entries.
+The [17 December seven-pair Linux capture](suites/shovey-current-20261217.md)
+measured 716.044 ms for ZX04 and 1,536.698 ms for stock LÖVE 11.5 with
+LuaJIT from launch through exit. The **2.146094×** ratio meets the 2× target
+in this capture. All 26 metrics, rendered checkpoints and all 176 campaign
+final boards passed validation. The separate execution replay recorded
+407,595 compiled closure entries across 704 entered bodies out of 2,931
+linked bodies, with zero interpreted entries. Host/provider calls and
+unentered bodies are outside that proof.
 
 | Separate campaign phase, median ms |    ZX04 |   LÖVE |
 | ---------------------------------- | ------: | -----: |
-| Board setup                        |  45.812 | 11.922 |
-| Actions                            | 114.732 | 32.531 |
-| Encoding                           |  51.211 |  8.250 |
+| Board setup                        |  44.313 |  9.773 |
+| Actions                            | 118.180 | 29.315 |
+| Encoding                           |  49.548 |  8.114 |
 
-Actions have the largest measured absolute CPU gap. The uninstrumented campaign
-takes 337.321 ms on ZX04 and 211.791 ms on LÖVE. Phase measurements belong to a
-separate instrumented replay; they must not be summed into the rendered score.
-Host, storage, audio and rendering costs are included in the full app measurement.
+Actions remain the largest absolute game-logic gap. The uninstrumented
+campaign takes 340.516 ms on ZX04 and 213.230 ms on LÖVE. Phase measurements
+belong to a separate instrumented replay and cannot be summed into the
+rendered score. Subtracting measured move-write spans from each rendered
+launch gives a **1.534938× diagnostic ratio**, retaining other I/O, startup,
+rendering and shutdown. The rendered win does not establish faster game logic.
+The 16 December 1.840510× batch and older 1.976× batch are historical;
+cross-batch differences do not isolate one compiler optimization.
 
 ## cleverWASM
 

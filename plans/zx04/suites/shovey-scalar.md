@@ -1,5 +1,7 @@
 # Shovey after the Lua classifier change
 
+This is a historical classifier-change capture. See the [17 December full comparison](shovey-current-20261217.md) for the fresh score and matching phases. The mutable site JSON links below now serve that current capture, not this historical batch.
+
 ZX04 won all seven alternating pairs on Linux. The launch-to-exit medians
 were **688.601 ms for ZX04 AOT and 1,360.766 ms for LÖVE 11.5 with LuaJIT**.
 The ratio was **1.976×**. Only pair six reached 2×. At the measured LÖVE
@@ -12,16 +14,16 @@ include all 14 launches. Each finished 51 moves at cell 226 in 176 frames,
 including 75 result frames. Every checkpoint matched the
 [previous batch](shovey.md). LuaJIT was enabled in all seven LÖVE runs.
 
-| Median per run | ZX04 | LÖVE |
-| --- | ---: | ---: |
-| First completed draw (ms) | 273.104 | 381.163 |
-| Campaign JSON load (ms) | 19.313 | 6.478 |
-| Atlas JSON load (ms) | 27.121 | 4.969 |
-| Winning move handler (ms) | 37.905 | 20.914 |
-| Sum of measured move writes (ms) | 5.545 | 245.288 |
-| Launch to exit minus those writes (ms) | 683.095 | 1,114.213 |
-| Peak process RSS (bytes) | 223,133,696 | 266,362,880 |
-| Payload (bytes) | 35,884,788 | 26,608,968 |
+| Median per run                         |        ZX04 |        LÖVE |
+| -------------------------------------- | ----------: | ----------: |
+| First completed draw (ms)              |     273.104 |     381.163 |
+| Campaign JSON load (ms)                |      19.313 |       6.478 |
+| Atlas JSON load (ms)                   |      27.121 |       4.969 |
+| Winning move handler (ms)              |      37.905 |      20.914 |
+| Sum of measured move writes (ms)       |       5.545 |     245.288 |
+| Launch to exit minus those writes (ms) |     683.095 |   1,114.213 |
+| Peak process RSS (bytes)               | 223,133,696 | 266,362,880 |
+| Payload (bytes)                        |  35,884,788 |  26,608,968 |
 
 Subtracting the writes from each run gives a 1.63× ratio. This diagnostic
 still includes rendering and other I/O. The payload was 9,275,820 bytes
@@ -42,11 +44,11 @@ produced the same 176 final boards in every run. The
 [separate instrumented replay](../../../site/assets/shovey-phases-linux.json)
 uses a monotonic timer around each phase. These medians are independent.
 
-| Phase (ms) | ZX04 | LÖVE | Extra time on ZX04 |
-| --- | ---: | ---: | ---: |
-| Board setup | 46.538 | 12.145 | 34.393 |
-| Moves | 121.059 | 33.508 | 87.550 |
-| Encoding | 50.962 | 9.028 | 41.934 |
+| Phase (ms)  |    ZX04 |   LÖVE | Extra time on ZX04 |
+| ----------- | ------: | -----: | -----------------: |
+| Board setup |  46.538 | 12.145 |             34.393 |
+| Moves       | 121.059 | 33.508 |             87.550 |
+| Encoding    |  50.962 |  9.028 |             41.934 |
 
 Move processing remains the largest absolute gap. The [controlled CPU
 comparison](scalar-calls.md) isolates the effect of the classifier change.

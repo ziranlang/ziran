@@ -1,6 +1,8 @@
 /* ISO calendar arithmetic. Splitting an instant at midnight keeps both parts
  * exact even at the limits of the Temporal epoch range. All local-date math
  * is independent of the machine's clock, time_t width and process time zone. */
+#include "../../modules/time/gregorian.h"
+
 #define NS_SECOND INT64_C(1000000000)
 #define NS_MINUTE (60 * NS_SECOND)
 #define NS_HOUR (60 * NS_MINUTE)
@@ -107,45 +109,30 @@ static int iso_identifier(const char *text, const char *lower) {
 }
 
 static int iso_leap(int year) {
-  return !(year % 4) && (year % 100 || !(year % 400));
+  return ziran_is_leap_year(year);
 }
 
 static int iso_days(int year, int month) {
-  static const int lengths[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-  return month >= 1 && month <= 12 ? lengths[month - 1] + (month == 2 && iso_leap(year))
-                                   : 0;
+  return ziran_days_in_month(year, month);
 }
 
 static int iso_january(int year) {
-  int before = year - 1;
-  return 365 * (year - 1970) + (int)floor(before / 4.0) - (int)floor(before / 100.0) +
-         (int)floor(before / 400.0) - 477;
+  return (int)ziran_days_from_civil(year, 1, 1);
 }
 
 static int iso_day(IsoDate date) {
-  int days = iso_january(date.year) + date.day - 1;
-  for (int i = 1; i < date.month; i++) {
-    days += iso_days(date.year, i);
-  }
-  return days;
+  return (int)ziran_days_from_civil(date.year, date.month, date.day);
 }
 
 static IsoDate iso_date(ZxRuntime *r, int64_t days) {
   if (days < -100000001 || days > 100000000) {
     temporal_range(r, "Temporal date outside the ISO range");
   }
-  int y = 1970 + (int)floor((double)days / 365.2425);
-  while (iso_january(y) > days) {
-    y--;
-  }
-  while (iso_january(y + 1) <= days) {
-    y++;
-  }
-  int day = (int)days - iso_january(y) + 1, month = 1;
-  while (day > iso_days(y, month)) {
-    day -= iso_days(y, month++);
-  }
-  return (IsoDate){y, month, day};
+  double year;
+  IsoDate date;
+  ziran_civil_from_days((double)days, &year, &date.month, &date.day);
+  date.year = (int)year;
+  return date;
 }
 
 static void iso_validate(ZxRuntime *r, IsoDate date) {

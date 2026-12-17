@@ -379,6 +379,13 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
   zx_ui.pointer.y = y;
   zx_ui.pointer.valid = zx_ui.pointer.down = 1;
   zx_ui.backdrop = BACKDROP_IDLE;
+  if (zx_ui.dropdown.open) {
+    // An open select menu owns the press. Its click commits an option or
+    // closes the menu, so no element beneath may capture the pointer.
+    free(zx_ui.pointer.pressed);
+    zx_ui.pointer.pressed = NULL;
+    return 0;
+  }
   if (modal_outside(x, y)) {
     // Keep the dialog up while Android decides whether this is a system
     // gesture. No part of the press may start a swipe on the page below.
@@ -620,7 +627,7 @@ void zx_ui_pointer_move(int x, int y) {
   zx_ui.pointer.x = x;
   zx_ui.pointer.y = y;
   zx_ui.pointer.valid = 1;
-  if (zx_ui.dropdown.open && !zx_ui.pointer.down) {
+  if (zx_ui.dropdown.open) {
     if (select_hover(&zx_ui.dropdown, zx_ui.bundle, x, y)) {
       zx_ui_update_pointer();
     }

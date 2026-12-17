@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Keep presses on an open select menu inside the menu. An element beneath it,
+  such as a draggable list row, no longer captures the press or takes hover, so
+  clicking an option selects it instead of activating what lies under the menu.
+
 - Print Python floats with CPython's shortest round-trip repr from the shared
   `math` digits core, and format uncaught errors in each language instead of in
   the runtime: Lua keeps its standalone messages through the Lua library, and

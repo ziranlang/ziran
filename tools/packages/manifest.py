@@ -279,6 +279,23 @@ def service_referenced_files(root, service_path, link_service, module_name):
                         )
                 elif sub == "libraries" and key in ("android", "windows"):
                     validate_system_libraries(items, key, service_path)
+                elif sub == "providers" and key == "android":
+                    # The compiler records each object as a JSON line in
+                    # services.providers for the Android manifest merger
+                    # (src/compiler/services.c).
+                    if not isinstance(items, list) or any(
+                        not isinstance(item, dict)
+                        or any(
+                            not isinstance(name, str)
+                            or not isinstance(value, (str, bool, int, float))
+                            for name, value in item.items()
+                        )
+                        for item in items
+                    ):
+                        raise PackageError(
+                            "%s %s.providers must be a list of objects with "
+                            "scalar values" % (service_path, key)
+                        )
                 else:
                     raise PackageError(
                         "unknown %s key %r; list the file in hosts.include"

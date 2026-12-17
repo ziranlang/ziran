@@ -53,6 +53,7 @@ and `kryon/`. Only SDK modules are pinned here. Examples stay in `examples/`.
 | `modules/mldsa44` | [ziran/mldsa44](https://git.waozi.xyz/ziran/mldsa44) |
 | `modules/mui` | [ziran/mui](https://git.waozi.xyz/ziran/mui) |
 | `modules/namespace` | [ziran/namespace](https://git.waozi.xyz/ziran/namespace) |
+| `modules/ocr` | [ziran/ocr](https://git.waozi.xyz/ziran/ocr) |
 | `modules/oqs` | [ziran/oqs](https://git.waozi.xyz/ziran/oqs) |
 | `modules/paint` | [ziran/paint](https://git.waozi.xyz/ziran/paint) |
 | `modules/place` | [ziran/place](https://git.waozi.xyz/ziran/place) |

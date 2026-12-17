@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 241,
+  "library_entries": 242,
   "spec_groups": [
     "adapters",
     "capture_state",
@@ -28,32 +28,33 @@
     "media",
     "mesh",
     "mui",
+    "ocr",
     "place",
     "react",
     "remaining_services",
     "runtime_ui",
     "services"
   ],
-  "example_entries": 241,
+  "example_entries": 242,
   "unexercised_entries": 0,
   "matrix": {
     "python": {
-      "passed": 241
+      "passed": 242
     },
     "ts": {
-      "passed": 241
+      "passed": 242
     },
     "js": {
-      "passed": 241
+      "passed": 242
     },
     "lua": {
-      "passed": 241
+      "passed": 242
     },
     "c99": {
-      "passed": 241
+      "passed": 242
     },
     "java": {
-      "passed": 241
+      "passed": 242
     }
   },
   "modules": [
@@ -36442,6 +36443,222 @@
       ]
     },
     {
+      "module": "ocr/ocr",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ocr_ocr/main.c",
+      "source_sha256": "0d7957489d260ab49ed369c2097e5800e777741752012ef812483754a1fd8636",
+      "runner_entry": "examples/module-libraries/entries/ocr_ocr/main.c",
+      "module_sha256": "8f4d3f04332e99d6656125a44362af55d0acaee024665d0d47d6dee966165f28",
+      "inputs": {
+        "examples/module-libraries/entries/ocr_ocr/main.c": "0d7957489d260ab49ed369c2097e5800e777741752012ef812483754a1fd8636",
+        "examples/module-libraries/entries/ocr_ocr/binding.c": "f3d9e5caeb70f3cab764a8b827d5ad0d37757c145c178afbe549dbc48b1feb56",
+        "examples/module-libraries/entries/ocr_ocr/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
+      },
+      "compiler_sha256": "690fb82850f6c33cff06fe733cc7f81a5a366baf1ecfcef69ca234ad3c504ff3",
+      "runner_sha256": "40547e58cb8aa16134dd2f091452af2a1de4730a46780e19b6b176cfde8e15eb",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "verified_at": "2026-12-17T03:13:19.595403+00:00",
+      "package": "ziran/ocr",
+      "entry": "ocr",
+      "module_source": "modules/ocr/ocr.ts",
+      "assertions": 5,
+      "operations": [
+        "bad = m.recognize(-1, 0)",
+        "bad.state",
+        "bad.reason",
+        "stopped = m.cancel()",
+        "stopped.state",
+        "m.poll().state",
+        "m.extract(-1, [], 0).reason"
+      ],
+      "limitations": "Six-frontends exercise real provider validation/cancel/poll and invalid geometry requests only. Native modules/ocr/test-native.py separately verifies actual Tesseract text, date bounds and original geometry at 0/90/270 degrees. Physical camera acquisition, arbitrary printed task text removal and perspective correction are unexercised here."
+    },
+    {
+      "module": "ocr/ocr",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ocr_ocr/Main.java",
+      "source_sha256": "fb1dd3ab0732cd17ffcc928ed475a36bc45b0340911fc882b756389415c6c734",
+      "runner_entry": "examples/module-libraries/entries/ocr_ocr/Main.java",
+      "module_sha256": "8f4d3f04332e99d6656125a44362af55d0acaee024665d0d47d6dee966165f28",
+      "inputs": {
+        "examples/module-libraries/entries/ocr_ocr/Main.java": "fb1dd3ab0732cd17ffcc928ed475a36bc45b0340911fc882b756389415c6c734",
+        "examples/module-libraries/entries/ocr_ocr/binding.c": "f3d9e5caeb70f3cab764a8b827d5ad0d37757c145c178afbe549dbc48b1feb56",
+        "examples/module-libraries/entries/ocr_ocr/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
+      },
+      "compiler_sha256": "690fb82850f6c33cff06fe733cc7f81a5a366baf1ecfcef69ca234ad3c504ff3",
+      "runner_sha256": "40547e58cb8aa16134dd2f091452af2a1de4730a46780e19b6b176cfde8e15eb",
+      "prepared_fixture": {},
+      "seconds": 0.069,
+      "diagnostic": "",
+      "verified_at": "2026-12-17T03:13:19.595659+00:00",
+      "package": "ziran/ocr",
+      "entry": "ocr",
+      "module_source": "modules/ocr/ocr.ts",
+      "assertions": 5,
+      "operations": [
+        "bad = m.recognize(-1, 0)",
+        "bad.state",
+        "bad.reason",
+        "stopped = m.cancel()",
+        "stopped.state",
+        "m.poll().state",
+        "m.extract(-1, [], 0).reason"
+      ],
+      "limitations": "Six-frontends exercise real provider validation/cancel/poll and invalid geometry requests only. Native modules/ocr/test-native.py separately verifies actual Tesseract text, date bounds and original geometry at 0/90/270 degrees. Physical camera acquisition, arbitrary printed task text removal and perspective correction are unexercised here."
+    },
+    {
+      "module": "ocr/ocr",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ocr_ocr/main.js",
+      "source_sha256": "b561780e1dd3da8aebf456371ac61a7239463c538dfadd2cb4d03ddf6d3ea410",
+      "runner_entry": "examples/module-libraries/entries/ocr_ocr/main.js",
+      "module_sha256": "8f4d3f04332e99d6656125a44362af55d0acaee024665d0d47d6dee966165f28",
+      "inputs": {
+        "examples/module-libraries/entries/ocr_ocr/main.js": "b561780e1dd3da8aebf456371ac61a7239463c538dfadd2cb4d03ddf6d3ea410",
+        "examples/module-libraries/entries/ocr_ocr/binding.c": "f3d9e5caeb70f3cab764a8b827d5ad0d37757c145c178afbe549dbc48b1feb56",
+        "examples/module-libraries/entries/ocr_ocr/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
+      },
+      "compiler_sha256": "690fb82850f6c33cff06fe733cc7f81a5a366baf1ecfcef69ca234ad3c504ff3",
+      "runner_sha256": "40547e58cb8aa16134dd2f091452af2a1de4730a46780e19b6b176cfde8e15eb",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "verified_at": "2026-12-17T03:13:19.595723+00:00",
+      "package": "ziran/ocr",
+      "entry": "ocr",
+      "module_source": "modules/ocr/ocr.ts",
+      "assertions": 5,
+      "operations": [
+        "bad = m.recognize(-1, 0)",
+        "bad.state",
+        "bad.reason",
+        "stopped = m.cancel()",
+        "stopped.state",
+        "m.poll().state",
+        "m.extract(-1, [], 0).reason"
+      ],
+      "limitations": "Six-frontends exercise real provider validation/cancel/poll and invalid geometry requests only. Native modules/ocr/test-native.py separately verifies actual Tesseract text, date bounds and original geometry at 0/90/270 degrees. Physical camera acquisition, arbitrary printed task text removal and perspective correction are unexercised here."
+    },
+    {
+      "module": "ocr/ocr",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ocr_ocr/main.lua",
+      "source_sha256": "5fb28de93cfaaabb7682183c812441797f35f7f1cc57316e0bd708312d236e42",
+      "runner_entry": "examples/module-libraries/entries/ocr_ocr/main.lua",
+      "module_sha256": "8f4d3f04332e99d6656125a44362af55d0acaee024665d0d47d6dee966165f28",
+      "inputs": {
+        "examples/module-libraries/entries/ocr_ocr/main.lua": "5fb28de93cfaaabb7682183c812441797f35f7f1cc57316e0bd708312d236e42",
+        "examples/module-libraries/entries/ocr_ocr/binding.c": "f3d9e5caeb70f3cab764a8b827d5ad0d37757c145c178afbe549dbc48b1feb56",
+        "examples/module-libraries/entries/ocr_ocr/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
+      },
+      "compiler_sha256": "690fb82850f6c33cff06fe733cc7f81a5a366baf1ecfcef69ca234ad3c504ff3",
+      "runner_sha256": "40547e58cb8aa16134dd2f091452af2a1de4730a46780e19b6b176cfde8e15eb",
+      "prepared_fixture": {},
+      "seconds": 0.168,
+      "diagnostic": "",
+      "verified_at": "2026-12-17T03:13:19.595778+00:00",
+      "package": "ziran/ocr",
+      "entry": "ocr",
+      "module_source": "modules/ocr/ocr.ts",
+      "assertions": 5,
+      "operations": [
+        "bad = m.recognize(-1, 0)",
+        "bad.state",
+        "bad.reason",
+        "stopped = m.cancel()",
+        "stopped.state",
+        "m.poll().state",
+        "m.extract(-1, [], 0).reason"
+      ],
+      "limitations": "Six-frontends exercise real provider validation/cancel/poll and invalid geometry requests only. Native modules/ocr/test-native.py separately verifies actual Tesseract text, date bounds and original geometry at 0/90/270 degrees. Physical camera acquisition, arbitrary printed task text removal and perspective correction are unexercised here."
+    },
+    {
+      "module": "ocr/ocr",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ocr_ocr/main.py",
+      "source_sha256": "00c95b582653dfd0c05959c899b437449727798c49058cc4aa390dd2068b2d83",
+      "runner_entry": "examples/module-libraries/entries/ocr_ocr/main.py",
+      "module_sha256": "8f4d3f04332e99d6656125a44362af55d0acaee024665d0d47d6dee966165f28",
+      "inputs": {
+        "examples/module-libraries/entries/ocr_ocr/main.py": "00c95b582653dfd0c05959c899b437449727798c49058cc4aa390dd2068b2d83",
+        "examples/module-libraries/entries/ocr_ocr/binding.c": "f3d9e5caeb70f3cab764a8b827d5ad0d37757c145c178afbe549dbc48b1feb56",
+        "examples/module-libraries/entries/ocr_ocr/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
+      },
+      "compiler_sha256": "690fb82850f6c33cff06fe733cc7f81a5a366baf1ecfcef69ca234ad3c504ff3",
+      "runner_sha256": "40547e58cb8aa16134dd2f091452af2a1de4730a46780e19b6b176cfde8e15eb",
+      "prepared_fixture": {},
+      "seconds": 27.124,
+      "diagnostic": "",
+      "verified_at": "2026-12-17T03:13:19.595830+00:00",
+      "package": "ziran/ocr",
+      "entry": "ocr",
+      "module_source": "modules/ocr/ocr.ts",
+      "assertions": 5,
+      "operations": [
+        "bad = m.recognize(-1, 0)",
+        "bad.state",
+        "bad.reason",
+        "stopped = m.cancel()",
+        "stopped.state",
+        "m.poll().state",
+        "m.extract(-1, [], 0).reason"
+      ],
+      "limitations": "Six-frontends exercise real provider validation/cancel/poll and invalid geometry requests only. Native modules/ocr/test-native.py separately verifies actual Tesseract text, date bounds and original geometry at 0/90/270 degrees. Physical camera acquisition, arbitrary printed task text removal and perspective correction are unexercised here."
+    },
+    {
+      "module": "ocr/ocr",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/ocr_ocr/main.ts",
+      "source_sha256": "6ff85ad9910a694aa46203fcd03394a5c3c57d4bcbd106b6a71bb628be65c95f",
+      "runner_entry": "examples/module-libraries/entries/ocr_ocr/main.ts",
+      "module_sha256": "8f4d3f04332e99d6656125a44362af55d0acaee024665d0d47d6dee966165f28",
+      "inputs": {
+        "examples/module-libraries/entries/ocr_ocr/main.ts": "6ff85ad9910a694aa46203fcd03394a5c3c57d4bcbd106b6a71bb628be65c95f",
+        "examples/module-libraries/entries/ocr_ocr/binding.c": "f3d9e5caeb70f3cab764a8b827d5ad0d37757c145c178afbe549dbc48b1feb56",
+        "examples/module-libraries/entries/ocr_ocr/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
+      },
+      "compiler_sha256": "690fb82850f6c33cff06fe733cc7f81a5a366baf1ecfcef69ca234ad3c504ff3",
+      "runner_sha256": "40547e58cb8aa16134dd2f091452af2a1de4730a46780e19b6b176cfde8e15eb",
+      "prepared_fixture": {},
+      "seconds": 0.069,
+      "diagnostic": "",
+      "verified_at": "2026-12-17T03:13:19.595880+00:00",
+      "package": "ziran/ocr",
+      "entry": "ocr",
+      "module_source": "modules/ocr/ocr.ts",
+      "assertions": 5,
+      "operations": [
+        "bad = m.recognize(-1, 0)",
+        "bad.state",
+        "bad.reason",
+        "stopped = m.cancel()",
+        "stopped.state",
+        "m.poll().state",
+        "m.extract(-1, [], 0).reason"
+      ],
+      "limitations": "Six-frontends exercise real provider validation/cancel/poll and invalid geometry requests only. Native modules/ocr/test-native.py separately verifies actual Tesseract text, date bounds and original geometry at 0/90/270 degrees. Physical camera acquisition, arbitrary printed task text removal and perspective correction are unexercised here."
+    },
+    {
       "module": "oqs/keys",
       "language": "c99",
       "status": "passed",
@@ -56644,9 +56861,9 @@
       ]
     }
   ],
-  "updated_at": "2026-12-17T01:27:05.815728+00:00",
+  "updated_at": "2026-12-17T03:13:19.602094+00:00",
   "refreshed_modules": [
-    "records/keymap"
+    "ocr/ocr"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

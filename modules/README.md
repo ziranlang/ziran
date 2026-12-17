@@ -31,6 +31,7 @@ Habits, and UI components use the optional UI host.
 | `clipboard/` | Text clipboard, file lists with copy or cut intent and file drag and drop through the UI platform |
 | `desktop/` | Rooted file handlers, URI launch, system icons, thumbnails, volumes and independent windows |
 | `namespace/` | Headless paged directories, file identity, watches, binary streams, Trash and cancellable jobs |
+| `ocr/` | Real OCR word bounds, ISO date registration and bounded C99 original-ink geometry tracing |
 | `color/` | Clamped RGB-to-hex formatting and RGB, HSV, HLS and YIQ conversions |
 | `ed25519/` | Ed25519 signing and verification for compatibility with older clients |
 | `files/` | Optional system text-file import/export, bounded UTF-8 I/O and cancellation |

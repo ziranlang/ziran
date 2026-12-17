@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Register the public OCR module with bounded C99 date/ink geometry, real
+  Linux/Android recognition providers, and six-frontend validation examples.
+  Share ruled print geometry across native/Android painters and expose portable
+  export collection with preview-only paper stock colors.
+
 - Reuse Android drawing geometry for clips and transforms, and expose frame
   updates and painting separately in Android performance traces.
 

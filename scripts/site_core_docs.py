@@ -2,6 +2,7 @@
 
 # The example source is the runnable file itself. Verify its stdout with --check-examples.
 EXAMPLES = {
+    'ocr': ('ocr', 'Reject an invalid image before recognition', 'Camera image handles must identify a live grayscale image provider. An invalid handle returns error/image before starting an engine. The Linux functional fixture separately exercises actual Tesseract recognition, ISO date regions and original pen geometry at 0, 90 and 270 degrees. Android uses the same C99 registration/trace core; printed task text and perspective correction remain outside the measured scope.', 'error\nimage'),
     'app': ('links', 'Exchange provider-owned links', 'Create a validated edit request using the stable v1 wire contract. Providers own their rows and opaque revisions. Missing or invalid operations remain unavailable. Legacy Habits identifiers are ABI names, not an application dependency.', 'true\n{"base":"r1","id":"edit","session_id":"row","deleted":false,"rounds":[7]}'),
     'bytes': ('hex', 'Decode bytes and explicit-endian Unicode', 'Hex decoding restores byte 128. The UTF-16 decoder reads little-endian bytes, including an astral surrogate pair. Check ok before using text; an incomplete pair returns a byte-span error.', '000f80ff\n128\nAé😀\ntruncated'),
     'color': ('rgb', 'Build a CSS accent color', 'Pass red, green and blue channels in that order. Each channel occupies two digits of the returned hex color.', '#ff0080'),
@@ -32,6 +33,7 @@ EXAMPLES = {
 
 # One note per manifest entry. The generator reads value signatures and types from the SDK.
 NOTES = {
+    'ocr/ocr': 'Recognize a live grayscale image with a real host engine, poll word bounds, then extract ISO dated blocks and original bounded M/L geometry. Rotation is shared between recognition and tracing. No inferred dates, image-embedded paths or replacement handwriting fonts. Arbitrary printed task text remains without original template metadata.',
     'app/installed': 'Discover verified app identities by exact contract and invoke or poll their current installation. Providers enforce data scope. Missing installations return unavailable.',
     'app/protocol': 'Dispatch shared lifecycle identification, frame, command, save and back requests. Identification does not open the app or prepare rendering.',
     'app/links': 'Neutral provider registry, scoped service, receipt replay/polling and exact legacy v1 link wire. Numeric source policy belongs to callers. Target views must be explicit for generic session edits; unknown views fail closed.',

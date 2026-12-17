@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Merge selected Android service content providers into app manifests, resolving
+  final package authorities and rejecting conflicting app-owned declarations.
+
 - Register the public OCR module with bounded C99 date/ink geometry, real
   Linux/Android recognition providers, and six-frontend validation examples.
   Share ruled print geometry across native/Android painters and expose portable

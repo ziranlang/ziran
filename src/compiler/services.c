@@ -643,7 +643,7 @@ static int services(Driver *d, const char *target, const char *output,
           includes = zx_array(d->runtime, NULL, 0),
           required = zx_array(d->runtime, NULL, 0);
   FILE *sources = NULL, *java = NULL, *permissions = NULL, *package_file = NULL,
-       *include_file = NULL, *library_file = NULL;
+       *include_file = NULL, *library_file = NULL, *provider_file = NULL;
   if (!strcmp(target, "android")) {
     char *directory = source_text(&d->arena, output, strlen(output));
     if (!host_parent(directory)) {
@@ -655,8 +655,9 @@ static int services(Driver *d, const char *target, const char *output,
     package_file = host_fopen(driver_path(d, directory, "services.packages"), "wb");
     include_file = host_fopen(driver_path(d, directory, "services.includes"), "wb");
     library_file = host_fopen(driver_path(d, directory, "services.libraries"), "wb");
+    provider_file = host_fopen(driver_path(d, directory, "services.providers"), "wb");
     if (!sources || !java || !permissions || !package_file || !include_file ||
-        !library_file) {
+        !library_file || !provider_file) {
       zx_error("cannot write Android service files");
     }
     if (names.heap->length) {
@@ -855,6 +856,19 @@ static int services(Driver *d, const char *target, const char *output,
         }
       }
     }
+    if (provider_file) {
+      ZxValue entries = get(d, provider, "providers");
+      if (entries.type != ZX_VOID && entries.type != ZX_ARRAY) {
+        zx_error("invalid Android providers in %s", manifest);
+      }
+      for (size_t j = 0; entries.type == ZX_ARRAY && j < entries.heap->length; j++) {
+        if (entries.heap->items[j].type != ZX_OBJECT) {
+          zx_error("invalid Android provider in %s", manifest);
+        }
+        fprintf(provider_file, "%s\n",
+                text(d, zx_json_stringify(d->runtime, entries.heap->items[j])));
+      }
+    }
     if (providers) {
       host.entry = initializer;
       driver_add_provider(providers, host);
@@ -894,7 +908,8 @@ static int services(Driver *d, const char *target, const char *output,
       fprintf(library_file, "%s\n", text(d, libraries.heap->items[i]));
     }
     if (fclose(sources) || fclose(java) || fclose(permissions) ||
-        fclose(package_file) || fclose(include_file) || fclose(library_file)) {
+        fclose(package_file) || fclose(include_file) || fclose(library_file) ||
+        fclose(provider_file)) {
       zx_error("cannot finish Android service files");
     }
   }

@@ -3,9 +3,13 @@
 #include "../../ui/scene3d.h"
 typedef unsigned char *(*GpuThreeDecoder)(const AppImage *, int *, int *);
 typedef struct GpuThreeCache GpuThreeCache;
+typedef struct GpuThreeFrame GpuThreeFrame;
 GpuThreeCache *gpu_three_cache_create(GpuThreeDecoder);
 void gpu_three_cache_destroy(GpuThreeCache *);
 Scene3d *gpu_three_snapshot(GpuThreeCache *, const Scene3d *);
 void gpu_three_snapshot_destroy(Scene3d *);
 unsigned char *gpu_three_snapshot_decode(const AppImage *, int *, int *);
+GpuThreeFrame *gpu_three_frame(GpuThreeCache *, const Scene3d *);
+const Scene3d *gpu_three_frame_scene(const GpuThreeFrame *);
+void gpu_three_frame_release(GpuThreeFrame *);
 #endif

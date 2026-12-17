@@ -4,6 +4,7 @@
 #include <string.h>
 
 #define CACHE_AGE 16
+#define RECENT_FRAMES 4
 
 static const char raw_mime[] = "application/x-ziran-owned-rgba";
 static const char skin_mime[] = "application/x-ziran-skin-";
@@ -25,11 +26,19 @@ typedef struct Block {
   struct Block *next;
 } Block;
 
+struct GpuThreeFrame {
+  int references, width, height;
+  uint64_t hash;
+  Scene3d *scene;
+};
+
 struct GpuThreeCache {
   GpuThreeDecoder decode;
   Shared **entries;
   size_t count, capacity;
   unsigned serial;
+  GpuThreeFrame *recent[RECENT_FRAMES];
+  int recent_count;
 };
 
 typedef struct {
@@ -269,9 +278,23 @@ GpuThreeCache *gpu_three_cache_create(GpuThreeDecoder decode) {
   return c;
 }
 
+void gpu_three_frame_release(GpuThreeFrame *frame) {
+  if (frame && !__atomic_sub_fetch(&frame->references, 1, __ATOMIC_ACQ_REL)) {
+    gpu_three_snapshot_destroy(frame->scene);
+    free(frame);
+  }
+}
+
+const Scene3d *gpu_three_frame_scene(const GpuThreeFrame *frame) {
+  return frame ? frame->scene : NULL;
+}
+
 void gpu_three_cache_destroy(GpuThreeCache *c) {
   if (!c) {
     return;
+  }
+  for (int i = 0; i < c->recent_count; i++) {
+    gpu_three_frame_release(c->recent[i]);
   }
   for (size_t i = 0; i < c->count; i++) {
     shared_release(c->entries[i]);
@@ -377,4 +400,38 @@ Scene3d *gpu_three_snapshot(GpuThreeCache *cache, const Scene3d *src) {
   }
   s->cache = NULL;
   return &s->scene;
+}
+
+GpuThreeFrame *gpu_three_frame(GpuThreeCache *cache, const Scene3d *src) {
+  if (!cache || !src) {
+    return NULL;
+  }
+  uint64_t hash = scene3d_frame_hash(src);
+  GpuThreeFrame *frame = NULL;
+  int at = 0;
+  while (at < cache->recent_count && !frame) {
+    GpuThreeFrame *f = cache->recent[at++];
+    if (f->hash == hash && f->width == src->width && f->height == src->height) {
+      frame = f;
+    }
+  }
+  if (frame) {
+    memmove(cache->recent + 1, cache->recent, (at - 1) * sizeof *cache->recent);
+  } else {
+    frame = malloc(sizeof *frame);
+    Scene3d *scene = frame ? gpu_three_snapshot(cache, src) : NULL;
+    if (!scene) {
+      free(frame);
+      return NULL;
+    }
+    *frame = (GpuThreeFrame){1, src->width, src->height, hash, scene};
+    if (cache->recent_count == RECENT_FRAMES) {
+      gpu_three_frame_release(cache->recent[--cache->recent_count]);
+    }
+    memmove(cache->recent + 1, cache->recent,
+            cache->recent_count++ * sizeof *cache->recent);
+  }
+  cache->recent[0] = frame;
+  __atomic_add_fetch(&frame->references, 1, __ATOMIC_RELAXED);
+  return frame;
 }

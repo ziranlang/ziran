@@ -1,0 +1,126 @@
+#include "gpu.h"
+#include <emscripten/html5.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+struct WebGpu {
+  EMSCRIPTEN_WEBGL_CONTEXT_HANDLE context;
+  GpuRenderer *renderer;
+  GpuScene *scene;
+  char *selector;
+  int width, height;
+};
+
+static void report(char *error, size_t capacity, const char *message) {
+  if (error && capacity) {
+    snprintf(error, capacity, "%s", message);
+  }
+}
+
+static int current(WebGpu *gpu, char *error, size_t capacity) {
+  if (emscripten_is_webgl_context_lost(gpu->context)) {
+    report(error, capacity, "WebGL 2 context was lost");
+    return 0;
+  }
+  if (emscripten_webgl_make_context_current(gpu->context) !=
+      EMSCRIPTEN_RESULT_SUCCESS) {
+    report(error, capacity, "cannot make the WebGL 2 context current");
+    return 0;
+  }
+  return 1;
+}
+
+void web_gpu_close(WebGpu *gpu) {
+  if (!gpu) {
+    return;
+  }
+  if (gpu->context > 0 && emscripten_webgl_make_context_current(gpu->context) ==
+                              EMSCRIPTEN_RESULT_SUCCESS) {
+    gpu_renderer_destroy(gpu->renderer);
+  }
+  gpu_scene_destroy(gpu->scene);
+  if (gpu->context > 0) {
+    emscripten_webgl_destroy_context(gpu->context);
+  }
+  free(gpu->selector);
+  free(gpu);
+}
+
+WebGpu *web_gpu_open(const char *selector, const GpuRenderHost *host, char *error,
+                     size_t capacity) {
+  WebGpu *gpu = selector ? calloc(1, sizeof *gpu) : NULL;
+  char *copy = gpu ? malloc(strlen(selector) + 1) : NULL;
+  if (!copy) {
+    free(gpu);
+    report(error, capacity, "cannot allocate the WebGL 2 presenter");
+    return NULL;
+  }
+  gpu->selector = strcpy(copy, selector);
+  EmscriptenWebGLContextAttributes attributes;
+  emscripten_webgl_init_context_attributes(&attributes);
+  attributes.majorVersion = 2;
+  attributes.minorVersion = 0;
+  attributes.alpha = EM_TRUE;
+  attributes.depth = EM_FALSE;
+  attributes.stencil = EM_FALSE;
+  attributes.antialias = EM_FALSE;
+  attributes.premultipliedAlpha = EM_TRUE;
+  attributes.preserveDrawingBuffer = EM_FALSE;
+  gpu->context = emscripten_webgl_create_context(gpu->selector, &attributes);
+  if (gpu->context <= 0) {
+    gpu->context = 0;
+    web_gpu_close(gpu);
+    report(error, capacity, "WebGL 2 is unavailable");
+    return NULL;
+  }
+  if (!current(gpu, error, capacity)) {
+    web_gpu_close(gpu);
+    return NULL;
+  }
+  gpu->renderer = gpu_renderer_create(host, error, capacity);
+  if (!gpu->renderer) {
+    web_gpu_close(gpu);
+    return NULL;
+  }
+  return gpu;
+}
+
+int web_gpu_present(WebGpu *gpu, GpuScene *next, int width, int height, int force,
+                    char *error, size_t capacity) {
+  if (!gpu || width <= 0 || height <= 0) {
+    gpu_scene_destroy(next);
+    report(error, capacity, "invalid WebGL 2 presentation");
+    return -1;
+  }
+  if (width != gpu->width || height != gpu->height) {
+    if (emscripten_set_canvas_element_size(gpu->selector, width, height) !=
+        EMSCRIPTEN_RESULT_SUCCESS) {
+      gpu_scene_destroy(next);
+      report(error, capacity, "cannot size the WebGL 2 canvas");
+      return -1;
+    }
+    gpu->width = width;
+    gpu->height = height;
+    gpu_renderer_viewport(gpu->renderer, width, height);
+    force = 1;
+  }
+  GpuScene *scene = next ? next : gpu->scene;
+  if (!scene || (!next && !force)) {
+    return 0;
+  }
+  if (!current(gpu, error, capacity)) {
+    gpu_scene_destroy(next);
+    return -1;
+  }
+  int result = gpu_renderer_draw(gpu->renderer, scene, 0, force);
+  if (result < 0) {
+    report(error, capacity, gpu_renderer_error(gpu->renderer));
+    gpu_renderer_forget(gpu->renderer);
+  }
+  if (next) {
+    gpu_scene_destroy(gpu->scene);
+    gpu->scene = next;
+  }
+  return result;
+}

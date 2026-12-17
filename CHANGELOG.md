@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Give the shared GPU renderer an optional `damage_region` host callback that
+  receives each frame's physical repair rectangle, or the whole surface on full
+  frames, before any GL work.
+
 - Pace Android frames from a display clock on the ZX runtime thread. The VM
   frame, scene capture and render submit run once per vsync without a UI
   round trip; a frame that overruns its vsync starts the next changed frame

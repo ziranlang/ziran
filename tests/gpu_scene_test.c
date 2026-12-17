@@ -333,30 +333,53 @@ static GpuScene *stacked(int swap) {
   return s;
 }
 
+static int region[4], regions, region_work;
+
+static void damage_region(void *u, const int rect[4]) {
+  (void)u;
+  memcpy(region, rect, sizeof region);
+  regions++;
+  region_work = draws + uploads + textures;
+}
+
+static void full_region(int before) {
+  static const int whole[4] = {0, 0, 128, 128};
+  assert(!memcmp(region, whole, sizeof whole) && region_work == before);
+}
+
 static void frame(unsigned char *out) {
   glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, out);
 }
 
 static void damage_test(void) {
   char error[256];
-  GpuRenderer *r = gpu_renderer_create(&(GpuRenderHost){.buffer_age = buffer_age},
-                                       error, sizeof error);
+  GpuRenderer *r = gpu_renderer_create(
+      &(GpuRenderHost){.buffer_age = buffer_age, .damage_region = damage_region}, error,
+      sizeof error);
   assert(r);
   int rect[4];
   static unsigned char partial[128 * 128 * 4], full[128 * 128 * 4];
   age = 1;
   GpuScene *a = squares(0xff0000, 0x00ff00);
+  int work = draws + uploads + textures;
   assert(gpu_renderer_draw(r, a, 0, 0) == 1 && !gpu_renderer_damage(r, rect));
+  assert(regions == 1);
+  full_region(work);
   GpuScene *b = squares(0xff0000, 0xffff00);
+  work = draws + uploads + textures;
   assert(gpu_renderer_draw(r, b, 0, 0) == 1 && gpu_renderer_damage(r, rect));
   assert(rect[0] >= 57 && rect[0] <= 60 && rect[2] >= 20 && rect[2] <= 26);
   assert(rect[1] >= 128 - 33 && rect[3] >= 20 && rect[3] <= 26);
   assert(!memcmp(scissor, rect, sizeof rect));
+  assert(regions == 2 && !memcmp(region, rect, sizeof rect) && region_work == work);
   pixel(70, 20, 255, 255, 0);
   pixel(20, 20, 255, 0, 0);
   pixel(20, 70, 0, 0, 255);
   frame(partial);
+  work = draws + uploads + textures;
   assert(gpu_renderer_draw(r, b, 0, 1) == 1 && !gpu_renderer_damage(r, rect));
+  assert(regions == 3);
+  full_region(work);
   frame(full);
   assert(!memcmp(partial, full, sizeof full));
   gpu_scene_destroy(a);
@@ -367,9 +390,10 @@ static void damage_test(void) {
   pixel(20, 20, 255, 255, 255);
   gpu_scene_destroy(b);
   age = 1;
-  int before = draws;
+  int before = draws, counted = regions;
   GpuScene *same = squares(0xffffff, 0xffff00);
-  assert(gpu_renderer_draw(r, same, 0, 0) == 0 && draws == before);
+  assert(gpu_renderer_draw(r, same, 0, 0) == 0 && draws == before &&
+         regions == counted);
   gpu_scene_destroy(c);
   age = 0;
   GpuScene *d = squares(0xffffff, 0x00ffff);

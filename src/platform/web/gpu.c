@@ -12,6 +12,11 @@ struct WebGpu {
   int width, height;
 };
 
+static int preserved(void *user) {
+  (void)user;
+  return 1;
+}
+
 static void report(char *error, size_t capacity, const char *message) {
   if (error && capacity) {
     snprintf(error, capacity, "%s", message);
@@ -19,10 +24,6 @@ static void report(char *error, size_t capacity, const char *message) {
 }
 
 static int current(WebGpu *gpu, char *error, size_t capacity) {
-  if (emscripten_is_webgl_context_lost(gpu->context)) {
-    report(error, capacity, "WebGL 2 context was lost");
-    return 0;
-  }
   if (emscripten_webgl_make_context_current(gpu->context) !=
       EMSCRIPTEN_RESULT_SUCCESS) {
     report(error, capacity, "cannot make the WebGL 2 context current");
@@ -66,7 +67,7 @@ WebGpu *web_gpu_open(const char *selector, const GpuRenderHost *host, char *erro
   attributes.stencil = EM_FALSE;
   attributes.antialias = EM_FALSE;
   attributes.premultipliedAlpha = EM_TRUE;
-  attributes.preserveDrawingBuffer = EM_FALSE;
+  attributes.preserveDrawingBuffer = EM_TRUE;
   gpu->context = emscripten_webgl_create_context(gpu->selector, &attributes);
   if (gpu->context <= 0) {
     gpu->context = 0;
@@ -78,7 +79,9 @@ WebGpu *web_gpu_open(const char *selector, const GpuRenderHost *host, char *erro
     web_gpu_close(gpu);
     return NULL;
   }
-  gpu->renderer = gpu_renderer_create(host, error, capacity);
+  GpuRenderHost frames = host ? *host : (GpuRenderHost){0};
+  frames.buffer_age = preserved;
+  gpu->renderer = gpu_renderer_create(&frames, error, capacity);
   if (!gpu->renderer) {
     web_gpu_close(gpu);
     return NULL;
@@ -115,7 +118,10 @@ int web_gpu_present(WebGpu *gpu, GpuScene *next, int width, int height, int forc
   }
   int result = gpu_renderer_draw(gpu->renderer, scene, 0, force);
   if (result < 0) {
-    report(error, capacity, gpu_renderer_error(gpu->renderer));
+    report(error, capacity,
+           emscripten_is_webgl_context_lost(gpu->context)
+               ? "WebGL 2 context was lost"
+               : gpu_renderer_error(gpu->renderer));
     gpu_renderer_forget(gpu->renderer);
   }
   if (next) {

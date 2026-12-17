@@ -275,6 +275,18 @@ static int has_bits(WordFact x) {
   return x.bits || (x.flags & WORD_CONSTANT);
 }
 
+/* A register whose run-time value is a Number: the f64 pipeline tracks it, or
+ * its word fact marks a boxed word (word arithmetic records WORD_NUMBER). */
+static int number_operand(const Lower *l, uint32_t reg) {
+  if (l->numbers[reg]) {
+    return 1;
+  }
+  if (l->value[reg] == NONE) {
+    return 0;
+  }
+  return word_fact(&l->ranges, l->value[reg]).flags & WORD_NUMBER;
+}
+
 static uint32_t word_bits(Lower *l, WordFact x) {
   if (x.bits) {
     return x.bits - 1;
@@ -1831,7 +1843,9 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       /* Language semantics alone prove some results even with dynamic
        * operands: JavaScript comparisons always return bool, not and Lua
        * truth tests are plain truth checks, and unary plus coerces to
-       * number. Concatenation, the other arithmetic and unary minus can
+       * number. A bitwise operation or tilde with one Number operand cannot
+       * return BigInt, because mixing throws, so its returning result is a
+       * Number too. Concatenation, the other arithmetic and unary minus can
        * produce strings, BigInt or metamethod results, so only the fast
        * paths above type those. The intrinsic still ran, so the unbox
        * keeps behavior bit-identical while the next operation stays typed
@@ -1842,10 +1856,17 @@ static void lower_function(Lower *l, const uint32_t *literals) {
         proof = V3_BOOL;
         break;
       case ZX_OP_UNARY:
-        proof = a[1] == 0 ? V3_BOOL : a[1] == 2 ? V3_F64 : 0;
+        proof = a[1] == 0                            ? V3_BOOL
+                : a[1] == 2                          ? V3_F64
+                : a[1] == 3 && number_operand(l, a[2]) ? V3_F64
+                                                       : 0;
         break;
       case ZX_OP_BINARY:
-        proof = a[1] >= 6 && a[1] <= 11 ? V3_BOOL : 0;
+        proof = a[1] >= 6 && a[1] <= 11 ? V3_BOOL
+                : a[1] >= 12 && a[1] <= 17 &&
+                          (number_operand(l, a[2]) || number_operand(l, a[3]))
+                    ? V3_F64
+                    : 0;
         break;
       default:
         break;

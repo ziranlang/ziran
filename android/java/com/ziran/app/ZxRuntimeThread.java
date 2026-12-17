@@ -16,6 +16,17 @@ final class ZxRuntimeThread {
     private static final Handler ui = new Handler(Looper.getMainLooper());
     private static final ArrayBlockingQueue<FutureTask<?>> uiCommands =
         new ArrayBlockingQueue<>(32);
+    // Main thread only. The runtime may be waiting for the running command.
+    private static int uiCommandDepth;
+
+    private static void runUi(FutureTask<?> command) {
+        uiCommandDepth++;
+        try {
+            command.run();
+        } finally {
+            uiCommandDepth--;
+        }
+    }
 
     // A synchronous Android answer may be requested during a UI->runtime
     // rendezvous. The UI waiter services these explicit commands, avoiding a
@@ -70,7 +81,7 @@ final class ZxRuntimeThread {
             throw new IllegalStateException("ZX UI command queue is full");
         if (!ui.post(() -> {
                 uiCommands.remove(result);
-                result.run();
+                runUi(result);
             })) {
             uiCommands.remove(result);
             throw new IllegalStateException("ZX UI command queue is closed");
@@ -86,7 +97,7 @@ final class ZxRuntimeThread {
                     if (onUi) {
                         FutureTask<?> command;
                         while ((command = uiCommands.poll()) != null)
-                            command.run();
+                            runUi(command);
                         return result.get(1, TimeUnit.MILLISECONDS);
                     }
                     return result.get();
@@ -147,6 +158,9 @@ final class ZxRuntimeThread {
                 throw new IllegalStateException(error);
             }
         }
+        if (uiCommandDepth > 0 && Looper.myLooper() == Looper.getMainLooper())
+            throw new IllegalStateException(
+                "A UI command called the ZX runtime that is waiting for it");
         FutureTask<T> result = new FutureTask<>(command);
         post(result);
         return await(result);
@@ -156,11 +170,17 @@ final class ZxRuntimeThread {
         if (isOwner())
             throw new IllegalStateException("ZX runtime cannot join itself");
         thread.quitSafely();
+        // Queued work may still ask the UI for an answer while it drains.
+        boolean onUi = Looper.myLooper() == Looper.getMainLooper();
         boolean interrupted = false;
-        for (;;) {
+        while (thread.isAlive()) {
+            if (onUi) {
+                FutureTask<?> command;
+                while ((command = uiCommands.poll()) != null)
+                    runUi(command);
+            }
             try {
-                thread.join();
-                break;
+                thread.join(onUi ? 1 : 0);
             } catch (InterruptedException error) {
                 interrupted = true;
             }

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Add one linear memory per runtime with typed load, store and memory operations
+  in the interpreter, native code and web runtime. With ZIRAN_C99_LINEAR=1, C99
+  functions run over it with no boxing; core benchmarks reach about 1.04 times
+  cleverWASM, down from over 100 times.
+
 - Repaint only damaged regions of Android GPU surfaces. The presenter reports
   EGL_EXT_buffer_age to the shared renderer, presents partial frames with
   eglSwapBuffersWithDamage, keeps the renderer's last frame across scene

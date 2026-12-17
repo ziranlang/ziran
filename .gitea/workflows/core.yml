@@ -42,4 +42,5 @@ jobs:
       - name: Verify the core directory matches the SDK
         run: |
           npm run site:core
+          npm run site:core -- --check-examples --offline
           git diff --exit-code -- site/core.html site/core/ site/sitemap.xml

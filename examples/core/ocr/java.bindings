@@ -1,0 +1,2 @@
+ziran.Ocr ./binding.c
+ziran.Values ../../python-libs/values.c

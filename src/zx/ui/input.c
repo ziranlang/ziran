@@ -54,6 +54,8 @@ static void input_focus(int index, int caret, int notify) {
   zx_ui.focused_input = NULL;
   zx_ui.selection_valid = 0;
   text_input_dispose(&zx_ui.editor);
+  free(zx_ui.editor_display);
+  zx_ui.editor_display = NULL;
   zx_ui.selecting = 0;
   zx_ui.editor_scroll = 0;
   zx_ui.editor_scroll_y = zx_ui.editor_upstream = 0;
@@ -132,6 +134,32 @@ void zx_ui_input_selection_request(int *token, int *anchor, int *caret) {
   }
 }
 
+// Selection changes alone never replace the display string. Passwords
+// have one mask byte per code point, regardless of the UTF-8 byte length.
+static void input_display_selection(void) {
+  AppEditor *view = &zx_ui.bundle->scene.editor;
+  view->cursor = zx_ui.editor.cursor;
+  view->anchor = zx_ui.editor.anchor;
+  if (zx_ui.editor_display) {
+    for (size_t at = 0; at < zx_ui.editor.cursor || at < zx_ui.editor.anchor; at++) {
+      if (((unsigned char)zx_ui.editor.value[at] & 0xc0) == 0x80) {
+        view->cursor -= at < zx_ui.editor.cursor;
+        view->anchor -= at < zx_ui.editor.anchor;
+      }
+    }
+  }
+}
+
+static void input_display(const Node *focused) {
+  free(zx_ui.editor_display);
+  zx_ui.editor_display = !strcmp(zx_ui_node_string(focused, SEM_TYPE), "password")
+                             ? text_input_mask(zx_ui.editor.value)
+                             : NULL;
+  zx_ui.bundle->scene.editor.text =
+      zx_ui.editor_display ? zx_ui.editor_display : zx_ui.editor.value;
+  input_display_selection();
+}
+
 static void place_selection(Node *node, int anchor, int caret) {
   if (anchor > caret) {
     int swap = anchor;
@@ -148,6 +176,14 @@ static void place_selection(Node *node, int anchor, int caret) {
 void zx_ui_selection(int anchor, int caret) {
   Node *node = zx_ui_input_node();
   if (!node || anchor < 0 || caret < 0) {
+    return;
+  }
+  // Only a selection handler can change the application's UI. EditText
+  // already paints the selection, including during a pending native edit.
+  if (node->selection_event == EVENT_ENTRY && !zx_ui.pending_focus &&
+      zx_ui.editor.value) {
+    place_selection(node, anchor, caret);
+    input_display_selection();
     return;
   }
   if (zx_ui.selection_valid && zx_ui.selection_anchor == anchor &&
@@ -419,8 +455,6 @@ void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
 
 void zx_ui_input_paint(void) {
   Node *focused = zx_ui_input_node();
-  free(zx_ui.editor_display);
-  zx_ui.editor_display = NULL;
   if (focused) {
     text_input_sync(&zx_ui.editor, zx_ui_node_string(focused, SEM_VALUE));
     for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) {
@@ -439,32 +473,7 @@ void zx_ui_input_paint(void) {
           (focused->selection_style & 1) ? focused->selection_bg : 0x315fa3;
       zx_ui.bundle->scene.editor.selection_color =
           (focused->selection_style & 2) ? focused->selection_color : 0xffffff;
-      zx_ui.bundle->scene.editor.text = zx_ui.editor.value;
-      zx_ui.bundle->scene.editor.cursor = zx_ui.editor.cursor;
-      zx_ui.bundle->scene.editor.anchor = zx_ui.editor.anchor;
-      if (!strcmp(zx_ui_node_string(focused, SEM_TYPE), "password")) {
-        size_t length = strlen(zx_ui.editor.value);
-        zx_ui.editor_display = calloc(length + 1, 1);
-        if (!zx_ui.editor_display) {
-          zx_error("out of memory");
-        }
-        size_t count = 0, cursor = 0, anchor = 0;
-        for (size_t at = 0; at < length; at++) {
-          if (((unsigned char)zx_ui.editor.value[at] & 0xc0) == 0x80) {
-            continue;
-          }
-          if (at < zx_ui.editor.cursor) {
-            cursor++;
-          }
-          if (at < zx_ui.editor.anchor) {
-            anchor++;
-          }
-          zx_ui.editor_display[count++] = '*';
-        }
-        zx_ui.bundle->scene.editor.text = zx_ui.editor_display;
-        zx_ui.bundle->scene.editor.cursor = cursor;
-        zx_ui.bundle->scene.editor.anchor = anchor;
-      }
+      input_display(focused);
 #ifdef __ANDROID__
       // EditText owns wrapping, scrolling and caret visibility. The Android
       // bridge needs the metrics and styled runs above, not a second layout.
@@ -553,6 +562,8 @@ void zx_ui_text_selection(ZxValue value, int anchor, int caret) {
     // have run synchronously, so a tap, blur or save always sees current text.
     if (native_only && !zx_ui.pending_focus && node == zx_ui_input_node()) {
       runtime->roots = guard.parent;
+      // text_input_sync may have replaced the scene's text allocation.
+      input_display(node);
       zx_ui.editor_refresh_at = zx_frame_clock() + 180;
       return;
     }

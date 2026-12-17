@@ -7,6 +7,7 @@ typedef struct {
   void *user;
   int (*three)(void *, void *, unsigned framebuffer, int width, int height);
   int (*buffer_age)(void *);
+  void (*damage_region)(void *, const int rect[4]);
 } GpuRenderHost;
 
 GpuRenderer *gpu_renderer_create(const GpuRenderHost *, char *, size_t);

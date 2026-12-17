@@ -587,6 +587,11 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
     r->last_target = fbo;
     return 0;
   }
+  r->scissoring = partial;
+  physical(repair, sx, sy, w, h, r->scissor);
+  if (r->host.damage_region) {
+    r->host.damage_region(r->host.user, r->scissor);
+  }
   if (r->uploaded != s) {
     r->uploaded = NULL;
     if (upload(r, s) < 0) {
@@ -595,8 +600,6 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
     }
     r->uploaded = s;
   }
-  r->scissoring = partial;
-  physical(repair, sx, sy, w, h, r->scissor);
   state(r, s, fbo, w, h);
   glClearColor(s->background[0], s->background[1], s->background[2], s->background[3]);
   glClear(GL_COLOR_BUFFER_BIT);

@@ -11,6 +11,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+typedef struct {
+  int index;
+  LayoutMark from, to;
+} StickyRange;
+
+static StickyRange sticky[256];
+static int nsticky;
+static LayoutMark root_end;
+
 static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
                                 unsigned long color, int size, int font, int weight,
                                 int italic);
@@ -716,6 +725,12 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     style->height_mode = saved.height_mode;
     style->height = saved.height;
   }
+  if (style->position == POSITION_STICKY && layout_node_visible(b, idx)) {
+    if (nsticky == (int)(sizeof sticky / sizeof *sticky)) {
+      bundle_fatal("too many sticky elements");
+    }
+    sticky[nsticky++] = (StickyRange){idx, self_from, layout_scene_mark(b)};
+  }
   /* position:relative shifts the painted box without moving the flow. */
   if (style->position == POSITION_RELATIVE && layout_node_visible(b, idx)) {
     int dx = 0, dy = 0;
@@ -1170,7 +1185,7 @@ int layout_node(Bundle *b, int index, int x, int y, int avail, unsigned long col
     }
     return y;
   }
-  if (!node->retained_end || b->overlay_root || b->modal_root) {
+  if (!node->retained_end || b->overlay_root || b->modal_root || node->sticky_within) {
     return layout_node_uncached(b, index, x, y, avail, color, size, font, weight,
                                 italic);
   }
@@ -1208,8 +1223,72 @@ static unsigned long html_canvas_color(const Bundle *b, const Node *root) {
                                                                      : 0xffffff;
 }
 
+static int scrollport(const Bundle *b, int index) {
+  for (int at = b->node[index].parent; at >= 0; at = b->node[at].parent) {
+    if (b->node[at].scroll) {
+      return at;
+    }
+  }
+  return -1;
+}
+
+int layout_sticky(const Bundle *b, int container) {
+  for (int i = 0; i < nsticky; i++) {
+    if (scrollport(b, sticky[i].index) == container) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void rotate(void *items, size_t size, int from, int to, int end) {
+  if (to >= end || from >= to) {
+    return;
+  }
+  char *base = items;
+  size_t moved = (size_t)(to - from) * size, rest = (size_t)(end - to) * size;
+  char *copy = malloc(moved);
+  if (!copy) {
+    bundle_fatal("cannot reorder sticky paint");
+  }
+  memcpy(copy, base + (size_t)from * size, moved);
+  memmove(base + (size_t)from * size, base + (size_t)to * size, rest);
+  memcpy(base + (size_t)from * size + rest, copy, moved);
+  free(copy);
+}
+
+void layout_stick(Bundle *b, int container, int top, LayoutMark end) {
+  if (container < 0) {
+    end = root_end;
+  }
+  for (int i = nsticky - 1; i >= 0; i--) {
+    StickyRange range = sticky[i];
+    Node *n = &b->node[range.index];
+    const Style *st = &b->style[n->style_id];
+    if (scrollport(b, range.index) != container || st->inset_mode[0] != STYLE_PX) {
+      continue;
+    }
+    int dy = top + st->inset[0] - n->y;
+    if (n->parent >= 0) {
+      const Node *parent = &b->node[n->parent];
+      int limit = parent->y + parent->h - (n->y + n->h);
+      dy = dy < limit ? dy : limit;
+    }
+    if (dy <= 0) {
+      continue;
+    }
+    layout_scene_shift(b, range.from, range.to, 0, dy);
+    layout_shift_nodes(b, range.index, 0, dy);
+    rotate(b->scene.paint, sizeof *b->scene.paint, range.from.paint, range.to.paint,
+           end.paint);
+    rotate(b->scene.button, sizeof *b->scene.button, range.from.button, range.to.button,
+           end.button);
+  }
+}
+
 void bundle_layout_all(Bundle *b) {
   int y = 0;
+  nsticky = 0;
 
   for (int i = 0; i < b->nlines; i++) {
     free(b->linepool[i]);
@@ -1224,6 +1303,16 @@ void bundle_layout_all(Bundle *b) {
   }
   b->nlines = 0;
   a11y_layout_changed();
+  for (int i = 0; i < b->nnode; i++) {
+    b->node[i].sticky_within = 0;
+  }
+  for (int i = 0; i < b->nnode; i++) {
+    if (b->style[b->node[i].style_id].position == POSITION_STICKY) {
+      for (int at = i; at >= 0 && !b->node[at].sticky_within; at = b->node[at].parent) {
+        b->node[at].sticky_within = 1;
+      }
+    }
+  }
   for (int i = 0; i < b->nnode; i++) {
     b->node[i].clipped = 0;
     b->node[i].shape_count = 0;
@@ -1250,6 +1339,7 @@ void bundle_layout_all(Bundle *b) {
     y = layout_node(b, b->rootkids[i], 0, y, b->scene.w, html ? 0 : 0xffffff, 16, 0, 0,
                     0);
   }
+  root_end = layout_scene_mark(b);
   /* Positioned children of the window itself paint above everything. */
   flush_deferred(b, -1);
   containing_height = outer_height;

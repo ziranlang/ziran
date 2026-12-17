@@ -6,7 +6,7 @@ const outside = signal(0);
 const styled = signal(true);
 
 export default (
-  <window title="Layout fixes" w={420} h={320}>
+  <window title="Layout fixes" w={640} h={1200}>
     <div id="stage" style="position:relative;width:400px;height:300px">
       <img id="empty" width={120} height={60} />
       <svg id="icon" viewBox="0 0 16 16" width={16} height={16}>
@@ -69,6 +69,17 @@ export default (
       >
         Unstyle
       </button>
+      <div id="scroller" style="overflow:auto;height:100px">
+        <p
+          id="heading"
+          style="position:sticky;top:0;margin:0;height:20px;background:#ffffff"
+        >
+          Today
+        </p>
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((row) => (
+          <p style="margin:0;height:20px">Row {row}</p>
+        ))}
+      </div>
       <input id="nick" defaultValue="Mira" />
       <textarea id="note" defaultValue="Draft" />
       <textarea

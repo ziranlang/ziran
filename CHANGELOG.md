@@ -47,6 +47,10 @@
 - Apply `<style>` elements in a view as stylesheets after the program's own,
   and drop their rules when they unmount, as MUI GlobalStyles expects.
 
+- Support `position: sticky` with a top inset: an element stays at the top of
+  its nearest scrollport, or the page, while it scrolls, never leaves its
+  parent box, and paints above the content that scrolls under it.
+
 - Keep persistent popovers in the accessibility tree while a modal dialog is
   open, since they stay above it and keep their input.
 

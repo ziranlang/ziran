@@ -4328,6 +4328,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       style->position = POSITION_ABSOLUTE;
     } else if (!strcasecmp(v, "fixed")) {
       style->position = POSITION_FIXED;
+    } else if (!strcasecmp(v, "sticky")) {
+      style->position = POSITION_STICKY;
     } else {
       goto bad;
     }

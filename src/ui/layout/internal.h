@@ -24,6 +24,8 @@ int layout_resolve_width(const Style *style, int available, int margins);
 int layout_resolve_height(const Style *style);
 int layout_node_visible(Bundle *b, int index);
 int layout_out_of_flow(const Style *style);
+int layout_sticky(const Bundle *b, int container);
+void layout_stick(Bundle *b, int container, int top, LayoutMark end);
 
 /* Scene construction and placement. */
 void layout_paint(Bundle *b, int kind, int index);

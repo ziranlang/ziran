@@ -123,7 +123,7 @@ static uint32_t inline_number(Lower *l, uint32_t *pc, uint32_t *budget) {
   const uint32_t *a = get->args;
   const ZxProgram *p = l->link->program;
   const uint32_t *map = l->link->bindings[caller->module];
-  if (!map || l->init || l->packs[caller - p->functions] || a[1] != caller->module ||
+  if (!map || l->init || l->pack || a[1] != caller->module ||
       a[2] >= p->modules[a[1]].slots || !map[a[2]] || !private_temporary(l, a[0])) {
     return 0;
   }
@@ -143,13 +143,16 @@ static uint32_t inline_number(Lower *l, uint32_t *pc, uint32_t *budget) {
   uint32_t args[INLINE_ARGUMENTS] = {0};
   for (uint32_t k = 0; k < f->arity; k++) {
     const ZxInstruction *arg = get + k + 1;
-    if (l->blocks[*pc + k + 1] != NONE || arg->op != ZX_OP_LOCAL_GET ||
+    int local = arg->op == ZX_OP_LOCAL_GET;
+    uint32_t number = local && !l->cell[arg->args[1]] ? l->local_numbers[arg->args[1]]
+                      : arg->op == ZX_OP_MOVE         ? l->numbers[arg->args[1]]
+                                                      : 0;
+    if (l->blocks[*pc + k + 1] != NONE || (!local && arg->op != ZX_OP_MOVE) ||
         arg->args[0] != call->args[k + 2] || arg->args[0] == a[0] ||
-        !private_temporary(l, arg->args[0]) || l->cell[arg->args[1]] ||
-        !l->local_numbers[arg->args[1]] || parameter(f, k) != V3_F64) {
+        !private_temporary(l, arg->args[0]) || !number || parameter(f, k) != V3_F64) {
       return 0;
     }
-    args[k] = l->local_numbers[arg->args[1]];
+    args[k] = number;
   }
   if (!numeric_body(NULL, f, args, budget)) {
     return 0;

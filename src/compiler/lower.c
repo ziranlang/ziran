@@ -2,6 +2,7 @@
 #include "emit.h"
 #include "../zx/heap.h"
 #include "../zx/opcodes.h"
+#include "../zx/ops03.h"
 #include "frontend.h"
 #include "resource_mime.h"
 #include "python/guards.h"
@@ -1248,6 +1249,22 @@ static int signature_kind(Type *type) {
   return frontend_empty_structure(type) ? TYPE_UNKNOWN : frontend_kind(type);
 }
 
+/* A TypeScript number or boolean result is a typed f64 or bool. A returned
+ * value of another type fails where it leaves the function, as a typed
+ * parameter does where it enters. */
+static unsigned result_kind(Function *f, Node *node, Type *type) {
+  if (node->flags & F_ASYNC) {
+    return ZX_RESULT_ASYNC;
+  }
+  int kind = signature_kind(type->result);
+  if (frontend_javascript(f->module) || (node->flags & (F_GENERATOR | F_CLASS))) {
+    return kind;
+  }
+  return kind == ZX_NUMBER    ? ZX03_TYPED_TAG | V3_F64
+         : kind == ZX_BOOLEAN ? ZX03_TYPED_TAG | V3_BOOL
+                              : kind;
+}
+
 static uint32_t closure(Function *f, Node *node, const char *name) {
   Function child;
   /* Generators get a prototype explicitly in generator_function, but like
@@ -1283,7 +1300,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
   ZxFunction *fn = output(&child);
   fn->arity = arity;
   fn->parameters = resize(NULL, arity ? arity : 1, 1);
-  fn->result = node->flags & F_ASYNC ? ZX_RESULT_ASYNC : signature_kind(type->result);
+  fn->result = result_kind(f, node, type);
   Node *allocation = parse_class_receiver(node);
   if (allocation) {
     allocate_pattern(&child, allocation->items->a, 0);

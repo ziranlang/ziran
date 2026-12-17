@@ -21,18 +21,65 @@ final class CheckedRuntime {
     private static boolean initialized, ownedByProvider;
     private static String pendingService;
 
+    // Started by initialize and joined by detach. A command for a runtime that
+    // is not running is a lifecycle error, never a reason to start a thread.
+    private static ZxRuntimeThread runtime;
+
+    private static synchronized ZxRuntimeThread owner() {
+        if (runtime == null)
+            throw new IllegalStateException("ZX runtime is not running");
+        return runtime;
+    }
+
+    static <T> T call(java.util.concurrent.Callable<T> command) {
+        return owner().call(command);
+    }
+
+    static <T> T uiCall(java.util.concurrent.Callable<T> command) {
+        return ZxRuntimeThread.uiCall(command);
+    }
+
+    static void post(Runnable command) {
+        owner().post(command);
+    }
+
     private CheckedRuntime() {
     }
 
-    private static native void nativeInitialize(Context context, AssetManager assets,
+    private static native void runtimeInitialize(Context context, AssetManager assets,
         String directory, AtomicReference<Activity> window, ByteBuffer image);
-    private static native void nativeDispose();
-    private static native String nativeInstalledService(
+    private static void nativeInitialize(Context context, AssetManager assets,
+        String directory, AtomicReference<Activity> window, ByteBuffer image) {
+        CheckedRuntime.call(() -> {
+            runtimeInitialize(context, assets, directory, window, image);
+            return null;
+        });
+    }
+    private static native void runtimeDispose();
+    private static void nativeDispose() {
+        CheckedRuntime.call(() -> {
+            runtimeDispose();
+            return null;
+        });
+    }
+    private static native String runtimeInstalledService(
         String id, String request, boolean updateView);
-    private static native boolean nativeServiceFrame(String id);
+    private static String nativeInstalledService(
+        String id, String request, boolean updateView) {
+        return CheckedRuntime.call(
+            () -> runtimeInstalledService(id, request, updateView));
+    }
+    private static native boolean runtimeServiceFrame(String id);
+    private static boolean nativeServiceFrame(String id) {
+        return CheckedRuntime.call(() -> runtimeServiceFrame(id));
+    }
 
     private static void initialize(Context context, ByteBuffer image) {
         if (!initialized) {
+            synchronized (CheckedRuntime.class) {
+                if (runtime == null)
+                    runtime = new ZxRuntimeThread();
+            }
             Context application = context.getApplicationContext();
             nativeInitialize(application, application.getAssets(),
                 application.getFilesDir().getAbsolutePath(), window, image);
@@ -58,6 +105,12 @@ final class CheckedRuntime {
         if (window.compareAndSet(activity, null) && !ownedByProvider) {
             nativeDispose();
             initialized = false;
+            ZxRuntimeThread detached;
+            synchronized (CheckedRuntime.class) {
+                detached = runtime;
+                runtime = null;
+            }
+            detached.close();
         }
     }
 

@@ -24,8 +24,14 @@ import java.nio.charset.StandardCharsets;
  * The activity owns one document. Opening another tears down all previous host state.
  */
 public final class RunnerActivity extends ZxActivity {
-    private native String[] nativeExports();
-    private native boolean nativeStep(String name, String arguments);
+    private native String[] runtimeExports();
+    private String[] nativeExports() {
+        return CheckedRuntime.call(this::runtimeExports);
+    }
+    private native boolean runtimeStep(String name, String arguments);
+    private boolean nativeStep(String name, String arguments) {
+        return CheckedRuntime.call(() -> runtimeStep(name, arguments));
+    }
     private LinearLayout panel;
     private TextView output;
     private Button call;

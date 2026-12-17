@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Run Android ZX apps on a dedicated runtime thread. The UI thread forwards
+  copied input, IME text and lifecycle events and never waits on app handlers
+  for touch, hover, keys outside an editor, Back or memory trims; editor state
+  returns with each frame, and owner checks guard every runtime entry point.
+
+- Present Android apps through a GLES 3 SurfaceView on a dedicated render
+  thread. The runtime thread captures each changed scene with Android's own
+  text, CSS, image and SVG painting on device-pixel-aligned textures, caches
+  text masks across frames, and Three views draw in the same context without
+  readback. The EGL context survives Surface loss.
+
 - Resolve JavaScript Date local wall-clock times with the shared `time` zone
   policy: repeated times take the earlier instant and skipped times move
   forward, as `UTC(t)` requires, instead of the host `mktime` guess.

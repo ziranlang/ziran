@@ -231,7 +231,8 @@ if grep -q '/ReactPlatform.java$' "$BUILD/services.java"; then
     ANDROID_HTML=1
 fi
 RUNTIME_SOURCES=$(make -s --no-print-directory android-runtime-sources ANDROID_HTML="$ANDROID_HTML")
-SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c $RUNTIME_SOURCES"
+SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c src/platform/android/gpu.c src/platform/gpu/scene.c src/platform/gpu/renderer.c src/platform/gpu/three_snapshot.c src/runtime/threading.c $RUNTIME_SOURCES"
+LDFLAGS="${LDFLAGS:-} -lEGL -lGLESv3"
 ACTIVITY=com.ziran.app.ZxActivity
 if [ "$RUNNER" = 1 ]; then
     ACTIVITY=com.ziran.app.RunnerActivity

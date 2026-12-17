@@ -44,4 +44,7 @@ void gpu_image_release(GpuImage *);
 int gpu_builder_image(GpuBuilder *, GpuImage *, float x, float y, float w, float h,
                       float radius, uint32_t tint, float u0, float v0, float u1,
                       float v1);
+int gpu_builder_glyph_image(GpuBuilder *, GpuImage *mask, float x, float y, float w,
+                            float h, unsigned long color, float u0, float v0, float u1,
+                            float v1);
 #endif

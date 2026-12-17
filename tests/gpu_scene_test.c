@@ -289,6 +289,66 @@ static void image_test(GpuRenderer *renderer) {
   gpu_renderer_forget(renderer);
 }
 
+static GpuImage *glyphs[3];
+
+static int glyph_text(void *u, GpuBuilder *b, const AppText *t) {
+  (void)u;
+  for (int i = 0; i < 3; i++) {
+    if (!gpu_builder_glyph_image(b, glyphs[(i + t->font) % 3], t->x + i * 10, t->y, 8,
+                                 8, 0x00ff00, 0, 0, 1, 1)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static GpuScene *glyph_scene(int font) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  a->ntext = 1;
+  a->text[0] = (AppText){.text = "cached", .x = 10, .y = 10, .font = font};
+  a->paint[a->npaint++] = (AppPaint){.kind = PaintText};
+  GpuCapture capture = {.text = glyph_text};
+  char error[128];
+  GpuScene *s = gpu_scene_capture(a, &capture, error, sizeof error);
+  free(a);
+  assert(s && s->texture_count == 1 && s->textures[0].image && !s->textures[0].hash &&
+         !s->textures[0].pixels);
+  return s;
+}
+
+static void glyph_image_test(GpuRenderer *renderer) {
+  for (int i = 0; i < 3; i++) {
+    unsigned char mask[64];
+    memset(mask, 255 >> i, sizeof mask);
+    glyphs[i] = gpu_image_create(&(GpuPixels){mask, 8, 8, 8, 1});
+    assert(glyphs[i]);
+  }
+  gpu_renderer_viewport(renderer, 0, 0);
+  GpuScene *first = glyph_scene(0);
+  assert(gpu_renderer_draw(renderer, first, 0, 0) == 1);
+  pixel(12, 12, 0, 255, 0);
+  pixel(22, 12, 0, 127, 0);
+  pixel(32, 12, 0, 63, 0);
+  int before = textures;
+  GpuScene *second = glyph_scene(0);
+  assert(second->textures[0].image == first->textures[0].image);
+  assert(gpu_renderer_draw(renderer, second, 0, 0) == 1 && textures == before);
+  GpuScene *rotated = glyph_scene(1);
+  assert(rotated->textures[0].image != first->textures[0].image);
+  assert(gpu_renderer_draw(renderer, rotated, 0, 0) == 1 && textures == before + 1);
+  pixel(12, 12, 0, 127, 0);
+  gpu_renderer_forget(renderer);
+  gpu_scene_destroy(first);
+  gpu_scene_destroy(second);
+  gpu_scene_destroy(rotated);
+  for (int i = 0; i < 3; i++) {
+    assert(glyphs[i]->references == 1);
+    gpu_image_release(glyphs[i]);
+  }
+}
+
 static int labels;
 
 static int label(void *u, GpuBuilder *b, const AppButton *button) {
@@ -542,13 +602,15 @@ int main(void) {
   image_test(renderer);
   css_test(renderer);
   button_test(renderer);
+  glyph_image_test(renderer);
   gpu_renderer_destroy(renderer);
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   eglDestroySurface(display, surface);
   eglDestroyContext(display, context);
   eglTerminate(display);
   puts("gpu_scene_test: passed immutable capture, batching, glyph atlas, textures, "
-       "rounded/ellipse clips, opacity, transform, shadow, CSS boxes, buttons, Three, "
+       "rounded/ellipse clips, opacity, transform, shadow, CSS boxes, buttons, glyph "
+       "pages, Three, "
        "density, "
        "shared images and idle submission");
   return 0;

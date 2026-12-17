@@ -163,7 +163,7 @@ int css_font_declaration(const char *p, const char *text, Style *s, const Style 
     s->weight = (from.flags & STYLE_WEIGHT) ? from.weight : 40;
     s->italic = from.italic;
     s->font = from.font;
-    s->line_height = from.line_height;
+    s->line_height = (from.flags & STYLE_LINE_HEIGHT) ? from.line_height : -1;
     s->line_height_relative = from.line_height_relative;
     s->flags |=
         STYLE_SIZE | STYLE_WEIGHT | STYLE_ITALIC | STYLE_FONT | STYLE_LINE_HEIGHT;
@@ -186,7 +186,7 @@ int css_font_declaration(const char *p, const char *text, Style *s, const Style 
   Style next = *s;
   next.italic = 0;
   next.weight = 40;
-  next.line_height = 0;
+  next.line_height = -1;
   next.line_height_relative = 0;
   int i = 0, weight = 0, italic = 0, normal = 0;
   for (; i < n; i++) {

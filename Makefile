@@ -19,14 +19,14 @@ LAYOUT_SRCS := src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/text.c sr
 
 SCENE3D_SRCS := src/ui/scene3d.c src/ui/scene3d_layout.c src/ui/scene3d_geometry.c src/ui/scene3d_math.c src/ui/scene3d_color.c
 HDRS := src/app.h src/platform.h src/bundle_internal.h src/bundle_format.h src/elements.h src/accessibility.h src/ui/text_input.h src/platform/x11/clipboard.h
-HDRS += src/zx/styles.h src/ui/labels.h src/ui/choice.h src/ui/range.h src/ui/select.h src/ui/pointer.h src/ui/damage.h src/platform/x11/frame.h src/ui/css/css.h src/ui/css/internal.h
-HDRS += src/platform/x11/images.h src/platform/x11/image_mask.h src/platform/x11/text.h src/platform/x11/text_field.h src/ui/text_layout.h
-HDRS += src/ui/masks.h src/ui/text_words.h src/numeric_text.h src/platform/x11/shadows.h src/ui/svg_path.h src/ui/layout/internal.h src/ui/layout/images.h src/ui/layout/list.h src/zx/ui/internal.h
+HDRS += src/zx/styles.h src/ui/labels.h src/ui/choice.h src/ui/range.h src/ui/select.h src/ui/pointer.h src/ui/damage.h src/ui/css/css.h src/ui/css/internal.h
+HDRS += src/platform/x11/images.h src/platform/x11/text.h src/platform/x11/text_field.h src/ui/text_layout.h
+HDRS += src/ui/masks.h src/ui/text_words.h src/numeric_text.h src/ui/svg_path.h src/ui/layout/internal.h src/ui/layout/images.h src/ui/layout/list.h src/zx/ui/internal.h
 CSS_MOTION_SRCS := src/ui/css/motion.c src/ui/css/motion_spec.c src/ui/css/motion_values.c
 CSS_NUMERIC_SRCS := src/ui/css/numeric.c src/ui/css/syntax.c src/ui/css/logical.c src/ui/css/color.c src/ui/css/supports.c src/ui/css/gradient.c src/ui/css/grid.c src/ui/css/grid_values.c src/ui/css/tree_selectors.c src/ui/css/border.c src/ui/css/corner.c src/ui/css/background.c src/ui/css/font.c src/ui/css/outline.c src/ui/css/shadow_values.c src/ui/css/text_decoration.c
 HDRS += src/ui/css/numeric.h src/ui/css/syntax.h src/ui/css/logical.h src/ui/css/color.h
 HDRS += src/ui/css/grid.h src/ui/css/grid_values.h src/ui/css/tree_selectors.h src/ui/css/border.h src/ui/css/corner.h src/ui/css/background.h src/ui/css/font.h src/ui/css/outline.h src/ui/css/shadow_values.h src/ui/css/text_decoration.h src/ui/css/decoration_types.h src/ui/css/background_types.h src/ui/css/border_types.h
-HDRS += src/ui/css/gradient.h src/platform/x11/gradient.h
+HDRS += src/ui/css/gradient.h
 HDRS += src/ui/css/motion.h
 
 all: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx_embed.a $(BUILD_DIR)/zx_embed.so
@@ -180,16 +180,18 @@ android-runtime-sources:
 	@printf '%s\n' '$(ZX_CORE) src/zx/execute.c $(ZX_VIEW_CORE) $(if $(ANDROID_HTML),$(HTML_DOCUMENT_SRCS))'
 
 ZX_UI_HOST := $(ZX_VIEW_CORE) src/platform/posix/data.c src/platform/x11/runner.c src/platform/x11/text.c src/platform/x11/text_field.c
-ZX_UI_HOST += src/platform/x11/platform.c src/platform/x11/frame.c src/platform/x11/shadows.c src/platform/x11/clipboard.c
-ZX_UI_HOST += src/platform/x11/gradient.c src/platform/x11/images.c src/platform/x11/image_mask.c modules/graphics/cairo_x11.c
+ZX_UI_HOST += src/platform/x11/platform.c src/platform/x11/clipboard.c src/platform/x11/images.c
+ZX_UI_HOST += src/platform/x11/gpu.c src/platform/x11/gpu_view.c src/platform/x11/gpu_capture.c src/platform/x11/gpu_text.c modules/graphics/cairo_x11.c
+ZX_UI_HOST += src/platform/gpu/scene.c src/platform/gpu/renderer.c src/platform/gpu/three_snapshot.c src/runtime/threading.c
 ZX_UI_HOST += modules/three/renderer.c modules/three/x11.c modules/three/surface.c
 ZX_UI_HOST += modules/avif/decode.c modules/avif/x11.c
 HDRS += src/ui/bounds.h src/ui/scroll.h src/ui/gauge.h
 HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/ui/scene3d.h src/ui/scene3d_internal.h src/ui/scene3d_math.h src/platform/x11/svg.h src/platform/x11/scene3d.h modules/three/renderer.h modules/three/surface.h src/zx/scene3d_values.h modules/avif/decode.h src/platform/x11/appearance.h
+HDRS += src/platform/x11/gpu.h src/platform/x11/gpu_view.h src/platform/x11/gpu_capture.h src/platform/x11/gpu_text.h src/platform/gpu/scene.h src/platform/gpu/renderer.h src/platform/gpu/internal.h src/platform/gpu/three_snapshot.h src/runtime/threading.h
 
 ZX_VIEW_PACKAGES := libxml-2.0 libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2
 ZX_VIEW_FLAGS = $(CPPFLAGS) $(shell pkg-config --cflags $(ZX_VIEW_PACKAGES)) -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI
-ZX_VIEW_LIBS = -lm -ldl $(LDLIBS) $(shell pkg-config --libs $(ZX_VIEW_PACKAGES))
+ZX_VIEW_LIBS = -lm -ldl -lpthread $(LDLIBS) $(shell pkg-config --libs $(ZX_VIEW_PACKAGES))
 ZX_VIEW_HEADERS := src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/css/css.h
 
 $(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)

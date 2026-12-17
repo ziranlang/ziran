@@ -218,6 +218,11 @@ static TextMetrics *text_metrics(X11TextFont *font, const char *text, size_t len
   return entry;
 }
 
+PangoLayout *x11_text_layout(X11TextFont *font, const char *text, size_t length,
+                             float spacing) {
+  return prepare(font, text, length, spacing);
+}
+
 int x11_text_width(X11TextFont *font, const char *text, size_t length, float spacing) {
   TextMetrics *entry = text_metrics(font, text, length, spacing);
   if (entry && entry->width_valid) {

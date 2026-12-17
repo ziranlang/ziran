@@ -2,11 +2,10 @@
 #define ZIRAN_X11_APPEARANCE_H
 
 #include "../../app.h"
-#include <X11/Xlib.h>
+#include <cairo/cairo.h>
 
-typedef void (*X11AppearanceDraw)(void *state, Display *display, Drawable target,
-                                  int width, int height, AppClip bounds, AppClip clip,
-                                  AppAppearance appearance, unsigned long *foreground);
+typedef int (*X11AppearanceDraw)(void *state, cairo_t *target, int width, int height,
+                                 AppAppearance appearance, unsigned long *foreground);
 
 void x11_appearance_host(X11AppearanceDraw draw, void *state);
 

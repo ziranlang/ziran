@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Draw Linux windows through the shared GPU renderer. A dedicated render
+  thread owns an EGL GLES3 context on the window and presents retained scenes,
+  so unchanged frames make no GL calls. Text masks, decoded images, SVG and
+  GTK appearance rasters and Three frames are captured once into GPU
+  resources. The X core, XRender and pixmap drawing paths are removed.
+
 - Compute JavaScript Date and Temporal calendar days with the shared `time`
   Gregorian core, removing the runtime's own leap-year, month-length and day
   search code and its UTC dependence on the host `gmtime`.

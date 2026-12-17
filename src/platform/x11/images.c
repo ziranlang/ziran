@@ -1,24 +1,20 @@
 #include "images.h"
 #include "../../ui/layout/images.h"
-#include "image_mask.h"
-#include "gradient.h"
-#include <cairo/cairo-xlib-xrender.h>
-#include <X11/Xutil.h>
-#include <X11/extensions/Xrender.h>
 #include <gdk-pixbuf/gdk-pixbuf.h>
 #include <png.h>
 #include <webp/decode.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* Encoded resources belong to the program; decoded server images belong to
- * this display. A source sheet is decoded once, regardless of its crops. */
+/* Encoded resources belong to the program; decoded images belong to this
+ * cache and the scenes that retain them. A source sheet is decoded once,
+ * regardless of its crops. */
 typedef struct Image {
   const unsigned char *bytes;
-  Picture picture;
-  Pixmap pixmap;
+  GpuImage *pixels, *mask;
   int w, h, resource, paged, displayed;
   int original_w, original_h, edge;
   struct Image *next;
@@ -26,10 +22,8 @@ typedef struct Image {
 
 static Image *images;
 static Image *dynamic_images;
-static Picture destination;
-static Drawable destination_drawable;
-static void prune(Display *, const App *);
-static int prepare_page(Display *, Window);
+static void prune(const App *);
+static int prepare_page(void);
 static AppImage pending[MAX_IMAGE];
 static int pending_count;
 
@@ -37,7 +31,7 @@ static int measure(const AppImage *, int *, int *);
 
 void x11_images_prepare(void) {
   layout_image_measure_host(measure);
-  x11_image_host(x11_image_draw, prune, prepare_page, x11_images_close);
+  x11_image_host(x11_image_capture, prune, prepare_page, x11_images_close);
 }
 
 static _Noreturn void fail(const char *message) {
@@ -273,18 +267,6 @@ unsigned char *x11_image_pixels(const AppImage *source, int *w, int *h) {
   return decode(source, w, h);
 }
 
-static uint32_t premultiplied_pixel(const unsigned char *p) {
-  unsigned a = p[3];
-  return (a << 24) | (((p[0] * a + 127) / 255) << 16) |
-         (((p[1] * a + 127) / 255) << 8) | ((p[2] * a + 127) / 255);
-}
-
-static void drop(Display *d, Image *image) {
-  XRenderFreePicture(d, image->picture);
-  XFreePixmap(d, image->pixmap);
-  free(image);
-}
-
 /* Render whole pages near their actual size. Shared 128-pixel buckets keep
  * resizes from creating a pixmap per pixel and leave room for other pages in
  * the same cache. Sprite-sheet coordinates always refer to original pixels. */
@@ -326,14 +308,20 @@ static int scene_has_image(const App *app, const Image *image) {
   return 0;
 }
 
-static void prune(Display *d, const App *app) {
+static void drop(Image *image) {
+  gpu_image_release(image->pixels);
+  gpu_image_release(image->mask);
+  free(image);
+}
+
+static void prune(const App *app) {
   pending_count = 0;
   if (!app->pan) {
-    // Keep recently drawn packaged pages on the server. Leaving a paged view
-    // for another screen puts all of its layers outside the scene at once:
+    // Keep recently drawn packaged pages decoded. Leaving a paged view for
+    // another screen puts all of its layers outside the scene at once:
     // eight three-layer pages at a 768-pixel edge need 28 MiB, and decoding
     // them again took more than half the time of a return to that view.
-    // Limit X resources for tiny pages too.
+    // Limit cached tiny pages too.
     size_t remaining = 64 * 1024 * 1024;
     int slots = 48;
     Image **cached = &images;
@@ -343,7 +331,7 @@ static void prune(Display *d, const App *app) {
         size_t bytes = (size_t)image->w * image->h * 4;
         if (!image->displayed || !slots || bytes > remaining) {
           *cached = image->next;
-          drop(d, image);
+          drop(image);
           continue;
         }
         remaining -= bytes;
@@ -372,7 +360,7 @@ static void prune(Display *d, const App *app) {
       next = &image->next;
     } else {
       *next = image->next;
-      drop(d, image);
+      drop(image);
     }
   }
 }
@@ -413,7 +401,22 @@ static unsigned char *thumbnail(unsigned char *rgba, int *w, int *h, int edge) {
   return pixels;
 }
 
-static Image *load(Display *d, Window win, const AppImage *source) {
+static unsigned char *decoded(const AppImage *source, int *w, int *h, int *original_w,
+                              int *original_h, int *edge) {
+  unsigned char *rgba = decode(source, w, h);
+  *original_w = *w;
+  *original_h = *h;
+  *edge = rgba ? raster_edge(source, *w, *h) : 0;
+  if (*edge) {
+    rgba = thumbnail(rgba, w, h, *edge);
+  }
+  if (rgba && source->decode_edge > 0) {
+    rgba = thumbnail(rgba, w, h, source->decode_edge);
+  }
+  return rgba;
+}
+
+static Image *load(const AppImage *source) {
   int dynamic = source->resource < 0;
   Image **cache = dynamic ? &dynamic_images : &images;
   for (Image **slot = cache; *slot; slot = &(*slot)->next) {
@@ -427,24 +430,28 @@ static Image *load(Display *d, Window win, const AppImage *source) {
       return image;
     }
   }
-  int w = 0, h = 0;
-  unsigned char *rgba = decode(source, &w, &h);
-  int original_w = w, original_h = h, edge = rgba ? raster_edge(source, w, h) : 0;
-  if (edge) {
-    rgba = thumbnail(rgba, &w, &h, edge);
-  }
-  if (rgba && source->decode_edge > 0) {
-    rgba = thumbnail(rgba, &w, &h, source->decode_edge);
-  }
+  int w = 0, h = 0, original_w = 0, original_h = 0, edge = 0;
+  unsigned char *rgba = decoded(source, &w, &h, &original_w, &original_h, &edge);
   if (!rgba) {
     if (dynamic) {
       return NULL;
     }
     fail("cannot decode imported image resource");
   }
-  Image *image = calloc(1, sizeof *image);
+  size_t length = (size_t)w * h * 4;
+  for (size_t i = 0; i < length; i += 4) {
+    unsigned char *p = rgba + i;
+    unsigned a = p[3];
+    p[0] = (unsigned char)((p[0] * a + 127) / 255);
+    p[1] = (unsigned char)((p[1] * a + 127) / 255);
+    p[2] = (unsigned char)((p[2] * a + 127) / 255);
+  }
+  GpuPixels pixels = {rgba, w, h, (size_t)w * 4, 0};
+  GpuImage *uploaded = gpu_image_create(&pixels);
+  free(rgba);
+  Image *image = uploaded ? calloc(1, sizeof *image) : NULL;
   if (!image) {
-    free(rgba);
+    gpu_image_release(uploaded);
     if (dynamic) {
       return NULL;
     }
@@ -458,78 +465,49 @@ static Image *load(Display *d, Window win, const AppImage *source) {
   image->paged = source->paged;
   image->w = w;
   image->h = h;
-  XImage *pixels = XCreateImage(d, DefaultVisual(d, DefaultScreen(d)), 32, ZPixmap, 0,
-                                NULL, (unsigned)w, (unsigned)h, 32, 0);
-  // The decoded allocation already has one RGBA word per pixel. Reuse it
-  // when the server's row layout matches, with XDestroyImage owning it.
-  const uint16_t one = 1;
-  int order = *(const unsigned char *)&one ? LSBFirst : MSBFirst;
-  int packed = pixels && pixels->bits_per_pixel == 32 && pixels->byte_order == order &&
-               pixels->bytes_per_line == w * 4;
-  if (pixels) {
-    pixels->data =
-        packed ? (char *)rgba : calloc((size_t)pixels->bytes_per_line, (size_t)h);
-  }
-  if (!pixels || !pixels->data) {
-    if (pixels) {
-      XDestroyImage(pixels);
-    }
-    free(rgba);
-    free(image);
-    if (dynamic) {
-      return NULL;
-    }
-    fail("cannot allocate X image");
-  }
-  image->pixmap = XCreatePixmap(d, win, (unsigned)w, (unsigned)h, 32);
-  if (packed) {
-    // XRender expects premultiplied ARGB. Convert in place, without calling
-    // the XImage pixel writer for each pixel of each live frame.
-    size_t length = (size_t)w * h * 4;
-    for (size_t i = 0; i < length; i += 4) {
-      unsigned char *p = rgba + i;
-      uint32_t pixel = premultiplied_pixel(p);
-      memcpy(p, &pixel, sizeof pixel);
-    }
-  } else {
-    for (int y = 0; y < h; y++) {
-      for (int x = 0; x < w; x++) {
-        const unsigned char *p = rgba + ((size_t)y * w + x) * 4;
-        XPutPixel(pixels, x, y, premultiplied_pixel(p));
-      }
-    }
-    free(rgba);
-  }
-  GC gc = XCreateGC(d, image->pixmap, 0, NULL);
-  XPutImage(d, image->pixmap, gc, pixels, 0, 0, 0, 0, (unsigned)w, (unsigned)h);
-  XFreeGC(d, gc);
-  XDestroyImage(pixels);
-  image->picture = XRenderCreatePicture(
-      d, image->pixmap, XRenderFindStandardFormat(d, PictStandardARGB32), 0, NULL);
+  image->pixels = uploaded;
   image->next = *cache;
   *cache = image;
   return image;
 }
 
-static int prepare_page(Display *d, Window win) {
+static int prepare_page(void) {
   if (!pending_count) {
     return 0;
   }
-  load(d, win, &pending[--pending_count]);
+  load(&pending[--pending_count]);
   return 1;
 }
 
-void x11_image_draw(Display *d, Drawable win, const AppImage *source,
-                    const AppClip *clip, cairo_t *draw) {
+static GpuImage *coverage(Image *image, const AppImage *source) {
+  if (image->mask) {
+    return image->mask;
+  }
+  int w = 0, h = 0, original_w, original_h, edge;
+  unsigned char *rgba = decoded(source, &w, &h, &original_w, &original_h, &edge);
+  if (!rgba || w != image->w || h != image->h) {
+    free(rgba);
+    return NULL;
+  }
+  for (size_t i = 0; i < (size_t)w * h; i++) {
+    rgba[i] = rgba[i * 4 + 3];
+  }
+  GpuPixels pixels = {rgba, w, h, (size_t)w, 1};
+  image->mask = gpu_image_create(&pixels);
+  free(rgba);
+  return image->mask;
+}
+
+int x11_image_capture(GpuBuilder *builder, const AppImage *source) {
   AppImage resolved = *source;
   if (!app_load_image(&resolved)) {
-    return;
+    return 1;
   }
   source = &resolved;
-  Image *image = load(d, win, source);
+  Image *image = load(source);
   app_image_result(source, image != NULL);
   if (!image) {
-    return;
+    return 1;
   }
   // Speculative neighbours and live provider images cannot displace artwork
   // the user actually saw when a carousel unmounts.
@@ -543,12 +521,12 @@ void x11_image_draw(Display *d, Drawable win, const AppImage *source,
     fail("source rectangle exceeds image");
   }
   if (source->w <= 0 || source->h <= 0) {
-    return;
+    return 1;
   }
   double sx = resolved.sx, sy = resolved.sy, width = sw, height = sh;
   if (source->object_fit == OBJECT_COVER) {
     /* The object may land between source pixels. Keep the crop fractional
-     * through XRender's transform to avoid a one-pixel jump on resize. */
+     * in texture coordinates to avoid a one-pixel jump on resize. */
     if ((int64_t)resolved.w * sh > (int64_t)resolved.h * sw) {
       height = (double)resolved.h * sw / resolved.w;
       sy += (sh - height) * resolved.object_y / 100;
@@ -560,108 +538,41 @@ void x11_image_draw(Display *d, Drawable win, const AppImage *source,
     int x = source->object_fit == OBJECT_CONTAIN ? resolved.object_x : 50;
     int y = source->object_fit == OBJECT_CONTAIN ? resolved.object_y : 50;
     if ((int64_t)resolved.w * sh > (int64_t)resolved.h * sw) {
-      int width = (int)((int64_t)resolved.h * sw / sh);
-      resolved.x += (int64_t)(resolved.w - width) * x / 100;
-      resolved.w = width > 0 ? width : 1;
+      int fitted = (int)((int64_t)resolved.h * sw / sh);
+      resolved.x += (int64_t)(resolved.w - fitted) * x / 100;
+      resolved.w = fitted > 0 ? fitted : 1;
     } else {
-      int height = (int)((int64_t)resolved.w * sh / sw);
-      resolved.y += (int64_t)(resolved.h - height) * y / 100;
-      resolved.h = height > 0 ? height : 1;
+      int fitted = (int)((int64_t)resolved.w * sh / sw);
+      resolved.y += (int64_t)(resolved.h - fitted) * y / 100;
+      resolved.h = fitted > 0 ? fitted : 1;
     }
   }
-  if (draw) {
-    /* Sample the cached premultiplied pixmap through the current CSS matrix.
-     * The destination path supplies coverage, including rounded corners. */
-    cairo_surface_t *surface = cairo_xlib_surface_create_with_xrender_format(
-        d, image->pixmap, DefaultScreenOfDisplay(d),
-        XRenderFindStandardFormat(d, PictStandardARGB32), image->w, image->h);
-    x11_round_path(draw, source->x, source->y, source->w, source->h, source->radius);
-    cairo_clip(draw);
-    cairo_translate(draw, source->x, source->y);
-    cairo_scale(draw, source->w / width, source->h / height);
-    cairo_pattern_t *pattern = cairo_pattern_create_for_surface(surface);
-    cairo_matrix_t crop;
-    cairo_matrix_init_translate(&crop, sx, sy);
-    cairo_pattern_set_matrix(pattern, &crop);
-    cairo_pattern_set_extend(pattern, CAIRO_EXTEND_PAD);
-    cairo_pattern_set_filter(pattern, CAIRO_FILTER_BILINEAR);
-    if (source->tinted) {
-      cairo_set_source_rgb(draw, ((source->tint >> 16) & 255) / 255.0,
-                           ((source->tint >> 8) & 255) / 255.0,
-                           (source->tint & 255) / 255.0);
-      cairo_mask(draw, pattern);
-    } else {
-      cairo_set_source(draw, pattern);
-      cairo_paint(draw);
-    }
-    cairo_pattern_destroy(pattern);
-    cairo_surface_destroy(surface);
-    return;
-  }
-  if (destination_drawable != win) {
-    if (destination) {
-      XRenderFreePicture(d, destination);
-    }
-    destination = XRenderCreatePicture(
-        d, win, XRenderFindVisualFormat(d, DefaultVisual(d, DefaultScreen(d))), 0,
-        NULL);
-    destination_drawable = win;
-  }
-  XRectangle rectangle = {clip->x, clip->y, (unsigned short)clip->w,
-                          (unsigned short)clip->h};
-  XRenderSetPictureClipRectangles(d, destination, 0, 0, &rectangle, 1);
-  Picture rounded = x11_image_mask(d, win, source->w, source->h, source->radius);
-  XTransform transform = {{{XDoubleToFixed(width / source->w), 0, XDoubleToFixed(sx)},
-                           {0, XDoubleToFixed(height / source->h), XDoubleToFixed(sy)},
-                           {0, 0, XDoubleToFixed(1)}}};
-  XRenderSetPictureTransform(d, image->picture, &transform);
-  XRenderSetPictureFilter(d, image->picture, FilterBilinear, NULL, 0);
+  float x = resolved.x + (resolved.frame_x - roundf(resolved.frame_x));
+  float y = resolved.y + (resolved.frame_y - roundf(resolved.frame_y));
+  float u0 = (float)(sx / image->w), v0 = (float)(sy / image->h);
+  float u1 = (float)((sx + width) / image->w), v1 = (float)((sy + height) / image->h);
   if (source->tinted) {
-    XRenderColor color = {.red = (unsigned short)(((source->tint >> 16) & 255) * 257),
-                          .green = (unsigned short)(((source->tint >> 8) & 255) * 257),
-                          .blue = (unsigned short)((source->tint & 255) * 257),
-                          .alpha = 65535};
-    Picture solid = XRenderCreateSolidFill(d, &color);
-    if (rounded) {
-      Pixmap pixels =
-          XCreatePixmap(d, win, (unsigned)source->w, (unsigned)source->h, 32);
-      Picture tinted = XRenderCreatePicture(
-          d, pixels, XRenderFindStandardFormat(d, PictStandardARGB32), 0, NULL);
-      XRenderComposite(d, PictOpSrc, solid, image->picture, tinted, 0, 0, 0, 0, 0, 0,
-                       (unsigned)source->w, (unsigned)source->h);
-      XRenderComposite(d, PictOpOver, tinted, rounded, destination, 0, 0, 0, 0,
-                       source->x, source->y, (unsigned)source->w, (unsigned)source->h);
-      XRenderFreePicture(d, tinted);
-      XFreePixmap(d, pixels);
-    } else {
-      XRenderComposite(d, PictOpOver, solid, image->picture, destination, 0, 0, 0, 0,
-                       source->x, source->y, (unsigned)source->w, (unsigned)source->h);
-    }
-    XRenderFreePicture(d, solid);
-  } else {
-    XRenderComposite(d, PictOpOver, image->picture, rounded, destination, 0, 0, 0, 0,
-                     source->x, source->y, (unsigned)source->w, (unsigned)source->h);
+    GpuImage *mask = coverage(image, source);
+    return mask && gpu_builder_image(
+                       builder, mask, x, y, resolved.w, resolved.h, source->radius,
+                       (uint32_t)(source->tint & 0xffffff) << 8 | 255, u0, v0, u1, v1);
   }
+  return gpu_builder_image(builder, image->pixels, x, y, resolved.w, resolved.h,
+                           source->radius, 0xffffffff, u0, v0, u1, v1);
 }
 
-void x11_images_close(Display *d) {
+void x11_images_close(void) {
   memset(metadata, 0, sizeof metadata);
   metadata_next = 0;
   pending_count = 0;
-  x11_image_masks_close(d);
   while (images) {
     Image *next = images->next;
-    drop(d, images);
+    drop(images);
     images = next;
   }
   while (dynamic_images) {
     Image *next = dynamic_images->next;
-    drop(d, dynamic_images);
+    drop(dynamic_images);
     dynamic_images = next;
   }
-  if (destination) {
-    XRenderFreePicture(d, destination);
-  }
-  destination = 0;
-  destination_drawable = 0;
 }

@@ -77,6 +77,30 @@ add(
   "assert(counter==8); counter++; assert(counter==9);",
   "static int counter=8;"
 );
+add(
+  "6.2.4",
+  "static-storage-branches",
+  "assert(step(0)==8); assert(step(1)==14); assert(step(0)==15); assert(step(2)==22);",
+  `static int total=3;
+static int step(int branch) {
+  static int calls=1;
+  int result;
+  if(branch) {
+    int scratch[3]={branch,2,3};
+    total+=scratch[0];
+    result=total+scratch[2];
+  } else {
+    int scratch[2]={2,4};
+    total+=scratch[0];
+    result=total;
+  }
+  for(int i=0;i<2;i++) {
+    int scratch[2]={i,1};
+    calls+=scratch[1];
+  }
+  return result+calls;
+}`
+);
 add("5.1.2.2.3", "implicit-main-return", "").source = "int main(void) {}\n";
 add("5.1.2.3", "volatile-access", "volatile int x=1; x+=2; assert(x==3);");
 add("5.2.1.1", "trigraph-directive", "assert(TRI==4);", "??=define TRI 4");

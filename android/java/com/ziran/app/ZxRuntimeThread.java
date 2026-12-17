@@ -11,12 +11,10 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** Bounded process runtime owner. The UI submits commands; no VM state escapes. */
 final class ZxRuntimeThread {
     private static final Handler ui = new Handler(Looper.getMainLooper());
     private static final ArrayBlockingQueue<FutureTask<?>> uiCommands =
         new ArrayBlockingQueue<>(32);
-    // Main thread only. The runtime may be waiting for the running command.
     private static int uiCommandDepth;
 
     private static void runUi(FutureTask<?> command) {
@@ -28,9 +26,6 @@ final class ZxRuntimeThread {
         }
     }
 
-    // A synchronous Android answer may be requested during a UI->runtime
-    // rendezvous. The UI waiter services these explicit commands, avoiding a
-    // runtime->UI->runtime deadlock without dispatching unrelated UI events.
     static <T> T uiCall(Callable<T> command) {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             try {
@@ -46,8 +41,6 @@ final class ZxRuntimeThread {
         return await(result);
     }
 
-    // Providers bound their main-thread work. A command that has not started
-    // when the wait expires is cancelled, so it never runs late.
     static boolean uiRun(Runnable command, long timeoutNanos)
         throws InterruptedException {
         if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -102,7 +95,6 @@ final class ZxRuntimeThread {
                     }
                     return result.get();
                 } catch (TimeoutException waiting) {
-                    // Recheck only explicit UI requests while native work runs.
                 } catch (InterruptedException error) {
                     interrupted = true;
                 } catch (ExecutionException error) {
@@ -170,7 +162,6 @@ final class ZxRuntimeThread {
         if (isOwner())
             throw new IllegalStateException("ZX runtime cannot join itself");
         thread.quitSafely();
-        // Queued work may still ask the UI for an answer while it drains.
         boolean onUi = Looper.myLooper() == Looper.getMainLooper();
         boolean interrupted = false;
         while (thread.isAlive()) {

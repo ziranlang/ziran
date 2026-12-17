@@ -22,6 +22,7 @@ typedef struct {
   int (*editor)(void *, GpuBuilder *, const AppEditor *);
   void *(*retain_three)(void *, const AppImage *);
   void (*release_three)(void *, void *);
+  float scale;
 } GpuCapture;
 
 GpuScene *gpu_scene_capture(const App *, const GpuCapture *, char *, size_t);

@@ -1,4 +1,6 @@
 #include "internal.h"
+#include "../../ui/css/border.h"
+#include "../../ui/css/gradient.h"
 #include "../../ui/masks.h"
 #include <limits.h>
 #include <math.h>
@@ -15,6 +17,36 @@ typedef struct {
 typedef struct {
   int page, x, y, row;
 } Atlas;
+
+enum { RASTER_ENTRIES = 256, RASTER_BYTES = 32 << 20, RASTER_TILE = 512 };
+
+enum { RasterShadow, RasterBox, RasterGradient };
+
+typedef struct {
+  int kind, w, h, radius;
+  float scale;
+  unsigned long color;
+  BoxShadow shadow;
+  CssBorderPaint paint;
+  int gradient_set;
+  CssGradient gradient;
+} RasterKey;
+
+typedef struct {
+  RasterKey key;
+  GpuImage *image;
+  size_t bytes;
+  uint64_t used;
+} Raster;
+
+static struct {
+  Raster *entries;
+  size_t count, capacity, bytes;
+  uint64_t clock;
+  char lock;
+} rasters;
+
+static uint64_t image_ids;
 
 struct GpuBuilder {
   GpuScene *scene;
@@ -320,21 +352,20 @@ int gpu_builder_texture(GpuBuilder *b, const GpuPixels *p, float x, float y, flo
   return gpu_builder_texture_uv(b, p, x, y, w, h, r, tint, 0, 0, 1, 1);
 }
 
-GpuImage *gpu_image_create(const GpuPixels *p) {
-  static uint64_t next_id;
-  if (!pixels_ok(p)) {
+static GpuImage *image_wrap(unsigned char *pixels, int w, int h, int mask) {
+  GpuImage *image = pixels ? malloc(sizeof *image) : NULL;
+  if (!image) {
+    free(pixels);
     return NULL;
   }
-  GpuImage *image = malloc(sizeof *image);
-  unsigned char *pixels = image ? pixels_copy(p) : NULL;
-  if (!pixels) {
-    free(image);
-    return NULL;
-  }
-  *image = (GpuImage){pixels,    p->width,
-                      p->height, p->mask != 0,
-                      1,         __atomic_add_fetch(&next_id, 1, __ATOMIC_RELAXED)};
+  *image = (GpuImage){pixels, w, h,
+                      mask,   1, __atomic_add_fetch(&image_ids, 1, __ATOMIC_RELAXED)};
   return image;
+}
+
+GpuImage *gpu_image_create(const GpuPixels *p) {
+  return pixels_ok(p) ? image_wrap(pixels_copy(p), p->width, p->height, p->mask != 0)
+                      : NULL;
 }
 
 void gpu_image_retain(GpuImage *image) {
@@ -440,31 +471,245 @@ static int command_clip(GpuBuilder *b, const AppPaint *p) {
                                  s->kind == APP_SHAPE_CIRCLE ? 2 : 1);
 }
 
+static void raster_lock(void) {
+  while (__atomic_test_and_set(&rasters.lock, __ATOMIC_ACQUIRE)) {
+  }
+}
+
+static void raster_unlock(void) {
+  __atomic_clear(&rasters.lock, __ATOMIC_RELEASE);
+}
+
+static GpuImage *raster_find(const RasterKey *key) {
+  GpuImage *image = NULL;
+  raster_lock();
+  for (size_t i = 0; i < rasters.count && !image; i++) {
+    Raster *r = &rasters.entries[i];
+    if (!memcmp(&r->key, key, sizeof *key)) {
+      r->used = ++rasters.clock;
+      image = r->image;
+      gpu_image_retain(image);
+    }
+  }
+  raster_unlock();
+  return image;
+}
+
+static void raster_store(const RasterKey *key, GpuImage *image) {
+  size_t bytes = (size_t)image->width * image->height * (image->mask ? 1 : 4);
+  if (bytes > RASTER_BYTES) {
+    return;
+  }
+  raster_lock();
+  while (rasters.count &&
+         (rasters.count == RASTER_ENTRIES || rasters.bytes + bytes > RASTER_BYTES)) {
+    size_t oldest = 0;
+    for (size_t i = 1; i < rasters.count; i++) {
+      if (rasters.entries[i].used < rasters.entries[oldest].used) {
+        oldest = i;
+      }
+    }
+    rasters.bytes -= rasters.entries[oldest].bytes;
+    gpu_image_release(rasters.entries[oldest].image);
+    rasters.entries[oldest] = rasters.entries[--rasters.count];
+  }
+  if (grow((void **)&rasters.entries, &rasters.capacity, rasters.count + 1,
+           sizeof(Raster))) {
+    gpu_image_retain(image);
+    rasters.entries[rasters.count++] = (Raster){*key, image, bytes, ++rasters.clock};
+    rasters.bytes += bytes;
+  }
+  raster_unlock();
+}
+
+static void scale_paint(CssBorderPaint *p, float s) {
+  for (int i = 0; i < 8; i++) {
+    p->radius[i] *= s;
+  }
+  for (int i = 0; i < 4; i++) {
+    p->width[i] *= s;
+    p->background.clip[i] *= s;
+  }
+  for (int i = 0; i < 2; i++) {
+    p->background.origin[i] *= s;
+    p->background.area[i] *= s;
+    p->background.size[i] *= s;
+    p->background.offset[i] *= s;
+  }
+}
+
+static void scale_length(CssNumeric *n, float s) {
+  if (n->unit == CSS_NUM_PX) {
+    n->value *= s;
+  }
+}
+
+static void scale_gradient(CssGradient *g, float s) {
+  for (int i = 0; i < 2; i++) {
+    scale_length(&g->center[i], s);
+    scale_length(&g->radius[i], s);
+  }
+  for (unsigned i = 0; i < g->count && i < CSS_GRADIENT_STOPS; i++) {
+    scale_length(&g->stops[i].position, s);
+    scale_length(&g->stops[i].hint, s);
+  }
+}
+
+static int raster_size(const AppRect *r, float scale, int *w, int *h) {
+  *w = (int)lroundf(r->w * scale);
+  *h = (int)lroundf(r->h * scale);
+  return *w > 0 && *h > 0 && *w <= 16384 && *h <= 16384 &&
+         (size_t)*w * (size_t)*h <= 16u * 1024 * 1024;
+}
+
+static unsigned char *bytes_from_words(uint32_t *words, size_t count) {
+  unsigned char *bytes = (unsigned char *)words;
+  for (size_t i = 0; i < count; i++) {
+    uint32_t p = words[i];
+    bytes[i * 4] = (unsigned char)(p >> 16);
+    bytes[i * 4 + 1] = (unsigned char)(p >> 8);
+    bytes[i * 4 + 2] = (unsigned char)p;
+    bytes[i * 4 + 3] = (unsigned char)(p >> 24);
+  }
+  return bytes;
+}
+
+static GpuImage *box_raster(const RasterKey *key) {
+  int w, h;
+  AppRect local = {
+      .w = key->w, .h = key->h, .color = key->color, .css_box = key->paint};
+  if (!raster_size(&local, key->scale, &w, &h)) {
+    return NULL;
+  }
+  CssGradient gradient = key->gradient;
+  scale_paint(&local.css_box, key->scale);
+  scale_gradient(&gradient, key->scale);
+  local.w = w;
+  local.h = h;
+  local.background_gradient = key->gradient_set ? &gradient : NULL;
+  uint32_t *words = malloc((size_t)w * h * 4);
+  for (int y = 0; words && y < h; y += RASTER_TILE) {
+    for (int x = 0; words && x < w; x += RASTER_TILE) {
+      unsigned tw = w - x < RASTER_TILE ? w - x : RASTER_TILE;
+      unsigned th = h - y < RASTER_TILE ? h - y : RASTER_TILE;
+      if (!css_border_raster(&local, x, y, tw, th, words + (size_t)y * w + x, w, 1)) {
+        free(words);
+        words = NULL;
+      }
+    }
+  }
+  return words ? image_wrap(bytes_from_words(words, (size_t)w * h), w, h, 0) : NULL;
+}
+
+static GpuImage *gradient_raster(const RasterKey *key) {
+  int w, h;
+  AppRect local = {.w = key->w, .h = key->h};
+  CssGradientPaint paint;
+  if (!raster_size(&local, key->scale, &w, &h) ||
+      !css_gradient_prepare(&key->gradient, key->w, key->h, &paint)) {
+    return NULL;
+  }
+  uint32_t *words = malloc((size_t)w * h * 4);
+  for (int y = 0; words && y < h; y++) {
+    for (int x = 0; x < w; x++) {
+      uint32_t c =
+          css_gradient_sample(&paint, (x + .5) / key->scale, (y + .5) / key->scale);
+      unsigned a = c >> 24;
+      words[(size_t)y * w + x] =
+          (a << 24) | ((((c >> 16) & 255) * a + 127) / 255 << 16) |
+          ((((c >> 8) & 255) * a + 127) / 255 << 8) | (((c & 255) * a + 127) / 255);
+    }
+  }
+  return words ? image_wrap(bytes_from_words(words, (size_t)w * h), w, h, 0) : NULL;
+}
+
+static GpuImage *shadow_raster(const RasterKey *key) {
+  int w, h;
+  unsigned char *mask =
+      key->scale == 1 ? ui_mask_shadow(key->w, key->h, key->radius, &key->shadow,
+                                       UI_MASK_SAMPLES_4, &w, &h)
+                      : ui_mask_shadow_scaled(key->w, key->h, key->radius, &key->shadow,
+                                              key->scale, UI_MASK_SAMPLES_4, &w, &h);
+  return image_wrap(mask, w, h, 1);
+}
+
+static GpuImage *raster(int kind, const AppRect *r, const BoxShadow *shadow,
+                        float scale) {
+  RasterKey key;
+  memset(&key, 0, sizeof key);
+  key.kind = kind;
+  key.w = r->w;
+  key.h = r->h;
+  key.radius = r->radius;
+  key.scale = scale;
+  if (kind == RasterShadow) {
+    key.shadow = *shadow;
+  } else if (kind == RasterBox) {
+    key.color = r->color;
+    memcpy(&key.paint, &r->css_box, sizeof key.paint);
+  }
+  if (kind != RasterShadow && r->background_gradient) {
+    key.gradient_set = 1;
+    memcpy(&key.gradient, r->background_gradient, sizeof key.gradient);
+  }
+  GpuImage *image = raster_find(&key);
+  if (!image) {
+    image = kind == RasterShadow ? shadow_raster(&key)
+            : kind == RasterBox  ? box_raster(&key)
+                                 : gradient_raster(&key);
+    if (image) {
+      raster_store(&key, image);
+    }
+  }
+  return image;
+}
+
+static int raster_draw(GpuBuilder *b, int kind, const AppRect *r,
+                       const BoxShadow *shadow, float radius, uint32_t tint) {
+  float scale = b->scene->capture.scale;
+  GpuImage *image = raster(kind, r, shadow, scale);
+  if (!image) {
+    return fail(b, kind == RasterShadow ? "shadow raster failed"
+                                        : "CSS box raster failed");
+  }
+  float w = r->w, h = r->h, x = r->x, y = r->y;
+  if (kind == RasterShadow) {
+    w = image->width / scale;
+    h = image->height / scale;
+    x += shadow->x - (w - r->w) / 2;
+    y += shadow->y - (h - r->h) / 2;
+  }
+  int ok = gpu_builder_image(b, image, x, y, w, h, radius, tint, 0, 0, 1, 1);
+  gpu_image_release(image);
+  return ok;
+}
+
 static int box(GpuBuilder *b, const AppRect *r) {
   for (int i = r->shadows.count - 1; i >= 0; i--) {
     const BoxShadow *s = &r->shadows.layers[i];
-    int w, h;
-    unsigned char *mask =
-        ui_mask_shadow(r->w, r->h, r->radius, s, UI_MASK_SAMPLES_4, &w, &h);
-    if (!mask) {
-      return fail(b, "shadow mask failed");
-    }
-    int pad = ui_mask_shadow_pad(s->blur, s->spread);
-    GpuPixels p = {mask, w, h, (size_t)w, 1};
     uint32_t c = (uint32_t)(s->color << 8) | (s->color >> 24);
-    int ok =
-        gpu_builder_texture(b, &p, r->x + s->x - pad, r->y + s->y - pad, w, h, 0, c);
-    free(mask);
-    if (!ok) {
+    if (!raster_draw(b, RasterShadow, r, s, 0, c)) {
       return 0;
     }
   }
-  if (r->appearance.kind || r->css_box.active || r->background_gradient) {
-    return b->scene->capture.box ? b->scene->capture.box(b->scene->capture.user, b, r)
-                                 : fail(b, "CSS/native box provider unavailable");
+  if (r->w <= 0 || r->h <= 0) {
+    return 1;
   }
-  return gpu_builder_rect(b, r->x, r->y, r->w, r->h, r->radius, r->border, r->color,
-                          r->border_color);
+  if (r->appearance.kind) {
+    return b->scene->capture.box ? b->scene->capture.box(b->scene->capture.user, b, r)
+                                 : fail(b, "native appearance provider unavailable");
+  }
+  if (r->css_box.active) {
+    return raster_draw(b, RasterBox, r, NULL, 0, 0xffffffff);
+  }
+  if (!r->background_gradient) {
+    return gpu_builder_rect(b, r->x, r->y, r->w, r->h, r->radius, r->border, r->color,
+                            r->border_color);
+  }
+  return gpu_builder_rect(b, r->x, r->y, r->w, r->h, r->radius, 0, r->color, 0) &&
+         raster_draw(b, RasterGradient, r, NULL, r->radius, 0xffffffff) &&
+         gpu_builder_rect(b, r->x, r->y, r->w, r->h, r->radius, r->border,
+                          STYLE_TRANSPARENT, r->border_color);
 }
 
 static int group_begin(GpuBuilder *b, int opacity) {
@@ -682,6 +927,16 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   rgb(a->bg, s->background);
   if (capture) {
     s->capture = *capture;
+  }
+  if (!s->capture.scale) {
+    s->capture.scale = 1;
+  }
+  if (!(s->capture.scale > 0 && s->capture.scale <= 16)) {
+    free(s);
+    if (capacity) {
+      snprintf(error, capacity, "invalid capture scale");
+    }
+    return NULL;
   }
   GpuBuilder b = {.scene = s, .error = error, .error_size = capacity};
   b.atlas[0].page = b.atlas[1].page = -1;

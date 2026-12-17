@@ -1,6 +1,8 @@
 #include "platform/gpu/renderer.h"
 #include "platform/gpu/three_snapshot.h"
 #include "platform/gpu/internal.h"
+#include "ui/css/border_types.h"
+#include "ui/css/gradient.h"
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
 #include <assert.h>
@@ -287,6 +289,55 @@ static void image_test(GpuRenderer *renderer) {
   gpu_renderer_forget(renderer);
 }
 
+static void css_test(GpuRenderer *renderer) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 128;
+  rect(a, 10, 10, 40, 40, 0, 0x0000ff);
+  CssBorderPaint *paint = &a->rect[0].css_box;
+  paint->active = 1;
+  for (int i = 0; i < 4; i++) {
+    paint->width[i] = 4;
+    paint->color[i] = 0xffff0000;
+    paint->style[i] = CSS_BORDER_SOLID;
+    paint->shape[i] = 1;
+  }
+  CssGradient gradient = {.direction_y = 1, .count = 2};
+  gradient.stops[0].color = 0xffff0000;
+  gradient.stops[1].color = 0xff0000ff;
+  rect(a, 60, 10, 20, 40, 6, 0x00ff00);
+  a->rect[1].background_gradient = &gradient;
+  GpuCapture capture = {0};
+  char error[128];
+  GpuScene *first = gpu_scene_capture(a, &capture, error, sizeof error);
+  GpuScene *second = gpu_scene_capture(a, &capture, error, sizeof error);
+  assert(first && second && first->texture_count == 2);
+  assert(first->textures[0].image &&
+         first->textures[0].image == second->textures[0].image);
+  assert(first->textures[1].image == second->textures[1].image);
+  gpu_renderer_viewport(renderer, 0, 0);
+  assert(gpu_renderer_draw(renderer, first, 0, 0) == 1);
+  int before = textures;
+  assert(gpu_renderer_draw(renderer, second, 0, 0) == 1 && textures == before);
+  pixel(12, 30, 255, 0, 0);
+  pixel(30, 30, 0, 0, 255);
+  pixel(70, 12, 239, 0, 16);
+  pixel(70, 48, 10, 0, 245);
+  pixel(60, 10, 0, 0, 0);
+  capture.scale = 2;
+  GpuScene *dense = gpu_scene_capture(a, &capture, error, sizeof error);
+  assert(dense && dense->textures[0].image->width == 80 &&
+         dense->textures[1].image->height == 80);
+  capture.scale = -1;
+  assert(!gpu_scene_capture(a, &capture, error, sizeof error));
+  assert(!strcmp(error, "invalid capture scale"));
+  gpu_renderer_forget(renderer);
+  gpu_scene_destroy(first);
+  gpu_scene_destroy(second);
+  gpu_scene_destroy(dense);
+  free(a);
+}
+
 static App *scene_app(void) {
   App *a = calloc(1, sizeof *a);
   assert(a);
@@ -384,10 +435,11 @@ int main(void) {
     abort();
   }
   assert(retained == released + 1);
-  assert(s->texture_count == 2);
+  assert(s->texture_count == 3);
   assert(gpu_scene_batch_count(s) == 8);
   for (size_t i = 0; i < s->texture_count; i++) {
-    assert(s->textures[i].width == 1024 && s->textures[i].height < 64);
+    assert(s->textures[i].image ||
+           (s->textures[i].width == 1024 && s->textures[i].height < 64));
   }
   a->rect[0].color = 0x00ff00;
   free(a);
@@ -444,15 +496,14 @@ int main(void) {
   gpu_scene_destroy(s);
   assert(released == retained);
   image_test(renderer);
+  css_test(renderer);
   gpu_renderer_destroy(renderer);
   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   eglDestroySurface(display, surface);
   eglDestroyContext(display, context);
   eglTerminate(display);
   puts("gpu_scene_test: passed immutable capture, batching, glyph atlas, textures, "
-       "rounded/ellipse clips, opacity, transform, shadow, Three, density, shared "
-       "images "
-       "and idle "
-       "submission");
+       "rounded/ellipse clips, opacity, transform, shadow, CSS boxes, Three, density, "
+       "shared images and idle submission");
   return 0;
 }

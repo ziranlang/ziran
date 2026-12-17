@@ -18,6 +18,33 @@ typedef struct {
   int page, x, y, row;
 } Atlas;
 
+typedef struct {
+  GpuImage *image;
+  int x, y;
+} Placement;
+
+typedef struct {
+  uint64_t id;
+  int x, y;
+} PlacementKey;
+
+enum { PAGE_ENTRIES = 64, PAGE_BYTES = 64 << 20 };
+
+typedef struct {
+  PlacementKey *list;
+  size_t count;
+  int height;
+  uint64_t hash, used;
+  GpuImage *image;
+} GlyphPage;
+
+static struct {
+  GlyphPage *entries;
+  size_t count, capacity, bytes;
+  uint64_t clock;
+  char lock;
+} glyph_pages;
+
 enum { RASTER_ENTRIES = 256, RASTER_BYTES = 32 << 20, RASTER_TILE = 512 };
 
 enum { RasterShadow, RasterBox, RasterGradient };
@@ -54,7 +81,9 @@ struct GpuBuilder {
   char *error;
   size_t error_size;
   int failed;
-  Atlas atlas[2];
+  Atlas atlas[2], glyphs;
+  Placement *placed;
+  size_t placed_count, placed_capacity;
   int group_count;
   int groups[GPU_MAX_GROUPS];
   float alpha[GPU_MAX_GROUPS];
@@ -243,6 +272,17 @@ static unsigned char *pixels_copy(const GpuPixels *p) {
   return copy;
 }
 
+static void fix_uv(GpuScene *s, int page, int height) {
+  for (size_t i = 0; i < s->batch_count; i++) {
+    const GpuBatch *g = &s->batches[i];
+    if (g->kind == GPU_DRAW && g->texture == page) {
+      for (int j = g->first; j < g->first + g->count; j++) {
+        s->vertices[j].uv[1] /= height;
+      }
+    }
+  }
+}
+
 static void page_close(GpuBuilder *b, Atlas *a) {
   if (a->page < 0) {
     return;
@@ -256,29 +296,45 @@ static void page_close(GpuBuilder *b, Atlas *a) {
     t->pixels = p;
   }
   t->height = height;
-  for (size_t i = 0; i < s->batch_count; i++) {
-    const GpuBatch *g = &s->batches[i];
-    if (g->kind == GPU_DRAW && g->texture == a->page) {
-      for (int j = g->first; j < g->first + g->count; j++) {
-        s->vertices[j].uv[1] /= height;
-      }
-    }
-  }
+  fix_uv(s, a->page, height);
   a->page = -1;
 }
 
-static int atlas_place(GpuBuilder *b, const GpuPixels *p, int *x, int *y) {
-  Atlas *a = &b->atlas[p->mask ? 1 : 0];
-  int w = p->width + 2, h = p->height + 2, c = p->mask ? 1 : 4;
+static void blit(unsigned char *page, int c, int x, int y, const GpuPixels *p) {
+  size_t pitch = (size_t)GPU_ATLAS_EDGE * c, span = (size_t)p->width * c;
+  for (int row = -1; row <= p->height; row++) {
+    int from = row < 0 ? 0 : row < p->height ? row : p->height - 1;
+    const unsigned char *in = p->pixels + (size_t)from * p->stride;
+    unsigned char *out = page + (size_t)(y + 1 + row) * pitch + (size_t)x * c;
+    memcpy(out, in, c);
+    memcpy(out + c, in, span);
+    memcpy(out + c + span, in + span - c, c);
+  }
+}
+
+static int shelf(Atlas *a, int w, int h) {
   if (a->page >= 0 && a->x + w > GPU_ATLAS_EDGE) {
     a->x = 0;
     a->y += a->row;
     a->row = 0;
   }
-  if (a->page >= 0 && a->y + h > GPU_ATLAS_EDGE) {
-    page_close(b, a);
+  return a->page >= 0 && a->y + h <= GPU_ATLAS_EDGE;
+}
+
+static void advance(Atlas *a, int w, int h, int *x, int *y) {
+  *x = a->x + 1;
+  *y = a->y + 1;
+  a->x += w;
+  if (h > a->row) {
+    a->row = h;
   }
-  if (a->page < 0) {
+}
+
+static int atlas_place(GpuBuilder *b, const GpuPixels *p, int *x, int *y) {
+  Atlas *a = &b->atlas[p->mask ? 1 : 0];
+  int w = p->width + 2, h = p->height + 2, c = p->mask ? 1 : 4;
+  if (!shelf(a, w, h)) {
+    page_close(b, a);
     unsigned char *page = calloc((size_t)GPU_ATLAS_EDGE * GPU_ATLAS_EDGE, c);
     if (!page) {
       fail(b, "atlas allocation failed");
@@ -290,23 +346,119 @@ static int atlas_place(GpuBuilder *b, const GpuPixels *p, int *x, int *y) {
     }
     a->x = a->y = a->row = 0;
   }
-  unsigned char *page = b->scene->textures[a->page].pixels;
-  size_t pitch = (size_t)GPU_ATLAS_EDGE * c, span = (size_t)p->width * c;
-  for (int row = -1; row <= p->height; row++) {
-    int from = row < 0 ? 0 : row < p->height ? row : p->height - 1;
-    const unsigned char *in = p->pixels + (size_t)from * p->stride;
-    unsigned char *out = page + (size_t)(a->y + 1 + row) * pitch + (size_t)a->x * c;
-    memcpy(out, in, c);
-    memcpy(out + c, in, span);
-    memcpy(out + c + span, in + span - c, c);
-  }
-  *x = a->x + 1;
-  *y = a->y + 1;
-  a->x += w;
-  if (h > a->row) {
-    a->row = h;
-  }
+  blit(b->scene->textures[a->page].pixels, c, a->x, a->y, p);
+  advance(a, w, h, x, y);
   return a->page;
+}
+
+static void pages_lock(void) {
+  while (__atomic_test_and_set(&glyph_pages.lock, __ATOMIC_ACQUIRE)) {
+  }
+}
+
+static void pages_unlock(void) {
+  __atomic_clear(&glyph_pages.lock, __ATOMIC_RELEASE);
+}
+
+static GpuImage *page_find(const PlacementKey *list, size_t count, int height,
+                           uint64_t h) {
+  GpuImage *image = NULL;
+  pages_lock();
+  for (size_t i = 0; i < glyph_pages.count && !image; i++) {
+    GlyphPage *page = &glyph_pages.entries[i];
+    if (page->hash == h && page->count == count && page->height == height &&
+        !memcmp(page->list, list, count * sizeof *list)) {
+      page->used = ++glyph_pages.clock;
+      image = page->image;
+      gpu_image_retain(image);
+    }
+  }
+  pages_unlock();
+  return image;
+}
+
+static void page_store(const PlacementKey *list, size_t count, int height, uint64_t h,
+                       GpuImage *image) {
+  size_t bytes = (size_t)image->width * image->height;
+  PlacementKey *copy = malloc(count * sizeof *copy);
+  if (!copy) {
+    return;
+  }
+  memcpy(copy, list, count * sizeof *copy);
+  pages_lock();
+  while (glyph_pages.count && (glyph_pages.count == PAGE_ENTRIES ||
+                               glyph_pages.bytes + bytes > PAGE_BYTES)) {
+    size_t oldest = 0;
+    for (size_t i = 1; i < glyph_pages.count; i++) {
+      if (glyph_pages.entries[i].used < glyph_pages.entries[oldest].used) {
+        oldest = i;
+      }
+    }
+    GlyphPage *old = &glyph_pages.entries[oldest];
+    glyph_pages.bytes -= (size_t)old->image->width * old->image->height;
+    gpu_image_release(old->image);
+    free(old->list);
+    *old = glyph_pages.entries[--glyph_pages.count];
+  }
+  if (grow((void **)&glyph_pages.entries, &glyph_pages.capacity, glyph_pages.count + 1,
+           sizeof(GlyphPage))) {
+    gpu_image_retain(image);
+    glyph_pages.entries[glyph_pages.count++] =
+        (GlyphPage){copy, count, height, h, ++glyph_pages.clock, image};
+    glyph_pages.bytes += bytes;
+    copy = NULL;
+  }
+  pages_unlock();
+  free(copy);
+}
+
+static GpuImage *image_wrap(unsigned char *, int, int, int);
+
+static void glyph_page_close(GpuBuilder *b) {
+  Atlas *a = &b->glyphs;
+  if (a->page < 0) {
+    return;
+  }
+  GpuScene *s = b->scene;
+  int height = a->y + a->row;
+  PlacementKey *list = b->failed ? NULL : malloc(b->placed_count * sizeof *list);
+  uint64_t h = 14695981039346656037ull ^ (uint64_t)height;
+  for (size_t i = 0; list && i < b->placed_count; i++) {
+    const Placement *p = &b->placed[i];
+    list[i] = (PlacementKey){p->image->id, p->x, p->y};
+    uint64_t words[2] = {p->image->id, (uint64_t)(unsigned)p->x << 32 | (unsigned)p->y};
+    for (int k = 0; k < 2; k++) {
+      h = (h ^ words[k]) * 0x100000001b3ull;
+      h ^= h >> 29;
+    }
+  }
+  GpuImage *page = list ? page_find(list, b->placed_count, height, h) : NULL;
+  if (list && !page) {
+    unsigned char *pixels = calloc((size_t)GPU_ATLAS_EDGE * height, 1);
+    for (size_t i = 0; pixels && i < b->placed_count; i++) {
+      const Placement *p = &b->placed[i];
+      GpuPixels pixels_in = {p->image->pixels, p->image->width, p->image->height,
+                             (size_t)p->image->width, 1};
+      blit(pixels, 1, p->x, p->y, &pixels_in);
+    }
+    page = image_wrap(pixels, GPU_ATLAS_EDGE, height, 1);
+    if (page) {
+      page_store(list, b->placed_count, height, h, page);
+    }
+  }
+  free(list);
+  for (size_t i = 0; i < b->placed_count; i++) {
+    gpu_image_release(b->placed[i].image);
+  }
+  b->placed_count = 0;
+  if (!page) {
+    fail(b, "glyph page composition failed");
+  } else {
+    GpuTexture *t = &s->textures[a->page];
+    *t = (GpuTexture){NULL, GPU_ATLAS_EDGE, height, 1, 0, page->id, page};
+    fix_uv(s, a->page, height);
+  }
+  a->page = -1;
 }
 
 static int atlas_quad(GpuBuilder *b, const GpuPixels *p, float x, float y, float w,
@@ -410,6 +562,51 @@ int gpu_builder_image(GpuBuilder *b, GpuImage *image, float x, float y, float w,
   float c[4], uv[4] = {u0, v0, u1, v1};
   rgba(tint, c);
   return quad(b, id, x, y, w, h, r, 0, image->mask ? 2 : 1, c, uv);
+}
+
+int gpu_builder_glyph_image(GpuBuilder *b, GpuImage *mask, float x, float y, float w,
+                            float h, unsigned long color, float u0, float v0, float u1,
+                            float v1) {
+  if (b->failed) {
+    return 0;
+  }
+  if (!mask || !mask->mask) {
+    return fail(b, "glyph image must be a mask");
+  }
+  if (!(w > 0 && h > 0)) {
+    return isfinite(w) && isfinite(h) ? 1 : fail(b, "non-finite geometry");
+  }
+  float c[4];
+  rgb(color, c);
+  if (mask->width > GPU_ATLAS_EDGE - 2 || mask->height > GPU_ATLAS_EDGE - 2) {
+    uint32_t tint = (uint32_t)(color & 0xffffffu) << 8 |
+                    (color == STYLE_TRANSPARENT ? 0 : style_background_alpha(color));
+    return gpu_builder_image(b, mask, x, y, w, h, 0, tint, u0, v0, u1, v1);
+  }
+  Atlas *a = &b->glyphs;
+  int pw = mask->width + 2, ph = mask->height + 2;
+  if (!shelf(a, pw, ph)) {
+    glyph_page_close(b);
+    if (b->failed) {
+      return 0;
+    }
+    a->page = texture_add(b, NULL, GPU_ATLAS_EDGE, GPU_ATLAS_EDGE, 1);
+    if (a->page < 0) {
+      return 0;
+    }
+    a->x = a->y = a->row = 0;
+  }
+  if (!grow((void **)&b->placed, &b->placed_capacity, b->placed_count + 1,
+            sizeof *b->placed)) {
+    return fail(b, "glyph placement allocation failed");
+  }
+  gpu_image_retain(mask);
+  b->placed[b->placed_count++] = (Placement){mask, a->x, a->y};
+  int tx, ty;
+  advance(a, pw, ph, &tx, &ty);
+  float uv[4] = {(tx + u0 * mask->width) / GPU_ATLAS_EDGE, ty + v0 * mask->height,
+                 (tx + u1 * mask->width) / GPU_ATLAS_EDGE, ty + v1 * mask->height};
+  return quad(b, a->page, x, y, w, h, 0, 0, 2, c, uv);
 }
 
 int gpu_builder_glyph(GpuBuilder *b, const GpuPixels *p, float x, float y,
@@ -946,7 +1143,7 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
     return NULL;
   }
   GpuBuilder b = {.scene = s, .error = error, .error_size = capacity};
-  b.atlas[0].page = b.atlas[1].page = -1;
+  b.atlas[0].page = b.atlas[1].page = b.glyphs.page = -1;
   memcpy(b.state.matrix, identity, sizeof identity);
   State stack[GPU_MAX_GROUPS];
   int depth = 0;
@@ -999,6 +1196,11 @@ GpuScene *gpu_scene_capture(const App *a, const GpuCapture *capture, char *error
   }
   page_close(&b, &b.atlas[0]);
   page_close(&b, &b.atlas[1]);
+  glyph_page_close(&b);
+  for (size_t i = 0; i < b.placed_count; i++) {
+    gpu_image_release(b.placed[i].image);
+  }
+  free(b.placed);
   if (b.failed) {
     gpu_scene_destroy(s);
     return NULL;

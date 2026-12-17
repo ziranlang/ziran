@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Render the repository docs into the website.
 
-Each Markdown file under docs/ and the current ZX image specification become pages under site/docs/. Relative
+Each Markdown file under docs/ becomes a page under site/docs/. Relative
 links to other repository files are rewritten to their Gitea blob URLs so the
-rendered pages never reference paths that do not exist on the site.
+rendered pages never reference paths that do not exist on the site. The
+retired /docs/zx page becomes a pointer to the canonical /zx specification.
 
 The guide list on site/docs.html is regenerated between its
 "generated:docs" markers.
@@ -20,7 +21,6 @@ import markdown
 from markdown.extensions.toc import slugify
 from site_assets import version_assets
 from site_header import site_header
-from site_zx_figures import expand as expand_figures
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs'
@@ -50,7 +50,6 @@ FOOTER = '''  </article></div>
 
 DESCRIPTIONS = {
     'architecture': 'From one ZX image to the interpreter, browser or native code.',
-    'zx': 'Current portable image, typed operations, verification and reference bytes.',
     'embedding': 'Host a ZX interface inside an X11 window.',
     'ui-components': 'Components, layouts, forms and reactive bindings.',
     'windows': 'Build tools and native executables for Windows.',
@@ -82,7 +81,7 @@ def rewrite_links(html: str, source: Path) -> str:
         if repo_path.startswith('..'):
             return match.group(0)
         if ROOT / repo_path == ZX:
-            target = 'zx.html'
+            target = '../zx.html'
         elif repo_path.startswith('docs/') and (ROOT / repo_path).is_file() and repo_path.endswith('.md'):
             target = f'{Path(repo_path).stem}.html'
         else:
@@ -98,9 +97,9 @@ def render(sources: list[Path] | None = None) -> list[tuple[str, str, str]]:
     OUT.mkdir(parents=True, exist_ok=True)
     pages = []
     if sources is None:
-        sources = [ZX, *sorted(DOCS.glob('*.md'))]
+        sources = sorted(DOCS.glob('*.md'))
     for source in sources:
-        name = 'zx' if source == ZX else source.stem
+        name = source.stem
         text = source.read_text(encoding='utf-8')
         heading_match = re.search(r'^#\s+(.+)$', text, re.MULTILINE)
         heading = heading_match.group(1).strip() if heading_match else name
@@ -117,18 +116,6 @@ def render(sources: list[Path] | None = None) -> list[tuple[str, str, str]]:
         body = rewrite_links(body, source)
         body = re.sub(r'^<h1[^>]*>.*?</h1>\n?', '', body, count=1, flags=re.DOTALL)
         navigation = extra_styles = ''
-        if name == 'zx':
-            extra_styles = '<link rel="stylesheet" href="../assets/zx.css">'
-            links = ''.join(
-                f'<a href="#{item["id"]}">{escape(item["name"])}</a>'
-                for section in converter.toc_tokens[0]['children']
-                for item in [section, *section['children']]
-            )
-            navigation = ('<nav class="page-toc" aria-label="Format specification">'
-                          '<a href="../zx.html">← ZX overview</a>'
-                          + links + '</nav>')
-            body = body.replace('<table>', '<div class="zx-table"><table>').replace('</table>', '</table></div>')
-            body = expand_figures(body, text)
         page = HEADER.format(
             navigation=navigation, extra_styles=extra_styles, header=site_header(f'docs/{name}'),
             title=title, name=name, heading=heading, heading_id=slugify(heading, '-'),
@@ -139,6 +126,29 @@ def render(sources: list[Path] | None = None) -> list[tuple[str, str, str]]:
         pages.append((name, heading, description))
         print(f'{target.relative_to(ROOT)} ({len(page)} bytes)')
     return pages
+
+
+POINTER = '''  <p>The ZX01 specification moved to
+  <a href="../zx.html">ziran-lang.org/zx</a>.</p>
+'''
+
+
+def write_pointer() -> None:
+    """One-line pointer for the retired /docs/zx page."""
+    heading = 'ZX01 specification'
+    page = HEADER.format(
+        navigation='', extra_styles='', header=site_header('docs/zx'),
+        title=heading, name='zx', heading=heading, heading_id=slugify(heading, '-'),
+        description='Moved to the canonical ZX01 specification.',
+    ) + POINTER + FOOTER
+    # The pointer's canonical URL is the page it points at, and the meta
+    # refresh sends browsers straight there.
+    page = page.replace('<link rel="canonical" href="https://ziran-lang.org/docs/zx">',
+                        '<link rel="canonical" href="https://ziran-lang.org/zx">'
+                        '<meta http-equiv="refresh" content="0; url=../zx.html">')
+    target = OUT / 'zx.html'
+    target.write_text(page, encoding='utf-8')
+    print(f'{target.relative_to(ROOT)} pointer ({len(page)} bytes)')
 
 
 def update_hub(pages: list[tuple[str, str, str]]) -> None:
@@ -158,6 +168,7 @@ def update_hub(pages: list[tuple[str, str, str]]) -> None:
 
 def main() -> None:
     pages = render()
+    write_pointer()
     update_hub(pages)
     sitemap = ROOT / 'site' / 'sitemap.xml'
     text = sitemap.read_text(encoding='utf-8')

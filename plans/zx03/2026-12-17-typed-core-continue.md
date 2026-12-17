@@ -90,18 +90,59 @@ while I verified and remain unstaged for their owner. My commit contains
 only my three hunks. Temporary debug instrumentation (ZX03_DEBUG prints,
 dbg_pc) was removed before the commit; the tree is clean of it.
 
+## Image-size work (main assignment, 2026-12-17 evening)
+
+Owner asked why images are huge (Breeze 62.3 MB, Diary 11.9 MB). Findings
+per item, all verified on the tree, gates green:
+
+1. **Debug-only data**: nothing to strip for the four apps. TSX and C99
+   frontends emit no debug ops — binding names (V3_DEBUG_SCOPE) and source
+   paths only exist on Lua-decoded images. V3_LINE stays: it is already the
+   compact file:line mechanism error reporting needs. No release/debug
+   switch was added because there is no debug-only payload to gate.
+2. **Whole-image dead code** (commit `1aa87c1ca`, pushed): implemented and
+   sound — roots are entry/view/root init; a library module is live only
+   when reachable code touches its slots (GLOBAL_GET/SET); DIRECT is a call
+   edge; CLOSURE/LUA_CALL immediates escape. Yield measured on the real
+   apps: Diary dropped 1 function and 1 module of 10,970/210 (~1.7 KB).
+   The images carry essentially no dead code: every linked module is
+   imported and read by reachable code, and the runtime eagerly runs every
+   live module's initializer, which constructs its full export surface.
+   Strict-mode measurement (entry/view/root only): 29 of 10,970 Diary
+   functions are the app's own — the rest is reachable through module
+   slot reads, so trimming further needs a host-visible export manifest,
+   which changes what hosts may call (owner call, not done).
+3. **Font subsetting**: Breeze's ~2 MB font is an app resource; subsetting
+   needs build-time font tooling (charset scan + subset), not an encode
+   change. Left as a follow-up for the owner to place.
+4. **Dyn vs typed code size**: paired by name on Breeze, typed functions
+   are currently BIGGER (527 pairs: 3.70 MB typed vs 1.54 MB dyn). The
+   lever with real megabytes is compact typed-op emission in the inference
+   lane's lowering, not dead code.
+
+Per-app sizes with the private canonical compiler (`--target zx01`, all
+exit 0; make check green from BUILD_DIR=work/typed-continue/build):
+Breeze 62,360,492; Practice 45,296,232; Diary 11,916,196; Studio 4,635,656
+(first Studio zx01 measurement). Sizes move within ±0.03% of the pre-prune
+builds — the mass is reachable code, all-by-value string tables (~1.35 MB
+text on Diary, most of it referenced) and resources (41.4 MB of Practice
+packs in Breeze, already routed via the Android lane).
+
+Note: the private-check flow needs the private compiler built first
+(`make BUILD_DIR=work/typed-continue/build <targets>`) because the npm
+check chain uses the `./ziran` wrapper, which reads $BUILD_DIR.
+
 ## Still queued (charter order)
 
 2. Suite environment gaps: libgsf via module system or owner admin popup;
    private null audio sink; LuaJIT oracle.
-3. Fresh full162 campaign under bench.lock (CPU31) + composed report.
-4. Diagnose and fix SVD/lyon/tinyexpr aborts.
+3. Diagnose and fix SVD/lyon/tinyexpr aborts.
+   (full162 campaign moved to agy-ziran-benchmarks-full-and-gui per main's
+   coordination 2026-12-17; coordinate with that lane on bench.lock.)
 
 ## Blockers / notes
 
-- /mnt/storage below the 100 GiB desktop_run build reserve (99.4–99.6 GiB);
-  background wait armed; the Lua lane is reserve-blocked too. ~1.5 GB of this
-  lane's regenerable scratch already deleted.
+- Storage reserve cleared (158 GiB free on /mnt/storage at 16:25).
 - No reachable Breeze managed session for task `5ff088dab...` — the
   builds-restored relay could not be delivered directly; `agent_feedback`
   alias `harmony` misroutes to Aurea sessions (one harmless internal-coordination

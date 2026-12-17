@@ -387,7 +387,7 @@ struct ZxFunction {
 };
 
 typedef struct {
-  uint32_t name, slot, signature;
+  uint32_t name, slot;
   unsigned char type;
 } ZxExport;
 

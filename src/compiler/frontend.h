@@ -38,7 +38,6 @@ SourceModule *frontend_script(Frontend *, const char *path, const char *source,
 const char *frontend_script_path(Frontend *, SourceModule *, Node *);
 void frontend_script_call(Frontend *, SourceModule *, Node *);
 
-Node *frontend_binary_signature(Frontend *, SourceModule *, uint32_t signature);
 SourceModule **frontend_package_imports(Frontend *, ZxRuntime *input);
 void frontend_bind_package(Frontend *, uint32_t module, SourceModule *target);
 void frontend_link_strings(ZxInstruction, uint32_t *map, uint32_t count, int relocate);
@@ -182,4 +181,5 @@ void frontend_implicit_bindings(Node *pattern);
 Type *frontend_tuple_member(Frontend *, Type *, Node *index);
 void frontend_exports(Frontend *, SourceModule *);
 void frontend_type_declarations(Frontend *, SourceModule *, FILE *);
+void frontend_value_declarations(Frontend *, SourceModule *, FILE *);
 #endif

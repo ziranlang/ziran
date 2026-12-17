@@ -44,8 +44,9 @@ this subset. Type declarations cover more operations than the runtime.
 
 ## Supported source constructs
 
-- Static relative TypeScript/TSX imports and `.zx` imports with embedded public
-  types; generated `.zx.d.ts` companions support editors. Named exports and default values. Dependency initialization is
+- Static relative TypeScript/TSX imports and `.zx` imports. A `.zx` import is
+  typed by the `.zx.d.ts` file that the build writes beside the image; the image
+  carries no source-language types. Named exports and default values. Dependency initialization is
   ordered; cyclic initialization and external package runtimes are rejected.
 - Source `import type` bindings are checked without initializing or emitting the
   type-only dependency. Cycles between source type declarations are allowed.

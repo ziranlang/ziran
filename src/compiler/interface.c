@@ -1,4 +1,5 @@
 #include "frontend.h"
+#include "binding_name.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -415,6 +416,27 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
   append(out, t->kind <= ZX_NULL ? names[t->kind] : "unknown");
 }
 
+void frontend_value_declarations(Frontend *f, SourceModule *m, FILE *out) {
+  for (Symbol *s = m->scope->symbols; s; s = s->next) {
+    if (s->is_type || !(s->declaration->flags & F_EXPORT)) {
+      continue;
+    }
+    Text text = {.frontend = f, .module = m, .scope = m->scope};
+    Type *seen[128];
+    signature(&text, frontend_symbol_type(f, s), s->declaration, seen, 0);
+    if (!strcmp(s->name, "default")) {
+      fprintf(out, "declare const _default: %s;\nexport default _default;\n",
+              text.data);
+    } else if (binding_needs_alias(s->name)) {
+      fprintf(out, "declare const _kw_%s: %s;\nexport { _kw_%s as %s };\n", s->name,
+              text.data, s->name, s->name);
+    } else {
+      fprintf(out, "export declare const %s: %s;\n", s->name, text.data);
+    }
+    free(text.data);
+  }
+}
+
 void frontend_type_declarations(Frontend *f, SourceModule *m, FILE *out) {
   Scope *scopes[] = {m->scope, m->type_exports};
   for (size_t i = 0; i < 2; i++) {
@@ -482,18 +504,12 @@ void frontend_exports(Frontend *f, SourceModule *m) {
     }
     Type *type = frontend_symbol_type(f, target);
     int kind = frontend_kind(type);
-    // Mixed unions and unknown use ZX's dynamic slot tag. Their complete
-    // TypeScript type is retained in the serialized signature below.
-    Text text = {.frontend = f, .module = m, .scope = m->scope};
-    Type *seen[128];
-    signature(&text, type, n, seen, 0);
     module->exports =
         realloc(module->exports, (module->export_count + 1) * sizeof *module->exports);
     if (!module->exports) {
       zx_error("out of memory");
     }
     module->exports[module->export_count++] =
-        (ZxExport){frontend_name(f, s->name), slot, frontend_name(f, text.data), kind};
-    free(text.data);
+        (ZxExport){frontend_name(f, s->name), slot, kind};
   }
 }

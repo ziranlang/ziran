@@ -19,7 +19,6 @@ export function isCurrentZxImage(bytes: Uint8Array): boolean {
 export interface ZxExport {
   name: number;
   slot: number;
-  signature: number;
   type: number;
 }
 
@@ -148,7 +147,6 @@ export function decode(
     exports: Array.from({ length: word() }, () => ({
       name: word(),
       slot: word(),
-      signature: word(),
       type: word()
     }))
   }));

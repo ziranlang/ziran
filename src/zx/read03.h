@@ -1380,7 +1380,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     for (uint32_t k = 0; k < m->slots; k++) {
       require03(in, word(in) == V3_DYN, "unsupported global type");
     }
-    m->export_count = vector03(in, 16);
+    m->export_count = vector03(in, 12);
     m->exports = alloc(m->export_count, sizeof *m->exports);
     uint32_t *names = alloc(m->export_count, 2 * sizeof(uint32_t));
     for (uint32_t j = 0; j < m->export_count; j++) {
@@ -1388,7 +1388,6 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
       e->name = index03(in, text);
       name03(in, p, e->name, names, m->export_count);
       e->slot = index03(in, m->slots);
-      e->signature = index03(in, text);
       e->type = 255;
       require03(in, word(in) == UINT32_MAX, "unsupported typed export");
     }

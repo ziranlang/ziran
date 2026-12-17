@@ -1519,7 +1519,6 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
       ZxExport *e = &m->exports[j];
       push(g, e->name);
       push(g, e->slot);
-      push(g, e->signature);
       push(g, NONE);
     }
   }

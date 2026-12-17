@@ -5103,8 +5103,7 @@ void c99_lower(C99 *c) {
   for (CFn *fn = c->functions; fn; fn = fn->next) {
     if (fn->defined && !fn->is_static) {
       zm->exports[zm->export_count++] =
-          (ZxExport){frontend_name(f, fn->name), (uint32_t)fn->slot,
-                     frontend_name(f, "any"), ZX_FUNCTION};
+          (ZxExport){frontend_name(f, fn->name), (uint32_t)fn->slot, ZX_FUNCTION};
     }
   }
 }

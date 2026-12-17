@@ -411,6 +411,25 @@ static inline ZxValue zx_typed_memory(ZxRuntime *r, unsigned op, ZxValue x, ZxVa
   switch (op) {
   case ZX_MEMORY_TEXT:
     return zx_utf8(r, (const char *)m->base + zx_typed_address(x));
+  case ZX_MEMORY_TEXT_BYTES:
+    return zx_utf8_bytes(r, (const char *)m->base + zx_typed_address(x),
+                         zx_typed_address(y));
+  case ZX_MEMORY_ARRAY: {
+    uint32_t address = zx_typed_address(x), count = zx_typed_address(y);
+    if (count > (UINT32_MAX - address) / 4 || count > m->size / 4) {
+      zx_error("invalid memory operation");
+    }
+    ZxValue *values = malloc(count ? count * sizeof *values : sizeof *values);
+    if (!values) {
+      zx_error("out of memory");
+    }
+    for (uint32_t i = 0; i < count; i++) {
+      values[i] = zx_memory_load_value(m, address + 4 * i);
+    }
+    ZxValue array = zx_array(r, values, count);
+    free(values);
+    return array;
+  }
   case ZX_MEMORY_DATA: {
     uint32_t a = zx_typed_address(x);
     ZxHeap *bytes = y.heap;

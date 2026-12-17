@@ -121,19 +121,21 @@ enum {
 
 /* memory operations: a, b and c are i32 unless noted. */
 enum {
-  ZX_MEMORY_ALLOC,   /* size -> address */
-  ZX_MEMORY_FREE,    /* address */
-  ZX_MEMORY_RESIZE,  /* address size -> address */
-  ZX_MEMORY_COPY,    /* to from bytes, overlap-safe */
-  ZX_MEMORY_FILL,    /* address byte bytes */
-  ZX_MEMORY_COMPARE, /* left right bytes -> -1, 0 or 1 */
-  ZX_MEMORY_ZEROED,  /* count size -> address */
-  ZX_MEMORY_TEXT,    /* address -> dyn text of NUL-terminated UTF-8 */
-  ZX_MEMORY_ENTER,   /* bytes -> shadow stack frame address */
-  ZX_MEMORY_LEAVE,   /* bytes */
-  ZX_MEMORY_LENGTH,  /* address -> bytes before NUL */
-  ZX_MEMORY_DATA,    /* address dyn-bytes: copy the bytes */
-  ZX_MEMORY_UTF8,    /* dyn text -> new NUL-terminated UTF-8 allocation */
+  ZX_MEMORY_ALLOC,      /* size -> address */
+  ZX_MEMORY_FREE,       /* address */
+  ZX_MEMORY_RESIZE,     /* address size -> address */
+  ZX_MEMORY_COPY,       /* to from bytes, overlap-safe */
+  ZX_MEMORY_FILL,       /* address byte bytes */
+  ZX_MEMORY_COMPARE,    /* left right bytes -> -1, 0 or 1 */
+  ZX_MEMORY_ZEROED,     /* count size -> address */
+  ZX_MEMORY_TEXT,       /* address -> dyn text of NUL-terminated UTF-8 */
+  ZX_MEMORY_ENTER,      /* bytes -> shadow stack frame address */
+  ZX_MEMORY_LEAVE,      /* bytes */
+  ZX_MEMORY_LENGTH,     /* address -> bytes before NUL */
+  ZX_MEMORY_DATA,       /* address dyn-bytes: copy the bytes */
+  ZX_MEMORY_UTF8,       /* dyn text -> new NUL-terminated UTF-8 allocation */
+  ZX_MEMORY_TEXT_BYTES, /* address bytes -> dyn text of exactly bytes of UTF-8 */
+  ZX_MEMORY_ARRAY,      /* address count -> dyn array of count stored values */
   ZX_MEMORY_OPERATIONS
 };
 
@@ -156,15 +158,17 @@ static inline uint32_t zx03_store_type(uint32_t kind) {
 /* Operand count, operand types and result type of a memory operation. */
 static inline uint32_t zx03_memory_shape(uint32_t op, uint32_t *operands,
                                          uint32_t *result) {
-  static const unsigned char counts[] = {1, 1, 2, 3, 3, 3, 2, 1, 1, 1, 1, 2, 1};
+  static const unsigned char counts[] = {1, 1, 2, 3, 3, 3, 2, 1, 1, 1, 1, 2, 1, 2, 2};
   for (int i = 0; i < 3; i++) {
     operands[i] = V3_I32;
   }
-  *result = op == ZX_MEMORY_FREE || op == ZX_MEMORY_COPY || op == ZX_MEMORY_FILL ||
-                    op == ZX_MEMORY_LEAVE || op == ZX_MEMORY_DATA
-                ? V3_VOID
-            : op == ZX_MEMORY_TEXT ? V3_DYN
-                                   : V3_I32;
+  *result =
+      op == ZX_MEMORY_FREE || op == ZX_MEMORY_COPY || op == ZX_MEMORY_FILL ||
+              op == ZX_MEMORY_LEAVE || op == ZX_MEMORY_DATA
+          ? V3_VOID
+      : op == ZX_MEMORY_TEXT || op == ZX_MEMORY_TEXT_BYTES || op == ZX_MEMORY_ARRAY
+          ? V3_DYN
+          : V3_I32;
   if (op == ZX_MEMORY_DATA) {
     operands[1] = V3_DYN;
   }

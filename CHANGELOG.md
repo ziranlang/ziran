@@ -1684,6 +1684,13 @@
 - Require `new` for weak-reference and finalization constructors. Validate
   weak targets and cleanup callbacks before reading `newTarget.prototype`.
 
+- Turn C byte ranges into ZX strings and C value storage into ZX arrays in one
+  bulk step. `zxv_string_from_utf8(bytes, count)` and `zxv_array_from(values,
+  count)` lower to shared memory instructions instead of per-unit loops, so
+  decoding 32 KiB of UTF-8 takes microseconds instead of tens of milliseconds;
+  `zxv_string` keeps its NUL-terminated form and malformed UTF-8 becomes
+  U+FFFD in every path.
+
 ### TypeScript
 
 - Distinguish duplicate fields from method overloads, infer class indexes from

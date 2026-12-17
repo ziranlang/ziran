@@ -57,11 +57,11 @@ samples. These reports describe separate frozen builds, not one universal score.
 The [measurement summary](migration.md) and [report index](suites/run-status.json)
 link the current evidence.
 
-| Workload                                                            | Current result                                             | Remaining gap                                                                        |
-| ------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| [Shovey, seven Linux pairs](suites/shovey-current-20261216.md)      | ZX04 658.292 ms; LÖVE with LuaJIT 1,211.593 ms             | 1.84051× speedup; the 2× target needs another 52.4955 ms saved                       |
-| [cleverWASM, 76 Linux pairs](suites/cleverwasm-current-20261217.md) | ZX04 takes 199.91× as long, geometric mean of warm medians | All 76 favor cleverWASM; 86 of 162 inputs remain unpaired                            |
-| [WASM-4, nine browser workloads](suites/wasm4-current-20261217.md) | ZX04 takes 1.24× as long, geometric mean of medians | ZX04 wins three of nine. Monochrome sprites take 1.96× as long. |
+| Workload                                                            | Current result                                             | Remaining gap                                                     |
+| ------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| [Shovey, seven Linux pairs](suites/shovey-current-20261217.md)      | ZX04 716.044 ms; LÖVE with LuaJIT 1,536.698 ms             | 2.146094× rendered speedup; 2× target met; game-logic gaps remain |
+| [cleverWASM, 76 Linux pairs](suites/cleverwasm-current-20261217.md) | ZX04 takes 199.91× as long, geometric mean of warm medians | All 76 favor cleverWASM; 86 of 162 inputs remain unpaired         |
+| [WASM-4, nine browser workloads](suites/wasm4-current-20261217.md)  | ZX04 takes 1.24× as long, geometric mean of medians        | ZX04 wins three of nine. Monochrome sprites take 1.96× as long.   |
 
 The cleverWASM profiles recorded zero interpreted entries. The WASM-4 cartridge
 compiled all 31 image bodies to JavaScript and linked nine numeric Wasm roots.

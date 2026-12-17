@@ -26,6 +26,13 @@ export interface SceneModule {
   zxUiPaste?: (text: string) => void;
   zxUiFailure?: (error: unknown) => void;
   zxUiWake?: () => void;
+  zxUiEditor?: (
+    visible: number,
+    x: number,
+    y: number,
+    width: number,
+    height: number
+  ) => void;
 }
 
 export interface SceneView {
@@ -96,7 +103,15 @@ export function mountScene(
   canvas.tabIndex = 0;
   canvas.style.cssText =
     "position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none";
-  container.replaceChildren(canvas);
+  const field = document.createElement("textarea");
+  field.setAttribute("autocapitalize", "off");
+  field.setAttribute("autocomplete", "off");
+  field.setAttribute("spellcheck", "false");
+  field.tabIndex = -1;
+  field.style.cssText =
+    "position:fixed;left:0;top:0;width:1px;height:1px;padding:0;border:0;margin:0;opacity:0;resize:none;overflow:hidden;pointer-events:none;caret-color:transparent";
+  container.replaceChildren(canvas, field);
+  let composing = false;
   let closed = false;
   let frame = 0;
   let timer = 0;
@@ -204,6 +219,48 @@ export function mountScene(
     input(() => withString(value, (pointer) => wasm._zx_web_ui_paste(pointer)));
   wasm.zxUiFailure = fail;
   wasm.zxUiWake = () => input(() => check(wasm._zx_web_ui_update()));
+  wasm.zxUiEditor = (visible, x, y, width, height) => {
+    if (visible) {
+      const box = canvas.getBoundingClientRect();
+      field.style.left = `${box.left + x}px`;
+      field.style.top = `${box.top + y}px`;
+      field.style.width = `${Math.max(1, width)}px`;
+      field.style.height = `${Math.max(1, height)}px`;
+      if (document.activeElement !== field) {
+        field.focus({ preventScroll: true });
+      }
+    } else if (document.activeElement === field) {
+      canvas.focus({ preventScroll: true });
+    }
+  };
+  const typedKey = (event: KeyboardEvent, typed: string) => {
+    const key = keysym(event);
+    if (!key) {
+      return;
+    }
+    if (
+      !((event.ctrlKey || event.metaKey) && browserKeys.has(event.key)) &&
+      !/^F(5|11|12)$/.test(event.key)
+    ) {
+      event.preventDefault();
+    }
+    input(() =>
+      check(
+        withString(typed, (pointer) =>
+          wasm._zx_web_ui_key(key, pointer, modifiers(event))
+        )
+      )
+    );
+  };
+  const commit = () => {
+    const value = field.value;
+    field.value = "";
+    if (value) {
+      input(() =>
+        check(withString(value, (pointer) => wasm._zx_web_ui_key(0, pointer, 0)))
+      );
+    }
+  };
   const pointerCall = (
     kind: number,
     x: number,
@@ -366,24 +423,48 @@ export function mountScene(
       canvas,
       "keydown",
       (event: KeyboardEvent) => {
-        const key = keysym(event);
-        if (!key) {
+        const printable =
+          [...event.key].length === 1 && !event.ctrlKey && !event.metaKey;
+        typedKey(event, printable ? event.key : "");
+      }
+    ],
+    [
+      field,
+      "keydown",
+      (event: KeyboardEvent) => {
+        if (event.isComposing || composing) {
           return;
         }
-        if (
-          !((event.ctrlKey || event.metaKey) && browserKeys.has(event.key)) &&
-          !/^F(5|11|12)$/.test(event.key)
-        ) {
-          event.preventDefault();
+        const printable =
+          [...event.key].length === 1 && !event.ctrlKey && !event.metaKey;
+        const paste = (event.ctrlKey || event.metaKey) && /^[vV]$/.test(event.key);
+        if (!printable && !paste) {
+          typedKey(event, "");
         }
-        const typed = [...event.key].length === 1 && !event.ctrlKey && !event.metaKey;
-        input(() =>
-          check(
-            withString(typed ? event.key : "", (pointer) =>
-              wasm._zx_web_ui_key(key, pointer, modifiers(event))
-            )
-          )
-        );
+      }
+    ],
+    [
+      field,
+      "compositionstart",
+      () => {
+        composing = true;
+      }
+    ],
+    [
+      field,
+      "compositionend",
+      () => {
+        composing = false;
+        commit();
+      }
+    ],
+    [
+      field,
+      "input",
+      (event: InputEvent) => {
+        if (!event.isComposing && !composing) {
+          commit();
+        }
       }
     ]
   ];
@@ -415,6 +496,7 @@ export function mountScene(
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     observer.disconnect();
+    field.remove();
     densityQuery?.removeEventListener("change", onDensity);
     for (const [target, name, listener] of listeners) {
       target.removeEventListener(name, listener);
@@ -422,6 +504,7 @@ export function mountScene(
     delete wasm.zxUiPaste;
     delete wasm.zxUiFailure;
     delete wasm.zxUiWake;
+    delete wasm.zxUiEditor;
     try {
       check(wasm._zx_web_ui_close());
     } finally {

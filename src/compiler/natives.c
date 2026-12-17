@@ -173,10 +173,13 @@ static char *module_source(Driver *d, const char *directory, const char *value) 
   size_t edge = canonical ? strlen(canonical) : 0;
   char *encoder = host_realpath(driver_path(d, d->root, "src/compiler/zx03.c"));
   char *fiber = host_realpath(driver_path(d, d->root, "src/zx/fiber.c"));
+  char *context = host_realpath(driver_path(d, d->root, "src/zx/context.c"));
   int builtin =
       !strcmp(directory, core) && resolved &&
       ((canonical && !strncmp(resolved, canonical, edge) && resolved[edge] == '/') ||
-       (encoder && !strcmp(resolved, encoder)) || (fiber && !strcmp(resolved, fiber)));
+       (encoder && !strcmp(resolved, encoder)) || (fiber && !strcmp(resolved, fiber)) ||
+       (context && !strcmp(resolved, context)));
+  free(context);
   free(fiber);
   free(encoder);
   free(canonical);

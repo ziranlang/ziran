@@ -1,6 +1,7 @@
 /* Linked only into the host's optional compiler library. The C ABI between
    the executor and emitted code is identical to the packaged LLVM path. */
-#include "guest.h"
+#include "llvm_code.h"
+#include <stdio.h>
 #include <llvm-c/Analysis.h>
 #include <llvm-c/Core.h>
 #include <llvm-c/ExecutionEngine.h>
@@ -154,9 +155,9 @@ zx_guest_compile(ZxGuestCode *code, const ZxGuestSymbol *symbols, const char *ir
   }
   LLVMTargetMachineRef target = LLVMGetExecutionEngineTargetMachine(engine);
   LLVMPassBuilderOptionsRef passes = LLVMCreatePassBuilderOptions();
-  LLVMErrorRef error =
-      LLVMRunPasses(owned, "always-inline,function(early-cse,instcombine,simplifycfg)",
-                    target, passes);
+  LLVMErrorRef error = LLVMRunPasses(
+      owned, "always-inline,function(mem2reg,early-cse,instcombine,simplifycfg)",
+      target, passes);
   LLVMDisposePassBuilderOptions(passes);
   if (error) {
     char *reason = LLVMGetErrorMessage(error);

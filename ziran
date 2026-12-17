@@ -27,6 +27,10 @@ if [ "${1:-}" = icons ]; then
     make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-icons"
     exec "$BUILD_DIR/ziran-icons" "$@"
 fi
+# LLVM remains an explicit host mode, loaded only when native loops are requested.
+case "${ZIRAN_ZX04_JIT:-0}" in
+    1|profile) make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/libzxguest.so" ;;
+esac
 # A current checkout can check dependencies and compile in one process.
 # Older drivers and custom Make settings use Make's own dependency query.
 if [ "${1:-}" = run ] && [ -x "$BUILD_DIR/ziran-compile" ] &&

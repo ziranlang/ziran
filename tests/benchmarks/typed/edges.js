@@ -103,8 +103,81 @@ function mixedBigInt() {
   print(calls);
 }
 
+function printRemainder(value) {
+  print(String(value) + "/" + String(1 / value));
+}
+
+function wordRemainders() {
+  const boundaries = [-2147483648, -2147483647, -6, -1, 0, 6, 2147483647, 4294967295];
+  for (const x of boundaries) {
+    for (const y of [-2147483648, -3, -1, 0, 1, 3, 2147483647, 4294967295]) {
+      printRemainder((x & 0xffffffff) % (y & 0xffffffff));
+      printRemainder((x >>> 0) % (y >>> 0));
+      printRemainder((x & 0xffffffff) % (y >>> 0));
+      printRemainder((x >>> 0) % (y & 0xffffffff));
+    }
+  }
+  for (const pair of [
+    [-0, 3],
+    [-6, 3],
+    [-7.5, 2],
+    [7, 2.5],
+    [Infinity, 3],
+    [-Infinity, 3],
+    [7, Infinity],
+    [7, NaN]
+  ]) {
+    const x = pair[0],
+      y = pair[1];
+    printRemainder(x % y);
+    printRemainder((x & 0xffffffff) % y);
+    printRemainder(x % (y >>> 0));
+  }
+  let coercions = "";
+  const left = {
+    valueOf() {
+      coercions += "L";
+      return -6;
+    }
+  };
+  const right = {
+    valueOf() {
+      coercions += "R";
+      return 3;
+    }
+  };
+  for (const masked of [false, true]) {
+    coercions = "";
+    printRemainder(masked ? (left & 0xffffffff) % (right >>> 0) : left % right);
+    print(coercions);
+  }
+  for (const value of [7n % 3n, -7n % 3n, 7n % -3n, -7n % -3n]) {
+    print(String(value));
+  }
+  for (const kind of [0, 1, 2]) {
+    try {
+      const value = kind === 0 ? 7n % 0n : kind === 1 ? 7n % 3 : 7 % 3n;
+      print(String(value));
+    } catch (error) {
+      print(kind === 0 ? error instanceof RangeError : error instanceof TypeError);
+    }
+  }
+  for (const flag of [true, false]) {
+    let changing = flag ? -7 & 0xffffffff : "7.5";
+    for (let i = 0; i < 4; ++i) {
+      try {
+        printRemainder(changing % (3 >>> 0));
+      } catch (error) {
+        print(error instanceof TypeError);
+      }
+      changing = i === 0 ? -0 : i === 1 ? 9n : flag ? Infinity : -4.5;
+    }
+  }
+}
+
 export function main() {
   mixedBigInt();
+  wordRemainders();
   for (const flag of [true, false]) {
     print(sameTag(flag));
     mixed(flag);

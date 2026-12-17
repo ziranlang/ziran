@@ -43,7 +43,7 @@ def measure(cmd, expected, profile=None, cache=None, jit=False):
     elapsed = time.perf_counter_ns() - start
     output = result.stdout
     if jit and profile:
-        match = re.fullmatch(rb'ZX04 JIT attempts=(\d+) compiled=(\d+) bytes=(\d+) '
+        match = re.fullmatch(rb'ZX04 LLVM JIT attempts=(\d+) compiled=(\d+) bytes=(\d+) '
                              rb'compile_ns=(\d+) entries=(\d+) iterations=(\d+)\n', result.stderr)
         if not match:
             raise RuntimeError(f'Invalid JIT profile: {result.stderr[:180]!r}')
@@ -162,7 +162,7 @@ def compare(name, work, runs, jit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runs', type=int, default=8)
-    parser.add_argument('--jit', action='store_true', help='Measure the Linux x86-64 loop JIT')
+    parser.add_argument('--jit', action='store_true', help='Measure the Linux LLVM loop JIT')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if args.runs < 1:
@@ -171,10 +171,13 @@ def main():
     os.chdir(ROOT)
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS',
                 'ZIRAN_EXECUTION_PROFILE', 'ZIRAN_CPU_PROFILE', 'ZIRAN_HEAP_PROFILE',
-                'ZIRAN_ZX04_JIT', 'ZIRAN_ZX04_TRAIN', 'ZIRAN_ZX04_PROFILE'):
+                'ZIRAN_ZX04_JIT', 'ZIRAN_ZX04_LLVM', 'ZIRAN_ZX04_TRAIN', 'ZIRAN_ZX04_PROFILE'):
         os.environ.pop(key, None)
     os.environ.update(ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(ROOT / 'build'))
     subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], check=True)
+    if args.jit:
+        subprocess.run(['make', '-s', '-j1', 'build/libzxguest.so'], check=True)
+        os.environ['ZIRAN_ZX04_LLVM'] = str(ROOT / 'build/libzxguest.so')
     with tempfile.TemporaryDirectory(prefix='zx-python-') as directory:
         work = Path(directory)
         binaries = [Path(shutil.copy2(ROOT / 'build' / name, work))
@@ -184,6 +187,8 @@ def main():
                        'CPython': Path(sys.executable), 'python/run.py': HERE / 'run.py',
                        'tk/run.py': HERE.parent / 'tk/run.py',
                        **{name + '.py': HERE / (name + '.py') for name in CASES}})
+        if args.jit:
+            inputs['libzxguest.so'] = ROOT / 'build/libzxguest.so'
         tools = {k: digest(p) for k, p in inputs.items()}
         cases = {name: compare(name, work / name, args.runs, args.jit) for name in CASES}
         if (tools != {k: digest(p) for k, p in inputs.items()} or

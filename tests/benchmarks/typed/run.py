@@ -13,7 +13,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-SOURCES = [HERE / x for x in ('words.c', 'consumer.lua', 'edges.js', 'guest.tsx', 'host.ts')]
+SOURCES = [HERE / x for x in ('words.c', 'signed-div.c', 'consumer.lua', 'edges.js', 'guest.tsx', 'host.ts')]
 SOURCES += [HERE.parent / 'backends' / x for x in ('fixture.ts', 'effects.ts')]
 ENV = {k: v for k, v in os.environ.items() if not k.startswith('ZIRAN_')}
 
@@ -34,11 +34,34 @@ def run(*cmd, env=ENV, expected=None):
     return elapsed
 
 
+def signed_div_reference():
+    def i32(value):
+        return (value + 2**31) % 2**32 - 2**31
+
+    values = (-2147483648, -2147483647, -65537, -3, -1, 0, 1, 3, 65537, 2147483647)
+    pairs = [(x, y) for x in values for y in values if y]
+    state = 0x80000000
+    for _ in range(1000):
+        state = (state * 1664525 + 1013904223) % 2**32
+        x = i32(state)
+        state = (state * 1664525 + 1013904223) % 2**32
+        pairs.append((x, i32(state | 1)))
+    rows = []
+    for x, y in pairs:
+        quotient = abs(x) // abs(y)
+        if (x < 0) != (y < 0):
+            quotient = -quotient
+        # Form the remainder before wrapping the overflow quotient to i32.
+        rows.append(f'{x} {y} {i32(quotient)} {x - quotient * y}\n')
+    return ''.join(rows).encode()
+
+
 def references(folder):
     exe = folder / 'reference'
     run('clang-19', '-Wall', '-Wextra', '-Werror', '-std=c99', '-O2', HERE / 'words.c', '-o', exe)
     words = run(exe)
-    answers = {'words': words, 'consumer': b''.join(words.splitlines(True)[-2:])}
+    answers = {'words': words, 'consumer': b''.join(words.splitlines(True)[-2:]),
+               'signed-div': signed_div_reference()}
     for source in SOURCES:
         if source.stem not in ('edges', 'fixture', 'effects'):
             continue

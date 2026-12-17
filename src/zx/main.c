@@ -226,7 +226,7 @@ int main(int argc, char **argv) {
   ZxProgram *program = &runtime.program;
 #ifdef ZIRAN_POSIX_RUNNER
   const char *jit = getenv("ZIRAN_ZX04_JIT");
-#ifdef ZX_TRACE_X64
+#ifdef ZX_TRACE_LLVM
   ZxLoopCompiler compiler = {.runtime = &runtime};
   int report_jit = jit && !strcmp(jit, "profile");
 #endif
@@ -237,13 +237,11 @@ int main(int argc, char **argv) {
     if (providers.aot) {
       zx_error("the loop JIT requires direct ZX04 execution");
     }
-#ifdef ZX_TRACE_X64
-    if (!__builtin_cpu_supports("sse4.1")) {
-      zx_error("the ZX04 loop JIT requires SSE4.1");
-    }
+#ifdef ZX_TRACE_LLVM
+    zx_loop_open(&compiler);
     zx_loop_compiler = &compiler;
 #else
-    zx_error("the ZX04 loop JIT requires Linux x86-64");
+    zx_error("the ZX04 LLVM loop JIT requires the Linux host compiler");
 #endif
   }
   const char *profile_path = getenv("ZIRAN_EXECUTION_PROFILE");
@@ -353,14 +351,20 @@ int main(int argc, char **argv) {
   }
 #endif
   int status = runtime.exit_status;
+#ifdef ZX_TRACE_LLVM
+  if (zx_loop_compiler) {
+    zx_loop_finish(&compiler);
+  }
+#endif
   zx_dispose(&runtime);
-#ifdef ZX_TRACE_X64
+#ifdef ZX_TRACE_LLVM
   if (zx_loop_compiler) {
     zx_loop_compiler = NULL;
     free(compiler.output);
+    zx_loop_worker_drop(compiler.worker);
     if (report_jit) {
       fprintf(stderr,
-              "ZX04 JIT attempts=%u compiled=%u bytes=%u compile_ns=%" PRIu64
+              "ZX04 LLVM JIT attempts=%u compiled=%u bytes=%u compile_ns=%" PRIu64
               " entries=%" PRIu64 " iterations=%" PRIu64 "\n",
               compiler.attempts, compiler.compiled, compiler.bytes, compiler.compile_ns,
               compiler.entries, compiler.iterations);

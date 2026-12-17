@@ -8,6 +8,7 @@ X11GpuView *x11_gpu_view_open(const char *, Window, const GpuCapture *,
                               const GpuRenderHost *, void (*render_close)(void), char *,
                               size_t);
 int x11_gpu_view_draw(X11GpuView *, const App *, int exposed, char *, size_t);
+void x11_gpu_view_present(X11GpuView *);
 void x11_gpu_view_invalidate(X11GpuView *);
 void x11_gpu_view_close(X11GpuView *);
 #endif

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Read Linux X events on a dedicated thread that owns the display. The app
+  thread runs the VM, layout and scene capture and receives copied input;
+  window, clipboard and drag requests run on the X thread, exposures redraw
+  the retained GPU scene without waking the app, and frames are submitted to
+  the render thread without waiting for it.
+
 - Lex JSON.parse input with the shared `json` RFC 8259 rules that the native
   JSON provider also uses, keeping the runtime's fast path, messages and
   error positions.

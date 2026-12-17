@@ -1,6 +1,7 @@
 #include "gpu_view.h"
 #include "../../runtime/threading.h"
 #include "../../ui/damage.h"
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,14 +18,26 @@ struct X11GpuView {
   GpuRenderer *renderer;
   GpuScene *scene;
   char failure[256];
+  pthread_mutex_t lock;
+  GpuScene *pending, **discard;
+  size_t discards, discard_capacity;
+  int queued, force, failed;
+  char error[256];
 };
 
-typedef struct {
-  X11GpuView *view;
-  GpuScene *next;
-  int force, result;
-  char error[256];
-} Command;
+static void take_discards(X11GpuView *view, GpuScene ***scenes, size_t *count) {
+  *scenes = view->discard;
+  *count = view->discards;
+  view->discard = NULL;
+  view->discards = view->discard_capacity = 0;
+}
+
+static void destroy_scenes(GpuScene **scenes, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    gpu_scene_destroy(scenes[i]);
+  }
+  free(scenes);
+}
 
 static void open_render(void *payload) {
   X11GpuView *view = payload;
@@ -42,41 +55,82 @@ static void open_render(void *payload) {
 }
 
 static void draw_render(void *payload) {
-  Command *command = payload;
-  X11GpuView *view = command->view;
-  if (!view->renderer) {
-    command->result = -1;
-    snprintf(command->error, sizeof command->error, "%s",
-             view->failure[0] ? view->failure : "GPU renderer is unavailable");
-    gpu_scene_destroy(command->next);
-    command->next = NULL;
+  X11GpuView *view = payload;
+  GpuScene **discard;
+  size_t discards;
+  pthread_mutex_lock(&view->lock);
+  GpuScene *next = view->pending;
+  int force = view->force, failed = view->failed;
+  view->pending = NULL;
+  view->force = view->queued = 0;
+  take_discards(view, &discard, &discards);
+  pthread_mutex_unlock(&view->lock);
+  destroy_scenes(discard, discards);
+  char error[256] = "";
+  int result = 0;
+  if (failed) {
+    gpu_scene_destroy(next);
     return;
   }
-  GpuScene *next = command->next ? command->next : view->scene;
-  command->result = gpu_renderer_draw(view->renderer, next, 0, command->force);
-  if (command->result < 0) {
-    snprintf(command->error, sizeof command->error, "%s",
-             gpu_renderer_error(view->renderer));
-    gpu_renderer_forget(view->renderer);
+  if (!view->renderer) {
+    result = -1;
+    snprintf(error, sizeof error, "%s",
+             view->failure[0] ? view->failure : "GPU renderer is unavailable");
+    gpu_scene_destroy(next);
+  } else {
+    GpuScene *scene = next ? next : view->scene;
+    if (scene) {
+      result = gpu_renderer_draw(view->renderer, scene, 0, force);
+    }
+    if (result < 0) {
+      snprintf(error, sizeof error, "%s", gpu_renderer_error(view->renderer));
+      gpu_renderer_forget(view->renderer);
+    }
+    if (next) {
+      gpu_scene_destroy(view->scene);
+      view->scene = next;
+    }
+    if (result > 0 && !x11_gpu_present(view->context, error, sizeof error)) {
+      result = -1;
+    }
   }
-  if (command->next) {
-    gpu_scene_destroy(view->scene);
-    view->scene = command->next;
-  }
-  if (command->result > 0 &&
-      !x11_gpu_present(view->context, command->error, sizeof command->error)) {
-    command->result = -1;
+  if (result < 0) {
+    pthread_mutex_lock(&view->lock);
+    view->failed = 1;
+    snprintf(view->error, sizeof view->error, "%s", error);
+    pthread_mutex_unlock(&view->lock);
   }
 }
 
 static void close_render(void *payload) {
   X11GpuView *view = payload;
+  GpuScene **discard;
+  size_t discards;
+  pthread_mutex_lock(&view->lock);
+  GpuScene *pending = view->pending;
+  view->pending = NULL;
+  take_discards(view, &discard, &discards);
+  pthread_mutex_unlock(&view->lock);
   if (view->renderer && view->render_close) {
     view->render_close();
   }
   gpu_renderer_destroy(view->renderer);
   gpu_scene_destroy(view->scene);
+  gpu_scene_destroy(pending);
+  destroy_scenes(discard, discards);
   x11_gpu_close(view->context);
+}
+
+static int queue_draw(X11GpuView *view) {
+  if (view->queued) {
+    return 0;
+  }
+  if (zx_executor_submit(view->executor,
+                         (ZxTask){.run = draw_render, .payload = view})) {
+    return -1;
+  }
+  view->queued = 1;
+  return 0;
 }
 
 static void copy_error(char *error, size_t capacity, const char *message) {
@@ -102,16 +156,18 @@ X11GpuView *x11_gpu_view_open(const char *display, Window window,
   }
   view->render_close = render_close;
   view->window = window;
+  pthread_mutex_init(&view->lock, NULL);
   view->display = strdup(display);
   if (!view->display) {
     copy_error(error, capacity, "cannot allocate GPU view");
     free(view);
     return NULL;
   }
-  ZxExecutorConfig config = {.workers = 1, .capacity = 2, .name = "ZX render"};
+  ZxExecutorConfig config = {.workers = 1, .capacity = 2, .name = "zx-render"};
   view->executor = zx_executor_create(&config);
   if (!view->executor) {
     copy_error(error, capacity, "cannot create GPU render thread");
+    pthread_mutex_destroy(&view->lock);
     free(view->display);
     free(view);
     return NULL;
@@ -120,6 +176,7 @@ X11GpuView *x11_gpu_view_open(const char *display, Window window,
                          (ZxTask){.run = open_render, .payload = view})) {
     copy_error(error, capacity, "GPU initialization dispatch failed");
     zx_executor_destroy(view->executor);
+    pthread_mutex_destroy(&view->lock);
     free(view->display);
     free(view);
     return NULL;
@@ -133,30 +190,69 @@ int x11_gpu_view_draw(X11GpuView *view, const App *app, int exposed, char *error
     copy_error(error, capacity, "invalid GPU view or app");
     return -1;
   }
+  pthread_mutex_lock(&view->lock);
+  int failed = view->failed;
+  if (failed) {
+    copy_error(error, capacity, view->error);
+  }
+  pthread_mutex_unlock(&view->lock);
+  if (failed) {
+    return -1;
+  }
   AppClip damage;
   int changed = ui_damage_update(&view->damage, app, &damage);
   if (!changed && !exposed) {
     return 0;
   }
-  Command command = {.view = view, .force = exposed};
+  GpuScene *next = NULL;
   if (changed) {
-    command.next = gpu_scene_capture(app, &view->capture, error, capacity);
-    if (!command.next) {
+    next = gpu_scene_capture(app, &view->capture, error, capacity);
+    if (!next) {
       view->damage.valid = 0;
       return -1;
     }
   }
-  if (zx_executor_call(view->executor, draw_render, &command)) {
-    gpu_scene_destroy(command.next);
+  pthread_mutex_lock(&view->lock);
+  int stored = 1;
+  if (next && view->pending) {
+    if (view->discards == view->discard_capacity) {
+      size_t grown = view->discard_capacity ? view->discard_capacity * 2 : 4;
+      GpuScene **list = realloc(view->discard, grown * sizeof *list);
+      if (list) {
+        view->discard = list;
+        view->discard_capacity = grown;
+      }
+    }
+    stored = view->discards < view->discard_capacity;
+    if (stored) {
+      view->discard[view->discards++] = view->pending;
+    }
+  }
+  if (stored && next) {
+    view->pending = next;
+  }
+  view->force |= exposed;
+  int queued = stored ? queue_draw(view) : -1;
+  pthread_mutex_unlock(&view->lock);
+  if (!stored) {
+    gpu_scene_destroy(next);
+    view->damage.valid = 0;
+    copy_error(error, capacity, "out of memory for GPU scenes");
+    return -1;
+  }
+  if (queued < 0) {
     view->damage.valid = 0;
     copy_error(error, capacity, "GPU submission dispatch failed");
     return -1;
   }
-  if (command.result < 0) {
-    view->damage.valid = 0;
-    copy_error(error, capacity, command.error);
-  }
-  return command.result;
+  return 1;
+}
+
+void x11_gpu_view_present(X11GpuView *view) {
+  pthread_mutex_lock(&view->lock);
+  view->force = 1;
+  queue_draw(view);
+  pthread_mutex_unlock(&view->lock);
 }
 
 void x11_gpu_view_invalidate(X11GpuView *view) {
@@ -171,6 +267,7 @@ void x11_gpu_view_close(X11GpuView *view) {
   }
   zx_executor_call(view->executor, close_render, view);
   zx_executor_destroy(view->executor);
+  pthread_mutex_destroy(&view->lock);
   ui_damage_dispose(&view->damage);
   free(view->display);
   free(view);

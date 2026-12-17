@@ -385,6 +385,7 @@ void zx_ui_close(void) {
   select_dispose(&zx_ui.dropdown);
   choice_dispose(&zx_ui.choices);
   range_dispose(&zx_ui.ranges);
+  field_dispose(&zx_ui.fields);
   ui_popover_dispose(&zx_ui.popovers);
   ui_dialog_dispose(&zx_ui.dialogs);
   zx_ui.page = (PageGesture){0};

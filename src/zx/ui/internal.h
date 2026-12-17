@@ -12,6 +12,7 @@
 #include "../../ui/select.h"
 #include "../../ui/choice.h"
 #include "../../ui/range.h"
+#include "../../ui/fields.h"
 #include "../../ui/bounds.h"
 #include "../../ui/dialog.h"
 #include "../../ui/popover.h"
@@ -45,6 +46,7 @@ typedef struct {
   SelectMenu dropdown;
   ChoiceState choices;
   RangeState ranges;
+  FieldState fields;
   UiBounds measurements;
   DialogState dialogs;
   PopoverState popovers;

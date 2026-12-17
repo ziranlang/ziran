@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "packages.h"
 #include "distribution.h"
+#include "../zx/image.h"
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -87,6 +88,13 @@ char *package_read(Arena *arena, const char *path, size_t *length) {
   return bytes;
 }
 
+void package_check_image(const char *path, const char *bytes, size_t length) {
+  const char *ext = strrchr(path, '.');
+  if (ext && !strcmp(ext, ".zx") && !zx_image_is_current(bytes, length)) {
+    zx_error("invalid " ZX_IMAGE_MAGIC " package image header: %s", path);
+  }
+}
+
 static void verify_bytes(const char *path, const char *bytes, size_t length,
                          const char *expected) {
   char actual[65];
@@ -94,6 +102,7 @@ static void verify_bytes(const char *path, const char *bytes, size_t length,
   if (!package_hex(expected, 64) || strcmp(expected, actual)) {
     zx_error("SHA-256 mismatch for %s; run ziran install to restore local files", path);
   }
+  package_check_image(path, bytes, length);
 }
 
 char *package_verified(Arena *arena, const char *path, const char *expected,
@@ -201,6 +210,20 @@ ZxValue package_json(ZxRuntime *runtime, Arena *arena, const char *path) {
   size_t length;
   char *bytes = package_read(arena, path, &length);
   return zx_json_parse(runtime, zx_utf8_bytes(runtime, bytes, length), 0);
+}
+
+void package_check_format(ZxRuntime *r, Arena *arena, ZxValue manifest,
+                          const char *name) {
+  ZxValue format = package_field(r, manifest, "imageFormat");
+  if (format.type == ZX_VOID) {
+    return;
+  }
+  ZxValue entries = package_field(r, manifest, "entries");
+  if (entries.type != ZX_OBJECT || !entries.heap->length || format.type != ZX_STRING ||
+      strcmp(package_string(r, arena, format, "imageFormat"), ZX_IMAGE_MAGIC)) {
+    zx_error("%s: imageFormat requires public entries and must be " ZX_IMAGE_MAGIC,
+             name);
+  }
 }
 
 ZxValue package_manifest_dependencies(ZxRuntime *r, ZxValue manifest,
@@ -698,6 +721,7 @@ ZxValue package_link_manifest(ZxRuntime *r, Arena *arena, const char *name,
                                   "link name"))) {
     zx_error("local link %s points to another package: %s", name, path);
   }
+  package_check_format(r, arena, manifest, name);
   return manifest;
 }
 
@@ -1107,9 +1131,7 @@ char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
     }
     return path;
   }
-  ZxValue manifest =
-      link ? package_json(r, arena, package_path(arena, link, "zx-package.json"))
-           : record;
+  ZxValue manifest = link ? package_link_manifest(r, arena, name, link) : record;
   ZxValue entries = package_field(r, manifest, "entries");
   if (!entry) {
     entry = default_entry(r, entries, name);

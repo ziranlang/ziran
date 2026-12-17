@@ -29,6 +29,7 @@ import os
 import re
 import shlex
 import shutil
+import struct
 import subprocess
 import sys
 import tarfile
@@ -238,15 +239,15 @@ def toolchain_info(ziran_path):
     return info
 
 
-def check_image_format(package, path):
-    """Bind an explicitly versioned package to the image bytes it promises."""
-    if "imageFormat" not in package:
-        return
+def check_image_header(package, path):
+    """Require the same header as zx_image_is_current, even for untagged packages."""
     with open(path, "rb") as handle:
-        tag = handle.read(4)
-    if tag.decode("ascii", "replace") != package["imageFormat"]:
-        raise CommandError("%s requires imageFormat %s, got %r for %s" % (
-            package["name"], package["imageFormat"], tag, os.path.basename(path)))
+        header = handle.read(16)
+        size = os.fstat(handle.fileno()).st_size
+    expected = (pkg_manifest.IMAGE_FORMAT.encode("ascii"), pkg_manifest.IMAGE_VERSION, size, 0)
+    if len(header) != 16 or struct.unpack("<4sIII", header) != expected:
+        raise CommandError("%s: invalid %s image header in %s" % (
+            package["name"], pkg_manifest.IMAGE_FORMAT, os.path.basename(path)))
 
 
 def inspect_image(ziran_path, image_path):
@@ -396,7 +397,7 @@ def command_build(options):
     for key, spec in sorted(package.get("entries", {}).items()):
         image = os.path.join(output, key + ".zx")
         run([ziran_path, "build", spec["source"], "-o", image], cwd=root)
-        check_image_format(package, image)
+        check_image_header(package, image)
         api = inspect_image(ziran_path, image)
         if not has_runtime_code(api):
             raise CommandError(
@@ -556,12 +557,13 @@ def load_staged_publication(root, directory):
     package = pkg_manifest.load_package(root)
     if publication.get("imageFormat") != package.get("imageFormat"):
         raise CommandError("staged imageFormat differs from zx-package.json; rebuild")
+    pkg_manifest.validate_image_format(publication)
     for filename, expected in artifact_hashes(publication).items():
         path = os.path.join(directory, filename)
         if not os.path.isfile(path) or pkg_manifest.sha256_file(path) != expected:
             raise CommandError("staged artifact differs from its manifest: %s" % path)
     for record in publication.get("entries", {}).values():
-        check_image_format(package, os.path.join(directory, record["file"]))
+        check_image_header(package, os.path.join(directory, record["file"]))
     return data, publication
 
 
@@ -799,6 +801,7 @@ def validate_publication(reg, publication, name, ziran_path, workdir):
 
 def validate_artifacts(publication, name, ziran_path, files):
     """Check images, interfaces and packed host and asset files before extraction."""
+    pkg_manifest.validate_image_format(publication)
     for key, record in sorted(publication.get("entries", {}).items()):
         if not pkg_manifest.ENTRY_RE.match(key):
             raise CommandError("%s: invalid entry name %s" % (name, key))
@@ -818,7 +821,7 @@ def validate_artifacts(publication, name, ziran_path, files):
                 " the package file was truncated or tampered with"
                 % (name, record["file"], record["sha256"], digest)
             )
-        check_image_format(publication, files[record["file"]])
+        check_image_header(publication, files[record["file"]])
         if record.get("interface"):
             digest = pkg_manifest.sha256_file(files[record["interface"]])
             if digest != record["interface_sha256"]:
@@ -1087,12 +1090,13 @@ def command_verify(options):
             publication["name"], publication["commit"][:12], directory
         ))
         return 0
+    pkg_manifest.validate_image_format(publication)
     if not tree_matches(directory, publication):
         raise CommandError("%s does not match its manifest" % directory)
     ziran_path = find_ziran(options.ziran, directory)
     for key, record in sorted(publication.get("entries", {}).items()):
         image_path = os.path.join(directory, record["file"])
-        check_image_format(publication, image_path)
+        check_image_header(publication, image_path)
         api = inspect_image(ziran_path, image_path)
         if api != record["api"]:
             raise CommandError("entry %s API differs from the manifest" % key)

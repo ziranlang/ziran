@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Preserve exact integer projections across browser numeric moves and calls,
+  avoiding repeated conversions in drawing loops while retaining bounds checks
+  and specialization guards.
+
+- Avoid frame construction for proven numeric LLVM leaf calls, preserving live
+  callee guards, stack limits, debugging, collection and original entry counters.
+  Retain matching callee hints across control-flow joins.
+
+- Prepare Three animation lookup names once per model and avoid temporary roots
+  for numeric revision reads while continuing to observe every live pose change.
+
 - Compile guarded numeric calls directly between ZX04 native bodies while
   preserving closure identity, boxed return values, GC roots and call counters.
 

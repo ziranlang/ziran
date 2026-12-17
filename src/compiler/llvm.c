@@ -1297,10 +1297,11 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
           "%%locals, i32 %%argc) %s "
           "{\nentry:\n",
           exported ? "" : "internal ", id,
-          f->length >= 8192 ? "noinline optnone"
-          : heat > 0        ? "hot"
-          : heat < 0        ? "cold"
-                            : "");
+          f->length > 16384   ? "noinline optnone"
+          : f->length >= 8192 ? "noinline optsize"
+          : heat > 0          ? "hot"
+          : heat < 0          ? "cold"
+                              : "");
   if (has_set && !has_debug_scope) {
     /* One local shared by disjoint pairs. LLVM promotes it to SSA across
        arithmetic guards, with null on every exit that ran the runtime. */

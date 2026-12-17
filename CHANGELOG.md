@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Optimize LLVM bodies containing 8,192 through 16,384 instructions for size.
+  Preserve the existing optimization limit for larger bodies. Paired Linux
+  tests reduced 256-bit arithmetic time by 13.7% and Base64 time by 6.8%;
+  uncached packaging took longer.
+
 - Preserve exact array, object and normalized numeric result types in the shared
   graph encoder and reader. Allow proven boxed arguments on direct calls while
   retaining parameter signatures, coercion effects and SSA dominance checks.

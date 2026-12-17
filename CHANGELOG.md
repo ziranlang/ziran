@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Share ordered cached-hash key storage through Records and route Python
+  dictionary construction, lookup, mutation, copy, views and mapping patterns
+  through one C99 adapter. Preserve native Map aliases and compare callback
+  behavior with CPython.
+
+- Refresh cleverWASM and WASM-4 charts from complete frozen captures with
+  current samples, checksums and execution diagnostics. Make the ZX04 wire
+  specification self-contained and remove obsolete experiment summaries from
+  the current implementation and measurement guides.
+
 - Keep proven numeric and boolean register types across branches and loops in
   native builds. Remove redundant range checks on sums and differences of
   32-bit operands while preserving dynamic conversions and debug hooks.

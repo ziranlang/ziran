@@ -192,8 +192,9 @@ export interface MarkdownDocumentViewOptions {
   onLink?: (href: string) =&gt; void;
   /** Resolve README-relative destinations using the source document&#x27;s location. */
   resolveUrl?: (href: string, kind: &quot;link&quot; | &quot;image&quot;) =&gt; string;
-  /** Supply a live or packed image for a resolved destination. */
-  resolveImage?: (src: string) =&gt; Resource | ImageHandle;
+  /** Supply a live or packed image; return null/undefined while loading.
+   * Rerender when ready. Pending results never become host image sources. */
+  resolveImage?: (src: string) =&gt; Resource | ImageHandle | null | undefined;
 }
 
 export interface MarkdownViewProps extends MarkdownDocumentViewOptions {
@@ -208,7 +209,7 @@ export interface MarkdownDocumentViewProps extends MarkdownDocumentViewOptions {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/markdown.c"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/markdown.c"
               >Source · markdown.c ↗</a
             >
           </p>
@@ -251,7 +252,7 @@ export interface MarkdownDocumentViewProps extends MarkdownDocumentViewOptions {
           ><code class="language-typescript">animationClock: () =&gt; { elapsed: () =&gt; number; frame: (time: number) =&gt; void; }</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/animation.ts"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/animation.ts"
               >Source · animation.ts ↗</a
             >
           </p>
@@ -313,7 +314,7 @@ interface DialogProps {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/dialog.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/dialog.tsx"
               >Source · dialog.tsx ↗</a
             >
           </p>
@@ -389,7 +390,7 @@ interface DragGesture {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/drag.ts"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/drag.ts"
               >Source · drag.ts ↗</a
             >
           </p>
@@ -452,7 +453,7 @@ interface PressGesture {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/press.ts"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/press.ts"
               >Source · press.ts ↗</a
             >
           </p>
@@ -495,7 +496,7 @@ interface PressGesture {
           ><code class="language-typescript">gridRows: (items: number[], columns: number) =&gt; number[][]</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/grid.ts"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/grid.ts"
               >Source · grid.ts ↗</a
             >
           </p>
@@ -556,7 +557,7 @@ export interface PopoverProps {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/popover.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/popover.tsx"
               >Source · popover.tsx ↗</a
             >
           </p>
@@ -622,7 +623,7 @@ scrollFrame: (state: ScrollMotion, time: number, maximum: number) =&gt; boolean<
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/scroll-motion.ts"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/scroll-motion.ts"
               >Source · scroll-motion.ts ↗</a
             >
           </p>
@@ -677,7 +678,7 @@ interface FittedText {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/text-fit.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/text-fit.tsx"
               >Source · text-fit.tsx ↗</a
             >
           </p>
@@ -724,7 +725,7 @@ interface FittedText {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/text-width.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/text-width.tsx"
               >Source · text-width.tsx ↗</a
             >
           </p>
@@ -788,7 +789,7 @@ export interface TimePickerState {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/time-picker-state.ts"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/time-picker-state.ts"
               >Source · time-picker-state.ts ↗</a
             >
           </p>
@@ -852,7 +853,7 @@ interface TimePickerProps {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/time-picker.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/time-picker.tsx"
               >Source · time-picker.tsx ↗</a
             >
           </p>
@@ -909,7 +910,7 @@ interface TooltipProps {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/tooltip.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/tooltip.tsx"
               >Source · tooltip.tsx ↗</a
             >
           </p>
@@ -985,7 +986,7 @@ interface ListProps {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/virtual-list.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/virtual-list.tsx"
               >Source · virtual-list.tsx ↗</a
             >
           </p>
@@ -1067,7 +1068,7 @@ export interface RichEditorProps {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/d15a4007711dc82b3bf49edbb3f35cae4d714032/rich-editor.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/80456bd58075e0f016cad320c7747f944b1501b0/rich-editor.tsx"
               >Source · rich-editor.tsx ↗</a
             >
           </p>

@@ -1,5 +1,5 @@
 {
-  "scope": "ZX04 migration measurements from separate builds. Each report identifies its own inputs. A recorded measurement does not imply a speed target was met.",
+  "scope": "Current measured report per suite. Each file identifies its own source snapshot, date and execution path; the suites do not imply one common compiler build or a met speed target.",
   "suites": {
     "core": {
       "report": "plans/zx04/suites/core.json",
@@ -34,12 +34,6 @@
       "measured": "2026-12-16T13:50:25.989Z",
       "workloads": 7,
       "scenes_checked": 2
-    },
-    "wasm4": {
-      "report": "plans/zx04/suites/wasm4.json",
-      "sha256": "815b235f4e7da3d9a5b3ce62c40ed04bdee14e21578a228af95865ee5f4cdfaa",
-      "measured": "2026-12-16T13:35:15.510Z",
-      "workloads": 9
     },
     "kryon": {
       "report": "plans/zx04/suites/kryon.json",
@@ -81,293 +75,59 @@
       "report": "plans/zx04/suites/tk.json",
       "sha256": "a8cef965fc63db7630b43c116fc8eed6029bff365591f4722841fc0e5d9ef29b",
       "measured": "2026-12-16T13:24:57.784768+00:00",
-      "runtimes": [
-        "CPython",
-        "Cython",
-        "ZX04",
-        "ZX04 AOT"
-      ]
+      "runtimes": ["CPython", "Cython", "ZX04", "ZX04 AOT"]
     },
     "modules": {
       "report": "plans/zx04/suites/modules.json",
       "sha256": "91c8b89b0910cc1004ea00a5c449a0412e7ab5815ccb96ac816bb3486868bfaf",
       "measured": "2026-12-16T13:29:51+00:00",
-      "modules": [
-        "marked",
-        "xterm"
-      ]
-    },
-    "backends-numeric": {
-      "report": "plans/zx04/suites/backends-numeric.json",
-      "sha256": "4a9751ac417904f63f998c8e3463b66f089364934406fb074737745c1633c6b3",
-      "total": 7,
-      "eligible": 5,
-      "rejected": 2
-    },
-    "backends-effects": {
-      "report": "plans/zx04/suites/backends-effects.json",
-      "sha256": "570bfa3f5d6c0499f6c9df7b01252a191118bec6f407389bd7423e84b19c0871",
-      "total": 19,
-      "eligible": 1,
-      "rejected": 18
-    },
-    "typed-combined": {
-      "report": "plans/zx04/suites/typed-combined.json",
-      "sha256": "209cef13decee5f352a36e320941f2648e3fdc45e7c3cf7504bf0f8e66575325",
-      "comparisons": 9
-    },
-    "typed-flow": {
-      "report": "plans/zx04/suites/typed-flow.json",
-      "sha256": "9c917c812aefab462858bcdd1993b686ecb43c22e81cb6b05db2ec498c0aba11",
-      "comparisons": 9
-    },
-    "typed-frame": {
-      "report": "plans/zx04/suites/typed-frame.json",
-      "sha256": "809c5288d9c1a75a9108d48903b346e06f27d289e80ce2e461fc52dc3e769e19",
-      "comparisons": 9
-    },
-    "typed-guarded": {
-      "report": "plans/zx04/suites/typed-guarded.json",
-      "sha256": "f0dfe193fa8870df1be7678f7d6e5da8ddedb31dc2c433d63ec65d5165ef0697",
-      "comparisons": 9
-    },
-    "scalar-calls": {
-      "report": "plans/zx04/suites/scalar-calls.json",
-      "sha256": "b937861edc9a2690bb05fee625ece24a8b38a8278105322e539c7f004bc67c95",
-      "measured_pairs": 10,
-      "warmup_pairs": 1,
-      "levels": 176
-    },
-    "shovey-1416": {
-      "report": "plans/zx04/suites/shovey.json",
-      "sha256": "8c19a2bbf7d199cc71e01411b4ca106eed71db35de28ef0ba636f56f5de54d4d",
-      "measured": "2026-12-16T14:16:35+00:00",
-      "metrics": 26,
-      "alternating_pairs": 7,
-      "levels": 176,
-      "speedup": 1.7045375173750443,
-      "verdict": "missed"
+      "modules": ["marked", "xterm"]
     },
     "shovey": {
       "report": "site/assets/shovey-benchmarks-linux.json",
-      "sha256": "fbc96aed061399228355f2d8b77c4adf696b0c3e825240ff06e09ddcec677d14",
-      "measured": "2026-12-16T15:22:00+00:00",
+      "sha256": "02a24eb657decccfee5d820feb106b6d94e888505e7666f889da98f557646db1",
+      "measured": "2026-12-16T22:54:44+00:00",
       "metrics": 26,
       "alternating_pairs": 7,
       "levels": 176,
-      "speedup": 1.9761313155223417,
-      "verdict": "missed"
-    },
-    "shovey-phases-1416": {
-      "report": "plans/zx04/suites/shovey-phases.json",
-      "sha256": "de3eead61880ff04fc10ab00b5cfb99ae48bcafa4b18e7ab65ea83262ae08cb1",
-      "measured": "2026-12-16T14:20:01+00:00",
-      "samples_per_runtime": 7
+      "speedup": 1.8405099864497823,
+      "verdict": "missed",
+      "summary": "plans/zx04/suites/shovey-current-20261216.md"
     },
     "shovey-phases": {
       "report": "site/assets/shovey-phases-linux.json",
-      "sha256": "ce73dae67432768498b023c2fdef0e8643a4c9a9630158587b8e5b010af6022f",
-      "measured": "2026-12-16T15:22:41+00:00",
-      "samples_per_runtime": 7
-    },
-    "llvm-operands": {
-      "report": "plans/zx04/suites/llvm-operands.json",
-      "sha256": "4d7608c3db5c2f451e25a8b46b1a9e6111cd0877cc035a29495b22182174c280",
-      "images": 20,
-      "helper_calls": 19225
+      "sha256": "a6fb90dec1495dd060e1d78e3dfa6c6f4fb5568a34dac79dc002c3ecd0f54d70",
+      "measured": "2026-12-16T22:55:20+00:00",
+      "samples_per_runtime": 7,
+      "summary": "plans/zx04/suites/shovey-current-20261216.md"
     },
     "cleverwasm": {
-      "report": "plans/zx04/suites/cleverwasm.json",
-      "sha256": "016d098ad57eeff6f7668fb63d49241f98c2b18c2c661fbda7afae30f9fd1cc3",
-      "measured": "2026-12-16T15:49:31+00:00",
-      "cases": 162,
-      "matched": 65,
-      "unpaired": 97
-    },
-    "cleverwasm-comparison": {
-      "report": "plans/zx04/suites/cleverwasm-comparison.json",
-      "sha256": "00082f4269d32a1a39760fa7bdbd0c149e83db1bffc8168d577e3e1e75afb611",
-      "common": 60
-    },
-    "float-round": {
-      "report": "plans/zx04/suites/float-round.json",
-      "sha256": "6b69fb0099beefddbab917b5cff22eb66bdd80cf52d449cc2f73245c6c811f98",
-      "measured": "2026-12-16T15:54:29+00:00",
-      "cases": 2,
-      "alternating_pairs": 8
-    },
-    "wasm-memory": {
-      "report": "plans/zx04/suites/wasm-memory.json",
-      "sha256": "a595dddb4a50d372d8e0df83b0fab9e29f5df5bbdee3524cff5423847fc5ec27",
-      "measured": "2026-12-16T15:58:47+00:00",
-      "cases": 21,
-      "passed": 20
-    },
-    "llvm-round": {
-      "report": "plans/zx04/suites/llvm-round.json",
-      "sha256": "76835b11fabe43a9a7e97c63e265df5c3ed2ca41d2bb8af5e0dedb3d9ce6433c",
-      "measured": "2026-12-16T16:03:33+00:00",
-      "cases": 2,
-      "alternating_pairs": 8
-    },
-    "wasm-words": {
-      "report": "plans/zx04/suites/wasm-words.json",
-      "sha256": "6ad885150d92b2dc260324755ca255b3fa4d406ad67109efdd221447a7a69062",
-      "measured": "2026-12-16T16:02:37+00:00",
-      "cases": 16,
-      "matched": 15,
-      "unpaired": 1
-    },
-    "wasm-views": {
-      "report": "plans/zx04/suites/wasm-views.json",
-      "sha256": "0435ff52f10c51b5ab2e3b974d90672ca0ab8cad9fcbd6c0c154b4448704c996",
-      "measured": "2026-12-16T16:11:04+00:00",
-      "cases": 16,
-      "matched": 16,
-      "unpaired": 0
-    },
-    "wasm-dispatch": {
-      "report": "plans/zx04/suites/wasm-dispatch.json",
-      "sha256": "d134124ed91b0a357a14ff890d4729d64fa2c2df0bab45ec3d8033c26264f754",
-      "measured": "2026-12-16T16:27:42+00:00",
-      "cases": 4,
-      "alternating_pairs": 4
-    },
-    "wasm-core": {
-      "report": "plans/zx04/suites/wasm-core.json",
-      "sha256": "81a6e7505abd4688e9bb65382856a685a1fbccbad12dd7153fff362cd91c5548",
-      "measured": "2026-12-16T16:31:51+00:00",
-      "cases": 21,
-      "matched": 21,
-      "unpaired": 0
-    },
-    "wasm-integer": {
-      "report": "plans/zx04/suites/wasm-integer.json",
-      "sha256": "560c7fe65828333720e8120c93b249321d38ccec4725cce8c8e3455b4682f1ab",
-      "measured": "2026-12-16T16:41:45+00:00",
-      "cases": 10,
-      "matched": 10,
-      "unpaired": 0
-    },
-    "wasm-polybench": {
-      "report": "plans/zx04/suites/wasm-polybench.json",
-      "sha256": "60ffa765547e1ee9cbdef44593d5a5c068e6ce4a4cb193753f124183144038cb",
-      "measured": "2026-12-16T16:58:58+00:00",
-      "cases": 3,
-      "matched": 3,
-      "unpaired": 0
-    },
-    "wasm-float-calls": {
-      "report": "plans/zx04/suites/wasm-float-calls.json",
-      "sha256": "90606de44548b1357d0935fdaa98290b429f1c0a7df3018fd7a3913b4fc4c7b1",
-      "measured": "2026-12-16T17:12:34+00:00",
-      "cases": 6,
-      "matched": 6,
-      "unpaired": 0
-    },
-    "checked-access": {
-      "report": "plans/zx04/suites/checked-access.json",
-      "sha256": "df5239585761950df66905f61e65675f09e7da12f287fff2d4b3fe07f1a3bbe8",
-      "measured": "2026-12-16T17:15:38.071424+00:00",
-      "numerical_cases": 3,
-      "rounds": 18,
-      "embedded_pairs": 8
-    },
-    "cleverwasm-correctness": {
-      "report": "plans/zx04/suites/cleverwasm-correctness.json",
-      "summary": "plans/zx04/suites/cleverwasm-correctness.md",
-      "sha256": "1d39179e2f2d8b3ad068cdfc2552b4655f00aa28a221f8edfc9d45380bbfd570",
-      "scope": "Correctness only; original full 162-case corpus remains incomplete; no new timing claim",
-      "audited_at": "2026-12-16T17:49:21+00:00",
-      "total": 40,
-      "passed": 34,
-      "unvalidated": 6
-    },
-    "wide-locals": {
-      "report": "plans/zx04/suites/wide-locals.json",
-      "summary": "plans/zx04/suites/wide-locals.md",
-      "sha256": "cfd9bde1130c21677cf015e980602ec5fe1cc02038740c28c411371cea82a573",
-      "measured": "2026-12-16T19:21:34+00:00",
-      "cases": 3,
-      "alternating_pairs": 4,
-      "scope": "ZX04 AOT compiler versions on the same C99 inputs"
-    },
-    "wide-arguments": {
-      "report": "plans/zx04/suites/wide-arguments.json",
-      "summary": "plans/zx04/suites/wide-arguments.md",
-      "sha256": "9f5588666b3a40900313cba811e936539485191a6257ac55e8740aea18ffc7db",
-      "measured": "2026-12-16T22:45:57+00:00",
-      "cases": 4,
-      "alternating_pairs": 4,
-      "scope": "Private C99 arguments. Two changed programs and two byte-identical controls."
-    },
-    "wide-returns": {
-      "report": "plans/zx04/suites/wide-returns.json",
-      "summary": "plans/zx04/suites/wide-returns.md",
-      "sha256": "2b39b36dab34df12218b9568660507946ce4cb8ebd7397b3f811781822905ace",
-      "measured": "2026-12-16T21:21:52+00:00",
-      "cases": 4,
-      "alternating_pairs": 4,
-      "scope": "Two independent four-case A/B experiments. The final compiler leaves three controls byte-identical."
-    },
-    "cleverwasm-pre-wide": {
-      "report": "plans/zx04/suites/cleverwasm-recheck.json",
-      "summary": "plans/zx04/suites/cleverwasm-recheck.md",
-      "sha256": "a566aea4a549f5c0e260f0fedd627d702632fa8949c4a41e5611b0b1753f8755",
-      "measured": "2026-12-16T18:57:57+00:00",
-      "cases": 162,
-      "attempted": 65,
-      "matched": 65,
-      "unpaired": 97,
-      "unknown": 2
-    },
-    "cleverwasm-wide": {
-      "report": "plans/zx04/suites/cleverwasm-wide.json",
-      "summary": "plans/zx04/suites/cleverwasm-wide.md",
-      "sha256": "1d4723cda8438f746ba63f80c777287e78dbf4e12bcf1c4bf12893c1a5e759c4",
-      "measured": "2026-12-16T19:49:51+00:00",
-      "cases": 162,
-      "attempted": 65,
-      "matched": 65,
-      "unpaired": 97,
-      "unknown": 2
-    },
-    "cleverwasm-recheck": {
       "report": "site/assets/cleverwasm-benchmarks-linux.json",
-      "summary": "plans/zx04/suites/cleverwasm-returns.md",
-      "sha256": "9b35db74177795cb906f64dd3893e25e03763033d3437ea335f8db0c23a328ed",
-      "measured": "2026-12-16T22:48:58+00:00",
-      "cases": 162,
-      "attempted": 65,
-      "matched": 65,
-      "unpaired": 97,
-      "unknown": 2
-    },
-    "cleverwasm-expanded": {
-      "report": "plans/zx04/suites/cleverwasm-expanded.json",
-      "summary": "plans/zx04/suites/cleverwasm-expanded.md",
-      "sha256": "dc5f74be3a741831fd9a9b2e60db48cd89f88cadd34af76d7a5f0bbecb67e036",
-      "measured": "2026-12-16T22:48:58+00:00",
-      "cases": 162,
+      "summary": "plans/zx04/suites/cleverwasm-current-20261217.md",
+      "sha256": "e8cf14efd70c4763dc37f9f454632baeb75e6a4954feb7c2727a276031287d92",
+      "measured": "2026-12-17T01:10:39+00:00",
+      "workloads": 162,
       "attempted": 76,
       "matched": 76,
       "unpaired": 86,
       "unknown": 2,
       "fixed": 65,
-      "added": 11
+      "added": 11,
+      "execution": "Linux LLVM AOT; zero interpreted profile entries"
+    },
+    "wasm4": {
+      "report": "site/assets/wasm4-benchmarks.json",
+      "summary": "plans/zx04/suites/wasm4-current-20261217.md",
+      "sha256": "e96ceecb7cc1b978dc0f8589652cb6bec4d6dcbfb9c62734df9797b3e34d274b",
+      "measured": "2026-12-17T01:17:40.703Z",
+      "workloads": 9,
+      "execution": "Chromium JavaScript-compiled ZX04; zero linked numeric Wasm roots"
     }
   },
   "open": {
-    "cleverwasm": "The fixed 65 took 211.93 times as long as cleverWASM on the geometric mean of warm medians. All 65 lost. Another 95 inputs have no timing in this batch and two interrupted builds remain unknown. Separate correctness checks and smaller timing runs do not count toward this score. A separate 76-input comparison retains those 65 rows and adds eleven new pairs.",
-    "shovey": "Compare multiple batches for the rendered 2x goal. Move processing remains slower than L\u00d6VE."
-  },
-  "previous_attempts": {
-    "core": [
-      "Measurement rejected because the bytes revision changed.",
-      "Measurement rejected because http had uncommitted changes."
-    ],
-    "three": [
-      "Browser reported memory access out of bounds before the corrected run."
-    ]
+    "cleverwasm": "Current 76 paired inputs take 199.91 times as long on the geometric mean of warm medians. The fixed 65 alone take 198.36 times as long. All pairs favor cleverWASM; 84 inputs were not remeasured and two interrupted builds remain unknown.",
+    "wasm4": "All nine current drawing workloads favor stock WASM-4; the geometric mean of median ratios is 6.41. All 31 ZX04 image bodies compile to JavaScript, but none of eight numeric candidates links into Wasm. Diagnose this browser path separately from Linux LLVM.",
+    "shovey": "The current seven-pair rendered median ratio is 1.84051. The 2x target is missed by 52.4955ms at this LÖVE median. Move processing, encoding and board setup remain slower than LÖVE.",
+    "android": "Downloaded ZX04 execution and ARMv7 checks do not establish ARM64 native promotion or Android performance parity."
   }
 }

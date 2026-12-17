@@ -1171,17 +1171,16 @@
             <p>
               cleverWASM runs the Wasm module with its x86-64 JIT. ZX04 runs the same
               input translated through WABT and compiled ahead of time. The charts
-              measure warm calls only. The fixed and additional downloads also include
-              the first export after loading, the time from launch through exit for
-              eight calls and the separate ZX04 preparation stages.
+              measure warm calls only. The current download also includes the first
+              export after loading, the time from launch through exit for eight calls
+              and the separate ZX04 preparation stages.
             </p>
             <p>
-              Each comparison uses four rounds on one CPU. The integer and float
-              experiments rotate both ZX04 packages and cleverWASM. Other runs alternate
-              the two engines. Each process makes three warmup calls and five timed
-              calls. Every call must return the expected value. We compare only complete
-              pairs with fully compiled execution on both sides. Expand an unpaired
-              workload to see the reason.
+              This capture uses four rounds on one CPU, alternating the two engines.
+              Each process makes three warmup calls and five timed calls. Every call
+              must return the expected value. We compare only complete pairs with fully
+              compiled execution on both sides. Expand an unpaired workload to see the
+              reason.
             </p>
             <p>
               <a
@@ -1195,23 +1194,8 @@
               >
               ·
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/suites/cleverwasm.md"
-                >Comparison with the original 60 workloads</a
-              >
-              ·
-              <a
-                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/suites/wasm-core.md"
-                >Core and memory results</a
-              >
-              ·
-              <a
-                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/suites/wasm-integer.md"
-                >Integer access experiment</a
-              >
-              ·
-              <a
-                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/suites/wasm-float-calls.md"
-                >Float access experiment</a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/suites/cleverwasm-current-20261217.md"
+                >Current capture and validation</a
               >
             </p>
           </div>
@@ -1220,13 +1204,15 @@
               <h3>One C cartridge in Chromium</h3>
               <p>
                 Clang builds the cartridge with the stock WASM-4 header. Ziran compiles
-                the same C file into a .zx cartridge. Before drawing, the ZX browser
-                runtime compiles eligible numeric functions from that image into
-                WebAssembly. Both use a 160 × 160 framebuffer with two bits per pixel.
+                the same C file into a ZX04 cartridge. In this capture, all 31 image
+                bodies compiled to JavaScript. Eight functions were numeric candidates,
+                but none linked into WebAssembly. The separate diagnostic recorded zero
+                interpreter entries. Both use a 160 × 160 framebuffer with two bits per
+                pixel.
               </p>
               <p>
-                We time 96 drawing calls per batch, including coordinate calculations
-                and copying data between ZX and WebAssembly. Startup, compilation,
+                We time 96 drawing calls per batch, including coordinate calculations in
+                the cartridge and drawing implementation. Startup, compilation,
                 clearing, checksums and screen presentation fall outside the timer.
               </p>
             </div>
@@ -1240,9 +1226,8 @@
               <p>
                 We alternate the starting runtime and compare the median of 20 samples.
                 These short timings can vary with browser optimization and system load.
-                The chart shows the first complete run. Download the same experiment’s
-                <a href="assets/wasm4-repeat-1.json" download>second run</a> or
-                <a href="assets/wasm4-repeat-2.json" download>third run</a> to compare.
+                The chart and download use the current 17 December capture. Its
+                diagnostic runs separately from the timed samples.
               </p>
             </div>
           </div>
@@ -1436,13 +1421,13 @@ python3 -B tests/benchmarks/cleverwasm/run.py "$work" --output "$work/report.jso
             <pre><code class="language-sh">tests/benchmarks/wasm4/run --output /tmp/wasm4-benchmarks.json</code></pre>
             <div class="links">
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/76ab2f4b924bea091bac9ffa7d02b5b00e1d5318/tests/benchmarks/wasm4"
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/suites/wasm4-current-20261217.md"
                 >Source and prerequisites ↗</a
               ><a
-                href="https://git.waozi.xyz/ziran/wasm4/src/commit/ea50f6759dd37f03640c9bf7396628103b42d9f0"
+                href="https://git.waozi.xyz/ziran/wasm4/src/commit/062b77a8d4e2f5b20e59f9cb5116a332bbe959af"
                 >WASM-4 module ↗</a
               ><a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/acde5e13f18cbfcaf1ba19ab417b39a7611c1e6a/examples/wasm4"
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/wasm4"
                 >Build a .zx cartridge ↗</a
               >
             </div>

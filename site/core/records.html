@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Ordered records and day-by-day values stored as text."
+      content="Ordered records, stable row ordering and keyed storage with cached integer hashes."
     />
     <link rel="canonical" href="https://ziran-lang.org/core/records" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
@@ -98,12 +98,15 @@
         <div>
           <a href="/core">← Core modules</a>
           <h1>records</h1>
-          <p>Ordered records and day-by-day values stored as text.</p>
+          <p>
+            Ordered records, stable row ordering and keyed storage with cached integer
+            hashes.
+          </p>
         </div>
         <div class="source">
           <p class="eyebrow">C99 source</p>
-          <a href="https://git.waozi.xyz/ziran/records/src/branch/master/records.c"
-            >records.c ↗</a
+          <a href="https://git.waozi.xyz/ziran/records/src/branch/master/keymap.c"
+            >keymap.c ↗</a
           >
           <a
             href="https://git.waozi.xyz/ziran/records/src/branch/master/zx-package.json"
@@ -163,7 +166,7 @@ beta</code></pre>
           ><code class="language-typescript">orderedIndices: (keys: string[]) =&gt; number[]</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/records/src/commit/1c0aed08a06a06afec537bb1ce077c8273b7e01d/order.ts"
+              href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/order.ts"
               >Source · order.ts ↗</a
             >
           </p>
@@ -213,7 +216,7 @@ metaGet: (meta: string, index: number) =&gt; number
 metaSet: (meta: string, index: number, value: number) =&gt; string</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/records/src/commit/1c0aed08a06a06afec537bb1ce077c8273b7e01d/records.ts"
+              href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/records.ts"
               >Source · records.ts ↗</a
             >
           </p>
@@ -245,11 +248,78 @@ metaSet: (meta: string, index: number, value: number) =&gt; string</code></pre>
             >
           </div>
         </details>
+        <details class="entry" id="api-keymap">
+          <summary>
+            <code>records/keymap</code
+            ><span>create, lookup, put, erase, clear, copy, entries, size</span>
+          </summary>
+          <p>
+            Store ordered keys using caller-supplied integer hashing and equality.
+            Replacement retains the original key, copy retains insertion hashes, and
+            lookup distinguishes an absent key from a null value. The runnable
+            examples/core/keymap.ts changes a stored key and prints 31, changed and 1.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">create: (hash: (key: any) =&gt; number | bigint, equal: (stored: any, key: any) =&gt; boolean) =&gt; KeyMap
+lookup: (map: KeyMap, key: any) =&gt; Lookup
+put: (map: KeyMap, key: any, value: any) =&gt; Lookup
+erase: (map: KeyMap, key: any) =&gt; Lookup
+clear: (map: KeyMap) =&gt; void
+copy: (map: KeyMap) =&gt; KeyMap
+entries: (map: KeyMap) =&gt; any[][]
+size: (map: KeyMap) =&gt; number</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export interface Lookup {
+  readonly found: boolean;
+  readonly key: any;
+  readonly value: any;
+}
+
+export interface KeyMap {
+  readonly size: number;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/records/src/commit/4ed7f9af549252066ce5347fd86c93ffb9f137a2/keymap.c"
+              >Source · keymap.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/records_keymap/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
       </section>
       <section class="connections">
         <div>
-          <h2>Used by 0 packages</h2>
-          <div class="tags">No SDK packages import this module directly.</div>
+          <h2>Used by 1 package</h2>
+          <div class="tags"><a href="/coverage/python">python</a></div>
         </div>
         <div>
           <h2>Direct dependencies</h2>
@@ -258,7 +328,7 @@ metaSet: (meta: string, index: number, value: number) =&gt; string</code></pre>
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
-        <div class="tags"><a href="/coverage">All compatibility reports</a></div>
+        <div class="tags"><a href="/coverage/python">python</a></div>
       </section>
     </main>
     <footer>

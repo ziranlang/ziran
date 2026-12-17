@@ -354,11 +354,10 @@
               boundary. Readers must check counts and remaining space before allocation.
             </p>
             <p>
-              ZX04 retains the
-              <a href="docs/zx03.html#encoding">ZX03 table layouts</a> and changes
-              instruction framing. Readers must reject earlier revisions. Rebuild older
-              images from source. Changing the header alone leaves incompatible
-              instructions.
+              The <a href="docs/zx04.html#encoding">ZX04 table layouts</a> define the
+              current container and packed instruction framing. Readers must reject
+              earlier revisions. Rebuild older images from source. Changing the header
+              alone leaves incompatible instructions.
             </p>
           </section>
           <section aria-labelledby="instructions">
@@ -393,8 +392,8 @@
             </p>
             <p>
               See the <a href="docs/zx04.html#encoding">ZX04 encoding</a> and the shared
-              <a href="docs/zx03.html#core-operations">operation IDs</a> and
-              <a href="docs/zx03.html#terminators">terminators</a>.
+              <a href="docs/zx04.html#core-operations">operation IDs</a> and
+              <a href="docs/zx04.html#terminators">terminators</a>.
             </p>
           </section>
           <section aria-labelledby="execution">
@@ -467,9 +466,9 @@
             <p>
               Reject invalid input before running user code. Report the error category,
               byte offset and available source location. The shared rules cover
-              <a href="docs/zx03.html#types-storage-and-control-flow">value types</a>,
-              <a href="docs/zx03.html#numeric-and-memory-rules">memory access</a> and
-              <a href="docs/zx03.html#effects-and-code-motion">observable effects</a>.
+              <a href="docs/zx04.html#types-storage-and-control-flow">value types</a>,
+              <a href="docs/zx04.html#numeric-and-memory-rules">memory access</a> and
+              <a href="docs/zx04.html#effects-and-code-motion">observable effects</a>.
             </p>
           </section>
           <section aria-labelledby="platforms">

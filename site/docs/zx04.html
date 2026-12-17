@@ -6,16 +6,19 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="Current portable image header, instruction encoding and reference bytes."
+      content="Current portable image, typed operations, verification and reference bytes."
     />
-    <title>ZX04 portable image — Ziran docs</title>
+    <title>ZX04 portable image and instruction set — Ziran docs</title>
     <link rel="canonical" href="https://ziran-lang.org/docs/zx04" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <script src="../assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="ZX04 portable image — Ziran docs" />
+    <meta
+      property="og:title"
+      content="ZX04 portable image and instruction set — Ziran docs"
+    />
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
     <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
@@ -101,33 +104,315 @@
     <main id="main" class="article-layout">
       <div class="article-head">
         <p class="eyebrow">Documentation</p>
-        <h1 id="zx04-portable-image">ZX04 portable image</h1>
-        <p>Current portable image header, instruction encoding and reference bytes.</p>
+        <h1 id="zx04-portable-image-and-instruction-set">
+          ZX04 portable image and instruction set
+        </h1>
+        <p>
+          Current portable image, typed operations, verification and reference bytes.
+        </p>
       </div>
       <div class="article-grid">
         <nav class="page-toc" aria-label="Format specification">
           <a href="../zx.html">← ZX04 overview</a
           ><a href="../zx.html#versions">Explore versions</a
           ><a href="#encoding">Encoding</a
+          ><a href="#types-storage-and-control-flow">Types, storage and control flow</a
+          ><a href="#core-operations">Core operations</a
+          ><a href="#terminators">Terminators</a
+          ><a href="#numeric-and-memory-rules">Numeric and memory rules</a
+          ><a href="#effects-and-code-motion">Effects and code motion</a
+          ><a href="#closed-semantic-operations">Closed semantic operations</a
+          ><a href="#verification-and-errors">Verification and errors</a
           ><a href="#exact-intrinsic-result-types">Exact intrinsic result types</a
           ><a href="#reference-vector">Reference vector</a>
         </nav>
         <article class="article-body">
           <p>
-            ZX04 keeps the
-            <a href="zx03.html"
-              >typed graph, operation IDs, validation rules and table order of ZX03</a
-            >. It changes instruction framing to reduce the size of downloaded programs.
-            A decoder must reject earlier images. Rebuild from source before deploying
-            to a ZX04 host.
+            ZX04 is the only image version accepted by current SDK commands and runtime
+            readers. This page defines its complete container, shared typed graph and
+            instruction encoding.
+            <a href="https://ziran-lang.org/zx#versions">Explore archived versions</a>
+            for historical bytes. Rebuild older applications from source; changing their
+            magic or revision cannot convert them.
+          </p>
+          <p>
+            The
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/README.md"
+              >current implementation</a
+            >
+            supports a checked subset of the operation space below. A reader rejects
+            unsupported instructions and required features before execution.
+            Target-specific native code and profiling state remain outside the portable
+            image.
           </p>
           <h2 id="encoding">Encoding</h2>
           <p>
-            The first 16 bytes are ASCII <code>ZX04</code>, little-endian revision
-            <code>4</code>, the total byte length as a little-endian u32, and a zero u32
-            for required features. The instruction vector in each block still begins
-            with the instruction count. Every instruction starts with one little-endian
-            u32.
+            All words are unsigned little-endian 32-bit integers. <code>u64</code> is
+            low word then high word. Every index is zero-based in its indicated table.
+            <code>none</code> is <code>0xffffffff</code>, permitted only where marked
+            <code>?</code>. <code>vec(X)</code> is one count word followed by that many
+            consecutive X records. <code>blob</code> is a byte count, exactly that many
+            bytes and the minimum zero padding to a four-byte boundary. No other
+            padding, optional tails, host structs, pointer values or implicit alignment.
+            The total size fits one word. Checked arithmetic precedes every allocation,
+            offset and multiplication. A reader must reject counts impossible in the
+            remaining bytes before reserving space.
+          </p>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Byte offset</th>
+                  <th>Header field</th>
+                  <th>Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>0</td>
+                  <td>Magic</td>
+                  <td>ASCII <code>ZX04</code>, bytes <code>5a 58 30 34</code></td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td>Revision</td>
+                  <td><code>4</code></td>
+                </tr>
+                <tr>
+                  <td>8</td>
+                  <td>Total bytes</td>
+                  <td>Entire image including header and padding</td>
+                </tr>
+                <tr>
+                  <td>12</td>
+                  <td>Required feature bits</td>
+                  <td><code>0</code> in this revision</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            The following records occur exactly once in this order. Each row except
+            Entry is a vector of the indicated record. Field names without a nested
+            record are one word. Forward table references are allowed and checked after
+            decoding.
+          </p>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Table</th>
+                  <th>Record fields in order</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Text</td>
+                  <td>
+                    <code>vec16</code> consisting of a single word giving the number of
+                    UTF-16 code units, that many little-endian 16-bit units and two zero
+                    bytes for an odd count
+                  </td>
+                </tr>
+                <tr>
+                  <td>Bytes</td>
+                  <td><code>blob</code> for raw byte strings and resource payloads</td>
+                </tr>
+                <tr>
+                  <td>Signatures</td>
+                  <td><code>vec(type) parameters, type result, convention</code></td>
+                </tr>
+                <tr>
+                  <td>Imports</td>
+                  <td>
+                    <code
+                      >text interface, text operation, text abiVersion, signature</code
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td>Modules</td>
+                  <td>
+                    <code
+                      >text identity, function initializer, vec(module) dependencies,
+                      vec(type) globals, vec(export) exports</code
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td>Functions</td>
+                  <td>
+                    <code
+                      >module owner, text name, signature, captureCount, vec(block)
+                      body</code
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td>Resources</td>
+                  <td><code>text mime, bytes payload</code></td>
+                </tr>
+                <tr>
+                  <td>Entry</td>
+                  <td>
+                    <code>module root, global? program, global? view</code> with global
+                    indices relative to root
+                  </td>
+                </tr>
+                <tr>
+                  <td>Locations</td>
+                  <td>
+                    <code
+                      >function, block, instruction, text file, line, column,
+                      vec(binding) names</code
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>
+              An export is
+              <code>text name, global slot, text publicType, signature? callable</code>.
+              A binding is <code>text name, value</code>. Names at a location describe
+              the visible bindings until the next location in that block. Lines and
+              columns start at one, columns count UTF-16 units. Locations sort by unique
+              <code>(function, block, instruction)</code>. Keep binding data when
+              required by reflection or the debug library. Files use reproducible
+              module-relative names.
+            </li>
+            <li>
+              Deduplicate identical text, bytes and signatures. Preserve UTF-16 units
+              exactly. Identity, import and export names are nonempty and contain no
+              NUL. Require unique module identities, export names within a module and
+              import triples. String equality uses exact code units. Do not normalize
+              names at load time.
+            </li>
+            <li>
+              Modules are in initialization order. Link dependency components before
+              their importers. Within a cycle use source dependency order in depth-first
+              postorder, starting at root, visiting a module once. Emit only reachable
+              modules. Allocate all slots before initialization. A read of an
+              uninitialized slot traps unless the frontend has explicitly initialized it
+              to a language value. The root may be a library with neither entry. A
+              present entry references a callable export. Launch arguments and UI entry
+              behavior follow the existing host interfaces.
+            </li>
+            <li>
+              Convention <code>0</code> is exact positional parameters, convention
+              <code>1</code> receives a single <code>dyn</code> argument pack and
+              returns <code>dyn</code>. Convention <code>2</code> takes the same pack
+              for single-result variadic callbacks. Convention <code>3</code> takes
+              positional parameters and produces a promise for the async body. The pack
+              holds the actual count and values, including zero arguments. Frontends
+              implement missing parameters, extra arguments, Lua result expansion and
+              default arguments explicitly. Initializers are capture-free, convention 0,
+              <code>() → void</code>. They publish exports through slots. Lua chunk
+              results bind the default export. The linker inserts entry adapters when
+              signatures differ. A provider must match interface, operation, ABI version
+              and signature exactly.
+            </li>
+            <li>
+              A module may read another module's declared exported slots. Only the owner
+              writes its slots. Exports with a callable signature hold a
+              <code>fn</code> checked against that signature when bound. Typed direct
+              links require matching parameter, result and convention records. Bindings
+              that can be replaced must remain observable.
+            </li>
+          </ul>
+          <h2 id="types-storage-and-control-flow">Types, storage and control flow</h2>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Type</th>
+                  <th>Meaning</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>0</td>
+                  <td><code>void</code></td>
+                  <td>No result, forbidden for values and storage</td>
+                </tr>
+                <tr>
+                  <td>1</td>
+                  <td><code>bool</code></td>
+                  <td>Exactly false or true</td>
+                </tr>
+                <tr>
+                  <td>2, 3, 4, 5</td>
+                  <td><code>i8, i16, i32, i64</code></td>
+                  <td>Bit vectors, signed interpretation selected by operation</td>
+                </tr>
+                <tr>
+                  <td>6, 7</td>
+                  <td><code>f32, f64</code></td>
+                  <td>IEEE binary32 and binary64</td>
+                </tr>
+                <tr>
+                  <td>8</td>
+                  <td><code>dyn</code></td>
+                  <td>
+                    Dynamic ZX value, including nil or undefined, null and result packs
+                  </td>
+                </tr>
+                <tr>
+                  <td>9, 10</td>
+                  <td><code>text, bytes</code></td>
+                  <td>Immutable UTF-16 units and byte strings respectively</td>
+                </tr>
+                <tr>
+                  <td>11</td>
+                  <td><code>fn</code></td>
+                  <td>Checked function identity and captured cells</td>
+                </tr>
+                <tr>
+                  <td>12</td>
+                  <td><code>cell</code></td>
+                  <td>Shared mutable location containing <code>dyn</code></td>
+                </tr>
+                <tr>
+                  <td>13</td>
+                  <td><code>ptr</code></td>
+                  <td>Portable C block handle and byte offset</td>
+                </tr>
+                <tr>
+                  <td>14</td>
+                  <td><code>handle</code></td>
+                  <td>Opaque host reference with checked owner and lifetime</td>
+                </tr>
+                <tr>
+                  <td>15, 16, 17</td>
+                  <td><code>array, object, null</code></td>
+                  <td>
+                    Checked positional parameter types. Object accepts userdata under
+                    the shared runtime ABI
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            A block is <code>vec(type) parameters, vec(instruction) instructions</code>.
+            The first block is the only entry, has no incoming edges and its parameters
+            match the function signature. Every block is reachable, contains at least
+            one instruction and ends in exactly one terminator. An edge is
+            <code>block target, vec(value) arguments</code>. Arguments are assigned
+            simultaneously and match target parameter types exactly. Within each
+            function number definitions from zero in serialized block order, first each
+            block's parameters, then its non-void results in instruction order. A use
+            must be dominated by its definition, strictly earlier within a block.
+            Between blocks, every path from entry to use must pass through the defining
+            block. The defining block may be serialized after a block that uses it. An
+            edge uses its source block's values. Loop-carried values are parameters.
+          </p>
+          <p>
+            An instruction starts with one little-endian u32 header, followed by its
+            operand words. The result ID is implicit.
           </p>
           <div class="zx-table">
             <table>
@@ -161,16 +446,952 @@
             that many little-endian u32 operands follow the header and any extension.
             Nested vectors, including branch arguments, retain their own counts. Check
             the entire operand span before reading or allocating it. Reject noncanonical
-            extensions, unknown operations, unsupported types and incorrect operand
-            signatures. Implicit SSA IDs, scope, effects and control flow are unchanged.
-            A block needs at least 12 bytes and a function at least 32 bytes.
+            extensions, unknown operations, unsupported types and incorrect signatures.
+            A block needs at least 12 bytes and a function at least 32 bytes. For
+            example, <code>text.const</code> with pool index 7 is
+            <code>0x00010902 0x00000007</code>.
           </p>
           <p>
-            For example, <code>text.const</code> with text pool index 7 is now
-            <code>0x00010902 0x00000007</code>. A revision 3 reader would treat the
-            first word as an unknown opcode. Replacing the magic and revision alone
-            cannot convert an old program. Native code and profiles are keyed to the new
-            image bytes.
+            The table below lists the contents of the operand vector. Lowercase
+            <code>x y z p c v</code> denote SSA IDs. Other fields are immediates
+            designated by name. <code>values…</code> consumes the rest of the vector,
+            with no second count. <code>edge</code> includes its internal count. Require
+            exact length and type for every instruction. <code>T</code> means the
+            indicated type must agree at all uses in that row. <code>I</code> is an
+            integer, <code>F</code> is a float, <code>N</code> is either. Number ranges
+            list opcodes in order. An instruction with result <code>void</code> defines
+            no value. All unlisted opcode numbers are reserved.
+          </p>
+          <h3 id="core-operations">Core operations</h3>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Decimal</th>
+                  <th>Operation</th>
+                  <th>Operands</th>
+                  <th>Result and constraints</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td><code>const</code></td>
+                  <td><code>bits</code></td>
+                  <td>
+                    <code>bool</code> or <code>N</code>, one word through 32 bits with
+                    unused high bits zero, two for 64 bits. Floats use their bit
+                    representation
+                  </td>
+                </tr>
+                <tr>
+                  <td>2, 3</td>
+                  <td><code>text.const, bytes.const</code></td>
+                  <td><code>index</code></td>
+                  <td>
+                    <code>text</code> or <code>bytes</code> from its respective pool
+                  </td>
+                </tr>
+                <tr>
+                  <td>4, 5</td>
+                  <td><code>undefined, null</code></td>
+                  <td>empty</td>
+                  <td><code>dyn</code> for the corresponding sentinel</td>
+                </tr>
+                <tr>
+                  <td>6, 7</td>
+                  <td><code>box, unbox</code></td>
+                  <td><code>x</code></td>
+                  <td>
+                    <code>T → dyn</code> or <code>dyn → T</code>, excluding
+                    <code>dyn, void, cell</code>. Exact tag check, failed unbox throws,
+                    no implicit numeric conversion
+                  </td>
+                </tr>
+                <tr>
+                  <td>8</td>
+                  <td><code>is</code></td>
+                  <td><code>x type</code></td>
+                  <td><code>dyn → bool</code> using the same tag test as unbox</td>
+                </tr>
+                <tr>
+                  <td>9</td>
+                  <td><code>convert</code></td>
+                  <td><code>mode x</code></td>
+                  <td><code>N → N</code>, modes below</td>
+                </tr>
+                <tr>
+                  <td>10</td>
+                  <td><code>bits</code></td>
+                  <td><code>x</code></td>
+                  <td>Equal-width numeric bit reinterpretation</td>
+                </tr>
+                <tr>
+                  <td>11</td>
+                  <td><code>select</code></td>
+                  <td><code>c x y</code></td>
+                  <td><code>bool, T, T → T</code>, both operands already evaluated</td>
+                </tr>
+                <tr>
+                  <td>12–14</td>
+                  <td><code>add, sub, mul</code></td>
+                  <td><code>x y</code></td>
+                  <td><code>N, N → N</code></td>
+                </tr>
+                <tr>
+                  <td>15–18</td>
+                  <td><code>sdiv, udiv, srem, urem</code></td>
+                  <td><code>x y</code></td>
+                  <td><code>I, I → I</code></td>
+                </tr>
+                <tr>
+                  <td>19, 20</td>
+                  <td><code>fdiv, frem</code></td>
+                  <td><code>x y</code></td>
+                  <td><code>F, F → F</code></td>
+                </tr>
+                <tr>
+                  <td>21–26</td>
+                  <td><code>and, or, xor, shl, lshr, ashr</code></td>
+                  <td><code>x y</code></td>
+                  <td><code>I, I → I</code></td>
+                </tr>
+                <tr>
+                  <td>27</td>
+                  <td><code>compare</code></td>
+                  <td><code>predicate x y</code></td>
+                  <td>
+                    Matching numeric operands → <code>bool</code>. Booleans, pointers,
+                    functions, cells and handles permit only equality and inequality
+                  </td>
+                </tr>
+                <tr>
+                  <td>28</td>
+                  <td><code>neg</code></td>
+                  <td><code>x</code></td>
+                  <td><code>N → N</code></td>
+                </tr>
+                <tr>
+                  <td>29</td>
+                  <td><code>not</code></td>
+                  <td><code>x</code></td>
+                  <td><code>bool → bool</code></td>
+                </tr>
+                <tr>
+                  <td>30</td>
+                  <td><code>global.get</code></td>
+                  <td><code>module slot</code></td>
+                  <td>Declared slot type</td>
+                </tr>
+                <tr>
+                  <td>31</td>
+                  <td><code>global.set</code></td>
+                  <td><code>module slot x</code></td>
+                  <td><code>void</code>, x matches slot</td>
+                </tr>
+                <tr>
+                  <td>32–34</td>
+                  <td><code>cell.new, cell.get, cell.set</code></td>
+                  <td><code>x</code> or <code>c</code> or <code>c x</code></td>
+                  <td>
+                    <code>dyn → cell</code>, <code>cell → dyn</code>,
+                    <code>cell, dyn → void</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>35</td>
+                  <td><code>capture</code></td>
+                  <td><code>ordinal</code></td>
+                  <td><code>cell</code>, ordinal below captureCount</td>
+                </tr>
+                <tr>
+                  <td>36</td>
+                  <td><code>closure</code></td>
+                  <td><code>function values…</code></td>
+                  <td>
+                    <code>fn</code>, exactly the declared number of cells in capture
+                    order
+                  </td>
+                </tr>
+                <tr>
+                  <td>37</td>
+                  <td><code>call</code></td>
+                  <td><code>function values…</code></td>
+                  <td>Declared result and parameters, capture-free target</td>
+                </tr>
+                <tr>
+                  <td>38</td>
+                  <td><code>call.indirect</code></td>
+                  <td><code>signature x values…</code></td>
+                  <td>
+                    x is <code>fn</code>. Check signature at runtime before entry.
+                    Remaining operands match parameters
+                  </td>
+                </tr>
+                <tr>
+                  <td>39</td>
+                  <td><code>host.call</code></td>
+                  <td><code>import values…</code></td>
+                  <td>Imported result and parameters, all effects assumed</td>
+                </tr>
+                <tr>
+                  <td>40</td>
+                  <td><code>resource</code></td>
+                  <td><code>resourceIndex</code></td>
+                  <td>
+                    <code>bytes</code> with the associated immutable MIME metadata
+                  </td>
+                </tr>
+                <tr>
+                  <td>41</td>
+                  <td><code>intrinsic</code></td>
+                  <td><code>operation operands…</code></td>
+                  <td>Closed semantic operation table below</td>
+                </tr>
+                <tr>
+                  <td>42</td>
+                  <td><code>ptr.null</code></td>
+                  <td>empty</td>
+                  <td><code>ptr</code> with block and offset zero</td>
+                </tr>
+                <tr>
+                  <td>43</td>
+                  <td><code>alloc</code></td>
+                  <td><code>x</code></td>
+                  <td>
+                    <code>i32 → ptr</code>, unsigned byte count, uninitialized, null on
+                    allocation failure
+                  </td>
+                </tr>
+                <tr>
+                  <td>44</td>
+                  <td><code>free</code></td>
+                  <td><code>p</code></td>
+                  <td><code>ptr → void</code>, only live allocation bases or null</td>
+                </tr>
+                <tr>
+                  <td>45</td>
+                  <td><code>ptr.add</code></td>
+                  <td><code>p x</code></td>
+                  <td>
+                    <code>ptr, i32 → ptr</code>, signed byte displacement, check range
+                    including one past end
+                  </td>
+                </tr>
+                <tr>
+                  <td>46</td>
+                  <td><code>ptr.diff</code></td>
+                  <td><code>p x</code></td>
+                  <td>
+                    <code>ptr, ptr → i32</code>, same live block, signed byte
+                    difference, trap if unrepresentable
+                  </td>
+                </tr>
+                <tr>
+                  <td>47, 48</td>
+                  <td><code>load, store</code></td>
+                  <td><code>p</code> or <code>p x</code></td>
+                  <td>
+                    <code>ptr → T</code> or <code>ptr, T → void</code> for numeric types
+                    and <code>ptr</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>49</td>
+                  <td><code>copy</code></td>
+                  <td><code>p x y</code></td>
+                  <td>
+                    <code>ptr, ptr, i32 → void</code>, destination, source, unsigned
+                    bytes, overlap-safe
+                  </td>
+                </tr>
+                <tr>
+                  <td>50, 51</td>
+                  <td><code>ptr.encode, ptr.decode</code></td>
+                  <td><code>x</code></td>
+                  <td>
+                    <code>ptr → i64</code> or <code>i64 → ptr</code>, checked
+                    image-local round trip
+                  </td>
+                </tr>
+                <tr>
+                  <td>52</td>
+                  <td><code>host.bind</code></td>
+                  <td><code>import</code></td>
+                  <td><code>fn</code> bound to exactly the declared host operation</td>
+                </tr>
+                <tr>
+                  <td>53</td>
+                  <td><code>argument.pack</code></td>
+                  <td><code>values…</code></td>
+                  <td><code>dyn</code> pack of dynamic values with explicit count</td>
+                </tr>
+                <tr>
+                  <td>54</td>
+                  <td><code>argument.get</code></td>
+                  <td><code>x ordinal</code></td>
+                  <td>
+                    <code>dyn</code> pack → <code>dyn</code>, zero-based, absent yields
+                    undefined
+                  </td>
+                </tr>
+                <tr>
+                  <td>55</td>
+                  <td><code>argument.rest</code></td>
+                  <td><code>x ordinal</code></td>
+                  <td>
+                    <code>dyn</code> pack → <code>dyn</code> pack from ordinal through
+                    end, possibly empty
+                  </td>
+                </tr>
+                <tr>
+                  <td>56</td>
+                  <td><code>cell.renew</code></td>
+                  <td><code>c x</code></td>
+                  <td>
+                    Rebind a local cell to fresh storage initialized to
+                    <code>dyn</code> x. Closures keep their previous storage. Captures
+                    cannot be rebound
+                  </td>
+                </tr>
+                <tr>
+                  <td>57</td>
+                  <td><code>ptr.resize</code></td>
+                  <td><code>p x</code></td>
+                  <td>
+                    <code>ptr, i32 → ptr</code>, standard portable
+                    <code>realloc</code> behavior
+                  </td>
+                </tr>
+                <tr>
+                  <td>58</td>
+                  <td><code>ptr.clear</code></td>
+                  <td><code>p x</code></td>
+                  <td><code>ptr, i32 → void</code>, set x bytes at p to zero</td>
+                </tr>
+                <tr>
+                  <td>59</td>
+                  <td><code>ptr.fill</code></td>
+                  <td><code>p x y</code></td>
+                  <td>
+                    <code>ptr, i8, i32 → void</code>, fill unsigned byte count with x
+                  </td>
+                </tr>
+                <tr>
+                  <td>60</td>
+                  <td><code>function.check</code></td>
+                  <td><code>x signature</code></td>
+                  <td><code>fn → fn</code>, throws on mismatch</td>
+                </tr>
+                <tr>
+                  <td>61</td>
+                  <td><code>line</code></td>
+                  <td><code>line</code></td>
+                  <td>Record a source line for diagnostics</td>
+                </tr>
+                <tr>
+                  <td>62</td>
+                  <td><code>lua.info</code></td>
+                  <td><code>first last names…</code></td>
+                  <td>
+                    First instruction in a Lua body. Source line range and text ids for
+                    named upvalues, excluding the environment
+                  </td>
+                </tr>
+                <tr>
+                  <td>63</td>
+                  <td><code>lua.scope</code></td>
+                  <td><code>line position (name cell)…</code></td>
+                  <td>
+                    Report the current line and source instruction position to the debug
+                    hook. Pairs bind text names to mutable local cells. Line zero
+                    denotes call entry
+                  </td>
+                </tr>
+                <tr>
+                  <td>64</td>
+                  <td><code>lua.env</code></td>
+                  <td>none</td>
+                  <td>
+                    <code>cell</code> for the Lua chunk environment. At most once in an
+                    initializer entry block. It aliases the implicit environment on the
+                    initializer closure and leaves the public
+                    <code>() → void</code> signature unchanged
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 id="terminators">Terminators</h3>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Decimal</th>
+                  <th>Operation</th>
+                  <th>Operands</th>
+                  <th>Behavior</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>80</td>
+                  <td><code>jump</code></td>
+                  <td><code>edge</code></td>
+                  <td>Transfer to target</td>
+                </tr>
+                <tr>
+                  <td>81</td>
+                  <td><code>branch</code></td>
+                  <td><code>c edge edge</code></td>
+                  <td><code>bool</code>, true edge first</td>
+                </tr>
+                <tr>
+                  <td>82</td>
+                  <td><code>return</code></td>
+                  <td>empty or <code>x</code></td>
+                  <td>Match function result exactly</td>
+                </tr>
+                <tr>
+                  <td>83</td>
+                  <td><code>throw</code></td>
+                  <td><code>x</code></td>
+                  <td>Raise <code>dyn</code>, unwind to nearest active handler</td>
+                </tr>
+                <tr>
+                  <td>84</td>
+                  <td><code>tail</code></td>
+                  <td><code>signature x values…</code></td>
+                  <td>
+                    As indirect call with identical result type, replace current frame
+                  </td>
+                </tr>
+                <tr>
+                  <td>85</td>
+                  <td><code>unreachable</code></td>
+                  <td>empty</td>
+                  <td>
+                    Trap if executed, never permission for host undefined behavior
+                  </td>
+                </tr>
+                <tr>
+                  <td>86</td>
+                  <td><code>lua.tail</code></td>
+                  <td><code>callFlags callee values…</code></td>
+                  <td>
+                    Replace the current Lua frame with a dynamic call. Preserve
+                    receiver, diagnostics, expansion and multiple returns. Bit 0 must be
+                    zero
+                  </td>
+                </tr>
+                <tr>
+                  <td>87</td>
+                  <td><code>scope.exit</code></td>
+                  <td><code>edge</code></td>
+                  <td>
+                    End lifetimes of block temporaries and jump. Preserve entry values,
+                    live dominating values and live cells. The entry block cannot use
+                    this terminator
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Terminators have type <code>void</code>. Protected evaluation uses the
+            <code>TRY</code> intrinsic with closures. Propagate exceptions through
+            direct and indirect calls and across host callbacks. A suspended instruction
+            resumes with its value or the original error. Neither path repeats any
+            already completed effect.
+          </p>
+          <h3 id="numeric-and-memory-rules">Numeric and memory rules</h3>
+          <ul>
+            <li>
+              Integer add, subtract, multiply, negate and left shift wrap modulo the
+              width. Shift counts use their low <code>log2(width)</code> bits.
+              Arithmetic right shift sign-extends. Signed division truncates toward
+              zero, with remainder <code>x − quotient × y</code>. Zero divisors trap.
+              Minimum signed value divided by minus one yields that minimum with zero
+              remainder. Frontends emit stronger language checks before these operations
+              where needed.
+            </li>
+            <li>
+              Float operations round once to their indicated width, nearest with ties to
+              even, retaining subnormals and signed zeros. <code>frem</code> uses a
+              truncated quotient as in <code>fmod</code>. Preserve IEEE infinities and
+              NaNs. No implicit reassociation, contraction or flush to zero. Arithmetic
+              NaNs use canonical quiet patterns <code>0x7fc00000</code> and
+              <code>0x7ff8000000000000</code>. Constants, bitcasts, negating the sign
+              bit, loads and stores preserve the remaining bits.
+            </li>
+            <li>
+              Compare predicates <code>0..1</code> are equal and unequal.
+              <code>2..5</code> are signed less, less-or-equal, greater,
+              greater-or-equal. <code>6..9</code> are their unsigned counterparts.
+              <code>10..13</code> are the ordered float counterparts. With NaN only
+              unequal is true. Compare references by identity and pointers by block and
+              offset.
+            </li>
+            <li>
+              Conversion modes <code>0..8</code> are truncate integer, sign-extend,
+              zero-extend, signed integer to float, unsigned integer to float, float to
+              signed integer, float to unsigned integer, float widen and float narrow.
+              Require the indicated direction and widths. Float-to-integer truncates
+              toward zero, trapping on non-finite or out-of-range truncated values. A
+              frontend implementing modulo conversions must lower the extra semantics
+              explicitly.
+            </li>
+            <li>
+              Memory is little-endian, byte-addressed, with unaligned loads and stores.
+              A portable pointer encodes the block identity in the high word and offset
+              in the low word. Do not reuse a stale identity. Validate block, lifetime
+              and entire range before access. Never expose a machine address. A one-past
+              pointer cannot be dereferenced. Reject cross-block subtraction, double
+              free and forged or stale handles. Preserve bytes and aliasing on copies.
+              Zero-length bulk operations touch no memory. Apply the
+              <a href="c99.html">C99 data model</a> for layouts and library behavior.
+            </li>
+          </ul>
+          <h3 id="effects-and-code-motion">Effects and code motion</h3>
+          <p>
+            Instruction order within the selected path defines observable order. The
+            verifier derives the following conservative effects. Optimizers may remove
+            an effect only with a proof valid on every incoming path. Apply the union
+            for instructions that belong to several rows.
+          </p>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Operations</th>
+                  <th>Minimum treatment</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    Constants, tag tests, bitcasts, comparisons, pure arithmetic and
+                    selection
+                  </td>
+                  <td>
+                    No externally observable effect. Keep dependencies on operands
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    Checked unboxing, conversions, integer division and remainder,
+                    pointer checks and signature checks
+                  </td>
+                  <td>May throw. Prove safety before speculation</td>
+                </tr>
+                <tr>
+                  <td>Globals, cells, captures and memory</td>
+                  <td>
+                    Track reads and writes by alias set. Loads and stores may trap. A
+                    failed operation leaves the destination unchanged
+                  </td>
+                </tr>
+                <tr>
+                  <td>Closures, boxing, packs, allocation, resize and deallocation</td>
+                  <td>
+                    Track identity, lifetime, allocation failure, collection and live
+                    roots. Unboxed materialization may be deferred only with a
+                    reconstruction recipe
+                  </td>
+                </tr>
+                <tr>
+                  <td>Known calls</td>
+                  <td>
+                    Compute transitive effects to a fixed point over recursive
+                    components. Start conservatively. Never infer purity from a
+                    signature
+                  </td>
+                </tr>
+                <tr>
+                  <td>Indirect calls, host operations and semantic intrinsics</td>
+                  <td>
+                    Assume reads, writes, allocation, throw, reentry and suspension
+                    until safely narrowed by a verified definition
+                  </td>
+                </tr>
+                <tr>
+                  <td>Terminators</td>
+                  <td>
+                    Preserve control, exception and return dependencies. A tail call
+                    also has the effects of its callee
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h2 id="closed-semantic-operations">Closed semantic operations</h2>
+          <p>
+            The operation word of opcode 41 selects a portable semantic primitive. This
+            separate number space preserves the established language definitions. Freeze
+            operand selectors and observable behavior against the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/commit/ad46fe5524a28bc1b9d9f8ddc1d057576e951293/src/zx/instructions.def"
+              >base operation definitions</a
+            >,
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/commit/ad46fe5524a28bc1b9d9f8ddc1d057576e951293/src/zx/lua_ops.h"
+              >Lua selectors</a
+            >
+            and
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/commit/ad46fe5524a28bc1b9d9f8ddc1d057576e951293/src/zx/runtime.h"
+              >runtime IDs</a
+            >. These references define semantics only. The verifier rejects arbitrary
+            symbol lookups and calls outside the declared interfaces.
+          </p>
+          <p>
+            Each <code>v</code> is a <code>dyn</code> SSA input. <code>v…</code> denotes
+            zero or more of them. <code>s</code> is a text index, <code>name?</code> a
+            text index or <code>none</code>. Results are <code>dyn</code> unless an
+            exact result type is permitted below; the two setters are <code>void</code>.
+            Evaluate inputs in source order before the operation. Keep the existing
+            operator selectors and reject unknown IDs, flags and malformed lists. This
+            list describes the current semantic operation space.
+          </p>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Operation</th>
+                  <th>Operands after ID</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>13, 14</td>
+                  <td><code>BINARY, UNARY</code></td>
+                  <td><code>selector v v</code> or <code>selector v</code></td>
+                </tr>
+                <tr>
+                  <td>17</td>
+                  <td><code>CALL</code></td>
+                  <td><code>v v…</code> for callee and arguments</td>
+                </tr>
+                <tr>
+                  <td>20, 21</td>
+                  <td><code>ARRAY, OBJECT</code></td>
+                  <td><code>v…</code> or repeated <code>s v</code> pairs</td>
+                </tr>
+                <tr>
+                  <td>22, 23</td>
+                  <td><code>GET, SET</code></td>
+                  <td>
+                    <code>v v</code> or <code>v v v</code> for object, key and optional
+                    stored value
+                  </td>
+                </tr>
+                <tr>
+                  <td>24</td>
+                  <td><code>BUILTIN</code></td>
+                  <td>
+                    <code>builtinID</code> for a defined portable runtime primitive
+                  </td>
+                </tr>
+                <tr>
+                  <td>25</td>
+                  <td><code>METHOD</code></td>
+                  <td><code>v s v…</code></td>
+                </tr>
+                <tr>
+                  <td>32, 33</td>
+                  <td><code>LUA_INDEX, LUA_SET_INDEX</code></td>
+                  <td><code>v v name?</code> or <code>v v v</code></td>
+                </tr>
+                <tr>
+                  <td>34</td>
+                  <td><code>LUA_ARITH</code></td>
+                  <td><code>selector v v name? name?</code></td>
+                </tr>
+                <tr>
+                  <td>35, 36, 37</td>
+                  <td><code>LUA_UNARY, LUA_COMPARE, LUA_TEST</code></td>
+                  <td>
+                    <code>selector v</code>, <code>selector v v</code> or <code>v</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>38, 39</td>
+                  <td><code>LUA_CALL, LUA_METHOD</code></td>
+                  <td><code>callFlags v v…</code> or <code>callFlags v s v…</code></td>
+                </tr>
+                <tr>
+                  <td>40</td>
+                  <td><code>LUA_TABLE</code></td>
+                  <td>
+                    <code>listFlags arrayCount v…</code> with arrayCount positional
+                    inputs then key/value pairs
+                  </td>
+                </tr>
+                <tr>
+                  <td>41, 42</td>
+                  <td><code>LUA_VALUES, LUA_SELECT</code></td>
+                  <td><code>listFlags v…</code> or <code>v ordinal</code></td>
+                </tr>
+                <tr>
+                  <td>45, 46</td>
+                  <td><code>LUA_CONCAT, LUA_FOR_NUMBER</code></td>
+                  <td>
+                    <code>v…</code> or <code>v which</code>, where
+                    <code>0..2</code> mean initial value, limit and step
+                  </td>
+                </tr>
+                <tr>
+                  <td>66, 67</td>
+                  <td><code>TRY, AWAIT</code></td>
+                  <td>
+                    <code>v v v</code> for body, catch and finally, or
+                    <code>v</code> for awaited value
+                  </td>
+                </tr>
+                <tr>
+                  <td>70, 71</td>
+                  <td><code>SPREAD_ARRAY, SPREAD_OBJECT</code></td>
+                  <td>
+                    Repeated <code>v v</code> or <code>v v v</code> groups using the
+                    base spread markers
+                  </td>
+                </tr>
+                <tr>
+                  <td>72, 73</td>
+                  <td><code>CALL_SPREAD, METHOD_SPREAD</code></td>
+                  <td>
+                    <code>v</code> or <code>v s</code> followed by repeated
+                    <code>v v</code> groups
+                  </td>
+                </tr>
+                <tr>
+                  <td>74</td>
+                  <td><code>GUARDED</code></td>
+                  <td>
+                    <code>selector callee arg…</code> where the callee and each argument
+                    are <code>dyn</code> values
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <code>GUARDED</code> evaluates the callee and arguments once, in source
+            order. Selectors <code>0..11</code> take the original operation label
+            followed by two operands. Numeric operands use add, subtract, multiply,
+            divide, floor divide, floor modulo, equal, unequal, less, less-or-equal,
+            greater and greater-or-equal respectively. The first three operations keep a
+            numeric result up to magnitude <code>2^53 − 1</code>. For exact integer
+            operands they can widen into arbitrary-precision integers and narrow again
+            whenever the result returns to that range. Division forms require a nonzero
+            divisor. For two plain text values, selector <code>0</code> concatenates
+            their UTF-16 units. For plain dense lists, <code>0</code> concatenates two
+            lists and <code>2</code> repeats a list by a safe integer on either side. A
+            nonpositive count gives an empty list. Both create a fresh outer list,
+            preserve each element by reference and require a representable length and
+            ordinary built-in behavior. The list guard declines holes, extra properties
+            and observable prototype hooks. Selector <code>12</code> tests a single
+            number or Boolean for truth. Selector <code>13</code> reads a present dense
+            array element at an integer index, counting negative indices from the end,
+            or reads an existing Map key. Selector <code>14</code> takes a private
+            argument array, names, positional-only count, positional count, defaults and
+            two rest flags. It reuses an exact positional array when no defaults,
+            keyword access or rest packing are needed. Selector <code>15</code> takes
+            receiver, key and value and stores into an existing plain array slot or a
+            Map, returning undefined. Selector <code>16</code> takes a plain array, the
+            string <code>append</code> and one element. It appends the element and
+            returns null. Stores and appends are effects and cannot be replayed. If a
+            guard in <code>0..16</code> fails, call the supplied language operation with
+            all original arguments. This call can throw, allocate or reenter. No
+            user-visible effect may precede that call.
+          </p>
+          <p>
+            Selector <code>17</code> takes the saved <code>next</code> method as callee
+            and a synchronous iterator as its only argument. With the original array
+            values method and a present, defined element in a plain array it consumes
+            one element and returns it. Otherwise it returns undefined without advancing
+            or invoking the method. The caller then performs the full iterator step
+            exactly once. Length is read on every advance. Exhaustion, abrupt completion
+            and iterator close retain their ordinary behavior.
+          </p>
+          <p>
+            Selector <code>18</code> materializes a half-open integer range as a new
+            array. It takes an outer list callee, an inner range callee, and three
+            arguments padded with undefined. An absent stop means the first argument is
+            the stop and the start is zero. An absent step means one. Exact safe
+            integers with a nonzero step and a representable array length permit one
+            allocation and a counted fill. Otherwise invoke the inner operation on the
+            original three arguments and pass its result to the outer operation.
+            Preserve exceptions and argument order.
+          </p>
+          <p>
+            Selectors <code>19..21</code> consume a plain array with no custom
+            properties or prototype. <code>19</code> takes an array and numeric initial
+            value (undefined means zero). Add numeric elements in order, with the same
+            widening check as <code>0</code>. <code>20</code> and <code>21</code> take
+            one nonempty array of finite numbers and select the minimum and maximum
+            respectively. Equal values select the later operand. <code>22</code> takes
+            one value and returns the length of a plain array, the Unicode code point
+            count of a string, or the live entry count of a plain Map or Set. Count a
+            paired UTF-16 surrogate once and an unpaired unit once. An invalid element,
+            widening result or unproven layout calls the original operation once with
+            its original arguments.
+          </p>
+          <p>
+            Selector <code>23</code> uses the four argument slots and evaluation order
+            of <code>18</code>, with sum as the outer callee. A half-open integer
+            progression can be summed without iteration when every prefix fits the safe
+            integer range. An empty range yields zero. Otherwise invoke the range and
+            sum operations in order as for <code>18</code>.
+          </p>
+          <p>
+            Selectors <code>24</code> and <code>25</code> take a Map, the string
+            <code>get</code> and a key. <code>25</code> also takes a default evaluated
+            before the lookup. For a plain Map, return the stored value when the key
+            exists, including a stored null. On absence <code>24</code> returns null and
+            <code>25</code> returns the supplied default. Neither operation inserts an
+            entry. Call the supplied operation with the original arguments on a guard
+            miss, including a user-defined receiver or another method name.
+          </p>
+          <p>
+            Selector <code>26</code> takes a receiver, method name, zero or more
+            arguments and a class marker key. When the marker and method are both own
+            function values on a plain record, invoke the current method with the
+            receiver and the arguments. Read both fields after evaluating the arguments.
+            For ordinary text, zero-argument <code>lower</code> and
+            <code>upper</code> use default Unicode case mapping.
+            <code>strip</code> removes Python whitespace from both ends.
+            <code>split()</code> returns a fresh list of the nonempty runs between
+            Python whitespace characters. With one nonempty text separator,
+            <code>split</code> consumes nonoverlapping matches and keeps empty fields,
+            including a trailing empty field. For a single text argument,
+            <code>startswith</code> and <code>endswith</code> compare the corresponding
+            end of the receiver. <code>find</code> returns the first matching Unicode
+            code point index or <code>-1</code> when absent. On a guard miss, call the
+            supplied operation with all operands except the marker key.
+          </p>
+          <p>
+            Selector <code>27</code> takes one value. Truncate a finite number toward
+            zero or convert a signed or unsigned decimal string of at most 16 ASCII
+            digits when its magnitude is at most <code>2^53 − 1</code>. On a miss call
+            the original integer conversion once with that value.
+          </p>
+          <p>
+            Selector <code>28</code> converts one value to text. Preserve plain text,
+            format a safe integer in decimal or return <code>True</code>,
+            <code>False</code> or <code>None</code> for Boolean and null values. Byte
+            strings, objects, other numbers and user conversions call the original
+            operation once with the evaluated argument.
+          </p>
+          <p>
+            Selector <code>29</code> takes a receiver, two to eight literal method names
+            in call order and a class marker key. Apply selector <code>26</code> with no
+            extra arguments at each step, using the previous result as the next
+            receiver. A plain text implementation can combine <code>strip</code>,
+            <code>lower</code>, <code>upper</code> and a final <code>split</code> when
+            it preserves the case mapping, whitespace rules and fresh list identity.
+            Dynamic methods run exactly once in order and an exception ends the chain.
+          </p>
+          <p>
+            Selectors <code>30..34</code> take the operator label and two operands in
+            the same order as <code>0..11</code>. They compute integer AND, OR, XOR,
+            left shift and arithmetic right shift with infinite sign extension. The
+            numeric path requires exact integers in <code>[-(2^53-1), 2^53-1]</code> for
+            both inputs and the output. It accepts shift counts from 0 through 52. The
+            same operations can widen and narrow exact integers as in <code>0..2</code>.
+            Other inputs call the original callee with the evaluated arguments,
+            preserving overloads, larger shifts and exceptions.
+          </p>
+          <p>
+            Selectors <code>35</code> and <code>36</code> take one number or Boolean.
+            Convert to binary64 or compute the absolute value respectively. Boolean
+            false and true convert to zero and one, including for selector
+            <code>27</code>. Absolute value clears the sign of negative zero. Other
+            values call the supplied operation once, preserving object methods and
+            conversions of arbitrary precision integers.
+          </p>
+          <p>
+            For the function wrapper builtin, argument mode <code>2</code> supplies a
+            fresh array of only the rest arguments as the last private parameter. Mode
+            <code>1</code> keeps the strict arguments object. Mode <code>0</code> omits
+            that private parameter.
+          </p>
+          <p>
+            For <code>BINARY</code>, selectors <code>0..5</code> are add, subtract,
+            multiply, divide, remainder and power. <code>6..11</code> are strict equal,
+            strict unequal, less, less-or-equal, greater and greater-or-equal.
+            <code>12..17</code> are bitwise and, or, xor, left shift, signed right shift
+            and unsigned right shift. <code>18..20</code> are membership, loose equal
+            and loose unequal. <code>UNARY</code> selectors <code>0..3</code> are
+            logical not, minus, plus and bitwise complement. Preserve the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/commit/ad46fe5524a28bc1b9d9f8ddc1d057576e951293/src/zx/value.c"
+              >base conversion and operator behavior</a
+            >. Lua arithmetic <code>0..5</code> uses add, subtract, multiply, divide,
+            floor modulo and power. Lua unary <code>0..2</code> uses minus, logical not
+            and length. Lua comparisons <code>0..5</code> use equal, unequal, less,
+            less-or-equal, greater and greater-or-equal.
+          </p>
+          <p>
+            <code>listFlags</code> allows bit 1 to expand the last expression.
+            <code>callFlags</code> also allows bit 0 to retain all results, bit 31 for
+            receiver syntax and bits 2–30 for zero or one plus a diagnostic text index.
+            Reject expansion without a final input. Service and provider references use
+            declared imports. Lua strings use raw bytes. Use <code>tail</code> for typed
+            calls and <code>lua.tail</code> for dynamic Lua dispatch. The current host
+            ABI uses <code>zx.native</code>, <code>zx.service</code> and
+            <code>zx.value-service</code> with version <code>1</code> and a convention 1
+            signature. Services explicitly listed under
+            <code>[entries.android]</code> use <code>zx.android-service</code> or
+            <code>zx.android-value-service</code> with the same ABI. Validate these
+            declarations on every host and require registration on Android. Other hosts
+            retain the ordinary unregistered service call semantics. Reject duplicate
+            bindings even when only their platform scopes differ. A binding carries the
+            interface and operation separately. Preserve their distinction when linking
+            a standalone image. Preserve protected-call, stack-inspection and debug
+            behavior during adaptation. On a dynamic call, pack arguments once for
+            convention 1. For convention 0, apply the public signature adapter and check
+            the resulting argument types. The adapter maps a void result to undefined
+            and boxes a typed result exactly once. A failed argument or result check
+            throws at the call. Invalid pack operands throw at extraction. A primitive
+            capable of calling user code is an effect boundary even when its name
+            appears to describe a read. Unrecognized primitives fail verification.
+          </p>
+          <h2 id="verification-and-errors">Verification and errors</h2>
+          <ol>
+            <li>
+              Validate framing, revision, features, padding and exact end of input.
+              Decode with checked bounds, including nested counts. Distinguish an
+              implementation resource limit from malformed input.
+            </li>
+            <li>
+              Resolve tables, ownership, initializers, entries, signatures, imports and
+              locations. Reject dangling indices, duplicate identities, illegal globals,
+              missing providers or incompatible ABI before executing user code.
+            </li>
+            <li>
+              Build predecessor sets, check terminators and reachability, compute
+              dominance, then check all inputs, edges, results, captures and immediate
+              ranges. Derive effects from operations. Treat calls, possible user code,
+              suspension and unknown aliases conservatively. Revalidate proofs after
+              transformation.
+            </li>
+            <li>
+              Report category (<code>format</code>, <code>version</code>,
+              <code>limit</code>, <code>link</code>, <code>type</code>,
+              <code>control</code>, <code>capability</code>, <code>execution</code>),
+              byte offset and available module, function, block, instruction and source
+              location. Never execute partial input or publish a partial linked
+              artifact.
+            </li>
+          </ol>
+          <p>
+            One machine-readable operation schema must generate encoder, decoder,
+            verifier, inspector and backend dispatch metadata. A change to an existing
+            encoding or meaning requires a new revision. Keep target-specific
+            optimizations outside this schema. Review a format change against native and
+            web consumers together.
           </p>
           <h2 id="exact-intrinsic-result-types">Exact intrinsic result types</h2>
           <p>
@@ -213,6 +1434,22 @@
             Changing <code>52000000</code> to <code>5200ffff</code> makes the following
             zero resource count appear to be an extended operand count. Both readers
             must reject this noncanonical length.
+          </p>
+          <p>
+            For a function <code>(i32, i32) → i32</code>, entry parameters are values 0
+            and 1. This complete block body includes parameter and instruction counts,
+            defines value 2 with <code>add</code> and returns it.
+            <code>0xffffffff + 2</code> returns <code>1</code>.
+          </p>
+          <pre><code class="language-hex">02000000 04000000 04000000 02000000
+0c040200 00000000 01000000
+52000100 02000000
+</code></pre>
+          <p>
+            Changing the last word to <code>03000000</code> must fail the definition
+            check. Changing the add header to <code>0c070200</code> must fail type
+            checking. A trailing word, nonzero text padding or an out-of-range
+            initializer must fail before startup.
           </p>
         </article>
       </div>

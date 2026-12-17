@@ -205,7 +205,8 @@ first paint. The site theme and exported Material UI theme are independent.
   An unavailable reference retains its real error and computes no gains.
 - `zx.html` is the ZX04 system specification. The docs generator renders
   `plans/zx04/image.md` as `docs/zx04.html` and retains `docs/zx03.html`
-  for the previous format and shared instruction definitions. The interactive
+  as an archived specification. The complete current instruction definitions,
+  type rules and verification contract live in the ZX04 page. The interactive
   version explorer defaults to ZX04 and links the archived ZX01 and ZX02
   wire references. Historical specifications restore no runtime or command support.
 - Benchmark charts display the current measured report for each platform.

@@ -89,8 +89,6 @@ static int click_disabled(const AppButton *b) {
          zx_ui_node_flag(&zx_ui.bundle->node[b->arg], SEM_ARIA_DISABLED);
 }
 
-/* A finger lands less precisely than a mouse, so repeat taps use the
- * platform double-tap distance. */
 static int click_slop(void) {
   return zx_ui.pointer_type && strcmp(zx_ui.pointer_type, "mouse") &&
                  *zx_ui.pointer_type

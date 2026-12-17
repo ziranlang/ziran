@@ -1126,10 +1126,12 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
     if (timeout_ms && x11_gpu_images_prepare()) {
       return 0;
     }
-    struct pollfd watch[2 + WAKE_SLOTS] = {{.fd = fd, .events = POLLIN},
-                                           {.fd = service_listener, .events = POLLIN}};
+    struct pollfd watch[3 + WAKE_SLOTS] = {
+        {.fd = fd, .events = POLLIN},
+        {.fd = service_listener, .events = POLLIN},
+        {.fd = x11_gpu_images_descriptor(), .events = POLLIN}};
     for (int i = 0; i < wake_count; i++) {
-      watch[2 + i] = (struct pollfd){.fd = wake_descriptors[i], .events = POLLIN};
+      watch[3 + i] = (struct pollfd){.fd = wake_descriptors[i], .events = POLLIN};
     }
     int wait = timeout_ms;
     if (drag.deadline) {
@@ -1140,11 +1142,15 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
         wait = (int)remaining;
       }
     }
-    if (poll(watch, (nfds_t)(2 + wake_count), wait) <= 0) {
+    if (poll(watch, (nfds_t)(3 + wake_count), wait) <= 0) {
       return 0;
     }
+    if (watch[2].revents && x11_gpu_images_collect()) {
+      x11_gpu_view_invalidate(x11.gpu);
+      return PlatformExpose;
+    }
     for (int i = 0; i < wake_count; i++) {
-      if (watch[2 + i].revents) {
+      if (watch[3 + i].revents) {
         return PlatformWake;
       }
     }

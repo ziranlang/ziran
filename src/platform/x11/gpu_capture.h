@@ -8,6 +8,8 @@ const GpuRenderHost *x11_gpu_render_host(void);
 void x11_gpu_render_close(void);
 void x11_gpu_images_prune(const App *);
 int x11_gpu_images_prepare(void);
+int x11_gpu_images_descriptor(void);
+int x11_gpu_images_collect(void);
 void x11_gpu_capture_close(void);
 int x11_gpu_capture_text(void *, GpuBuilder *, const AppText *);
 #endif

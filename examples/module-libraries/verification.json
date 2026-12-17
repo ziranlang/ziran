@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 240,
+  "library_entries": 241,
   "spec_groups": [
     "adapters",
     "capture_state",
@@ -34,26 +34,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 240,
+  "example_entries": 241,
   "unexercised_entries": 0,
   "matrix": {
     "python": {
-      "passed": 240
+      "passed": 241
     },
     "ts": {
-      "passed": 240
+      "passed": 241
     },
     "js": {
-      "passed": 240
+      "passed": 241
     },
     "lua": {
-      "passed": 240
+      "passed": 241
     },
     "c99": {
-      "passed": 240
+      "passed": 241
     },
     "java": {
-      "passed": 240
+      "passed": 241
     }
   },
   "modules": [
@@ -43996,6 +43996,306 @@
       ]
     },
     {
+      "module": "records/keymap",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/records_keymap/main.c",
+      "source_sha256": "db945469e11dde8010caa6a8452d1b7e0c07479002c3f640f896e27cd37c3c5c",
+      "runner_entry": "examples/module-libraries/entries/records_keymap/main.c",
+      "module_sha256": "07863a86ca2f318441e975d73d94c8e00d7dcfb15e97a7be5a2e1972f2c41955",
+      "inputs": {
+        "examples/module-libraries/entries/records_keymap/main.c": "db945469e11dde8010caa6a8452d1b7e0c07479002c3f640f896e27cd37c3c5c",
+        "examples/module-libraries/entries/records_keymap/binding.c": "430023cbb366e0ebf74fe81a02e678cdf4e471896b2a28381587d371cbd94e08",
+        "examples/module-libraries/entries/records_keymap/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "34717cc61dce25ec77a9e6dd6c65742bf30e8cae4ccd1937c9712b4f2d85e149",
+        "modules/records/keymap.h": "6fc0c08e18b41f17d72f5fcdba600a1e50a02d32cfc17d6a75d571bc7f35b2c0"
+      },
+      "compiler_sha256": "484863501972939305d7978dd7976d56f8995c31e043d80384887ae6429d2607",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "verified_at": "2026-12-17T01:27:05.810589+00:00",
+      "package": "ziran/records",
+      "entry": "keymap",
+      "module_source": "modules/records/keymap.c",
+      "assertions": 14,
+      "operations": [
+        "map = m.create(lambda key: key.code, lambda stored, query: stored.name == query.name)",
+        "first = {\"name\": \"first\", \"code\": 7}",
+        "other = {\"name\": \"other\", \"code\": 7}",
+        "m.put(map, first, None).found",
+        "m.lookup(map, first).found",
+        "m.lookup(map, first).value is None",
+        "m.put(map, {\"name\": \"first\", \"code\": 7}, 31).found",
+        "first.name = \"changed\"",
+        "first.code = 997",
+        "m.lookup(map, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.put(map, other, 19).found",
+        "m.size(map)",
+        "m.entries(map)[0][0].name",
+        "m.entries(map)[1][1]",
+        "copy = m.copy(map)",
+        "m.lookup(copy, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.erase(map, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.lookup(map, {\"name\": \"changed\", \"code\": 7}).found",
+        "m.size(copy)",
+        "m.clear(map)",
+        "m.size(map)"
+      ]
+    },
+    {
+      "module": "records/keymap",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/records_keymap/Main.java",
+      "source_sha256": "3a135d45935643f675727119206d14c2734423406feaa64d441b153faaf8eb9d",
+      "runner_entry": "examples/module-libraries/entries/records_keymap/Main.java",
+      "module_sha256": "07863a86ca2f318441e975d73d94c8e00d7dcfb15e97a7be5a2e1972f2c41955",
+      "inputs": {
+        "examples/module-libraries/entries/records_keymap/Main.java": "3a135d45935643f675727119206d14c2734423406feaa64d441b153faaf8eb9d",
+        "examples/module-libraries/entries/records_keymap/binding.c": "430023cbb366e0ebf74fe81a02e678cdf4e471896b2a28381587d371cbd94e08",
+        "examples/module-libraries/entries/records_keymap/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "34717cc61dce25ec77a9e6dd6c65742bf30e8cae4ccd1937c9712b4f2d85e149",
+        "modules/records/keymap.h": "6fc0c08e18b41f17d72f5fcdba600a1e50a02d32cfc17d6a75d571bc7f35b2c0"
+      },
+      "compiler_sha256": "484863501972939305d7978dd7976d56f8995c31e043d80384887ae6429d2607",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "verified_at": "2026-12-17T01:27:05.810762+00:00",
+      "package": "ziran/records",
+      "entry": "keymap",
+      "module_source": "modules/records/keymap.c",
+      "assertions": 14,
+      "operations": [
+        "map = m.create(lambda key: key.code, lambda stored, query: stored.name == query.name)",
+        "first = {\"name\": \"first\", \"code\": 7}",
+        "other = {\"name\": \"other\", \"code\": 7}",
+        "m.put(map, first, None).found",
+        "m.lookup(map, first).found",
+        "m.lookup(map, first).value is None",
+        "m.put(map, {\"name\": \"first\", \"code\": 7}, 31).found",
+        "first.name = \"changed\"",
+        "first.code = 997",
+        "m.lookup(map, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.put(map, other, 19).found",
+        "m.size(map)",
+        "m.entries(map)[0][0].name",
+        "m.entries(map)[1][1]",
+        "copy = m.copy(map)",
+        "m.lookup(copy, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.erase(map, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.lookup(map, {\"name\": \"changed\", \"code\": 7}).found",
+        "m.size(copy)",
+        "m.clear(map)",
+        "m.size(map)"
+      ]
+    },
+    {
+      "module": "records/keymap",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/records_keymap/main.js",
+      "source_sha256": "eb1d954c2e434f0ee67de40742095be7b95d349f5d1087c4dd9d6b58dee5c715",
+      "runner_entry": "examples/module-libraries/entries/records_keymap/main.js",
+      "module_sha256": "07863a86ca2f318441e975d73d94c8e00d7dcfb15e97a7be5a2e1972f2c41955",
+      "inputs": {
+        "examples/module-libraries/entries/records_keymap/main.js": "eb1d954c2e434f0ee67de40742095be7b95d349f5d1087c4dd9d6b58dee5c715",
+        "examples/module-libraries/entries/records_keymap/binding.c": "430023cbb366e0ebf74fe81a02e678cdf4e471896b2a28381587d371cbd94e08",
+        "examples/module-libraries/entries/records_keymap/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "34717cc61dce25ec77a9e6dd6c65742bf30e8cae4ccd1937c9712b4f2d85e149",
+        "modules/records/keymap.h": "6fc0c08e18b41f17d72f5fcdba600a1e50a02d32cfc17d6a75d571bc7f35b2c0"
+      },
+      "compiler_sha256": "484863501972939305d7978dd7976d56f8995c31e043d80384887ae6429d2607",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "prepared_fixture": {},
+      "seconds": 0.067,
+      "diagnostic": "",
+      "verified_at": "2026-12-17T01:27:05.810836+00:00",
+      "package": "ziran/records",
+      "entry": "keymap",
+      "module_source": "modules/records/keymap.c",
+      "assertions": 14,
+      "operations": [
+        "map = m.create(lambda key: key.code, lambda stored, query: stored.name == query.name)",
+        "first = {\"name\": \"first\", \"code\": 7}",
+        "other = {\"name\": \"other\", \"code\": 7}",
+        "m.put(map, first, None).found",
+        "m.lookup(map, first).found",
+        "m.lookup(map, first).value is None",
+        "m.put(map, {\"name\": \"first\", \"code\": 7}, 31).found",
+        "first.name = \"changed\"",
+        "first.code = 997",
+        "m.lookup(map, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.put(map, other, 19).found",
+        "m.size(map)",
+        "m.entries(map)[0][0].name",
+        "m.entries(map)[1][1]",
+        "copy = m.copy(map)",
+        "m.lookup(copy, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.erase(map, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.lookup(map, {\"name\": \"changed\", \"code\": 7}).found",
+        "m.size(copy)",
+        "m.clear(map)",
+        "m.size(map)"
+      ]
+    },
+    {
+      "module": "records/keymap",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/records_keymap/main.lua",
+      "source_sha256": "b115d6f73f4f0e44cca171ba7f92176d996f947bfb45025ef63ef05bee4b2f15",
+      "runner_entry": "examples/module-libraries/entries/records_keymap/main.lua",
+      "module_sha256": "07863a86ca2f318441e975d73d94c8e00d7dcfb15e97a7be5a2e1972f2c41955",
+      "inputs": {
+        "examples/module-libraries/entries/records_keymap/main.lua": "b115d6f73f4f0e44cca171ba7f92176d996f947bfb45025ef63ef05bee4b2f15",
+        "examples/module-libraries/entries/records_keymap/binding.c": "430023cbb366e0ebf74fe81a02e678cdf4e471896b2a28381587d371cbd94e08",
+        "examples/module-libraries/entries/records_keymap/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "34717cc61dce25ec77a9e6dd6c65742bf30e8cae4ccd1937c9712b4f2d85e149",
+        "modules/records/keymap.h": "6fc0c08e18b41f17d72f5fcdba600a1e50a02d32cfc17d6a75d571bc7f35b2c0"
+      },
+      "compiler_sha256": "484863501972939305d7978dd7976d56f8995c31e043d80384887ae6429d2607",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "verified_at": "2026-12-17T01:27:05.810906+00:00",
+      "package": "ziran/records",
+      "entry": "keymap",
+      "module_source": "modules/records/keymap.c",
+      "assertions": 14,
+      "operations": [
+        "map = m.create(lambda key: key.code, lambda stored, query: stored.name == query.name)",
+        "first = {\"name\": \"first\", \"code\": 7}",
+        "other = {\"name\": \"other\", \"code\": 7}",
+        "m.put(map, first, None).found",
+        "m.lookup(map, first).found",
+        "m.lookup(map, first).value is None",
+        "m.put(map, {\"name\": \"first\", \"code\": 7}, 31).found",
+        "first.name = \"changed\"",
+        "first.code = 997",
+        "m.lookup(map, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.put(map, other, 19).found",
+        "m.size(map)",
+        "m.entries(map)[0][0].name",
+        "m.entries(map)[1][1]",
+        "copy = m.copy(map)",
+        "m.lookup(copy, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.erase(map, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.lookup(map, {\"name\": \"changed\", \"code\": 7}).found",
+        "m.size(copy)",
+        "m.clear(map)",
+        "m.size(map)"
+      ]
+    },
+    {
+      "module": "records/keymap",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/records_keymap/main.py",
+      "source_sha256": "73730fee755fef77534804ad49671041744d5c1d8ea1254642ea9b5d7f23e6a9",
+      "runner_entry": "examples/module-libraries/entries/records_keymap/main.py",
+      "module_sha256": "07863a86ca2f318441e975d73d94c8e00d7dcfb15e97a7be5a2e1972f2c41955",
+      "inputs": {
+        "examples/module-libraries/entries/records_keymap/main.py": "73730fee755fef77534804ad49671041744d5c1d8ea1254642ea9b5d7f23e6a9",
+        "examples/module-libraries/entries/records_keymap/binding.c": "430023cbb366e0ebf74fe81a02e678cdf4e471896b2a28381587d371cbd94e08",
+        "examples/module-libraries/entries/records_keymap/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "34717cc61dce25ec77a9e6dd6c65742bf30e8cae4ccd1937c9712b4f2d85e149",
+        "modules/records/keymap.h": "6fc0c08e18b41f17d72f5fcdba600a1e50a02d32cfc17d6a75d571bc7f35b2c0"
+      },
+      "compiler_sha256": "484863501972939305d7978dd7976d56f8995c31e043d80384887ae6429d2607",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "prepared_fixture": {},
+      "seconds": 0.119,
+      "diagnostic": "",
+      "verified_at": "2026-12-17T01:27:05.810970+00:00",
+      "package": "ziran/records",
+      "entry": "keymap",
+      "module_source": "modules/records/keymap.c",
+      "assertions": 14,
+      "operations": [
+        "map = m.create(lambda key: key.code, lambda stored, query: stored.name == query.name)",
+        "first = {\"name\": \"first\", \"code\": 7}",
+        "other = {\"name\": \"other\", \"code\": 7}",
+        "m.put(map, first, None).found",
+        "m.lookup(map, first).found",
+        "m.lookup(map, first).value is None",
+        "m.put(map, {\"name\": \"first\", \"code\": 7}, 31).found",
+        "first.name = \"changed\"",
+        "first.code = 997",
+        "m.lookup(map, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.put(map, other, 19).found",
+        "m.size(map)",
+        "m.entries(map)[0][0].name",
+        "m.entries(map)[1][1]",
+        "copy = m.copy(map)",
+        "m.lookup(copy, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.erase(map, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.lookup(map, {\"name\": \"changed\", \"code\": 7}).found",
+        "m.size(copy)",
+        "m.clear(map)",
+        "m.size(map)"
+      ]
+    },
+    {
+      "module": "records/keymap",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/records_keymap/main.ts",
+      "source_sha256": "7eb19a5bc7e9b338ab680e886a30bbe9654927285f5e70d50d52ad9b5cd9a593",
+      "runner_entry": "examples/module-libraries/entries/records_keymap/main.ts",
+      "module_sha256": "07863a86ca2f318441e975d73d94c8e00d7dcfb15e97a7be5a2e1972f2c41955",
+      "inputs": {
+        "examples/module-libraries/entries/records_keymap/main.ts": "7eb19a5bc7e9b338ab680e886a30bbe9654927285f5e70d50d52ad9b5cd9a593",
+        "examples/module-libraries/entries/records_keymap/binding.c": "430023cbb366e0ebf74fe81a02e678cdf4e471896b2a28381587d371cbd94e08",
+        "examples/module-libraries/entries/records_keymap/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "34717cc61dce25ec77a9e6dd6c65742bf30e8cae4ccd1937c9712b4f2d85e149",
+        "modules/records/keymap.h": "6fc0c08e18b41f17d72f5fcdba600a1e50a02d32cfc17d6a75d571bc7f35b2c0"
+      },
+      "compiler_sha256": "484863501972939305d7978dd7976d56f8995c31e043d80384887ae6429d2607",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "verified_at": "2026-12-17T01:27:05.811031+00:00",
+      "package": "ziran/records",
+      "entry": "keymap",
+      "module_source": "modules/records/keymap.c",
+      "assertions": 14,
+      "operations": [
+        "map = m.create(lambda key: key.code, lambda stored, query: stored.name == query.name)",
+        "first = {\"name\": \"first\", \"code\": 7}",
+        "other = {\"name\": \"other\", \"code\": 7}",
+        "m.put(map, first, None).found",
+        "m.lookup(map, first).found",
+        "m.lookup(map, first).value is None",
+        "m.put(map, {\"name\": \"first\", \"code\": 7}, 31).found",
+        "first.name = \"changed\"",
+        "first.code = 997",
+        "m.lookup(map, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.put(map, other, 19).found",
+        "m.size(map)",
+        "m.entries(map)[0][0].name",
+        "m.entries(map)[1][1]",
+        "copy = m.copy(map)",
+        "m.lookup(copy, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.erase(map, {\"name\": \"changed\", \"code\": 7}).value",
+        "m.lookup(map, {\"name\": \"changed\", \"code\": 7}).found",
+        "m.size(copy)",
+        "m.clear(map)",
+        "m.size(map)"
+      ]
+    },
+    {
       "module": "records/order",
       "language": "c99",
       "status": "passed",
@@ -56344,9 +56644,9 @@
       ]
     }
   ],
-  "updated_at": "2026-12-16T21:30:37.903292+00:00",
+  "updated_at": "2026-12-17T01:27:05.815728+00:00",
   "refreshed_modules": [
-    "gdx/contracts"
+    "records/keymap"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

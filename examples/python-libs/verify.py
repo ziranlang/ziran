@@ -5,6 +5,7 @@ from collections import Counter
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 import time
@@ -17,6 +18,22 @@ FILES = dict(zip(LANGS, ('main.py', 'main.ts', 'main.js', 'main.lua', 'main.c', 
 def digest(path):
     with path.open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def module_inputs(source):
+    """Retain the C99 source and its local header dependencies in the receipt."""
+    found = set()
+
+    def visit(path):
+        path = path.resolve()
+        if path in found:
+            return
+        found.add(path)
+        for name in re.findall(r'^\s*#\s*include\s*"([^"\n]+)"', path.read_text(), re.MULTILINE):
+            visit(path.parent / name)
+
+    visit(source)
+    return sorted(found)
 
 
 def measure(command, log, env, source, modules):
@@ -34,7 +51,8 @@ def measure(command, log, env, source, modules):
         print('Inputs changed during execution:', ', '.join(changed), flush=True)
         return 125, {}
     return code, dict(compiler_sha256=before[0], runner_sha256=before[1],
-                      source_sha256=before[2])
+                      source_sha256=before[2],
+                      inputs={str(path.relative_to(ROOT)): sha for path, sha in zip(paths[3:], before[3:])})
 
 
 def main():
@@ -70,7 +88,10 @@ def main():
             log = destination / (module + '.' + lang + '.log')
             began = time.monotonic()
             module_source = ROOT / 'modules' / entry['source']
-            code, inputs = measure(command, log, env, source, [module_source])
+            folder = source.parent
+            checked = [*module_inputs(module_source), HERE / 'values.c',
+                       folder / 'binding.c', folder / 'java.bindings']
+            code, inputs = measure(command, log, env, source, checked)
             with log.open('rb') as stream:
                 stream.seek(max(0, log.stat().st_size - 5000))
                 tail = stream.read().decode('utf-8', errors='replace')

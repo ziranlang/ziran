@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -16,6 +17,16 @@ def bindings(directory):
             continue
         target = directory / (name + '.d.ts')
         raw = subprocess.check_output([ROOT / 'ziran', 'bindings', source], cwd=ROOT)
+        # Use the source formatter's declaration spacing before Prettier so a
+        # generated interface also passes format:check without manual edits.
+        with tempfile.TemporaryDirectory(prefix='ziran-bindings-') as temporary:
+            draft = Path(temporary) / target.name
+            draft.write_bytes(subprocess.check_output(
+                [ROOT / 'node_modules/.bin/prettier', '--stdin-filepath', target],
+                cwd=ROOT, input=raw))
+            subprocess.run(['node', ROOT / 'tools/expand-control-flow.mjs', draft],
+                           cwd=ROOT, check=True)
+            raw = draft.read_bytes()
         formatted = subprocess.check_output(
             [ROOT / 'node_modules/.bin/prettier', '--stdin-filepath', target],
             cwd=ROOT, input=raw)

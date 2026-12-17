@@ -6134,6 +6134,144 @@
       "module_sha256": "1275d7cad6de811fce80e73b5964fcf9c4effeb44c335adf993b5bac7c92a35b",
       "seconds": 0.026,
       "diagnostic": ""
+    },
+    {
+      "module": "builtins.dictionary",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_dictionary/main.py",
+      "compiler_sha256": "484863501972939305d7978dd7976d56f8995c31e043d80384887ae6429d2607",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "532522d46c754c47ad2e5ca2b128e2face845417a53d5e707a7e80aecaa6664c",
+      "inputs": {
+        "modules/python/dictionary.c": "e806fa42138e87316a00219a016d7104b1727bea8608dfb5fe6970c3ec9d2133",
+        "modules/python/py_args.h": "a5e2bb7150a0d91726fc6c76ec831727daee15d5f0bcd33eea10339457950c2c",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "modules/records/keymap.h": "6fc0c08e18b41f17d72f5fcdba600a1e50a02d32cfc17d6a75d571bc7f35b2c0",
+        "examples/python-libs/values.c": "34717cc61dce25ec77a9e6dd6c65742bf30e8cae4ccd1937c9712b4f2d85e149",
+        "examples/python-libs/entries/builtins_dictionary/binding.c": "4a6c7af6b3f7d97b2da8b3052bf0255621e7b940655c988a0c6917ceb9afe82c",
+        "examples/python-libs/entries/builtins_dictionary/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "e806fa42138e87316a00219a016d7104b1727bea8608dfb5fe6970c3ec9d2133",
+      "seconds": 0.072,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.dictionary",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_dictionary/main.ts",
+      "compiler_sha256": "484863501972939305d7978dd7976d56f8995c31e043d80384887ae6429d2607",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "c508ebf9de2d3f881dcabdc0509178054ed1417ab0c25615e374f31d5694cf48",
+      "inputs": {
+        "modules/python/dictionary.c": "e806fa42138e87316a00219a016d7104b1727bea8608dfb5fe6970c3ec9d2133",
+        "modules/python/py_args.h": "a5e2bb7150a0d91726fc6c76ec831727daee15d5f0bcd33eea10339457950c2c",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "modules/records/keymap.h": "6fc0c08e18b41f17d72f5fcdba600a1e50a02d32cfc17d6a75d571bc7f35b2c0",
+        "examples/python-libs/values.c": "34717cc61dce25ec77a9e6dd6c65742bf30e8cae4ccd1937c9712b4f2d85e149",
+        "examples/python-libs/entries/builtins_dictionary/binding.c": "4a6c7af6b3f7d97b2da8b3052bf0255621e7b940655c988a0c6917ceb9afe82c",
+        "examples/python-libs/entries/builtins_dictionary/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "e806fa42138e87316a00219a016d7104b1727bea8608dfb5fe6970c3ec9d2133",
+      "seconds": 0.023,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.dictionary",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_dictionary/main.js",
+      "compiler_sha256": "484863501972939305d7978dd7976d56f8995c31e043d80384887ae6429d2607",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "3f8d7b322eb2bef8b42a9138bf6b98ee58ff252025a09e312079e25e239b417e",
+      "inputs": {
+        "modules/python/dictionary.c": "e806fa42138e87316a00219a016d7104b1727bea8608dfb5fe6970c3ec9d2133",
+        "modules/python/py_args.h": "a5e2bb7150a0d91726fc6c76ec831727daee15d5f0bcd33eea10339457950c2c",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "modules/records/keymap.h": "6fc0c08e18b41f17d72f5fcdba600a1e50a02d32cfc17d6a75d571bc7f35b2c0",
+        "examples/python-libs/values.c": "34717cc61dce25ec77a9e6dd6c65742bf30e8cae4ccd1937c9712b4f2d85e149",
+        "examples/python-libs/entries/builtins_dictionary/binding.c": "4a6c7af6b3f7d97b2da8b3052bf0255621e7b940655c988a0c6917ceb9afe82c",
+        "examples/python-libs/entries/builtins_dictionary/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "e806fa42138e87316a00219a016d7104b1727bea8608dfb5fe6970c3ec9d2133",
+      "seconds": 0.023,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.dictionary",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_dictionary/main.lua",
+      "compiler_sha256": "484863501972939305d7978dd7976d56f8995c31e043d80384887ae6429d2607",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "494cb0b885e5fb92f458e52c61ee8cb02db2d2439d739648e272cf5a38aa39d0",
+      "inputs": {
+        "modules/python/dictionary.c": "e806fa42138e87316a00219a016d7104b1727bea8608dfb5fe6970c3ec9d2133",
+        "modules/python/py_args.h": "a5e2bb7150a0d91726fc6c76ec831727daee15d5f0bcd33eea10339457950c2c",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "modules/records/keymap.h": "6fc0c08e18b41f17d72f5fcdba600a1e50a02d32cfc17d6a75d571bc7f35b2c0",
+        "examples/python-libs/values.c": "34717cc61dce25ec77a9e6dd6c65742bf30e8cae4ccd1937c9712b4f2d85e149",
+        "examples/python-libs/entries/builtins_dictionary/binding.c": "4a6c7af6b3f7d97b2da8b3052bf0255621e7b940655c988a0c6917ceb9afe82c",
+        "examples/python-libs/entries/builtins_dictionary/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "e806fa42138e87316a00219a016d7104b1727bea8608dfb5fe6970c3ec9d2133",
+      "seconds": 0.122,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.dictionary",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_dictionary/main.c",
+      "compiler_sha256": "484863501972939305d7978dd7976d56f8995c31e043d80384887ae6429d2607",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "f2be9c9441ceef2655bf2dc81b96ac44fc6c0b866ef9c98d1f4dc7085e928bce",
+      "inputs": {
+        "modules/python/dictionary.c": "e806fa42138e87316a00219a016d7104b1727bea8608dfb5fe6970c3ec9d2133",
+        "modules/python/py_args.h": "a5e2bb7150a0d91726fc6c76ec831727daee15d5f0bcd33eea10339457950c2c",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "modules/records/keymap.h": "6fc0c08e18b41f17d72f5fcdba600a1e50a02d32cfc17d6a75d571bc7f35b2c0",
+        "examples/python-libs/values.c": "34717cc61dce25ec77a9e6dd6c65742bf30e8cae4ccd1937c9712b4f2d85e149",
+        "examples/python-libs/entries/builtins_dictionary/binding.c": "4a6c7af6b3f7d97b2da8b3052bf0255621e7b940655c988a0c6917ceb9afe82c",
+        "examples/python-libs/entries/builtins_dictionary/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "e806fa42138e87316a00219a016d7104b1727bea8608dfb5fe6970c3ec9d2133",
+      "seconds": 0.041,
+      "diagnostic": ""
+    },
+    {
+      "module": "builtins.dictionary",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "limited": null,
+      "source": "examples/python-libs/entries/builtins_dictionary/Main.java",
+      "compiler_sha256": "484863501972939305d7978dd7976d56f8995c31e043d80384887ae6429d2607",
+      "runner_sha256": "e13b357682d7b8b9f34643ba80d2ade257249da2d6e7cca89d015e0b2fa5252d",
+      "source_sha256": "c73ad4800b1f5ccf8d42d864210107402c413a1fd1e3f8438c6f7e72c0e297be",
+      "inputs": {
+        "modules/python/dictionary.c": "e806fa42138e87316a00219a016d7104b1727bea8608dfb5fe6970c3ec9d2133",
+        "modules/python/py_args.h": "a5e2bb7150a0d91726fc6c76ec831727daee15d5f0bcd33eea10339457950c2c",
+        "modules/python/py_values.h": "02d0d46c2a8f3af6de5c4e171c011631da042e77b89ac9ba2f94c93b296d6b6e",
+        "modules/records/keymap.h": "6fc0c08e18b41f17d72f5fcdba600a1e50a02d32cfc17d6a75d571bc7f35b2c0",
+        "examples/python-libs/values.c": "34717cc61dce25ec77a9e6dd6c65742bf30e8cae4ccd1937c9712b4f2d85e149",
+        "examples/python-libs/entries/builtins_dictionary/binding.c": "4a6c7af6b3f7d97b2da8b3052bf0255621e7b940655c988a0c6917ceb9afe82c",
+        "examples/python-libs/entries/builtins_dictionary/java.bindings": "d95f28a2da3af49c30c2d16d3fd8cf714ca40d07f04727cebe98494d8476df8c"
+      },
+      "module_sha256": "e806fa42138e87316a00219a016d7104b1727bea8608dfb5fe6970c3ec9d2133",
+      "seconds": 0.024,
+      "diagnostic": ""
     }
   ],
   "aggregate": [
@@ -6203,6 +6341,11 @@
       "module": "builtins.descriptors",
       "verified_at": "2026-12-16T23:43:32.398236+00:00",
       "scope": "Six independent frontend programs; prior module rows and aggregate evidence retained without rerunning."
+    },
+    {
+      "module": "builtins.dictionary",
+      "verified_at": "2026-12-17T01:27:05.770215+00:00",
+      "scope": "Six independent frontend programs; prior module and aggregate results retain their original input hashes and were not rerun."
     }
   ]
 }

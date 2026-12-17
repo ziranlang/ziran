@@ -96,13 +96,13 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
   if (count == 2 && !strcmp(symbol->name, "$bool")) {
     return ZX_GUARD_TRUTH;
   }
-  if (count == 3 && !strcmp(symbol->name, "$get")) {
+  if (count == 3 && !strcmp(symbol->name, "$sequenceGet")) {
     return ZX_GUARD_INDEX;
   }
   if (count == 8 && !strcmp(symbol->name, "$bind")) {
     return ZX_GUARD_POSITIONAL;
   }
-  if (count == 4 && !strcmp(symbol->name, "$put")) {
+  if (count == 4 && !strcmp(symbol->name, "$sequencePut")) {
     return ZX_GUARD_STORE;
   }
   if (count >= 3 && !strcmp(symbol->name, "$method") && first && first->next &&
@@ -110,10 +110,6 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
     const Node *name = first->next;
     if (count == 4 && name->text_length == 6 && !memcmp(name->text, "append", 6)) {
       return ZX_GUARD_APPEND;
-    }
-    if ((count == 4 || count == 5) && name->text_length == 3 &&
-        !memcmp(name->text, "get", 3)) {
-      return count == 4 ? ZX_GUARD_MAP_GET : ZX_GUARD_MAP_GET_DEFAULT;
     }
     return ZX_GUARD_MEMBER;
   }

@@ -7,6 +7,7 @@ not produce PASS markers. Device-secret is owned by the crypto helper.
 
 FIXTURES = {name: ['examples/module-libraries/scratch-inputs.ts']
             for name in ('process/process', 'process/fs')}
+FIXTURES['records/keymap'] = ['modules/records/keymap.h']
 
 CASES = {
     'process/path': [
@@ -45,6 +46,29 @@ CASES = {
     'records/order': [
         ('order = m.orderedIndices(["beta", "alpha", "alpha"])', None),
         ('order[0]', 1), ('order[1]', 2), ('order[2]', 0),
+    ],
+    'records/keymap': [
+        ('map = m.create(lambda key: key.code, lambda stored, query: stored.name == query.name)', None),
+        ('first = {"name": "first", "code": 7}', None),
+        ('other = {"name": "other", "code": 7}', None),
+        ('m.put(map, first, None).found', False),
+        ('m.lookup(map, first).found', True),
+        ('m.lookup(map, first).value is None', True),
+        ('m.put(map, {"name": "first", "code": 7}, 31).found', True),
+        ('first.name = "changed"', None),
+        ('first.code = 997', None),
+        ('m.lookup(map, {"name": "changed", "code": 7}).value', 31),
+        ('m.put(map, other, 19).found', False),
+        ('m.size(map)', 2),
+        ('m.entries(map)[0][0].name', 'changed'),
+        ('m.entries(map)[1][1]', 19),
+        ('copy = m.copy(map)', None),
+        ('m.lookup(copy, {"name": "changed", "code": 7}).value', 31),
+        ('m.erase(map, {"name": "changed", "code": 7}).value', 31),
+        ('m.lookup(map, {"name": "changed", "code": 7}).found', False),
+        ('m.size(copy)', 2),
+        ('m.clear(map)', None),
+        ('m.size(map)', 0),
     ],
     'records/records': [
         ('m.unsignedInteger("42")', 42),

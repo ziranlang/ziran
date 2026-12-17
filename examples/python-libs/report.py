@@ -1,14 +1,81 @@
 #!/usr/bin/env python3
 """Publish a checked example matrix from local ZX runs, preserving input hashes."""
 from datetime import datetime, timezone
+import argparse
 import json
+import re
 from pathlib import Path
 import sys
 from generate import HERE, ROOT, LANGS, inventory
 from verify import digest
 
-rows = json.loads(Path(sys.argv[1]).read_text())
-aggregate = json.loads(Path(sys.argv[2]).read_text())
+def focused(modules, paths):
+    entries = inventory()
+    known = {entry['module']: entry for entry in entries}
+    if set(modules) - set(known):
+        raise SystemExit('Unknown module filter')
+    rows = [row for path in paths for row in json.loads(path.read_text())]
+    expected = {(name, lang) for name in modules for lang in LANGS}
+    if {(row['module'], row['language']) for row in rows} != expected or len(rows) != len(expected):
+        raise SystemExit('Require exactly six unique frontend results per selected module')
+    for row in rows:
+        entry = known[row['module']]
+        for key in ('compiler_sha256', 'runner_sha256'):
+            if not row.get(key):
+                raise SystemExit('Missing stable tool hash: ' + row['source'])
+        if digest(ROOT / row['source']) != row['source_sha256']:
+            raise SystemExit('Example changed after verification: ' + row['source'])
+        if digest(ROOT / 'modules' / entry['source']) != row['module_sha256']:
+            raise SystemExit('Module changed after verification: ' + entry['source'])
+        for path, sha in row.get('inputs', {}).items():
+            if digest(ROOT / path) != sha:
+                raise SystemExit('Input changed after verification: ' + path)
+        row.pop('log', None)
+    path = HERE / 'verification.json'
+    report = json.loads(path.read_text())
+    report['modules'] = [row for row in report['modules'] if row['module'] not in modules] + rows
+    now = datetime.now(timezone.utc).isoformat()
+    report['focused_checks'] = [check for check in report.get('focused_checks', []) if check['module'] not in modules] + [
+        dict(module=name, verified_at=now,
+             scope='Six independent frontend programs; prior module and aggregate results retain their original input hashes and were not rerun.')
+        for name in modules]
+    path.write_text(json.dumps(report, indent=2) + '\n')
+    path = HERE / 'MATRIX.md'
+    text = path.read_text()
+    for name in modules:
+        entry = known[name]
+        cells = []
+        for lang in LANGS:
+            row = next(row for row in rows if row['module'] == name and row['language'] == lang)
+            cells.append('F' if row['status'] != 'passed' else 'C' if row['limited'] else 'P')
+        line = '| `' + name + '` | [' + entry['source'] + '](../../modules/' + entry['source'] + ') | ' + ' | '.join(cells) + ' |'
+        previous = next((line for line in text.splitlines() if line.startswith('| `' + name + '` |')), None)
+        if previous:
+            text = text.replace(previous, line)
+        else:
+            at = text.index('\nThe six complete entry points:')
+            text = text[:at] + line + '\n' + text[at:]
+    note = ('The complete entry-point results above retain their earlier input hashes. '
+            'Current aggregate sources contain ' + str(len(entries)) +
+            ' entries and were not reverified by this focused update.')
+    text = re.sub(r'\nThe complete entry-point results above retain their earlier input hashes\.[^\n]*\n', '\n', text)
+    text = text.rstrip() + '\n\n' + note + '\n'
+    path.write_text(text)
+    print('Updated focused matrix rows: ' + ', '.join(modules))
+
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--module', action='append')
+parser.add_argument('results', type=Path, nargs='+')
+args = parser.parse_args()
+if args.module:
+    focused(args.module, args.results)
+    raise SystemExit(0)
+if len(args.results) != 2:
+    parser.error('Full reporting requires module and aggregate results')
+
+rows = json.loads(args.results[0].read_text())
+aggregate = json.loads(args.results[1].read_text())
 entries = inventory()
 expected = {(entry['module'], lang) for entry in entries for lang in LANGS}
 if {row['language'] for row in aggregate} != set(LANGS) or len(aggregate) != len(LANGS):

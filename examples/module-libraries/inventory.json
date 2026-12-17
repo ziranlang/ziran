@@ -1305,6 +1305,13 @@
     "example": true
   },
   {
+    "module": "records/keymap",
+    "source": "records/keymap.c",
+    "package": "ziran/records",
+    "entry": "keymap",
+    "example": true
+  },
+  {
     "module": "rpc/reply",
     "source": "rpc/reply.ts",
     "package": "ziran/rpc",

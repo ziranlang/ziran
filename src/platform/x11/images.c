@@ -536,7 +536,7 @@ static int decode_start(void) {
   }
   long cores = sysconf(_SC_NPROCESSORS_ONLN);
   unsigned workers = cores > 8 ? 4 : cores > 2 ? (unsigned)cores / 2 : 1;
-  ZxExecutorConfig config = {.workers = workers, .capacity = 64, .name = "ZX decode"};
+  ZxExecutorConfig config = {.workers = workers, .capacity = 64, .name = "zx-decode"};
   decoder.pool = zx_executor_create(&config);
   if (!decoder.pool) {
     close(decoder.wake);

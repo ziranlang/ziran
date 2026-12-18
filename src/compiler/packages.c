@@ -1200,6 +1200,29 @@ char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
   if (!entry) {
     entry = default_entry(r, entries, name);
   }
+  /* An entry with a dot or a slash names a file inside the package rather
+     than a manifest entry: language importers reach a dependency's other
+     sources by package name plus path, which stays inside that one package
+     and uses the checkout the lock and its links already declare. */
+  if (entry && !package_component(entry, strlen(entry))) {
+    if (kind != PACKAGE_SOURCE) {
+      zx_error("package entry is not published: %s", import);
+    }
+    if (!link) {
+      zx_error("package file %s resolves only against a linked checkout of %s",
+               entry, name);
+    }
+    if (!package_subpath(entry)) {
+      zx_error("invalid package file path: %s", import);
+    }
+    char *found = host_realpath(package_path(arena, directory, entry));
+    if (!found) {
+      zx_error("module or resource does not exist: %s", import);
+    }
+    char *path = source_text(arena, found, strlen(found));
+    free(found);
+    return path;
+  }
   ZxValue artifact = entry ? package_field(r, entries, entry) : entries.heap->items[0];
   if (artifact.type != ZX_OBJECT ||
       (entry && !package_component(entry, strlen(entry)))) {

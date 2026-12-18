@@ -14,6 +14,11 @@ void __zxv_export(const char *name, zx_value value);
 #define zxv_export __zxv_export
 void __zxv_type_source(const char *declaration, ...);
 #define zxv_type_source __zxv_type_source
+/* Marks the module's public surface as spelled by its own C declarations:
+ * typed prototypes, extern records, and the annotation macros below. The
+ * compiler reads them instead of inferring types; no runtime effect. */
+void __zxv_declared_public(void);
+#define zxv_declared_public __zxv_declared_public
 
 zx_value __zxv_regexp(zx_value source, zx_value flags);
 zx_value __zxv_new_map(zx_value entries);
@@ -206,6 +211,27 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_method1 __zxv_method1
 #define zxv_method2 __zxv_method2
 #define zxv_method3 __zxv_method3
+
+/* Declared public types. A module spells its public surface once, in C:
+ * typed prototypes and extern const declarations for the exports, typedef
+ * struct records with function-pointer members, enums whose enumerators
+ * name string literals, and unions over callback-or-nothing. The scalars
+ * are C's own types (double is number, bool is boolean, char pointers are
+ * strings, bare zx_value is any). The annotations expand to nothing in a
+ * plain C build; the frontend records them while parsing the declarations
+ * and writes the descriptor entries for what C has no word for: optional
+ * members, arrays, index signatures, and undefined alternatives. */
+#define ZX_OPTIONAL
+#define ZX_ARRAY
+#define ZX_STRING_INDEX
+#define ZX_NUMBER_INDEX
+#define ZX_UNDEFINED
+#define ZX_ANY
+#define ZX_UNKNOWN
+/* The declared scalar aliases: an annotated typedef names a scalar. */
+#define ZX_STRING
+#define ZX_NUMBER
+#define ZX_BOOLEAN
 
 /* Decode a counted UTF-8 range to a ZX string, replacing malformed
  * sequences with U+FFFD. ZX strings store UTF-16 units on every runner.

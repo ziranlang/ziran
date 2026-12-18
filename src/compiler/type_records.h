@@ -28,6 +28,17 @@ uint32_t type_records_export(TypeRecorder *, Frontend *, SourceModule *module, T
 void type_records_source(TypeRecorder *, Frontend *, SourceModule *module,
                          const char *text);
 
+/* Captures the declared public types a C99 module spells in its own
+   declarations: typed prototypes and extern const declarations for the
+   exports, typedef struct records, enums naming string literals, unions
+   over callback-or-nothing, and value aliases. Annotations (ZX_OPTIONAL,
+   ZX_ARRAY, ZX_STRING_INDEX, ZX_NUMBER_INDEX) and the scalar spellings
+   attach by source line. Runs after type_records_source, overriding it
+   name by name. */
+struct C99;
+void type_records_c99(TypeRecorder *, Frontend *, SourceModule *module,
+                      struct C99 *c);
+
 /* The declared signature for an export name, UINT32_MAX when the module's
  * declared text does not give one. */
 uint32_t type_records_signature(TypeRecorder *, const char *name);

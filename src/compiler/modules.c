@@ -2252,9 +2252,13 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
   TypeRecorder *records = type_records_start(runtime);
   /* Declared public types come first: the table's entries must precede
      the shapes that reference them, and a declared signature overrides
-     what inference alone reached. */
+     what inference alone reached. The C-declaration mapper runs after the
+     zxv_type_source text so a converting module's own declarations win. */
   if (f.entry->c99 && ((C99 *)f.entry->c99)->type_source) {
     type_records_source(records, &f, f.entry, ((C99 *)f.entry->c99)->type_source);
+  }
+  if (f.entry->c99 && ((C99 *)f.entry->c99)->declared_public) {
+    type_records_c99(records, &f, f.entry, f.entry->c99);
   }
   for (uint32_t i = 0; i < p->modules[p->root].export_count; i++) {
     ZxExport *e = &p->modules[p->root].exports[i];
@@ -2315,6 +2319,9 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
     if (sm->c99 && ((C99 *)sm->c99)->type_source) {
       type_records_source(records, &f, sm,
                         ((C99 *)sm->c99)->type_source);
+    }
+    if (sm->c99 && ((C99 *)sm->c99)->declared_public) {
+      type_records_c99(records, &f, sm, sm->c99);
     }
     for (uint32_t i = 0; i < zm->export_count; i++) {
       ZxExport *e = &zm->exports[i];

@@ -900,7 +900,8 @@ static int value_machinery(const char *op, unsigned *id) {
  * The opcodes and builtins are shared by the native and browser runners. */
 static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
   const char *op = name + 6;
-  if (!strcmp(op, "export") || !strcmp(op, "types") || !strcmp(op, "type_source")) {
+  if (!strcmp(op, "export") || !strcmp(op, "types") || !strcmp(op, "type_source") ||
+      !strcmp(op, "declared_public")) {
     if (!expr->integer || e->fn != e->m->c->initializer) {
       c99_error(e->m->c, expr->line, expr->file,
                 "zxv_%s must be a direct statement in zx_module_init", op);

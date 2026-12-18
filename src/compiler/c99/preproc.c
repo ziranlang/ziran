@@ -751,6 +751,39 @@ static void expand_stream(C99 *c, CPreproc *p, CTok *tokens, size_t count) {
         i += 4;
         continue;
       }
+      if (!strcmp(t.text, "ZX_NAME") && i + 3 < count &&
+          tokens[i + 1].kind == '(' && tokens[i + 2].kind == C_TOK_STRING &&
+          tokens[i + 3].kind == ')') {
+        /* The one annotation with an argument: the declared public name
+           for a member whose C spelling had to differ. The argument is a
+           plain string literal; its text is the field name. */
+        const char *raw = tokens[i + 2].text;
+        size_t len = strlen(raw);
+        CAnnotation *a = malloc(sizeof *a);
+        if (!a) {
+          zx_error("out of memory");
+        }
+        if (len >= 2 && raw[0] == '"' && raw[len - 1] == '"') {
+          len -= 2;
+          raw += 1;
+        }
+        a->name = t.text;
+        a->value = strndup(raw, len);
+        a->line = t.line;
+        a->used = 0;
+        a->next = NULL;
+        if (c->annotations) {
+          CAnnotation *last = c->annotations;
+          while (last->next) {
+            last = last->next;
+          }
+          last->next = a;
+        } else {
+          c->annotations = a;
+        }
+        i += 4;
+        continue;
+      }
       CMacro *m = macro_find(p, t.text);
       if (m && !hidden(&t, m->name)) {
         if (!m->is_function) {
@@ -760,6 +793,7 @@ static void expand_stream(C99 *c, CPreproc *p, CTok *tokens, size_t count) {
               zx_error("out of memory");
             }
             a->name = t.text;
+            a->value = NULL;
             a->line = t.line;
             a->used = 0;
             a->next = NULL;

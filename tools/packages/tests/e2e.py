@@ -557,7 +557,7 @@ def run_fixture(workspace, registry):
     # Tampered and truncated registry bytes fail before anything installs.
     lock_bytes = open(lock_path, "rb").read()
     baseline = tree_snapshot(sdk)
-    image_key = ("ziran", "text", text_commit_two, "utf8.zx")
+    image_key = ("ziran", "text", build_id(text_commit_two), "utf8.zx")
     original_image = registry.get(*image_key)
     check(original_image is not None, "the fixture image must be stored")
     tampered = bytearray(original_image)
@@ -697,7 +697,7 @@ def run_fixture(workspace, registry):
         check(peer["commit"] == text_commit_three and peer["build"] == toolchain_one,
               "a qualified pin resolves the exact build")
         staged = json.loads(open(os.path.join(
-            staged_dir(os.path.join(modules_root, "pinner"), pinner_commit),
+            staged_dir(os.path.join(modules_root, "pinner"), pinner_commit, toolchain_two),
             "manifest.json"), encoding="utf-8").read())
         check(staged["dependencies"]["ziran/text"]["build"] == toolchain_one,
               "the staged manifest pins the peer build")

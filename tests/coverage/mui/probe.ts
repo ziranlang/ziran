@@ -35,7 +35,7 @@ export function view(
 export const tag: Probe["read"] = (node) =>
   node.tagName + "/" + node.textContent?.trim();
 export const spacing: Probe["read"] = (node) => {
-  const style = getComputedStyle(node);
+  const style = ((globalThis as any).ziranStyle ?? getComputedStyle)(node);
   return [
     style.paddingTop,
     style.paddingRight,
@@ -44,7 +44,7 @@ export const spacing: Probe["read"] = (node) => {
   ].join("/");
 };
 export const layout: Probe["read"] = (node) => {
-  const style = getComputedStyle(node);
+  const style = ((globalThis as any).ziranStyle ?? getComputedStyle)(node);
   return [
     style.display,
     style.flexDirection,

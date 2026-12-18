@@ -251,6 +251,11 @@ struct Node {
   Symbol *symbol;
   Scope *scope;
   Source *source;
+  /* Emitted ZX function for a definition node, valid once direct_ready is
+     set: the lowered body takes no captures, so a call site may target it
+     directly by function id. */
+  uint32_t function_index;
+  unsigned char direct_ready;
 };
 
 Node *source_node(Source *, int, size_t);
@@ -278,6 +283,7 @@ struct Symbol {
   Symbol *next, *alias, *bucket_next;
   SourceModule *module, *namespace_module;
   int slot, builtin, is_type, checking, optional, numeric_key;
+  int written; /* The module tree assigns this binding somewhere. */
   uint32_t lexical_ready; /* Standalone JS cycles read this before a lexical slot. */
   uint32_t script_initializer; /* Separate from assignment for script let/const. */
 };

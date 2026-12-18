@@ -204,6 +204,9 @@ void zx_ui_selection(int anchor, int caret) {
 
 static void input_publish(Node *node) {
   field_store(&zx_ui.fields, node, zx_ui.editor.value);
+  /* Refs read through the editor must see this edit; refresh their handle
+   * snapshots before the input handler dispatches. */
+  zx_ui_refs_refresh((int)(node - zx_ui.bundle->node));
   if (node->input_event == 0xffff) {
     return;
   }

@@ -65,7 +65,11 @@ function program(probe: Probe, material: boolean, dir: string) {
     ${probe.child ? `const Row = component(${probe.child});` : ""}
     ${probe.source}
     const render = createRoot(App);
-    export default <main className="mui">{render()}</main>;`;
+    export default (
+      <window title="probe" w={1280} h={720} bg="#ffffff">
+        <main className="mui">{render()}</main>
+      </window>
+    );`;
 }
 
 // Bundle the pinned libraries once. Only the selected case is initialized in

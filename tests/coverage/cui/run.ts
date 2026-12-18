@@ -21,6 +21,25 @@ async function pointer(page: Page, element: Locator, fraction = 0.5) {
   await page.mouse.click(box.x + box.width * fraction, box.y + box.height / 2);
 }
 
+function painted([x, y, width, height]: number[]) {
+  const canvas = document.querySelector<HTMLCanvasElement>("#ziran-ui")!;
+  const scale = canvas.width / canvas.clientWidth;
+  const copy = new OffscreenCanvas(Math.max(1, width), Math.max(1, height));
+  const context = copy.getContext("2d")!;
+  context.drawImage(
+    canvas,
+    x * scale,
+    y * scale,
+    width * scale,
+    height * scale,
+    0,
+    0,
+    copy.width,
+    copy.height
+  );
+  return [...context.getImageData(0, 0, copy.width, copy.height).data];
+}
+
 async function activate(element: Locator) {
   await element.evaluate((node: HTMLElement) => node.click());
 }
@@ -49,8 +68,8 @@ function cases(page: Page) {
       "create",
       "independent-surfaces",
       async () => {
-        assert.equal(await surface.locator("canvas").count(), 1);
-        assert.equal(await page.locator("#monitor canvas").count(), 1);
+        assert.equal(await surface.count(), 1);
+        assert.equal(await page.locator("#monitor").count(), 1);
         await notes.fill("abc");
         await ready("Notes 3");
         assert.equal(await name.inputValue(), "");
@@ -62,8 +81,7 @@ function cases(page: Page) {
       async () => {
         await page.setViewportSize({ width: 480, height: 640 });
         await page.waitForFunction(
-          () =>
-            document.querySelector<HTMLCanvasElement>("#console canvas")?.width === 480
+          () => document.querySelector("#console")?.getBoundingClientRect().width === 480
         );
         assert.equal((await bounds(notes)).width, 448);
         assert.equal(await surface.getByRole("img").count(), 1);
@@ -73,24 +91,12 @@ function cases(page: Page) {
       "view",
       "theme-repaints-surface",
       async () => {
-        const background = () =>
-          page.evaluate(
-            () =>
-              document
-                .querySelector<HTMLCanvasElement>("#console canvas")!
-                .getContext("2d")!
-                .getImageData(1, 1, 1, 1).data[0]
-          );
-        const light = await background();
+        const background = () => page.evaluate(painted, [1, 1, 1, 1]);
+        const light = (await background())[0];
         await activate(button("Theme"));
         await page.waitForFunction(
-          (light) =>
-            document
-              .querySelector<HTMLCanvasElement>("#console canvas")!
-              .getContext("2d")!
-              .getImageData(1, 1, 1, 1).data[0] <
-            light - 80,
-          light
+          ([light, read]) => new Function(`return ${read}`)()([1, 1, 1, 1])[0] < light - 80,
+          [light, painted.toString()] as const
         );
       }
     ],
@@ -279,9 +285,8 @@ function cases(page: Page) {
       async () => {
         const box = await bounds(history);
         assert.equal(box.height, 120);
-        await page.waitForFunction(({ x, y, width, height }) => {
-          const canvas = document.querySelector<HTMLCanvasElement>("#console canvas")!;
-          const data = canvas.getContext("2d")!.getImageData(x, y, width, height).data;
+        await page.waitForFunction(([{ x, y, width, height }, read]) => {
+          const data = new Function(`return ${read}`)()([x, y, width, height]);
           let colored = 0;
           for (let i = 0; i < data.length; i += 4) {
             if (
@@ -294,7 +299,7 @@ function cases(page: Page) {
             }
           }
           return colored > 100;
-        }, box);
+        }, [box, painted.toString()] as const);
       }
     ]
   ];
@@ -331,7 +336,8 @@ export async function cui(
   const browser = await chromium.launch({
     executablePath:
       env.CHROMIUM ?? execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
-    env
+    env,
+    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
   const results = [];
   try {
@@ -353,7 +359,7 @@ export async function cui(
       await page.setViewportSize({ width: 640, height: 640 });
       await page.goto(target + "console.html");
       try {
-        await page.locator("#console canvas").waitFor();
+        await page.getByRole("heading", { name: "Recording" }).waitFor();
         await probe();
         assert.deepEqual(errors, []);
         results.push({

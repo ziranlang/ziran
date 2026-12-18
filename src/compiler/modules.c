@@ -514,6 +514,41 @@ static const char *module_id(Frontend *f, const char *path) {
   return out;
 }
 
+/* The most specific package root containing PATH, else the entry directory.
+   A relative import may still land in another source root this build
+   declares, which loads the same files a package-name import would. */
+static const char *importer_root(Frontend *f, const char *path, const char **package) {
+  *package = NULL;
+  size_t prefix = 0;
+  for (PackageSource *s = f->package_sources; s; s = s->next) {
+    size_t n = strlen(s->directory);
+    if (n > prefix && !strncmp(path, s->directory, n) && path[n] == '/') {
+      *package = s->name;
+      prefix = n;
+    }
+  }
+  if (*package) {
+    size_t size = prefix + 1;
+    char *root = source_alloc(&f->arena, size);
+    memcpy(root, path, prefix);
+    root[prefix] = '\0';
+    return root;
+  }
+  return f->entry_dir;
+}
+
+/* Whether PATH lies inside a source root this build declares: a linked or
+   installed package directory, or the project itself. */
+static int declared_root(Frontend *f, const char *path) {
+  for (PackageSource *s = f->package_sources; s; s = s->next) {
+    size_t n = strlen(s->directory);
+    if (!strncmp(path, s->directory, n) && path[n] == '/') {
+      return 1;
+    }
+  }
+  return package_project_source(f, path);
+}
+
 static char *resolve_path(Frontend *f, SourceModule *from, Node *node, const char *name,
                           int source) {
   if (name[0] != '.' && !host_absolute(name)) {
@@ -570,6 +605,27 @@ static char *resolve_path(Frontend *f, SourceModule *from, Node *node, const cha
   if (!resolved) {
     source_error(node->source, node->start, "module or resource does not exist: %s",
                  name);
+  }
+  {
+    const char *package = NULL;
+    const char *root = importer_root(f, from->path, &package);
+    size_t length = strlen(root);
+    if (strncmp(resolved, root, length) || resolved[length] != '/') {
+      /* Outside every declared root the file is an undeclared second copy
+         of a package; loading it alongside its declared twin produces
+         duplicate definitions when the tree is relocated. */
+      if (!declared_root(f, resolved)) {
+        free(resolved);
+        if (package) {
+          source_error(node->source, node->start,
+                       "relative import '%s' leaves package %s; import it by name",
+                       name, package);
+        }
+        source_error(node->source, node->start,
+                     "relative import '%s' leaves the project; import packages by name",
+                     name);
+      }
+    }
   }
   char *path = source_text(&f->arena, resolved, strlen(resolved));
   free(resolved);

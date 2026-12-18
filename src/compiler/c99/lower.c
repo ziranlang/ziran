@@ -853,6 +853,42 @@ static uint32_t value_argument(Emit *e, CExpr *item) {
   return linear_argument_value(e, item);
 }
 
+/* Neutral value machinery for compatibility modules: raw tables, packs,
+   byte strings, metatable storage, tail requests and call inspection.
+   Language behavior stays in the modules behind these engine primitives. */
+static int value_machinery(const char *op, unsigned *id) {
+  static const struct {
+    const char *name;
+    unsigned builtin;
+  } entries[] = {{"table_new", ZX_BUILTIN_TABLE_NEW},
+                 {"table_get", ZX_BUILTIN_TABLE_GET},
+                 {"table_set", ZX_BUILTIN_TABLE_SET},
+                 {"table_meta", ZX_BUILTIN_TABLE_META},
+                 {"table_set_meta", ZX_BUILTIN_TABLE_SET_META},
+                 {"value_meta", ZX_BUILTIN_VALUE_META},
+                 {"value_set_meta", ZX_BUILTIN_VALUE_SET_META},
+                 {"same", ZX_BUILTIN_SAME_VALUE},
+                 {"is_pack", ZX_BUILTIN_IS_PACK},
+                 {"pack", ZX_BUILTIN_MAKE_PACK},
+                 {"as_bytes", ZX_BUILTIN_AS_BYTES},
+                 {"as_text", ZX_BUILTIN_AS_TEXT},
+                 {"bytes_of", ZX_BUILTIN_BYTES_OF},
+                 {"tail_request", ZX_BUILTIN_TAIL_REQUEST},
+                 {"invoke_values", ZX_BUILTIN_INVOKE_VALUES},
+                 {"value_id", ZX_BUILTIN_VALUE_ID},
+                 {"is_closure", ZX_BUILTIN_IS_CLOSURE},
+                 {"call_receiver", ZX_BUILTIN_CALL_WITH_RECEIVER},
+                 {"parameter_type", ZX_BUILTIN_PARAMETER_TYPE},
+                 {"value_type", ZX_BUILTIN_VALUE_TYPE}};
+  for (size_t i = 0; i < sizeof entries / sizeof *entries; i++) {
+    if (!strcmp(op, entries[i].name)) {
+      *id = entries[i].builtin;
+      return 1;
+    }
+  }
+  return 0;
+}
+
 /* These operations expose ZX values to portable C without a provider ABI.
  * The opcodes and builtins are shared by the native and browser runners. */
 static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
@@ -1025,7 +1061,27 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"bounds", 1},
                     {"focus", 1},
                     {"focus_caret", 2},
-                    {"mapping", 2}};
+                    {"mapping", 2},
+                    {"table_new", 2},
+                    {"table_get", 2},
+                    {"table_set", 3},
+                    {"table_meta", 1},
+                    {"table_set_meta", 2},
+                    {"value_meta", 1},
+                    {"value_set_meta", 2},
+                    {"same", 2},
+                    {"is_pack", 1},
+                    {"pack", 1},
+                    {"as_bytes", 1},
+                    {"as_text", 1},
+                    {"bytes_of", 1},
+                    {"tail_request", 2},
+                    {"invoke_values", 2},
+                    {"value_id", 1},
+                    {"is_closure", 1},
+                    {"call_receiver", 3},
+                    {"parameter_type", 2},
+                    {"value_type", 1}};
 
   size_t expected = (size_t)-1;
   for (size_t i = 0; i < sizeof operations / sizeof *operations; i++) {
@@ -1035,6 +1091,7 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     }
   }
   int method = !strcmp(op, "method");
+  unsigned builtin = 0;
   size_t count = argument_count(expr->args);
   if (method ? count < 2 : (expected == (size_t)-1 || count != expected)) {
     c99_error(e->m->c, expr->line, expr->file,
@@ -1214,7 +1271,10 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
   } else if (!strcmp(op, "print")) {
     result = call_closure(e, TEMP(e, BUILTIN, 0), &args);
   } else if (!strcmp(op, "call")) {
-    result = TEMP(e, CALL_SPREAD, a, b, TEMP(e, BOOLEAN, 1));
+    /* A dynamic call with the arguments array as the argument vector. */
+    result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_INVOKE_VALUES), &args);
+  } else if (value_machinery(op, &builtin)) {
+    result = call_closure(e, TEMP(e, BUILTIN, builtin), &args);
   } else if (!strncmp(op, "call", 4) && strlen(op) == 5 && op[4] >= '0' &&
              op[4] <= '3') {
     CWords call_args = {.data = args.data + 1, .count = args.count - 1};

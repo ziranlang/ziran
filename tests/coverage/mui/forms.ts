@@ -86,9 +86,9 @@ export const forms = [
     `<FormGroup id="probe" row><input/><input/></FormGroup>`,
     (node) =>
       [
-        getComputedStyle(node).display,
-        getComputedStyle(node).flexDirection,
-        getComputedStyle(node).flexWrap
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).display,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).flexDirection,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).flexWrap
       ].join("/"),
     "flex/row/wrap"
   ),
@@ -96,7 +96,7 @@ export const forms = [
     "FormHelperText",
     "error-helper",
     `<FormHelperText id="probe" error>Missing</FormHelperText>`,
-    (node) => [node.tagName, node.textContent, getComputedStyle(node).color].join("/"),
+    (node) => [node.tagName, node.textContent, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).color].join("/"),
     "P/Missing/rgb(211, 47, 47)"
   ),
   view(
@@ -118,8 +118,8 @@ export const forms = [
     (node) =>
       [
         node.textContent,
-        getComputedStyle(node).pointerEvents,
-        getComputedStyle(node).marginLeft
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).pointerEvents,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).marginLeft
       ].join("/"),
     "kg/none/8px"
   ),

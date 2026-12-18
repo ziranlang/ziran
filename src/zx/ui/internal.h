@@ -40,6 +40,9 @@ typedef struct {
   int selecting, editor_scroll, editor_scroll_y, editor_upstream, editor_preferred_x;
   int selection_valid, selection_anchor, selection_caret;
   double editor_refresh_at;
+  /* A handler fired outside the input path left state dirty; the next frame
+   * must rebuild before the host may go idle. */
+  int refresh_pending;
   unsigned selection_request_token;
   int pending_caret, pending_caret_valid, pending_caret_token;
 
@@ -125,6 +128,17 @@ int zx_ui_present_scroll_frame(void);
 void zx_ui_tree_refresh(void);
 int zx_ui_scene3d_frame(int index, ZxValue result);
 int zx_ui_bindings_frame(int index, ZxValue result);
+/* Host element handles: refs, lookups, view transitions and image errors.
+ * Refs detach at the start of the build that drops them, so a replacement
+ * cleans up before the next attach runs. */
+void zx_ui_refs_begin(void);
+void zx_ui_refs_refresh(int id);
+void zx_ui_refs_end(void);
+void zx_ui_ref_attach(int id, ZxValue ref);
+void zx_ui_transition_watch(int id, ZxValue handler, ZxValue name);
+void zx_ui_view_transition_end(ZxValue types);
+ZxValue zx_ui_lookup_element(ZxRuntime *r, const char *query, int by_id);
+void zx_ui_dispatch_image_errors(void);
 
 typedef enum { ZX_RESTYLE_REBUILD, ZX_RESTYLE_SAME, ZX_RESTYLE_CHANGED } ZxRestyle;
 

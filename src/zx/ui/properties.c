@@ -436,7 +436,9 @@ void zx_ui_svg_properties(Node *node, const char *name, ZxValue props) {
        data it retains, so both passes can use the same frame storage. */
     for (size_t i = 0; i < props.heap->length; i++) {
       const char *key = zx_css_text(zx_ui.runtime, zx_ui_evaluate(props.heap->keys[i]));
-      if (strncmp(key, "on", 2)) {
+      if (strncmp(key, "on", 2) && strcmp(key, "children") && strcmp(key, "ref") &&
+          strcmp(key, "key") && strcmp(key, "viewTransition") &&
+          strcmp(key, "viewTransitionTypes") && strcmp(key, "portal")) {
         ZxValue v = zx_ui_evaluate(props.heap->items[i]);
         if (v.type != ZX_VOID && v.type != ZX_NULL) {
           svg_attribute(node->svg, key, zx_css_text(zx_ui.runtime, zx_ui_evaluate(v)));
@@ -505,14 +507,18 @@ void zx_ui_image_properties(Node *node, ZxValue props) {
   } else if (source.type == ZX_STRING) {
     char *url = zx_ui_text_value(source);
     CssResource file;
-    if (!zx_ui_site_resource(NULL, url, &file) || strncmp(file.mime, "image/", 6)) {
-      zx_error("cannot resolve image URL %s", url);
+    if (zx_ui_site_resource(NULL, url, &file) && !strncmp(file.mime, "image/", 6)) {
+      node->image = (AppImage){.bytes = file.bytes,
+                               .length = file.length,
+                               .mime = file.mime,
+                               .resource = file.index};
+      node->image_url = zx_css_text(zx_ui.runtime, source);
+    } else {
+      node->image = (AppImage){0};
+      node->image_url = zx_css_text(zx_ui.runtime, source);
+      node->image_failed = 1;
     }
     free(url);
-    node->image = (AppImage){.bytes = file.bytes,
-                             .length = file.length,
-                             .mime = file.mime,
-                             .resource = file.index};
   } else if (!zx_ui_image_resource(source, &node->image)) {
     zx_error("img src must be an image resource or a live image handle");
   }
@@ -631,6 +637,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
       {"onSelectionChange", offsetof(Node, selection_event)},
       {"onBlur", offsetof(Node, blur_event)},
       {"onChange", offsetof(Node, change_event)},
+      {"onError", offsetof(Node, error_event)},
   };
 
   enum { count = sizeof events / sizeof *events };
@@ -645,7 +652,13 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
       continue;
     }
     if (field->key < 0) {
-      zx_frames_add(&zx_ui.frames, id, event);
+      int types_slot = EVENT_ENTRY;
+      ZxValue types = zx_ui_get(props, "viewTransitionTypes");
+      if (types.type == ZX_ARRAY && types.heap->length > 0) {
+        types_slot = (int)zx_ui.events.heap->length;
+        zx_set(zx_ui.runtime, zx_ui.events, zx_number(types_slot), types);
+      }
+      zx_frames_add_transition(&zx_ui.frames, id, event, types_slot);
     } else {
       *(int *)((char *)node + field->key) = event;
     }

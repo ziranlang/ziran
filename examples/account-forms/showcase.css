@@ -12,6 +12,7 @@
   --mui-surface: #fff;
   --mui-surface-container: #eff4f7;
   background: #edf1f4;
+  color: var(--mui-text);
   letter-spacing: 0;
 }
 .account-demo.mui-dark {

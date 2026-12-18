@@ -188,6 +188,30 @@ enum {
   ZX_BUILTIN_ASYNC_RUN,
   ZX_BUILTIN_DELAY,
   ZX_BUILTIN_MAPPING,
+  /* Neutral value machinery for compatibility modules: raw tables, packs,
+     byte strings, metatable storage, tail requests and call inspection.
+     Language behavior stays in the modules; these wrap engine primitives. */
+  ZX_BUILTIN_TABLE_NEW,
+  ZX_BUILTIN_TABLE_GET,
+  ZX_BUILTIN_TABLE_SET,
+  ZX_BUILTIN_TABLE_LENGTH,
+  ZX_BUILTIN_TABLE_META,
+  ZX_BUILTIN_TABLE_SET_META,
+  ZX_BUILTIN_VALUE_META,
+  ZX_BUILTIN_VALUE_SET_META,
+  ZX_BUILTIN_SAME_VALUE,
+  ZX_BUILTIN_IS_PACK,
+  ZX_BUILTIN_MAKE_PACK,
+  ZX_BUILTIN_AS_BYTES,
+  ZX_BUILTIN_AS_TEXT,
+  ZX_BUILTIN_BYTES_OF,
+  ZX_BUILTIN_TAIL_REQUEST,
+  ZX_BUILTIN_INVOKE_VALUES,
+  ZX_BUILTIN_VALUE_ID,
+  ZX_BUILTIN_IS_CLOSURE,
+  ZX_BUILTIN_CALL_WITH_RECEIVER,
+  ZX_BUILTIN_PARAMETER_TYPE,
+  ZX_BUILTIN_VALUE_TYPE,
   ZX_BUILTIN_COUNT
 };
 
@@ -205,6 +229,18 @@ enum {
 
 /* Builtins have a fixed host ABI; portable callbacks can inspect extra arguments. */
 static inline unsigned zx_builtin_arity(unsigned id) {
+  if (id >= ZX_BUILTIN_TABLE_NEW && id < ZX_BUILTIN_COUNT) {
+    if (id == ZX_BUILTIN_TABLE_SET || id == ZX_BUILTIN_CALL_WITH_RECEIVER) {
+      return 3;
+    }
+    if (id == ZX_BUILTIN_TABLE_NEW || id == ZX_BUILTIN_TABLE_GET ||
+        id == ZX_BUILTIN_TABLE_SET_META || id == ZX_BUILTIN_VALUE_SET_META ||
+        id == ZX_BUILTIN_SAME_VALUE || id == ZX_BUILTIN_TAIL_REQUEST ||
+        id == ZX_BUILTIN_INVOKE_VALUES || id == ZX_BUILTIN_PARAMETER_TYPE) {
+      return 2;
+    }
+    return 1;
+  }
   if (id == 3 || id == 18 || id == 26 || id == 27 || id == ZX_BUILTIN_DROPPED ||
       id == ZX_BUILTIN_MONITOR_BOUNDS || id == ZX_BUILTIN_REQUEST_CLOSE ||
       id == ZX_BUILTIN_CLOSE || id == ZX_BUILTIN_UI_CAPABILITIES ||

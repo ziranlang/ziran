@@ -1,5 +1,6 @@
 #include "gpu.h"
 #include "gpu_capture.h"
+#include "ui.h"
 #include "../../ui/damage.h"
 #include "../../ui/text_layout.h"
 #include "../../zx/ui/internal.h"
@@ -15,13 +16,10 @@ void web_open_url(const char *);
 void web_clipboard_write(const char *);
 void web_clipboard_read(void);
 void web_wake(void);
-void web_editor(int, int, int, int, int);
 void *web_scene3d_capture(const AppImage *) __attribute__((weak));
 void web_scene3d_release(void *) __attribute__((weak));
 int web_scene3d_draw(void *, void *, unsigned, int, int) __attribute__((weak));
 void web_scene3d_close(void) __attribute__((weak));
-
-ZxRuntime *zx_web_runtime(void);
 
 enum { FONT_STACKS = 64, FAMILY_LENGTH = 8 * 70, HEIGHTS = 64 };
 
@@ -45,7 +43,6 @@ static struct {
   char fontstacks[FONT_STACKS][8][64];
   char families[FONT_STACKS][FAMILY_LENGTH];
   Height heights[HEIGHTS];
-  int editor[5];
   char error[512];
 } web = {.density = 1, .cursor = -1};
 
@@ -244,19 +241,10 @@ int platform_apply(const App *a) {
   return 0;
 }
 
-static void present_editor(const AppEditor *e) {
-  int state[5] = {e->visible, e->x, e->y, e->w, e->h};
-  if (memcmp(state, web.editor, sizeof state)) {
-    memcpy(web.editor, state, sizeof state);
-    web_editor(state[0], state[1], state[2], state[3], state[4]);
-  }
-}
-
 void platform_redraw(const App *a) {
   if (!web.gpu) {
     return;
   }
-  present_editor(&a->editor);
   AppClip damage;
   int changed = ui_damage_update(&web.damage, a, &damage);
   if (!changed && !web.exposed) {
@@ -326,15 +314,18 @@ const char *platform_clipboard_text(void) {
   return web.clipboard ? web.clipboard : "";
 }
 
-static int guarded(ZxNative fn, const ZxValue *args, size_t count, double *out) {
+static int status;
+
+int web_ui_call(ZxNative fn, const ZxValue *args, size_t count, double *out) {
   ZxRuntime *r = zx_web_runtime();
   ZxValue result;
   if (zx_protected_call(r, zx_native_closure(r, fn, NULL, 0), args, count, &result)) {
     if (out) {
       *out = result.type == ZX_NUMBER ? result.number : 0;
     }
-    return 1;
+    return status = 1;
   }
+  status = 0;
   char *text = zx_to_utf8(r, zx_lua_text(r, result));
   snprintf(web.error, sizeof web.error, "%s", text ? text : "ZX UI call failed");
   free(text);
@@ -345,11 +336,19 @@ EMSCRIPTEN_KEEPALIVE const char *zx_web_ui_error(void) {
   return web.error;
 }
 
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_reply(void) {
+  return status;
+}
+
 static ZxValue open_ui(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
   (void)self;
   (void)count;
+  int width = (int)args[0].number, height = (int)args[1].number;
+  if (width > 0 && height > 0) {
+    zx_ui.viewport_w = width;
+    zx_ui.viewport_h = height;
+  }
   zx_ui_open(r);
-  zx_ui_resize((int)args[0].number, (int)args[1].number);
   return zx_void();
 }
 
@@ -359,7 +358,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_open(const char *selector, int width, int hei
   web.selector = strdup(selector);
   web.density = density > 0 ? density : 1;
   ZxValue args[] = {zx_number(width), zx_number(height)};
-  return web.selector && guarded(open_ui, args, 2, NULL);
+  return web.selector && web_ui_call(open_ui, args, 2, NULL);
 }
 
 static int frame_changed;
@@ -376,10 +375,10 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_frame(double time, int unchanged, int *out) {
   ZxValue args[] = {zx_number(time), zx_number(unchanged)};
   double delay = -1;
   frame_changed = 0;
-  int ok = guarded(frame, args, 2, &delay);
+  int ok = web_ui_call(frame, args, 2, &delay);
   out[0] = frame_changed;
   out[1] = (int)delay;
-  return ok;
+  return status = ok;
 }
 
 static ZxValue pointer(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
@@ -415,9 +414,31 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_pointer(int kind, int x, int y, int type,
   web.modifiers = modifiers;
   ZxValue args[] = {zx_number(kind), zx_number(x), zx_number(y), zx_number(type)};
   double captured = 0;
-  int ok = guarded(pointer, args, 4, &captured);
+  int ok = web_ui_call(pointer, args, 4, &captured);
   web.modifiers = 0;
-  return ok ? captured != 0 : -1;
+  return status = ok ? captured != 0 : -1;
+}
+
+static const float *contact_points;
+
+static ZxValue contacts(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)r;
+  (void)self;
+  (void)count;
+  zx_ui_pointer_contacts(contact_points, (int)args[2].number, (int)args[1].number,
+                         (int)args[0].number);
+  return zx_void();
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_ui_contacts(int phase, int changed, int count,
+                                            const float *points, unsigned modifiers) {
+  web.modifiers = modifiers;
+  contact_points = points;
+  ZxValue args[] = {zx_number(phase), zx_number(changed), zx_number(count)};
+  int ok = web_ui_call(contacts, args, 3, NULL);
+  contact_points = NULL;
+  web.modifiers = 0;
+  return ok;
 }
 
 static ZxValue key(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
@@ -433,7 +454,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_key(unsigned key_code, const char *typed,
   web.modifiers = modifiers;
   web.typed = (char *)typed;
   ZxValue args[] = {zx_number(key_code)};
-  int ok = guarded(key, args, 1, NULL);
+  int ok = web_ui_call(key, args, 1, NULL);
   web.typed = NULL;
   web.modifiers = 0;
   return ok;
@@ -449,7 +470,7 @@ static ZxValue scroll(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t co
 
 EMSCRIPTEN_KEEPALIVE int zx_web_ui_scroll(int dx, int dy) {
   ZxValue args[] = {zx_number(dx), zx_number(dy)};
-  return guarded(scroll, args, 2, NULL);
+  return web_ui_call(scroll, args, 2, NULL);
 }
 
 static ZxValue resize(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
@@ -457,6 +478,7 @@ static ZxValue resize(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t co
   (void)self;
   (void)count;
   zx_ui_resize((int)args[0].number, (int)args[1].number);
+  zx_ui_frame(emscripten_get_now());
   return zx_void();
 }
 
@@ -469,7 +491,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_ui_resize(int width, int height, double density)
   }
   web.exposed = 1;
   ZxValue args[] = {zx_number(width), zx_number(height)};
-  return guarded(resize, args, 2, NULL);
+  return web_ui_call(resize, args, 2, NULL);
 }
 
 static ZxValue paste(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
@@ -492,7 +514,7 @@ static ZxValue paste(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
 EMSCRIPTEN_KEEPALIVE int zx_web_ui_paste(const char *text) {
   free(web.clipboard);
   web.clipboard = strdup(text);
-  return web.clipboard && guarded(paste, NULL, 0, NULL);
+  return web.clipboard && web_ui_call(paste, NULL, 0, NULL);
 }
 
 static ZxValue update(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
@@ -505,7 +527,7 @@ static ZxValue update(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t co
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_ui_update(void) {
-  return guarded(update, NULL, 0, NULL);
+  return web_ui_call(update, NULL, 0, NULL);
 }
 
 static ZxValue close_ui(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
@@ -518,13 +540,12 @@ static ZxValue close_ui(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_ui_close(void) {
-  int ok = guarded(close_ui, NULL, 0, NULL);
+  int ok = web_ui_call(close_ui, NULL, 0, NULL);
   free(web.selector);
   free(web.title);
   free(web.clipboard);
   web.selector = web.title = web.clipboard = NULL;
   web.cursor = -1;
-  memset(web.editor, 0, sizeof web.editor);
   web.nfontstacks = 0;
   return ok;
 }

@@ -254,14 +254,18 @@ static char *locked_host(Driver *d, ZxValue lock, const char *name, const char *
   size_t first = native ? 0 : 1, end = native ? 1 : 3;
   const char *package = NULL, *descriptor = NULL, *record_key = NULL;
   ZxValue selected = zx_void();
-  ZxValue links = d->sdk_lock ? package_links(d->runtime, &d->arena,
-                                              package_lock_root(&d->arena, d->sdk_lock))
-                              : zx_void();
+  const char *links_root = NULL;
+  ZxValue links = zx_void();
+  if (d->sdk_lock) {
+    links_root = package_lock_root(&d->arena, d->sdk_lock);
+    links = package_links(d->runtime, &d->arena, links_root);
+  }
   char *local = NULL;
   for (size_t i = 0; i < lock.heap->length; i++) {
     ZxValue record = lock.heap->items[i];
     const char *id = text(d, lock.heap->keys[i]);
-    const char *link = package_link_path(d->runtime, &d->arena, links, id);
+    const char *link =
+        package_link_path(d->runtime, &d->arena, links_root, links, id);
     if (link) {
       ZxValue manifest =
           package_json(d->runtime, &d->arena, driver_path(d, link, "zx-package.json"));
@@ -420,9 +424,10 @@ static char *android_service_entry(Driver *d, ZxValue lock, const char *name,
   ZxValue record = get(d, lock, package);
   // A linked package owns its Android entries as well as its native module.
   // Mixing the two revisions can leave Java receivers out of the APK.
-  ZxValue links =
-      package_links(d->runtime, &d->arena, package_lock_root(&d->arena, d->sdk_lock));
-  const char *link = package_link_path(d->runtime, &d->arena, links, package);
+  const char *links_root = package_lock_root(&d->arena, d->sdk_lock);
+  ZxValue links = package_links(d->runtime, &d->arena, links_root);
+  const char *link =
+      package_link_path(d->runtime, &d->arena, links_root, links, package);
   if (link && record.type == ZX_OBJECT) {
     char *descriptor = locked_file(d, link, file + 1);
     char *slash = strrchr(descriptor, '/');

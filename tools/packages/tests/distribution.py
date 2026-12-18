@@ -93,7 +93,7 @@ with tempfile.TemporaryDirectory(prefix='ziran-distribution-') as directory:
         (root / 'ziran.lock').write_text(json.dumps(lock))
         stamp = hashlib.sha256(b'modules/OWNER/NAME.zx-or-directory;cached-hosts-v2\n' + (root / 'ziran.lock').read_bytes()).hexdigest()
         (root / 'modules/.ziran-installed').write_text(stamp)
-        cache = Path(os.environ.get('XDG_CACHE_HOME', str(Path.home() / '.cache'))) / 'ziran/projects' / hashlib.sha256(str(root).encode()).hexdigest() / 'packages' / stamp
+        cache = Path(os.environ.get('XDG_CACHE_HOME', str(Path.home() / '.cache'))) / 'ziran/projects' / hashlib.sha256(os.fsencode(root.resolve())).hexdigest() / 'packages' / stamp
         shutil.copytree(connector if kind == 'source' else binary, cache / 'test/connector')
         for edition in ('fdroid','direct'):
             env = dict(os.environ, ZIRAN_DISTRIBUTION=edition,ZIRAN_WALT_PAY='1')

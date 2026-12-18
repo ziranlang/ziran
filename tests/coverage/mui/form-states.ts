@@ -61,7 +61,7 @@ export const formStates = [
     `<FormGroup id="probe"><FormControlLabel label="Email" control={<Switch/>}/><FormControlLabel label="SMS" control={<Checkbox/>}/></FormGroup>`,
     (node) =>
       [
-        getComputedStyle(node).flexDirection,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).flexDirection,
         node.textContent,
         node.querySelectorAll("input").length
       ].join("/"),
@@ -93,8 +93,8 @@ export const formStates = [
     `<InputAdornment id="probe" position="start"><button>Unit</button></InputAdornment>`,
     (node) =>
       [
-        getComputedStyle(node).marginRight,
-        getComputedStyle(node).pointerEvents,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).marginRight,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).pointerEvents,
         node.querySelector("button")?.textContent
       ].join("/"),
     "8px/auto/Unit"

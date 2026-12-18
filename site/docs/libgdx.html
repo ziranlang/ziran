@@ -1,207 +1,393 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Portable game API bindings, shared math and comparisons with libGDX 1.14.2.">
-  <title>libGDX compatibility — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/libgdx"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="libGDX compatibility — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
-<link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218">
-<link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="description"
+      content="Portable game API bindings, shared math and comparisons with libGDX 1.14.2."
+    />
+    <title>libGDX compatibility — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/libgdx" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="libGDX compatibility — Ziran docs" />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
-<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
-  <div class="site-header-inner">
-    <a class="site-brand" href="../index.html" aria-label="Ziran home">
-      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-      <span>Ziran</span>
-    </a>
-    <button
-      type="button"
-      class="menu-button"
-      aria-expanded="false"
-      aria-controls="primary-nav"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 6h18M3 12h18M3 18h18" />
-      </svg>
-      Menu
-    </button>
-    <nav class="header-nav" id="primary-nav" aria-label="Primary">
-      <a href="../index.html">Home</a>
-      <a href="../get-started.html">Get started</a>
-      <a href="../examples.html">Examples</a>
-      <a href="../ui.html">UI</a>
-      <a href="../docs.html" aria-current="page">Docs</a>
-      <a href="../coverage.html">Coverage</a>
-      <a href="../core.html">Core</a>
-      <a href="../benchmarks.html">Benchmarks</a>
-      <a href="../showcase.html">Showcase</a>
-      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-        >Gitea <span aria-hidden="true">↗</span></a
-      >
-    </nav>
-    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-      <label title="Light theme">
-        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="4" />
-          <path
-            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-          />
-        </svg>
-      </label>
-      <label title="Use system theme">
-        <input
-          type="radio"
-          name="site-theme"
-          value="system"
-          aria-label="System theme"
-          checked
-        />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="2.5" y="4" width="19" height="13" rx="2" />
-          <path d="M12 17v3m-4 0h8" />
-        </svg>
-      </label>
-      <label title="Dark theme">
-        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-        </svg>
-      </label>
-    </div>
-  </div>
-</header>
-<main id="main" class="article-layout">
-  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="libgdx-compatibility">libGDX compatibility</h1><p>Portable game API bindings, shared math and comparisons with libGDX 1.14.2.</p></div>
-  <div class="article-grid"><article class="article-body">
-<p>The <a href="https://git.waozi.xyz/ziran/gdx">gdx module</a> provides a subset of the
-libGDX API. It compiles to ZX as part of your program. It uses the same
-<a href="https://git.waozi.xyz/ziran/math/src/branch/master/ziran_vector.h">portable vector operations</a>
-as Ziran physics. The binding handles names, overloads, mutating methods,
-return values and float conversion. Vectors and rectangles work headlessly.</p>
-<h2 id="prepare-the-sdk">Prepare the SDK</h2>
-<p>Run these examples from the Ziran checkout. If the module directories are
-empty, initialize the pinned submodules used by the game and math examples.</p>
-<pre><code class="language-sh">git submodule update --init modules/gdx modules/math modules/ui
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html" aria-current="page">Docs</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1 id="libgdx-compatibility">libGDX compatibility</h1>
+        <p>
+          Portable game API bindings, shared math and comparisons with libGDX 1.14.2.
+        </p>
+      </div>
+      <div class="article-grid">
+        <article class="article-body">
+          <p>
+            The <a href="https://git.waozi.xyz/ziran/gdx">gdx module</a> provides a
+            subset of the libGDX API. It compiles to ZX as part of your program. It uses
+            the same
+            <a href="https://git.waozi.xyz/ziran/math/src/branch/master/ziran_vector.h"
+              >portable vector operations</a
+            >
+            as Ziran physics. The binding handles names, overloads, mutating methods,
+            return values and float conversion. Vectors and rectangles work headlessly.
+          </p>
+          <h2 id="prepare-the-sdk">Prepare the SDK</h2>
+          <p>
+            Run these examples from the Ziran checkout. If the module directories are
+            empty, initialize the pinned submodules used by the game and math examples.
+          </p>
+          <pre><code class="language-sh">git submodule update --init modules/gdx modules/math modules/ui
 </code></pre>
-<p>The optional audio entry uses <code>modules/audio</code> and its provider dependencies.
-The upstream reference suite also needs a JDK. Playing the example uses the
-ordinary Ziran toolchain.</p>
-<h2 id="play-petal-catch">Play Petal Catch</h2>
-<p>The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/gdx/main.tsx">TSX launcher</a> imports <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/gdx/Catch.java">Catch.java</a>
-for the simulation, a PNG for the flower and <code>gdx</code> for input and drawing. Tap or
-drag to catch flowers. Missing three ends the round. The game advances at 45
-simulation ticks per second and uses a 320 × 480 world.</p>
-<pre><code class="language-sh">./ziran run examples/gdx/main.tsx
+          <p>
+            The optional audio entry uses <code>modules/audio</code> and its provider
+            dependencies. The upstream reference suite also needs a JDK. Playing the
+            example uses the ordinary Ziran toolchain.
+          </p>
+          <h2 id="play-petal-catch">Play Petal Catch</h2>
+          <p>
+            The
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/gdx/main.tsx"
+              >TSX launcher</a
+            >
+            imports
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/gdx/Catch.java"
+              >Catch.java</a
+            >
+            for the simulation, a PNG for the flower and <code>gdx</code> for input and
+            drawing. Tap or drag to catch flowers. Missing three ends the round. The
+            game advances at 45 simulation ticks per second and uses a 320 × 480 world.
+          </p>
+          <pre><code class="language-sh">./ziran run examples/gdx/main.tsx
 ./ziran build examples/gdx/main.tsx -o build/petal-catch.zx
 ./ziran build build/petal-catch.zx --target native -o build/petal-catch
 ./ziran build build/petal-catch.zx --target web -o build/petal-catch-web
 </code></pre>
-<p>Serve the browser output over HTTP and open <code>petal-catch-web.html</code>. Keep the
-JavaScript and ZX files beside it. For Android, with the SDK and NDK set up,
-run the following from the same checkout.</p>
-<pre><code class="language-sh">ZIRAN_ANDROID_PACKAGE=org.ziranlang.example.petalcatch \
+          <p>
+            Serve the browser output over HTTP and open
+            <code>petal-catch-web.html</code>. Keep the JavaScript and ZX files beside
+            it. For Android, with the SDK and NDK set up, run the following from the
+            same checkout.
+          </p>
+          <pre><code class="language-sh">ZIRAN_ANDROID_PACKAGE=org.ziranlang.example.petalcatch \
 ZIRAN_ANDROID_APK=&quot;$PWD/build/petal-catch.apk&quot; \
 ./android/build.sh build examples/gdx/main.tsx
 </code></pre>
-<p>All three targets use <a href="architecture.html">the same ZX program model</a>. The Java
-language support compiles the game logic directly into ZX. Android's platform activity
-hosts the app. No target loads a libGDX JAR or needs a JVM for the game logic.</p>
-<h2 id="what-the-compatibility-layer-provides">What the compatibility layer provides</h2>
-<p>The module has twelve independently importable C entries. The SDK supplies the
-host window, input events, image resources and audio provider. Your launcher
-connects them to the framework API.</p>
-<table>
-<thead>
-<tr>
-<th>Entry</th>
-<th>Supported behavior</th>
-<th>Current limits</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/gdx.d.ts"><code>gdx.c</code></a></td>
-<td>Mutable <code>Vector2</code> and <code>Rectangle</code> objects and selected overloads</td>
-<td>See the declarations for the exact operations.</td>
-</tr>
-<tr>
-<td><a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/vector3.d.ts"><code>vector3.c</code></a></td>
-<td>Mutable 3D vectors, cross products, distances, interpolation and tolerance predicates</td>
-<td>Matrix and quaternion operations remain untested.</td>
-</tr>
-<tr>
-<td><a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/arrays.d.ts"><code>arrays.c</code></a></td>
-<td><code>IntArray</code>, <code>FloatArray</code>, <code>ByteArray</code>, <code>ShortArray</code>, <code>BooleanArray</code> and UTF-16 <code>CharArray</code></td>
-<td>Random operations, long arrays and numeric-to-text append overloads remain unsupported.</td>
-</tr>
-<tr>
-<td><a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/geometry.d.ts"><code>geometry.c</code></a></td>
-<td><code>Circle</code>, <code>Ellipse</code>, <code>GridPoint2</code> and <code>GridPoint3</code></td>
-<td>See declarations for supported overloads.</td>
-</tr>
-<tr>
-<td><a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/math.d.ts"><code>math.c</code></a></td>
-<td>Deterministic <code>MathUtils</code> arithmetic, angle and rounding operations</td>
-<td>Random operations and exact 64-bit overloads remain unsupported.</td>
-</tr>
-<tr>
-<td><a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/gl.d.ts"><code>gl.c</code></a></td>
-<td>Numeric GL20/30/31/32 tokens, including inherited values</td>
-<td>No OpenGL entry points are implemented by this entry.</td>
-</tr>
-<tr>
-<td><a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/collections.d.ts"><code>collections.c</code></a></td>
-<td>Six object/primitive maps, stateful iterators and generic arrays</td>
-<td>Class-token constructors, table capacity internals and random operations remain unsupported.</td>
-</tr>
-<tr>
-<td><a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/color.d.ts"><code>color.c</code></a></td>
-<td>Mutable RGBA colors, arithmetic, interpolation, hex and packed pixel conversion</td>
-<td>HSV conversion remains unsupported.</td>
-</tr>
-<tr>
-<td><a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/contracts.d.ts"><code>contracts.c</code></a></td>
-<td>Tokens, enums, key names, alignment and version comparisons</td>
-<td>Value contracts do not implement the enclosing renderer or service.</td>
-</tr>
-<tr>
-<td><a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/records.d.ts"><code>records.c</code></a></td>
-<td>Headless model/style fields and copies, glyph fields, socket hints and vertex metadata</td>
-<td>No Scene2D widget drawing, font loading, model rendering or socket connections.</td>
-</tr>
-<tr>
-<td><a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/game.d.ts"><code>game.c</code></a></td>
-<td><code>ApplicationListener</code> callbacks, <code>Game</code> and <code>Screen</code>, <code>Gdx.graphics</code>, <code>Gdx.input</code>, <code>FitViewport</code>, <code>Texture</code> and <code>SpriteBatch</code></td>
-<td>One active listener, one pointer, a centered viewport and axis-aligned images.</td>
-</tr>
-<tr>
-<td><a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/audio.d.ts"><code>audio.c</code></a></td>
-<td><code>audio.newSound(resource)</code> and <code>audio.newMusic(resource)</code> use the shared audio provider. Sound supports multiple voice IDs.</td>
-<td>Imported resources only. Set music looping before playback. Browsers require user activation.</td>
-</tr>
-</tbody>
-</table>
-<p><code>createApplication(listener)</code> returns the launcher controls. Pass a clock in
-milliseconds and the current width and height to <code>frame</code>. The first valid
-frame calls <code>create</code>, <code>resize</code> and <code>render</code> in order. Later frames call
-<code>resize</code> when dimensions change. <code>getDeltaTime()</code> returns seconds. The first
-frame after <code>resume()</code> starts at zero. Forward pointer events to <code>pointer(x,
-y, down)</code> and send <code>pause()</code>, <code>resume()</code> and <code>dispose()</code> as appropriate for
-the host. A <code>Game</code> hides the old screen on replacement. Its owner decides
-when to dispose the screen and any shared resources.</p>
-<p><code>FitViewport.update</code> fits the world inside the window. <code>project</code> returns
-bottom-left coordinates. <code>unproject</code> takes top-left pointer coordinates. To
-draw, pass an imported image and its dimensions to <code>new Texture(image, w, h)</code>
-and give <code>new SpriteBatch(viewport)</code> the fitted viewport. Enclose <code>draw</code> calls
-in <code>begin()</code> and <code>end()</code>. Place <code>batch.view()</code> in the TSX tree. The batch uses
-<a href="https://git.waozi.xyz/ziran/math/src/branch/master/ziran_batch.h">shared affine transforms</a>
-and emits ordered ZX image elements. These constructors and launcher methods
-are Ziran adaptations. Desktop libGDX launchers, arbitrary Java dependencies,
-OpenGL calls, Scene2D widget rendering and 3D applications require additional work.</p>
-<h2 id="use-the-math-bindings">Use the math bindings</h2>
-<p>From a TypeScript file under <code>examples/gdx/</code>, import the SDK source directly.</p>
-<pre><code class="language-ts">import { print } from &quot;ziran&quot;;
+          <p>
+            All three targets use
+            <a href="architecture.html">the same ZX program model</a>. The Java language
+            support compiles the game logic directly into ZX. Android's platform
+            activity hosts the app. No target loads a libGDX JAR or needs a JVM for the
+            game logic.
+          </p>
+          <h2 id="what-the-compatibility-layer-provides">
+            What the compatibility layer provides
+          </h2>
+          <p>
+            The module has twelve independently importable C entries. The SDK supplies
+            the host window, input events, image resources and audio provider. Your
+            launcher connects them to the framework API.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Entry</th>
+                <th>Supported behavior</th>
+                <th>Current limits</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/gdx.d.ts"
+                    ><code>gdx.c</code></a
+                  >
+                </td>
+                <td>
+                  Mutable <code>Vector2</code> and <code>Rectangle</code> objects and
+                  selected overloads
+                </td>
+                <td>See the declarations for the exact operations.</td>
+              </tr>
+              <tr>
+                <td>
+                  <a
+                    href="https://git.waozi.xyz/ziran/gdx/src/branch/master/vector3.d.ts"
+                    ><code>vector3.c</code></a
+                  >
+                </td>
+                <td>
+                  Mutable 3D vectors, cross products, distances, interpolation and
+                  tolerance predicates
+                </td>
+                <td>Matrix and quaternion operations remain untested.</td>
+              </tr>
+              <tr>
+                <td>
+                  <a
+                    href="https://git.waozi.xyz/ziran/gdx/src/branch/master/arrays.d.ts"
+                    ><code>arrays.c</code></a
+                  >
+                </td>
+                <td>
+                  <code>IntArray</code>, <code>FloatArray</code>,
+                  <code>ByteArray</code>, <code>ShortArray</code>,
+                  <code>BooleanArray</code> and UTF-16 <code>CharArray</code>
+                </td>
+                <td>
+                  Random operations, long arrays and numeric-to-text append overloads
+                  remain unsupported.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a
+                    href="https://git.waozi.xyz/ziran/gdx/src/branch/master/geometry.d.ts"
+                    ><code>geometry.c</code></a
+                  >
+                </td>
+                <td>
+                  <code>Circle</code>, <code>Ellipse</code>, <code>GridPoint2</code> and
+                  <code>GridPoint3</code>
+                </td>
+                <td>See declarations for supported overloads.</td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/math.d.ts"
+                    ><code>math.c</code></a
+                  >
+                </td>
+                <td>
+                  Deterministic <code>MathUtils</code> arithmetic, angle and rounding
+                  operations
+                </td>
+                <td>
+                  Random operations and exact 64-bit overloads remain unsupported.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/gl.d.ts"
+                    ><code>gl.c</code></a
+                  >
+                </td>
+                <td>Numeric GL20/30/31/32 tokens, including inherited values</td>
+                <td>No OpenGL entry points are implemented by this entry.</td>
+              </tr>
+              <tr>
+                <td>
+                  <a
+                    href="https://git.waozi.xyz/ziran/gdx/src/branch/master/collections.d.ts"
+                    ><code>collections.c</code></a
+                  >
+                </td>
+                <td>
+                  Six object/primitive maps, stateful iterators and generic arrays
+                </td>
+                <td>
+                  Class-token constructors, table capacity internals and random
+                  operations remain unsupported.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/color.d.ts"
+                    ><code>color.c</code></a
+                  >
+                </td>
+                <td>
+                  Mutable RGBA colors, arithmetic, interpolation, hex and packed pixel
+                  conversion
+                </td>
+                <td>HSV conversion remains unsupported.</td>
+              </tr>
+              <tr>
+                <td>
+                  <a
+                    href="https://git.waozi.xyz/ziran/gdx/src/branch/master/contracts.d.ts"
+                    ><code>contracts.c</code></a
+                  >
+                </td>
+                <td>Tokens, enums, key names, alignment and version comparisons</td>
+                <td>
+                  Value contracts do not implement the enclosing renderer or service.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a
+                    href="https://git.waozi.xyz/ziran/gdx/src/branch/master/records.d.ts"
+                    ><code>records.c</code></a
+                  >
+                </td>
+                <td>
+                  Headless model/style fields and copies, glyph fields, socket hints and
+                  vertex metadata
+                </td>
+                <td>
+                  No Scene2D widget drawing, font loading, model rendering or socket
+                  connections.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/game.d.ts"
+                    ><code>game.c</code></a
+                  >
+                </td>
+                <td>
+                  <code>ApplicationListener</code> callbacks, <code>Game</code> and
+                  <code>Screen</code>, <code>Gdx.graphics</code>,
+                  <code>Gdx.input</code>, <code>FitViewport</code>,
+                  <code>Texture</code> and <code>SpriteBatch</code>
+                </td>
+                <td>
+                  One active listener, one pointer, a centered viewport and axis-aligned
+                  images.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/audio.d.ts"
+                    ><code>audio.c</code></a
+                  >
+                </td>
+                <td>
+                  <code>audio.newSound(resource)</code> and
+                  <code>audio.newMusic(resource)</code> use the shared audio provider.
+                  Sound supports multiple voice IDs.
+                </td>
+                <td>
+                  Imported resources only. Set music looping before playback. Browsers
+                  require user activation.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            <code>createApplication(listener)</code> returns the launcher controls. Pass
+            a clock in milliseconds and the current width and height to
+            <code>frame</code>. The first valid frame calls <code>create</code>,
+            <code>resize</code> and <code>render</code> in order. Later frames call
+            <code>resize</code> when dimensions change.
+            <code>getDeltaTime()</code> returns seconds. The first frame after
+            <code>resume()</code> starts at zero. Forward pointer events to
+            <code>pointer(x, y, down)</code> and send <code>pause()</code>,
+            <code>resume()</code> and <code>dispose()</code> as appropriate for the
+            host. A <code>Game</code> hides the old screen on replacement. Its owner
+            decides when to dispose the screen and any shared resources.
+          </p>
+          <p>
+            <code>FitViewport.update</code> fits the world inside the window.
+            <code>project</code> returns bottom-left coordinates.
+            <code>unproject</code> takes top-left pointer coordinates. To draw, pass an
+            imported image and its dimensions to
+            <code>new Texture(image, w, h)</code> and give
+            <code>new SpriteBatch(viewport)</code> the fitted viewport. Enclose
+            <code>draw</code> calls in <code>begin()</code> and <code>end()</code>.
+            Place <code>batch.view()</code> in the TSX tree. The batch uses
+            <a href="https://git.waozi.xyz/ziran/math/src/branch/master/ziran_batch.h"
+              >shared affine transforms</a
+            >
+            and emits ordered ZX image elements. These constructors and launcher methods
+            are Ziran adaptations. Desktop libGDX launchers, arbitrary Java
+            dependencies, OpenGL calls, Scene2D widget rendering and 3D applications
+            require additional work.
+          </p>
+          <h2 id="use-the-math-bindings">Use the math bindings</h2>
+          <p>
+            From a TypeScript file under <code>examples/gdx/</code>, import the SDK
+            source directly.
+          </p>
+          <pre><code class="language-ts">import { print } from &quot;ziran&quot;;
 import { Rectangle, Vector2 } from &quot;../../modules/gdx/gdx.c&quot;;
 
 export function main() {
@@ -211,55 +397,117 @@ export function main() {
   print(bounds.contains(position));
 }
 </code></pre>
-<p>This prints <code>5</code> and <code>true</code>. <code>cpy()</code> creates an independent vector. Operations
-such as <code>add</code>, <code>scl</code> and <code>nor</code> update their receiver and return it. Rectangles
-include boundary points and require strict overlap for <code>overlaps</code>.</p>
-<p>Vectors also support length limiting and clamping, angle queries and setters,
-pivot rotation, tolerance comparisons and direction predicates. Rectangles can
-merge points or rectangles, fit inside or outside a rectangle while preserving
-aspect ratio, and write position or size into a supplied vector. These operations
-mutate their receiver except for queries and output-vector getters.</p>
-<p><a href="java.html">Java source</a> imports <code>com.badlogic.gdx.math.Vector2</code> and
-<code>com.badlogic.gdx.math.Rectangle</code>. Lua uses <code>require("../../modules/gdx/gdx.c")</code>
-and calls <code>gdx.Vector2(3, 4)</code> and <code>v.len()</code> with dot syntax. C uses
-<code>zxv_import("../../modules/gdx/gdx.c", "Vector2")</code> and <code>zxv_call2</code>.
-Each language calls the same typed C exports. See the
-<a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/gdx.d.ts">generated declarations</a>
-for the method list.</p>
-<h2 id="measure-compatibility">Measure compatibility</h2>
-<pre><code class="language-sh">npm run coverage:libgdx
+          <p>
+            This prints <code>5</code> and <code>true</code>. <code>cpy()</code> creates
+            an independent vector. Operations such as <code>add</code>,
+            <code>scl</code> and <code>nor</code> update their receiver and return it.
+            Rectangles include boundary points and require strict overlap for
+            <code>overlaps</code>.
+          </p>
+          <p>
+            Vectors also support length limiting and clamping, angle queries and
+            setters, pivot rotation, tolerance comparisons and direction predicates.
+            Rectangles can merge points or rectangles, fit inside or outside a rectangle
+            while preserving aspect ratio, and write position or size into a supplied
+            vector. These operations mutate their receiver except for queries and
+            output-vector getters.
+          </p>
+          <p>
+            <a href="java.html">Java source</a> imports
+            <code>com.badlogic.gdx.math.Vector2</code> and
+            <code>com.badlogic.gdx.math.Rectangle</code>. Lua uses
+            <code>require("../../modules/gdx/gdx.c")</code> and calls
+            <code>gdx.Vector2(3, 4)</code> and <code>v.len()</code> with dot syntax. C
+            uses <code>zxv_import("../../modules/gdx/gdx.c", "Vector2")</code> and
+            <code>zxv_call2</code>. Each language calls the same typed C exports. See
+            the
+            <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/gdx.d.ts"
+              >generated declarations</a
+            >
+            for the method list.
+          </p>
+          <h2 id="measure-compatibility">Measure compatibility</h2>
+          <pre><code class="language-sh">npm run coverage:libgdx
 npm run coverage:libgdx -- --output /tmp/libgdx.json
 </code></pre>
-<p>The reference runner needs a JDK, Node, Chromium and LuaJIT 2.1. Set
-<code>ZIRAN_LUAJIT_REFERENCE</code> or pass <code>--lua-reference /path/to/luajit</code> when the
-executable is outside <code>PATH</code>. LuaJIT checks ordinary Lua byte strings and nil
-arguments independently; it is a test dependency and adds no API signatures.</p>
-<p>The <a href="https://ziran-lang.org/coverage/libgdx">coverage report</a> lists every measured
-signature and its Java and TypeScript results. The
-<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/README.md#libgdx">reference runner</a> verifies the pinned
-<a href="https://github.com/libgdx/libgdx/releases/tag/1.14.2">libGDX 1.14.2</a> core JAR and
-inventories declared public types, nested types, fields, constructors and
-method overloads by package. Each measured case compares the upstream Java
-result with both a Java and a TypeScript client compiled to ZX. The runner also
-executes each language's image on the portable runtime, as a native executable
-and in headless Chromium, comparing each result with the same upstream value.
-<code>--zx-only</code> skips those targets for a focused development check and cannot emit
-published suite results. A method with
-passing probes can still have untested inputs. A row without a comparison
-stays untested. The reference JDK and JAR stay outside distributed applications.</p>
-<p>The verified checkpoint passes <strong>3,030 of 14,986</strong> inventoried signatures
-(20.22%): 158 constructors, 1,948 fields and 924 methods. The fixed 20% target
-is 2,998 signatures. All 5,521 expressions per language match the pinned Java
-reference through Java and TypeScript on ZX, native, portable and Chromium.
-The remaining 11,956 signatures retain their untested status. Numeric GL tokens
-and enum constants measure values and identity, rather than graphics calls.
-All 30 examples for the five affected entries also pass across the six source
-languages. The denominator and existing case IDs remain unchanged.</p>
-<p>The suite also replays 540 ticks of Petal Catch against upstream. It compares
-positions, velocity, catches and misses at 54 checkpoints from both ZX clients.
-The replay has its own result and adds no signatures to the API score.</p>
-<p>The inventory excludes platform backends and extensions. Rendering, input,
-audio, Java language conformance, Box2D and Bullet need separate checks.</p>  </article></div>
-</main>
-<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="../showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
+          <p>
+            The reference runner needs a JDK, Node, Chromium and LuaJIT 2.1. Set
+            <code>ZIRAN_LUAJIT_REFERENCE</code> or pass
+            <code>--lua-reference /path/to/luajit</code> when the executable is outside
+            <code>PATH</code>. LuaJIT checks ordinary Lua byte strings and nil arguments
+            independently; it is a test dependency and adds no API signatures.
+          </p>
+          <p>
+            The
+            <a href="https://ziran-lang.org/coverage/libgdx">coverage report</a> lists
+            every measured signature and its Java and TypeScript results. The
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/README.md#libgdx"
+              >reference runner</a
+            >
+            verifies the pinned
+            <a href="https://github.com/libgdx/libgdx/releases/tag/1.14.2"
+              >libGDX 1.14.2</a
+            >
+            core JAR and inventories declared public types, nested types, fields,
+            constructors and method overloads by package. Each measured case compares
+            the upstream Java result with both a Java and a TypeScript client compiled
+            to ZX. The runner also executes each language's image on the portable
+            runtime, as a native executable and in headless Chromium, comparing each
+            result with the same upstream value. <code>--zx-only</code> skips those
+            targets for a focused development check and cannot emit published suite
+            results. A method with passing probes can still have untested inputs. A row
+            without a comparison stays untested. The reference JDK and JAR stay outside
+            distributed applications.
+          </p>
+          <p>
+            The verified checkpoint passes <strong>3,030 of 14,986</strong> inventoried
+            signatures (20.22%): 158 constructors, 1,948 fields and 924 methods. The
+            fixed 20% target is 2,998 signatures. All 5,521 expressions per language
+            match the pinned Java reference through Java and TypeScript on ZX, native,
+            portable and Chromium. The remaining 11,956 signatures retain their untested
+            status. Numeric GL tokens and enum constants measure values and identity,
+            rather than graphics calls. All 30 examples for the five affected entries
+            also pass across the six source languages. The denominator and existing case
+            IDs remain unchanged.
+          </p>
+          <p>
+            The suite also replays 540 ticks of Petal Catch against upstream. It
+            compares positions, velocity, catches and misses at 54 checkpoints from both
+            ZX clients. The replay has its own result and adds no signatures to the API
+            score.
+          </p>
+          <p>
+            The inventory excludes platform backends and extensions. Rendering, input,
+            audio, Java language conformance, Box2D and Bullet need separate checks.
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
+          ><a href="../index.html#support">Support</a
+          ><a href="../showcase.html">Showcase</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
 </html>

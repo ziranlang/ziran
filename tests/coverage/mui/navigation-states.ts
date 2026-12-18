@@ -97,7 +97,7 @@ export const navigationStates = [
     "StepConnector",
     "horizontal-connector-line",
     `<Stepper connector={<StepConnector id="probe"/>}><Step/><Step/></Stepper>`,
-    (node) => getComputedStyle(node.firstElementChild!).borderTopStyle,
+    (node) => ((globalThis as any).ziranStyle ?? getComputedStyle)(node.firstElementChild!).borderTopStyle,
     "solid"
   ),
   view(
@@ -128,7 +128,7 @@ export const navigationStates = [
     "Stepper",
     "connector-suppressed",
     `<Stepper id="probe" connector={null}><Step><StepLabel>One</StepLabel></Step><Step><StepLabel>Two</StepLabel></Step></Stepper>`,
-    (node) => [node.childElementCount, getComputedStyle(node).flexDirection].join("/"),
+    (node) => [node.childElementCount, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).flexDirection].join("/"),
     "2/row"
   ),
   view(
@@ -149,7 +149,7 @@ export const navigationStates = [
     `<TabScrollButton id="probe" direction="right" orientation="vertical" />`,
     (node) =>
       [
-        getComputedStyle(node).opacity,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).opacity,
         node.offsetHeight,
         node.getAttribute("aria-disabled")
       ].join("/"),
@@ -161,8 +161,8 @@ export const navigationStates = [
     `<Table id="probe" stickyHeader><TableHead><TableRow><TableCell>Title</TableCell></TableRow></TableHead></Table>`,
     (node) =>
       [
-        getComputedStyle(node).borderCollapse,
-        getComputedStyle(node.querySelector("th")!).position
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).borderCollapse,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node.querySelector("th")!).position
       ].join("/"),
     "separate/sticky"
   ),
@@ -172,7 +172,7 @@ export const navigationStates = [
       `${feature.toLowerCase()}-custom-rowgroup`,
       `<Table component="div"><${feature} component="div" id="probe"><TableRow component="div"><TableCell component="div">Total</TableCell></TableRow></${feature}></Table>`,
       (node) =>
-        [node.tagName, node.getAttribute("role"), getComputedStyle(node).display].join(
+        [node.tagName, node.getAttribute("role"), ((globalThis as any).ziranStyle ?? getComputedStyle)(node).display].join(
           "/"
         ),
       "DIV/rowgroup/" +

@@ -1885,13 +1885,22 @@ static int scalar_call(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   if (op->count != callee->arity + 2) {
     return 0;
   }
+  flush_line(e);
+  /* Args with a proven number fact need no check. A proven non-number can
+   * never pass the scalar body's number-typed parameters, so only the
+   * ordinary call remains for it. An unknown fact instead goes through a
+   * run-time tag check; a mismatch takes the ordinary call, whose full
+   * semantics include the callee's own type errors. */
+  uint32_t checked = 0;
   for (uint32_t j = 0; j < callee->arity; j++) {
     RegFact fact = get_fact(e, a[j + 2]);
-    if (!fact.known || fact.tag != ZX_NUMBER) {
+    if (fact.known && fact.tag != ZX_NUMBER) {
       return 0;
     }
+    if (!fact.known) {
+      checked |= 1u << j;
+    }
   }
-  flush_line(e);
   if (e->byte_store) {
     fputs("  store ptr null, ptr %borrow\n", e->out);
   }
@@ -1900,11 +1909,26 @@ static int scalar_call(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   address(e->out, pc, "callee", a[1]);
   fprintf(e->out,
           "  %%target%u = call i32 @zx_ir_scalar_target(ptr %%callee%u, i32 %u)\n"
-          "  %%valid%u = icmp ne i32 %%target%u, 0\n"
-          "  br i1 %%valid%u, label %%scalar%u, label %%ordinary%u\nscalar%u:\n",
+          "  %%valid%u = icmp ne i32 %%target%u, 0\n",
           pc, pc,
           e->calls->runtime_ids ? e->calls->runtime_ids[target - 1] : target - 1, pc,
-          pc, pc, pc, pc, pc);
+          pc);
+  char predicate[32];
+  snprintf(predicate, sizeof predicate, "%%valid%u", pc);
+  for (uint32_t j = 0; j < callee->arity; j++) {
+    if (!(checked & (1u << j))) {
+      continue;
+    }
+    fprintf(e->out,
+            "  %%ta%u_%u = getelementptr %%Value, ptr %%regs, i32 %u, i32 0\n"
+            "  %%tn%u_%u = load i32, ptr %%ta%u_%u\n"
+            "  %%tt%u_%u = icmp eq i32 %%tn%u_%u, %u\n",
+            pc, j, a[j + 2], pc, j, pc, j, pc, j, pc, j, ZX_NUMBER);
+    fprintf(e->out, "  %%ok%u_%u = and i1 %s, %%tt%u_%u\n", pc, j, predicate, pc, j);
+    snprintf(predicate, sizeof predicate, "%%ok%u_%u", pc, j);
+  }
+  fprintf(e->out, "  br i1 %s, label %%scalar%u, label %%ordinary%u\nscalar%u:\n",
+          predicate, pc, pc, pc);
   for (uint32_t j = 0; j < callee->arity; j++) {
     fprintf(e->out,
             "  %%ca%u_%u = getelementptr %%Value, ptr %%regs, i32 %u, i32 1\n"

@@ -85,8 +85,16 @@ static void load_image(ZxRuntime *r, const char *image) {
 }
 
 RunView zx_run_view_prepare(ZxRuntime *r) {
+#ifdef ZIRAN_UI
+  /* The graphical host links into the runner (Makefile's WINDOWS_UI_HOST). */
+  int zx_ui_run(ZxRuntime *);
+  void zx_view_prepare(ZxRuntime *);
+  zx_view_prepare(r);
+  return zx_ui_run;
+#else
   (void)r;
   zx_error("the Windows runner has no graphical host");
+#endif
 }
 #else
 static ZxValue config_read(ZxRuntime *r, int fd, const char *path) {

@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import itertools
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,13 @@ CONTRACTS = {
 }
 CONTRACT_LIBS = ['-lshell32', '-lbcrypt', '-ladvapi32']
 
+# The graphical runner links ANGLE and loads these at startup; the suites
+# stage them beside the working directory (the runner needs them on disk,
+# as docs/windows.md states for every graphical build).
+ANGLE_RUNTIME = ('libEGL.dll', 'libGLESv2.dll', 'mozglue.dll', 'msvcp140.dll',
+                 'msvcp140_atomic_wait.dll', 'vcruntime140.dll',
+                 'vcruntime140_1.dll')
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -32,6 +40,10 @@ def main():
                         help='Windows-native Clang for LLVM IR compilation')
     parser.add_argument('--build-dir', type=Path, default=ROOT / 'build',
                         help='directory holding the Windows ziran-compile.exe and ziran-run.exe')
+    parser.add_argument('--toolchain', type=Path,
+                        default=Path.home() / '.cache' / 'ziran' / 'windows-toolchain',
+                        help='directory tests/windows/toolchain.py fills; its angle/ '
+                             'runtime DLLs are staged for the graphical runner')
     parser.add_argument('--contracts', action='store_true',
                         help='only build and run the platform contract test binaries')
     args = parser.parse_args()
@@ -42,6 +54,10 @@ def main():
                 parser.error(f'Build {name} with make windows first')
     if wine and not shutil.which('wine'):
         parser.error('Wine is required on non-Windows hosts')
+    if not (args.toolchain / 'angle').is_dir():
+        parser.error(f'missing {args.toolchain / "angle"}; run '
+                     'tests/windows/toolchain.py first — the graphical runner '
+                     'needs its ANGLE runtime DLLs')
     with tempfile.TemporaryDirectory(prefix='ziran-windows-') as scratch:
         work = Path(scratch)
         env = dict(os.environ)
@@ -51,6 +67,8 @@ def main():
         env['HARMONY_DESKTOP_RECOVERY'] = '0'
         if wine:
             env.update(WINEPREFIX=str(work / 'wine'), WINEARCH='win64', WINEDEBUG='-all')
+        for name in ANGLE_RUNTIME:
+            shutil.copyfile(args.toolchain / 'angle' / name, work / name)
 
         def path(value):
             value = Path(value).resolve()
@@ -69,15 +87,40 @@ def main():
             directory.mkdir()
             env[key] = path(directory)
 
-        def run(exe, *items, input=None, success=True, extra=None, cwd=None):
+        file_seq = itertools.count()
+
+        def capture(exe, *items, input=None, extra=None, cwd=None,
+                    timeout=240):
+            # A Wine service (explorer.exe /desktop) starts with the first
+            # graphical process in a prefix and inherits that process's pipe
+            # handles; it never closes them, so pipe EOF never arrives. Wine
+            # children therefore capture through files, as gui.py does.
             command = (['wine'] if wine else []) + [str(exe), *map(str, items)]
-            result = subprocess.run(command, cwd=cwd or work, env=env | (extra or {}),
-                                    input=input, stdout=subprocess.PIPE,
-                                    stderr=subprocess.PIPE, timeout=240)
-            if (result.returncode == 0) != success:
-                raise AssertionError(f'{command[:3]}: exit {result.returncode}\n'
-                                     f'{result.stdout[-2000:]!r}\n{result.stderr[-2000:]!r}')
-            return result.stdout.decode('utf-8').replace('\r\n', '\n')
+            if not wine:
+                result = subprocess.run(command, cwd=cwd or work,
+                                        env=env | (extra or {}), input=input,
+                                        stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE, timeout=timeout)
+                return command, result.returncode, result.stdout, result.stderr
+            seq = next(file_seq)
+            out_path = work / f'capture-{seq}.out'
+            err_path = work / f'capture-{seq}.err'
+            with open(out_path, 'wb') as out_file, \
+                    open(err_path, 'wb') as err_file:
+                result = subprocess.run(command, cwd=cwd or work,
+                                        env=env | (extra or {}), input=input,
+                                        stdout=out_file, stderr=err_file,
+                                        timeout=timeout)
+            return command, result.returncode, out_path.read_bytes(), \
+                err_path.read_bytes()
+
+        def run(exe, *items, input=None, success=True, extra=None, cwd=None):
+            command, code, stdout, stderr = capture(exe, *items, input=input,
+                                                    extra=extra, cwd=cwd)
+            if (code == 0) != success:
+                raise AssertionError(f'{command[:3]}: exit {code}\n'
+                                     f'{stdout[-2000:]!r}\n{stderr[-2000:]!r}')
+            return stdout.decode('utf-8').replace('\r\n', '\n')
 
         compiler, runner = (args.build_dir / name for name in
                             ('ziran-compile.exe', 'ziran-run.exe'))
@@ -141,10 +184,8 @@ def main():
             run(compiler, 'emit-native', path(image), '-o', path(image), success=False)
             assert hashlib.sha256(image.read_bytes()).digest() == digest
             # Binary stdout/stdin must round-trip without Windows text translation.
-            encoded = subprocess.run((['wine'] if wine else []) +
-                                     [str(compiler), 'encode', path(source)], env=env, cwd=work,
-                                     check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                     timeout=120).stdout
+            _, _, encoded, _ = capture(compiler, 'encode', path(source),
+                                       cwd=work, timeout=120)
             assert encoded == image.read_bytes()
             run(compiler, 'inspect', '-', input=encoded)
             bad = source_dir / 'bad.ts'

@@ -207,18 +207,36 @@ export function freeze(
   fs.copyFileSync(path.join(root, "build/ziran-run"), runner);
   freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker);
   // Module headers keep their repo-relative includes (src headers reach them
-  // through ../modules), so the frozen include tree copies both roots.
-  const headers = before.inputs.filter(
-    (item) =>
-      (item.path.startsWith("src/") || item.path.startsWith("modules/")) &&
-      /\.(h|inc|def|generic)$/.test(item.path)
-  );
+  // through ../modules), so the frozen include tree copies both roots. The
+  // capture misses headers the runtime reaches only through its own include
+  // graph, so the Makefile's declared header list stages alongside it.
+  const declared = [
+    ...fs
+      .readFileSync(path.join(root, "Makefile"), "utf8")
+      .matchAll(/^ZX_HEADERS\s*(?::=|\+=)\s*(.+)$/gm)
+  ].flatMap((match) => match[1].trim().split(/\s+/));
+  const captured = new Map(before.inputs.map((item) => [item.path, item.sha256]));
+  const headers = [
+    ...before.inputs.filter(
+      (item) =>
+        (item.path.startsWith("src/") || item.path.startsWith("modules/")) &&
+        /\.(h|inc|def|generic)$/.test(item.path)
+    ),
+    ...declared
+      .filter(
+        (item) =>
+          (item.startsWith("src/") || item.startsWith("modules/")) &&
+          /\.(h|inc|def|generic)$/.test(item) &&
+          !captured.has(item)
+      )
+      .map((item) => ({ path: item, sha256: "" }))
+  ];
   const include = path.join(dir, "include");
   for (const item of headers) {
     const file = path.join(include, item.path);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.copyFileSync(path.join(root, item.path), file);
-    if (digest(file) !== item.sha256) {
+    if (item.sha256 && digest(file) !== item.sha256) {
       throw Error(`Header changed while freezing: ${item.path}`);
     }
   }

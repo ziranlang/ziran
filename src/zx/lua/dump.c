@@ -121,11 +121,28 @@ static int relocate(Dump *dump, const ZxFunction *fn, ZxInstruction *op,
   case ZX_OP_GLOBAL_GET:
   case ZX_OP_GLOBAL_SET: {
     size_t which = op->op == ZX_OP_GLOBAL_GET ? 1 : 0;
-    if (a[which] != dump->module ||
-        a[which + 1] >= dump->source->modules[dump->module].slots) {
+    if (a[which + 1] >= 1u << 30) {
+      /* A marked library slot: the reference stays absolute at module
+         zero, the host library every Lua runtime provides. */
+      a[which] = 0;
+      a[which + 1] -= 1u << 30;
+      return 1;
+    }
+    if (a[which] == dump->module) {
+      if (a[which + 1] >= dump->source->modules[dump->module].slots) {
+        return 0;
+      }
+      a[which] = module;
+      return 1;
+    }
+    /* Lua functions reach the bridge entries through the library module's
+       globals. The dump keeps that reference absolute at module zero and
+       marks the slot, so loading maps it onto the host library instead of
+       the loaded chunk's own module. */
+    if (a[which] || a[which + 1] >= dump->source->modules[0].slots) {
       return 0;
     }
-    a[which] = module;
+    a[which + 1] += 1u << 30;
     return 1;
   }
   case ZX_OP_CLOSURE:

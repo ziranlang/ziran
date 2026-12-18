@@ -286,7 +286,12 @@ static ZxValue lua_unpack(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
 static ZxFrame *native_call_frame;
 
 ZxFrame *lua_caller_frame(ZxRuntime *r) {
-  return r->frame != native_call_frame ? r->frame : NULL;
+  if (r->frame == native_call_frame) {
+    return NULL;
+  }
+  /* Calls travel through the runtime's bridge frames; the caller of the
+     running native is the nearest Lua-source frame above them. */
+  return zx_lua_level_frame(r, 0);
 }
 
 static ZxValue lua_error(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {

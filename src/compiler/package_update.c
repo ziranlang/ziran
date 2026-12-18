@@ -1211,7 +1211,10 @@ int package_command(int argc, char **argv) {
   atexit(cleanup);
   p->root = package_find_root(&p->arena, cwd);
   free(cwd);
-  if (!p->root) {
+  /* update, install, link and unlink manage a project manifest's dependency
+     table; a package checkout is not one even though it grounds imports. */
+  if (!p->root ||
+      !package_exists(package_path(&p->arena, p->root, PACKAGE_MANIFEST))) {
     zx_error("no [dependencies] table found in a project %s", PACKAGE_MANIFEST);
   }
   const char *cache =

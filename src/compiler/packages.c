@@ -216,6 +216,12 @@ char *package_find_root(Arena *arena, const char *directory) {
                  ? root
                  : NULL;
     }
+    /* A package checkout compiles its own entries as a project: the package
+       manifest grounds name imports, and its dependencies resolve against
+       the sibling checkouts beside it in the same repository. */
+    if (package_exists(package_path(arena, root, PACKAGE_ROOT_MANIFEST))) {
+      return root;
+    }
     if (!host_parent(root)) {
       return NULL;
     }
@@ -765,7 +771,7 @@ int package_local_record(ZxRuntime *r, ZxValue record) {
 ZxValue package_link_manifest(ZxRuntime *r, Arena *arena, const char *name,
                               const char *path) {
   ZxValue manifest =
-      package_json(r, arena, package_path(arena, path, "zx-package.json"));
+      package_json(r, arena, package_path(arena, path, PACKAGE_ROOT_MANIFEST));
   if (strcmp(name, package_string(r, arena, package_field(r, manifest, "name"),
                                   "link name"))) {
     zx_error("local link %s points to another package: %s", name, path);
@@ -900,7 +906,7 @@ void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
     const char *manifest_digest = package_string(
         r, arena, package_field(r, record, "manifest_sha256"), "manifest_sha256");
     const char *manifest = package_field(r, record, "source").type == ZX_STRING
-                               ? "zx-package.json"
+                               ? PACKAGE_ROOT_MANIFEST
                                : "manifest.json";
     package_verify(package_path(arena, directory, manifest), manifest_digest);
     verify_files(r, arena, record, directory, image_directory(arena, lock, name));
@@ -1095,29 +1101,59 @@ void package_source_roots(Frontend *f) {
   ZxRuntime *r = f->runtime;
   const char *root = package_find_root(arena, f->entry_dir);
   const char *lock = root ? package_path(arena, root, PACKAGE_LOCK) : NULL;
-  if (!lock || !package_exists(lock)) {
+  if (lock && package_exists(lock)) {
+    f->package_snapshot = read_lock(r, arena, lock);
+    ZxValue records = package_field(r, f->package_snapshot, "packages");
+    ZxValue links = package_links(r, arena, root);
+    for (size_t i = 0; i < records.heap->length; i++) {
+      const char *name = package_string(r, arena, records.heap->keys[i], "package name");
+      const char *link = package_link_path(r, arena, root, links, name);
+      if (!link && package_field(r, records.heap->items[i], "source").type != ZX_STRING) {
+        continue;
+      }
+      package_slug(name);
+      const char *directory = link ? link : package_directory(arena, lock, name);
+      char *resolved = host_realpath(directory);
+      if (!resolved) {
+        zx_error("cannot resolve source package %s at %s", name, directory);
+      }
+      PackageSource *s = source_alloc(arena, sizeof *s);
+      s->name = name;
+      s->directory = source_text(arena, resolved, strlen(resolved));
+      free(resolved);
+      s->linked = link != NULL;
+      s->next = f->package_sources;
+      f->package_sources = s;
+    }
     return;
   }
-  f->package_snapshot = read_lock(r, arena, lock);
-  ZxValue records = package_field(r, f->package_snapshot, "packages");
-  ZxValue links = package_links(r, arena, root);
-  for (size_t i = 0; i < records.heap->length; i++) {
-    const char *name = package_string(r, arena, records.heap->keys[i], "package name");
-    const char *link = package_link_path(r, arena, root, links, name);
-    if (!link && package_field(r, records.heap->items[i], "source").type != ZX_STRING) {
-      continue;
-    }
-    package_slug(name);
-    const char *directory = link ? link : package_directory(arena, lock, name);
-    char *resolved = host_realpath(directory);
+  /* A package checkout locks nothing: the manifest names its dependencies
+     and an entry build resolves them against the sibling checkouts that
+     carry them in the same repository. */
+  const char *own = root ? package_path(arena, root, PACKAGE_ROOT_MANIFEST) : NULL;
+  if (!own || !package_exists(own)) {
+    return;
+  }
+  ZxValue dependencies =
+      package_field(r, package_json(r, arena, own), "dependencies");
+  if (dependencies.type != ZX_OBJECT) {
+    return;
+  }
+  for (size_t i = 0; i < dependencies.heap->length; i++) {
+    const char *name =
+        package_string(r, arena, dependencies.heap->keys[i], "package name");
+    const char *slug = package_slug(name);
+    char *sibling = source_alloc(arena, strlen(root) + strlen(slug) + 4);
+    sprintf(sibling, "%s/../%s", root, slug);
+    char *resolved = host_realpath(sibling);
     if (!resolved) {
-      zx_error("cannot resolve source package %s at %s", name, directory);
+      continue;
     }
     PackageSource *s = source_alloc(arena, sizeof *s);
     s->name = name;
     s->directory = source_text(arena, resolved, strlen(resolved));
     free(resolved);
-    s->linked = link != NULL;
+    s->linked = 1;
     s->next = f->package_sources;
     f->package_sources = s;
   }
@@ -1127,12 +1163,24 @@ char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
   Arena *arena = &f->arena;
   ZxRuntime *r = f->runtime;
   const char *root = package_find_root(arena, f->entry_dir);
+  /* Rule for builds outside any project: packages are SDK packages, taken
+     from the SDK tree the running compiler belongs to, which the launcher
+     exports as ZIRAN_ROOT. A rootless build has no manifest to ground
+     imports and no lock to consult, so every package import resolves
+     against the SDK's module tree or fails by name. */
+  const char *sdk = NULL;
   if (!root) {
-    zx_error("import %s requires a project %s with [imports] or [dependencies]", import,
-             PACKAGE_MANIFEST);
+    sdk = getenv("ZIRAN_ROOT");
+    if (!sdk || !*sdk) {
+      zx_error("import %s requires a project %s with [imports] or [dependencies], "
+               "or an SDK build with ZIRAN_ROOT set",
+               import, PACKAGE_MANIFEST);
+    }
   }
-  const char *lock = package_path(arena, root, PACKAGE_LOCK);
-  if (f->package_snapshot.type != ZX_OBJECT) {
+  const char *lock = root ? package_path(arena, root, PACKAGE_LOCK) : NULL;
+  /* A package checkout locks nothing; name imports resolve through the
+     linked sibling sources indexed before the entry loaded. */
+  if (f->package_snapshot.type != ZX_OBJECT && package_exists(lock)) {
     f->package_snapshot = read_lock(r, arena, lock);
   }
   ZxValue snapshot = f->package_snapshot;
@@ -1142,10 +1190,30 @@ char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
   }
   const char *entry;
   const char *name = package_name(arena, import, &entry);
+  if (sdk) {
+    const char *slug = package_slug(name);
+    char *candidate = source_alloc(arena, strlen(sdk) + strlen(slug) + 10);
+    sprintf(candidate, "%s/modules/%s", sdk, slug);
+    char *found = host_realpath(candidate);
+    if (!found) {
+      zx_error("SDK build has no package %s under %s/modules", name, sdk);
+    }
+    PackageSource *s = source_alloc(arena, sizeof *s);
+    s->name = name;
+    s->directory = source_text(arena, found, strlen(found));
+    free(found);
+    s->linked = 1;
+    s->next = f->package_sources;
+    f->package_sources = s;
+  }
+  PackageSource *source = f->package_sources;
+  while (source && strcmp(source->name, name)) {
+    source = source->next;
+  }
   ZxValue record = package_field(r, package_field(r, snapshot, "packages"), name);
   int self = 0;
-  if (record.type != ZX_OBJECT) {
-    const char *own = package_path(arena, root, "zx-package.json");
+  if (record.type != ZX_OBJECT && root) {
+    const char *own = package_path(arena, root, PACKAGE_ROOT_MANIFEST);
     if (package_exists(own)) {
       ZxValue manifest = package_json(r, arena, own);
       ZxValue own_name = package_field(r, manifest, "name");
@@ -1157,14 +1225,16 @@ char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
     }
   }
   if (record.type != ZX_OBJECT) {
-    zx_error("unmapped import %s: add an exact [imports] mapping or lock %s in %s",
-             import, name, PACKAGE_LOCK);
+    /* A package checkout locks nothing: a linked sibling checkout's own
+       manifest stands in for the published record. */
+    if (source && source->linked) {
+      record = package_link_manifest(r, arena, name, source->directory);
+    } else {
+      zx_error("unmapped import %s: add an exact [imports] mapping or lock %s in %s",
+               import, name, PACKAGE_LOCK);
+    }
   }
   package_slug(name);
-  PackageSource *source = f->package_sources;
-  while (source && strcmp(source->name, name)) {
-    source = source->next;
-  }
   PackageSource own_source = {.name = name, .directory = root, .linked = 1};
   if (self) {
     source = &own_source;

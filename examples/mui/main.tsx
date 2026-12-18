@@ -1,4 +1,5 @@
 import { signal } from "ziran";
+import { Dialog } from "ziran/ui/dialog";
 import { createTheme } from "ziran/mui/theme";
 import { Checkbox } from "ziran/mui/checkbox";
 import { RadioGroup } from "ziran/mui/radio-group";
@@ -41,6 +42,9 @@ const volumeCommit = signal("37.5");
 const tab = signal("first");
 const menuOpen = signal(false),
   menuChoice = signal("None");
+const dialogOpen = signal(false),
+  dialogSaved = signal(false),
+  dialogNotify = signal(false);
 const brand = createTheme({
   palette: { primary: "#006c4c" },
   spacing: 6,
@@ -426,6 +430,69 @@ export default (
         >
           <p>Unavailable</p>
         </Accordion>
+      </section>
+      <section className="mui-card mui-stack demo-section">
+        <h2 className="mui-h6">Dialog</h2>
+        <div className="mui-row">
+          <button
+            id="mui-dialog-open"
+            className="mui-filled"
+            onClick={() => {
+              dialogOpen.value = true;
+            }}
+          >
+            Open dialog
+          </button>
+          <p id="mui-dialog-result" className="mui-body2">
+            {dialogSaved.value ? "Saved" : "Nothing saved yet"}
+          </p>
+        </div>
+        <Dialog
+          id="mui-dialog"
+          open={() => dialogOpen.value}
+          label={() => "Save changes"}
+          width={() => 420}
+          onCancel={() => {
+            dialogOpen.value = false;
+          }}
+        >
+          <p className="mui-body1">Your draft stays on this device.</p>
+          <div className="mui-row">
+            <input
+              id="mui-dialog-notify"
+              type="checkbox"
+              checked={dialogNotify.value}
+              aria-label="Also copy me"
+              onInput={(value: boolean) => {
+                dialogNotify.value = value;
+              }}
+            />
+            <label for="mui-dialog-notify" className="mui-body2">
+              Also copy me
+            </label>
+          </div>
+          <div className="mui-row" style="justify-content: flex-end;">
+            <button
+              id="mui-dialog-cancel"
+              className="mui-text"
+              onClick={() => {
+                dialogOpen.value = false;
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              id="mui-dialog-save"
+              className="mui-filled"
+              onClick={() => {
+                dialogSaved.value = true;
+                dialogOpen.value = false;
+              }}
+            >
+              Save
+            </button>
+          </div>
+        </Dialog>
       </section>
     </main>
   </window>

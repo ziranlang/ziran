@@ -462,9 +462,124 @@ def script_breeze(session):
     session.scroll_latencies = [round((landed - t) * 1000, 3)] if landed else []
 
 
+def _corner_dimmed(session, size=40):
+    """The dialog backdrop dims the whole window; sample the top-left corner
+    so the detection cannot confuse an in-page content change with the modal."""
+    from Xlib import X  # noqa: PLC0415
+    import hashlib  # noqa: PLC0415
+    win = session.window
+    if win is None:
+        return None
+    image = win.window.get_image(0, 0, size, size, X.ZPixmap, 0xffffffff)
+    return hashlib.sha256(image.data).hexdigest()
+
+
+def _scroll_to_bottom(session, width, height):
+    before = session.content_hash()
+    stationary = 0
+    while stationary < 3:
+        session.scroll(width // 2, height // 2, clicks=3)
+        session.settle(0.12)
+        after = session.content_hash()
+        stationary = stationary + 1 if after is not None and after == before else 0
+        before = after
+
+
+def script_mui(session):
+    if session.wait_for_window(15) is None:
+        session.fail("window", "the app window did not appear within 15 s")
+        return
+    session.settle(1.5)
+    width = session.window.width
+    height = session.window.height
+    before = session.content_hash()
+    scroll_start = _now(session)
+    latencies = []
+    stationary = 0
+    while stationary < 3:
+        t = _now(session)
+        session.scroll(width // 2, height // 2, clicks=3)
+        landed = session.wait_for_frame(t, 1.5)
+        if landed is not None:
+            latencies.append(round((landed - t) * 1000, 3))
+        session.settle(0.15)
+        after = session.content_hash()
+        stationary = stationary + 1 if after is not None and after == before else 0
+        before = after
+        if len(latencies) >= 12:
+            break
+    session.record_phase("scroll", scroll_start - 0.01, _now(session) + 0.01)
+    if not latencies:
+        session.fail("mui-scroll", "no pixel change after wheel scrolling")
+    session.scroll_latencies = latencies
+    session.click_latencies = []
+    session.typing_latencies = []
+    # The Dialog section sits at the page bottom. Chase the scroll bottom as
+    # probes expand accordions, detect the open modal by the dimmed backdrop,
+    # and toggle it through Escape and its Cancel button.
+    baseline_corner = _corner_dimmed(session)
+    opened_at = None
+    for y in range(height - 60, int(height * 0.3), -60):
+        _scroll_to_bottom(session, width, height)
+        t = session.click(90, y)
+        landed = session.wait_for_frame(t, 1.2)
+        session.settle(0.45)
+        if landed is not None:
+            session.click_latencies.append(round((landed - t) * 1000, 3))
+        if _corner_dimmed(session) not in (None, baseline_corner):
+            opened_at = y
+            break
+    if opened_at is None:
+        session.fail("mui-dialog", "no probe click opened the showcase dialog")
+        return
+    session.settle(0.5)
+    t = session.key("Escape")
+    landed = session.wait_for_frame(t, 1.2)
+    session.settle(0.45)
+    if landed is not None:
+        session.click_latencies.append(round((landed - t) * 1000, 3))
+    if _corner_dimmed(session) in (None, baseline_corner):
+        session.note("escape closed the dialog")
+    else:
+        session.note("escape did not close the dialog; closing by cancel probe")
+        _scroll_to_bottom(session, width, height)
+    # Reopen through the same button, then close through the footer Cancel.
+    reopened = False
+    for y in (opened_at, opened_at - 60, opened_at + 60):
+        _scroll_to_bottom(session, width, height)
+        t = session.click(90, y)
+        landed = session.wait_for_frame(t, 1.2)
+        session.settle(0.45)
+        if landed is not None:
+            session.click_latencies.append(round((landed - t) * 1000, 3))
+        if _corner_dimmed(session) not in (None, baseline_corner):
+            reopened = True
+            break
+    if not reopened:
+        session.fail("mui-dialog", "the showcase dialog did not reopen")
+        return
+    session.settle(0.5)
+    cancelled = False
+    for x, y in ((width // 2 + 89, height // 2 + 51), (width // 2 + 178, height // 2 + 51),
+                 (width // 2 - 80, height // 2 + 80)):
+        t = session.click(x, y)
+        landed = session.wait_for_frame(t, 1.2)
+        session.settle(0.45)
+        if landed is not None:
+            session.click_latencies.append(round((landed - t) * 1000, 3))
+        if _corner_dimmed(session) in (None, baseline_corner):
+            cancelled = True
+            break
+    if not cancelled:
+        session.note("no cancel probe closed the dialog; leaving it open")
+        session.key("Escape")
+        session.settle(0.3)
+
+
 SCRIPTS = {
     "counter": script_counter,
     "forms": script_forms,
+    "mui": script_mui,
     "diary": script_diary,
     "practice": script_practice,
     "breeze": script_breeze,

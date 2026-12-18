@@ -1,4 +1,4 @@
 [dependencies]
-"ziran/rpc" = "2c80be1b6fa3b969d51044f220d0f126fcbc62bf"
+"ziran/rpc" = "241940b310b2eeaceb832d2fe9b2fed2de6f5f09"
 [sources]
 "ziran/rpc" = "../../../modules/rpc"

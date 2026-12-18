@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+- Launch applications without re-verifying their image. The launcher maps the
+  `.zx` file, checks its sha256 against the digest recorded at install or the
+  first checked launch, and decodes each function the first time it runs;
+  a matching digest skips the checks entirely. Compiler inspection, module
+  loading, tests and downloaded guests keep the fully checked load.
+
+- Switch the web target's UI to the C renderer. Web builds now run the same C
+  UI core as every other target on a WebGL canvas, with a DOM semantics mirror
+  (a real `body`-rooted accessibility tree) for readers and assistive tech.
+  The old TypeScript scene renderer, its frame/dialog/pinch/popover/three
+  hosts and their tests are gone; document queries made mid-render resolve
+  against the previous frame like a live DOM, `portal="body"` content hangs
+  off the mirror's body element, failing images dispatch onError to bound
+  handlers only, and view transitions deliver their onUpdate on the web as on
+  native.
+
 - Rename the image format to ZX01. Images start with the magic `ZX01` and
   revision 1, `--target zx01` selects it and settings are named `ZIRAN_ZX01_*`.
   Package descriptors declare `"imageFormat": "ZX01"`. Readers reject ZX04

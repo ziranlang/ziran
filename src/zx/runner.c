@@ -79,10 +79,8 @@ static ZxValue config_file(ZxRuntime *r, const char *path) {
 }
 
 static void load_image(ZxRuntime *r, const char *image) {
-  size_t length;
-  const void *bytes = map_file(image, &length);
-  zx_load(r, bytes, length);
-  UnmapViewOfFile(bytes);
+  /* Launches keep the mapping resident: bodies decode on first call. */
+  zx_load_image_file(r, image, NULL);
 }
 
 RunView zx_run_view_prepare(ZxRuntime *r) {
@@ -334,12 +332,20 @@ static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_
 static void read_program(ZxRuntime *r, int fd, const char *name,
                          RunProviders *providers, unsigned char *needed,
                          ZxImageLayout *layout) {
-  size_t length;
-  void *bytes = zx_posix_map_file(fd, name, &length);
   RunBindings requirements = {providers, needed};
   ZxImageBindings bindings = {&requirements, require_binding};
-  zx_load_image(r, bytes, length, layout, &bindings);
-  munmap(bytes, length);
+  if (layout) {
+    /* Inspectors and ahead-of-time builds want the full checked decode with
+       offsets: load the eager way and release the mapping right after. */
+    size_t length;
+    void *bytes = zx_posix_map_file(fd, name, &length);
+    zx_load_image(r, bytes, length, layout, &bindings);
+    munmap(bytes, length);
+    return;
+  }
+  /* Launches keep the mapping resident: bodies decode on first call and a
+     digest the store records as verified skips the checked decode. */
+  zx_load_image_fd(r, fd, name, &bindings);
 }
 
 static RunProviders direct_providers(ZxRuntime *r, const char *image) {

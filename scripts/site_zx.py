@@ -446,9 +446,11 @@ HEADER = '''<!doctype html>
   <div class="zx01-intro">
     <h1>{title}</h1>
     <p>ZX01 is the portable image of the Ziran compiler. One <code>.zx</code> file carries
-    a linked program, its typed operations and its resources, and every host verifies the
-    same bytes before running them. C99, TypeScript, JavaScript, Lua, Python and Java
-    compile to this one image. All words are unsigned little-endian 32-bit integers.</p>
+    a linked program, its typed operations and its resources, and every host checks the
+    same bytes once, when the image is installed or first launched — a later launch whose
+    recorded digest matches maps the image and decodes each function on its first call.
+    C99, TypeScript, JavaScript, Lua, Python and Java compile to this one image. All words
+    are unsigned little-endian 32-bit integers.</p>
     <p class="zx01-facts">{facts}</p>
   </div>
 '''
@@ -543,7 +545,9 @@ def build_pages(hello: Page, guest: Page, vector: bytes, rows: list[dict]) -> No
                  'path and providers differ.',
                  [targets_svg(hello)]),
         *section('verify', 'Verification',
-                 'A host verifies the whole image before any code runs.',
+                 'A host verifies the whole image once — when the image is installed or '
+                 'first launched; a later launch whose recorded digest matches runs '
+                 'without re-checking.',
                  [details('Verification steps, error categories and the reference vector',
                           '<ol><li>Check framing, revision, features, padding and exact '
                           'end of input with bounded counts.</li>'

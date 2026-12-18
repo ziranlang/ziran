@@ -515,6 +515,29 @@ ZxValue zx_cell(ZxRuntime *r, ZxValue item) {
   return v;
 }
 
+/* Installs the scalar or packed-leaf cache for a closure whose function has
+   just decoded; closures made before the decode ran against types=NULL and
+   code=NULL, so both analyzers declined. */
+static void attach_closure_cache(ZxRuntime *r, ZxValue fn) {
+  if (((ZxClosureHeap *)fn.heap)->scalar_cache) {
+    return;
+  }
+  const ZxFunction *f = &r->program.functions[fn.heap->function];
+  ZxScalarFields fields = {0};
+  if (zx_scalar_function(f, &fields)) {
+    ((ZxClosureHeap *)fn.heap)->scalar_cache = allocate(sizeof(ZxScalarCache));
+    ((ZxScalarCache *)((ZxClosureHeap *)fn.heap)->scalar_cache)->fields = fields;
+    r->allocation_bytes += sizeof(ZxScalarCache);
+  } else if (!f->native && f->arity == 1) {
+    ZxPackedLeaf leaf;
+    if (zx_analyze_pack(&r->program, f, &leaf)) {
+      size_t size = sizeof leaf;
+      ((ZxClosureHeap *)fn.heap)->scalar_cache = memcpy(allocate(size), &leaf, size);
+      r->allocation_bytes += size;
+    }
+  }
+}
+
 ZxValue zx_closure(ZxRuntime *r, uint32_t fn, const ZxValue *captures, size_t n) {
   if (fn >= r->program.function_count || n != r->program.functions[fn].captures) {
     zx_error("invalid function reference");
@@ -522,19 +545,7 @@ ZxValue zx_closure(ZxRuntime *r, uint32_t fn, const ZxValue *captures, size_t n)
   ZxValue v = heap(r, ZX_FUNCTION, n);
   v.heap->function = fn;
   v.heap->builtin = -1;
-  ZxScalarFields fields = {0};
-  if (zx_scalar_function(&r->program.functions[fn], &fields)) {
-    ((ZxClosureHeap *)v.heap)->scalar_cache = allocate(sizeof(ZxScalarCache));
-    ((ZxScalarCache *)((ZxClosureHeap *)v.heap)->scalar_cache)->fields = fields;
-    r->allocation_bytes += sizeof(ZxScalarCache);
-  } else if (!r->program.functions[fn].native && r->program.functions[fn].arity == 1) {
-    ZxPackedLeaf leaf;
-    if (zx_analyze_pack(&r->program, &r->program.functions[fn], &leaf)) {
-      size_t size = sizeof leaf;
-      ((ZxClosureHeap *)v.heap)->scalar_cache = memcpy(allocate(size), &leaf, size);
-      r->allocation_bytes += size;
-    }
-  }
+  attach_closure_cache(r, v);
   if (n) {
     memcpy(v.heap->items, captures, n * sizeof *captures);
   }
@@ -2418,8 +2429,12 @@ ZxValue *zx_stack_values(ZxRuntime *r, size_t count) {
 }
 
 ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
-  uint32_t registers = r->program.functions[closure.heap->function].registers;
-  return zx_native_frame(r, closure, args, n, registers);
+  ZxFunction *f = &r->program.functions[closure.heap->function];
+  if (f->body) {
+    /* Resident image: this function's body decodes on first call. */
+    zx_lazy_function(r, closure.heap->function);
+  }
+  return zx_native_frame(r, closure, args, n, f->registers);
 }
 
 ZxFrame zx_native_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n,
@@ -2533,6 +2548,13 @@ ZxValue zx_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
 
 static ZxValue run_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n,
                            ZxFunction *f) {
+  if (f->body) {
+    /* Resident image: this function's body decodes on first call. */
+    zx_lazy_function(r, fn.heap->function);
+    if (!f->body) {
+      attach_closure_cache(r, fn);
+    }
+  }
   if (f->native) {
     return f->native(r, fn, args, n);
   }
@@ -3289,11 +3311,16 @@ void zx_dispose(ZxRuntime *r) {
   free(r->program.modules);
   free(r->lua_string_table);
   free(r->program.strings);
+  int mapped = r->program.mapped != NULL;
   for (uint32_t i = 0; i < r->program.resource_count; i++) {
     free(r->program.resources[i].mime);
-    free(r->program.resources[i].bytes);
+    if (!mapped) {
+      free(r->program.resources[i].bytes);
+    }
   }
   free(r->program.resources);
+  /* Release the resident image mapping and the retained decode tables. */
+  zx_image_release(&r->program);
   ZxHeap *h = r->heap;
   while (h) {
     ZxHeap *next = h->next;

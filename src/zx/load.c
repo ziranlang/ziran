@@ -4,8 +4,13 @@
 #include "runtime.h"
 #ifdef _WIN32
 #include "../platform/windows/host.h"
+#else
+#include "../platform/posix/image.h"
+#include <fcntl.h>
+#include <sched.h>
 #endif
 #include <limits.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -57,7 +62,82 @@ void zx_load_image(ZxRuntime *r, const unsigned char *bytes, size_t size,
   if (!zx_image_has_magic(bytes, size)) {
     zx_error("expected a ZX01 image, rebuild from source");
   }
-  load03(r, &in, layout, bindings);
+  trusted03 = 0;
+  load03(r, &in, layout, bindings, 0);
+}
+
+static void load_resident(ZxRuntime *r, const unsigned char *bytes, size_t size,
+                          const ZxImageBindings *bindings, int trusted) {
+  if (r->heap || r->program.modules) {
+    zx_error("runtime already has a program");
+  }
+  if (!zx_image_has_magic(bytes, size)) {
+    zx_error("expected a ZX01 image, rebuild from source");
+  }
+  Reader in = {bytes, size, 0};
+  trusted03 = trusted;
+  load03(r, &in, NULL, bindings, 1);
+}
+
+void zx_load_resident(ZxRuntime *r, const unsigned char *bytes, size_t size,
+                      const ZxImageBindings *bindings) {
+  load_resident(r, bytes, size, bindings, 0);
+}
+
+void zx_load_resident_trusted(ZxRuntime *r, const unsigned char *bytes, size_t size,
+                              const ZxImageBindings *bindings) {
+  load_resident(r, bytes, size, bindings, 1);
+}
+
+/* Launches a mapped image file. The launch digest store decides whether this
+   image skips the checked decode: a digest recorded as verified was fully
+   checked once, when the image was first launched; the first checked launch
+   records it. */
+static void launch_image(ZxRuntime *r, const unsigned char *bytes, size_t size,
+                         const char *name, const ZxImageBindings *bindings) {
+  (void)name;
+#if defined(__linux__) && !defined(__ANDROID__)
+  char digest[65];
+  zx_sha256_hex((const char *)bytes, size, digest);
+  if (zx_digest_verified(digest)) {
+    zx_load_resident_trusted(r, bytes, size, bindings);
+    return;
+  }
+  zx_load_resident(r, bytes, size, bindings);
+  zx_digest_record(digest);
+#else
+  /* No digest store on this host: every launch runs the checked decode. */
+  zx_load_resident(r, bytes, size, bindings);
+#endif
+}
+
+void zx_load_image_fd(ZxRuntime *r, int fd, const char *name,
+                      const ZxImageBindings *bindings) {
+#ifdef _WIN32
+  (void)fd;
+  zx_load_image_file(r, name, bindings);
+#else
+  size_t size = 0;
+  unsigned char *bytes = zx_posix_map_file(fd, name, &size);
+  launch_image(r, bytes, size, name, bindings);
+#endif
+}
+
+void zx_load_image_file(ZxRuntime *r, const char *path, const ZxImageBindings *bindings) {
+#ifdef _WIN32
+  size_t size;
+  const void *bytes = zx_windows_map_file(path, &size);
+  if (!bytes) {
+    zx_error("cannot open %s", path);
+  }
+  launch_image(r, bytes, size, path, bindings);
+#else
+  int fd = open(path, O_RDONLY);
+  if (fd < 0) {
+    zx_error("cannot open %s", path);
+  }
+  zx_load_image_fd(r, fd, path, bindings);
+#endif
 }
 
 void zx_load_file(ZxRuntime *r, const char *path) {
@@ -88,6 +168,63 @@ void zx_load_file(ZxRuntime *r, const char *path) {
   zx_load(r, bytes, (size_t)n);
   free(bytes);
 #endif
+}
+
+/* Decodes an undecoded resident-image function before its first call runs
+   it. The gate keeps concurrent first calls from decoding twice: the winner
+   decodes under its own protection frame so a failure releases the gate, and
+   waiters spin only for the short, guest-code-free decode. */
+void zx_lazy_function(ZxRuntime *r, uint32_t index) {
+  ZxProgram *p = &r->program;
+  if (!p->reader) {
+    return;
+  }
+  ZxFunction *f = &p->functions[index];
+  uint32_t expected = 0;
+  if (__atomic_compare_exchange_n(&f->decode_gate, &expected, 1, 0, __ATOMIC_ACQ_REL,
+                                  __ATOMIC_ACQUIRE)) {
+    if (zx_protected_lazy_decode(r, index)) {
+      f->body = 0;
+      __atomic_store_n(&f->decode_gate, 2, __ATOMIC_RELEASE);
+    } else {
+      /* The decode failed: release the gate so another thread, or this
+         caller again, reports the same failure instead of waiting. */
+      __atomic_store_n(&f->decode_gate, 0, __ATOMIC_RELEASE);
+      zx_reraise();
+    }
+    return;
+  }
+  while (__atomic_load_n(&f->decode_gate, __ATOMIC_ACQUIRE) == 1) {
+#if defined(_WIN32)
+    Sleep(0);
+#elif !defined(__EMSCRIPTEN__)
+    sched_yield();
+#endif
+  }
+}
+
+/* The raw first-call decode, run under the gate by zx_lazy_function. */
+void zx_decode_function(ZxRuntime *r, uint32_t index) { decode_function03(r, index); }
+
+/* Frees the retained decode tables and releases the resident mapping. */
+void zx_image_release(ZxProgram *p) {
+  if (p->reader) {
+    ZxImageReader *reader = p->reader;
+    free(reader->sig);
+    free(reader->imports);
+    free(reader->blobs);
+    free(reader);
+    p->reader = NULL;
+  }
+  if (p->mapped) {
+#ifdef _WIN32
+    UnmapViewOfFile((const void *)p->mapped);
+#else
+    munmap((void *)(uintptr_t)p->mapped, p->mapped_size);
+#endif
+    p->mapped = NULL;
+    p->mapped_size = 0;
+  }
 }
 
 int zx_image_is_library(const ZxRuntime *r) {

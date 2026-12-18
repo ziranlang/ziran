@@ -36,6 +36,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if !defined(_WIN32)
+#include <sys/mman.h>
+#endif
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -270,6 +273,50 @@ static char *read_whole_file(const char *path, size_t limit, size_t *length_out)
   fclose(file);
   return data;
 }
+
+/* Maps an artifact file read-only; the child runtime releases the mapping at
+   disposal, so callers hand it over instead of freeing it. */
+#ifdef _WIN32
+static unsigned char *map_image(const char *path, size_t limit, size_t *length_out) {
+  size_t size;
+  const void *bytes = zx_windows_map_file(path, &size);
+  if (!bytes || size > limit) {
+    if (bytes) {
+      UnmapViewOfFile(bytes);
+    }
+    return NULL;
+  }
+  *length_out = size;
+  return (unsigned char *)bytes;
+}
+
+static void unmap_image(unsigned char *image, size_t length) {
+  UnmapViewOfFile(image);
+  (void)length;
+}
+#else
+static unsigned char *map_image(const char *path, size_t limit, size_t *length_out) {
+  int fd = open(path, O_RDONLY);
+  if (fd < 0) {
+    return NULL;
+  }
+  struct stat status;
+  if (fstat(fd, &status) || !S_ISREG(status.st_mode) || status.st_size <= 0 ||
+      status.st_size > (off_t)limit) {
+    close(fd);
+    return NULL;
+  }
+  void *bytes = mmap(NULL, (size_t)status.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+  close(fd);
+  if (bytes == MAP_FAILED) {
+    return NULL;
+  }
+  *length_out = (size_t)status.st_size;
+  return bytes;
+}
+
+static void unmap_image(unsigned char *image, size_t length) { munmap(image, length); }
+#endif
 
 static int text_equals(const ZxValue value, const char *text) {
   if (value.type != ZX_STRING) {
@@ -972,8 +1019,10 @@ static ZxRuntime *load_child(const char *name, const char *path, const char *ima
   }
   child->interpreted = 1;
   char problem[256];
-  if (!zx_protected_load(child, (const unsigned char *)image, length, problem,
-                         sizeof problem)) {
+  /* The artifact digest matched install.json, whose value the install path
+     recorded for exactly these checked bytes: decode without re-checking. */
+  if (!zx_protected_load_trusted(child, (const unsigned char *)image, length, problem,
+                                 sizeof problem)) {
     apps_note(name, "cannot load %s: %s", path, problem);
     zx_dispose(child);
     free(child);
@@ -1020,21 +1069,21 @@ static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *re
     return zx_void();
   }
   size_t length = 0;
-  char *image = read_whole_file(artifact, APPS_IMAGE_LIMIT, &length);
+  unsigned char *image = map_image(artifact, APPS_IMAGE_LIMIT, &length);
   if (!image) {
     apps_note(application, "cannot read artifact.zx");
     return zx_void();
   }
   char digest[65];
-  zx_sha256_hex(image, length, digest);
+  zx_sha256_hex((const char *)image, length, digest);
   if (!text_equals(object_field(r, metadata, "sha256"), digest)) {
     apps_note(application, "artifact does not match the recorded digest");
-    free(image);
+    unmap_image(image, length);
     return zx_void();
   }
   if (!zx_image_is_current(image, length)) {
     apps_note(application, "artifact is not a current ZX image");
-    free(image);
+    unmap_image(image, length);
     return zx_void();
   }
   ZxValue ui_digest = object_field(r, metadata, "ui_sha256");
@@ -1042,7 +1091,7 @@ static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *re
   if (ui_digest.type != ZX_VOID) {
     int valid = ui_digest.type == ZX_STRING && ui_digest.heap->length == 64 &&
                 service_digest.type == ZX_VOID;
-    free(image);
+    unmap_image(image, length);
 #if defined(__linux__) && !defined(__ANDROID__)
     if (valid) {
       int absent = 0;
@@ -1063,7 +1112,7 @@ static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *re
     return zx_void();
   }
   if (service_digest.type != ZX_VOID) {
-    free(image);
+    unmap_image(image, length);
     if (service_digest.type != ZX_STRING || service_digest.heap->length != 64) {
       apps_note(application, "invalid application service metadata");
       return zx_void();
@@ -1100,7 +1149,8 @@ static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *re
     instance->api = api;
     instance->runtime = load_child(application, artifact, image, length, api);
   }
-  free(image);
+  /* The child runtime owns the mapping and releases it at disposal; nothing
+     frees it here. */
   if (!instance->runtime) {
     return zx_void();
   }

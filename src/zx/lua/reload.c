@@ -43,6 +43,9 @@ static ZxFunction *lua_body(ZxRuntime *r, ZxValue value) {
   if (value.type != ZX_FUNCTION || value.heap->builtin != ZX_HEAP_CLOSURE) {
     return NULL;
   }
+  /* A resident image decodes bodies on first call; the reload comparison
+     reads the old body's debug info, so decode it on demand. */
+  zx_lazy_function(r, value.heap->function);
   ZxFunction *fn = &r->program.functions[value.heap->function];
   return fn->result == ZX_RESULT_PACK ? fn : NULL;
 }

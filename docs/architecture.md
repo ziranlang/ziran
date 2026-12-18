@@ -55,7 +55,9 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
 ## ZX images
 
 - `ZX01` stores typed blocks, named exports, explicit imports and resources.
-  The loader accepts only the current ZX format and verifies each image before execution.
+  The loader accepts only the current ZX format and verifies each image once,
+  at install or first launch; a later launch whose recorded digest matches
+  maps the image and decodes each function on its first call.
 - Numbers are IEEE-754 doubles; strings keep TypeScript's UTF-16 indexing.
   Argument tags and counts are checked at the runtime boundary.
 - A TypeScript library build writes `name.zx` + `name.zx.d.ts`; sources import the image

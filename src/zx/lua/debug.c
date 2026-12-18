@@ -17,6 +17,16 @@ static ZxFunction *lua_function(ZxRuntime *r, ZxValue fn) {
   return NULL;
 }
 
+/* Resident images decode a function's body the first time it runs, and the
+   metadata readers below need that body's debug info. Decode on demand —
+   a no-op for bodies already decoded or for eager loads. */
+static ZxFunction *decoded_function(ZxRuntime *r, ZxValue fn) {
+  if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_HEAP_CLOSURE) {
+    zx_lazy_function(r, fn.heap->function);
+  }
+  return lua_function(r, fn);
+}
+
 static const ZxInstruction *function_info(const ZxFunction *function) {
   return function && function->length && function->code[0].op == ZX_OP_LUA_DEBUG_INFO
              ? function->code
@@ -216,7 +226,7 @@ static ZxValue lua_getinfo(ZxRuntime *r, ZxValue self, const ZxValue *args, size
   ZxValue info = zx_table(r, 0, 8);
   ZxRoots roots = {r->roots, &info, 1};
   r->roots = &roots;
-  ZxFunction *function = lua_function(r, fn);
+  ZxFunction *function = decoded_function(r, fn);
   if (closure) {
     info_set(r, info, "func", fn);
   }
@@ -293,7 +303,7 @@ static ZxValue upvalue(ZxRuntime *r, const ZxValue *args, size_t n, int set) {
   if (set && n < 3) {
     lua_argument_error(2, name, "value expected");
   }
-  const ZxInstruction *info = function_info(lua_function(r, fn));
+  const ZxInstruction *info = function_info(decoded_function(r, fn));
   if (!info || index < 1 || (unsigned long long)index > info->count - 2 ||
       (unsigned long long)index >= fn.heap->length) {
     return zx_lua_pack(r, NULL, 0);

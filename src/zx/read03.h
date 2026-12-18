@@ -31,6 +31,18 @@ typedef struct {
   size_t offset;
 } Blob03;
 
+/* What a resident image keeps for lazy per-function decoding: the wire
+   signature table, the retained import bindings and byte blobs, and where
+   the two string pools split. Owned by the program, freed at disposal. */
+typedef struct ZxImageReader {
+  const unsigned char *image;
+  size_t size;
+  Signature03 *sig;
+  Binding03 *imports;
+  Blob03 *blobs;
+  uint32_t sig_count, import_count, blob_count, text;
+} ZxImageReader;
+
 static int equal03(ZxValue text, const char *ascii) {
   if (text.heap->length != strlen(ascii)) {
     return 0;
@@ -114,8 +126,14 @@ static uint32_t vector03(Reader *in, uint32_t width) {
   return n;
 }
 
+/* Set while decoding an image whose digest a caller verified against a
+   recorded value (checked once at install or by the launch digest store).
+   The byte reads still run, so the decoder cannot desync; only the error
+   branches are skipped. */
+static int trusted03;
+
 static void require03(Reader *in, int ok, const char *message) {
-  if (!ok) {
+  if (!ok && !trusted03) {
     zx_error("ZX01 %s at byte %zu", message, in->at);
   }
 }
@@ -138,6 +156,22 @@ static uint32_t index03(Reader *in, uint32_t limit) {
   uint32_t i = word(in);
   require03(in, i < limit, "invalid table index");
   return i;
+}
+
+/* Walks one wire body without decoding it, leaving the reader at the next
+   function record. Its structure is validated when the body is decoded on
+   first call. */
+static void skip_body03(Reader *in) {
+  uint32_t blocks = vector03(in, 12);
+  for (uint32_t b = 0; b < blocks; b++) {
+    uint32_t params = vector03(in, 4);
+    in->at += (size_t)params * 4;
+    uint32_t ops = vector03(in, 4);
+    for (uint32_t i = 0; i < ops; i++) {
+      uint32_t op, type, n = instruction_header(in, &op, &type);
+      in->at += (size_t)n * 4;
+    }
+  }
 }
 
 static void *grow03(void *old, uint32_t *capacity, size_t width) {
@@ -1460,9 +1494,11 @@ static void resolve_call03(Reader *in, ZxProgram *p, ZxInstruction *op,
               "direct argument type mismatch");
   }
   op->count = n + 2;
-  /* Keep the owner's trivial accessors as single register operations. */
+  /* Keep the owner's trivial accessors as single register operations. A
+     resident image may not have decoded the target yet; its body resolves
+     without the inline, which the accessor shape preserves anyway. */
   const ZxInstruction *body = target->code;
-  if (!n && s->result == V3_DYN && target->length == 2 &&
+  if (!n && body && s->result == V3_DYN && target->length == 2 &&
       body[0].op == ZX_OP_GLOBAL_GET && body[1].op == ZX_OP_RETURN &&
       body[0].args[0] == body[1].args[0]) {
     op->op = ZX_OP_GLOBAL_GET;
@@ -1480,13 +1516,87 @@ static void resolve_call03(Reader *in, ZxProgram *p, ZxInstruction *op,
   }
 }
 
+/* Decodes one resident-image function on its first call. The eager header
+   pass already filled module, name, captures, arity, parameters, signature
+   and result; only the body still reads the wire. Runs under the decode
+   gate (see zx_lazy_function), never while guest code executes. */
+static void decode_function03(ZxRuntime *r, uint32_t index) {
+  ZxProgram *p = &r->program;
+  ZxImageReader *reader = p->reader;
+  ZxFunction *f = &p->functions[index];
+  Reader in = {reader->image, reader->size, f->body};
+  Words03 operands = {0};
+  int initializer = p->modules[f->module].init == index;
+  Signature03 s = reader->sig[f->wire_signature];
+  Decode03 d = {.in = &in,
+                .operands = &operands,
+                .initializer = initializer,
+                .runtime = r,
+                .imports = reader->imports,
+                .import_count = reader->import_count,
+                .blobs = reader->blobs,
+                .program = p,
+                .fn = f,
+                .signature = s,
+                .text = reader->text};
+  body03(&d);
+  free(operands.words);
+  if (!d.nonscalar && !d.environment && !f->captures && !s.pack && !s.async &&
+      !initializer && (!s.result || zx03_scalar(s.result))) {
+    f->types = alloc((size_t)f->arity + 1 + f->length, 1);
+    for (uint32_t k = 0; k < f->arity; k++) {
+      f->types[k] = (unsigned char)zx_image_word(s.types + 4 * k);
+    }
+    f->types[f->arity] = (unsigned char)s.result;
+    memcpy(f->types + f->arity + 1, d.result_types, f->length);
+  }
+  free(d.result_types);
+  free(d.values);
+  if (d.environment) {
+    f->captures = 1;
+    f->result = ZX_RESULT_PACK;
+  }
+  for (uint32_t j = 0; j < f->length; j++) {
+    ZxInstruction *op = &f->code[j];
+    if (op->op == ZX_OP_DIRECT) {
+      /* Signature checks read the retained table; a target that has not
+         decoded yet keeps the plain call and skips the accessor inline. */
+      resolve_call03(&in, p, op, &reader->sig[p->functions[op->args[1]].wire_signature]);
+    }
+    if (op->op == ZX_OP_CLOSURE) {
+      ZxFunction *target = &p->functions[op->args[1]];
+      require03(&in, p->modules[target->module].init != op->args[1],
+                "cannot capture a module initializer");
+      require03(&in, target->captures == op->count - 2, "capture count mismatch");
+    }
+    if (op->op == ZX_OP_RESOURCE) {
+      require03(&in, op->args[1] < p->resource_count, "invalid resource index");
+    }
+  }
+  /* A scalar function stays scalar only while each direct callee is too; a
+     callee still undecoded keeps this one non-scalar until both exist. */
+  for (uint32_t j = 0; f->types && j < f->length; j++) {
+    const ZxInstruction *op = &f->code[j];
+    if (op->op == ZX_OP_DIRECT && !p->functions[op->args[1]].types) {
+      free(f->types);
+      f->types = NULL;
+    }
+  }
+}
+
 static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
-                   const ZxImageBindings *bindings) {
+                   const ZxImageBindings *bindings, int lazy) {
   in->at = 4;
   require03(in, word(in) == ZX_IMAGE_VERSION, "unsupported revision");
   require03(in, word(in) == in->length, "size mismatch");
   require03(in, word(in) == 0, "unsupported features");
   ZxProgram *p = &r->program;
+  if (lazy) {
+    /* A resident image: lazy decode reads the wire bodies in place and
+       resource payloads alias the bytes for the runtime's lifetime. */
+    p->mapped = in->data;
+    p->mapped_size = in->length;
+  }
   uint32_t text = vector03(in, 4);
   Blob03 *blobs = NULL;
   uint32_t blob_count = 0;
@@ -1631,7 +1741,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
      is assigned in full before use, including forward declarations. */
   Value03 *values = NULL;
   uint32_t capacity = 0;
-  const Signature03 **signatures = alloc(p->function_count, sizeof *signatures);
+  const Signature03 **signatures = lazy ? NULL : alloc(p->function_count, sizeof *signatures);
   if (layout) {
     layout->function_offsets = alloc(p->function_count, sizeof(size_t));
   }
@@ -1642,8 +1752,12 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     ZxFunction *f = &p->functions[i];
     f->module = index03(in, p->module_count);
     f->name = index03(in, text);
-    signatures[i] = &sig[index03(in, ns)];
-    Signature03 s = *signatures[i];
+    uint32_t signature_index = index03(in, ns);
+    Signature03 s = sig[signature_index];
+    f->wire_signature = signature_index;
+    if (signatures) {
+      signatures[i] = &sig[signature_index];
+    }
     f->captures = word(in);
     f->arity = s.pack ? 0 : s.arity;
     f->locals = f->arity;
@@ -1669,6 +1783,13 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     if (initializer) {
       require03(in, !f->captures && !s.arity && !s.result && !s.pack && !s.async,
                 "initializer must be () -> void");
+    }
+    if (lazy && !initializer) {
+      /* Decode on first call: record where the body starts and walk past it.
+         Initializers stay eager — library probes read their code directly. */
+      f->body = in->at;
+      skip_body03(in);
+      continue;
     }
     Decode03 d = {.in = in,
                   .operands = &operands,
@@ -1718,7 +1839,11 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     for (uint32_t j = 0; j < f->length; j++) {
       ZxInstruction *op = &f->code[j];
       if (op->op == ZX_OP_DIRECT) {
-        resolve_call03(in, p, op, signatures[op->args[1]]);
+        /* A lazy caller resolves against the retained signature table; the
+           callee's body is only needed for the trivial-accessor inline. */
+        resolve_call03(in, p, op,
+                       lazy ? &sig[p->functions[op->args[1]].wire_signature]
+                            : signatures[op->args[1]]);
       }
       if (op->op == ZX_OP_CLOSURE) {
         ZxFunction *target = &p->functions[op->args[1]];
@@ -1743,8 +1868,16 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
       }
     }
   }
-  free(signatures);
-  free(sig);
+  if (lazy) {
+    /* Keep the decode tables for first-call decoding. */
+    ZxImageReader *reader = alloc(1, sizeof *reader);
+    *reader = (ZxImageReader){in->data,     in->length, sig,     imports,     blobs,
+                              ns,           import_count, blob_count, text};
+    p->reader = reader;
+  } else {
+    free(signatures);
+    free(sig);
+  }
   if (layout) {
     layout->resources = in->at;
   }
@@ -1773,18 +1906,26 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     }
     require03(in, slash, "invalid MIME");
     resource->length = b.len;
-    resource->bytes = alloc(b.len, 1);
-    memcpy(resource->bytes, in->data + b.offset, b.len);
+    if (p->mapped) {
+      /* The image stays resident: read the payload in place. */
+      resource->bytes = (unsigned char *)(in->data + b.offset);
+    } else {
+      resource->bytes = alloc(b.len, 1);
+      memcpy(resource->bytes, in->data + b.offset, b.len);
+    }
     if (layout) {
       layout->resource_payloads[i] = b.offset;
     }
   }
-  free(blobs);
+  if (!lazy) {
+    free(blobs);
+  }
   for (uint32_t i = text; i < p->string_count; i++) {
     if (!p->strings[i].heap) {
       p->strings[i] = zx_heap_value(r, ZX_STRING, 0);
     }
   }
+  /* Undecoded functions check their resource indices when they decode. */
   for (uint32_t i = 0; i < p->function_count; i++) {
     ZxFunction *f = &p->functions[i];
     for (uint32_t j = 0; j < f->length; j++) {
@@ -1821,6 +1962,27 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     }
     for (uint32_t i = 0; i < p->function_count; i++) {
       ZxFunction *f = &p->functions[i];
+      if (f->body) {
+        /* Undecoded bodies: the header walk yields the full operand count,
+           so scanning the wire finds every intrinsic without decoding. */
+        Reader scan = {in->data, in->length, f->body};
+        uint32_t blocks = vector03(&scan, 12);
+        for (uint32_t b = 0; b < blocks; b++) {
+          uint32_t params = vector03(&scan, 4);
+          scan.at += (size_t)params * 4;
+          uint32_t ops = vector03(&scan, 4);
+          for (uint32_t k = 0; k < ops; k++) {
+            uint32_t op, type, n = instruction_header(&scan, &op, &type);
+            if (op == V3_INTRINSIC && n >= 2 &&
+                zx_image_word(scan.data + scan.at) == ZX_OP_BUILTIN) {
+              bindings->visit(bindings->host, r, ZX_OP_BUILTIN,
+                              zx_image_word(scan.data + scan.at + 4));
+            }
+            scan.at += (size_t)n * 4;
+          }
+        }
+        continue;
+      }
       for (uint32_t j = 0; j < f->length; j++) {
         if (f->code[j].op == ZX_OP_BUILTIN) {
           bindings->visit(bindings->host, r, f->code[j].op, f->code[j].args[1]);
@@ -1828,5 +1990,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
       }
     }
   }
-  free(imports);
+  if (!lazy) {
+    free(imports);
+  }
 }

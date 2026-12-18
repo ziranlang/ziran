@@ -995,3 +995,16 @@ freeze), so type_records_source and zxv_type_source deletion waits
 for the text release. Held locally pending a quiet CI window:
 92b563776 (bridge), b6fc0583d (alias), c83b00fc5 (react pin), plus
 the two earlier plan reports.
+
+CI window note: origin moved again (3c95a3994 prebuilds the graphical
+runner before the timed example check — the ocr timeout was the ui:true
+service building the graphical runner serially inside 120s). The held
+commits could not replay as patches (plumbing is off-limits), so the
+conversion rode a merge instead: react took the cohort pins as a merge
+(08f4767, pushed — content identical to the validated conversion, the
+pin commit's stripped views re-filled from the declared C), and the
+superproject merged in the prebuild fix with the react pin folded in
+(5220ab4b6, gitlink 08f4767). The merge commit holds until runs 7767
+(package, cascade) and 7769 (core, prebuild) both land; after it
+pushes, package.yml on it is the re-target to verify against the
+published index.

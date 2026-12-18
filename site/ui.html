@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="Choose a way to build a UI with Ziran: a live example and code for React, MUI, CUI, Three.js, LÖVE, xterm.js, raylib and raygui." />
+    <meta
+      name="description"
+      content="Choose a way to build a UI with Ziran: a live example and code for React, MUI, CUI, Three.js, LÖVE, xterm.js, raylib and raygui."
+    />
     <title>Ziran UI frameworks</title>
     <link rel="canonical" href="https://ziran-lang.org/ui" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
@@ -13,429 +16,591 @@
     <link rel="stylesheet" href="styles.css?v=f747ff90f05d" />
     <script defer src="assets/gallery.js?v=5d05a1b9dc8c"></script>
     <script defer src="assets/ui.js?v=132c9afdaa61"></script>
-  <style>
-    :root {
-      --tint: color-mix(in srgb, var(--site-accent) 9%, var(--site-surface));
-    }
-    .ui-page {
-      width: min(1160px, calc(100% - 32px));
-    }
-    .ui-hero {
-      padding: 2.2rem 0 1.4rem;
-    }
-    .ui-hero p {
-      max-width: 46rem;
-    }
-    .ui-chooser {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 10px;
-    }
-    .ui-card {
-      display: grid;
-      align-content: center;
-      gap: 0.1rem;
-      padding: 0.7rem 0.85rem;
-      text-align: left;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      transition: border-color 120ms, background 120ms, transform 120ms;
-    }
-    .ui-card:hover {
-      border-color: var(--rust);
-      transform: translateY(-1px);
-    }
-    .ui-card[aria-selected="true"] {
-      background: var(--tint);
-      border-color: var(--accent);
-      box-shadow: 0 1px 6px color-mix(in srgb, var(--site-ink) 12%, transparent);
-    }
-    .ui-card-text {
-      display: grid;
-      gap: 0.05rem;
-      min-width: 0;
-    }
-    .ui-card-name {
-      font-weight: 700;
-      font-size: 0.98rem;
-    }
-    .ui-card-scope {
-      color: var(--muted);
-      font-size: 0.78rem;
-      line-height: 1.35;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .ui-detail {
-      margin-top: 1.6rem;
-      padding: 1.4rem;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-    }
-    .ui-detail[hidden] {
-      display: none;
-    }
-    .ui-detail-head {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.6rem 1.2rem;
-      align-items: baseline;
-      justify-content: space-between;
-      margin-bottom: 1.1rem;
-    }
-    .ui-detail-head h2 {
-      margin-bottom: 0.15rem;
-    }
-    .ui-scope {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
-    .ui-links {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.35rem 1rem;
-      font-size: 0.92rem;
-    }
-    .ui-links a:not(:hover) {
-      text-decoration: none;
-    }
-    .ui-action {
-      font-weight: 650;
-    }
-    .card-reference {
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-    .ui-detail-grid {
-      display: grid;
-      grid-template-columns: minmax(300px, 1.05fr) minmax(300px, 1fr);
-      gap: 1.1rem;
-      align-items: start;
-    }
-    .ui-detail-grid > .ui-stage:only-child,
-    .ui-detail-grid > .code-tabs:only-child {
-      grid-column: 1 / -1;
-      max-width: 56rem;
-    }
-    .ui-stage {
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      overflow: hidden;
-      background: var(--surface);
-    }
-    .preview {
-      position: relative;
-      display: grid;
-      align-items: center;
-      min-height: 250px;
-      background: var(--surface-muted);
-    }
-    .preview span {
-      position: absolute;
-      inset: auto 0;
-      text-align: center;
-      color: var(--muted);
-      font-size: 14px;
-    }
-    .preview iframe {
-      display: block;
-      visibility: hidden;
-      width: 100%;
-      height: 250px;
-      max-height: 30rem;
-      border: 0;
-    }
-    .preview iframe.ready {
-      visibility: visible;
-    }
-    .ui-stage-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding: 0.45rem 0.8rem;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 0.82rem;
-    }
-    .ui-stage-bar button {
-      min-height: 32px;
-      padding-inline: 0.6rem;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--surface);
-      font-size: 0.82rem;
-    }
-    .ui-stage-bar button:hover {
-      border-color: var(--rust);
-      color: var(--accent);
-    }
-    .code-tabs {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      overflow: hidden;
-      min-width: 0;
-    }
-    .code-tabs-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding: 0.35rem 0.5rem;
-      background: var(--surface-muted);
-      border-bottom: 1px solid var(--line);
-    }
-    .code-tab-list {
-      display: flex;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      gap: 0.2rem;
-      min-width: 0;
-      scrollbar-width: none;
-    }
-    .code-tab-list::-webkit-scrollbar {
-      display: none;
-    }
-    .code-tab-list [role="tab"] {
-      flex: none;
-      min-height: 30px;
-      padding: 0.24rem 0.62rem;
-      border: 1px solid transparent;
-      border-radius: 7px;
-      background: transparent;
-      color: var(--muted);
-      font-size: 0.8rem;
-      font-weight: 650;
-      white-space: nowrap;
-    }
-    .code-tab-list [role="tab"]:hover {
-      color: var(--accent);
-      background: color-mix(in srgb, var(--surface) 65%, transparent);
-    }
-    .code-tab-list [role="tab"]:focus-visible,
-    .code-tab-panels [role="tabpanel"]:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: -2px;
-    }
-    .code-tab-list [role="tab"][aria-selected="true"] {
-      background: var(--surface);
-      color: var(--accent);
-      border-color: var(--line);
-    }
-    .code-tabs-actions {
-      display: flex;
-      flex: none;
-    }
-    .code-tab-btn {
-      min-height: 30px;
-      padding: 0.24rem 0.62rem;
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      background: var(--surface);
-      color: var(--ink);
-      font-size: 0.8rem;
-    }
-    .code-tab-btn:hover {
-      color: var(--accent);
-      border-color: var(--rust);
-    }
-    .code-tab-panels pre {
-      margin: 0;
-      padding: 0.9rem 1rem;
-      overflow-x: auto;
-      font-size: 0.82rem;
-      line-height: 1.65;
-      max-height: 30rem;
-      overflow-y: auto;
-    }
-    .ui-builtin {
-      margin: 2.4rem 0 3rem;
-      padding: 1.1rem 1.4rem;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      background: var(--surface-muted);
-    }
-    .ui-builtin h2 {
-      font-size: 1.3rem;
-    }
-    .ui-builtin p {
-      margin: 0.5rem 0 0;
-      color: var(--muted);
-      max-width: 52rem;
-    }
-    @media (max-width: 880px) {
-      .ui-detail-grid {
-        grid-template-columns: 1fr;
+    <style>
+      :root {
+        --tint: color-mix(in srgb, var(--site-accent) 9%, var(--site-surface));
+      }
+      .ui-page {
+        width: min(1160px, calc(100% - 32px));
+      }
+      .ui-hero {
+        padding: 2.2rem 0 1.4rem;
+      }
+      .ui-hero p {
+        max-width: 46rem;
+      }
+      .ui-chooser {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+      }
+      .ui-card {
+        display: grid;
+        align-content: center;
+        gap: 0.1rem;
+        padding: 0.7rem 0.85rem;
+        text-align: left;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        transition:
+          border-color 120ms,
+          background 120ms,
+          transform 120ms;
+      }
+      .ui-card:hover {
+        border-color: var(--rust);
+        transform: translateY(-1px);
+      }
+      .ui-card[aria-selected="true"] {
+        background: var(--tint);
+        border-color: var(--accent);
+        box-shadow: 0 1px 6px color-mix(in srgb, var(--site-ink) 12%, transparent);
+      }
+      .ui-card-text {
+        display: grid;
+        gap: 0.05rem;
+        min-width: 0;
+      }
+      .ui-card-name {
+        font-weight: 700;
+        font-size: 0.98rem;
+      }
+      .ui-card-scope {
+        color: var(--muted);
+        font-size: 0.78rem;
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
       }
       .ui-detail {
-        padding: 1rem;
+        margin-top: 1.6rem;
+        padding: 1.4rem;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
       }
-    }
-  </style>
-  <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
+      .ui-detail[hidden] {
+        display: none;
+      }
+      .ui-detail-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem 1.2rem;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 1.1rem;
+      }
+      .ui-detail-head h2 {
+        margin-bottom: 0.15rem;
+      }
+      .ui-scope {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      .ui-links {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35rem 1rem;
+        font-size: 0.92rem;
+      }
+      .ui-links a:not(:hover) {
+        text-decoration: none;
+      }
+      .ui-action {
+        font-weight: 650;
+      }
+      .card-reference {
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      .ui-detail-grid {
+        display: grid;
+        grid-template-columns: minmax(300px, 1.05fr) minmax(300px, 1fr);
+        gap: 1.1rem;
+        align-items: start;
+      }
+      .ui-detail-grid > .ui-stage:only-child,
+      .ui-detail-grid > .code-tabs:only-child {
+        grid-column: 1 / -1;
+        max-width: 56rem;
+      }
+      .ui-stage {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--surface);
+      }
+      .preview {
+        position: relative;
+        display: grid;
+        align-items: center;
+        min-height: 250px;
+        background: var(--surface-muted);
+      }
+      .preview span {
+        position: absolute;
+        inset: auto 0;
+        text-align: center;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .preview iframe {
+        display: block;
+        visibility: hidden;
+        width: 100%;
+        height: 250px;
+        max-height: 30rem;
+        border: 0;
+      }
+      .preview iframe.ready {
+        visibility: visible;
+      }
+      .ui-stage-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.45rem 0.8rem;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+      .ui-stage-bar button {
+        min-height: 32px;
+        padding-inline: 0.6rem;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+        font-size: 0.82rem;
+      }
+      .ui-stage-bar button:hover {
+        border-color: var(--rust);
+        color: var(--accent);
+      }
+      .code-tabs {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+        min-width: 0;
+      }
+      .code-tabs-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.35rem 0.5rem;
+        background: var(--surface-muted);
+        border-bottom: 1px solid var(--line);
+      }
+      .code-tab-list {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 0.2rem;
+        min-width: 0;
+        scrollbar-width: none;
+      }
+      .code-tab-list::-webkit-scrollbar {
+        display: none;
+      }
+      .code-tab-list [role="tab"] {
+        flex: none;
+        min-height: 30px;
+        padding: 0.24rem 0.62rem;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      .code-tab-list [role="tab"]:hover {
+        color: var(--accent);
+        background: color-mix(in srgb, var(--surface) 65%, transparent);
+      }
+      .code-tab-list [role="tab"]:focus-visible,
+      .code-tab-panels [role="tabpanel"]:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+      }
+      .code-tab-list [role="tab"][aria-selected="true"] {
+        background: var(--surface);
+        color: var(--accent);
+        border-color: var(--line);
+      }
+      .code-tabs-actions {
+        display: flex;
+        flex: none;
+      }
+      .code-tab-btn {
+        min-height: 30px;
+        padding: 0.24rem 0.62rem;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 0.8rem;
+      }
+      .code-tab-btn:hover {
+        color: var(--accent);
+        border-color: var(--rust);
+      }
+      .code-tab-panels pre {
+        margin: 0;
+        padding: 0.9rem 1rem;
+        overflow-x: auto;
+        font-size: 0.82rem;
+        line-height: 1.65;
+        max-height: 30rem;
+        overflow-y: auto;
+      }
+      .ui-builtin {
+        margin: 2.4rem 0 3rem;
+        padding: 1.1rem 1.4rem;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--surface-muted);
+      }
+      .ui-builtin h2 {
+        font-size: 1.3rem;
+      }
+      .ui-builtin p {
+        margin: 0.5rem 0 0;
+        color: var(--muted);
+        max-width: 52rem;
+      }
+      @media (max-width: 880px) {
+        .ui-detail-grid {
+          grid-template-columns: 1fr;
+        }
+        .ui-detail {
+          padding: 1rem;
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-  <div class="site-header-inner">
-    <a class="site-brand" href="index.html" aria-label="Ziran home">
-      <img src="assets/logo-capybara.png" width="42" height="42" alt="" />
-      <span>Ziran</span>
-    </a>
-    <button
-      type="button"
-      class="menu-button"
-      aria-expanded="false"
-      aria-controls="primary-nav"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 6h18M3 12h18M3 18h18" />
-      </svg>
-      Menu
-    </button>
-    <nav class="header-nav" id="primary-nav" aria-label="Primary">
-      <a href="index.html">Home</a>
-      <a href="get-started.html">Get started</a>
-      <a href="examples.html">Examples</a>
-      <a href="ui.html" aria-current="page">UI</a>
-      <a href="docs.html">Docs</a>
-      <a href="coverage.html">Coverage</a>
-      <a href="core.html">Core</a>
-      <a href="benchmarks.html">Benchmarks</a>
-      <a href="showcase.html">Showcase</a>
-      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-        >Gitea <span aria-hidden="true">↗</span></a
-      >
-    </nav>
-    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-      <label title="Light theme">
-        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="4" />
-          <path
-            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-          />
-        </svg>
-      </label>
-      <label title="Use system theme">
-        <input
-          type="radio"
-          name="site-theme"
-          value="system"
-          aria-label="System theme"
-          checked
-        />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="2.5" y="4" width="19" height="13" rx="2" />
-          <path d="M12 17v3m-4 0h8" />
-        </svg>
-      </label>
-      <label title="Dark theme">
-        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-        </svg>
-      </label>
-    </div>
-  </div>
-</header>
+      <div class="site-header-inner">
+        <a class="site-brand" href="index.html" aria-label="Ziran home">
+          <img src="assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="index.html">Home</a>
+          <a href="get-started.html">Get started</a>
+          <a href="examples.html">Examples</a>
+          <a href="ui.html" aria-current="page">UI</a>
+          <a href="docs.html">Docs</a>
+          <a href="zx.html">Specification</a>
+          <a href="coverage.html">Coverage</a>
+          <a href="core.html">Core</a>
+          <a href="benchmarks.html">Benchmarks</a>
+          <a href="showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
     <main id="main" class="ui-page">
       <div class="ui-hero">
         <p class="eyebrow">Ziran UI</p>
         <h1>Pick a <em>UI framework</em>.</h1>
-        <p>Every card on this page runs live. Choose one to see its running
-          example and its code.</p>
+        <p>
+          Every card on this page runs live. Choose one to see its running example and
+          its code.
+        </p>
       </div>
       <div class="ui-chooser" role="tablist" aria-label="UI frameworks">
-<button type="button" role="tab" id="ui-tab-react" class="ui-card" data-framework="react"
-  aria-selected="true" aria-controls="ui-panel-react" tabindex="0"
-  aria-label="React: React API">
-  <span class="ui-card-text">
-    <span class="ui-card-name">React</span>
-    <span class="ui-card-scope">React API</span>
-  </span>
-</button>
-<button type="button" role="tab" id="ui-tab-mui" class="ui-card" data-framework="mui"
-  aria-selected="false" aria-controls="ui-panel-mui" tabindex="-1"
-  aria-label="MUI: Material UI components">
-  <span class="ui-card-text">
-    <span class="ui-card-name">MUI</span>
-    <span class="ui-card-scope">Material UI components</span>
-  </span>
-</button>
-<button type="button" role="tab" id="ui-tab-cui" class="ui-card" data-framework="cui"
-  aria-selected="false" aria-controls="ui-panel-cui" tabindex="-1"
-  aria-label="CUI: Ziran CUI binding">
-  <span class="ui-card-text">
-    <span class="ui-card-name">CUI</span>
-    <span class="ui-card-scope">Ziran CUI binding</span>
-  </span>
-</button>
-<button type="button" role="tab" id="ui-tab-three" class="ui-card" data-framework="three"
-  aria-selected="false" aria-controls="ui-panel-three" tabindex="-1"
-  aria-label="Three.js: Three.js API">
-  <span class="ui-card-text">
-    <span class="ui-card-name">Three.js</span>
-    <span class="ui-card-scope">Three.js API</span>
-  </span>
-</button>
-<button type="button" role="tab" id="ui-tab-love" class="ui-card" data-framework="love"
-  aria-selected="false" aria-controls="ui-panel-love" tabindex="-1"
-  aria-label="LÖVE: LÖVE API">
-  <span class="ui-card-text">
-    <span class="ui-card-name">LÖVE</span>
-    <span class="ui-card-scope">LÖVE API</span>
-  </span>
-</button>
-<button type="button" role="tab" id="ui-tab-xterm" class="ui-card" data-framework="xterm"
-  aria-selected="false" aria-controls="ui-panel-xterm" tabindex="-1"
-  aria-label="xterm.js: xterm.js terminal API">
-  <span class="ui-card-text">
-    <span class="ui-card-name">xterm.js</span>
-    <span class="ui-card-scope">xterm.js terminal API</span>
-  </span>
-</button>
-<button type="button" role="tab" id="ui-tab-raylib" class="ui-card" data-framework="raylib"
-  aria-selected="false" aria-controls="ui-panel-raylib" tabindex="-1"
-  aria-label="raylib: raylib C API">
-  <span class="ui-card-text">
-    <span class="ui-card-name">raylib</span>
-    <span class="ui-card-scope">raylib C API</span>
-  </span>
-</button>
-<button type="button" role="tab" id="ui-tab-raygui" class="ui-card" data-framework="raygui"
-  aria-selected="false" aria-controls="ui-panel-raygui" tabindex="-1"
-  aria-label="raygui: raygui C API">
-  <span class="ui-card-text">
-    <span class="ui-card-name">raygui</span>
-    <span class="ui-card-scope">raygui C API</span>
-  </span>
-</button>
+        <button
+          type="button"
+          role="tab"
+          id="ui-tab-react"
+          class="ui-card"
+          data-framework="react"
+          aria-selected="true"
+          aria-controls="ui-panel-react"
+          tabindex="0"
+          aria-label="React: React API"
+        >
+          <span class="ui-card-text">
+            <span class="ui-card-name">React</span>
+            <span class="ui-card-scope">React API</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="ui-tab-mui"
+          class="ui-card"
+          data-framework="mui"
+          aria-selected="false"
+          aria-controls="ui-panel-mui"
+          tabindex="-1"
+          aria-label="MUI: Material UI components"
+        >
+          <span class="ui-card-text">
+            <span class="ui-card-name">MUI</span>
+            <span class="ui-card-scope">Material UI components</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="ui-tab-cui"
+          class="ui-card"
+          data-framework="cui"
+          aria-selected="false"
+          aria-controls="ui-panel-cui"
+          tabindex="-1"
+          aria-label="CUI: Ziran CUI binding"
+        >
+          <span class="ui-card-text">
+            <span class="ui-card-name">CUI</span>
+            <span class="ui-card-scope">Ziran CUI binding</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="ui-tab-three"
+          class="ui-card"
+          data-framework="three"
+          aria-selected="false"
+          aria-controls="ui-panel-three"
+          tabindex="-1"
+          aria-label="Three.js: Three.js API"
+        >
+          <span class="ui-card-text">
+            <span class="ui-card-name">Three.js</span>
+            <span class="ui-card-scope">Three.js API</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="ui-tab-love"
+          class="ui-card"
+          data-framework="love"
+          aria-selected="false"
+          aria-controls="ui-panel-love"
+          tabindex="-1"
+          aria-label="LÖVE: LÖVE API"
+        >
+          <span class="ui-card-text">
+            <span class="ui-card-name">LÖVE</span>
+            <span class="ui-card-scope">LÖVE API</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="ui-tab-xterm"
+          class="ui-card"
+          data-framework="xterm"
+          aria-selected="false"
+          aria-controls="ui-panel-xterm"
+          tabindex="-1"
+          aria-label="xterm.js: xterm.js terminal API"
+        >
+          <span class="ui-card-text">
+            <span class="ui-card-name">xterm.js</span>
+            <span class="ui-card-scope">xterm.js terminal API</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="ui-tab-raylib"
+          class="ui-card"
+          data-framework="raylib"
+          aria-selected="false"
+          aria-controls="ui-panel-raylib"
+          tabindex="-1"
+          aria-label="raylib: raylib C API"
+        >
+          <span class="ui-card-text">
+            <span class="ui-card-name">raylib</span>
+            <span class="ui-card-scope">raylib C API</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="ui-tab-raygui"
+          class="ui-card"
+          data-framework="raygui"
+          aria-selected="false"
+          aria-controls="ui-panel-raygui"
+          tabindex="-1"
+          aria-label="raygui: raygui C API"
+        >
+          <span class="ui-card-text">
+            <span class="ui-card-name">raygui</span>
+            <span class="ui-card-scope">raygui C API</span>
+          </span>
+        </button>
       </div>
-<section class="ui-detail" role="tabpanel" id="ui-panel-react" aria-labelledby="ui-tab-react">
-  <div class="ui-detail-head">
-    <div>
-      <h2>React</h2>
-      <p class="ui-scope">React API</p>
-    </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/react">Open the live example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://react.dev/reference/react" title="reference: pinned 19.3.1">19.3.1<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <div class="ui-detail-grid"><div class="ui-stage">
-  <div class="preview" data-view="react" data-runtime="/assets/framework-runtime/react-tsx-gallery.js?v=d5a69666b75c" data-title="React">
-    <span role="status">Loading preview…</span>
-  </div>
-  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
-</div><div class="code-tabs" data-code-tabs>
-  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="React example language"><button type="button" role="tab" id="ui-code-react-tsx" aria-selected="true" aria-controls="ui-code-panel-react-tsx" tabindex="0" data-lang="tsx">TypeScript</button><button type="button" role="tab" id="ui-code-react-jsx" aria-selected="false" aria-controls="ui-code-panel-react-jsx" tabindex="-1" data-lang="jsx">JavaScript</button><button type="button" role="tab" id="ui-code-react-lua" aria-selected="false" aria-controls="ui-code-panel-react-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-react-c" aria-selected="false" aria-controls="ui-code-panel-react-c" tabindex="-1" data-lang="c">C</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
-  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-react-tsx" aria-labelledby="ui-code-react-tsx" tabindex="0"><pre><code class="language-tsx">import { createRoot, useState } from &quot;../../modules/react&quot;;
+      <section
+        class="ui-detail"
+        role="tabpanel"
+        id="ui-panel-react"
+        aria-labelledby="ui-tab-react"
+      >
+        <div class="ui-detail-head">
+          <div>
+            <h2>React</h2>
+            <p class="ui-scope">React API</p>
+          </div>
+          <div class="ui-links">
+            <a class="ui-action" href="/examples/react"
+              >Open the live example <span aria-hidden="true">→</span></a
+            ><a
+              class="card-reference"
+              href="https://react.dev/reference/react"
+              title="reference: pinned 19.3.1"
+              >19.3.1<span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </div>
+        <div class="ui-detail-grid">
+          <div class="ui-stage">
+            <div
+              class="preview"
+              data-view="react"
+              data-runtime="/assets/framework-runtime/react-tsx-gallery.js?v=d5a69666b75c"
+              data-title="React"
+            >
+              <span role="status">Loading preview…</span>
+            </div>
+            <div class="ui-stage-bar">
+              <span>Live preview</span
+              ><button type="button" class="plain" data-reset>Reset</button>
+            </div>
+          </div>
+          <div class="code-tabs" data-code-tabs>
+            <div class="code-tabs-bar">
+              <div
+                class="code-tab-list"
+                role="tablist"
+                aria-label="React example language"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  id="ui-code-react-tsx"
+                  aria-selected="true"
+                  aria-controls="ui-code-panel-react-tsx"
+                  tabindex="0"
+                  data-lang="tsx"
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-react-jsx"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-react-jsx"
+                  tabindex="-1"
+                  data-lang="jsx"
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-react-lua"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-react-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-react-c"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-react-c"
+                  tabindex="-1"
+                  data-lang="c"
+                >
+                  C
+                </button>
+              </div>
+              <div class="code-tabs-actions">
+                <button type="button" class="code-tab-btn" data-copy>Copy</button>
+              </div>
+            </div>
+            <div class="code-tab-panels">
+              <div
+                role="tabpanel"
+                id="ui-code-panel-react-tsx"
+                aria-labelledby="ui-code-react-tsx"
+                tabindex="0"
+              >
+                <pre><code class="language-tsx">import { createRoot, useState } from &quot;../../modules/react&quot;;
 
 function Poll() {
   const [tea, setTea] = useState(0);
@@ -469,7 +634,16 @@ export default (
   &lt;window title=&quot;Morning poll&quot; w={520} h={260}&gt;
     {render()}
   &lt;/window&gt;
-);</code></pre></div><div role="tabpanel" id="ui-code-panel-react-jsx" aria-labelledby="ui-code-react-jsx" tabindex="0" hidden><pre><code class="language-jsx">import { createRoot, useState } from &quot;../../modules/react&quot;;
+);</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-react-jsx"
+                aria-labelledby="ui-code-react-jsx"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-jsx">import { createRoot, useState } from &quot;../../modules/react&quot;;
 
 function Poll() {
   const [tea, setTea] = useState(0);
@@ -503,7 +677,16 @@ export default (
   &lt;window title=&quot;Morning poll&quot; w={520} h={260}&gt;
     {render()}
   &lt;/window&gt;
-);</code></pre></div><div role="tabpanel" id="ui-code-panel-react-lua" aria-labelledby="ui-code-react-lua" tabindex="0" hidden><pre><code class="language-lua">--!view
+);</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-react-lua"
+                aria-labelledby="ui-code-react-lua"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-lua">--!view
 local react = require(&quot;../../modules/react&quot;)
 local function element(tag, props, ...)
   return react.createElement(tag, table.torecord(props), table.array(...))
@@ -533,7 +716,16 @@ local function poll()
   )
 end
 
-return element(&quot;window&quot;, { title = &quot;Morning poll&quot;, w = 520, h = 260 }, react.createRoot(poll))</code></pre></div><div role="tabpanel" id="ui-code-panel-react-c" aria-labelledby="ui-code-react-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;zx.h&gt;
+return element(&quot;window&quot;, { title = &quot;Morning poll&quot;, w = 520, h = 260 }, react.createRoot(poll))</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-react-c"
+                aria-labelledby="ui-code-react-c"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-c">#include &lt;zx.h&gt;
 
 #define REACT(name) zx_import(&quot;../../modules/react&quot;, #name)
 #define element(tag, props, children)                                                  \
@@ -577,25 +769,112 @@ static Value poll(void) {
 Value zx_view(void) {
   Value root = zx_call(REACT(createRoot), poll);
   return element(&quot;window&quot;, zx_props(&quot;title&quot;, &quot;Morning poll&quot;, &quot;w&quot;, 520, &quot;h&quot;, 260), root);
-}</code></pre></div></div>
-</div></div>
-</section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-mui" aria-labelledby="ui-tab-mui" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>MUI</h2>
-      <p class="ui-scope">Material UI components</p>
-    </div>
-    <div class="ui-links"><a class="ui-action" href="/mui#showcase">Open Material live <span aria-hidden="true">→</span></a><a href="/mui">Component pages</a><a class="card-reference" href="https://mui.com/material-ui/all-components/" title="reference: pinned 9.6.0">9.6.0<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <div class="ui-detail-grid"><div class="ui-stage">
-  <div class="preview" data-view="Showcase" data-runtime="/assets/mui-runtime/mui-gallery.js?v=32cb6c2a97a3" data-title="MUI">
-    <span role="status">Loading preview…</span>
-  </div>
-  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
-</div><div class="code-tabs" data-code-tabs>
-  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="MUI example language"><button type="button" role="tab" id="ui-code-mui-tsx" aria-selected="true" aria-controls="ui-code-panel-mui-tsx" tabindex="0" data-lang="tsx">TypeScript</button><button type="button" role="tab" id="ui-code-mui-jsx" aria-selected="false" aria-controls="ui-code-panel-mui-jsx" tabindex="-1" data-lang="jsx">JavaScript</button><button type="button" role="tab" id="ui-code-mui-lua" aria-selected="false" aria-controls="ui-code-panel-mui-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-mui-c" aria-selected="false" aria-controls="ui-code-panel-mui-c" tabindex="-1" data-lang="c">C</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
-  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-mui-tsx" aria-labelledby="ui-code-mui-tsx" tabindex="0"><pre><code class="language-tsx">import { Button } from &quot;../../modules/mui/material&quot;;
+}</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        class="ui-detail"
+        role="tabpanel"
+        id="ui-panel-mui"
+        aria-labelledby="ui-tab-mui"
+        hidden
+      >
+        <div class="ui-detail-head">
+          <div>
+            <h2>MUI</h2>
+            <p class="ui-scope">Material UI components</p>
+          </div>
+          <div class="ui-links">
+            <a class="ui-action" href="/mui#showcase"
+              >Open Material live <span aria-hidden="true">→</span></a
+            ><a href="/mui">Component pages</a
+            ><a
+              class="card-reference"
+              href="https://mui.com/material-ui/all-components/"
+              title="reference: pinned 9.6.0"
+              >9.6.0<span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </div>
+        <div class="ui-detail-grid">
+          <div class="ui-stage">
+            <div
+              class="preview"
+              data-view="Showcase"
+              data-runtime="/assets/mui-runtime/mui-gallery.js?v=32cb6c2a97a3"
+              data-title="MUI"
+            >
+              <span role="status">Loading preview…</span>
+            </div>
+            <div class="ui-stage-bar">
+              <span>Live preview</span
+              ><button type="button" class="plain" data-reset>Reset</button>
+            </div>
+          </div>
+          <div class="code-tabs" data-code-tabs>
+            <div class="code-tabs-bar">
+              <div
+                class="code-tab-list"
+                role="tablist"
+                aria-label="MUI example language"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  id="ui-code-mui-tsx"
+                  aria-selected="true"
+                  aria-controls="ui-code-panel-mui-tsx"
+                  tabindex="0"
+                  data-lang="tsx"
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-mui-jsx"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-mui-jsx"
+                  tabindex="-1"
+                  data-lang="jsx"
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-mui-lua"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-mui-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-mui-c"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-mui-c"
+                  tabindex="-1"
+                  data-lang="c"
+                >
+                  C
+                </button>
+              </div>
+              <div class="code-tabs-actions">
+                <button type="button" class="code-tab-btn" data-copy>Copy</button>
+              </div>
+            </div>
+            <div class="code-tab-panels">
+              <div
+                role="tabpanel"
+                id="ui-code-panel-mui-tsx"
+                aria-labelledby="ui-code-mui-tsx"
+                tabindex="0"
+              >
+                <pre><code class="language-tsx">import { Button } from &quot;../../modules/mui/material&quot;;
 import { createRoot, useState } from &quot;../../modules/react&quot;;
 import &quot;./preview.css&quot;;
 
@@ -620,7 +899,16 @@ export default (
   &lt;window title=&quot;Material UI&quot; w={800} h={600} bg=&quot;#ffffff&quot;&gt;
     &lt;main className=&quot;mui preview&quot;&gt;{render()}&lt;/main&gt;
   &lt;/window&gt;
-);</code></pre></div><div role="tabpanel" id="ui-code-panel-mui-jsx" aria-labelledby="ui-code-mui-jsx" tabindex="0" hidden><pre><code class="language-jsx">import { Button } from &quot;../../modules/mui/material&quot;;
+);</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-mui-jsx"
+                aria-labelledby="ui-code-mui-jsx"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-jsx">import { Button } from &quot;../../modules/mui/material&quot;;
 import { createRoot, useState } from &quot;../../modules/react&quot;;
 import &quot;./preview.css&quot;;
 
@@ -645,7 +933,16 @@ export default (
   &lt;window title=&quot;Material UI&quot; w={800} h={600} bg=&quot;#ffffff&quot;&gt;
     &lt;main className=&quot;mui preview&quot;&gt;{render()}&lt;/main&gt;
   &lt;/window&gt;
-);</code></pre></div><div role="tabpanel" id="ui-code-panel-mui-lua" aria-labelledby="ui-code-mui-lua" tabindex="0" hidden><pre><code class="language-lua">--!view
+);</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-mui-lua"
+                aria-labelledby="ui-code-mui-lua"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-lua">--!view
 local mui = require(&quot;../../modules/mui/material&quot;)
 local react = require(&quot;../../modules/react&quot;)
 require(&quot;./preview.css&quot;)
@@ -680,7 +977,16 @@ end
 
 return react.createElement(&quot;window&quot;, table.torecord { title = &quot;Material UI&quot;, w = 800, h = 600, bg = &quot;#ffffff&quot; }, table.array(
   react.createElement(&quot;main&quot;, table.torecord { className = &quot;mui preview&quot; }, react.createRoot(render))
-))</code></pre></div><div role="tabpanel" id="ui-code-panel-mui-c" aria-labelledby="ui-code-mui-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;zx.h&gt;
+))</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-mui-c"
+                aria-labelledby="ui-code-mui-c"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-c">#include &lt;zx.h&gt;
 #define mui(name, props) zx_call(zx_import(&quot;../../modules/mui/material&quot;, #name), props)
 #define react(name) zx_import(&quot;../../modules/react&quot;, #name)
 #define html(tag, props, children) zx_call(react(createElement), tag, props, children)
@@ -717,25 +1023,112 @@ Value zx_view(void) {
   return html(&quot;window&quot;,
               zx_props(&quot;title&quot;, &quot;Material UI&quot;, &quot;w&quot;, 800, &quot;h&quot;, 600, &quot;bg&quot;, &quot;#ffffff&quot;),
               zx_list(html(&quot;main&quot;, zx_props(&quot;className&quot;, &quot;mui preview&quot;), root)));
-}</code></pre></div></div>
-</div></div>
-</section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-cui" aria-labelledby="ui-tab-cui" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>CUI</h2>
-      <p class="ui-scope">Ziran CUI binding</p>
-    </div>
-    <div class="ui-links"><a class="ui-action" href="/cui/playground">Open the playground <span aria-hidden="true">→</span></a><a href="/cui">Function reference</a><a class="card-reference" href="https://yappologistic.github.io/CUI/#/" title="reference: pinned 28f933b6">28f933b6<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <div class="ui-detail-grid"><div class="ui-stage">
-  <div class="preview" data-view="Wave" data-runtime="/assets/cui-runtime/cui-gallery.js?v=3d5da74da5e6" data-title="CUI">
-    <span role="status">Loading preview…</span>
-  </div>
-  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
-</div><div class="code-tabs" data-code-tabs>
-  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="CUI example language"><button type="button" role="tab" id="ui-code-cui-tsx" aria-selected="true" aria-controls="ui-code-panel-cui-tsx" tabindex="0" data-lang="tsx">TypeScript</button><button type="button" role="tab" id="ui-code-cui-jsx" aria-selected="false" aria-controls="ui-code-panel-cui-jsx" tabindex="-1" data-lang="jsx">JavaScript</button><button type="button" role="tab" id="ui-code-cui-lua" aria-selected="false" aria-controls="ui-code-panel-cui-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-cui-c" aria-selected="false" aria-controls="ui-code-panel-cui-c" tabindex="-1" data-lang="c">C</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
-  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-cui-tsx" aria-labelledby="ui-code-cui-tsx" tabindex="0"><pre><code class="language-tsx">import { column, create, lineChart, slider, view } from &quot;ziran/cui/cui&quot;;
+}</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        class="ui-detail"
+        role="tabpanel"
+        id="ui-panel-cui"
+        aria-labelledby="ui-tab-cui"
+        hidden
+      >
+        <div class="ui-detail-head">
+          <div>
+            <h2>CUI</h2>
+            <p class="ui-scope">Ziran CUI binding</p>
+          </div>
+          <div class="ui-links">
+            <a class="ui-action" href="/cui/playground"
+              >Open the playground <span aria-hidden="true">→</span></a
+            ><a href="/cui">Function reference</a
+            ><a
+              class="card-reference"
+              href="https://yappologistic.github.io/CUI/#/"
+              title="reference: pinned 28f933b6"
+              >28f933b6<span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </div>
+        <div class="ui-detail-grid">
+          <div class="ui-stage">
+            <div
+              class="preview"
+              data-view="Wave"
+              data-runtime="/assets/cui-runtime/cui-gallery.js?v=3d5da74da5e6"
+              data-title="CUI"
+            >
+              <span role="status">Loading preview…</span>
+            </div>
+            <div class="ui-stage-bar">
+              <span>Live preview</span
+              ><button type="button" class="plain" data-reset>Reset</button>
+            </div>
+          </div>
+          <div class="code-tabs" data-code-tabs>
+            <div class="code-tabs-bar">
+              <div
+                class="code-tab-list"
+                role="tablist"
+                aria-label="CUI example language"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  id="ui-code-cui-tsx"
+                  aria-selected="true"
+                  aria-controls="ui-code-panel-cui-tsx"
+                  tabindex="0"
+                  data-lang="tsx"
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-cui-jsx"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-cui-jsx"
+                  tabindex="-1"
+                  data-lang="jsx"
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-cui-lua"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-cui-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-cui-c"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-cui-c"
+                  tabindex="-1"
+                  data-lang="c"
+                >
+                  C
+                </button>
+              </div>
+              <div class="code-tabs-actions">
+                <button type="button" class="code-tab-btn" data-copy>Copy</button>
+              </div>
+            </div>
+            <div class="code-tab-panels">
+              <div
+                role="tabpanel"
+                id="ui-code-panel-cui-tsx"
+                aria-labelledby="ui-code-cui-tsx"
+                tabindex="0"
+              >
+                <pre><code class="language-tsx">import { column, create, lineChart, slider, view } from &quot;ziran/cui/cui&quot;;
 
 export function Wave(dark: () =&gt; boolean) {
   const chart = create(&quot;wave&quot;);
@@ -764,7 +1157,16 @@ export default (
   &lt;window title=&quot;CUI · Wave&quot; w={640} h={220} bg=&quot;#ffffff&quot;&gt;
     {content}
   &lt;/window&gt;
-);</code></pre></div><div role="tabpanel" id="ui-code-panel-cui-jsx" aria-labelledby="ui-code-cui-jsx" tabindex="0" hidden><pre><code class="language-jsx">import { column, create, lineChart, slider, view } from &quot;ziran/cui/cui&quot;;
+);</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-cui-jsx"
+                aria-labelledby="ui-code-cui-jsx"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-jsx">import { column, create, lineChart, slider, view } from &quot;ziran/cui/cui&quot;;
 
 export function Wave(dark) {
   const chart = create(&quot;wave&quot;);
@@ -791,7 +1193,16 @@ export default (
   &lt;window title=&quot;CUI · Wave&quot; w={640} h={220} bg=&quot;#ffffff&quot;&gt;
     {content}
   &lt;/window&gt;
-);</code></pre></div><div role="tabpanel" id="ui-code-panel-cui-lua" aria-labelledby="ui-code-cui-lua" tabindex="0" hidden><pre><code class="language-lua">--!view
+);</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-cui-lua"
+                aria-labelledby="ui-code-cui-lua"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-lua">--!view
 local cui = require(&quot;ziran/cui/cui&quot;)
 
 local chart = cui.create(&quot;wave&quot;)
@@ -822,7 +1233,16 @@ return table.torecord {
       children = table.array(cui.view(chart, draw))
     }
   )
-}</code></pre></div><div role="tabpanel" id="ui-code-panel-cui-c" aria-labelledby="ui-code-cui-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;math.h&gt;
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-cui-c"
+                aria-labelledby="ui-code-cui-c"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-c">#include &lt;math.h&gt;
 #include &lt;zx.h&gt;
 #define cui(name, ...) zx_call(zx_import(&quot;ziran/cui/cui&quot;, #name), __VA_ARGS__)
 #define html(tagName, attributes, content)                                             \
@@ -858,25 +1278,111 @@ Value zx_view(void) {
               zx_props(&quot;title&quot;, &quot;CUI · Wave&quot;, &quot;w&quot;, 640, &quot;h&quot;, 220, &quot;bg&quot;, &quot;#ffffff&quot;),
               zx_list(html(&quot;main&quot;, zx_props(&quot;style&quot;, &quot;height:220px&quot;),
                            zx_list(cui(view, chart, draw)))));
-}</code></pre></div></div>
-</div></div>
-</section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-three" aria-labelledby="ui-tab-three" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>Three.js</h2>
-      <p class="ui-scope">Three.js API</p>
-    </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/three">Open the live example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://threejs.org/docs/" title="reference: pinned 0.180.0">0.180.0<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <div class="ui-detail-grid"><div class="ui-stage">
-  <div class="preview" data-view="three" data-runtime="/assets/framework-runtime/three-tsx-gallery.js?v=a7e486a6bd1d" data-title="Three.js">
-    <span role="status">Loading preview…</span>
-  </div>
-  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
-</div><div class="code-tabs" data-code-tabs>
-  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="Three.js example language"><button type="button" role="tab" id="ui-code-three-tsx" aria-selected="true" aria-controls="ui-code-panel-three-tsx" tabindex="0" data-lang="tsx">TypeScript</button><button type="button" role="tab" id="ui-code-three-jsx" aria-selected="false" aria-controls="ui-code-panel-three-jsx" tabindex="-1" data-lang="jsx">JavaScript</button><button type="button" role="tab" id="ui-code-three-lua" aria-selected="false" aria-controls="ui-code-panel-three-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-three-c" aria-selected="false" aria-controls="ui-code-panel-three-c" tabindex="-1" data-lang="c">C</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
-  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-three-tsx" aria-labelledby="ui-code-three-tsx" tabindex="0"><pre><code class="language-tsx">import * as THREE from &quot;../../modules/three/three&quot;;
+}</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        class="ui-detail"
+        role="tabpanel"
+        id="ui-panel-three"
+        aria-labelledby="ui-tab-three"
+        hidden
+      >
+        <div class="ui-detail-head">
+          <div>
+            <h2>Three.js</h2>
+            <p class="ui-scope">Three.js API</p>
+          </div>
+          <div class="ui-links">
+            <a class="ui-action" href="/examples/three"
+              >Open the live example <span aria-hidden="true">→</span></a
+            ><a
+              class="card-reference"
+              href="https://threejs.org/docs/"
+              title="reference: pinned 0.180.0"
+              >0.180.0<span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </div>
+        <div class="ui-detail-grid">
+          <div class="ui-stage">
+            <div
+              class="preview"
+              data-view="three"
+              data-runtime="/assets/framework-runtime/three-tsx-gallery.js?v=a7e486a6bd1d"
+              data-title="Three.js"
+            >
+              <span role="status">Loading preview…</span>
+            </div>
+            <div class="ui-stage-bar">
+              <span>Live preview</span
+              ><button type="button" class="plain" data-reset>Reset</button>
+            </div>
+          </div>
+          <div class="code-tabs" data-code-tabs>
+            <div class="code-tabs-bar">
+              <div
+                class="code-tab-list"
+                role="tablist"
+                aria-label="Three.js example language"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  id="ui-code-three-tsx"
+                  aria-selected="true"
+                  aria-controls="ui-code-panel-three-tsx"
+                  tabindex="0"
+                  data-lang="tsx"
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-three-jsx"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-three-jsx"
+                  tabindex="-1"
+                  data-lang="jsx"
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-three-lua"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-three-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-three-c"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-three-c"
+                  tabindex="-1"
+                  data-lang="c"
+                >
+                  C
+                </button>
+              </div>
+              <div class="code-tabs-actions">
+                <button type="button" class="code-tab-btn" data-copy>Copy</button>
+              </div>
+            </div>
+            <div class="code-tab-panels">
+              <div
+                role="tabpanel"
+                id="ui-code-panel-three-tsx"
+                aria-labelledby="ui-code-three-tsx"
+                tabindex="0"
+              >
+                <pre><code class="language-tsx">import * as THREE from &quot;../../modules/three/three&quot;;
 import { Canvas } from &quot;../../modules/three/fiber&quot;;
 
 const scene = new THREE.Scene();
@@ -919,7 +1425,16 @@ export default (
       {scene}
     &lt;/Canvas&gt;
   &lt;/window&gt;
-);</code></pre></div><div role="tabpanel" id="ui-code-panel-three-jsx" aria-labelledby="ui-code-three-jsx" tabindex="0" hidden><pre><code class="language-jsx">import * as THREE from &quot;../../modules/three/three&quot;;
+);</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-three-jsx"
+                aria-labelledby="ui-code-three-jsx"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-jsx">import * as THREE from &quot;../../modules/three/three&quot;;
 import { Canvas } from &quot;../../modules/three/fiber&quot;;
 
 const scene = new THREE.Scene();
@@ -962,7 +1477,16 @@ export default (
       {scene}
     &lt;/Canvas&gt;
   &lt;/window&gt;
-);</code></pre></div><div role="tabpanel" id="ui-code-panel-three-lua" aria-labelledby="ui-code-three-lua" tabindex="0" hidden><pre><code class="language-lua">--!view
+);</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-three-lua"
+                aria-labelledby="ui-code-three-lua"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-lua">--!view
 local three = require(&quot;../../modules/three/three&quot;)
 local fiber = require(&quot;../../modules/three/fiber&quot;)
 local scene = three.Scene()
@@ -1002,7 +1526,16 @@ return table.torecord {
   tag = &quot;window&quot;,
   props = table.torecord { title = &quot;Twisted stack&quot;, w = 720, h = 320 },
   children = table.array(canvas)
-}</code></pre></div><div role="tabpanel" id="ui-code-panel-three-c" aria-labelledby="ui-code-three-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;zx.h&gt;
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-three-c"
+                aria-labelledby="ui-code-three-c"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-c">#include &lt;zx.h&gt;
 
 #define THREE(name) zx_import(&quot;../../modules/three/three&quot;, #name)
 
@@ -1047,25 +1580,111 @@ Value zx_view(void) {
   return zx_props(&quot;tag&quot;, &quot;window&quot;, &quot;props&quot;,
                   zx_props(&quot;title&quot;, &quot;Twisted stack&quot;, &quot;w&quot;, 720, &quot;h&quot;, 320), &quot;children&quot;,
                   zx_list(canvas));
-}</code></pre></div></div>
-</div></div>
-</section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-love" aria-labelledby="ui-tab-love" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>LÖVE</h2>
-      <p class="ui-scope">LÖVE API</p>
-    </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/love">Open the live example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://love2d.org/wiki/love" title="reference: pinned 11.5">11.5<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <div class="ui-detail-grid"><div class="ui-stage">
-  <div class="preview" data-view="love" data-runtime="/assets/framework-runtime/love-ts-gallery.js?v=9f3c915fda17" data-title="LÖVE">
-    <span role="status">Loading preview…</span>
-  </div>
-  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
-</div><div class="code-tabs" data-code-tabs>
-  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="LÖVE example language"><button type="button" role="tab" id="ui-code-love-ts" aria-selected="true" aria-controls="ui-code-panel-love-ts" tabindex="0" data-lang="ts">TypeScript</button><button type="button" role="tab" id="ui-code-love-js" aria-selected="false" aria-controls="ui-code-panel-love-js" tabindex="-1" data-lang="js">JavaScript</button><button type="button" role="tab" id="ui-code-love-lua" aria-selected="false" aria-controls="ui-code-panel-love-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-love-c" aria-selected="false" aria-controls="ui-code-panel-love-c" tabindex="-1" data-lang="c">C</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
-  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-love-ts" aria-labelledby="ui-code-love-ts" tabindex="0"><pre><code class="language-ts">import { graphics, open, run, window } from &quot;../../modules/love/love&quot;;
+}</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        class="ui-detail"
+        role="tabpanel"
+        id="ui-panel-love"
+        aria-labelledby="ui-tab-love"
+        hidden
+      >
+        <div class="ui-detail-head">
+          <div>
+            <h2>LÖVE</h2>
+            <p class="ui-scope">LÖVE API</p>
+          </div>
+          <div class="ui-links">
+            <a class="ui-action" href="/examples/love"
+              >Open the live example <span aria-hidden="true">→</span></a
+            ><a
+              class="card-reference"
+              href="https://love2d.org/wiki/love"
+              title="reference: pinned 11.5"
+              >11.5<span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </div>
+        <div class="ui-detail-grid">
+          <div class="ui-stage">
+            <div
+              class="preview"
+              data-view="love"
+              data-runtime="/assets/framework-runtime/love-ts-gallery.js?v=9f3c915fda17"
+              data-title="LÖVE"
+            >
+              <span role="status">Loading preview…</span>
+            </div>
+            <div class="ui-stage-bar">
+              <span>Live preview</span
+              ><button type="button" class="plain" data-reset>Reset</button>
+            </div>
+          </div>
+          <div class="code-tabs" data-code-tabs>
+            <div class="code-tabs-bar">
+              <div
+                class="code-tab-list"
+                role="tablist"
+                aria-label="LÖVE example language"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  id="ui-code-love-ts"
+                  aria-selected="true"
+                  aria-controls="ui-code-panel-love-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-love-js"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-love-js"
+                  tabindex="-1"
+                  data-lang="js"
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-love-lua"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-love-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-love-c"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-love-c"
+                  tabindex="-1"
+                  data-lang="c"
+                >
+                  C
+                </button>
+              </div>
+              <div class="code-tabs-actions">
+                <button type="button" class="code-tab-btn" data-copy>Copy</button>
+              </div>
+            </div>
+            <div class="code-tab-panels">
+              <div
+                role="tabpanel"
+                id="ui-code-panel-love-ts"
+                aria-labelledby="ui-code-love-ts"
+                tabindex="0"
+              >
+                <pre><code class="language-ts">import { graphics, open, run, window } from &quot;../../modules/love/love&quot;;
 
 let angle = 0;
 let speed = 1;
@@ -1100,7 +1719,16 @@ export function main() {
     }
   };
   run();
-}</code></pre></div><div role="tabpanel" id="ui-code-panel-love-js" aria-labelledby="ui-code-love-js" tabindex="0" hidden><pre><code class="language-js">import { graphics, open, run, window } from &quot;../../modules/love/love&quot;;
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-love-js"
+                aria-labelledby="ui-code-love-js"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-js">import { graphics, open, run, window } from &quot;../../modules/love/love&quot;;
 
 let angle = 0;
 let speed = 1;
@@ -1135,7 +1763,16 @@ export function main() {
     }
   };
   run();
-}</code></pre></div><div role="tabpanel" id="ui-code-panel-love-lua" aria-labelledby="ui-code-love-lua" tabindex="0" hidden><pre><code class="language-lua">local angle = 0
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-love-lua"
+                aria-labelledby="ui-code-love-lua"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-lua">local angle = 0
 local speed = 1
 
 function love.load()
@@ -1163,7 +1800,16 @@ function love.draw()
     g.setColor(0.2 * i, 0.95, 1)
     g.circle(&quot;fill&quot;, 360 + radius * math.cos(phase), 180 + radius * math.sin(phase), 5 + i * 3)
   end
-end</code></pre></div><div role="tabpanel" id="ui-code-panel-love-c" aria-labelledby="ui-code-love-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;math.h&gt;
+end</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-love-c"
+                aria-labelledby="ui-code-love-c"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-c">#include &lt;math.h&gt;
 #include &lt;zx.h&gt;
 
 #define LOVE(name) zx_import(&quot;../../modules/love/love&quot;, #name)
@@ -1207,25 +1853,111 @@ int main(void) {
   zx_set(love, &quot;draw&quot;, draw);
   zx_call(LOVE(run));
   return 0;
-}</code></pre></div></div>
-</div></div>
-</section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-xterm" aria-labelledby="ui-tab-xterm" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>xterm.js</h2>
-      <p class="ui-scope">xterm.js terminal API</p>
-    </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/xterm">Open the live example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://xtermjs.org/docs/api/terminal/classes/terminal/" title="reference: pinned 6.0.0">6.0.0<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <div class="ui-detail-grid"><div class="ui-stage">
-  <div class="preview" data-view="xterm" data-runtime="/assets/framework-runtime/xterm-tsx-gallery.js?v=35ecb7e9c7f1" data-title="xterm.js">
-    <span role="status">Loading preview…</span>
-  </div>
-  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
-</div><div class="code-tabs" data-code-tabs>
-  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="xterm.js example language"><button type="button" role="tab" id="ui-code-xterm-tsx" aria-selected="true" aria-controls="ui-code-panel-xterm-tsx" tabindex="0" data-lang="tsx">TypeScript</button><button type="button" role="tab" id="ui-code-xterm-jsx" aria-selected="false" aria-controls="ui-code-panel-xterm-jsx" tabindex="-1" data-lang="jsx">JavaScript</button><button type="button" role="tab" id="ui-code-xterm-lua" aria-selected="false" aria-controls="ui-code-panel-xterm-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-xterm-c" aria-selected="false" aria-controls="ui-code-panel-xterm-c" tabindex="-1" data-lang="c">C</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
-  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-xterm-tsx" aria-labelledby="ui-code-xterm-tsx" tabindex="0"><pre><code class="language-tsx">import { Terminal, unicode15 } from &quot;../../modules/terminal/xterm&quot;;
+}</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        class="ui-detail"
+        role="tabpanel"
+        id="ui-panel-xterm"
+        aria-labelledby="ui-tab-xterm"
+        hidden
+      >
+        <div class="ui-detail-head">
+          <div>
+            <h2>xterm.js</h2>
+            <p class="ui-scope">xterm.js terminal API</p>
+          </div>
+          <div class="ui-links">
+            <a class="ui-action" href="/examples/xterm"
+              >Open the live example <span aria-hidden="true">→</span></a
+            ><a
+              class="card-reference"
+              href="https://xtermjs.org/docs/api/terminal/classes/terminal/"
+              title="reference: pinned 6.0.0"
+              >6.0.0<span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </div>
+        <div class="ui-detail-grid">
+          <div class="ui-stage">
+            <div
+              class="preview"
+              data-view="xterm"
+              data-runtime="/assets/framework-runtime/xterm-tsx-gallery.js?v=35ecb7e9c7f1"
+              data-title="xterm.js"
+            >
+              <span role="status">Loading preview…</span>
+            </div>
+            <div class="ui-stage-bar">
+              <span>Live preview</span
+              ><button type="button" class="plain" data-reset>Reset</button>
+            </div>
+          </div>
+          <div class="code-tabs" data-code-tabs>
+            <div class="code-tabs-bar">
+              <div
+                class="code-tab-list"
+                role="tablist"
+                aria-label="xterm.js example language"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  id="ui-code-xterm-tsx"
+                  aria-selected="true"
+                  aria-controls="ui-code-panel-xterm-tsx"
+                  tabindex="0"
+                  data-lang="tsx"
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-xterm-jsx"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-xterm-jsx"
+                  tabindex="-1"
+                  data-lang="jsx"
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-xterm-lua"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-xterm-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-xterm-c"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-xterm-c"
+                  tabindex="-1"
+                  data-lang="c"
+                >
+                  C
+                </button>
+              </div>
+              <div class="code-tabs-actions">
+                <button type="button" class="code-tab-btn" data-copy>Copy</button>
+              </div>
+            </div>
+            <div class="code-tab-panels">
+              <div
+                role="tabpanel"
+                id="ui-code-panel-xterm-tsx"
+                aria-labelledby="ui-code-xterm-tsx"
+                tabindex="0"
+              >
+                <pre><code class="language-tsx">import { Terminal, unicode15 } from &quot;../../modules/terminal/xterm&quot;;
 
 const terminal = new Terminal({
   allowProposedApi: true,
@@ -1292,7 +2024,16 @@ export default (
       {screen}
     &lt;/section&gt;
   &lt;/window&gt;
-);</code></pre></div><div role="tabpanel" id="ui-code-panel-xterm-jsx" aria-labelledby="ui-code-xterm-jsx" tabindex="0" hidden><pre><code class="language-jsx">import { Terminal, unicode15 } from &quot;../../modules/terminal/xterm&quot;;
+);</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-xterm-jsx"
+                aria-labelledby="ui-code-xterm-jsx"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-jsx">import { Terminal, unicode15 } from &quot;../../modules/terminal/xterm&quot;;
 
 const terminal = new Terminal({
   allowProposedApi: true,
@@ -1359,7 +2100,16 @@ export default (
       {screen}
     &lt;/section&gt;
   &lt;/window&gt;
-);</code></pre></div><div role="tabpanel" id="ui-code-panel-xterm-lua" aria-labelledby="ui-code-xterm-lua" tabindex="0" hidden><pre><code class="language-lua">--!view
+);</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-xterm-lua"
+                aria-labelledby="ui-code-xterm-lua"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-lua">--!view
 local xterm = require(&quot;../../modules/terminal/xterm&quot;)
 local terminal = xterm.Terminal(table.torecord({
   allowProposedApi = true,
@@ -1421,7 +2171,16 @@ return element(&quot;window&quot;, { title = &quot;Terminal lab&quot;, w = 520, 
       button(&quot;xterm-colors&quot;, &quot;Colors&quot;, colors),
       button(&quot;xterm-history&quot;, &quot;History&quot;, history),
       button(&quot;xterm-reset&quot;, &quot;Reset&quot;, reset)),
-    terminal.open()))</code></pre></div><div role="tabpanel" id="ui-code-panel-xterm-c" aria-labelledby="ui-code-xterm-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;zx.h&gt;
+    terminal.open()))</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-xterm-c"
+                aria-labelledby="ui-code-xterm-c"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-c">#include &lt;zx.h&gt;
 
 #define prompt &quot;\033[1;38;2;120;232;187mzx &gt; \033[0m&quot;
 
@@ -1499,69 +2258,326 @@ Value zx_view(void) {
       zx_list(bar, zx_call(zx_get(terminal, &quot;open&quot;))));
   return element(&quot;window&quot;, zx_props(&quot;title&quot;, &quot;Terminal lab&quot;, &quot;w&quot;, 520, &quot;h&quot;, 278),
                  zx_list(section));
-}</code></pre></div></div>
-</div></div>
-</section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-raylib" aria-labelledby="ui-tab-raylib" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>raylib</h2>
-      <p class="ui-scope">raylib C API</p>
-    </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/raylib">Open the live example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://www.raylib.com/cheatsheet/cheatsheet.html" title="reference: pinned 6.2">6.2<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <div class="ui-detail-grid"><div class="ui-stage">
-  <div class="preview" data-view="raylib" data-runtime="/assets/framework-runtime/raylib-ts-gallery.js?v=5c9ab15874ca" data-title="raylib">
-    <span role="status">Loading preview…</span>
-  </div>
-  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
-</div><div class="code-tabs" data-code-tabs>
-  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="raylib example language"><button type="button" role="tab" id="ui-code-raylib-ts" aria-selected="true" aria-controls="ui-code-panel-raylib-ts" tabindex="0" data-lang="ts">TypeScript</button><button type="button" role="tab" id="ui-code-raylib-js" aria-selected="false" aria-controls="ui-code-panel-raylib-js" tabindex="-1" data-lang="js">JavaScript</button><button type="button" role="tab" id="ui-code-raylib-lua" aria-selected="false" aria-controls="ui-code-panel-raylib-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-raylib-c" aria-selected="false" aria-controls="ui-code-panel-raylib-c" tabindex="-1" data-lang="c">C</button><button type="button" role="tab" id="ui-code-raylib-java" aria-selected="false" aria-controls="ui-code-panel-raylib-java" tabindex="-1" data-lang="java">Java</button><button type="button" role="tab" id="ui-code-raylib-py" aria-selected="false" aria-controls="ui-code-panel-raylib-py" tabindex="-1" data-lang="py">Python</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
-  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-raylib-ts" aria-labelledby="ui-code-raylib-ts" tabindex="0"><pre><code class="language-ts">import { Raylib } from &quot;../../modules/raylib/raylib.c&quot;;
+}</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        class="ui-detail"
+        role="tabpanel"
+        id="ui-panel-raylib"
+        aria-labelledby="ui-tab-raylib"
+        hidden
+      >
+        <div class="ui-detail-head">
+          <div>
+            <h2>raylib</h2>
+            <p class="ui-scope">raylib C API</p>
+          </div>
+          <div class="ui-links">
+            <a class="ui-action" href="/examples/raylib"
+              >Open the live example <span aria-hidden="true">→</span></a
+            ><a
+              class="card-reference"
+              href="https://www.raylib.com/cheatsheet/cheatsheet.html"
+              title="reference: pinned 6.2"
+              >6.2<span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </div>
+        <div class="ui-detail-grid">
+          <div class="ui-stage">
+            <div
+              class="preview"
+              data-view="raylib"
+              data-runtime="/assets/framework-runtime/raylib-ts-gallery.js?v=5c9ab15874ca"
+              data-title="raylib"
+            >
+              <span role="status">Loading preview…</span>
+            </div>
+            <div class="ui-stage-bar">
+              <span>Live preview</span
+              ><button type="button" class="plain" data-reset>Reset</button>
+            </div>
+          </div>
+          <div class="code-tabs" data-code-tabs>
+            <div class="code-tabs-bar">
+              <div
+                class="code-tab-list"
+                role="tablist"
+                aria-label="raylib example language"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  id="ui-code-raylib-ts"
+                  aria-selected="true"
+                  aria-controls="ui-code-panel-raylib-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-raylib-js"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-raylib-js"
+                  tabindex="-1"
+                  data-lang="js"
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-raylib-lua"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-raylib-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-raylib-c"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-raylib-c"
+                  tabindex="-1"
+                  data-lang="c"
+                >
+                  C</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-raylib-java"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-raylib-java"
+                  tabindex="-1"
+                  data-lang="java"
+                >
+                  Java</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-raylib-py"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-raylib-py"
+                  tabindex="-1"
+                  data-lang="py"
+                >
+                  Python
+                </button>
+              </div>
+              <div class="code-tabs-actions">
+                <button type="button" class="code-tab-btn" data-copy>Copy</button>
+              </div>
+            </div>
+            <div class="code-tab-panels">
+              <div
+                role="tabpanel"
+                id="ui-code-panel-raylib-ts"
+                aria-labelledby="ui-code-raylib-ts"
+                tabindex="0"
+              >
+                <pre><code class="language-ts">import { Raylib } from &quot;../../modules/raylib/raylib.c&quot;;
 
 export function sample(step: number) {
   return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0);
-}</code></pre></div><div role="tabpanel" id="ui-code-panel-raylib-js" aria-labelledby="ui-code-raylib-js" tabindex="0" hidden><pre><code class="language-js">import { Raylib } from &quot;../../modules/raylib/raylib.c&quot;;
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-raylib-js"
+                aria-labelledby="ui-code-raylib-js"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-js">import { Raylib } from &quot;../../modules/raylib/raylib.c&quot;;
 
 export function sample(step) {
   return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0);
-}</code></pre></div><div role="tabpanel" id="ui-code-panel-raylib-lua" aria-labelledby="ui-code-raylib-lua" tabindex="0" hidden><pre><code class="language-lua">local Raylib = require(&quot;../../modules/raylib/raylib.c&quot;).Raylib
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-raylib-lua"
+                aria-labelledby="ui-code-raylib-lua"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-lua">local Raylib = require(&quot;../../modules/raylib/raylib.c&quot;).Raylib
 
 return function(step)
   return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0)
-end</code></pre></div><div role="tabpanel" id="ui-code-panel-raylib-c" aria-labelledby="ui-code-raylib-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;raylib.h&gt;
+end</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-raylib-c"
+                aria-labelledby="ui-code-raylib-c"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-c">#include &lt;raylib.h&gt;
 
 double sample(double step) {
   Color start = GetColor(0x153967ff), end = GetColor(0x64efbaff);
   return (unsigned int)ColorToInt(ColorLerp(start, end, step / 8.0));
-}</code></pre></div><div role="tabpanel" id="ui-code-panel-raylib-java" aria-labelledby="ui-code-raylib-java" tabindex="0" hidden><pre><code class="language-java">import org.ziran.Raylib;
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-raylib-java"
+                aria-labelledby="ui-code-raylib-java"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-java">import org.ziran.Raylib;
 
 public class Sample {
     public static double sample(int step) {
         return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0);
     }
-}</code></pre></div><div role="tabpanel" id="ui-code-panel-raylib-py" aria-labelledby="ui-code-raylib-py" tabindex="0" hidden><pre><code class="language-py">from api import Raylib
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-raylib-py"
+                aria-labelledby="ui-code-raylib-py"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-py">from api import Raylib
 
 def sample(step):
-    return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0)</code></pre></div></div>
-</div></div>
-</section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-raygui" aria-labelledby="ui-tab-raygui" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>raygui</h2>
-      <p class="ui-scope">raygui C API</p>
-    </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/raygui">Open the live example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://github.com/raysan5/raygui/blob/5.0/src/raygui.h" title="reference: pinned 5.0">5.0<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <div class="ui-detail-grid"><div class="ui-stage">
-  <div class="preview" data-view="raygui" data-runtime="/assets/framework-runtime/raygui-ts-gallery.js?v=a9ce897ba651" data-title="raygui">
-    <span role="status">Loading preview…</span>
-  </div>
-  <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
-</div><div class="code-tabs" data-code-tabs>
-  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" aria-label="raygui example language"><button type="button" role="tab" id="ui-code-raygui-ts" aria-selected="true" aria-controls="ui-code-panel-raygui-ts" tabindex="0" data-lang="ts">TypeScript</button><button type="button" role="tab" id="ui-code-raygui-js" aria-selected="false" aria-controls="ui-code-panel-raygui-js" tabindex="-1" data-lang="js">JavaScript</button><button type="button" role="tab" id="ui-code-raygui-lua" aria-selected="false" aria-controls="ui-code-panel-raygui-lua" tabindex="-1" data-lang="lua">Lua</button><button type="button" role="tab" id="ui-code-raygui-c" aria-selected="false" aria-controls="ui-code-panel-raygui-c" tabindex="-1" data-lang="c">C</button><button type="button" role="tab" id="ui-code-raygui-java" aria-selected="false" aria-controls="ui-code-panel-raygui-java" tabindex="-1" data-lang="java">Java</button><button type="button" role="tab" id="ui-code-raygui-py" aria-selected="false" aria-controls="ui-code-panel-raygui-py" tabindex="-1" data-lang="py">Python</button></div><div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>
-  <div class="code-tab-panels"><div role="tabpanel" id="ui-code-panel-raygui-ts" aria-labelledby="ui-code-raygui-ts" tabindex="0"><pre><code class="language-ts">import { Raygui } from &quot;../../modules/raylib/raygui.c&quot;;
+    return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0)</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        class="ui-detail"
+        role="tabpanel"
+        id="ui-panel-raygui"
+        aria-labelledby="ui-tab-raygui"
+        hidden
+      >
+        <div class="ui-detail-head">
+          <div>
+            <h2>raygui</h2>
+            <p class="ui-scope">raygui C API</p>
+          </div>
+          <div class="ui-links">
+            <a class="ui-action" href="/examples/raygui"
+              >Open the live example <span aria-hidden="true">→</span></a
+            ><a
+              class="card-reference"
+              href="https://github.com/raysan5/raygui/blob/5.0/src/raygui.h"
+              title="reference: pinned 5.0"
+              >5.0<span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </div>
+        <div class="ui-detail-grid">
+          <div class="ui-stage">
+            <div
+              class="preview"
+              data-view="raygui"
+              data-runtime="/assets/framework-runtime/raygui-ts-gallery.js?v=a9ce897ba651"
+              data-title="raygui"
+            >
+              <span role="status">Loading preview…</span>
+            </div>
+            <div class="ui-stage-bar">
+              <span>Live preview</span
+              ><button type="button" class="plain" data-reset>Reset</button>
+            </div>
+          </div>
+          <div class="code-tabs" data-code-tabs>
+            <div class="code-tabs-bar">
+              <div
+                class="code-tab-list"
+                role="tablist"
+                aria-label="raygui example language"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  id="ui-code-raygui-ts"
+                  aria-selected="true"
+                  aria-controls="ui-code-panel-raygui-ts"
+                  tabindex="0"
+                  data-lang="ts"
+                >
+                  TypeScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-raygui-js"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-raygui-js"
+                  tabindex="-1"
+                  data-lang="js"
+                >
+                  JavaScript</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-raygui-lua"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-raygui-lua"
+                  tabindex="-1"
+                  data-lang="lua"
+                >
+                  Lua</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-raygui-c"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-raygui-c"
+                  tabindex="-1"
+                  data-lang="c"
+                >
+                  C</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-raygui-java"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-raygui-java"
+                  tabindex="-1"
+                  data-lang="java"
+                >
+                  Java</button
+                ><button
+                  type="button"
+                  role="tab"
+                  id="ui-code-raygui-py"
+                  aria-selected="false"
+                  aria-controls="ui-code-panel-raygui-py"
+                  tabindex="-1"
+                  data-lang="py"
+                >
+                  Python
+                </button>
+              </div>
+              <div class="code-tabs-actions">
+                <button type="button" class="code-tab-btn" data-copy>Copy</button>
+              </div>
+            </div>
+            <div class="code-tab-panels">
+              <div
+                role="tabpanel"
+                id="ui-code-panel-raygui-ts"
+                aria-labelledby="ui-code-raygui-ts"
+                tabindex="0"
+              >
+                <pre><code class="language-ts">import { Raygui } from &quot;../../modules/raylib/raygui.c&quot;;
 
 export function sample(step: number) {
   Raygui.GuiSetStyle(0, 1, 0x315987ff);
@@ -1570,7 +2586,16 @@ export function sample(step: number) {
   Raygui.GuiSetStyle(2, 10, 0x626c7aff);
   Raygui.GuiSetState(step);
   return Raygui.GuiGetStyle(2, 1 + 3 * Raygui.GuiGetState());
-}</code></pre></div><div role="tabpanel" id="ui-code-panel-raygui-js" aria-labelledby="ui-code-raygui-js" tabindex="0" hidden><pre><code class="language-js">import { Raygui } from &quot;../../modules/raylib/raygui.c&quot;;
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-raygui-js"
+                aria-labelledby="ui-code-raygui-js"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-js">import { Raygui } from &quot;../../modules/raylib/raygui.c&quot;;
 
 export function sample(step) {
   Raygui.GuiSetStyle(0, 1, 0x315987ff);
@@ -1579,7 +2604,16 @@ export function sample(step) {
   Raygui.GuiSetStyle(2, 10, 0x626c7aff);
   Raygui.GuiSetState(step);
   return Raygui.GuiGetStyle(2, 1 + 3 * Raygui.GuiGetState());
-}</code></pre></div><div role="tabpanel" id="ui-code-panel-raygui-lua" aria-labelledby="ui-code-raygui-lua" tabindex="0" hidden><pre><code class="language-lua">local Raygui = require(&quot;../../modules/raylib/raygui.c&quot;).Raygui
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-raygui-lua"
+                aria-labelledby="ui-code-raygui-lua"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-lua">local Raygui = require(&quot;../../modules/raylib/raygui.c&quot;).Raygui
 
 return function(step)
   Raygui.GuiSetStyle(0, 1, 0x315987ff)
@@ -1588,7 +2622,16 @@ return function(step)
   Raygui.GuiSetStyle(2, 10, 0x626c7aff)
   Raygui.GuiSetState(step)
   return Raygui.GuiGetStyle(2, 1 + 3 * Raygui.GuiGetState())
-end</code></pre></div><div role="tabpanel" id="ui-code-panel-raygui-c" aria-labelledby="ui-code-raygui-c" tabindex="0" hidden><pre><code class="language-c">#include &lt;raygui.h&gt;
+end</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-raygui-c"
+                aria-labelledby="ui-code-raygui-c"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-c">#include &lt;raygui.h&gt;
 
 double sample(double step) {
   GuiSetStyle(0, 1, 0x315987ff);
@@ -1597,7 +2640,16 @@ double sample(double step) {
   GuiSetStyle(2, 10, 0x626c7aff);
   GuiSetState(step);
   return GuiGetStyle(2, 1 + 3 * GuiGetState());
-}</code></pre></div><div role="tabpanel" id="ui-code-panel-raygui-java" aria-labelledby="ui-code-raygui-java" tabindex="0" hidden><pre><code class="language-java">import org.ziran.Raygui;
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-raygui-java"
+                aria-labelledby="ui-code-raygui-java"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-java">import org.ziran.Raygui;
 
 public class Sample {
     public static double sample(int step) {
@@ -1608,7 +2660,16 @@ public class Sample {
         Raygui.GuiSetState(step);
         return Raygui.GuiGetStyle(2, 1 + 3 * Raygui.GuiGetState());
     }
-}</code></pre></div><div role="tabpanel" id="ui-code-panel-raygui-py" aria-labelledby="ui-code-raygui-py" tabindex="0" hidden><pre><code class="language-py">from api import Raygui
+}</code></pre>
+              </div>
+              <div
+                role="tabpanel"
+                id="ui-code-panel-raygui-py"
+                aria-labelledby="ui-code-raygui-py"
+                tabindex="0"
+                hidden
+              >
+                <pre><code class="language-py">from api import Raygui
 
 def sample(step):
     Raygui.GuiSetStyle(0, 1, 0x315987ff)
@@ -1616,23 +2677,48 @@ def sample(step):
     Raygui.GuiSetStyle(2, 7, 0x633aa6ff)
     Raygui.GuiSetStyle(2, 10, 0x626c7aff)
     Raygui.GuiSetState(step)
-    return Raygui.GuiGetStyle(2, 1 + 3 * Raygui.GuiGetState())</code></pre></div></div>
-</div></div>
-</section>
+    return Raygui.GuiGetStyle(2, 1 + 3 * Raygui.GuiGetState())</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
       <section class="ui-builtin">
         <h2>Built into the engine</h2>
-        <p>Dialogs, popovers, tooltips, virtual lists, a Markdown rich editor and an icon
-          sheet live in <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/ui">modules/ui</a>
+        <p>
+          Dialogs, popovers, tooltips, virtual lists, a Markdown rich editor and an icon
+          sheet live in
+          <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/ui"
+            >modules/ui</a
+          >
           (<a href="/docs/ui-components">guide</a>). The Material theme ships as
-          <a href="/mui">ziran/mui</a> with a <a href="/mui/theme">theme editor</a>.</p>
+          <a href="/mui">ziran/mui</a> with a <a href="/mui/theme">theme editor</a>.
+        </p>
       </section>
     </main>
     <footer>
       <div class="footer-top">
-        <a class="brand" href="index.html"><img class="brand-icon" src="assets/logo-capybara.png" alt="" width="36" height="36" /><span>Ziran</span></a>
-        <nav aria-label="Footer"><a href="get-started.html">Get started</a><a href="examples.html">Examples</a><a href="ui.html">UI</a><a href="docs.html">Docs</a><a href="coverage.html">Coverage</a><a href="index.html#support">Support</a><a href="showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav>
+        <a class="brand" href="index.html"
+          ><img
+            class="brand-icon"
+            src="assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="get-started.html">Get started</a><a href="examples.html">Examples</a
+          ><a href="ui.html">UI</a><a href="docs.html">Docs</a
+          ><a href="coverage.html">Coverage</a><a href="index.html#support">Support</a
+          ><a href="showcase.html">Showcase</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
       </div>
-      <div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
     </footer>
   </body>
 </html>

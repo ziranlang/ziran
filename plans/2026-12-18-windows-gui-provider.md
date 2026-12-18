@@ -80,3 +80,57 @@ never touch the real desktop (private displays only).
       the X11 damage/buffer-age path untouched by the Windows slices.
 - [ ] The old plan's Direct2D section is retired in its file once this
       plan's slice 1 lands.
+
+## Slice report — 2026-12-18
+
+**Landed.** Slices 1-4 (12845f3a6, 7093b077c+f7eef3cb5, 92f757f14,
+b2e90b2fe) were absorbed into the rev-2 landing (b5f1ddaf2); slice 5 is
+pushed as 181bc2fd9: the graphical runner (WINDOWS_UI_HOST mirrors
+build.c's driver_ui_core_sources under the runner's ZIRAN_UI prepare),
+toolchain.py --cross ANGLE provisioning through .angle-cross.stamp,
+tests/windows/gui.py headless checks for both flavors (window, posted
+clicks, ignored outside click, resize, cover/uncover, WM_CLOSE; input
+only as window messages, pixels only from a private X server's root),
+WM_PAINT → PlatformExpose parity, run.py staging of the ANGLE runtime
+DLLs plus file-based output capture, and driver capture windows so the
+pixel checks never race the cover or WM_CLOSE.
+
+**Gate on the export (committed-state) build.** make windows ✓; pixels.py
+✓ (ANGLE/D3D11 fixture within stated bounds); gui.py ✓ both flavors after
+one more fix — the suite caught slice 4's landed fonts.c regression:
+NATURAL rendering reports coverage through the ClearType 3x1 texture, so
+rasterizing into the 1x1 alias texture returned empty bounds and no
+glyph ink ever reached the label; slice 5 averages the three subpixel
+bytes into one grayscale byte. The committed-state gate caught it; the
+worktree build still carried the uncommitted fix and looked green.
+
+**CLI suite (run.py) blocked outside this lane.** Every step passes
+through the relocated-package launch; providers.py's first step dies
+with `ZX01 invalid table index at byte 312` — the committed compiler's
+self-verification rejecting its own provider image. Same class as
+windows.yml CI 7595/7599 (byte 12004 on examples/core/app), attributed
+by the zx01 lane as compiler-realm; this lane's files are inert for it
+(runner.c is `#ifdef ZIRAN_UI`-guarded; fixture images byte-identical
+from both compilers). Rerun once the compiler table fix lands.
+
+**Wine pipe trap root-caused.** The CLI suite hung 240 s at the first
+`--call` because the first graphical process in a fresh prefix makes
+Wine spawn explorer.exe /desktop, which inherits that process's pipe
+handles and never closes them; run.py now captures through files, as
+gui.py already did. Verified by pipe-inode holder dump.
+
+**Input-wake verification (main-gpu-input-wake-1218-1).** Measured on
+Xvfb with an XTEST click and an in-process XGetImage box sampler, Wine's
+GetTickCount domain calibrated through a stamped motion:
+XTest→WM_LBUTTONDOWN ±2 ms — the message pump is event-driven
+(MsgWaitForMultipleObjectsEx wakes on input; no poll grid);
+down→eglSwapBuffers return 1-5 ms — when idle, committed host.c draws in
+the same iteration (idle leaves next_frame stale-past). Clicks carry no
+PlatformWake on either platform, so a click arriving mid-cadence waits
+out the remainder of the 16 ms tick; the GPU/UI lane's uncommitted
+host.c change (zeroing on `event & ~PlatformMove`) covers that case and
+is theirs to land. Glyph-visible latency totals 15-32 ms; the residual
+13-32 ms is Wine's D3D11→X11 present pacing after eglSwapBuffers
+returns — outside app code, identical for both flavors, unchanged by
+eglSwapInterval 0 vs 1 (x11/gpu.c and windows/gpu.c both set interval 1,
+so the present path is at parity). Probe: work/windows/tmp/latency.

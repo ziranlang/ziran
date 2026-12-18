@@ -1084,6 +1084,21 @@ public class ZxActivity extends ResultActivity {
             return;
         }
         systemBarsConfigured = true;
+        configureSystemBars();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // SystemUI re-applies bar appearance when the keyguard or the shade
+        // goes away, which can leave dark icons over the black bars. Assert
+        // the configured look again on every focus gain.
+        if (hasFocus && systemBarsConfigured &&
+            Looper.myLooper() == Looper.getMainLooper())
+            configureSystemBars();
+    }
+
+    private void configureSystemBars() {
         root.setBackgroundColor(Color.BLACK);
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);

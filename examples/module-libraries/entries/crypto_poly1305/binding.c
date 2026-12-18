@@ -7,12 +7,10 @@ static Value is_undefined(Value value) {
 static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
-  zxv_export("_isUndefined", zx_get(api, "_isUndefined"), "(value: any) => boolean");
-  zxv_export("_record",
-             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"),
-             "(...pairs: any[]) => any");
+  zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
+  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value v_poly1305 = zx_import("../../../../modules/crypto/poly1305.ts", "poly1305");
   zx_set(api, "poly1305", v_poly1305);
-  zxv_export("poly1305", v_poly1305, "any");
-  zxv_export("Library", api, "{ _isUndefined(value: any): boolean; poly1305: any }");
+  zxv_export("poly1305", v_poly1305);
+  zxv_export("Library", api);
 }

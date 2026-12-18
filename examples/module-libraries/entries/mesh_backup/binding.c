@@ -7,14 +7,11 @@ static Value is_undefined(Value value) {
 static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
-  zxv_export("_isUndefined", zx_get(api, "_isUndefined"), "(value: any) => boolean");
-  zxv_export("_record",
-             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"),
-             "(...pairs: any[]) => any");
+  zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
+  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value v_recoveryKeys =
       zx_import("../../../../modules/mesh/backup.ts", "recoveryKeys");
   zx_set(api, "recoveryKeys", v_recoveryKeys);
-  zxv_export("recoveryKeys", v_recoveryKeys, "any");
-  zxv_export("Library", api,
-             "{ _isUndefined(value: any): boolean; recoveryKeys: any }");
+  zxv_export("recoveryKeys", v_recoveryKeys);
+  zxv_export("Library", api);
 }

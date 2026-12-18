@@ -2,7 +2,7 @@
 
 static void zx_module_init(void) {
   Value recognize = zx_import("ziran/ocr/ocr.ts", "recognize");
-  zxv_export("recognize", recognize, "(handle: number) => any");
+  zxv_export("recognize", recognize);
   Value api = zx_props("recognize", recognize);
-  zxv_export("Ocr", api, "{ recognize(handle: number): any }");
+  zxv_export("Ocr", api);
 }

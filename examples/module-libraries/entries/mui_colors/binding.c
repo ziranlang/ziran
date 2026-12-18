@@ -7,33 +7,28 @@ static Value is_undefined(Value value) {
 static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
-  zxv_export("_isUndefined", zx_get(api, "_isUndefined"), "(value: any) => boolean");
-  zxv_export("_record",
-             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"),
-             "(...pairs: any[]) => any");
+  zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
+  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value v_contrastRatio =
       zx_import("../../../../modules/mui/colors.ts", "contrastRatio");
   zx_set(api, "contrastRatio", v_contrastRatio);
-  zxv_export("contrastRatio", v_contrastRatio, "any");
+  zxv_export("contrastRatio", v_contrastRatio);
   Value v_contrastText = zx_import("../../../../modules/mui/colors.ts", "contrastText");
   zx_set(api, "contrastText", v_contrastText);
-  zxv_export("contrastText", v_contrastText, "any");
+  zxv_export("contrastText", v_contrastText);
   Value v_createPalette =
       zx_import("../../../../modules/mui/colors.ts", "createPalette");
   zx_set(api, "createPalette", v_createPalette);
-  zxv_export("createPalette", v_createPalette, "any");
+  zxv_export("createPalette", v_createPalette);
   Value v_luminance = zx_import("../../../../modules/mui/colors.ts", "luminance");
   zx_set(api, "luminance", v_luminance);
-  zxv_export("luminance", v_luminance, "any");
+  zxv_export("luminance", v_luminance);
   Value v_mixColor = zx_import("../../../../modules/mui/colors.ts", "mixColor");
   zx_set(api, "mixColor", v_mixColor);
-  zxv_export("mixColor", v_mixColor, "any");
+  zxv_export("mixColor", v_mixColor);
   Value v_normalizeColor =
       zx_import("../../../../modules/mui/colors.ts", "normalizeColor");
   zx_set(api, "normalizeColor", v_normalizeColor);
-  zxv_export("normalizeColor", v_normalizeColor, "any");
-  zxv_export(
-      "Library", api,
-      "{ _isUndefined(value: any): boolean; contrastRatio: any; contrastText: any; "
-      "createPalette: any; luminance: any; mixColor: any; normalizeColor: any }");
+  zxv_export("normalizeColor", v_normalizeColor);
+  zxv_export("Library", api);
 }

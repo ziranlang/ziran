@@ -669,3 +669,69 @@ records, zx_unknown/zx_nothing scalar annotations (descriptor 15/14), exports
 as typed prototypes (`zx_boolean validLinkName(zx_string value)`); named
 union for `(() => void) | undefined` returns. Conversion of the 51 modules
 holds until Main approves the sketch.
+
+## 2026-12-18 night: consolidation accepted, practice unblocked, converter corpus green
+
+Accepted main-consolidate-1218-1 (checker queue, republish thread, windows
+thread added to this lane; sketch approved with the annotation form). (d)
+landed first: the directive's premise had drifted — http text.ts still has
+all seven type re-exports and practice has no level-publications.ts. Real
+break: importers of ziran/app/links resolve to links.ts (TS prefers the
+source file over the view), and that shim re-exported only runtime names —
+48 of practice's 49 tsc errors came from that, including the ImportReceipt
+'status' TS2353s (practice's own interface extends LinkReceipt). Fixed
+modules/app 9b8bd23 (links.ts re-exports the view's 18 public types) and
+waozi/entity 16d7ee6 (f48302f had added a dead `waozi/entity/wallet-funding`
+import — a path that never existed; pointed at the committed
+wallet-funding-disabled stub). practice tsc 49 errors → 0, exit 0. Both
+pushed; apps lane can rerun its chain.
+
+Slice 2 converter skeleton (work/spec/scratch/views_to_c.py) now parses and
+emits ALL 98 recoverable old-view files — zero failures. Grammar covered:
+generic interfaces/aliases, generic fn types, generic call/construct
+signatures, mapped types, intersections, rest params, defaults, nested
+generics (tokenizer splits >>), leading-pipe unions, re-export/import/
+default lines. Deferred-at-emit counts over the corpus: arrays 485 (ZX_ARRAY
+marker), value-consts 377 (extern const TypeName name), inline objects 119 /
+general unions 108 / intersections 108 (converter-named structs/unions/
+enums), generics 47 (slice 3), tuples 26, T|undefined 12, call sigs 4,
+literals 3, mapped 2, construct 1, indexed access 1. make check rerun green
+end-to-end (exit 0, 127 interfaces). Design doc (work/spec/slice2-design.md)
+updated with the approved decisions. Next: compiler side — ziran_value.h
+annotation macros, C99 parse hooks (annotation recording during struct
+member/prototype parse), CType→descriptor emit path in type_records.c —
+then the 4 lost-name modules first (react, clipboard, zip, cui), gate, and
+the rest in census order.
+
+## 2026-12-18 night: consolidation accepted, practice unblocked, converter corpus green
+
+Accepted main-consolidate-1218-1 (checker queue, republish thread, windows
+thread added to this lane; sketch approved with the annotation form). (d)
+landed first: the directive's premise had drifted — http text.ts still has
+all seven type re-exports and practice has no level-publications.ts. Real
+break: importers of ziran/app/links resolve to links.ts (TS prefers the
+source file over the view), and that shim re-exported only runtime names —
+48 of practice's 49 tsc errors came from that, including the ImportReceipt
+'status' TS2353s (practice's own interface extends LinkReceipt). Fixed
+modules/app 9b8bd23 (links.ts re-exports the view's 18 public types) and
+waozi/entity 16d7ee6 (f48302f had added a dead `waozi/entity/wallet-funding`
+import — a path that never existed; pointed at the committed
+wallet-funding-disabled stub). practice tsc 49 errors → 0, exit 0. Both
+pushed; apps lane can rerun its chain.
+
+Slice 2 converter skeleton (work/spec/scratch/views_to_c.py) now parses and
+emits ALL 98 recoverable old-view files — zero failures. Grammar covered:
+generic interfaces/aliases, generic fn types, generic call/construct
+signatures, mapped types, intersections, rest params, defaults, nested
+generics (tokenizer splits >>), leading-pipe unions, re-export/import/
+default lines. Deferred-at-emit counts over the corpus: arrays 485 (ZX_ARRAY
+marker), value-consts 377 (extern const TypeName name), inline objects 119 /
+general unions 108 / intersections 108 (converter-named structs/unions/
+enums), generics 47 (slice 3), tuples 26, T|undefined 12, call sigs 4,
+literals 3, mapped 2, construct 1, indexed access 1. make check rerun green
+end-to-end (exit 0, 127 interfaces). Design doc (work/spec/slice2-design.md)
+updated with the approved decisions. Next: compiler side — ziran_value.h
+annotation macros, C99 parse hooks (annotation recording during struct
+member/prototype parse), CType→descriptor emit path in type_records.c —
+then the 4 lost-name modules first (react, clipboard, zip, cui), gate, and
+the rest in census order.

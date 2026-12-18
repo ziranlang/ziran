@@ -39,8 +39,10 @@ jobs:
       - run: npm ci
       - name: Check dependencies, shared algorithms, output and performance budgets
         run: npm run check:core
+      - name: Install the app example's locked packages
+        run: cd examples/core/app && ../../../ziran update
       - name: Verify the core directory matches the SDK
         run: |
           npm run site:core
           npm run site:core -- --check-examples --offline
-          git diff --exit-code -- site/core.html site/core/ site/sitemap.xml
+          git diff --exit-code -- site/core.html site/core/ site/sitemap.xml examples/core/app/ziran.lock

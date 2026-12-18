@@ -58,6 +58,47 @@ Main when slices land.
   body background). chain6 re-runs MUI + React for cover; CUI 20/20 and
   make check already passed with the place() half of the fix.
 
+## Landed (2026-12-18 ~03:30, pushed d36055fea..5cf60bd9d)
+
+Gates on the committed tree: MUI 260/260, React 83/83, CUI 20/20, make
+check clean. Commits, all Waozi only:
+- 7529972dc — Wire the C UI core for the web canvas switch (slice 1: C
+  core, web C layer, semantics/inspect sources, natives viewSources).
+- 08c128798 — Draw input-method composition underlines in the web editor.
+- 374c72bef — Switch the web host runtime to the C renderer (slice 2: web
+  TS host, deletions of the TS scene layers, coverage suites, browser
+  tests, tools; includes the place() foreign-node fix, the mirror z-index
+  layering and the 120 s web compile timeout).
+- 35ec90123 — Run the site gallery on the shared web runtime (slice 3).
+- 5cf60bd9d — Report the GPU/UI lane's web-switch landing.
+
+The gallery runtime dirs are gitignored deploy outputs; the rebuilt
+mui/cui/raylib-ts/raygui-ts runtimes are verified in headless Chromium,
+not committed.
+
+## Gallery verification (2026-12-18 ~04:00)
+
+**All four runtimes PASS in headless Chromium: mui, cui, raylib-ts,
+raygui-ts — zero console errors, painted pixels on every canvas.** The
+runtimes are rebuilt from the current tree (gitignored deploy outputs,
+not committed); the fixes below landed as ba68777a2. Post-fix gates
+(chain8, ~04:15): MUI 260/260, React 83/83, CUI 20/20 behavior cases,
+make check clean. First drive found three web-switch gaps:
+- **document host missing in sync builds** (`src/platform/web/native.c`):
+  the doc builtins were installed inside the async guard, so the CUI
+  gallery's sync runtime answered document.querySelector from value.c's
+  "requires a DOM host". install_document now covers the ZX_NO_ASYNC
+  branch, and querySelector("html"/":root"/"body") resolves through a new
+  Module.zxRootId bridge to the host document's real ids — that id is how
+  the gallery picks the view and palette.
+- **gallery sizing raced the mirror** (`site/assets/gallery.js`): the
+  preview-ready handler sized off the first main/[data-ziran-node]
+  immediately, before the mirror's first update — raylib/raygui got a
+  null view and a ResizeObserver pageerror. The lookup now waits briefly
+  and falls back to the runtime canvas.
+- Drive-harness fix (private script): gallery iframes stay hidden until
+  sized, so the wait uses state "attached".
+
 ## In flight
 
 - avatar-unavailable-image-initial trap: FIXED. ASAN (private
@@ -68,8 +109,8 @@ Main when slices land.
   Fix: dispose_node no longer frees image_url; the pool owns the string
   (tree.c). Verified: native ASAN run clean 120 s; web probe renders
   0/T with zero console errors; MUI suite 260/260 (chain3, 02:0x).
-- MUI suite rerun (260), React suite (83), CUI suite (20) after the C-core
-  changes; make check; web GPU tests; app builds.
+- Suite gates after the C-core changes: DONE (chain8, above). Web GPU
+  tests and app builds still to re-confirm.
 - account-forms click latency: bisect harness prepared in
   /mnt/storage/Projects/tmp/ziran-bisect-1217 (private clone; threshold 45 ms,
   baseline 24.7 ms, current 76.7 ms). Suspects: document stylesheet swap on

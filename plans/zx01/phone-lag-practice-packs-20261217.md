@@ -113,6 +113,68 @@ On the insets lane's handover build — Breeze xyz.waozi.inbe.debug 0.1.23-dev
   my own adb command lines echoed into the log). The working build stays
   installed; Diary left clean; voice back on the default.
 
+## Perf fixes measured on the Moto (12-18, session lane)
+
+Three render-path slices (uncommitted in this lane's fixroot): css_variable
+hash-prefilter in `values.c`, per-build atlas rehash/blit cache + large-image
+texture cache + per-scene pixels-hash memo in `scene.c`, and a sub-pixel
+scroll accumulator in `ZxActivity.java`.
+
+- **Startup crash resolved — not the slices.** This lane's first profile APK
+  SIGSEGV'd at launch (`fn_zx_14313`, http/client.c, null+0x108). Control
+  builds proved the cause: a pure-yesterday-HEAD APK (the three slices
+  reverted) crashes identically, while the insets lane's proven ~02:06
+  working-tree state runs clean — the yesterday compiler/runtime snapshot
+  crashes on Android at the first http-module activity (direct cross-module
+  call into http/text.c, NEON zero-fill store abort; faulting pc/registers
+  unreliable under NEON imprecise stores). This lane's fixroot now ports that
+  proven src/ + Makefile wholesale, with the three slices re-applied on top.
+- **Aligned build verified** (breeze-profile.apk 82,789,786 bytes, vc31,
+  debuggable, proven src + practice aligned to the insets apps so the pack
+  bins ship): cold start ok, zero fatal signals, Lessons dialog opens, both
+  figure packs render, and a full lesson ("Arm and shoulder circles" 1m00s)
+  plays to the Results screen. One quirk: the card's Start Practice tap at
+  (190,1162) did not respond on this build — the dialog opens fine via the
+  sliders icon; chase under the render-loop slice, not a blocker.
+- **Scroll (Lessons dialog, same 8-swipe script as the ~100 ms baseline):**
+  present p50 ≈ 104 ms — no regression, and no pacing win; scroll and
+  playback both pace at ~10 fps regardless of load, pointing at the render
+  loop's tick as the pacing lever (pending slice). CPU during the 26 s
+  capture fell to 9,757 samples vs 15,376–20,557 on pre-aligned builds for
+  the identical script (~35% less CPU busy per gesture). App-leaf shares:
+  css-var machinery ≈ 13% (css_variable 4.7 + css_declaration 1.9 +
+  css_variables_rewind 1.1 + css_filter_allows 1.0 + css_selector_match 0.9 +
+  var_hash 0.7 + parse_selector 1.2 + has_class 1.2 + matching 0.6) vs ≈ 26%
+  baseline; `hash` 17.1% is the top leaf (zx_op_BUILTIN callers plus
+  finish()'s per-quad batch keys at scene.c:1305, pre-existing); sky repaint
+  ≈ 14%; css_variable alone 4.7% vs 13.0% baseline self time.
+- **Playback (new measurement):** presents run a steady fps 9.7–10.4
+  (intervals ~100 ms, occasional ~330 ms hitch during warm-up) vs the
+  baseline's fps=1.5–3.0 — roughly 3–6x. Profile (18,091 samples, 0 lost,
+  26 s): app code is 44% of CPU; top costs are `hash` 28.5% of app-leaf with
+  a single caller site (zx_op_BUILTIN, instructions.def:52 — app code hashing
+  every frame), the procedural sky stack ≈ 27% (paint_clouds 8.3 +
+  paint_air 8.2 + noise_at 6.3 + mix 2.4 + blend 1.8) steady-state during
+  playback even though the lesson view shows a plain background, and figure
+  animation step 4.8 + mix 2.4; css_variable 0.5%. Next levers, in order:
+  the event-driven render loop (pacing), the per-frame hash call, and
+  skipping sky repaint when the card is not visible.
+- **GPU-lane properties verified on-device:** input wakes a present — an
+  idle tap produces a queueBuffer ~0.2 s after the tap and the buffer queue
+  sits silent otherwise (fps=0.06 over 16 s idle), so there is no continuous
+  render loop; layout+scene+present run inside the same wake as the input
+  handler (presents lag ~1.2 s behind the handler on the lesson list — that
+  latency is the render cost, not a lost wake).
+
+Instruments: simpleperf at `/data/local/tmp/sp-lane-1218/simpleperf`
+(remove after use), `report-sample --show-callchain` + llvm-symbolizer
+against the symbols zip's unstripped armeabi-v7a lib (0x-prefixed vaddrs,
+blocks = inline frames, first pair is the leaf), SurfaceFlinger
+`--latency 'SurfaceView - xyz.waozi.inbe.debug/com.ziran.app.ZxActivity#0'`
+and the BufferQueueProducer queueBuffer fps lines in logcat (gfxinfo
+registers zero frames for this SurfaceView). Device sat at 1–6% battery on
+USB all day; captures kept short for that reason.
+
 ## Pixel 4a (passive only)
 
 Not connected at inspection time (21:0x): `adb devices` over the thinkpad

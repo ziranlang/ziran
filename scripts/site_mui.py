@@ -95,7 +95,7 @@ function Gallery(): JSX.Element {{
   return views[name]();
 }}
 const render = createRoot(Gallery);
-export default <main className="mui preview">{{render()}}</main>;
+export default <window title="mui" bg="#ffffff"><main className="mui preview">{{render()}}</main></window>;
 ''')
         runtime = compile_preview('mui', entry)
     render_pages(demos, count, runtime)

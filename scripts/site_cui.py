@@ -93,7 +93,7 @@ function render() {{
   }}
   return preview;
 }}
-export default <div>{{render()}}</div>;
+export default <window title="cui" bg="#ffffff"><div>{{render()}}</div></window>;
 ''')
         runtime = compile_preview('cui', entry)
 

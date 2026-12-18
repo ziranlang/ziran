@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { encodeLinkEdit, validLinkName } from "../../../modules/app/links";
+import { encodeLinkEdit, validLinkName } from "ziran/app/links";
 
 print(validLinkName("notes.v1"));
 print(

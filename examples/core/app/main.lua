@@ -1,4 +1,4 @@
-local links = require("../../../modules/app/links.c")
+local links = require("ziran/app/links")
 
 print(links.validLinkName("notes.v1"))
 print(links.encodeLinkEdit(table.torecord({

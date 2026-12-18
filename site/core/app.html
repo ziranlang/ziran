@@ -241,7 +241,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { encodeLinkEdit, validLinkName } from &quot;../../../modules/app/links&quot;;
+import { encodeLinkEdit, validLinkName } from &quot;ziran/app/links&quot;;
 
 print(validLinkName(&quot;notes.v1&quot;));
 print(
@@ -262,7 +262,7 @@ print(
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { encodeLinkEdit, validLinkName } from &quot;../../../modules/app/links&quot;;
+import { encodeLinkEdit, validLinkName } from &quot;ziran/app/links&quot;;
 
 print(validLinkName(&quot;notes.v1&quot;));
 print(
@@ -285,8 +285,8 @@ print(
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value valid = zx_import(&quot;../../../modules/app/links.c&quot;, &quot;validLinkName&quot;);
-  Value encode = zx_import(&quot;../../../modules/app/links.c&quot;, &quot;encodeLinkEdit&quot;);
+  Value valid = zx_import(&quot;ziran/app/links&quot;, &quot;validLinkName&quot;);
+  Value encode = zx_import(&quot;ziran/app/links&quot;, &quot;encodeLinkEdit&quot;);
   Value edit = zx_props(&quot;base&quot;, &quot;r1&quot;, &quot;id&quot;, &quot;edit&quot;, &quot;session_id&quot;, &quot;row&quot;, &quot;deleted&quot;,
                         zx_bool(0), &quot;rounds&quot;, zx_list(7));
   zxv_print(zx_call(valid, &quot;notes.v1&quot;));
@@ -301,7 +301,7 @@ int main(void) {
                 tabindex="0"
                 hidden
               >
-                <pre><code class="language-lua">local links = require(&quot;../../../modules/app/links.c&quot;)
+                <pre><code class="language-lua">local links = require(&quot;ziran/app/links&quot;)
 
 print(links.validLinkName(&quot;notes.v1&quot;))
 print(links.encodeLinkEdit(table.torecord({

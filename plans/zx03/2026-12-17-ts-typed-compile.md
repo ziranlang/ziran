@@ -328,3 +328,31 @@ coverage javascript, then the four-app build+launch gate, then landing.
   same bindings call (149 lines, exit 0), proving the failure unrelated
   to this patch. The module side has since healed (bindings exit 0 at
   00:12); make check re-running now.
+
+## Types in the ZX image — survey and sketch (2026-12-18 ~00:25)
+
+Survey: public types are a .d.ts TEXT sidecar today (main.c ~424: build
+streams declarations to a tmpfile; driver_declarations writes
+<output>.d.ts). The image carries none of it. The encoder is
+zx_encode_graph (src/compiler/zx03.c:2149): header magic+version+two zero
+words, string table, modules, resources, root/entry/view, functions —
+with a per-function signature mapping whose comment already says "The
+mapped entry and signature types include the exact typed" (continuation
+unread — FIRST thing to study next: what signatures[] already encodes;
+extending it may beat inventing a parallel section).
+
+Sketch:
+1. Language-neutral type records (number/boolean/string/bytes/array/
+   record/function signature), emitted C-side from the same source of
+   truth the .d.ts emitter prints — no TS-written types anywhere.
+2. Prefer extending the existing per-function signature mapping and the
+   export table over a trailing section if they have headroom; otherwise
+   add a tail section with a header flag in one of the two zero words.
+   Backward compat: check read03.h tolerance of unknown trailing data
+   before choosing.
+3. Consumers: C bind path, the byte inspector (inspect mode gains a
+   types view), scripts/site_zx.py diagrams + regenerate + deploy, then
+   notify claude-ziran-zx01-republish (the ZX01 format lane).
+Next segment: read the signature mapping and the export section writer,
+decide extend-vs-new-section, then implement records for exported
+functions first, typed records and arrays after.

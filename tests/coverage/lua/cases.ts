@@ -195,6 +195,25 @@ print(pcall(function() return 1 < "2" end))`
 print(10 or 20, 10 or error(), nil or "a", nil and 10, false and nil, false or nil, 10 and 20, not nil, not 0)`
   },
   {
+    // Both "not" results reach the join as bools, with and without the
+    // short circuit, even though the calls they negate are dynamic.
+    id: "logical-not-call-results",
+    feature: "language/2.5.3 Logical Operators",
+    source: lua`
+local held = {}
+local function free(a, b)
+  if held[b] then return false end
+  return a < b
+end
+local function stuck(a, b)
+  held[a] = true
+  local blocked = not free(a, b) and not free(b, a)
+  held[a] = nil
+  return blocked
+end
+print(stuck(1, 2), stuck(2, 1), stuck(3, 3))`
+  },
+  {
     id: "concatenation",
     feature: "language/2.5.4 Concatenation",
     source: lua`

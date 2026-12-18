@@ -918,3 +918,44 @@ check is CI's to run when the pins advance.
 Next: convert the remaining census modules in order (per-module
 commits), then delete zxv_type_source + the TS-text parser + synthetic
 #types loading; after the cohort fixes the republish re-target runs.
+
+## 2026-12-18 night V: endgame map for deleting the synthetic loader
+
+Only three files still carry zxv_type_source: react/index.c,
+text/marked.c and text/format.c. text is pinned for CI (don't churn);
+react/index.c is the remaining conversion, and its three type lines
+are load-bearing in a way the other modules' were not.
+
+How the JSX contract reaches the compiler today:
+- jsx_export()/jsx_marker() (src/compiler/jsx.c) read SourceModule
+  SCOPE symbols: frontend_find for "JSXNamespace"/"JSXFormEvent" with
+  F_EXPORT, and jsx_marker decodes declaration->annotation, an
+  N_TYPE_LITERAL node. Those symbols exist only because modules.c
+  (1492-1519) parses the zxv_type_source text as a synthetic "#types"
+  TS module and declares its exported type symbols into the module
+  scope. That synthetic module is the deletion target.
+- TS imports of C modules do NOT go through that path: they bind the
+  generated .d.ts sidecar views (check-source-types overlays them via
+  rootDirs). So views and gates are already synthetic-free; only the
+  source-level JSX reads depend on the synthetic module.
+
+What the deletion therefore needs:
+1. react/index.c converted to declared C (a one-enumerator enum for
+   JSXNamespace = "React", a struct for FormEvent, an alias typedef
+   for JSXFormEvent).
+2. A declared-to-frontend bridge for SOURCE-level modules: the C99
+   declared typedefs must surface as frontend type symbols in
+   m->scope with annotation nodes (literal types for marker reads,
+   object types for FormEvent) — the descriptor table alone does not
+   carry annotations, and no image-side builder exists either, so
+   packaged images must be checked for the same gap when the bridge
+   lands.
+3. Then delete: zxv_type_source, the TS-text parser
+   (type_records_source), and the synthetic #types loading
+   (modules.c 1492-1519, 2256-2258, 2319-2321).
+
+Queue order per coordination: republish re-target (CI package job on
+the wave commit ea6582faf, verify run 3494 in flight) → windows.yml
+(the mesh native.json windows.sources edit sits uncommitted in the
+tree, to claim then) → Android verify. Pushes held until the wave's
+CI settles.

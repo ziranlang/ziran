@@ -127,7 +127,7 @@ def main():
     args = parser.parse_args()
     os.chdir(ROOT)
     manifests = core_modules.catalog()
-    core_modules.library_examples(manifests)
+    core_modules.library_examples(manifests, core_only=not args.check)
     graph = core_modules.inspect(manifests)
     clients = sorted(p.stem for p in (HERE / 'clients').glob('*.py'))
     if set(clients) - graph.keys():

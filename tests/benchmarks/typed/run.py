@@ -191,7 +191,7 @@ def prepare(sdk, folder, images, aot_root, providers):
         if not images:
             run(compiler, 'build', source, '--target', 'zx', '-o', image, env=env)
         saved = json.loads(run(compiler, 'inspect', image, '--graph', env=env))
-        if saved['format'] != 'ZX01' or saved['version'] != 4 or saved['sha256'] != digest(image):
+        if saved['format'] != 'ZX01' or saved['version'] != 1 or saved['sha256'] != digest(image):
             raise ValueError(f'Invalid image: {name}')
         graph = saved['graph']
         ops = [i for f in graph['functions'] for b in f['blocks'] for i in b['instructions']]

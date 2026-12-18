@@ -279,6 +279,36 @@ def sibling_directories(root):
     return candidates
 
 
+def sibling_staged_build(path, sibling, wanted_build=None):
+    """The toolchain commit of the sibling's own staged build.
+
+    A peer checkout that zxpm build staged records exactly which build of
+    it exists; naming that build in a publication lets consumers resolve
+    the peer at an immutable build-qualified version instead of hunting a
+    bare commit the registry no longer publishes.  With several staged
+    builds only one matching the wanted toolchain is unambiguous.
+    """
+    base = os.path.join(path, "build", "packages")
+    prefix = sibling + "+"
+    try:
+        staged = [
+            name[len(prefix):]
+            for name in os.listdir(base)
+            if name.startswith(prefix)
+            and os.path.isfile(os.path.join(base, name, MANIFEST_NAME))
+        ]
+    except OSError:
+        return None
+    if wanted_build in staged:
+        return wanted_build
+    if len(staged) != 1:
+        return None
+    build = staged[0]
+    if not pkg_manifest.COMMIT_RE.fullmatch(build):
+        return None
+    return build
+
+
 def resolve_dependency(name, wanted, root, reg):
     """Resolve one peer dependency to an exact published build.
 
@@ -286,9 +316,9 @@ def resolve_dependency(name, wanted, root, reg):
     registry and pins both the module version and the build.  A bare
     commit prefers a matching sibling checkout; a latest request resolves
     from the sibling checkout or the registry's latest manifest.  Registry
-    results carry the resolved toolchain build; sibling results record
-    only the module commit, because the publishing toolchain is the
-    build.
+    results carry the resolved toolchain build, and a sibling result adds
+    the build its own staging names, so consumers never depend on bare
+    manifests the registry stopped publishing.
     """
     if wanted != "latest":
         commit, build = pkg_manifest.split_version(wanted)
@@ -309,7 +339,11 @@ def resolve_dependency(name, wanted, root, reg):
                     sibling = repository_commit(path)
                     if sibling == wanted:
                         label = os.path.relpath(path, os.path.dirname(root))
-                        return {"commit": sibling, "source": "sibling:" + label}
+                        result = {"commit": sibling, "source": "sibling:" + label}
+                        staged = sibling_staged_build(path, sibling, build)
+                        if staged is not None:
+                            result["build"] = staged
+                        return result
                     raise CommandError(
                         "dependency %s is pinned to %s but sibling checkout %s"
                         " is at %s; align the checkout"
@@ -344,7 +378,11 @@ def resolve_dependency(name, wanted, root, reg):
                 continue
             commit = repository_commit(path)
             label = os.path.relpath(path, os.path.dirname(root))
-            return {"commit": commit, "source": "sibling:" + label}
+            result = {"commit": commit, "source": "sibling:" + label}
+            staged = sibling_staged_build(path, commit)
+            if staged is not None:
+                result["build"] = staged
+            return result
     owner, package = pkg_registry.Registry.split_name(name)
     latest = reg.latest_manifest_bytes(owner, package)
     if latest is None:
@@ -1107,6 +1145,23 @@ def lock_record(publication, fetched):
     return record
 
 
+def pinned_version(reg, owner, package, commit, build):
+    """The published version one exact pin resolves to.
+
+    A bare commit names the module version only: a peer recorded from a
+    sibling checkout before a build existed, or a legacy lock entry.  The
+    registry keeps manifests under build-qualified versions, so when the
+    latest row publishes that commit its build completes the pin.
+    """
+    if build is None:
+        row = reg.latest_row(owner, package)
+        if row is not None and row.get("commit") == commit:
+            build = row.get("build")
+    if build is not None and not pkg_manifest.COMMIT_RE.match(build):
+        raise CommandError("%s/%s: published build is not a full commit" % (owner, package))
+    return commit if build is None else pkg_manifest.build_id(commit, build)
+
+
 def command_update(options):
     root = os.path.abspath(options.root or os.getcwd())
     if not options.names:
@@ -1131,7 +1186,8 @@ def command_update(options):
             owner, package_name = pkg_registry.Registry.split_name(name)
             locked = lock["packages"].get(name)
             if pinned is not None:
-                version = pinned
+                commit, build = pkg_manifest.split_version(pinned)
+                version = pinned_version(reg, owner, package_name, commit, build)
                 data = reg.manifest_bytes(owner, package_name, version)
                 origin = "dependency"
             elif locked and not options.latest:
@@ -1141,7 +1197,7 @@ def command_update(options):
                 build = locked.get("build")
                 if build is not None and not pkg_manifest.COMMIT_RE.match(build):
                     raise CommandError("%s: lock entry has no full build" % name)
-                version = commit if build is None else pkg_manifest.build_id(commit, build)
+                version = pinned_version(reg, owner, package_name, commit, build)
                 data = reg.manifest_bytes(owner, package_name, version)
                 if pkg_manifest.sha256_bytes(data) != locked.get("manifest_sha256"):
                     raise CommandError(
@@ -1254,14 +1310,15 @@ def command_peers(options):
     reg = pkg_registry.Registry(options.registry, token=options.token)
     peers = []
     for name, resolved in publication_dependencies(root, package.get("dependencies", {}), reg).items():
-        peers.append(
-            {
-                "name": name,
-                "commit": resolved["commit"],
-                "source": resolved["source"],
-                "dir": dependency_directory(name),
-            }
-        )
+        peer = {
+            "name": name,
+            "commit": resolved["commit"],
+            "source": resolved["source"],
+            "dir": dependency_directory(name),
+        }
+        if resolved.get("build") is not None:
+            peer["build"] = resolved["build"]
+        peers.append(peer)
     print(json.dumps(peers, sort_keys=True, indent=2))
     return 0
 

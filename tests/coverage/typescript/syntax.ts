@@ -490,12 +490,14 @@ while (n < 1) {
 
   // As in TypeScript, a tag with a dynamic type is a component whose props
   // cannot be checked — wrapper components print as any in module views.
+  // The component runs when the element builds, so the value must be
+  // callable; a null tag is a runtime error, not a type error.
   p.programs.push({
     id: "syntax-jsx-dynamic-component",
     feature: "syntax/JsxElement",
     tsx: true,
     expected: "ok",
-    source: `const Row: any = null;\nexport function main() { const element = <Row />; print("ok"); }`
+    source: `const Row: any = () => "";\nexport function main() { const element = <Row />; print("ok"); }`
   });
   p.rejections.push({
     id: "syntax-jsx-tag-not-callable",

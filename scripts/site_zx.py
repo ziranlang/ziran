@@ -487,7 +487,8 @@ def section(anchor: str, title: str, text: str, body: list[str]) -> list[str]:
 def fact_chips(image: Page) -> str:
     chips = [
         ('magic', '5a 58 30 31'),
-        ('revision', str(image.info['version'])),
+        # Revision 2 carries the typed-exports descriptors; revision 1 had none.
+        ('revision', f"{image.info['version']} · typed exports (rev 1: none)"),
         ('example', f'{image.name} · {len(image.data)} bytes'),
         ('sha256', image.info['sha256'][:12] + '…'),
     ]

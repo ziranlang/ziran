@@ -300,6 +300,67 @@ void zx_ir_scalar_leave(Invocation *ctx, ZxValue *result) {
 #endif
 }
 
+/* Direct edges and proven module-slot calls enter a capture-free target
+   through its body with a caller-built argument buffer: no closure resolution
+   or generic call gates, one checked frame. Arguments ride in the buffer the
+   body reads through its frame, so variadic entries keep every argument. */
+static void direct_enter(Invocation *parent, Invocation *ctx, ZxValue closure,
+                         const ZxValue *arguments, uint32_t count, uint32_t id,
+                         ZxValue **registers, ZxValue **locals) {
+  ZxRuntime *r = parent->runtime;
+  const ZxFunction *fn = &r->program.functions[id];
+  *ctx = (Invocation){.runtime = r, .arguments = arguments, .length = count};
+#ifdef ZIRAN_GUEST_LLVM
+  ctx->guest = parent->guest;
+  ctx->guest_owner = parent->guest_owner;
+  if (ctx->guest) {
+    zx_guest_compiled_hit(ctx->guest, ctx->guest_owner, id);
+  }
+#endif
+#ifdef ZIRAN_NATIVE_COUNTS
+  __atomic_fetch_add(&counts[id], UINT64_C(1), __ATOMIC_RELAXED);
+#endif
+#if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
+  if (zx_execution_profile) {
+    zx_count_entry(r, id, 1);
+    ctx->span = zx_module_enter(r, id, "aot");
+  }
+#endif
+  /* The emitter proved the capture-free target. Checked chunk growth and
+     depth errors stay in the same shared entry the executor uses. */
+  zx_enter_untyped(r, &ctx->activation, closure, arguments, count, fn->registers,
+                   fn->locals, fn->arity);
+  *registers = ctx->activation.registers;
+  *locals = ctx->activation.locals;
+  r->frame = &ctx->activation;
+  zx_heap_safepoint(r);
+}
+
+void zx_ir_direct_enter_id(Invocation *parent, Invocation *ctx, uint32_t id,
+                           const ZxValue *arguments, uint32_t count,
+                           ZxValue **registers, ZxValue **locals) {
+  direct_enter(parent, ctx, zx_direct_closure(parent->runtime, id), arguments, count,
+               id, registers, locals);
+}
+
+/* The closure and the result cross the LLVM boundary by pointer: the IR
+   %Value aggregate and the C ZxValue disagree under the SysV classification
+   rules (SSE class for the double field), so by-value forms would lower to
+   different registers on each side. */
+void zx_ir_direct_enter_value(Invocation *parent, Invocation *ctx,
+                              const ZxValue *closure, const ZxValue *arguments,
+                              uint32_t count, uint32_t id, ZxValue **registers,
+                              ZxValue **locals) {
+  direct_enter(parent, ctx, *closure, arguments, count, id, registers, locals);
+}
+
+void zx_ir_direct_leave(Invocation *ctx, ZxValue *result) {
+  *result = zx_debug_return(ctx->runtime, &ctx->activation, *result);
+#if defined(ZIRAN_POSIX_RUNNER) || defined(ZIRAN_AOT)
+  zx_module_leave(ctx->span);
+#endif
+}
+
 static ZxValue invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *args,
                       size_t argc, int guest_entry) {
   uint32_t id = closure.heap->function;
@@ -360,6 +421,9 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_typed_trap),
                                           SYMBOL(zx_ir_backedge),
                                           SYMBOL(zx_ir_missing_return),
+                                          SYMBOL(zx_ir_direct_enter_id),
+                                          SYMBOL(zx_ir_direct_enter_value),
+                                          SYMBOL(zx_ir_direct_leave),
 #define ZX_COMPILED_OPS
 #define ZX_INSTRUCTION(name, id, count, ...) SYMBOL(zx_op_##name),
 #include "instructions.def"

@@ -235,6 +235,26 @@ static int zx_memory_has_refs(const ZxMemory *m, uint32_t first, uint32_t end) {
   return 0;
 }
 
+/* A reference can only exist where its marker survived in the block itself,
+   so small ranges scan exactly. The dirty-page filter stays for large
+   ranges, where it can only over-approximate; without this scan one live
+   reference on a shared page rebuilt the whole table on every small free. */
+static int zx_memory_range_has_refs(const ZxMemory *m, uint32_t first,
+                                    uint32_t end) {
+  if (!m->ref_count || first >= end) {
+    return 0;
+  }
+  if (end - first > ZX_MEMORY_PAGE) {
+    return zx_memory_has_refs(m, first, end);
+  }
+  for (uint32_t at = first; at < end; at += 4) {
+    if (zx_memory_word(m, at) == zx_memory_marker(at)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 /* Rebuild the table without the entries in [first, end), or without stale
    entries when first equals end. The collector marks what remains. */
 static void zx_memory_rebuild(ZxMemory *m, uint32_t first, uint32_t end,
@@ -266,7 +286,7 @@ static void zx_memory_rebuild(ZxMemory *m, uint32_t first, uint32_t end,
 }
 
 static void zx_memory_drop_refs(ZxMemory *m, uint32_t first, uint32_t end) {
-  if (zx_memory_has_refs(m, first, end)) {
+  if (zx_memory_range_has_refs(m, first, end)) {
     zx_memory_rebuild(m, first, end, NULL);
   }
 }
@@ -282,7 +302,7 @@ static void zx_memory_copy(ZxMemory *m, uint32_t to, uint32_t from, uint32_t byt
   if (!bytes) {
     return;
   }
-  int refs = zx_memory_has_refs(m, from, from + bytes);
+  int refs = zx_memory_range_has_refs(m, from, from + bytes);
   ZxMemoryRef *moved = NULL;
   uint32_t count = 0;
   if (refs) {

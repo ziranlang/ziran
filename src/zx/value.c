@@ -2730,8 +2730,7 @@ ZxValue *zx_global(ZxRuntime *r, uint32_t m, uint32_t i) {
 /* A direct target has no environment. Keep one private closure per target so
    recursive calls and callbacks see a normal, permanently rooted frame owner.
    Runtime-created functions cannot introduce direct edges into the image. */
-ZxValue zx_call_direct(ZxRuntime *r, uint32_t id, const ZxValue *args, size_t n) {
-  zx_heap_safepoint(r);
+ZxValue zx_direct_closure(ZxRuntime *r, uint32_t id) {
   if (!r->direct_functions.heap) {
     r->direct_functions = heap(r, ZX_ARRAY, r->program.function_count);
   }
@@ -2742,9 +2741,14 @@ ZxValue zx_call_direct(ZxRuntime *r, uint32_t id, const ZxValue *args, size_t n)
   if (!fn->heap) {
     *fn = zx_closure(r, id, NULL, 0);
   }
+  return *fn;
+}
+
+ZxValue zx_call_direct(ZxRuntime *r, uint32_t id, const ZxValue *args, size_t n) {
+  zx_heap_safepoint(r);
   /* A direct call returns everything the callee returned: linear wrappers
      pass Lua result packs through, and typed call edges only see scalars. */
-  return zx_call_values(r, *fn, args, n);
+  return zx_call_values(r, zx_direct_closure(r, id), args, n);
 }
 
 ZxValue zx_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {

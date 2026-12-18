@@ -6392,10 +6392,14 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     } else {
       check_join_assignments(c, c->flow, &yes, c->flow, &no);
     }
-    // Match array literal inference in frontend_infer. A bare empty branch
-    // contributes no elements to the other branch's mutable array type.
-    if (n->b->kind == N_ARRAY && !n->b->items && !n->b->b && b->kind == ZX_ARRAY &&
-        !b->syntax && !b->readonly_array) {
+    // As in TypeScript, a union with a dynamic branch is itself dynamic,
+    // matching frontend_logical. `cond ? [] : untyped()` is any, not never[] | any.
+    if (a->kind == TYPE_ANY || b->kind == TYPE_ANY) {
+      t = a->kind == TYPE_ANY ? a : b;
+    } else if (n->b->kind == N_ARRAY && !n->b->items && !n->b->b &&
+               b->kind == ZX_ARRAY && !b->syntax && !b->readonly_array) {
+      // Match array literal inference in frontend_infer. A bare empty branch
+      // contributes no elements to the other branch's mutable array type.
       t = b;
     } else if (n->c->kind == N_ARRAY && !n->c->items && !n->c->b &&
                a->kind == ZX_ARRAY && !a->syntax && !a->readonly_array) {

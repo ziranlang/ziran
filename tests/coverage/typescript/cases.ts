@@ -619,6 +619,12 @@ export const cases = [
     "syntax/RegularExpressionLiteral",
     'export function main(){print(/^a+$/.test("aaa"));}',
     "true"
+  ],
+  [
+    "conditional-empty-array-dynamic-branch",
+    "syntax/ConditionalExpression",
+    "function untyped(text:string):any{return [text.length,33];} export function main(){const text:string='ab';const bytes=text===''?[]:untyped(text);const flags=text!==''?untyped(text):[];print(bytes[1],bytes.length,flags[0]);}",
+    "33 2 2"
   ]
 ] as const;
 

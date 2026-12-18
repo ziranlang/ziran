@@ -18,6 +18,7 @@ enum {
   PlatformMiddlePress = 2048,
   PlatformMiddleRelease = 4096,
   PlatformWake = 8192,
+  PlatformCompose = 16384,
 };
 
 enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };
@@ -52,6 +53,13 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
 void platform_close(void);
 unsigned platform_modifiers(void);
 const char *platform_text_input(void);
+/* The active input-method composition, if the platform reports one: UTF-8
+   text placed at the editor caret, plus the caret and the underlined
+   (converted) segment counted in UTF-16 units of the composition string.
+   Returns zero when no composition is active; hosts without IME reporting
+   never activate it, and PlatformCompose marks every change. */
+const char *platform_composition_text(void);
+int platform_composition_caret(int *caret, int *start, int *end);
 void platform_clipboard_write(const char *text);
 void platform_clipboard_read(void);
 const char *platform_clipboard_text(void);

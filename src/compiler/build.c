@@ -678,6 +678,8 @@ void driver_native(Driver *d, const char *target, const char *output,
                                                "src/platform/windows/clipboard.c",
                                                "src/platform/windows/gpu.c",
                                                "src/platform/windows/gpu_view.c",
+                                               "src/platform/windows/fonts.c",
+                                               "src/platform/windows/gpu_text.c",
                                                "src/platform/windows/gpu_capture.c",
                                                "src/platform/gpu/scene.c",
                                                "src/platform/gpu/renderer.c",
@@ -695,6 +697,7 @@ void driver_native(Driver *d, const char *target, const char *output,
       driver_argument(d, "-lEGL");
       driver_argument(d, "-lGLESv2");
       driver_argument(d, "-lshell32");
+      driver_argument(d, "-limm32");
     } else {
       static const char *const x11[] = {"src/platform/x11/text.c",
                                         "src/platform/x11/text_field.c",

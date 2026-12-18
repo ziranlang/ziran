@@ -248,7 +248,7 @@ windows-toolchain:
 	python3 tests/windows/toolchain.py $(WINDOWS_TOOLCHAIN)
 test-windows: windows windows-toolchain
 	python3 tests/windows/run.py --cc $(WINDOWS_TOOLCHAIN)/w64devkit/bin/gcc.exe \
-	  --clang $(WINDOWS_TOOLCHAIN)/llvm/bin/clang.exe
+	  --clang $(WINDOWS_TOOLCHAIN)/llvm/bin/clang.exe --build-dir $(abspath $(BUILD_DIR))
 # Bounded pixel comparison of the shared renderer's fixture scene: the
 # Linux Mesa baseline under its own X server and Windows ANGLE under
 # Wine on a private display (Wine-observed, never real-Windows pixels).

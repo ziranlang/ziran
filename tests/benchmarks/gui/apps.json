@@ -26,6 +26,18 @@
       "settle_s": 1.5
     },
     {
+      "id": "mui",
+      "title": "Material UI",
+      "cwd": "examples",
+      "source": "examples/mui/main.tsx",
+      "window": {
+        "w": 960,
+        "h": 800
+      },
+      "script": "mui",
+      "settle_s": 1.5
+    },
+    {
       "id": "diary",
       "title": "Diary",
       "cwd": "../waozi/diary",

@@ -451,6 +451,9 @@ struct ZxFunction {
 typedef struct {
   uint32_t name, slot;
   unsigned char type;
+  /* Language-neutral public type descriptor index, UINT32_MAX when the
+     export carries no descriptor. */
+  uint32_t descriptor;
 } ZxExport;
 
 struct ZxModule {
@@ -469,6 +472,10 @@ struct ZxProgram {
   ZxValue *strings;
   ZxModule *modules;
   ZxFunction *functions;
+  /* Language-neutral public type descriptors for typed exports: a flat
+     word table of interned entries, one entry's index being its offset. */
+  uint32_t descriptor_count, descriptor_words;
+  uint32_t *descriptors;
   /* Resident image bytes: when set, undecoded function bodies and resource
      payloads read this image in place. The runtime releases the mapping and
      the retained decode tables (`reader`) at disposal. */

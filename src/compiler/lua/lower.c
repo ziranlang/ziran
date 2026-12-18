@@ -1274,7 +1274,8 @@ void lua_lower(Frontend *f, SourceModule *m, int runtime_chunk) {
   finish_function(&e);
   module = &p->modules[m->index];
   module->exports = resize(NULL, 1, sizeof *module->exports);
-  module->exports[0] = (ZxExport){frontend_name(f, "default"), MODULE_RESULT, 255};
+  module->exports[0] =
+      (ZxExport){frontend_name(f, "default"), MODULE_RESULT, 255, UINT32_MAX};
   module->export_count = 1;
   source_free(&scratch);
 }

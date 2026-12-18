@@ -368,3 +368,14 @@ compat question — old readers reject any non-MAX word, so enabling
 typed exports needs a version policy from them. My lane will not change
 the format without their direction; offered to deliver encoder+reader+
 inspector changes for review or defer.
+
+## make check state after landing (2026-12-18 ~01:05)
+
+The healed-tree re-run now reaches bindings:check and fails on one
+stale generated artifact: modules/lua/lua.d.ts vs the ISA lane's
+in-flight lua.c (as_bytes edits at 00:38). Everything earlier in the
+chain passes. Not regenerating another lane's generated file mid-edit;
+owner notified. The full chain beyond bindings:check remains unverified
+tonight for the same reason. This lane's landed commit keeps its own
+clean-export evidence (archive build + bindings spot-check on the
+export compiler, exit 0).

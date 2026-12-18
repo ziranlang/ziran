@@ -2172,17 +2172,11 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     imports[i] = slots(p->string_count);
   }
   Graph graph = {0}, *g = &graph;
-  /* Rev 2 marks images whose exports carry public type descriptors; an
-     untyped image keeps today's exact bytes. */
-  int typed = 0;
-  for (uint32_t i = 0; i < p->module_count && !typed; i++) {
-    for (uint32_t j = 0; j < p->modules[i].export_count; j++) {
-      if (p->modules[i].exports[j].descriptor != NONE) {
-        typed = 1;
-        break;
-      }
-    }
-  }
+  /* Rev 2 marks images that carry the public type descriptor table. Header
+     revision and table emission must agree on this one predicate: a rev-1
+     reader never reads the table's count word, so emitting it under rev 1
+     shifts every table after it by one word. */
+  int typed = p->descriptor_words > 0;
   push(g, zx_image_word((const unsigned char *)ZX_IMAGE_MAGIC));
   push(g, typed ? ZX_IMAGE_REV_TYPES : ZX_IMAGE_VERSION);
   push(g, 0);
@@ -2385,10 +2379,12 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     }
   }
   /* The public type descriptor table, parsed by the same reader walk that
-     takes the signatures table. */
-  push(g, p->descriptor_count);
-  for (uint32_t i = 0; i < p->descriptor_words; i++) {
-    push(g, p->descriptors[i]);
+     takes the signatures table. Rev 1 images carry no table at all. */
+  if (typed) {
+    push(g, p->descriptor_count);
+    for (uint32_t i = 0; i < p->descriptor_words; i++) {
+      push(g, p->descriptors[i]);
+    }
   }
   push(g, import_count);
   uint32_t id = 0;

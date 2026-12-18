@@ -2243,6 +2243,27 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
                                         s ? s->declaration : NULL);
     free(name);
   }
+  /* A package compiled from source is not the entry, yet its exports are
+     still the public API a consumer binds against: record them the same
+     way, or the built image loses the package's types on the way in.
+     Binary imports already carry merged descriptors and are skipped. */
+  for (SourceModule *sm = f.modules; sm; sm = sm->next) {
+    if (sm == f.entry || sm->index < 0 || (!sm->tree && !sm->lua && !sm->c99)) {
+      continue;
+    }
+    ZxModule *zm = &p->modules[sm->index];
+    for (uint32_t i = 0; i < zm->export_count; i++) {
+      ZxExport *e = &zm->exports[i];
+      char *name = zx_to_utf8(runtime, p->strings[e->name]);
+      Symbol *s = frontend_find(sm->scope, name, 0);
+      if (s) {
+        Type *t = frontend_symbol_type(&f, s);
+        e->descriptor = type_records_export(records, &f, sm, t,
+                                            s->declaration);
+      }
+      free(name);
+    }
+  }
   if (getenv("ZIRAN_DUMP_TYPES")) {
     type_records_dump(runtime, stderr);
   }

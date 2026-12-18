@@ -318,9 +318,9 @@ typedef struct CExport {
 } CExport;
 
 /* Declared-type annotations (ZX_OPTIONAL, ZX_ARRAY, ZX_STRING_INDEX,
-   ZX_NUMBER_INDEX, ZX_UNDEFINED, ZX_ANY, ZX_UNKNOWN): recorded by the
-   preprocessor where the macro expands, because the expansion itself is
-   empty in a plain C build. */
+   ZX_NUMBER_INDEX, ZX_UNDEFINED, ZX_NULL, ZX_ANY, ZX_UNKNOWN, ZX_STRING,
+   ZX_NUMBER, ZX_BOOLEAN): recorded by the preprocessor where the macro
+   expands, because the expansion itself is empty in a plain C build. */
 typedef struct CAnnotation {
   const char *name;
   size_t line;

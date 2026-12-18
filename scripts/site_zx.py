@@ -385,33 +385,43 @@ def machine_svg(image: Page) -> str:
                'linear memory per runtime, calls into shared C99 core modules')
 
 
-def targets_svg(image: Page) -> str:
-    """Diagram 4: one image, three targets."""
-    branches = [
-        ('Native Linux', 'ZX runner on X11 · or LLVM to machine code'),
-        ('Web', 'C executor as WebAssembly · WebGL2 scene'),
-        ('Android', 'packaged image · portable executor first'),
+def targets_figure(image: Page) -> str:
+    """One image, every target: cards for each platform the tree ships today."""
+    targets = [
+        ('Linux', [
+            ('Runs', 'in the ziran runner — or ahead-of-time compiled to machine code'),
+            ('Draws', 'with OpenGL ES 3 in a desktop window'),
+            ('Ships', 'as a .zx file; <code>ziran install</code> turns it into an installed app'),
+        ]),
+        ('Windows', [
+            ('Runs', 'in the same runner, cross-built as a Windows .exe (command line today)'),
+            ('Draws', 'no windows yet — desktop drawing targets are Linux, web and Android'),
+            ('Ships', 'as a .zx file run from the console'),
+        ]),
+        ('Web', [
+            ('Runs', 'in your browser — the same executor compiled to WebAssembly'),
+            ('Draws', 'with WebGL 2'),
+            ('Ships', 'as static files on a web page (<code>--target web</code>)'),
+        ]),
+        ('Android', [
+            ('Runs', 'in the Ziran Android app — the same executor inside'),
+            ('Draws', 'with OpenGL ES 3'),
+            ('Ships', 'packaged inside the app'),
+        ]),
     ]
-    boxes = ''.join(
-        f'<g class="zx01-node"><rect x="{8 + index * 120}" y="118" width="112" height="64" '
-        f'rx="8" /><text x="{64 + index * 120}" y="138" class="zx01-name" '
-        f'text-anchor="middle">{name}</text>'
-        f'<foreignObject x="{12 + index * 120}" y="146" width="104" height="32">'
-        f'<div xmlns="http://www.w3.org/1999/xhtml" class="zx01-html">{escape(detail)}'
-        f'</div></foreignObject></g>'
-        for index, (name, detail) in enumerate(branches))
-    arms = ''.join(
-        f'<path class="zx01-edge" d="M 180 66 C 180 94, {64 + index * 120} 86, '
-        f'{64 + index * 120} 118" />'
-        for index in range(3))
-    digest = image.info['sha256'][:16]
-    body = f'''
-<g class="zx01-layer"><rect x="80" y="12" width="200" height="54" rx="8" />
-  <text x="180" y="34" class="zx01-name" text-anchor="middle">{escape(image.name)} · {image.info["format"]}</text>
-  <text x="180" y="52" class="zx01-sub" text-anchor="middle">{len(image.data)} bytes · sha256 {digest}…</text></g>
-{arms}{boxes}'''
-    return svg(360, 190, body,
-               'One verified image runs on native Linux, the web and Android')
+    cards = ''.join(
+        f'<div class="zx01-target"><h3>{name}</h3>'
+        + ''.join(f'<p><b>{verb}</b> {body}</p>' for verb, body in rows)
+        + '</div>'
+        for name, rows in targets)
+    digest = image.info['sha256'][:12]
+    return f'''<figure class="zx01-targets">
+<div class="zx01-image-chip"><b>{escape(image.name)}</b>
+<span>{image.info["format"]} revision {image.info["version"]} · {len(image.data)} bytes · sha256 {digest}…</span></div>
+<div class="zx01-target-grid">{cards}</div>
+<figcaption>Every host verifies the whole image once — at install or first launch;
+a later launch whose recorded digest matches runs without re-checking.</figcaption>
+</figure>'''
 
 
 def encoding_figure(image: Page) -> str:
@@ -451,6 +461,8 @@ HEADER = '''<!doctype html>
     recorded digest matches maps the image and decodes each function on its first call.
     C99, TypeScript, JavaScript, Lua, Python and Java compile to this one image. All words
     are unsigned little-endian 32-bit integers.</p>
+    <p class="zx01-actions"><a class="zx01-pdf" href="zx01-specification.pdf">Download
+    PDF</a><span class="zx01-pdf-hint">same content, printable A4</span></p>
     <p class="zx01-facts">{facts}</p>
   </div>
 '''
@@ -481,7 +493,7 @@ def fact_chips(image: Page) -> str:
                     for name, value in chips)
 
 
-def instructions_table(rows: list[dict]) -> str:
+def instructions_table(rows: list[dict], print: bool = False) -> str:
     body = []
     for row in sorted(rows, key=lambda item: item['id']):
         slots = []
@@ -494,9 +506,11 @@ def instructions_table(rows: list[dict]) -> str:
                     f'<th scope="row"><code>{row["name"]}</code></th>'
                     f'<td>{row["id"]}</td><td>{count}</td>'
                     f'<td><code>{escape(signature)}</code></td></tr>')
-    return ('<div class="zx01-ops-wrap"><input id="zx01-ops-q" type="search" '
-            'placeholder="Filter by name or opcode…" aria-label="Filter instructions" />'
-            '<p class="zx01-ops-count" aria-live="polite"></p>'
+    controls = ('' if print else
+                '<input id="zx01-ops-q" type="search" '
+                'placeholder="Filter by name or opcode…" aria-label="Filter instructions" />'
+                '<p class="zx01-ops-count" aria-live="polite"></p>')
+    return (f'<div class="zx01-ops-wrap">{controls}'
             '<table class="zx01-ops"><thead><tr><th scope="col">Instruction</th>'
             '<th scope="col">ID</th><th scope="col">Operands</th>'
             '<th scope="col">Operand kinds</th></tr></thead>'
@@ -516,17 +530,19 @@ def vector_figure(vector: bytes) -> str:
             'which every reader must reject.</p>')
 
 
-def build_pages(hello: Page, guest: Page, vector: bytes, rows: list[dict]) -> None:
-    from site_header import site_header as render
-    sections = [
+def build_sections(hello: Page, guest: Page, vector: bytes, rows: list[dict],
+                   print: bool) -> list[str]:
+    hint = ['<p class="zx01-detail" aria-live="polite" id="zx01-detail">Select a '
+            'word, diagram segment or record.</p>'] if not print else []
+    wrap = (lambda summary, body: details(summary, body)) if not print else \
+           (lambda summary, body: f'<div class="zx01-open"><h3>{summary}</h3>{body}</div>')
+    return [
         *section('layout', 'File layout',
                  f'Eleven parts follow one another: the 16-byte header, then ten tables, '
                  f'each a count word then records. The diagrams and byte view show '
-                 f'<code>{EXAMPLE.relative_to(ROOT)}</code> compiled by this checkout. '
-                 f'Select any word, segment or record to see its partner.',
-                 [layout_svg(hello), byte_view(hello),
-                  '<p class="zx01-detail" aria-live="polite" id="zx01-detail">Select a '
-                  'word, diagram segment or record.</p>', record_chips(hello)]),
+                 f'<code>{EXAMPLE.relative_to(ROOT)}</code> compiled by this checkout.'
+                 + ('' if print else ' Select any word, segment or record to see its partner.'),
+                 [layout_svg(hello), byte_view(hello), *hint, record_chips(hello)]),
         *section('references', 'Table references',
                  'Indices are zero-based and point into other tables; '
                  '<code>0xffffffff</code> marks an absent optional field.',
@@ -539,43 +555,141 @@ def build_pages(hello: Page, guest: Page, vector: bytes, rows: list[dict]) -> No
                  f'One shared instruction set serves the interpreter, the LLVM backend '
                  f'and the image, generated from <code>{DEFS.relative_to(ROOT)}</code>.',
                  [encoding_figure(hello),
-                  details('The full instruction table', instructions_table(rows))]),
+                  wrap('The full instruction table', instructions_table(rows, print))]),
         *section('targets', 'One image, every target',
                  'The same verified bytes start on every target; only the execution '
                  'path and providers differ.',
-                 [targets_svg(hello)]),
+                 [targets_figure(hello)]),
         *section('verify', 'Verification',
                  'A host verifies the whole image once — when the image is installed or '
                  'first launched; a later launch whose recorded digest matches runs '
                  'without re-checking.',
-                 [details('Verification steps, error categories and the reference vector',
-                          '<ol><li>Check framing, revision, features, padding and exact '
-                          'end of input with bounded counts.</li>'
-                          '<li>Resolve tables, ownership, initializers, entries, '
-                          'signatures and imports; reject dangling indices and missing '
-                          'providers.</li>'
-                          '<li>Check terminators, reachability, dominance, inputs, edges, '
-                          'results, captures and immediate ranges; derive effects.</li>'
-                          '<li>Report a category (format, version, limit, link, type, '
-                          'control, capability, execution), the byte offset and any '
-                          'source location.</li></ol>' + vector_figure(vector))]),
+                 [wrap('Verification steps, error categories and the reference vector',
+                       '<ol><li>Check framing, revision, features, padding and exact '
+                       'end of input with bounded counts.</li>'
+                       '<li>Resolve tables, ownership, initializers, entries, '
+                       'signatures and imports; reject dangling indices and missing '
+                       'providers.</li>'
+                       '<li>Check terminators, reachability, dominance, inputs, edges, '
+                       'results, captures and immediate ranges; derive effects.</li>'
+                       '<li>Report a category (format, version, limit, link, type, '
+                       'control, capability, execution), the byte offset and any '
+                       'source location.</li></ol>' + vector_figure(vector))]),
         *section('build', 'Build and inspect',
                  'The commands below rebuild the exact image shown on this page.',
-                 [details('Build, inspect and run hello',
-                          '<pre tabindex="0" aria-label="Build, inspect and run the hello '
-                          'example"><code class="language-sh">./ziran build '
-                          'examples/hello.tsx -o build/hello.zx\n'
-                          './ziran inspect build/hello.zx --details\n'
-                          './ziran inspect build/hello.zx --graph\n'
-                          './ziran run build/hello.zx</code></pre>'
-                          '<p>The image opens a window titled “hello” with one heading; '
-                          f'its sha256 is <code>{hello.info["sha256"]}</code>.</p>')]),
+                 [wrap('Build, inspect and run hello',
+                       '<pre tabindex="0" aria-label="Build, inspect and run the hello '
+                       'example"><code class="language-sh">./ziran build '
+                       'examples/hello.tsx -o build/hello.zx\n'
+                       './ziran inspect build/hello.zx --details\n'
+                       './ziran inspect build/hello.zx --graph\n'
+                       './ziran run build/hello.zx</code></pre>'
+                       '<p>The image opens a window titled “hello” with one heading; '
+                       f'its sha256 is <code>{hello.info["sha256"]}</code>.</p>')]),
     ]
+
+
+PRINT_HEADER = '''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZX01 specification</title>
+<link rel="stylesheet" href="assets/zx01.css">
+<link rel="stylesheet" href="assets/syntax.css">
+<style>
+/* The site palette, pinned to its light values: zx01.css and the diagrams
+ * read these variables, and the PDF must not follow a dark scheme. */
+:root {
+  --site-bg: #f8faf7; --site-surface: #fff; --site-soft: #eaf1eb;
+  --site-ink: #182f29; --site-muted: #50655e; --site-line: #d8e3dc;
+  --site-accent: #12684f;
+  --bg: var(--site-bg); --surface: var(--site-surface); --surface-muted: var(--site-soft);
+  --ink: var(--site-ink); --muted: var(--site-muted); --line: var(--site-line);
+  --accent: var(--site-accent); --code: var(--site-soft); --card: var(--site-surface);
+  --accent-ink: #fff; --rust: #a64e32;
+}
+body { margin: 0; font: 10.5pt/1.55 Georgia, "Times New Roman", serif; color: var(--ink); background: #fff; }
+h1, h2, h3 { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #101815; }
+h1 { font-size: 26pt; margin: 0 0 10pt; }
+h2 { font-size: 15pt; margin: 22pt 0 8pt; page-break-after: avoid; }
+h3 { font-size: 12pt; margin: 16pt 0 6pt; page-break-after: avoid; }
+p { margin: 6pt 0; }
+a { color: inherit; text-decoration: none; }
+code, pre { font: 8.5pt/1.45 "SFMono-Regular", Menlo, Consolas, monospace; }
+pre { white-space: pre-wrap; word-break: break-all; }
+.zx01-title-page { page-break-after: always; padding-top: 60mm; }
+.zx01-eyebrow { font: 10pt "Helvetica Neue", Helvetica, Arial, sans-serif;
+  letter-spacing: 0.18em; text-transform: uppercase; color: #46584e; }
+.zx01-title-facts { margin-top: 18mm; }
+.zx01-title-facts dt { font: bold 9pt "Helvetica Neue", Helvetica, Arial, sans-serif;
+  text-transform: uppercase; letter-spacing: 0.08em; color: #46584e; margin-top: 5mm; }
+.zx01-title-facts dd { margin: 1mm 0 0; font-size: 10.5pt; }
+section { page-break-inside: auto; }
+.zx01-ops-wrap { margin-top: 6pt; }
+table { border-collapse: collapse; width: 100%; font-size: 8.5pt; }
+th, td { border-bottom: 0.5pt solid #ccd6d0; padding: 3pt 5pt; text-align: left;
+  vertical-align: top; }
+thead th { border-bottom: 1pt solid #17211c; font-size: 8pt;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; text-transform: uppercase;
+  letter-spacing: 0.05em; }
+tr { page-break-inside: avoid; }
+svg { max-width: 100%; height: auto; }
+.zx01-vector, .zx01-hex { white-space: pre-wrap; }
+.zx01-open > h3 { margin-top: 14pt; }
+.zx01-fact, .zx01-chip { border: 0.5pt solid #ccd6d0; border-radius: 3pt;
+  padding: 1pt 4pt; font: 8pt "Helvetica Neue", Helvetica, Arial, sans-serif; }
+</style>
+</head>
+<body>
+'''
+
+
+def render_pdf(source: Path, destination: Path) -> bytes:
+    script = ROOT / 'scripts/zx_pdf.mjs'
+    completed = subprocess.run(['node', str(script), str(source), str(destination)],
+                               cwd=ROOT, capture_output=True, text=True)
+    if completed.returncode != 0 or not destination.exists():
+        raise SystemExit(f'PDF render failed: {completed.stderr.strip() or completed.stdout.strip()}')
+    return destination.read_bytes()
+
+
+def page_count(pdf: bytes) -> int:
+    return len(re.findall(rb'/Type\s*/Page(?!s)', pdf))
+
+
+def build_pages(hello: Page, guest: Page, vector: bytes, rows: list[dict]) -> None:
+    from site_header import site_header as render
+    sections = build_sections(hello, guest, vector, rows, print=False)
     page = (HEADER.format(title=TITLE, header=render('zx'), facts=fact_chips(hello))
             + f'<div class="zx01-body">{"".join(sections)}</div>' + FOOTER)
     (OUT / 'zx.html').write_text(page, encoding='utf-8')
     print(f'{(OUT / "zx.html").relative_to(ROOT)} ({len(page)} bytes, '
           f'{len(hello.words)} words, {len(rows)} instructions)')
+
+    title = f'''<article class="zx01-title-page">
+  <p class="zx01-eyebrow">Ziran · portable image format</p>
+  <h1>{TITLE}</h1>
+  <p>C99, TypeScript, JavaScript, Lua, Python and Java compile to one portable image.
+  This document is generated from the compiler’s own output — the same bytes, tables
+  and diagrams as the specification page.</p>
+  <dl class="zx01-title-facts">
+    <dt>Revision</dt><dd>ZX01 revision {hello.info['version']}</dd>
+    <dt>Reference example</dt><dd>{hello.name} · {len(hello.data)} bytes</dd>
+    <dt>SHA-256</dt><dd>{hello.info['sha256']}</dd>
+    <dt>Instructions</dt><dd>{len(rows)}</dd>
+    <dt>Generator</dt><dd>scripts/site_zx.py</dd>
+  </dl>
+</article>
+'''
+    print_doc = PRINT_HEADER + title + f'{"".join(build_sections(hello, guest, vector, rows, print=True))}</body></html>'
+    print_html = OUT / 'zx01-print.html'
+    print_html.write_text(print_doc, encoding='utf-8')
+    pdf_path = OUT / 'zx01-specification.pdf'
+    try:
+        pdf = render_pdf(print_html, pdf_path)
+    finally:
+        print_html.unlink(missing_ok=True)
+    print(f'{pdf_path.relative_to(ROOT)} ({len(pdf)} bytes, {page_count(pdf)} pages)')
 
 
 def main() -> None:

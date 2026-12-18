@@ -198,8 +198,7 @@ static int copy_code(Dump *dump, ZxFunction *to, const ZxFunction *from) {
     op.args = allocate(NULL, op.count, sizeof *op.args);
     memcpy(op.args, from->code[i].args, op.count * sizeof *op.args);
     to->code[i] = op;
-    if (!relocate(dump, from, &to->code[i], 0, 0, 1) ||
-        !copy_debug(dump, to, from)) {
+    if (!relocate(dump, from, &to->code[i], 0, 0, 1) || !copy_debug(dump, to, from)) {
       return 0;
     }
   }

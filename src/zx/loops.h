@@ -10,8 +10,7 @@
    proven-pure loop as one native step. Leave the final iteration to the
    interpreter so register lifetimes, the exit test and source location remain
    exactly as compiled. */
-static int zx_loop_batch(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
-                         uint32_t top, uint32_t tail) {
+static int zx_loop_batch(ZxRuntime *r, ZxFrame *frame, uint32_t top, uint32_t tail) {
   if (r->lua_debug_event) {
     return 0;
   }

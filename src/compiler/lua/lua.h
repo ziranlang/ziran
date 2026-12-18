@@ -195,10 +195,10 @@ typedef enum {
 /* The ziran/lua module's export names, indexed by LuaEntry. Both the
    compile-time loader and the runtime chunk compiler resolve entries
    against this list. */
-#define LUA_LIBRARY_ENTRIES                                                     \
-  { "index", "set_index", "arith", "unary", "compare", "test", "literal",       \
-    "select", "call", "call_keep", "tail", "method", "method_keep",             \
-    "method_tail", "table", "values", "concat", "for_number" }
+#define LUA_LIBRARY_ENTRIES                                                            \
+  {"index",       "set_index",   "arith", "unary",     "compare", "test",              \
+   "literal",     "select",      "call",  "call_keep", "tail",    "method",            \
+   "method_keep", "method_tail", "table", "values",    "concat",  "for_number"}
 
 typedef struct {
   LuaFunction *chunk;

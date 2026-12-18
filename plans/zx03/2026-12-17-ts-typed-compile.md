@@ -959,3 +959,22 @@ the wave commit ea6582faf, verify run 3494 in flight) → windows.yml
 (the mesh native.json windows.sources edit sits uncommitted in the
 tree, to claim then) → Android verify. Pushes held until the wave's
 CI settles.
+
+Bridge decision (night V follow-up): the declared-to-frontend bridge
+generates the synthetic "#types" module text from the module's own
+declared walk instead of hand-building annotation nodes. The loader
+call sites keep their shape — only the INPUT changes from a
+hand-written zxv_type_source string to type_views_ts over
+type_records_c99 of the same compile (the bindings-view assembly at
+modules.c 2253 factors into a helper both paths call). Single source
+of truth stays the C declarations: C → descriptors → synthetic types,
+the same chain the .d.ts sidecars and images already use. jsx_marker
+and frontend_jsx_form_event then read real parsed annotations
+(N_TYPE_LITERAL for the JSXNamespace marker, the alias symbol for
+JSXFormEvent) without touching the checker. zxv_type_source, the
+TS-text parser (type_records_source) and the hand-written text still
+die; the loader mechanism survives as generated input. c99_host_type
+was ruled out: it maps records to unknown and carries no annotations —
+it serves export values, not declared shapes. React's conversion lands
+together with this bridge (converting alone would silently drop the
+form-event contract for source-level consumers).

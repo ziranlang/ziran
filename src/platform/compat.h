@@ -11,6 +11,12 @@
 #define O_BINARY 0
 #endif
 
+/* The render executor reports a closed queue with the shutdown error the
+ * Windows runtime does not name; the aborted-connection error stands in. */
+#ifndef ESHUTDOWN
+#define ESHUTDOWN ECONNABORTED
+#endif
+
 #ifdef _WIN32
 #include <direct.h>
 #include <errno.h>

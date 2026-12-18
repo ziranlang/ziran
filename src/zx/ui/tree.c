@@ -4,6 +4,7 @@
 #include "../../ui/scene3d.h"
 #include "../scene3d_values.h"
 #include "../../ui/css/internal.h"
+#include "../../platform/compat.h"
 #include <stdlib.h>
 #include <math.h>
 #include <limits.h>

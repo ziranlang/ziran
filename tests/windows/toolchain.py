@@ -1,11 +1,14 @@
-"""Fetch the pinned Windows-native GCC and Clang used by the Wine CI job."""
+"""Fetch the pinned Windows-native GCC and Clang used by the Wine CI job, plus
+the pinned ANGLE build the GUI provider presents through: headers land in the
+GCC include path, its import libraries in the GCC library path and its runtime
+DLLs beside the test executables' search path."""
 import argparse
 import hashlib
 from pathlib import Path
+import shutil
 import subprocess
 import urllib.request
 import zipfile
-import shutil
 
 VERSION = '2.12.1'
 SHA256 = '4b83a2d99084cd47a63d7845cfcf6cb21423a2b941ef59f7b17d152d82e3333a'
@@ -13,6 +16,46 @@ SHA256 = '4b83a2d99084cd47a63d7845cfcf6cb21423a2b941ef59f7b17d152d82e3333a'
 
 LLVM_VERSION = '20261215'
 LLVM_SHA256 = '3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797'
+
+
+# ANGLE headers pinned to a single upstream commit, and the ANGLE runtime from
+# one Firefox release: Firefox still ships a real libEGL/libGLESv2 pair, while
+# Chrome's are loader stubs around its statically linked copy. The import
+# libraries come from the committed .def files through the mingw dlltool that
+# ships with the cross binutils on the build host.
+ANGLE_COMMIT = 'a62df20d597ce97f6ad41fc95122daeb4d109aaf'
+ANGLE_HEADERS = {
+    'EGL/egl.h': 'b9669499729432653659b99ec9e92f3defed9207c480ec7926024f424e693f9a',
+    'EGL/eglext.h': '92fe2e491f9374afb88e9c8d96be7288f33f27db97d06610ba5671ea732f8aae',
+    'EGL/eglplatform.h': 'b748729767798d85ecf8e1923552879328a76d572327b641ce737549b391cc9c',
+    'EGL/eglext_angle.h': '19067ae1c632f194859591f173cb8bc2db562489847b118fc7e61f3ef8831435',
+    'GLES3/gl3.h': 'b56feb7c5a1de8ed0be161fa5205900f24d15d16fe72005ef68d236c3c39982d',
+    'GLES3/gl3platform.h': 'a9e060dae5a2b11c5a889b679692b7089a10a7e03ebfbb6cf28217f6e322fb08',
+    'KHR/khrplatform.h': 'e206a6931f98ffe1c5c7ece69c4f94bbe1c9279243f40cbe7782848a0d3fa2de',
+}
+
+FIREFOX_VERSION = '162.0.1'
+FIREFOX_SHA256 = 'bddeb1a597f3019cb8229393c81b87e9e912f1a9b1ddd2989468ba7ed46bb4a9'
+ANGLE_RUNTIME = ('libEGL.dll', 'libGLESv2.dll', 'mozglue.dll', 'msvcp140.dll',
+                 'msvcp140_atomic_wait.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
+
+
+def fetch_file(destination, name, url, digest):
+    target = destination / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists():
+        temporary = target.with_suffix('.download')
+        try:
+            with urllib.request.urlopen(url, timeout=120) as source, temporary.open('wb') as sink:
+                while block := source.read(1024 * 1024):
+                    sink.write(block)
+            temporary.replace(target)
+        finally:
+            temporary.unlink(missing_ok=True)
+    with target.open('rb') as stream:
+        if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+            raise ValueError(f'{target.name} checksum mismatch')
+    return target
 
 
 def fetch(archive, url, digest):
@@ -49,6 +92,38 @@ def extract_clang(archive, destination):
     return target / 'clang.exe'
 
 
+def install_angle(destination):
+    runtime = destination / 'angle'
+    runtime.mkdir(parents=True, exist_ok=True)
+    for name, digest in ANGLE_HEADERS.items():
+        fetch_file(destination / 'angle', name,
+                   f'https://raw.githubusercontent.com/google/angle/{ANGLE_COMMIT}/include/{name}',
+                   digest)
+        # The provider compiles with the GCC toolchain, so its include tree
+        # must sit inside the GCC installation's own search path.
+        target = destination / 'w64devkit/include' / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(destination / 'angle' / name, target)
+    name = f'Firefox Setup {FIREFOX_VERSION}.exe'
+    archive = fetch_file(destination / 'angle', name,
+                         f'https://archive.mozilla.org/pub/firefox/releases/{FIREFOX_VERSION}'
+                         f'/win64/en-US/{name.replace(" ", "%20")}', FIREFOX_SHA256)
+    subprocess.run(['7z', 'e', '-y', '-bso0', f'-o{runtime}', str(archive),
+                    *(f'core/{dll}' for dll in ANGLE_RUNTIME)],
+                   check=True, capture_output=True)
+    dlltool = shutil.which('x86_64-w64-mingw32-dlltool')
+    if not dlltool:
+        raise ValueError('x86_64-w64-mingw32-dlltool is required to build the '
+                         'ANGLE import libraries')
+    for library in ('libEGL', 'libGLESv2'):
+        definitions = Path(__file__).resolve().parent / 'angle' / f'{library}.def'
+        target = destination / 'w64devkit/lib' / f'{library}.a'
+        target.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([dlltool, '-m', 'i386:x86-64', '-d', str(definitions),
+                        '-l', str(target), '-D', f'{library}.dll'], check=True)
+    return runtime
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
@@ -67,6 +142,7 @@ def main():
                     f'https://github.com/mstorsjo/llvm-mingw/releases/download/{LLVM_VERSION}/{name}',
                     LLVM_SHA256)
     print(extract_clang(archive, args.destination).resolve())
+    print(install_angle(args.destination).resolve())
 
 
 if __name__ == '__main__':

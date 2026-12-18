@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #endif
 #include "threading.h"
+#include "../platform/compat.h"
 #include <errno.h>
 #include <pthread.h>
 #include <stdio.h>

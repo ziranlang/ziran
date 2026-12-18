@@ -29,8 +29,29 @@ The clipboard implementation lives separately from the headless host.
 The Windows runner accepts `--config FILE` or `ZIRAN_RUN_CONFIG` for a launch
 configuration. Packaged image and provider paths are relative to that file.
 Provider DLLs use the runner's exported ABI, and the application package can
-move without rebuilding. Window rendering still requires a Windows graphical
-provider; the tools report that requirement explicitly.
+move without rebuilding.
+
+## Graphics over ANGLE
+
+Graphical Windows builds draw through the shared GLES3 renderer
+(`src/platform/gpu/`) unchanged: the Win32 window provider creates the HWND
+and EGL surface, and ANGLE translates GLES3 to Direct3D 11. Headless tools
+stay display-free — a build selects the window, renderer and clipboard
+sources only when it has a UI.
+
+Graphical builds load `libEGL.dll` and `libGLESv2.dll` at runtime, so those
+files must sit beside the executable. `tests/windows/toolchain.py`
+provisions them with the toolchain: ANGLE headers at a pinned commit into
+the compiler's `include/`, the runtime DLLs extracted from a pinned Firefox
+installer (which ships real ANGLE libraries, unlike Chromium builds that
+link ANGLE statically) into `angle/`, and import libraries generated with
+`dlltool` from the committed export lists in `tests/windows/angle/`. A
+Linux cross build needs the same headers and import libraries inside the
+MinGW sysroot, which the provisioning step does for the fetched toolchain.
+
+Wine verifies this path as ANGLE over Wine's D3D11. Real Windows uses the
+vendor's D3D11 driver, so pixel results observed under Wine are Wine-observed
+and are labeled as such, never as real-Windows rendering.
 
 ## Prebuilt C libraries
 

@@ -84,13 +84,12 @@ selects the GUI subsystem. It cannot supply a renderer or event loop.
    platform events. Honor `platform_poll` deadlines and wakeups. Leave layout,
    hit testing, focus, signals, callbacks and invalidation in `src/ui/` and
    `src/zx/ui/`. The host draws the supplied scene and knows nothing about a counter.
-4. **Use the Direct2D module boundary.** Follow `modules/direct2d/README.md`
-   for the Windows system interfaces. Use DirectWrite for both measurement and
-   drawing with matching font and DPI settings. Verify ClearType on an opaque
-   Windows target with smoothing enabled. Respect system settings. Handle
-   resize, render-target loss and cleanup. Keep reusable C99 API work in
-   `modules/direct2d`, separate from Win32 window ownership. The portable WIC
-   bitmap tests alone establish neither glyph rendering nor window support.
+4. ~~**Use the Direct2D module boundary.**~~ Retired 2026-12-18: drawing goes
+   through the shared GLES3 renderer over ANGLE instead of a Direct2D fork —
+   see [2026-12-18-windows-gui-provider.md](2026-12-18-windows-gui-provider.md),
+   which carries the font and text work (DirectWrite into the shared mask
+   cache) as its slice 4. The `modules/direct2d` boundary and the ClearType
+   verification items do not apply to that path.
 
 The Windows ZX runner is a separate execution path. Its current graphical
 checks live in `src/zx/runner.c` and `src/compiler/run_image.c`. Share the

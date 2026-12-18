@@ -6,6 +6,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../../platform/compat.h"
 
 /* Encode one code point; returns the byte count. */
 static int encode_utf8(char *out, uint32_t point) {

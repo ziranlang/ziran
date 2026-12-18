@@ -13,6 +13,7 @@
 #include "python/parser.h"
 #include "packages.h"
 #include "distribution.h"
+#include "type_records.h"
 #include "../platform/streams.h"
 #include <limits.h>
 #include <stdlib.h>
@@ -1914,6 +1915,7 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
   ZxProgram *p = &runtime->program;
   p->root = f.entry->index;
   p->entry = p->view = -1;
+  TypeRecorder *records = type_records_start(runtime);
   for (uint32_t i = 0; i < p->modules[p->root].export_count; i++) {
     ZxExport *e = &p->modules[p->root].exports[i];
     char *name = zx_to_utf8(runtime, p->strings[e->name]);
@@ -1951,8 +1953,16 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
         p->view = e->slot;
       }
     }
+    /* Capture the public type beside the export while its symbol is at
+       hand; the descriptor table rides on the program into the image. */
+    e->descriptor = type_records_export(records, &f, f.entry, t,
+                                        s ? s->declaration : NULL);
     free(name);
   }
+  if (getenv("ZIRAN_DUMP_TYPES")) {
+    type_records_dump(runtime, stderr);
+  }
+  type_records_finish(records);
   if (p->entry >= 0 && p->view >= 0) {
     source_error(&f.entry->source, 0, "choose a main function or a default UI export");
   }

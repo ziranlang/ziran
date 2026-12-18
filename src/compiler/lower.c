@@ -3714,7 +3714,8 @@ static void lower_script(Function *init, SourceModule *module) {
   if (module->script_entry || module->linked_target) {
     m->exports = resize(m->exports, m->export_count + 1, sizeof *m->exports);
     m->exports[m->export_count++] = (ZxExport){frontend_name(frontend, "[[evaluate]]"),
-                                               module->evaluator, ZX_FUNCTION};
+                                               module->evaluator, ZX_FUNCTION,
+                                               UINT32_MAX};
   }
 }
 

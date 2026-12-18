@@ -510,6 +510,6 @@ void frontend_exports(Frontend *f, SourceModule *m) {
       zx_error("out of memory");
     }
     module->exports[module->export_count++] =
-        (ZxExport){frontend_name(f, s->name), slot, kind};
+        (ZxExport){frontend_name(f, s->name), slot, kind, UINT32_MAX};
   }
 }

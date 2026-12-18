@@ -1726,6 +1726,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
       name03(in, p, e->name, names, m->export_count);
       e->slot = index03(in, m->slots);
       e->type = 255;
+      e->descriptor = UINT32_MAX;
       require03(in, word(in) == UINT32_MAX, "unsupported typed export");
     }
     free(names);

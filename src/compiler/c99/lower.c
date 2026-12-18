@@ -3902,7 +3902,8 @@ static void c99_exports(C99 *c, CModule *mod) {
   for (CFn *fn = c->functions; fn; fn = fn->next) {
     if (fn->defined && !fn->is_static) {
       zm->exports[zm->export_count++] =
-          (ZxExport){frontend_name(f, fn->name), (uint32_t)fn->slot, ZX_FUNCTION};
+          (ZxExport){frontend_name(f, fn->name), (uint32_t)fn->slot, ZX_FUNCTION,
+                     UINT32_MAX};
     }
   }
 }

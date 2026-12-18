@@ -1,472 +1,287 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
-    <meta
-      name="description"
-      content="From one ZX image to the interpreter, browser or native code."
-    />
-    <title>Ziran architecture — Ziran docs</title>
-    <link rel="canonical" href="https://ziran-lang.org/docs/architecture" />
-    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content="Ziran architecture — Ziran docs" />
-    <meta name="twitter:card" content="summary" />
-    <script defer src="../site.js?v=7cdaed1913aa"></script>
-    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
+  <meta name="description" content="From one ZX image to the interpreter, browser or native code.">
+  <title>Ziran architecture — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/architecture"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="Ziran architecture — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
+<link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218">
+<link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="site-header-inner">
-        <a class="site-brand" href="../index.html" aria-label="Ziran home">
-          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-          <span>Ziran</span>
-        </a>
-        <button
-          type="button"
-          class="menu-button"
-          aria-expanded="false"
-          aria-controls="primary-nav"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-          Menu
-        </button>
-        <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="../index.html">Home</a>
-          <a href="../get-started.html">Get started</a>
-          <a href="../examples.html">Examples</a>
-          <a href="../ui.html">UI</a>
-          <a href="../docs.html" aria-current="page">Docs</a>
-          <a href="../coverage.html">Coverage</a>
-          <a href="../core.html">Core</a>
-          <a href="../benchmarks.html">Benchmarks</a>
-          <a href="../showcase.html">Showcase</a>
-          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-            >Gitea <span aria-hidden="true">↗</span></a
-          >
-        </nav>
-        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-          <label title="Light theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="light"
-              aria-label="Light theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-              />
-            </svg>
-          </label>
-          <label title="Use system theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="system"
-              aria-label="System theme"
-              checked
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2.5" y="4" width="19" height="13" rx="2" />
-              <path d="M12 17v3m-4 0h8" />
-            </svg>
-          </label>
-          <label title="Dark theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="dark"
-              aria-label="Dark theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-            </svg>
-          </label>
-        </div>
-      </div>
-    </header>
-    <main id="main" class="article-layout">
-      <div class="article-head">
-        <p class="eyebrow">Documentation</p>
-        <h1 id="ziran-architecture">Ziran architecture</h1>
-        <p>From one ZX image to the interpreter, browser or native code.</p>
-      </div>
-      <div class="article-grid">
-        <article class="article-body">
-          <p>
-            All languages share one linker. Run the program in memory or save a
-            <a href="../zx.html">ZX image</a> for
-            <a href="packaging.html">packaging</a>.
-          </p>
-          <p>
-            <img
-              src="ziran-architecture.svg"
-              width="540"
-              alt="Ziran links the app and its modules into one .zx image for the ZX runner, the browser or a native build."
-            />
-          </p>
-          <h2 id="native-compilation">Native compilation</h2>
-          <p>
-            <img
-              src="native-build.svg"
-              width="540"
-              alt="emit-native writes LLVM IR. Clang compiles it to an object that links with the ZX runtime and providers to produce an executable."
-            />
-          </p>
-          <pre><code class="language-sh">./ziran build examples/greetings/main.ts -o build/greetings.zx
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="../index.html" aria-label="Ziran home">
+      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+      <span>Ziran</span>
+    </a>
+    <button
+      type="button"
+      class="menu-button"
+      aria-expanded="false"
+      aria-controls="primary-nav"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+      </svg>
+      Menu
+    </button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="../index.html">Home</a>
+      <a href="../get-started.html">Get started</a>
+      <a href="../examples.html">Examples</a>
+      <a href="../ui.html">UI</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../coverage.html">Coverage</a>
+      <a href="../core.html">Core</a>
+      <a href="../benchmarks.html">Benchmarks</a>
+      <a href="../showcase.html">Showcase</a>
+      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+        >Gitea <span aria-hidden="true">↗</span></a
+      >
+    </nav>
+    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+      <label title="Light theme">
+        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+          />
+        </svg>
+      </label>
+      <label title="Use system theme">
+        <input
+          type="radio"
+          name="site-theme"
+          value="system"
+          aria-label="System theme"
+          checked
+        />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="2" />
+          <path d="M12 17v3m-4 0h8" />
+        </svg>
+      </label>
+      <label title="Dark theme">
+        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+        </svg>
+      </label>
+    </div>
+  </div>
+</header>
+<main id="main" class="article-layout">
+  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="ziran-architecture">Ziran architecture</h1><p>From one ZX image to the interpreter, browser or native code.</p></div>
+  <div class="article-grid"><article class="article-body">
+<p>All languages share one linker. Run the program in memory or save a
+<a href="../zx.html">ZX image</a> for <a href="packaging.html">packaging</a>.</p>
+<p><img src="ziran-architecture.svg" width="540" alt="Ziran links the app and its modules into one .zx image for the ZX runner, the browser or a native build."></p>
+<h2 id="native-compilation">Native compilation</h2>
+<p><img src="native-build.svg" width="540" alt="emit-native writes LLVM IR. Clang compiles it to an object that links with the ZX runtime and providers to produce an executable."></p>
+<pre><code class="language-sh">./ziran build examples/greetings/main.ts -o build/greetings.zx
 ./ziran build build/greetings.zx --target native -o build/greetings
 build/greetings
 </code></pre>
-          <p>
-            To inspect the LLVM IR, pass a saved image or read it from standard input.
-          </p>
-          <pre><code class="language-sh">./ziran emit-native build/greetings.zx -o /tmp/greetings.ll
+<p>To inspect the LLVM IR, pass a saved image or read it from standard input.</p>
+<pre><code class="language-sh">./ziran emit-native build/greetings.zx -o /tmp/greetings.ll
 ./ziran emit-native - &lt; build/greetings.zx &gt; /tmp/from-stdin.ll
 </code></pre>
-          <ul>
-            <li>
-              <strong>Toolchain.</strong> <code>ZIRAN_CLANG</code> selects Clang with
-              opaque pointer support. <code>CC</code> builds the runtime and links the
-              executable. Android uses NDK Clang. See
-              <a href="windows.html">Windows toolchains</a> for cross-compilation.
-            </li>
-            <li>
-              <strong>Embedding.</strong> Full IR includes the image. For a host that
-              loads it separately, use <code>emit-native --functions-only</code>.
-              Compile the IR with Clang. Link the object with
-              <code>src/zx/compiled.c</code>, the runtime and providers built with
-              <code>-DZIRAN_NATIVE</code>. Load the same image and call
-              <code>zx_native_bind</code> before initialization.
-            </li>
-            <li>
-              <strong>Profiles.</strong> By default, the compiler emits every linked
-              function. <code>ZIRAN_NATIVE_PROFILE</code> selects functions by call
-              count and must match the image hash. The ZX interpreter runs the remaining
-              functions and dynamically loaded code. See
-              <a
-                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx01/llvm.md"
-                >LLVM lowering and measurements</a
-              >.
-            </li>
-          </ul>
-          <h2 id="source-ownership">Source ownership</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Path</th>
-                <th>Owns</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>src/compiler/</code></td>
-                <td>
-                  Language parsers and lowering, type checking, linking, ZX encoding and
-                  build commands
-                </td>
-              </tr>
-              <tr>
-                <td><code>src/compiler/llvm.c</code></td>
-                <td>Direct lowering from ZX instructions to LLVM IR</td>
-              </tr>
-              <tr>
-                <td><code>src/zx/compiled.c</code></td>
-                <td>Shared operations for native code</td>
-              </tr>
-              <tr>
-                <td><code>src/zx/compiled_main.c</code></td>
-                <td>Standalone executable startup</td>
-              </tr>
-              <tr>
-                <td><code>src/zx/</code></td>
-                <td>
-                  Image loading, values, execution, exports, closures and garbage
-                  collection
-                </td>
-              </tr>
-              <tr>
-                <td><code>src/zx/ui/</code></td>
-                <td>Optional UI host, reactive trees, controls and input</td>
-              </tr>
-              <tr>
-                <td><code>src/ui/</code></td>
-                <td>Layout, text editing, CSS and accessibility</td>
-              </tr>
-              <tr>
-                <td><code>src/platform/</code></td>
-                <td>X11, Android and browser hosts</td>
-              </tr>
-              <tr>
-                <td><code>tools/web/</code></td>
-                <td>Browser packaging</td>
-              </tr>
-              <tr>
-                <td><code>modules/</code></td>
-                <td>pinned generic SDK modules with their own Git history</td>
-              </tr>
-              <tr>
-                <td><code>../&lt;owner&gt;/&lt;app&gt;/</code></td>
-                <td>Separate product repositories alongside the Ziran checkout</td>
-              </tr>
-              <tr>
-                <td><code>examples/&lt;name&gt;/</code></td>
-                <td>self-contained development examples</td>
-              </tr>
-              <tr>
-                <td><code>build/</code></td>
-                <td>final tools, images, packages and executables</td>
-              </tr>
-            </tbody>
-          </table>
-          <h2 id="zx-images">ZX images</h2>
-          <ul>
-            <li>
-              <code>ZX01</code> stores typed blocks, named exports, explicit imports and
-              resources. The loader accepts only the current ZX format and verifies each
-              image before execution.
-            </li>
-            <li>
-              Numbers are IEEE-754 doubles; strings keep TypeScript's UTF-16 indexing.
-              Argument tags and counts are checked at the runtime boundary.
-            </li>
-            <li>
-              A TypeScript library build writes <code>name.zx</code> +
-              <code>name.zx.d.ts</code>; sources import the image directly and the
-              linker rebases its modules and functions.
-            </li>
-            <li>
-              PNG/WebP resources pass through undecoded; decoders are optional host
-              modules. Desktop text uses Pango/Cairo only inside the optional UI host.
-            </li>
-            <li>
-              C hosts embed with <code>zx_initialize</code>, <code>zx_export</code> and
-              <code>zx_call</code> (<a
-                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/src/zx/runtime.h"
-                >src/zx/runtime.h</a
-              >); retained values need module globals, runtime roots, a call frame or a
-              <code>ZxRoots</code> scope.
-            </li>
-          </ul>
-          <h2 id="services-and-natives">Services and natives</h2>
-          <ul>
-            <li>
-              <code>service("name")</code> binds an optional host callable with string
-              requests and replies. An explicitly unbound service returns
-              <code>undefined</code>. A provider descriptor with
-              <code>"native": null</code> declares that contract for Linux, just as
-              <code>"web": null</code> does for browsers. The launcher preserves the
-              declared name while checking all other imports.
-              <code>modules/host</code> owns the per-runtime registry.
-              <code>modules/http</code> supplies polled UTF-8 transfers through libcurl,
-              Android HTTP or browser fetch.
-            </li>
-            <li>
-              <code>native("module.name")</code> binds a C function directly via
-              <code>modules/&lt;module&gt;/native.json</code> (sources, pkg-config
-              packages, registration). C objects cross as userdata with a
-              <code>ZxClass</code> finalizer and methods object.
-            </li>
-            <li>
-              Browser builds link the selected providers and the C value engine into one
-              WebAssembly module; calls use scoped value handles and preserve aliasing,
-              cycles and mutations.
-            </li>
-          </ul>
-          <h3 id="window-operations">Window operations</h3>
-          <p>
-            The linker and the saved-image runner recognize seven exact window imports.
-            Linux resolves even cold imports before initialization. Android binds them
-            to the activity. For Linux and browser UI images, the capability query
-            <code>window.pictureInPictureAvailable</code> returns false. The host also
-            returns false for <code>window.enterPictureInPicture</code>,
-            <code>window.backgroundPlayback</code> and <code>window.keepScreenOn</code>,
-            which Android honors by keeping the window's screen on. It retains no
-            listener. Calls to <code>window.pictureInPicture</code>,
-            <code>window.tilt</code> and <code>window.accessibilityEnabled</code> raise
-            an error naming the unavailable operation. The latter two require real
-            sensor or accessibility state. These bindings are unavailable to headless
-            Linux and browser images and to downloaded guests. Windows rejects UI
-            images. Run <code>python3 tests/window-host/run.py</code> for the
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/window-host/run.py"
-              >Linux contract</a
-            >
-            and add <code>--web</code> to check the
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/window-host/web.mjs"
-              >same image in Chromium</a
-            >.
-          </p>
-          <h2 id="shared-modules">Shared modules</h2>
-          <p>
-            <a href="libgdx.html#play-petal-catch">Petal Catch</a> links a
-            <a href="java.html">Java</a> game and a TSX launcher to the same
-            <code>gdx</code> exports. Java updates positions and collisions. TSX
-            forwards frames and pointer events. The game runs without a JVM and imports
-            no audio provider.
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Capability</th>
-                <th>Code linked into ZX</th>
-                <th>Platform or provider work</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Vectors and collisions</td>
-                <td>
-                  <code>gdx.c</code> adapts <code>Vector2</code> and
-                  <code>Rectangle</code>. It includes <code>math/ziran_vector.h</code>,
-                  also used by <code>math/ziran_physics.h</code>.
-                </td>
-                <td>
-                  These two types run headlessly. The existing physics solver is part of
-                  the math provider.
-                </td>
-              </tr>
-              <tr>
-                <td>Sprites and input</td>
-                <td>
-                  <code>gdx/game.c</code> manages lifecycle, pointer state, viewport and
-                  draw order. It uses affine transforms from
-                  <code>math/ziran_batch.h</code> and builds image elements.
-                </td>
-                <td>
-                  The UI host supplies events, decodes image resources and draws the
-                  elements.
-                </td>
-              </tr>
-              <tr>
-                <td>Audio</td>
-                <td>
-                  The optional <code>gdx/audio.c</code> entry tracks sound instances and
-                  music controls.
-                </td>
-                <td>
-                  The existing audio provider plays the resource and controls voices on
-                  the target.
-                </td>
-              </tr>
-              <tr>
-                <td>LÖVE</td>
-                <td>
-                  The Lua support compiles game code into ZX and links the LÖVE API.
-                </td>
-                <td>
-                  The LÖVE provider uses shared batch and physics headers. It still
-                  contains framework logic alongside window, input and drawing
-                  operations.
-                </td>
-              </tr>
-              <tr>
-                <td>Three.js</td>
-                <td>
-                  The TypeScript interface links portable objects from
-                  <code>three/objects.c</code>.
-                </td>
-                <td>
-                  The Three.js provider supplies native components and model handling.
-                  The UI host renders scenes.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p>
-            A C file imported as portable source goes through the C99 language support.
-            A file listed as provider code in <code>native.json</code> is built for the
-            host. A header can be shared between both, as the math examples show. See
-            the <a href="vision.html">module model</a> for the migration of reusable
-            code into ZX.
-          </p>
-          <h2 id="ui-boundary">UI boundary</h2>
-          <ul>
-            <li>
-              Components return UI values; TSX attribute and child expressions become
-              reactive bindings read when the host refreshes. Ordinary TypeScript keeps
-              value semantics.
-            </li>
-            <li>
-              Native, Android and the browser host the same scene. Android uses system
-              EditText for IME, selection and clipboard. The browser draws the scene
-              with WebGL 2 and mirrors the accessibility tree into transparent DOM
-              elements, whose text fields serve IME, selection and clipboard. Headless
-              modules import neither adapter.
-            </li>
-            <li>
-              CSS parsing, cascade and property values live in
-              <code>src/ui/css</code> and <code>src/zx/styles</code>;
-              <code>modules/mui</code> adds theme tokens. Stylesheets are resources
-              delivered to the optional UI host — none of this belongs to headless ZX
-              execution.
-            </li>
-          </ul>
-          <h2 id="module-packages">Module packages</h2>
-          <p>
-            Reusable logic lives in pinned module repositories (<a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/repositories.md"
-              >boundaries</a
-            >). Packages publish to the registry and install with
-            <code>ziran install</code>; the verified terminal pins and staged digests
-            are diagrammed in
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/docs/package-flow.svg"
-              >package-flow.svg</a
-            >.
-          </p>
-          <h2 id="migration-and-security">Migration and security</h2>
-          <ul>
-            <li>
-              The checked TypeScript language supports the documented subset (<a
-                href="typescript.html"
-                >typescript.md</a
-              >) and rejects unsupported constructs with a source location.
-            </li>
-            <li>
-              Reviewed security modules carry per-module findings and source
-              fingerprints: <a href="security-audits.html">security-audits.md</a>.
-            </li>
-          </ul>
-        </article>
-      </div>
-    </main>
-    <footer>
-      <div class="footer-top">
-        <a class="brand" href="../index.html"
-          ><img
-            class="brand-icon"
-            src="../assets/logo-capybara.png"
-            alt=""
-            width="36"
-            height="36"
-          /><span>Ziran</span></a
-        >
-        <nav aria-label="Footer">
-          <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
-          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
-          ><a href="../index.html#support">Support</a
-          ><a href="../showcase.html">Showcase</a
-          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
-        </nav>
-      </div>
-      <div class="footer-bottom">
-        <p>A language for useful software.</p>
-        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
-      </div>
-    </footer>
-  </body>
+<ul>
+<li><strong>Toolchain.</strong> <code>ZIRAN_CLANG</code> selects Clang with opaque pointer support.
+  <code>CC</code> builds the runtime and links the executable. Android uses NDK Clang.
+  See <a href="windows.html">Windows toolchains</a> for cross-compilation.</li>
+<li><strong>Embedding.</strong> Full IR includes the image. For a host that loads it separately,
+  use <code>emit-native --functions-only</code>. Compile the IR with Clang. Link the object
+  with <code>src/zx/compiled.c</code>, the runtime and providers built with <code>-DZIRAN_NATIVE</code>.
+  Load the same image and call <code>zx_native_bind</code> before initialization.</li>
+<li><strong>Profiles.</strong> By default, the compiler emits every linked function.
+  <code>ZIRAN_NATIVE_PROFILE</code> selects functions by call count and must match the image hash.
+  The ZX interpreter runs the remaining functions and dynamically loaded code.
+  See <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx01/llvm.md">LLVM lowering and measurements</a>.</li>
+</ul>
+<h2 id="source-ownership">Source ownership</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Owns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/compiler/</code></td>
+<td>Language parsers and lowering, type checking, linking, ZX encoding and build commands</td>
+</tr>
+<tr>
+<td><code>src/compiler/llvm.c</code></td>
+<td>Direct lowering from ZX instructions to LLVM IR</td>
+</tr>
+<tr>
+<td><code>src/zx/compiled.c</code></td>
+<td>Shared operations for native code</td>
+</tr>
+<tr>
+<td><code>src/zx/compiled_main.c</code></td>
+<td>Standalone executable startup</td>
+</tr>
+<tr>
+<td><code>src/zx/</code></td>
+<td>Image loading, values, execution, exports, closures and garbage collection</td>
+</tr>
+<tr>
+<td><code>src/zx/ui/</code></td>
+<td>Optional UI host, reactive trees, controls and input</td>
+</tr>
+<tr>
+<td><code>src/ui/</code></td>
+<td>Layout, text editing, CSS and accessibility</td>
+</tr>
+<tr>
+<td><code>src/platform/</code></td>
+<td>X11, Android and browser hosts</td>
+</tr>
+<tr>
+<td><code>tools/web/</code></td>
+<td>Browser packaging</td>
+</tr>
+<tr>
+<td><code>modules/</code></td>
+<td>pinned generic SDK modules with their own Git history</td>
+</tr>
+<tr>
+<td><code>../&lt;owner&gt;/&lt;app&gt;/</code></td>
+<td>Separate product repositories alongside the Ziran checkout</td>
+</tr>
+<tr>
+<td><code>examples/&lt;name&gt;/</code></td>
+<td>self-contained development examples</td>
+</tr>
+<tr>
+<td><code>build/</code></td>
+<td>final tools, images, packages and executables</td>
+</tr>
+</tbody>
+</table>
+<h2 id="zx-images">ZX images</h2>
+<ul>
+<li><code>ZX01</code> stores typed blocks, named exports, explicit imports and resources.
+  The loader accepts only the current ZX format and verifies each image once,
+  at install or first launch; a later launch whose recorded digest matches
+  maps the image and decodes each function on its first call.</li>
+<li>Numbers are IEEE-754 doubles; strings keep TypeScript's UTF-16 indexing.
+  Argument tags and counts are checked at the runtime boundary.</li>
+<li>A TypeScript library build writes <code>name.zx</code> + <code>name.zx.d.ts</code>; sources import the image
+  directly and the linker rebases its modules and functions.</li>
+<li>PNG/WebP resources pass through undecoded; decoders are optional host
+  modules. Desktop text uses Pango/Cairo only inside the optional UI host.</li>
+<li>C hosts embed with <code>zx_initialize</code>, <code>zx_export</code> and <code>zx_call</code>
+  (<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/src/zx/runtime.h">src/zx/runtime.h</a>); retained values need module
+  globals, runtime roots, a call frame or a <code>ZxRoots</code> scope.</li>
+</ul>
+<h2 id="services-and-natives">Services and natives</h2>
+<ul>
+<li><code>service("name")</code> binds an optional host callable with string requests and
+  replies. An explicitly unbound service returns <code>undefined</code>. A provider
+  descriptor with <code>"native": null</code> declares that contract for Linux, just as
+  <code>"web": null</code> does for browsers. The launcher preserves the declared name
+  while checking all other imports. <code>modules/host</code> owns the
+  per-runtime registry. <code>modules/http</code> supplies polled UTF-8 transfers through
+  libcurl, Android HTTP or browser fetch.</li>
+<li><code>native("module.name")</code> binds a C function directly via
+  <code>modules/&lt;module&gt;/native.json</code> (sources, pkg-config packages, registration).
+  C objects cross as userdata with a <code>ZxClass</code> finalizer and methods object.</li>
+<li>Browser builds link the selected providers and the C value engine into one
+  WebAssembly module; calls use scoped value handles and preserve aliasing,
+  cycles and mutations.</li>
+</ul>
+<h3 id="window-operations">Window operations</h3>
+<p>The linker and the saved-image runner recognize seven exact window imports.
+Linux resolves even cold imports before initialization. Android binds
+them to the activity. For Linux and browser UI images, the capability query
+<code>window.pictureInPictureAvailable</code> returns false. The host also returns
+false for <code>window.enterPictureInPicture</code>, <code>window.backgroundPlayback</code> and
+<code>window.keepScreenOn</code>, which Android honors by keeping the window's screen on.
+It retains no listener. Calls to
+<code>window.pictureInPicture</code>, <code>window.tilt</code> and <code>window.accessibilityEnabled</code>
+raise an error naming the unavailable operation. The latter two require real
+sensor or accessibility state. These bindings are unavailable to headless
+Linux and browser images and to downloaded guests. Windows rejects UI images.
+Run <code>python3 tests/window-host/run.py</code> for the <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/window-host/run.py">Linux contract</a>
+and add <code>--web</code> to check the <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/window-host/web.mjs">same image in Chromium</a>.</p>
+<h2 id="shared-modules">Shared modules</h2>
+<p><a href="libgdx.html#play-petal-catch">Petal Catch</a> links a <a href="java.html">Java</a> game and a
+TSX launcher to the same <code>gdx</code> exports. Java updates positions and collisions.
+TSX forwards frames and pointer events. The game runs without a JVM and imports
+no audio provider.</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Code linked into ZX</th>
+<th>Platform or provider work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vectors and collisions</td>
+<td><code>gdx.c</code> adapts <code>Vector2</code> and <code>Rectangle</code>. It includes <code>math/ziran_vector.h</code>, also used by <code>math/ziran_physics.h</code>.</td>
+<td>These two types run headlessly. The existing physics solver is part of the math provider.</td>
+</tr>
+<tr>
+<td>Sprites and input</td>
+<td><code>gdx/game.c</code> manages lifecycle, pointer state, viewport and draw order. It uses affine transforms from <code>math/ziran_batch.h</code> and builds image elements.</td>
+<td>The UI host supplies events, decodes image resources and draws the elements.</td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>The optional <code>gdx/audio.c</code> entry tracks sound instances and music controls.</td>
+<td>The existing audio provider plays the resource and controls voices on the target.</td>
+</tr>
+<tr>
+<td>LÖVE</td>
+<td>The Lua support compiles game code into ZX and links the LÖVE API.</td>
+<td>The LÖVE provider uses shared batch and physics headers. It still contains framework logic alongside window, input and drawing operations.</td>
+</tr>
+<tr>
+<td>Three.js</td>
+<td>The TypeScript interface links portable objects from <code>three/objects.c</code>.</td>
+<td>The Three.js provider supplies native components and model handling. The UI host renders scenes.</td>
+</tr>
+</tbody>
+</table>
+<p>A C file imported as portable source goes through the C99 language support. A file
+listed as provider code in <code>native.json</code> is built for the host. A header can be
+shared between both, as the math examples show. See the <a href="vision.html">module model</a>
+for the migration of reusable code into ZX.</p>
+<h2 id="ui-boundary">UI boundary</h2>
+<ul>
+<li>Components return UI values; TSX attribute and child expressions become
+  reactive bindings read when the host refreshes. Ordinary TypeScript keeps
+  value semantics.</li>
+<li>Native, Android and the browser host the same scene. Android uses system
+  EditText for IME, selection and clipboard. The browser draws the scene with
+  WebGL 2 and mirrors the accessibility tree into transparent DOM elements,
+  whose text fields serve IME, selection and clipboard.
+  Headless modules import neither adapter.</li>
+<li>CSS parsing, cascade and property values live in <code>src/ui/css</code> and
+  <code>src/zx/styles</code>; <code>modules/mui</code> adds theme tokens. Stylesheets are resources
+  delivered to the optional UI host — none of this belongs to headless ZX
+  execution.</li>
+</ul>
+<h2 id="module-packages">Module packages</h2>
+<p>Reusable logic lives in pinned module repositories
+(<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/repositories.md">boundaries</a>). Packages publish to the registry
+and install with <code>ziran install</code>; the verified terminal pins and staged
+digests are diagrammed in <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/docs/package-flow.svg">package-flow.svg</a>.</p>
+<h2 id="migration-and-security">Migration and security</h2>
+<ul>
+<li>The checked TypeScript language supports the documented subset
+  (<a href="typescript.html">typescript.md</a>) and rejects unsupported constructs with a
+  source location.</li>
+<li>Reviewed security modules carry per-module findings and source fingerprints:
+  <a href="security-audits.html">security-audits.md</a>.</li>
+</ul>  </article></div>
+</main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="../showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
 </html>

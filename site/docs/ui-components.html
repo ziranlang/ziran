@@ -1,240 +1,143 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
-    <meta
-      name="description"
-      content="Components, layouts, forms and reactive bindings."
-    />
-    <title>Building a screen with TSX and CSS — Ziran docs</title>
-    <link rel="canonical" href="https://ziran-lang.org/docs/ui-components" />
-    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
-    <meta property="og:type" content="article" />
-    <meta
-      property="og:title"
-      content="Building a screen with TSX and CSS — Ziran docs"
-    />
-    <meta name="twitter:card" content="summary" />
-    <script defer src="../site.js?v=7cdaed1913aa"></script>
-    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Components, layouts, forms and reactive bindings.">
+  <title>Building a screen with TSX and CSS — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/ui-components"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="Building a screen with TSX and CSS — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
+<link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218">
+<link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="site-header-inner">
-        <a class="site-brand" href="../index.html" aria-label="Ziran home">
-          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-          <span>Ziran</span>
-        </a>
-        <button
-          type="button"
-          class="menu-button"
-          aria-expanded="false"
-          aria-controls="primary-nav"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-          Menu
-        </button>
-        <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="../index.html">Home</a>
-          <a href="../get-started.html">Get started</a>
-          <a href="../examples.html">Examples</a>
-          <a href="../ui.html">UI</a>
-          <a href="../docs.html" aria-current="page">Docs</a>
-          <a href="../coverage.html">Coverage</a>
-          <a href="../core.html">Core</a>
-          <a href="../benchmarks.html">Benchmarks</a>
-          <a href="../showcase.html">Showcase</a>
-          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-            >Gitea <span aria-hidden="true">↗</span></a
-          >
-        </nav>
-        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-          <label title="Light theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="light"
-              aria-label="Light theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-              />
-            </svg>
-          </label>
-          <label title="Use system theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="system"
-              aria-label="System theme"
-              checked
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2.5" y="4" width="19" height="13" rx="2" />
-              <path d="M12 17v3m-4 0h8" />
-            </svg>
-          </label>
-          <label title="Dark theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="dark"
-              aria-label="Dark theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-            </svg>
-          </label>
-        </div>
-      </div>
-    </header>
-    <main id="main" class="article-layout">
-      <div class="article-head">
-        <p class="eyebrow">Documentation</p>
-        <h1 id="building-a-screen-with-tsx-and-css">
-          Building a screen with TSX and CSS
-        </h1>
-        <p>Components, layouts, forms and reactive bindings.</p>
-      </div>
-      <div class="article-grid">
-        <article class="article-body">
-          <p>
-            Start with the screen closest to the interaction you need. Each example runs
-            from the root checkout with <code>./ziran run examples/NAME/main.tsx</code>.
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Example</th>
-                <th>What to try</th>
-                <th>Pattern to reuse</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <a
-                    href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/react/main.tsx"
-                    >Morning poll</a
-                  >
-                </td>
-                <td>Vote, then reverse the order</td>
-                <td>
-                  A keyed <code>component</code> owns each counter. Its state follows
-                  the choice.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <a
-                    href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/trails/main.tsx"
-                    >Field guide</a
-                  >
-                </td>
-                <td>Swipe, save a route, change theme or reduce motion</td>
-                <td>
-                  The parent owns selection. The carousel owns gesture and transition
-                  timing.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <a
-                    href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/account-forms/README.md"
-                    >Account forms</a
-                  >
-                </td>
-                <td>Edit an invalid value, submit, then correct it</td>
-                <td>Controlled fields, semantic submit, validation and focus.</td>
-              </tr>
-              <tr>
-                <td>
-                  <a
-                    href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/mui/main.tsx"
-                    >Material controls</a
-                  >
-                </td>
-                <td>Change density, open a menu and compare disabled states</td>
-                <td>
-                  Signals, theme tokens and separately imported widgets. Run
-                  <code>../../ziran install</code> in <code>examples/mui</code> first.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <a
-                    href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/desktop/main.tsx"
-                    >Folder</a
-                  >
-                </td>
-                <td>Show hidden files, refresh and change a file outside the window</td>
-                <td>
-                  A hook owns a paged directory, polls changes and releases it on
-                  unmount. Set <code>ZX_NAMESPACE_ROOT</code> before running on Linux.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <a
-                    href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/terminal/main.tsx"
-                    >Shell</a
-                  >
-                </td>
-                <td>
-                  Run <code>echo hello</code> in the shell, then enter
-                  <code>hello</code> in Find
-                </td>
-                <td>
-                  An effect owns a session. The same screen explains when the host
-                  cannot run a local shell.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <h2 id="check-components-with-the-apps-renderer">
-            Check components with the app’s renderer
-          </h2>
-          <p>
-            For a project that mounts through React DOM, set the renderer in
-            <code>ziran.toml</code> so <code>ziran check src/Component.tsx</code> sees
-            the same event types and JSX semantics as the complete app. Use an exact
-            <a href="packaging.html">package mapping</a> or a locked entry such as
-            <code>ziran/react/client</code>.
-          </p>
-          <pre><code class="language-toml">[jsx]
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="../index.html" aria-label="Ziran home">
+      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+      <span>Ziran</span>
+    </a>
+    <button
+      type="button"
+      class="menu-button"
+      aria-expanded="false"
+      aria-controls="primary-nav"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+      </svg>
+      Menu
+    </button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="../index.html">Home</a>
+      <a href="../get-started.html">Get started</a>
+      <a href="../examples.html">Examples</a>
+      <a href="../ui.html">UI</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../coverage.html">Coverage</a>
+      <a href="../core.html">Core</a>
+      <a href="../benchmarks.html">Benchmarks</a>
+      <a href="../showcase.html">Showcase</a>
+      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+        >Gitea <span aria-hidden="true">↗</span></a
+      >
+    </nav>
+    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+      <label title="Light theme">
+        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+          />
+        </svg>
+      </label>
+      <label title="Use system theme">
+        <input
+          type="radio"
+          name="site-theme"
+          value="system"
+          aria-label="System theme"
+          checked
+        />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="2" />
+          <path d="M12 17v3m-4 0h8" />
+        </svg>
+      </label>
+      <label title="Dark theme">
+        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+        </svg>
+      </label>
+    </div>
+  </div>
+</header>
+<main id="main" class="article-layout">
+  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="building-a-screen-with-tsx-and-css">Building a screen with TSX and CSS</h1><p>Components, layouts, forms and reactive bindings.</p></div>
+  <div class="article-grid"><article class="article-body">
+<p>Start with the screen closest to the interaction you need. Each example runs
+from the root checkout with <code>./ziran run examples/NAME/main.tsx</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>What to try</th>
+<th>Pattern to reuse</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/react/main.tsx">Morning poll</a></td>
+<td>Vote, then reverse the order</td>
+<td>A keyed <code>component</code> owns each counter. Its state follows the choice.</td>
+</tr>
+<tr>
+<td><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/trails/main.tsx">Field guide</a></td>
+<td>Swipe, save a route, change theme or reduce motion</td>
+<td>The parent owns selection. The carousel owns gesture and transition timing.</td>
+</tr>
+<tr>
+<td><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/account-forms/README.md">Account forms</a></td>
+<td>Edit an invalid value, submit, then correct it</td>
+<td>Controlled fields, semantic submit, validation and focus.</td>
+</tr>
+<tr>
+<td><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/mui/main.tsx">Material controls</a></td>
+<td>Change density, open a menu and compare disabled states</td>
+<td>Signals, theme tokens and separately imported widgets. Run <code>../../ziran install</code> in <code>examples/mui</code> first.</td>
+</tr>
+<tr>
+<td><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/desktop/main.tsx">Folder</a></td>
+<td>Show hidden files, refresh and change a file outside the window</td>
+<td>A hook owns a paged directory, polls changes and releases it on unmount. Set <code>ZX_NAMESPACE_ROOT</code> before running on Linux.</td>
+</tr>
+<tr>
+<td><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/terminal/main.tsx">Shell</a></td>
+<td>Run <code>echo hello</code> in the shell, then enter <code>hello</code> in Find</td>
+<td>An effect owns a session. The same screen explains when the host cannot run a local shell.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="check-components-with-the-apps-renderer">Check components with the app’s renderer</h2>
+<p>For a project that mounts through React DOM, set the renderer in <code>ziran.toml</code>
+so <code>ziran check src/Component.tsx</code> sees the same event types and JSX semantics
+as the complete app. Use an exact <a href="packaging.html">package mapping</a> or a locked
+entry such as <code>ziran/react/client</code>.</p>
+<pre><code class="language-toml">[jsx]
 renderer = &quot;react-dom/client&quot;
 
 [imports]
 &quot;react-dom/client&quot; = &quot;ziran/react/client&quot;
 </code></pre>
-          <p>
-            The compiler reads the entry’s exported <code>JSXRuntime</code> and
-            <code>JSXEvent</code> types. The application still imports
-            <code>createRoot</code> to mount the UI. A conflicting renderer is an error.
-            Omit <code>[jsx]</code> for native ZX views. Without this setting, only a
-            value import of a renderer declaring
-            <code>JSXRuntime = "preserve"</code> changes how JSX is compiled.
-          </p>
-          <h2 id="compose-the-screen">Compose the screen</h2>
-          <p>
-            Use stable IDs for items, one state owner per choice, and ordinary CSS
-            classes. A small view with no hooks can be a plain function. Wrap a stateful
-            child in <code>component</code> and mount the top-level function using
-            <code>createRoot</code>.
-          </p>
-          <pre><code class="language-tsx">import { component, createRoot, useState } from &quot;ziran/react&quot;;
+<p>The compiler reads the entry’s exported <code>JSXRuntime</code> and <code>JSXEvent</code> types.
+The application still imports <code>createRoot</code> to mount the UI. A conflicting
+renderer is an error. Omit <code>[jsx]</code> for native ZX views. Without this setting,
+only a value import of a renderer declaring <code>JSXRuntime = "preserve"</code> changes
+how JSX is compiled.</p>
+<h2 id="compose-the-screen">Compose the screen</h2>
+<p>Use stable IDs for items, one state owner per choice, and ordinary CSS classes.
+A small view with no hooks can be a plain function. Wrap a stateful child in
+<code>component</code> and mount the top-level function using <code>createRoot</code>.</p>
+<pre><code class="language-tsx">import { component, createRoot, useState } from &quot;ziran/react&quot;;
 import { Button, Typography } from &quot;ziran/mui/material&quot;;
 import &quot;./screen.css&quot;;
 
@@ -259,7 +162,7 @@ function Routes() {
 const render = createRoot(Routes);
 export default &lt;window title=&quot;Routes&quot; w={393} h={745}&gt;{render()}&lt;/window&gt;;
 </code></pre>
-          <pre><code class="language-css">.routes {
+<pre><code class="language-css">.routes {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -274,62 +177,35 @@ export default &lt;window title=&quot;Routes&quot; w={393} h={745}&gt;{render()}
   min-height: 48px;
 }
 </code></pre>
-          <p>
-            Hooks run in a fixed order during the component render. A lazy list,
-            transition or signal callback may run later. Pass it values or a pure view,
-            keeping hooks in the mounted parent. Keep expensive work and writes out of
-            render. When an account changes, reset transient state using the account key
-            or carousel scope. Use the existing app's translation service for labels and
-            accessible names.
-          </p>
-          <h2 id="style-and-package-the-view">Style and package the view</h2>
-          <p>
-            Import theme CSS before app overrides. Start with the spacing, surface and
-            text tokens in
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/mui/README.md"
-              >Material</a
-            >. Constrain the content width on large windows. Let headings wrap and keep
-            navigation operable when a translated label grows. Keep the primary action
-            in a stable position across slides. Supply a label for every icon-only
-            control and a visible focus state for keyboard use.
-          </p>
-          <p>
-            Use <code>ziran/mui/material</code> for the component facade. For a
-            signal-driven screen using a small set of widgets, import the matching
-            entries and their theme resources as shown in the Material controls example.
-            <code>ziran/mui/carousel</code> includes its own component styles. Its
-            <code>render</code> callback may be called for two slides during a fade.
-            Keep interactive controls outside it. Package dependencies and local links
-            are described in <a href="packaging.html">Packaging</a>.
-          </p>
-          <h2 id="use-a-desktop-service">Use a desktop service</h2>
-          <p>
-            The
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/desktop/main.tsx"
-              >Folder example</a
-            >
-            is a complete screen with a
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/desktop/screen.css"
-              >small stylesheet</a
-            >. <code>createRoot(App)</code> returns a function. Call it inside
-            <code>&lt;window&gt;</code> to mount the screen. Use
-            <code>useState</code> for the hidden-files choice, <code>useRef</code> for
-            the live directory and <code>useEffect</code> for its lifetime. A changed
-            path or hidden-files choice closes the old subscription before opening the
-            new one. Unmount releases the last subscription.
-          </p>
-          <p>
-            In a packaged app, import <code>openDirectory</code>,
-            <code>tickDirectory</code>, <code>refreshDirectory</code> and
-            <code>closeDirectory</code> from <code>ziran/namespace/directory</code>. Add
-            <code>ziran/namespace</code> to <code>ziran.toml</code> and run
-            <code>ziran update</code>. The source example uses relative SDK imports so
-            it can be built directly in the checkout.
-          </p>
-          <pre><code class="language-tsx">const [hidden, setHidden] = useState(false);
+<p>Hooks run in a fixed order during the component render. A lazy list, transition
+or signal callback may run later. Pass it values or a pure view, keeping hooks
+in the mounted parent. Keep expensive work and writes out of render. When an
+account changes, reset transient state using the account key or carousel scope.
+Use the existing app's translation service for labels and accessible names.</p>
+<h2 id="style-and-package-the-view">Style and package the view</h2>
+<p>Import theme CSS before app overrides. Start with the spacing, surface and text
+tokens in <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/mui/README.md">Material</a>. Constrain the content width on
+large windows. Let headings wrap and keep navigation operable when a translated
+label grows. Keep the primary action in a stable position across slides. Supply
+a label for every icon-only control and a visible focus state for keyboard use.</p>
+<p>Use <code>ziran/mui/material</code> for the component facade. For a signal-driven screen
+using a small set of widgets, import the matching entries and their theme
+resources as shown in the Material controls example. <code>ziran/mui/carousel</code>
+includes its own component styles. Its <code>render</code> callback may be called for two
+slides during a fade. Keep interactive controls outside it. Package dependencies
+and local links are described in <a href="packaging.html">Packaging</a>.</p>
+<h2 id="use-a-desktop-service">Use a desktop service</h2>
+<p>The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/desktop/main.tsx">Folder example</a> is a complete screen with a
+<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/desktop/screen.css">small stylesheet</a>. <code>createRoot(App)</code> returns a
+function. Call it inside <code>&lt;window&gt;</code> to mount the screen. Use <code>useState</code> for the
+hidden-files choice, <code>useRef</code> for the live directory and <code>useEffect</code> for its
+lifetime. A changed path or hidden-files choice closes the old subscription
+before opening the new one. Unmount releases the last subscription.</p>
+<p>In a packaged app, import <code>openDirectory</code>, <code>tickDirectory</code>, <code>refreshDirectory</code>
+and <code>closeDirectory</code> from <code>ziran/namespace/directory</code>. Add <code>ziran/namespace</code>
+to <code>ziran.toml</code> and run <code>ziran update</code>. The source example uses relative SDK
+imports so it can be built directly in the checkout.</p>
+<pre><code class="language-tsx">const [hidden, setHidden] = useState(false);
 const folder = useDirectory(&quot;/&quot;, hidden);
 return (
   &lt;main onFrame={folder.advance}&gt;
@@ -340,20 +216,16 @@ return (
   &lt;/main&gt;
 );
 </code></pre>
-          <p>
-            <code>useDirectory</code> is the example's adapter.
-            <code>onFrame</code> passes a monotonic time in milliseconds. Advance the
-            model once and return whether the view changed. Returning
-            <code>false</code> preserves the view; other ordinary results request a
-            rebuild. A mounted element may return <code>{bindings: true}</code> to
-            reevaluate its live property and child producers through the shared UI
-            engine. Styles, text and accessibility values update at their exact values
-            without evaluating the application root. Use functions for changing values;
-            values calculated while constructing the component remain snapshots.
-            Structural changes use normal reconciliation. Changes outside this subtree
-            still require the ordinary update result.
-          </p>
-          <pre><code class="language-tsx">let started: number | undefined;
+<p><code>useDirectory</code> is the example's adapter. <code>onFrame</code> passes a monotonic time in
+milliseconds. Advance the model once and return whether the view changed.
+Returning <code>false</code> preserves the view; other ordinary results request a rebuild.
+A mounted element may return <code>{bindings: true}</code> to reevaluate its live property
+and child producers through the shared UI engine. Styles, text and accessibility
+values update at their exact values without evaluating the application root.
+Use functions for changing values; values calculated while constructing the
+component remain snapshots. Structural changes use normal reconciliation.
+Changes outside this subtree still require the ordinary update result.</p>
+<pre><code class="language-tsx">let started: number | undefined;
 let elapsed = 0;
 const duration = 30000;
 &lt;div onFrame={(time) =&gt; {
@@ -366,247 +238,130 @@ const duration = 30000;
   &lt;p&gt;{() =&gt; elapsed.toFixed(2)}&lt;/p&gt;
 &lt;/div&gt;
 </code></pre>
-          <p>
-            A container with <code>overflow-y:auto</code>, <code>scroll</code> or
-            <code>hidden</code> may instead return <code>{scrollY: number}</code>:
-            finite absolute logical pixels, truncated toward zero and clamped to its
-            current scroll bounds. Eligible native scenes retain the tree and layout
-            while moving paint, clipping and input geometry together. Scroll observers
-            and ineligible scenes retain their normal update behavior. The web host sets
-            the same container's scroll position.
-          </p>
-          <p>
-            <code>onWheel</code> also accepts
-            <code>{handled: boolean, changed: boolean}</code>.
-            <code>handled</code> consumes the event (preventing native scrolling and
-            propagation); <code>changed</code> requests a view rebuild. Use
-            <code>{handled:true, changed:false}</code> when a later frame will apply the
-            model's scroll position. Legacy boolean wheel results keep their behavior:
-            <code>true</code> consumes and rebuilds, while <code>false</code> permits
-            default scrolling and refresh.
-          </p>
-          <p>
-            <code>loading</code> describes the remaining pages. <code>error</code> and
-            <code>watchError</code> distinguish an unreadable directory from a failed
-            subscription. File jobs can run across frames in the same way. Call
-            <code>stepFileJob</code> with a small budget and read
-            <code>results</code> when <code>status</code> leaves <code>running</code>.
-            Cancel remaining work on disposal. The
-            <a href="https://git.waozi.xyz/ziran/namespace/src/branch/master/README.md"
-              >namespace API</a
-            >
-            explains revisions, paths, limits and partial completion.
-          </p>
-          <h3 id="add-find-to-a-terminal">Add Find to a terminal</h3>
-          <p>
-            The
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/terminal/main.tsx"
-              >Shell example</a
-            >
-            creates a session in an effect and releases the pool when the component
-            unmounts. Run it on Linux with
-            <code>./ziran run examples/terminal/main.tsx</code>. The shell starts in
-            <code>/tmp</code>. In an installed project, use
-            <code>ziran/terminal/view</code> for <code>TerminalView</code> and
-            <code>ziran/terminal/terminal</code> for <code>capabilities</code>,
-            <code>open</code>, <code>profile</code>, <code>find</code> and
-            <code>dispose</code>. <code>TerminalView</code> owns polling and input by
-            default. Pass <code>poll={false}</code> when a parent already polls all
-            tabs. If the screen uses hooks, keep the view in <code>useMemo</code> with
-            <code>[session]</code> so a query edit preserves the current frame. Give it
-            a positioned container to keep the image inside its measured bounds.
-          </p>
-          <p>
-            Keep the query in <code>useState</code>. A text input calls
-            <code>onInput</code> with the new string. Use the same handler for Enter and
-            the Find button. <code>find(pool, id, query, 1)</code> selects and reveals
-            the next match. Use <code>-1</code> for the previous match. The
-            <a href="https://git.waozi.xyz/ziran/terminal/src/branch/master/README.md"
-              >terminal API</a
-            >
-            documents view events and display-free replay, including the byte and
-            history limits.
-          </p>
-          <h3 id="host-support">Host support</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Public entry</th>
-                <th>Linux</th>
-                <th>Browser using the same ZX image</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <code>ziran/namespace/filesystem</code>, <code>directory</code>,
-                  <code>operations</code>
-                </td>
-                <td>
-                  Explicit <code>ZX_NAMESPACE_ROOT</code>, paged scans, byte streams,
-                  inotify and Trash
-                </td>
-                <td>
-                  Browser filesystem, paged scans and streams. No inotify or desktop
-                  Trash.
-                </td>
-              </tr>
-              <tr>
-                <td><code>ziran/desktop/desktop</code></td>
-                <td>
-                  GIO file handlers and volumes, GTK 3 chooser, icons and thumbnails.
-                  Independent windows require a standalone GUI executable.
-                </td>
-                <td>
-                  <code>desktopCapabilities()</code> reports false flags. An operation
-                  returns <code>unsupported</code>.
-                </td>
-              </tr>
-              <tr>
-                <td><code>ziran/clipboard/clipboard</code></td>
-                <td>
-                  File offers and drops on X11. Use <code>fileCapabilities()</code> to
-                  query each direction.
-                </td>
-                <td>No desktop file offers or drops.</td>
-              </tr>
-              <tr>
-                <td><code>ziran/process/command</code></td>
-                <td>Argument words and environment of the invocation</td>
-                <td>
-                  URL argument words and an environment supplied by the embedding page
-                </td>
-              </tr>
-              <tr>
-                <td><code>ziran/terminal/engine</code></td>
-                <td>VT replay, selection, search and reply bytes without a display</td>
-                <td>Same ZX engine and no shell dependency</td>
-              </tr>
-              <tr>
-                <td><code>ziran/terminal/terminal</code>, <code>view</code></td>
-                <td>Local PTY, session files, Pango drawing and input</td>
-                <td>
-                  View loads. Query <code>capabilities().reason</code> when the host
-                  lacks a PTY or drawing provider.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p>
-            Probe a capability before enabling its control. Handle a failed request even
-            when a capability is present. A user can cancel a chooser, a file can
-            change, and a mount can go away. Keep launch arguments separate. A name in a
-            listing is a reversible namespace spelling and must survive the round trip
-            unchanged. The
-            <a href="https://git.waozi.xyz/ziran/desktop/src/branch/master/README.md"
-              >desktop contract</a
-            >
-            includes error codes, artwork ownership and the operations that need a
-            display.
-          </p>
-          <h2 id="check-the-result">Check the result</h2>
-          <pre><code class="language-sh">./ziran check examples/trails/main.tsx
+<p>A container with <code>overflow-y:auto</code>, <code>scroll</code> or <code>hidden</code> may instead return
+<code>{scrollY: number}</code>: finite absolute logical pixels, truncated toward zero and
+clamped to its current scroll bounds. Eligible native scenes retain the tree
+and layout while moving paint, clipping and input geometry together. Scroll
+observers and ineligible scenes retain their normal update behavior. The web
+host sets the same container's scroll position.</p>
+<p><code>onWheel</code> also accepts <code>{handled: boolean, changed: boolean}</code>. <code>handled</code> consumes
+the event (preventing native scrolling and propagation); <code>changed</code> requests a
+view rebuild. Use <code>{handled:true, changed:false}</code> when a later frame will apply
+the model's scroll position. Legacy boolean wheel results keep their behavior:
+<code>true</code> consumes and rebuilds, while <code>false</code> permits default scrolling and refresh.</p>
+<p><code>loading</code> describes the remaining pages. <code>error</code> and <code>watchError</code> distinguish
+an unreadable directory from a failed subscription. File jobs can run across
+frames in the same way. Call <code>stepFileJob</code> with a small budget and read
+<code>results</code> when <code>status</code> leaves <code>running</code>. Cancel remaining work on disposal.
+The <a href="https://git.waozi.xyz/ziran/namespace/src/branch/master/README.md">namespace API</a>
+explains revisions, paths, limits and partial completion.</p>
+<h3 id="add-find-to-a-terminal">Add Find to a terminal</h3>
+<p>The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/terminal/main.tsx">Shell example</a> creates a session in an
+effect and releases the pool when the component unmounts. Run it on Linux with
+<code>./ziran run examples/terminal/main.tsx</code>. The shell starts in <code>/tmp</code>.
+In an installed project, use <code>ziran/terminal/view</code> for <code>TerminalView</code> and
+<code>ziran/terminal/terminal</code> for <code>capabilities</code>, <code>open</code>, <code>profile</code>, <code>find</code> and
+<code>dispose</code>. <code>TerminalView</code> owns polling and input by default. Pass <code>poll={false}</code>
+when a parent already polls all tabs. If the screen uses hooks, keep the view
+in <code>useMemo</code> with <code>[session]</code> so a query edit preserves the current frame.
+Give it a positioned container to keep the image inside its measured bounds.</p>
+<p>Keep the query in <code>useState</code>. A text input calls <code>onInput</code> with the new string.
+Use the same handler for Enter and the Find button. <code>find(pool, id, query, 1)</code>
+selects and reveals the next match. Use <code>-1</code> for the previous match.
+The <a href="https://git.waozi.xyz/ziran/terminal/src/branch/master/README.md">terminal API</a>
+documents view events and display-free replay, including the byte and history limits.</p>
+<h3 id="host-support">Host support</h3>
+<table>
+<thead>
+<tr>
+<th>Public entry</th>
+<th>Linux</th>
+<th>Browser using the same ZX image</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ziran/namespace/filesystem</code>, <code>directory</code>, <code>operations</code></td>
+<td>Explicit <code>ZX_NAMESPACE_ROOT</code>, paged scans, byte streams, inotify and Trash</td>
+<td>Browser filesystem, paged scans and streams. No inotify or desktop Trash.</td>
+</tr>
+<tr>
+<td><code>ziran/desktop/desktop</code></td>
+<td>GIO file handlers and volumes, GTK 3 chooser, icons and thumbnails. Independent windows require a standalone GUI executable.</td>
+<td><code>desktopCapabilities()</code> reports false flags. An operation returns <code>unsupported</code>.</td>
+</tr>
+<tr>
+<td><code>ziran/clipboard/clipboard</code></td>
+<td>File offers and drops on X11. Use <code>fileCapabilities()</code> to query each direction.</td>
+<td>No desktop file offers or drops.</td>
+</tr>
+<tr>
+<td><code>ziran/process/command</code></td>
+<td>Argument words and environment of the invocation</td>
+<td>URL argument words and an environment supplied by the embedding page</td>
+</tr>
+<tr>
+<td><code>ziran/terminal/engine</code></td>
+<td>VT replay, selection, search and reply bytes without a display</td>
+<td>Same ZX engine and no shell dependency</td>
+</tr>
+<tr>
+<td><code>ziran/terminal/terminal</code>, <code>view</code></td>
+<td>Local PTY, session files, Pango drawing and input</td>
+<td>View loads. Query <code>capabilities().reason</code> when the host lacks a PTY or drawing provider.</td>
+</tr>
+</tbody>
+</table>
+<p>Probe a capability before enabling its control. Handle a failed request even
+when a capability is present. A user can cancel a chooser, a file can change,
+and a mount can go away. Keep launch arguments separate. A name in a listing
+is a reversible namespace spelling and must survive the round trip unchanged.
+The <a href="https://git.waozi.xyz/ziran/desktop/src/branch/master/README.md">desktop contract</a>
+includes error codes, artwork ownership and the operations that need a display.</p>
+<h2 id="check-the-result">Check the result</h2>
+<pre><code class="language-sh">./ziran check examples/trails/main.tsx
 ./ziran run examples/trails/main.tsx
 ./ziran build examples/trails/main.tsx --target web -o examples/trails/build/trails-web
 npm run coverage:ui
 </code></pre>
-          <p>
-            Use a private test display for the native window. Review a 320-pixel window,
-            a normal phone and a wide window. Check wrapping, touch targets, dark theme,
-            keyboard focus, vertical scrolling during a swipe, reduced motion and
-            repeated navigation. On Android, verify the first frame and the settled
-            screen on the device. A browser screenshot cannot reveal GTK overrides or
-            Android density changes.
-          </p>
-          <p>
-            The strict
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/README.md"
-              >coverage suite</a
-            >
-            fails for any untested or failing feature in the pinned inventories. React
-            and Material compare selected behaviors with the reference libraries in
-            Chromium. CSS uses native parsing, cascade and computed style probes. A
-            green report establishes coverage of those cases. It cannot certify every
-            prop, CSS combination or rendered pixel.
-          </p>
-          <h3 id="portable-pinch-input">Portable pinch input</h3>
-          <p>
-            <code>onPinch={(event: PinchEvent) =&gt; ...}</code> uses the shared C99
-            recognizer on native hosts and in the browser's Wasm provider. Import
-            <code>PinchEvent</code> from <code>ziran</code>. The event contains
-            <code>phase</code> (<code>start</code>, <code>move</code>, <code>end</code>,
-            <code>cancel</code>), viewport focal
-            <code>clientX</code>/<code>clientY</code>, cumulative
-            <code>scale</code> relative to the start, and focal
-            <code>deltaX</code>/<code>deltaY</code> since the previous sample. Scale is
-            finite and bounded to 0.01–100; the application applies its own camera
-            limits. Use <code>touch-action:none</code> on the gesture surface so the
-            browser delivers application pinch input.
-          </p>
-          <p>
-            A second contact cancels the current one-finger pointer interaction. Pinch
-            tracks the same two contact identities even if snapshot order changes.
-            Lifting either tracked finger ends that pinch and starts a fresh
-            <code>onPointerDown</code> at the remaining contact before further pan
-            movement. System cancellation releases capture. A pinch suppresses its
-            synthesized click. Mouse/pen pointer handlers retain their existing
-            behavior. Returning <code>false</code> avoids a tree refresh, as with
-            <code>onPointerMove</code>.
-          </p>
-          <p>
-            Removing an active gesture surface or closing its host sends
-            <code>cancel</code> to the retained callback before releasing recognition
-            state, without another refresh.
-          </p>
-          <p>
-            The implementation extends the existing bounded Android contact transport
-            and portable pointer capture rather than introducing a platform gesture
-            library. <code>src/ui/pinch.h</code> has no display dependency or
-            allocation. Browser code forwards real pointer snapshots to that same C99
-            implementation; it owns no scale math. The focused fixture is
-            <code>tests/ui/pinch.tsx</code>, with native and browser drivers alongside
-            it.
-          </p>
-          <p>
-            Build the fixture with
-            <code
-              >./ziran build tests/ui/pinch.tsx --target web -o
-              /tmp/ziran-pinch-web/index</code
-            >, then run <code>node tests/ui/pinch_browser.mjs</code>. Build the native
-            driver with
-            <code>make -j1 -f tests/ui/pinch.mk /tmp/ziran-pinch-native</code>; it opens
-            the same <code>index-web.zx</code> image. Run it on a private display,
-            following the project's GUI test environment instructions.
-          </p>
-        </article>
-      </div>
-    </main>
-    <footer>
-      <div class="footer-top">
-        <a class="brand" href="../index.html"
-          ><img
-            class="brand-icon"
-            src="../assets/logo-capybara.png"
-            alt=""
-            width="36"
-            height="36"
-          /><span>Ziran</span></a
-        >
-        <nav aria-label="Footer">
-          <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
-          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
-          ><a href="../index.html#support">Support</a
-          ><a href="../showcase.html">Showcase</a
-          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
-        </nav>
-      </div>
-      <div class="footer-bottom">
-        <p>A language for useful software.</p>
-        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
-      </div>
-    </footer>
-  </body>
+<p>Use a private test display for the native window. Review a 320-pixel window, a
+normal phone and a wide window. Check wrapping, touch targets, dark theme,
+keyboard focus, vertical scrolling during a swipe, reduced motion and repeated
+navigation. On Android, verify the first frame and the settled screen on the
+device. A browser screenshot cannot reveal GTK overrides or Android density changes.</p>
+<p>The strict <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/README.md">coverage suite</a> fails for any untested
+or failing feature in the pinned inventories. React and Material compare selected
+behaviors with the reference libraries in Chromium. CSS uses native parsing,
+cascade and computed style probes. A green report establishes coverage of those
+cases. It cannot certify every prop, CSS combination or rendered pixel.</p>
+<h3 id="portable-pinch-input">Portable pinch input</h3>
+<p><code>onPinch={(event: PinchEvent) =&gt; ...}</code> uses the shared C99 recognizer on native
+hosts and in the browser's Wasm provider. Import <code>PinchEvent</code> from <code>ziran</code>.
+The event contains <code>phase</code> (<code>start</code>, <code>move</code>, <code>end</code>, <code>cancel</code>), viewport focal
+<code>clientX</code>/<code>clientY</code>, cumulative <code>scale</code> relative to the start, and focal
+<code>deltaX</code>/<code>deltaY</code> since the previous sample. Scale is finite and bounded to
+0.01–100; the application applies its own camera limits. Use <code>touch-action:none</code>
+on the gesture surface so the browser delivers application pinch input.</p>
+<p>A second contact cancels the current one-finger pointer interaction. Pinch
+tracks the same two contact identities even if snapshot order changes. Lifting
+either tracked finger ends that pinch and starts a fresh <code>onPointerDown</code> at the
+remaining contact before further pan movement. System cancellation releases
+capture. A pinch suppresses its synthesized click. Mouse/pen pointer handlers
+retain their existing behavior. Returning <code>false</code> avoids a tree refresh, as
+with <code>onPointerMove</code>.</p>
+<p>Removing an active gesture surface or closing its host sends <code>cancel</code> to the
+retained callback before releasing recognition state, without another refresh.</p>
+<p>The implementation extends the existing bounded Android contact transport and
+portable pointer capture rather than introducing a platform gesture library.
+<code>src/ui/pinch.h</code> has no display dependency or allocation. Browser code forwards
+real pointer snapshots to that same C99 implementation; it owns no scale math.
+The focused fixture is <code>tests/ui/pinch.tsx</code>, with native and browser drivers
+alongside it.</p>
+<p>Build the fixture with <code>./ziran build tests/ui/pinch.tsx --target web -o
+/tmp/ziran-pinch-web/index</code>, then run <code>node tests/ui/pinch_browser.mjs</code>.
+Build the native driver with <code>make -j1 -f tests/ui/pinch.mk
+/tmp/ziran-pinch-native</code>; it opens the same <code>index-web.zx</code> image. Run it on a
+private display, following the project's GUI test environment instructions.</p>  </article></div>
+</main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="../showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
 </html>

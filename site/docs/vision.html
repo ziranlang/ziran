@@ -1,226 +1,136 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
-    <meta
-      name="description"
-      content="A portable operating system built on ZX images."
-    />
-    <title>Ziran vision — Ziran docs</title>
-    <link rel="canonical" href="https://ziran-lang.org/docs/vision" />
-    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content="Ziran vision — Ziran docs" />
-    <meta name="twitter:card" content="summary" />
-    <script defer src="../site.js?v=7cdaed1913aa"></script>
-    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
-  </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="site-header-inner">
-        <a class="site-brand" href="../index.html" aria-label="Ziran home">
-          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-          <span>Ziran</span>
-        </a>
-        <button
-          type="button"
-          class="menu-button"
-          aria-expanded="false"
-          aria-controls="primary-nav"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-          Menu
-        </button>
-        <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="../index.html">Home</a>
-          <a href="../get-started.html">Get started</a>
-          <a href="../examples.html">Examples</a>
-          <a href="../ui.html">UI</a>
-          <a href="../docs.html" aria-current="page">Docs</a>
-          <a href="../coverage.html">Coverage</a>
-          <a href="../core.html">Core</a>
-          <a href="../benchmarks.html">Benchmarks</a>
-          <a href="../showcase.html">Showcase</a>
-          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-            >Gitea <span aria-hidden="true">↗</span></a
-          >
-        </nav>
-        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-          <label title="Light theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="light"
-              aria-label="Light theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-              />
-            </svg>
-          </label>
-          <label title="Use system theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="system"
-              aria-label="System theme"
-              checked
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2.5" y="4" width="19" height="13" rx="2" />
-              <path d="M12 17v3m-4 0h8" />
-            </svg>
-          </label>
-          <label title="Dark theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="dark"
-              aria-label="Dark theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-            </svg>
-          </label>
-        </div>
-      </div>
-    </header>
-    <main id="main" class="article-layout">
-      <div class="article-head">
-        <p class="eyebrow">Documentation</p>
-        <h1 id="ziran-vision">Ziran vision</h1>
-        <p>A portable operating system built on ZX images.</p>
-      </div>
-      <div class="article-grid">
-        <article class="article-body">
-          <p>
-            Ziran aims to build a portable operating system inspired by Inferno and
-            Limbo.
-          </p>
-          <h2 id="direction">Direction</h2>
-          <p>
-            TypeScript/TSX, JavaScript, Lua, <a href="c99.html">C99</a>,
-            <a href="python.html">Python</a> and the experimental
-            <a href="java.html">Java subset</a> share one
-            <a href="architecture.html">ZX image format</a>. The ZX interpreter and
-            <a href="architecture.html#native-compilation">native builds</a> through
-            LLVM share values, calls and modules.
-          </p>
-          <p>
-            Portable C modules publish typed ZX exports. Frameworks such as
-            <a href="libgdx.html">libGDX</a> use them for math, drawing and audio across
-            languages and hosts.
-          </p>
-          <p>
-            Platform operations use explicit host interfaces for capabilities such as
-            rendering, input and storage. Existing native providers compile C into the
-            Linux/Android host or browser WebAssembly. That migration path currently
-            contains module logic as well as platform operations; an interface in ZX
-            with its implementation only in such a provider does not satisfy the
-            portable module requirement. Pure libraries must move their implementation
-            into ZX.
-          </p>
-          <p>
-            A module contributes a capability to this system: computation, data, text,
-            storage, cryptography, networking, UI, appearance or another reusable
-            service. Modules should expose a clear interface, build without unrelated
-            applications, and keep platform details in explicit host providers. A pure
-            library must not start networking, choose a user account or initialize an
-            application's UI when imported. ZX should remain usable independently of a
-            particular host or UI.
-          </p>
-          <p>
-            The execution core is general-purpose. Command-line programs, batch jobs,
-            services and reusable libraries must work without a graphical environment.
-            UI, input, rendering and platform appearance are optional capabilities
-            selected by programs that need them; they are not prerequisites for running
-            a ZX image or calling a C-backed module. The current compiler selects the
-            headless runtime for programs without a view and adds the graphical host for
-            programs with one.
-          </p>
-          <p>
-            Applications are the specific products built from these capabilities. They
-            own their identity, business rules, screens, assets, translations and
-            release lifecycle. Applications live in separate repositories under
-            <code>Projects/&lt;owner&gt;/&lt;app&gt;</code> alongside
-            <code>Projects/ziran</code>. For example, Entity lives in
-            <code>Projects/waozi/entity</code>. Ziran pins reusable modules under
-            <code>modules/</code> and keeps samples in <code>examples/</code>. All Ziran
-            modules, including UI modules and library forks, are public repositories in
-            the Ziran organization. Only generic standalone applications built with
-            Ziran belong to Kryon. Waozi owns its released products. Private Harmony
-            applications compose the generic packages with agent orchestration, runtime
-            discovery, task dispatch and chat; those policies stay outside the generic
-            packages.
-          </p>
-          <p>
-            Application composition must use stable public contracts. An installed
-            shared app has one identity and one current compatible installation, so
-            dependent apps use the same Dew service and account state. Portable library
-            linking and calling an installed application are distinct responsibilities.
-          </p>
-          <h2 id="post-quantum-direction">Post-quantum direction</h2>
-          <p>
-            Post-quantum security is part of the operating-system goal. Mesh's
-            authorization and encrypted collection-key exchange use the released
-            ML-DSA-44 and ML-KEM-768 interfaces, with explicit cryptographic providers.
-            The OQS module builds both liboqs algorithms from portable C into ZX for
-            native and browser execution. The host supplies secure randomness.
-          </p>
-          <p>
-            An algorithm being present does not establish security for the whole system.
-            Authentication, transport, key generation and storage, implementation
-            behavior and protocol composition all matter. Claims must match implemented
-            and tested behavior. Native/browser interoperability, binary-message
-            handling, malformed input rejection and released protocol compatibility are
-            required before claiming the corresponding port complete. "Quantum-proof" is
-            a direction, not an unconditional guarantee attached to unfinished code.
-          </p>
-          <h2 id="readability">Readability</h2>
-          <p>
-            A clean implementation must be readable. Maintained C, TypeScript, TSX,
-            Java, JavaScript and CSS use checked-in formatting rules and expanded
-            control flow. Do not compact source to reduce line counts. Generated
-            binaries and deployment bundles may be optimized without reducing source
-            clarity.
-          </p>
-        </article>
-      </div>
-    </main>
-    <footer>
-      <div class="footer-top">
-        <a class="brand" href="../index.html"
-          ><img
-            class="brand-icon"
-            src="../assets/logo-capybara.png"
-            alt=""
-            width="36"
-            height="36"
-          /><span>Ziran</span></a
-        >
-        <nav aria-label="Footer">
-          <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
-          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
-          ><a href="../index.html#support">Support</a
-          ><a href="../showcase.html">Showcase</a
-          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
-        </nav>
-      </div>
-      <div class="footer-bottom">
-        <p>A language for useful software.</p>
-        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
-      </div>
-    </footer>
-  </body>
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
+  <meta name="description" content="A portable operating system built on ZX images.">
+  <title>Ziran vision — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/vision"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="Ziran vision — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
+<link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218">
+</head>
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="../index.html" aria-label="Ziran home">
+      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+      <span>Ziran</span>
+    </a>
+    <button
+      type="button"
+      class="menu-button"
+      aria-expanded="false"
+      aria-controls="primary-nav"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+      </svg>
+      Menu
+    </button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="../index.html">Home</a>
+      <a href="../get-started.html">Get started</a>
+      <a href="../examples.html">Examples</a>
+      <a href="../ui.html">UI</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../coverage.html">Coverage</a>
+      <a href="../core.html">Core</a>
+      <a href="../benchmarks.html">Benchmarks</a>
+      <a href="../showcase.html">Showcase</a>
+      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+        >Gitea <span aria-hidden="true">↗</span></a
+      >
+    </nav>
+    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+      <label title="Light theme">
+        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+          />
+        </svg>
+      </label>
+      <label title="Use system theme">
+        <input
+          type="radio"
+          name="site-theme"
+          value="system"
+          aria-label="System theme"
+          checked
+        />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="2" />
+          <path d="M12 17v3m-4 0h8" />
+        </svg>
+      </label>
+      <label title="Dark theme">
+        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+        </svg>
+      </label>
+    </div>
+  </div>
+</header>
+<main id="main" class="article-layout">
+  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="ziran-vision">Ziran vision</h1><p>A portable operating system built on ZX images.</p></div>
+  <div class="article-grid"><article class="article-body">
+<p>Ziran aims to build a portable operating system inspired by Inferno and Limbo.</p>
+<h2 id="direction">Direction</h2>
+<p>TypeScript/TSX, JavaScript, Lua, <a href="c99.html">C99</a>, <a href="python.html">Python</a> and the
+experimental <a href="java.html">Java subset</a> share one <a href="architecture.html">ZX image format</a>.
+The ZX interpreter and <a href="architecture.html#native-compilation">native builds</a> through
+LLVM share values, calls and modules.</p>
+<p>Portable C modules publish typed ZX exports. Frameworks such as <a href="libgdx.html">libGDX</a>
+use them for math, drawing and audio across languages and hosts.</p>
+<p>Platform operations use explicit host interfaces for capabilities such as
+rendering, input and storage. Existing native providers compile C into the
+Linux/Android host or browser WebAssembly. That migration path currently
+contains module logic as well as platform operations; an interface in ZX with
+its implementation only in such a provider does not satisfy the portable
+module requirement. Pure libraries must move their implementation into ZX.</p>
+<p>A module contributes a capability to this system: computation, data, text,
+storage, cryptography, networking, UI, appearance or another reusable service.
+Modules should expose a clear interface, build without unrelated applications,
+and keep platform details in explicit host providers. A pure library must not
+start networking, choose a user account or initialize an application's UI when
+imported. ZX should remain usable independently of a particular host or UI.</p>
+<p>The execution core is general-purpose. Command-line programs, batch jobs,
+services and reusable libraries must work without a graphical environment.
+UI, input, rendering and platform appearance are optional capabilities selected
+by programs that need them; they are not prerequisites for running a ZX image
+or calling a C-backed module. The current compiler selects the headless runtime
+for programs without a view and adds the graphical host for programs with one.</p>
+<p>Applications are the specific products built from these capabilities. They own
+their identity, business rules, screens, assets, translations and release
+lifecycle. Applications live in separate repositories under <code>Projects/&lt;owner&gt;/&lt;app&gt;</code>
+alongside <code>Projects/ziran</code>. For example, Entity lives in <code>Projects/waozi/entity</code>.
+Ziran pins reusable modules under <code>modules/</code> and keeps samples in <code>examples/</code>.
+All Ziran modules, including UI modules and library forks, are public
+repositories in the Ziran organization. Only generic standalone applications
+built with Ziran belong to Kryon. Waozi owns its released products. Private
+Harmony applications compose the generic packages with agent orchestration,
+runtime discovery, task dispatch and chat; those policies stay outside the
+generic packages.</p>
+<p>Application composition must use stable public contracts. An installed shared
+app has one identity and one current compatible installation, so dependent apps
+use the same Dew service and account state. Portable library linking and
+calling an installed application are distinct responsibilities.</p>
+<h2 id="post-quantum-direction">Post-quantum direction</h2>
+<p>Post-quantum security is part of the operating-system goal. Mesh's authorization
+and encrypted collection-key exchange use the released ML-DSA-44 and ML-KEM-768
+interfaces, with explicit cryptographic providers. The OQS module builds both
+liboqs algorithms from portable C into ZX for native and browser execution.
+The host supplies secure randomness.</p>
+<p>An algorithm being present does not establish security for the whole system.
+Authentication, transport, key generation and storage, implementation behavior
+and protocol composition all matter. Claims must match implemented and tested
+behavior. Native/browser interoperability, binary-message handling, malformed
+input rejection and released protocol compatibility are required before
+claiming the corresponding port complete. "Quantum-proof" is a direction, not
+an unconditional guarantee attached to unfinished code.</p>
+<h2 id="readability">Readability</h2>
+<p>A clean implementation must be readable. Maintained C, TypeScript, TSX, Java,
+JavaScript and CSS use checked-in formatting rules and expanded control flow.
+Do not compact source to reduce line counts. Generated binaries and deployment
+bundles may be optimized without reducing source clarity.</p>  </article></div>
+</main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="../showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
 </html>

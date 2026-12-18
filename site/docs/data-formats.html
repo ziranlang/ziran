@@ -1,421 +1,250 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
-    <meta
-      name="description"
-      content="Shared Markdown, CSV and JSON processing, library adapters and measured format coverage."
-    />
-    <title>Data formats and library APIs — Ziran docs</title>
-    <link rel="canonical" href="https://ziran-lang.org/docs/data-formats" />
-    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content="Data formats and library APIs — Ziran docs" />
-    <meta name="twitter:card" content="summary" />
-    <script defer src="../site.js?v=7cdaed1913aa"></script>
-    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Shared Markdown, CSV and JSON processing, library adapters and measured format coverage.">
+  <title>Data formats and library APIs — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/data-formats"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="Data formats and library APIs — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
+<link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218">
+<link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="site-header-inner">
-        <a class="site-brand" href="../index.html" aria-label="Ziran home">
-          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-          <span>Ziran</span>
-        </a>
-        <button
-          type="button"
-          class="menu-button"
-          aria-expanded="false"
-          aria-controls="primary-nav"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-          Menu
-        </button>
-        <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="../index.html">Home</a>
-          <a href="../get-started.html">Get started</a>
-          <a href="../examples.html">Examples</a>
-          <a href="../ui.html">UI</a>
-          <a href="../docs.html" aria-current="page">Docs</a>
-          <a href="../coverage.html">Coverage</a>
-          <a href="../core.html">Core</a>
-          <a href="../benchmarks.html">Benchmarks</a>
-          <a href="../showcase.html">Showcase</a>
-          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-            >Gitea <span aria-hidden="true">↗</span></a
-          >
-        </nav>
-        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-          <label title="Light theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="light"
-              aria-label="Light theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-              />
-            </svg>
-          </label>
-          <label title="Use system theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="system"
-              aria-label="System theme"
-              checked
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2.5" y="4" width="19" height="13" rx="2" />
-              <path d="M12 17v3m-4 0h8" />
-            </svg>
-          </label>
-          <label title="Dark theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="dark"
-              aria-label="Dark theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-            </svg>
-          </label>
-        </div>
-      </div>
-    </header>
-    <main id="main" class="article-layout">
-      <div class="article-head">
-        <p class="eyebrow">Documentation</p>
-        <h1 id="data-formats-and-library-apis">Data formats and library APIs</h1>
-        <p>
-          Shared Markdown, CSV and JSON processing, library adapters and measured format
-          coverage.
-        </p>
-      </div>
-      <div class="article-grid">
-        <article class="article-body">
-          <p>
-            Ziran shares format processing between applications and API compatibility
-            libraries. A format core owns parsing and writing. An adapter exposes the
-            names, objects, defaults and errors of a particular library. Applications
-            compose those operations into document editing, import and export.
-          </p>
-          <h2 id="core-modules">Core modules</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Format</th>
-                <th>Core module</th>
-                <th>Related callers</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Markdown</td>
-                <td><a href="https://git.waozi.xyz/ziran/text">Text module</a></td>
-                <td>Marked API compatibility, Markdown display and editor views</td>
-              </tr>
-              <tr>
-                <td>CSV, TSV and delimited text</td>
-                <td><a href="https://git.waozi.xyz/ziran/csv">CSV module</a></td>
-                <td>
-                  Python <code>csv.reader</code> and direct delimited-text callers
-                </td>
-              </tr>
-              <tr>
-                <td>Gnumeric XML, ODS and XLSX</td>
-                <td>
-                  <a href="https://git.waozi.xyz/ziran/gnumeric"
-                    >Gnumeric document service</a
-                  >
-                </td>
-                <td>
-                  Native spreadsheet import and editing on Linux, with Gnumeric XML and
-                  ODS export
-                </td>
-              </tr>
-              <tr>
-                <td>Spreadsheet references and number formats</td>
-                <td>
-                  <a href="https://ziran-lang.org/core/formula">Formula module</a>
-                </td>
-                <td>
-                  Formula editing, range moves and decimal precision in spreadsheet
-                  documents
-                </td>
-              </tr>
-              <tr>
-                <td>JSON</td>
-                <td><a href="https://git.waozi.xyz/ziran/json">JSON module</a></td>
-                <td>Language and library adapters that parse or serialize JSON</td>
-              </tr>
-              <tr>
-                <td>Compressed data</td>
-                <td><a href="https://git.waozi.xyz/ziran/zip">ZIP module</a></td>
-                <td>Callers using its compression and checksum operations</td>
-              </tr>
-            </tbody>
-          </table>
-          <p>
-            The <a href="https://ziran-lang.org/core">core directory</a> shows reusable
-            modules and their direct consumers. A package can expose several entries.
-            Check its public declarations and manifest for the supported operations.
-          </p>
-          <h3 id="markdown">Markdown</h3>
-          <p>
-            The document parser handles block and inline syntax. Its nodes retain source
-            text after line-ending normalization. The editor projection tracks UTF-16
-            positions for selections and carets. HTML rendering and native UI projection
-            consume the same parsed structure.
-          </p>
-          <pre><code class="language-ts">import { parseDocument, renderHtml } from &quot;ziran/text/markdown_format&quot;;
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="../index.html" aria-label="Ziran home">
+      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+      <span>Ziran</span>
+    </a>
+    <button
+      type="button"
+      class="menu-button"
+      aria-expanded="false"
+      aria-controls="primary-nav"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+      </svg>
+      Menu
+    </button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="../index.html">Home</a>
+      <a href="../get-started.html">Get started</a>
+      <a href="../examples.html">Examples</a>
+      <a href="../ui.html">UI</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../coverage.html">Coverage</a>
+      <a href="../core.html">Core</a>
+      <a href="../benchmarks.html">Benchmarks</a>
+      <a href="../showcase.html">Showcase</a>
+      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+        >Gitea <span aria-hidden="true">↗</span></a
+      >
+    </nav>
+    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+      <label title="Light theme">
+        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+          />
+        </svg>
+      </label>
+      <label title="Use system theme">
+        <input
+          type="radio"
+          name="site-theme"
+          value="system"
+          aria-label="System theme"
+          checked
+        />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="2" />
+          <path d="M12 17v3m-4 0h8" />
+        </svg>
+      </label>
+      <label title="Dark theme">
+        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+        </svg>
+      </label>
+    </div>
+  </div>
+</header>
+<main id="main" class="article-layout">
+  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="data-formats-and-library-apis">Data formats and library APIs</h1><p>Shared Markdown, CSV and JSON processing, library adapters and measured format coverage.</p></div>
+  <div class="article-grid"><article class="article-body">
+<p>Ziran shares format processing between applications and API compatibility
+libraries. A format core owns parsing and writing. An adapter exposes the names,
+objects, defaults and errors of a particular library. Applications compose those
+operations into document editing, import and export.</p>
+<h2 id="core-modules">Core modules</h2>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Core module</th>
+<th>Related callers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Markdown</td>
+<td><a href="https://git.waozi.xyz/ziran/text">Text module</a></td>
+<td>Marked API compatibility, Markdown display and editor views</td>
+</tr>
+<tr>
+<td>CSV, TSV and delimited text</td>
+<td><a href="https://git.waozi.xyz/ziran/csv">CSV module</a></td>
+<td>Python <code>csv.reader</code> and direct delimited-text callers</td>
+</tr>
+<tr>
+<td>Gnumeric XML, ODS and XLSX</td>
+<td><a href="https://git.waozi.xyz/ziran/gnumeric">Gnumeric document service</a></td>
+<td>Native spreadsheet import and editing on Linux, with Gnumeric XML and ODS export</td>
+</tr>
+<tr>
+<td>Spreadsheet references and number formats</td>
+<td><a href="https://ziran-lang.org/core/formula">Formula module</a></td>
+<td>Formula editing, range moves and decimal precision in spreadsheet documents</td>
+</tr>
+<tr>
+<td>JSON</td>
+<td><a href="https://git.waozi.xyz/ziran/json">JSON module</a></td>
+<td>Language and library adapters that parse or serialize JSON</td>
+</tr>
+<tr>
+<td>Compressed data</td>
+<td><a href="https://git.waozi.xyz/ziran/zip">ZIP module</a></td>
+<td>Callers using its compression and checksum operations</td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="https://ziran-lang.org/core">core directory</a> shows reusable modules and their
+direct consumers. A package can expose several entries. Check its public
+declarations and manifest for the supported operations.</p>
+<h3 id="markdown">Markdown</h3>
+<p>The document parser handles block and inline syntax. Its nodes retain
+source text after line-ending normalization. The editor projection tracks
+UTF-16 positions for selections and carets. HTML rendering and native UI projection consume the same parsed structure.</p>
+<pre><code class="language-ts">import { parseDocument, renderHtml } from &quot;ziran/text/markdown_format&quot;;
 
 const document = parseDocument(&quot;# Notes\n\nHello **world**.&quot;);
 const html = renderHtml(document);
 </code></pre>
-          <p>
-            The document exposes block and inline nodes through <code>children</code>,
-            with <code>kind</code>, <code>source</code>, <code>text</code> and
-            syntax-specific <code>attributes</code>. Apps can traverse these nodes
-            without adopting Marked's API. Existing Marked callers continue to import
-            <code>ziran/text/marked</code>.
-          </p>
-          <p>
-            Keep <a href="https://spec.commonmark.org/0.31.2/">CommonMark</a> and
-            <a href="https://github.github.com/gfm/">GitHub Flavored Markdown</a>
-            profiles explicit. Marked compatibility also includes its token objects,
-            defaults, custom tokenizers, renderers, hooks and callback timing. Those
-            contracts belong in the Marked adapter. A Marked result can differ from a
-            CommonMark result for the same input.
-          </p>
-          <h3 id="csv-and-spreadsheet-files">CSV and spreadsheet files</h3>
-          <p>
-            The CSV core parses and formats delimited string fields. Python's reader
-            adds iteration, logical record assembly, dialect selection and Python
-            errors. A workbook adds sheets, cell types, formulas, styles and
-            import/export actions.
-          </p>
-          <p>
-            <a href="https://www.rfc-editor.org/rfc/rfc4180">RFC 4180</a> describes a
-            CSV profile. TSV and other delimiter choices need their own named test
-            inputs. Specify line endings, quoting, empty records and malformed-input
-            behavior when comparing implementations. A round trip alone cannot establish
-            agreement with another implementation.
-          </p>
-          <p>
-            The CSV module's <code>parseRfc4180</code> and
-            <code>formatRfc4180</code> operations select the explicit ASCII grammar
-            profile with CRLF records. The separate <code>parseTsv</code> and
-            <code>formatTsv</code> operations select the
-            <a
-              href="https://www.iana.org/assignments/media-types/text/tab-separated-values"
-              >IANA TSV profile</a
-            >. It requires a header followed by at least one data record. Every line has
-            the same number of fields, with at least two nonempty fields per line;
-            quotes are literal text. Each line must end with LF or CRLF on input, and
-            the writer terminates every line with LF. Tabs and line breaks inside a
-            field cannot be escaped with quotes.
-          </p>
-          <pre><code class="language-ts">import { parseTsv, formatTsv } from &quot;ziran/csv/csv&quot;;
+<p>The document exposes block and inline nodes through <code>children</code>, with <code>kind</code>,
+<code>source</code>, <code>text</code> and syntax-specific <code>attributes</code>. Apps can traverse these nodes
+without adopting Marked's API. Existing Marked callers continue to import
+<code>ziran/text/marked</code>.</p>
+<p>Keep <a href="https://spec.commonmark.org/0.31.2/">CommonMark</a> and
+<a href="https://github.github.com/gfm/">GitHub Flavored Markdown</a> profiles explicit.
+Marked compatibility also includes its token objects, defaults, custom tokenizers,
+renderers, hooks and callback timing. Those contracts belong in the Marked
+adapter. A Marked result can differ from a CommonMark result for the same input.</p>
+<h3 id="csv-and-spreadsheet-files">CSV and spreadsheet files</h3>
+<p>The CSV core parses and formats delimited string fields. Python's reader
+adds iteration, logical record assembly, dialect selection and Python errors.
+A workbook adds sheets, cell types, formulas, styles and import/export actions.</p>
+<p><a href="https://www.rfc-editor.org/rfc/rfc4180">RFC 4180</a> describes a CSV profile.
+TSV and other delimiter choices need their own named test inputs. Specify
+line endings, quoting, empty records and malformed-input behavior when comparing
+implementations. A round trip alone cannot establish agreement with another
+implementation.</p>
+<p>The CSV module's <code>parseRfc4180</code> and <code>formatRfc4180</code> operations select the
+explicit ASCII grammar profile with CRLF records. The separate <code>parseTsv</code> and
+<code>formatTsv</code> operations select the
+<a href="https://www.iana.org/assignments/media-types/text/tab-separated-values">IANA TSV profile</a>.
+It requires a header followed by at least one data record. Every line has the
+same number of fields, with at least two nonempty fields per line; quotes are
+literal text. Each line must end with LF or CRLF on input, and the writer
+terminates every line with LF. Tabs and line breaks inside a field cannot be
+escaped with quotes.</p>
+<pre><code class="language-ts">import { parseTsv, formatTsv } from &quot;ziran/csv/csv&quot;;
 
 parseTsv('Name\tNote\nPaul\t&quot;hello&quot;\n');
 // [[&quot;Name&quot;, &quot;Note&quot;], [&quot;Paul&quot;, '&quot;hello&quot;']]
 formatTsv([[&quot;Name&quot;, &quot;Age&quot;], [&quot;Paul&quot;, &quot;23&quot;]]);
 // 'Name\tAge\nPaul\t23\n'
 </code></pre>
-          <p>
-            The existing <code>parse(text, delimiter)</code> and
-            <code>format(rows, delimiter)</code> operations retain their Unicode
-            delimited-text behavior. Passing a tab delimiter selects that API's quoted
-            dialect; it permits quoted tabs and line breaks and omits the writer's final
-            LF. Use the named TSV profile for the selected IANA grammar. The TSV
-            coverage report measures nine selected checks, not a complete inventory of
-            the registration's requirements.
-          </p>
-          <h3 id="spreadsheet-documents">Spreadsheet documents</h3>
-          <p>
-            The
-            <a href="https://ziran-lang.org/core/formula">Formula module</a>
-            distinguishes copying a formula from editing the sheet. Copying respects
-            absolute coordinates. Inserting rows moves the referenced cells, including
-            fixed coordinates.
-          </p>
-          <pre><code class="language-ts">import { relocate, shiftReferences } from &quot;ziran/formula/reference&quot;;
+<p>The existing <code>parse(text, delimiter)</code> and <code>format(rows, delimiter)</code> operations
+retain their Unicode delimited-text behavior. Passing a tab delimiter selects
+that API's quoted dialect; it permits quoted tabs and line breaks and omits
+the writer's final LF. Use the named TSV profile for the selected IANA grammar.
+The TSV coverage report measures nine selected checks, not a complete inventory
+of the registration's requirements.</p>
+<h3 id="spreadsheet-documents">Spreadsheet documents</h3>
+<p>The <a href="https://ziran-lang.org/core/formula">Formula module</a> distinguishes copying
+a formula from editing the sheet. Copying respects absolute coordinates.
+Inserting rows moves the referenced cells, including fixed coordinates.</p>
+<pre><code class="language-ts">import { relocate, shiftReferences } from &quot;ziran/formula/reference&quot;;
 
 const copy = relocate(&quot;=A1*$B$2&quot;, 2, 1); // =B3*$B$2
 shiftReferences(copy, &quot;Sales&quot;, { local: true, rows: true, start: 0, count: 1 });
 // =B4*$B$3
 </code></pre>
-          <p>
-            The
-            <a href="https://git.waozi.xyz/ziran/gnumeric">Gnumeric document service</a>
-            uses these operations for the portable editor.
-            <code>createCsvDocument(source, services)</code> parses the CSV module's
-            comma-delimited dialect, then evaluates one populated sheet.
-            <code>createDocument(sheets, services)</code> accepts existing sheet data.
-            The host provides calculation, display formatting and file saving.
-          </p>
-          <p>
-            On Linux, the native service uses libspreadsheet to import CSV, ODS, XLSX
-            and Gnumeric XML. It saves CSV from the first sheet and writes ODS and
-            Gnumeric XML. XLSX is import-only. The
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/workbook/README.md"
-              >Workbook regression tests</a
-            >
-            check application behavior separately from the format inventories.
-          </p>
-          <p>
-            The following reports group selected properties by import and export. For
-            spreadsheet files, a ZX client reads independently authored documents. The
-            export checks inspect the XML and package entries of newly created files.
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Report</th>
-                <th>Reference</th>
-                <th>Tested operations</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><a href="https://ziran-lang.org/coverage/csv">CSV</a></td>
-                <td>
-                  <a href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
-                    >RFC 4180 §2</a
-                  >
-                </td>
-                <td>Parse and write the selected ASCII profile</td>
-              </tr>
-              <tr>
-                <td><a href="https://ziran-lang.org/coverage/tsv">TSV</a></td>
-                <td>
-                  <a
-                    href="https://www.iana.org/assignments/media-types/text/tab-separated-values"
-                    >IANA TSV registration</a
-                  >
-                </td>
-                <td>Parse and write records with literal quotes</td>
-              </tr>
-              <tr>
-                <td>
-                  <a href="https://ziran-lang.org/coverage/gnumeric">Gnumeric XML</a>
-                </td>
-                <td>
-                  <a
-                    href="https://gitlab.gnome.org/GNOME/gnumeric/-/blob/a6dc0c3845d8d698b98c710361cd59c487285378/gnumeric.xsd"
-                    >Gnumeric 1.12.57 v10 schema</a
-                  >
-                </td>
-                <td>Import and export compressed XML</td>
-              </tr>
-              <tr>
-                <td><a href="https://ziran-lang.org/coverage/ods">ODS</a></td>
-                <td>
-                  OpenDocument 1.2
-                  <a
-                    href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html"
-                    >schema</a
-                  >,
-                  <a
-                    href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part2.html"
-                    >formulas</a
-                  >
-                  and
-                  <a
-                    href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part3.html"
-                    >packages</a
-                  >
-                </td>
-                <td>Import and export spreadsheets</td>
-              </tr>
-              <tr>
-                <td><a href="https://ziran-lang.org/coverage/xlsx">XLSX</a></td>
-                <td>
-                  <a
-                    href="https://ecma-international.org/publications-and-standards/standards/ecma-376/"
-                    >ECMA-376 fifth edition</a
-                  >
-                </td>
-                <td>Import Transitional SpreadsheetML. Export remains untested</td>
-              </tr>
-            </tbody>
-          </table>
-          <h2 id="reading-coverage">Reading coverage</h2>
-          <p>
-            The
-            <a href="https://ziran-lang.org/coverage">coverage directory</a>
-            distinguishes format and library reports.
-          </p>
-          <ul>
-            <li>
-              <strong>Data format conformance</strong> compares input bytes, parsed
-              content and output bytes against the selected format specification and its
-              fixtures.
-            </li>
-            <li>
-              <strong>Library API compatibility</strong> compares calls, values, types,
-              state and errors with a pinned upstream library. Marked and Python CSV
-              belong here.
-            </li>
-          </ul>
-          <p>
-            Each report names its tested profile, implementation, execution target and
-            reference version. Import and export are separate capabilities. Passing a
-            CSV parser test establishes neither a complete Python CSV API nor
-            spreadsheet format fidelity. Unsupported operations remain visible as
-            untested or failing.
-          </p>
-          <p>
-            When extending an adapter, follow
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/compatibility.md"
-              >Adding a Ziran module</a
-            >. Extend the existing format owner and test a direct core caller as well as
-            the adapter that uses it.
-          </p>
-        </article>
-      </div>
-    </main>
-    <footer>
-      <div class="footer-top">
-        <a class="brand" href="../index.html"
-          ><img
-            class="brand-icon"
-            src="../assets/logo-capybara.png"
-            alt=""
-            width="36"
-            height="36"
-          /><span>Ziran</span></a
-        >
-        <nav aria-label="Footer">
-          <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
-          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
-          ><a href="../index.html#support">Support</a
-          ><a href="../showcase.html">Showcase</a
-          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
-        </nav>
-      </div>
-      <div class="footer-bottom">
-        <p>A language for useful software.</p>
-        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
-      </div>
-    </footer>
-  </body>
+<p>The <a href="https://git.waozi.xyz/ziran/gnumeric">Gnumeric document service</a> uses
+these operations for the portable editor. <code>createCsvDocument(source, services)</code>
+parses the CSV module's comma-delimited dialect, then evaluates one populated
+sheet. <code>createDocument(sheets, services)</code> accepts existing sheet data.
+The host provides calculation, display formatting and file saving.</p>
+<p>On Linux, the native service uses libspreadsheet to import CSV, ODS, XLSX and
+Gnumeric XML. It saves CSV from the first sheet and writes ODS and Gnumeric XML.
+XLSX is import-only. The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/workbook/README.md">Workbook regression tests</a>
+check application behavior separately from the format inventories.</p>
+<p>The following reports group selected properties by import and export. For
+spreadsheet files, a ZX client reads independently authored documents. The
+export checks inspect the XML and package entries of newly created files.</p>
+<table>
+<thead>
+<tr>
+<th>Report</th>
+<th>Reference</th>
+<th>Tested operations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://ziran-lang.org/coverage/csv">CSV</a></td>
+<td><a href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2">RFC 4180 §2</a></td>
+<td>Parse and write the selected ASCII profile</td>
+</tr>
+<tr>
+<td><a href="https://ziran-lang.org/coverage/tsv">TSV</a></td>
+<td><a href="https://www.iana.org/assignments/media-types/text/tab-separated-values">IANA TSV registration</a></td>
+<td>Parse and write records with literal quotes</td>
+</tr>
+<tr>
+<td><a href="https://ziran-lang.org/coverage/gnumeric">Gnumeric XML</a></td>
+<td><a href="https://gitlab.gnome.org/GNOME/gnumeric/-/blob/a6dc0c3845d8d698b98c710361cd59c487285378/gnumeric.xsd">Gnumeric 1.12.57 v10 schema</a></td>
+<td>Import and export compressed XML</td>
+</tr>
+<tr>
+<td><a href="https://ziran-lang.org/coverage/ods">ODS</a></td>
+<td>OpenDocument 1.2 <a href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html">schema</a>, <a href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part2.html">formulas</a> and <a href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part3.html">packages</a></td>
+<td>Import and export spreadsheets</td>
+</tr>
+<tr>
+<td><a href="https://ziran-lang.org/coverage/xlsx">XLSX</a></td>
+<td><a href="https://ecma-international.org/publications-and-standards/standards/ecma-376/">ECMA-376 fifth edition</a></td>
+<td>Import Transitional SpreadsheetML. Export remains untested</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reading-coverage">Reading coverage</h2>
+<p>The <a href="https://ziran-lang.org/coverage">coverage directory</a> distinguishes format and library reports.</p>
+<ul>
+<li><strong>Data format conformance</strong> compares input bytes, parsed content and output
+  bytes against the selected format specification and its fixtures.</li>
+<li><strong>Library API compatibility</strong> compares calls, values, types, state and errors
+  with a pinned upstream library. Marked and Python CSV belong here.</li>
+</ul>
+<p>Each report names its tested profile, implementation, execution target and
+reference version. Import and export are separate capabilities. Passing a CSV
+parser test establishes neither a complete Python CSV API nor spreadsheet
+format fidelity. Unsupported operations remain visible as untested or failing.</p>
+<p>When extending an adapter, follow <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/compatibility.md">Adding a Ziran module</a>.
+Extend the existing format owner and test a direct core caller as well as the
+adapter that uses it.</p>  </article></div>
+</main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="../showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
 </html>

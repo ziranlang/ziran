@@ -1,407 +1,249 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
-    <meta
-      name="description"
-      content="The experimental Java source subset, module imports and execution on ZX."
-    />
-    <title>Java source on ZX — Ziran docs</title>
-    <link rel="canonical" href="https://ziran-lang.org/docs/java" />
-    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content="Java source on ZX — Ziran docs" />
-    <meta name="twitter:card" content="summary" />
-    <script defer src="../site.js?v=7cdaed1913aa"></script>
-    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
+  <meta name="description" content="The experimental Java source subset, module imports and execution on ZX.">
+  <title>Java source on ZX — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/java"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="Java source on ZX — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
+<link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218">
+<link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="site-header-inner">
-        <a class="site-brand" href="../index.html" aria-label="Ziran home">
-          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-          <span>Ziran</span>
-        </a>
-        <button
-          type="button"
-          class="menu-button"
-          aria-expanded="false"
-          aria-controls="primary-nav"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-          Menu
-        </button>
-        <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="../index.html">Home</a>
-          <a href="../get-started.html">Get started</a>
-          <a href="../examples.html">Examples</a>
-          <a href="../ui.html">UI</a>
-          <a href="../docs.html" aria-current="page">Docs</a>
-          <a href="../coverage.html">Coverage</a>
-          <a href="../core.html">Core</a>
-          <a href="../benchmarks.html">Benchmarks</a>
-          <a href="../showcase.html">Showcase</a>
-          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-            >Gitea <span aria-hidden="true">↗</span></a
-          >
-        </nav>
-        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-          <label title="Light theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="light"
-              aria-label="Light theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-              />
-            </svg>
-          </label>
-          <label title="Use system theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="system"
-              aria-label="System theme"
-              checked
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2.5" y="4" width="19" height="13" rx="2" />
-              <path d="M12 17v3m-4 0h8" />
-            </svg>
-          </label>
-          <label title="Dark theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="dark"
-              aria-label="Dark theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-            </svg>
-          </label>
-        </div>
-      </div>
-    </header>
-    <main id="main" class="article-layout">
-      <div class="article-head">
-        <p class="eyebrow">Documentation</p>
-        <h1 id="java-source-on-zx">Java source on ZX</h1>
-        <p>The experimental Java source subset, module imports and execution on ZX.</p>
-      </div>
-      <div class="article-grid">
-        <article class="article-body">
-          <p>
-            Ziran checks and links an <strong>experimental Java subset</strong> directly
-            into <a href="architecture.html">ZX</a>. The resulting program runs without
-            a JVM or JDK.
-          </p>
-          <h2 id="run-the-example">Run the example</h2>
-          <p>
-            <a href="libgdx.html#prepare-the-sdk">Prepare the SDK modules</a>, then run
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/gdx/Catch.java"
-              >Catch.java</a
-            >. The drop reaches the rectangle on tick <code>4</code> in both the ZX
-            runner and the
-            <a href="architecture.html#native-compilation">native build</a>.
-          </p>
-          <pre><code class="language-sh">./ziran build examples/gdx/Catch.java -o build/catch.zx
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="../index.html" aria-label="Ziran home">
+      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+      <span>Ziran</span>
+    </a>
+    <button
+      type="button"
+      class="menu-button"
+      aria-expanded="false"
+      aria-controls="primary-nav"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+      </svg>
+      Menu
+    </button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="../index.html">Home</a>
+      <a href="../get-started.html">Get started</a>
+      <a href="../examples.html">Examples</a>
+      <a href="../ui.html">UI</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../coverage.html">Coverage</a>
+      <a href="../core.html">Core</a>
+      <a href="../benchmarks.html">Benchmarks</a>
+      <a href="../showcase.html">Showcase</a>
+      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+        >Gitea <span aria-hidden="true">↗</span></a
+      >
+    </nav>
+    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+      <label title="Light theme">
+        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+          />
+        </svg>
+      </label>
+      <label title="Use system theme">
+        <input
+          type="radio"
+          name="site-theme"
+          value="system"
+          aria-label="System theme"
+          checked
+        />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="2" />
+          <path d="M12 17v3m-4 0h8" />
+        </svg>
+      </label>
+      <label title="Dark theme">
+        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+        </svg>
+      </label>
+    </div>
+  </div>
+</header>
+<main id="main" class="article-layout">
+  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="java-source-on-zx">Java source on ZX</h1><p>The experimental Java source subset, module imports and execution on ZX.</p></div>
+  <div class="article-grid"><article class="article-body">
+<p>Ziran checks and links an <strong>experimental Java subset</strong> directly into
+<a href="architecture.html">ZX</a>. The resulting program runs without a JVM or JDK.</p>
+<h2 id="run-the-example">Run the example</h2>
+<p><a href="libgdx.html#prepare-the-sdk">Prepare the SDK modules</a>, then run
+<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/gdx/Catch.java">Catch.java</a>. The drop reaches the rectangle
+on tick <code>4</code> in both the ZX runner and the <a href="architecture.html#native-compilation">native build</a>.</p>
+<pre><code class="language-sh">./ziran build examples/gdx/Catch.java -o build/catch.zx
 ./ziran run build/catch.zx
 ./ziran build build/catch.zx --target native -o build/catch
 build/catch
 </code></pre>
-          <p>
-            The <a href="libgdx.html#play-petal-catch">playable game</a> uses the same
-            class from TSX. <code>import { Catch } from "./Catch.java"</code> links the
-            Java class into the application. The console entry runs only when you launch
-            the Java file itself. The companion <code>Catch.java.d.ts</code> supplies
-            editor types.
-          </p>
-          <h2 id="imports-and-modules">Imports and modules</h2>
-          <p>
-            An explicit import such as
-            <code>import com.badlogic.gdx.math.Vector2;</code> selects an export from a
-            portable module. The SDK reads <code>java.bindings</code> in its module
-            directories. Each row names a qualified class and the C entry that exports
-            it, or a <code>.d.ts</code> file for an interface such as
-            <code>ApplicationListener</code>. An unknown or ambiguous import stops
-            compilation. The framework owns
-            <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/java.bindings"
-              >its import table</a
-            >
-            and typed API. A game can also use
-            <a href="libgdx.html">these bindings</a> from TypeScript, JavaScript, Lua or
-            C. Other Java programs need no game framework.
-          </p>
-          <p>
-            Imports can also name other Java source files. For example, a file at
-            <code>src/app/Main.java</code> declaring <code>package app;</code> can
-            import <code>demo.Score</code> from <code>src/demo/Score.java</code>. That
-            file must declare <code>package demo;</code>. The compiler identifies
-            <code>src/</code> by matching the importing package to its directory. For an
-            unpackaged entry the source root is the directory containing the entry.
-          </p>
-          <p>
-            A class can use another class in the same package without an import. For
-            example, <code>new Score()</code> in <code>src/app/Main.java</code> can
-            select <code>src/app/Score.java</code> when both declare
-            <code>package app;</code>. Two files without package declarations can also
-            share a directory. Explicit imports take priority over sibling files. Ziran
-            looks up referenced type names and static qualifiers, so an unrelated source
-            file in the directory stays out of the build. Only the entry file's
-            <code>main</code> runs. Qualified source names and package wildcard imports
-            use the same directory layout. A static import can bring a named member or
-            all simple static fields and methods of a source class into scope. Binding
-            tables still require explicit type imports.
-          </p>
-          <p>
-            A <code>java.bindings</code> file next to the importing source can also name
-            a compiled Java library. For example, compile
-            <code>demo/Client.java</code> with
-            <code>./ziran build demo/Client.java -o build/Client.zx</code>. In
-            <code>app/java.bindings</code>, write
-            <code>demo.Client ../build/Client.zx</code>. A Java entry in
-            <code>app/</code> can now use <code>import demo.Client;</code>. Keep the
-            original <code>demo/Client.java</code> outside that entry's source root. A
-            name that resolves to both source and a binding is ambiguous. Keep the
-            generated <code>.zx.d.ts</code> alongside the image.
-          </p>
-          <p>
-            For named source modules, put <code>module-info.java</code> in the directory
-            immediately above the package tree. Sibling directories on the module source
-            path must match their module names. For example,
-            <code>app/module-info.java</code> can declare
-            <code>module app { requires scoring; }</code> and
-            <code>scoring/module-info.java</code> can declare
-            <code>module scoring { exports api; }</code>. An entry in
-            <code>app/client/Main.java</code> can then import
-            <code>api.Score</code> from <code>scoring/api/Score.java</code>.
-          </p>
-          <p>
-            The Java compiler reads ordinary and transitive dependencies, exports,
-            opens, <code>uses</code> and <code>provides</code>. With a declared service
-            use, <code>ServiceLoader.load</code> can construct source providers using
-            their zero-argument constructors. The available operations include
-            <code>iterator</code> and <code>findFirst</code>. Resolution uses the source
-            tree at build time. The implementation does not load modular JARs, create
-            runtime layers or handle the full module resolution and reflection APIs.
-          </p>
-          <h2 id="supported-subset-and-differences">
-            Supported subset and differences
-          </h2>
-          <ul>
-            <li>
-              Classes can have fields, initializer blocks, constructors, static and
-              instance methods, inheritance and overrides. The Java compiler accepts
-              abstract classes and methods. Member classes can be static or have an
-              enclosing instance. Local and anonymous classes can capture method locals.
-              Support for nested types is limited to the same source file. Interface
-              fields and static methods have a separate runtime value. An entry
-              <code>static void main(String[] args)</code> receives an empty array.
-              Records support components, accessors, and explicit or compact canonical
-              constructors. Enums support simple constants, <code>name()</code>,
-              <code>ordinal()</code> and <code>values()</code>. Constant-specific class
-              bodies and generated record equality are outside this subset. Source
-              lookup does not search a JDK classpath.
-            </li>
-            <li>
-              Base classes and interfaces can live in separate files. Use
-              <code>this.x</code> for an inherited field and
-              <code>super.step()</code> to call a base method. A derived constructor can
-              start with <code>super(args)</code> and otherwise calls
-              <code>super()</code> implicitly. Ordinary base classes can overload
-              constructors with distinct fixed arities.
-            </li>
-            <li>
-              Primitive declarations include <code>byte</code>, <code>short</code>,
-              <code>char</code>, <code>int</code>, <code>float</code>,
-              <code>double</code> and <code>boolean</code>. Character literals produce a
-              UTF-16 code unit. Unicode escapes are translated before comments and
-              tokens. Integer literals support octal, binary and hexadecimal notation.
-              Text blocks remove incidental indentation and preserve line breaks.
-            </li>
-            <li>
-              Local variables can use <code>var</code>. Array initializers can nest.
-              Statements include <code>if</code>, <code>while</code>, <code>do</code>,
-              basic and enhanced <code>for</code>, labeled jumps and
-              <code>switch</code>. Switch rules can match type patterns with guards,
-              return expressions or use <code>yield</code> in a block. Switch
-              expressions require a <code>default</code>. Assertions are disabled, as in
-              an ordinary Java launch. Java flow analysis recognizes assignments on
-              conditional paths, on loop exits and in switch arms. It does not implement
-              every rule for definite assignment and unassignment.
-            </li>
-            <li>
-              With known integer operands, arithmetic narrows intermediate results to
-              signed 32 bits, division truncates toward zero and division or remainder
-              by zero throws. Float arguments to ordinary methods round to binary32 on
-              entry. Compound assignments, mixed numeric expressions and calls across
-              module boundaries can differ from Java.
-              <code>System.out.println(value)</code> uses ZX output.
-            </li>
-            <li>
-              Classes, interfaces and methods can declare type parameters. Simple
-              wildcard arguments and raw types use the shared structural type checker.
-              Its constraints differ from Java capture conversion and inference.
-              Single-argument overloads can select exact parameter types, reference
-              supertypes or boxing conversions. Calls can pass trailing arguments to a
-              varargs method. Lambdas with zero or more parameters can target an earlier
-              single-method interface in the same file. Parameter types come from the
-              interface, and explicitly typed parameters must match. Zero- and
-              one-parameter method references can target those interfaces.
-              <code>Integer</code> supports boxing and unboxing. Wrapper caching and
-              full overload resolution remain unsupported.
-            </li>
-            <li>
-              Source classes carry qualified markers for casts, <code>instanceof</code>,
-              type patterns and directly implemented interfaces. This does not cover
-              every pattern scope, array type or framework type. Local array accesses
-              check bounds. Simple assignments through a local reference array check the
-              allocation type. More complex stores, null handling, string identity and
-              class initialization can differ from Java. Classes with static initializer
-              blocks defer their blocks and ordinary non-final static initializers until
-              active use. Initialization across source files, inheritance and
-              initialization failures remain partial.
-            </li>
-            <li>
-              Class literals, <code>getClass()</code> and
-              <code>Class.forName()</code> use descriptors within one source unit.
-              Lookup by name only finds registered types. It cannot load new code. Class
-              annotations support runtime retention, inheritance, marker annotations and
-              repeated integer values. Other reflection APIs and general annotation
-              element types are unsupported. <code>getDeclaredField</code> supports
-              reading and setting ordinary instance <code>int</code> fields, including
-              blank finals after <code>setAccessible(true)</code>.
-            </li>
-            <li>
-              A main-method <code>System.gc()</code> can queue unreachable finalizable
-              objects in a single source unit. The pass follows local and static roots
-              through fields and arrays. Collection is deferred while cooperative
-              workers are live. <code>System.runFinalization()</code> invokes each
-              queued finalizer once. This does not trace arbitrary closure captures,
-              external modules or every JVM root. The application loader retains
-              registered classes for its lifetime. Reclaiming a custom loader and
-              unloading its classes are unsupported.
-            </li>
-            <li>
-              <code>System.setOut</code> can redirect <code>println</code> to a
-              <code>PrintStream</code> backed by a
-              <code>ByteArrayOutputStream</code> and restore the console. Other stream
-              APIs are limited.
-            </li>
-            <li>
-              <code>throw</code>, a single <code>catch</code> and
-              <code>finally</code> use ZX exceptions. Selected runtime exceptions are
-              distinguished by name. Catch clauses do not implement the full Java
-              subtype hierarchy. Try-with-resources closes initialized resources in
-              reverse order. Suppressed exceptions are unsupported.
-            </li>
-            <li>
-              A <code>Thread</code> created with a no-argument lambda runs as a
-              cooperative ZX generator. The scheduler runs within a compilation unit at
-              <code>join</code>, <code>yield</code>, <code>sleep(0)</code>, monitor
-              waits and entry completion. It tracks interrupts, daemon status and
-              reentrant locks. A wait releases the target monitor and restores ownership
-              before resuming. Positive-duration sleeps, timed waits, preemption and
-              parallel execution are unsupported. A deadlock can raise a runtime error.
-              This subset does not model every execution permitted by the Java memory
-              model. An unbound native method throws
-              <code>UnsatisfiedLinkError</code> on invocation.
-            </li>
-            <li>
-              The Java compiler accepts declarations with annotations,
-              <code>throws</code>, <code>sealed</code>, <code>transient</code> and
-              <code>volatile</code>. It does not enforce all Java modifier, annotation,
-              visibility or checked exception rules. General reflection, Java binary
-              loading and the general Java class library are unsupported. Shared checker
-              diagnostics can include TypeScript codes.
-            </li>
-            <li>
-              Android public static final <code>int</code> and
-              <code>String</code> compile-time constants use pinned Android 17 / API
-              37.0 values. For example, importing <code>android.view.View</code> permits
-              <code>View.GONE</code>, and a static import permits <code>GONE</code>.
-              Fully qualified and package wildcard access are supported too. The C99
-              language support retains their declared Java types and needs no Android
-              runtime. Android objects, methods, constructors and other fields remain
-              unsupported. The
-              <a href="https://ziran-lang.org/coverage/android">Android API report</a>
-              measures constant access separately from Java language compatibility.
-            </li>
-          </ul>
-          <h2 id="measure-compatibility">Measure compatibility</h2>
-          <p>
-            The
-            <a href="https://ziran-lang.org/coverage/java">Java language report</a>
-            lists the Java SE 21 specification sections with passing, failing and
-            untested examples. Run <code>npm run coverage:java</code> to compare the
-            same source on a reference JDK, the ZX interpreter, the portable JavaScript
-            interpreter and a native executable. Each passing case establishes agreement
-            for that example only. Where a case pairs an executable source with an
-            invalid edit, the JDK and Ziran must also produce the expected diagnostics
-            for the edit. Thread examples compare observable results or invariants
-            across schedules without comparing elapsed times.
-          </p>
-          <p>
-            Module probes compile real descriptors with the JDK module source path and
-            launch the named main module. For binary evolution cases the runner first
-            builds a client against one version of a provider. It then compiles a new
-            entry with a changed provider and passes the new instance to the original
-            client. The JDK uses the retained <code>Client.class</code> and Ziran uses
-            the retained <code>Client.zx</code>. This measures calls across a separately
-            compiled interface. It does not imply support for reading JVM class files or
-            replacing arbitrary linked code at runtime.
-          </p>
-          <p>
-            The
-            <a href="https://ziran-lang.org/coverage/libgdx">libGDX API report</a>
-            compares Java and TypeScript callers with upstream libGDX. Run
-            <code>npm run coverage:libgdx</code> for that comparison. Both measurements
-            use a JDK for reference results. Applications compiled to ZX have no JVM
-            dependency.
-          </p>
-        </article>
-      </div>
-    </main>
-    <footer>
-      <div class="footer-top">
-        <a class="brand" href="../index.html"
-          ><img
-            class="brand-icon"
-            src="../assets/logo-capybara.png"
-            alt=""
-            width="36"
-            height="36"
-          /><span>Ziran</span></a
-        >
-        <nav aria-label="Footer">
-          <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
-          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
-          ><a href="../index.html#support">Support</a
-          ><a href="../showcase.html">Showcase</a
-          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
-        </nav>
-      </div>
-      <div class="footer-bottom">
-        <p>A language for useful software.</p>
-        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
-      </div>
-    </footer>
-  </body>
+<p>The <a href="libgdx.html#play-petal-catch">playable game</a> uses the same class from TSX.
+<code>import { Catch } from "./Catch.java"</code> links the Java class into the application.
+The console entry runs only when you launch the Java file itself. The companion
+<code>Catch.java.d.ts</code> supplies editor types.</p>
+<h2 id="imports-and-modules">Imports and modules</h2>
+<p>An explicit import such as <code>import com.badlogic.gdx.math.Vector2;</code> selects
+an export from a portable module. The SDK reads <code>java.bindings</code> in its
+module directories. Each row names a qualified class and the C entry that
+exports it, or a <code>.d.ts</code> file for an interface such as <code>ApplicationListener</code>.
+An unknown or ambiguous import stops compilation. The framework owns <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/java.bindings">its import table</a>
+and typed API. A game can also use <a href="libgdx.html">these bindings</a> from TypeScript,
+JavaScript, Lua or C. Other Java programs need no game framework.</p>
+<p>Imports can also name other Java source files. For example, a file
+at <code>src/app/Main.java</code> declaring <code>package app;</code> can import <code>demo.Score</code>
+from <code>src/demo/Score.java</code>. That file must declare <code>package demo;</code>. The
+compiler identifies <code>src/</code> by matching the importing package to its directory.
+For an unpackaged entry the source root is the directory containing the entry.</p>
+<p>A class can use another class in the same package without an import. For
+example, <code>new Score()</code> in <code>src/app/Main.java</code> can select <code>src/app/Score.java</code>
+when both declare <code>package app;</code>. Two files without package declarations can
+also share a directory. Explicit imports take priority over sibling files.
+Ziran looks up referenced type names and static qualifiers, so an unrelated
+source file in the directory stays out of the build. Only the entry file's
+<code>main</code> runs. Qualified source names and package wildcard imports use the same
+directory layout. A static import can bring a named member or all simple
+static fields and methods of a source class into scope. Binding tables still
+require explicit type imports.</p>
+<p>A <code>java.bindings</code> file next to the importing source can also name a compiled
+Java library. For example, compile <code>demo/Client.java</code> with
+<code>./ziran build demo/Client.java -o build/Client.zx</code>. In <code>app/java.bindings</code>,
+write <code>demo.Client ../build/Client.zx</code>. A Java entry in <code>app/</code> can now use
+<code>import demo.Client;</code>. Keep the original <code>demo/Client.java</code> outside that
+entry's source root. A name that resolves to both source and a binding is
+ambiguous. Keep the generated <code>.zx.d.ts</code> alongside the image.</p>
+<p>For named source modules, put <code>module-info.java</code> in the directory immediately
+above the package tree. Sibling directories on the module source path must
+match their module names. For example, <code>app/module-info.java</code> can declare
+<code>module app { requires scoring; }</code> and <code>scoring/module-info.java</code> can declare
+<code>module scoring { exports api; }</code>. An entry in <code>app/client/Main.java</code> can
+then import <code>api.Score</code> from <code>scoring/api/Score.java</code>.</p>
+<p>The Java compiler reads ordinary and transitive dependencies, exports, opens,
+<code>uses</code> and <code>provides</code>. With a declared service use, <code>ServiceLoader.load</code>
+can construct source providers using their zero-argument constructors.
+The available operations include <code>iterator</code> and <code>findFirst</code>. Resolution uses
+the source tree at build time. The implementation does not load modular JARs,
+create runtime layers or handle the full module resolution and reflection APIs.</p>
+<h2 id="supported-subset-and-differences">Supported subset and differences</h2>
+<ul>
+<li>Classes can have fields, initializer blocks, constructors, static and
+  instance methods, inheritance and overrides. The Java compiler accepts abstract
+  classes and methods. Member classes can be static or have an enclosing
+  instance. Local and anonymous classes can capture method locals. Support for
+  nested types is limited to the same source file. Interface fields and static
+  methods have a separate runtime value. An entry <code>static void main(String[] args)</code> receives an
+  empty array. Records support components, accessors, and explicit or compact
+  canonical constructors. Enums support simple constants, <code>name()</code>, <code>ordinal()</code>
+  and <code>values()</code>. Constant-specific class bodies and generated record equality
+  are outside this subset. Source lookup does not search a JDK classpath.</li>
+<li>Base classes and interfaces can live in separate files. Use <code>this.x</code> for an
+  inherited field and <code>super.step()</code> to call a base method. A derived constructor
+  can start with <code>super(args)</code> and otherwise calls <code>super()</code> implicitly.
+  Ordinary base classes can overload constructors with distinct fixed arities.</li>
+<li>Primitive declarations include <code>byte</code>, <code>short</code>, <code>char</code>, <code>int</code>, <code>float</code>,
+  <code>double</code> and <code>boolean</code>. Character literals produce a UTF-16 code unit.
+  Unicode escapes are translated before comments and tokens. Integer literals
+  support octal, binary and hexadecimal notation. Text blocks remove incidental
+  indentation and preserve line breaks.</li>
+<li>Local variables can use <code>var</code>. Array initializers can nest. Statements include
+  <code>if</code>, <code>while</code>, <code>do</code>, basic and enhanced <code>for</code>, labeled jumps and <code>switch</code>.
+  Switch rules can match type patterns with guards, return expressions or use
+  <code>yield</code> in a block. Switch expressions require a <code>default</code>. Assertions are disabled, as in an ordinary
+  Java launch. Java flow analysis recognizes assignments on conditional paths,
+  on loop exits and in switch arms. It does not implement every rule for
+  definite assignment and unassignment.</li>
+<li>With known integer operands, arithmetic narrows intermediate results to
+  signed 32 bits, division truncates toward zero and division or remainder by
+  zero throws. Float arguments to ordinary methods round to binary32 on entry.
+  Compound assignments, mixed numeric expressions and calls across module
+  boundaries can differ from Java. <code>System.out.println(value)</code> uses ZX output.</li>
+<li>Classes, interfaces and methods can declare type parameters. Simple wildcard
+  arguments and raw types use the shared structural type checker. Its constraints
+  differ from Java capture conversion and inference. Single-argument overloads
+  can select exact parameter types, reference supertypes or boxing conversions.
+  Calls can pass trailing arguments to a varargs method.
+  Lambdas with zero or more parameters can target an earlier single-method
+  interface in the same file. Parameter types come from the interface, and
+  explicitly typed parameters must match. Zero- and one-parameter method
+  references can target those interfaces. <code>Integer</code> supports boxing and
+  unboxing. Wrapper caching and full overload resolution remain unsupported.</li>
+<li>Source classes carry qualified markers for casts, <code>instanceof</code>, type patterns
+  and directly implemented interfaces. This does not cover every pattern scope,
+  array type or framework type. Local array accesses check bounds. Simple
+  assignments through a local reference array check the allocation type.
+  More complex stores, null handling, string identity and class initialization
+  can differ from Java. Classes with static initializer blocks defer their
+  blocks and ordinary non-final static initializers until active use. Initialization
+  across source files, inheritance and initialization failures remain partial.</li>
+<li>Class literals, <code>getClass()</code> and <code>Class.forName()</code> use descriptors within
+  one source unit. Lookup by name only finds registered types. It cannot load
+  new code. Class annotations support runtime retention, inheritance, marker
+  annotations and repeated integer values. Other reflection APIs and general
+  annotation element types are unsupported. <code>getDeclaredField</code> supports
+  reading and setting ordinary instance <code>int</code> fields, including blank finals
+  after <code>setAccessible(true)</code>.</li>
+<li>A main-method <code>System.gc()</code> can queue unreachable finalizable objects in a
+  single source unit. The pass follows local and static roots through fields
+  and arrays. Collection is deferred while cooperative workers are live.
+  <code>System.runFinalization()</code> invokes each queued finalizer once. This does not
+  trace arbitrary closure captures, external modules or every JVM root. The
+  application loader retains registered classes for its lifetime. Reclaiming
+  a custom loader and unloading its classes are unsupported.</li>
+<li><code>System.setOut</code> can redirect <code>println</code> to a <code>PrintStream</code> backed by a
+  <code>ByteArrayOutputStream</code> and restore the console. Other stream APIs are limited.</li>
+<li><code>throw</code>, a single <code>catch</code> and <code>finally</code> use ZX exceptions. Selected runtime
+  exceptions are distinguished by name. Catch clauses do not implement the
+  full Java subtype hierarchy. Try-with-resources closes initialized resources
+  in reverse order. Suppressed exceptions are unsupported.</li>
+<li>A <code>Thread</code> created with a no-argument lambda runs as a cooperative ZX
+  generator. The scheduler runs within a compilation unit at <code>join</code>, <code>yield</code>,
+  <code>sleep(0)</code>, monitor waits and entry completion. It tracks interrupts, daemon
+  status and reentrant locks. A wait releases the target monitor and restores
+  ownership before resuming. Positive-duration sleeps, timed waits, preemption
+  and parallel execution are unsupported. A deadlock can raise a runtime error.
+  This subset does not model every execution permitted by the Java memory model.
+  An unbound native method throws <code>UnsatisfiedLinkError</code> on invocation.</li>
+<li>The Java compiler accepts declarations with annotations, <code>throws</code>, <code>sealed</code>,
+  <code>transient</code> and <code>volatile</code>. It does not enforce all Java modifier, annotation,
+  visibility or checked exception rules. General reflection, Java
+  binary loading and the general Java class library are unsupported.
+  Shared checker diagnostics can include TypeScript codes.</li>
+<li>Android public static final <code>int</code> and <code>String</code> compile-time constants use
+  pinned Android 17 / API 37.0 values. For example, importing
+  <code>android.view.View</code> permits <code>View.GONE</code>, and a static import permits <code>GONE</code>.
+  Fully qualified and package wildcard access are supported too. The C99
+  language support retains their declared Java types and needs no Android runtime.
+  Android objects, methods, constructors and other fields remain unsupported.
+  The <a href="https://ziran-lang.org/coverage/android">Android API report</a> measures
+  constant access separately from Java language compatibility.</li>
+</ul>
+<h2 id="measure-compatibility">Measure compatibility</h2>
+<p>The <a href="https://ziran-lang.org/coverage/java">Java language report</a> lists the Java
+SE 21 specification sections with passing, failing and untested examples. Run
+<code>npm run coverage:java</code> to compare the same source on a reference JDK, the ZX
+interpreter, the portable JavaScript interpreter and a native executable. Each
+passing case establishes agreement for that example only. Where a case pairs
+an executable source with an invalid edit, the JDK and Ziran must also produce
+the expected diagnostics for the edit. Thread examples compare observable
+results or invariants across schedules without comparing elapsed times.</p>
+<p>Module probes compile real descriptors with the JDK module source path and
+launch the named main module. For binary evolution cases the runner first builds a client against one
+version of a provider. It then compiles a new entry with a changed provider
+and passes the new instance to the original client. The JDK uses the retained
+<code>Client.class</code> and Ziran uses the retained <code>Client.zx</code>. This measures calls
+across a separately compiled interface. It does not imply support for reading
+JVM class files or replacing arbitrary linked code at runtime.</p>
+<p>The <a href="https://ziran-lang.org/coverage/libgdx">libGDX API report</a> compares Java and
+TypeScript callers with upstream libGDX. Run <code>npm run coverage:libgdx</code> for that
+comparison. Both measurements use a JDK for reference results. Applications
+compiled to ZX have no JVM dependency.</p>  </article></div>
+</main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="../showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
 </html>

@@ -1,134 +1,93 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="Host a ZX interface inside an X11 window." />
-    <title>Embedding ZX UIs in native applications — Ziran docs</title>
-    <link rel="canonical" href="https://ziran-lang.org/docs/embedding" />
-    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
-    <meta property="og:type" content="article" />
-    <meta
-      property="og:title"
-      content="Embedding ZX UIs in native applications — Ziran docs"
-    />
-    <meta name="twitter:card" content="summary" />
-    <script defer src="../site.js?v=7cdaed1913aa"></script>
-    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Host a ZX interface inside an X11 window.">
+  <title>Embedding ZX UIs in native applications — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/embedding"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="Embedding ZX UIs in native applications — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
+<link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218">
+<link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="site-header-inner">
-        <a class="site-brand" href="../index.html" aria-label="Ziran home">
-          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-          <span>Ziran</span>
-        </a>
-        <button
-          type="button"
-          class="menu-button"
-          aria-expanded="false"
-          aria-controls="primary-nav"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-          Menu
-        </button>
-        <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="../index.html">Home</a>
-          <a href="../get-started.html">Get started</a>
-          <a href="../examples.html">Examples</a>
-          <a href="../ui.html">UI</a>
-          <a href="../docs.html" aria-current="page">Docs</a>
-          <a href="../coverage.html">Coverage</a>
-          <a href="../core.html">Core</a>
-          <a href="../benchmarks.html">Benchmarks</a>
-          <a href="../showcase.html">Showcase</a>
-          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-            >Gitea <span aria-hidden="true">↗</span></a
-          >
-        </nav>
-        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-          <label title="Light theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="light"
-              aria-label="Light theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-              />
-            </svg>
-          </label>
-          <label title="Use system theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="system"
-              aria-label="System theme"
-              checked
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2.5" y="4" width="19" height="13" rx="2" />
-              <path d="M12 17v3m-4 0h8" />
-            </svg>
-          </label>
-          <label title="Dark theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="dark"
-              aria-label="Dark theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-            </svg>
-          </label>
-        </div>
-      </div>
-    </header>
-    <main id="main" class="article-layout">
-      <div class="article-head">
-        <p class="eyebrow">Documentation</p>
-        <h1 id="embedding-zx-uis-in-native-applications">
-          Embedding ZX UIs in native applications
-        </h1>
-        <p>Host a ZX interface inside an X11 window.</p>
-      </div>
-      <div class="article-grid">
-        <article class="article-body">
-          <p>
-            A compiled ZX UI runs as its own process and can live inside an existing
-            native X11 window. The host keeps its own event loop and toolkit; the ZX
-            runner reparents into a window the host provides and fills it. The host
-            controls geometry, visibility, focus and lifetime through a small C API.
-          </p>
-          <p>
-            The same runner serves console programs, services and UIs, so an embedded ZX
-            application executes for real: its declared native providers load through
-            the normal launch configuration, its arguments arrive on the command line
-            and its durable data stays in its own store.
-          </p>
-          <h2 id="the-c-host-api">The C host API</h2>
-          <p>
-            The library lives in <code>src/zx_embed.h</code> and
-            <code>src/zx_embed.c</code> and builds as
-            <code>build/zx_embed.a</code> (static) and
-            <code>build/zx_embed.so</code> (shared). It needs Xlib and POSIX only; the
-            host passes its own <code>Display *</code> and never gives up its event
-            loop.
-          </p>
-          <pre><code class="language-c">#include &quot;zx_embed.h&quot;
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="../index.html" aria-label="Ziran home">
+      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+      <span>Ziran</span>
+    </a>
+    <button
+      type="button"
+      class="menu-button"
+      aria-expanded="false"
+      aria-controls="primary-nav"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+      </svg>
+      Menu
+    </button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="../index.html">Home</a>
+      <a href="../get-started.html">Get started</a>
+      <a href="../examples.html">Examples</a>
+      <a href="../ui.html">UI</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../coverage.html">Coverage</a>
+      <a href="../core.html">Core</a>
+      <a href="../benchmarks.html">Benchmarks</a>
+      <a href="../showcase.html">Showcase</a>
+      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+        >Gitea <span aria-hidden="true">↗</span></a
+      >
+    </nav>
+    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+      <label title="Light theme">
+        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+          />
+        </svg>
+      </label>
+      <label title="Use system theme">
+        <input
+          type="radio"
+          name="site-theme"
+          value="system"
+          aria-label="System theme"
+          checked
+        />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="2" />
+          <path d="M12 17v3m-4 0h8" />
+        </svg>
+      </label>
+      <label title="Dark theme">
+        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+        </svg>
+      </label>
+    </div>
+  </div>
+</header>
+<main id="main" class="article-layout">
+  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="embedding-zx-uis-in-native-applications">Embedding ZX UIs in native applications</h1><p>Host a ZX interface inside an X11 window.</p></div>
+  <div class="article-grid"><article class="article-body">
+<p>A compiled ZX UI runs as its own process and can live inside an existing
+native X11 window. The host keeps its own event loop and toolkit; the ZX
+runner reparents into a window the host provides and fills it. The host
+controls geometry, visibility, focus and lifetime through a small C API.</p>
+<p>The same runner serves console programs, services and UIs, so an embedded
+ZX application executes for real: its declared native providers load
+through the normal launch configuration, its arguments arrive on the
+command line and its durable data stays in its own store.</p>
+<h2 id="the-c-host-api">The C host API</h2>
+<p>The library lives in <code>src/zx_embed.h</code> and <code>src/zx_embed.c</code> and builds as
+<code>build/zx_embed.a</code> (static) and <code>build/zx_embed.so</code> (shared). It needs
+Xlib and POSIX only; the host passes its own <code>Display *</code> and never gives
+up its event loop.</p>
+<pre><code class="language-c">#include &quot;zx_embed.h&quot;
 
 Display *display = /* the host's existing connection */;
 Window container = /* the window the UI must occupy */;
@@ -151,52 +110,37 @@ if (zx_embed_state(embed) == ZX_EMBED_READY) {
 zx_embed_stop(embed);
 zx_embed_free(embed);
 </code></pre>
-          <p>
-            States: <code>ZX_EMBED_PENDING</code> (starting),
-            <code>ZX_EMBED_READY</code> (the runner window lives inside the parent),
-            <code>ZX_EMBED_EXITED</code> (clean end, including a stop the host requested
-            or the parent window dying) and <code>ZX_EMBED_FAILED</code> (the child died
-            another way; <code>zx_embed_error</code> holds the tail of its standard
-            error). <code>zx_embed_window</code> returns the runner's X11 window once
-            ready; <code>zx_embed_show</code>, <code>zx_embed_hide</code>,
-            <code>zx_embed_rect</code> and <code>zx_embed_focus</code> act on it.
-            Commands queued before the handshake apply when the runner reports
-            readiness.
-          </p>
-          <h2 id="runner-embed-mode">Runner embed mode</h2>
-          <p>
-            <code>zx_embed_start</code> launches the child with
-            <code>ZIRAN_EMBED_PARENT</code> set to the parent window id. A host that
-            execs the runner itself can pass the same information as an option instead:
-          </p>
-          <pre><code class="language-sh">ziran-ui --embed-parent WINDOWID app.zx ARGUMENT...
+<p>States: <code>ZX_EMBED_PENDING</code> (starting), <code>ZX_EMBED_READY</code> (the runner
+window lives inside the parent), <code>ZX_EMBED_EXITED</code> (clean end, including
+a stop the host requested or the parent window dying) and
+<code>ZX_EMBED_FAILED</code> (the child died another way; <code>zx_embed_error</code> holds the
+tail of its standard error). <code>zx_embed_window</code> returns the runner's X11
+window once ready; <code>zx_embed_show</code>, <code>zx_embed_hide</code>, <code>zx_embed_rect</code> and
+<code>zx_embed_focus</code> act on it. Commands queued before the handshake apply
+when the runner reports readiness.</p>
+<h2 id="runner-embed-mode">Runner embed mode</h2>
+<p><code>zx_embed_start</code> launches the child with <code>ZIRAN_EMBED_PARENT</code> set to the
+parent window id. A host that execs the runner itself can pass the same
+information as an option instead:</p>
+<pre><code class="language-sh">ziran-ui --embed-parent WINDOWID app.zx ARGUMENT...
 </code></pre>
-          <p>
-            In embed mode the runner opens undecorated, reparents itself into the
-            parent, fills it and publishes its window as the
-            <code>_ZIRAN_EMBED_WINDOW</code> property (type <code>XA_WINDOW</code>) on
-            the parent, with <code>_NET_WM_PID</code> on its own window. It keeps
-            filling the parent while the parent resizes; a host that positions the
-            runner manually uses <code>zx_embed_rect</code> afterwards. When the parent
-            window is destroyed the runner exits cleanly on its own, so the host never
-            manages orphans. Keyboard focus follows the host: call
-            <code>zx_embed_focus</code> when the host panel gains focus.
-          </p>
-          <h2 id="launching-packaged-applications">Launching packaged applications</h2>
-          <p>
-            Hosts that embed provider-backed applications must not run a compiler at
-            application start. Build once with the package export:
-          </p>
-          <pre><code class="language-sh">./ziran package SOURCE|IMAGE.zx -o DIRECTORY
+<p>In embed mode the runner opens undecorated, reparents itself into the
+parent, fills it and publishes its window as the <code>_ZIRAN_EMBED_WINDOW</code>
+property (type <code>XA_WINDOW</code>) on the parent, with <code>_NET_WM_PID</code> on its own
+window. It keeps filling the parent while the parent resizes; a host
+that positions the runner manually uses <code>zx_embed_rect</code> afterwards. When
+the parent window is destroyed the runner exits cleanly on its own, so
+the host never manages orphans. Keyboard focus follows the host: call
+<code>zx_embed_focus</code> when the host panel gains focus.</p>
+<h2 id="launching-packaged-applications">Launching packaged applications</h2>
+<p>Hosts that embed provider-backed applications must not run a compiler at
+application start. Build once with the package export:</p>
+<pre><code class="language-sh">./ziran package SOURCE|IMAGE.zx -o DIRECTORY
 </code></pre>
-          <p>
-            The folder contains the runner (<code>ziran-ui</code>, or
-            <code>ziran-run</code> for entries without a UI), the image
-            (<code>NAME.zx</code>), prebuilt provider libraries under
-            <code>providers/</code> and the launch configuration
-            <code>launch.json</code>:
-          </p>
-          <pre><code class="language-json">{
+<p>The folder contains the runner (<code>ziran-ui</code>, or <code>ziran-run</code> for entries
+without a UI), the image (<code>NAME.zx</code>), prebuilt provider libraries under
+<code>providers/</code> and the launch configuration <code>launch.json</code>:</p>
+<pre><code class="language-json">{
   &quot;root&quot;: &quot;.&quot;,
   &quot;image&quot;: &quot;kanban.zx&quot;,
   &quot;libraries&quot;: [
@@ -210,73 +154,34 @@ zx_embed_free(embed);
   ]
 }
 </code></pre>
-          <p>
-            Paths resolve relative to the configuration file, so the folder is
-            relocatable as a unit. The runner consumes it through the environment or an
-            option:
-          </p>
-          <pre><code class="language-sh">ZIRAN_RUN_CONFIG=/opt/app/launch.json /opt/app/ziran-ui /opt/app/kanban.zx /data/board
+<p>Paths resolve relative to the configuration file, so the folder is
+relocatable as a unit. The runner consumes it through the environment or
+an option:</p>
+<pre><code class="language-sh">ZIRAN_RUN_CONFIG=/opt/app/launch.json /opt/app/ziran-ui /opt/app/kanban.zx /data/board
 /opt/app/ziran-ui --config /opt/app/launch.json /opt/app/kanban.zx /data/board
 </code></pre>
-          <p>
-            The image stays on the command line so the application's
-            <code>process.argv</code> keeps the shape
-            <code>&lt;runner&gt; &lt;image.zx&gt; &lt;arguments...&gt;</code>; the
-            optional <code>image</code> field only covers launches without a
-            command-line image. <code>root</code> is the application root exposed to
-            filesystem and asset providers (default: the package folder).
-          </p>
-          <h2 id="embedding-the-harmony-kanban">Embedding the Harmony Kanban</h2>
-          <p>
-            Harmony's project host creates a container window at the board content
-            rectangle and runs the packaged Kanban inside it:
-          </p>
-          <pre><code class="language-c">const char *argv[] = {&quot;/opt/harmony/kanban/ziran-ui&quot;,
+<p>The image stays on the command line so the application's <code>process.argv</code>
+keeps the shape <code>&lt;runner&gt; &lt;image.zx&gt; &lt;arguments...&gt;</code>; the optional
+<code>image</code> field only covers launches without a command-line image.
+<code>root</code> is the application root exposed to filesystem and asset providers
+(default: the package folder).</p>
+<h2 id="embedding-the-harmony-kanban">Embedding the Harmony Kanban</h2>
+<p>Harmony's project host creates a container window at the board content
+rectangle and runs the packaged Kanban inside it:</p>
+<pre><code class="language-c">const char *argv[] = {&quot;/opt/harmony/kanban/ziran-ui&quot;,
                       &quot;/opt/harmony/kanban/kanban.zx&quot;, board_path, NULL};
 ZxEmbedConfig config = {.argv = argv, .display = display, .parent = container};
 </code></pre>
-          <p>
-            with <code>ZIRAN_RUN_CONFIG=/opt/harmony/kanban/launch.json</code> in the
-            child environment. The host maps and unmaps the container as boards open and
-            close, resizes the container with the panel and stops the embed handle when
-            the panel is destroyed.
-          </p>
-          <h2 id="verifying-on-a-private-display">Verifying on a private display</h2>
-          <p>
-            GUI checks run on a private Xvfb with the desktop environment cleared
-            (<code>DISPLAY</code>, <code>WAYLAND_DISPLAY</code>,
-            <code>XAUTHORITY</code>, <code>DBUS_SESSION_BUS_ADDRESS</code> unset,
-            <code>HARMONY_DESKTOP_RECOVERY=0</code>). A bare Xvfb has no input method,
-            so also set <code>XMODIFIERS=@im=none</code> for the runner; a real desktop
-            session needs no such setting.
-          </p>
-        </article>
-      </div>
-    </main>
-    <footer>
-      <div class="footer-top">
-        <a class="brand" href="../index.html"
-          ><img
-            class="brand-icon"
-            src="../assets/logo-capybara.png"
-            alt=""
-            width="36"
-            height="36"
-          /><span>Ziran</span></a
-        >
-        <nav aria-label="Footer">
-          <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
-          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
-          ><a href="../index.html#support">Support</a
-          ><a href="../showcase.html">Showcase</a
-          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
-        </nav>
-      </div>
-      <div class="footer-bottom">
-        <p>A language for useful software.</p>
-        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
-      </div>
-    </footer>
-  </body>
+<p>with <code>ZIRAN_RUN_CONFIG=/opt/harmony/kanban/launch.json</code> in the child
+environment. The host maps and unmaps the container as boards open and
+close, resizes the container with the panel and stops the embed handle
+when the panel is destroyed.</p>
+<h2 id="verifying-on-a-private-display">Verifying on a private display</h2>
+<p>GUI checks run on a private Xvfb with the desktop environment cleared
+(<code>DISPLAY</code>, <code>WAYLAND_DISPLAY</code>, <code>XAUTHORITY</code>,
+<code>DBUS_SESSION_BUS_ADDRESS</code> unset, <code>HARMONY_DESKTOP_RECOVERY=0</code>). A bare
+Xvfb has no input method, so also set <code>XMODIFIERS=@im=none</code> for the
+runner; a real desktop session needs no such setting.</p>  </article></div>
+</main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="../showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
 </html>

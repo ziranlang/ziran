@@ -56,7 +56,27 @@ export function readGraph(bytes: Uint8Array) {
       fd_read: noFiles,
       fd_write: noFiles,
       fd_seek: noFiles,
-      fd_close: noFiles
+      fd_close: noFiles,
+      /* Standalone wasm routes clock_gettime here; profiling and future core
+       * clock use must not make the reader uninstantiable. */
+      clock_time_get(id: number, precision: number, out: number): number {
+        new DataView(wasm.memory.buffer).setBigUint64(
+          out,
+          BigInt(Math.round(performance.now() * 1e6)),
+          true
+        );
+        return 0;
+      },
+      /* getenv reads through these; the reader sees an empty environment. */
+      environ_sizes_get(count_ptr: number, buf_size_ptr: number): number {
+        const view = new DataView(wasm.memory.buffer);
+        view.setUint32(count_ptr, 0, true);
+        view.setUint32(buf_size_ptr, 0, true);
+        return 0;
+      },
+      environ_get(environ_ptr: number, buf_ptr: number): number {
+        return 0;
+      }
     }
   }).exports as unknown as GraphReader;
   wasm._initialize();

@@ -1,182 +1,127 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
-    <meta
-      name="description"
-      content="Build tools and native executables for Windows."
-    />
-    <title>Windows compiler hosts — Ziran docs</title>
-    <link rel="canonical" href="https://ziran-lang.org/docs/windows" />
-    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content="Windows compiler hosts — Ziran docs" />
-    <meta name="twitter:card" content="summary" />
-    <script defer src="../site.js?v=7cdaed1913aa"></script>
-    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Build tools and native executables for Windows.">
+  <title>Windows compiler hosts — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/windows"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="Windows compiler hosts — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
+<link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218">
+<link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="site-header-inner">
-        <a class="site-brand" href="../index.html" aria-label="Ziran home">
-          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-          <span>Ziran</span>
-        </a>
-        <button
-          type="button"
-          class="menu-button"
-          aria-expanded="false"
-          aria-controls="primary-nav"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-          Menu
-        </button>
-        <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="../index.html">Home</a>
-          <a href="../get-started.html">Get started</a>
-          <a href="../examples.html">Examples</a>
-          <a href="../ui.html">UI</a>
-          <a href="../docs.html" aria-current="page">Docs</a>
-          <a href="../coverage.html">Coverage</a>
-          <a href="../core.html">Core</a>
-          <a href="../benchmarks.html">Benchmarks</a>
-          <a href="../showcase.html">Showcase</a>
-          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-            >Gitea <span aria-hidden="true">↗</span></a
-          >
-        </nav>
-        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-          <label title="Light theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="light"
-              aria-label="Light theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-              />
-            </svg>
-          </label>
-          <label title="Use system theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="system"
-              aria-label="System theme"
-              checked
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2.5" y="4" width="19" height="13" rx="2" />
-              <path d="M12 17v3m-4 0h8" />
-            </svg>
-          </label>
-          <label title="Dark theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="dark"
-              aria-label="Dark theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-            </svg>
-          </label>
-        </div>
-      </div>
-    </header>
-    <main id="main" class="article-layout">
-      <div class="article-head">
-        <p class="eyebrow">Documentation</p>
-        <h1 id="windows-compiler-hosts">Windows compiler hosts</h1>
-        <p>Build tools and native executables for Windows.</p>
-      </div>
-      <div class="article-grid">
-        <article class="article-body">
-          <p>Cross-compile the Windows SDK on Linux with MinGW-w64.</p>
-          <pre><code class="language-sh">make -j1 windows
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="../index.html" aria-label="Ziran home">
+      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+      <span>Ziran</span>
+    </a>
+    <button
+      type="button"
+      class="menu-button"
+      aria-expanded="false"
+      aria-controls="primary-nav"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 6h18M3 12h18M3 18h18" />
+      </svg>
+      Menu
+    </button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="../index.html">Home</a>
+      <a href="../get-started.html">Get started</a>
+      <a href="../examples.html">Examples</a>
+      <a href="../ui.html">UI</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../coverage.html">Coverage</a>
+      <a href="../core.html">Core</a>
+      <a href="../benchmarks.html">Benchmarks</a>
+      <a href="../showcase.html">Showcase</a>
+      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+        >Gitea <span aria-hidden="true">↗</span></a
+      >
+    </nav>
+    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+      <label title="Light theme">
+        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+          />
+        </svg>
+      </label>
+      <label title="Use system theme">
+        <input
+          type="radio"
+          name="site-theme"
+          value="system"
+          aria-label="System theme"
+          checked
+        />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="2" />
+          <path d="M12 17v3m-4 0h8" />
+        </svg>
+      </label>
+      <label title="Dark theme">
+        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+        </svg>
+      </label>
+    </div>
+  </div>
+</header>
+<main id="main" class="article-layout">
+  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="windows-compiler-hosts">Windows compiler hosts</h1><p>Build tools and native executables for Windows.</p></div>
+  <div class="article-grid"><article class="article-body">
+<p>Cross-compile the Windows SDK on Linux with MinGW-w64.</p>
+<pre><code class="language-sh">make -j1 windows
 </code></pre>
-          <p>
-            Keep <code>ziran-compile.exe</code>, <code>ziran-run.exe</code> and the
-            provider DLL import library <code>libziran-run.a</code> in the SDK’s
-            <code>build/</code> directory. Set <code>ZIRAN_ROOT</code> to select another
-            SDK root.
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Variable</th>
-                <th>Tool</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>ZIRAN_CLANG</code></td>
-                <td>
-                  Clang on the build host compiles LLVM IR to Windows COFF objects.
-                </td>
-              </tr>
-              <tr>
-                <td><code>ZIRAN_WINDOWS_CC</code></td>
-                <td>
-                  MinGW-w64 on Linux, by default <code>x86_64-w64-mingw32-gcc</code>.
-                </td>
-              </tr>
-              <tr>
-                <td><code>CC</code></td>
-                <td>
-                  Windows-native GCC, by default <code>gcc.exe</code>, when building on
-                  Windows.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p>
-            <code>--target native</code> selects the current host.
-            <code>--target windows</code> selects Windows providers.
-          </p>
-          <p>
-            Paths and arguments cross the Windows API boundary as UTF-16 and use UTF-8
-            in the shared compiler. Host interfaces in
-            <code>src/platform/files.h</code> and <code>process.h</code> cover canonical
-            paths, file identities and stamps, binary files, mappings, locks, temporary
-            files, directory operations and child processes. Their POSIX and Windows
-            implementations retain the operating system's behavior. Shared code does not
-            emulate <code>fork</code>, <code>flock</code> or POSIX file metadata with
-            no-op macros. The clipboard implementation lives separately from the
-            headless host.
-          </p>
-          <p>
-            The Windows runner accepts <code>--config FILE</code> or
-            <code>ZIRAN_RUN_CONFIG</code> for a launch configuration. Packaged image and
-            provider paths are relative to that file. Provider DLLs use the runner's
-            exported ABI, and the application package can move without rebuilding.
-            Window rendering still requires a Windows graphical provider; the tools
-            report that requirement explicitly.
-          </p>
-          <h2 id="prebuilt-c-libraries">Prebuilt C libraries</h2>
-          <p>
-            A <code>windows</code> block in <code>native.json</code> or
-            <code>service.json</code> names the libraries it links in
-            <code>libraries</code>. Windows has no <code>pkg-config</code> for prebuilt
-            libraries, so the block can also name their folders:
-            <code>includePaths</code> for headers and <code>libraryPaths</code> for
-            static or import libraries, absolute or relative to the descriptor.
-            Providers and native executables compile and link with them:
-          </p>
-          <pre><code class="language-json">{
+<p>Keep <code>ziran-compile.exe</code>, <code>ziran-run.exe</code> and the provider DLL import library
+<code>libziran-run.a</code> in the SDK’s <code>build/</code> directory. Set <code>ZIRAN_ROOT</code> to select
+another SDK root.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Tool</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ZIRAN_CLANG</code></td>
+<td>Clang on the build host compiles LLVM IR to Windows COFF objects.</td>
+</tr>
+<tr>
+<td><code>ZIRAN_WINDOWS_CC</code></td>
+<td>MinGW-w64 on Linux, by default <code>x86_64-w64-mingw32-gcc</code>.</td>
+</tr>
+<tr>
+<td><code>CC</code></td>
+<td>Windows-native GCC, by default <code>gcc.exe</code>, when building on Windows.</td>
+</tr>
+</tbody>
+</table>
+<p><code>--target native</code> selects the current host. <code>--target windows</code> selects Windows providers.</p>
+<p>Paths and arguments cross the Windows API boundary as UTF-16 and use UTF-8 in
+the shared compiler. Host interfaces in <code>src/platform/files.h</code> and <code>process.h</code>
+cover canonical paths, file identities and stamps, binary files, mappings,
+locks, temporary files, directory operations and child processes. Their POSIX
+and Windows implementations retain the operating system's behavior. Shared
+code does not emulate <code>fork</code>, <code>flock</code> or POSIX file metadata with no-op macros.
+The clipboard implementation lives separately from the headless host.</p>
+<p>The Windows runner accepts <code>--config FILE</code> or <code>ZIRAN_RUN_CONFIG</code> for a launch
+configuration. Packaged image and provider paths are relative to that file.
+Provider DLLs use the runner's exported ABI, and the application package can
+move without rebuilding. Window rendering still requires a Windows graphical
+provider; the tools report that requirement explicitly.</p>
+<h2 id="prebuilt-c-libraries">Prebuilt C libraries</h2>
+<p>A <code>windows</code> block in <code>native.json</code> or <code>service.json</code> names the libraries it
+links in <code>libraries</code>. Windows has no <code>pkg-config</code> for prebuilt libraries, so the
+block can also name their folders: <code>includePaths</code> for headers and
+<code>libraryPaths</code> for static or import libraries, absolute or relative to the
+descriptor. Providers and native executables compile and link with them:</p>
+<pre><code class="language-json">{
   &quot;register&quot;: &quot;zx_game_register&quot;,
   &quot;windows&quot;: {
     &quot;sources&quot;: [&quot;raylib_bind.c&quot;],
@@ -188,92 +133,45 @@
   }
 }
 </code></pre>
-          <p>
-            <code>linkFlags</code> adds flags to the link of a native executable.
-            <code>-static</code> keeps it free of the toolchain's runtime DLLs, such as
-            <code>libwinpthread-1.dll</code>; provider DLLs already link statically. The
-            accepted flags are <code>-static</code>, <code>-static-libgcc</code>,
-            <code>-static-libstdc++</code>, <code>-s</code>,
-            <code>-Wl,--gc-sections</code>, <code>-Wl,--strip-all</code>,
-            <code>-Wl,--strip-debug</code>, <code>-Wl,--no-insert-timestamp</code> and
-            <code>-Wl,--large-address-aware</code>. List each option as a separate
-            string.
-          </p>
-          <p>
-            <code>"windowed": true</code> marks a provider that opens its own window. A
-            native executable that uses it links for the Windows GUI subsystem
-            (<code>-mwindows</code>), so it starts without a console window. Its output
-            still reaches pipes and files, but a console that starts it does not show
-            the output. Other targets never read the <code>windows</code> block, so the
-            key has no effect there.
-          </p>
-          <h2 id="local-verification">Local verification</h2>
-          <p>
-            On Linux, install MinGW-w64, Wine, Python 3.11 or later, and 7-Zip. Fetch
-            the pinned Windows-native GCC and Clang used by the test, outside the
-            checkout:
-          </p>
-          <pre><code class="language-sh">python3 tests/windows/toolchain.py /tmp/ziran-windows-gcc
+<p><code>linkFlags</code> adds flags to the link of a native executable. <code>-static</code> keeps it
+free of the toolchain's runtime DLLs, such as <code>libwinpthread-1.dll</code>; provider
+DLLs already link statically. The accepted flags are <code>-static</code>,
+<code>-static-libgcc</code>, <code>-static-libstdc++</code>, <code>-s</code>, <code>-Wl,--gc-sections</code>,
+<code>-Wl,--strip-all</code>, <code>-Wl,--strip-debug</code>, <code>-Wl,--no-insert-timestamp</code> and
+<code>-Wl,--large-address-aware</code>. List each option as a separate string.</p>
+<p><code>"windowed": true</code> marks a provider that opens its own window. A native
+executable that uses it links for the Windows GUI subsystem (<code>-mwindows</code>), so it
+starts without a console window. Its output still reaches pipes and files, but
+a console that starts it does not show the output. Other targets never read the
+<code>windows</code> block, so the key has no effect there.</p>
+<h2 id="local-verification">Local verification</h2>
+<p>On Linux, install MinGW-w64, Wine, Python 3.11 or later, and 7-Zip. Fetch the
+pinned Windows-native GCC and Clang used by the test, outside the checkout:</p>
+<pre><code class="language-sh">python3 tests/windows/toolchain.py /tmp/ziran-windows-gcc
 make -j1 test-host
 make -j1 windows
 python3 tests/windows/run.py --cc /tmp/ziran-windows-gcc/w64devkit/bin/gcc.exe \
   --clang /tmp/ziran-windows-gcc/llvm/bin/clang.exe
 </code></pre>
-          <p>
-            Both downloads are pinned by version and SHA-256. The test creates an
-            isolated Wine prefix and removes it on completion. It runs the actual
-            Windows compiler, runner, Clang and GCC, including Unicode paths, binary
-            streams, source imports and declarations, failures, native builds,
-            concurrent compilation and relocated packages. No visible desktop is used.
-            The Windows workflow requires these prerequisites on the
-            <code>build-native</code> runner and runs this same test.
-          </p>
-          <p>
-            <code>make test-host</code> runs the file and process contracts against the
-            POSIX backend. The Wine test compiles the same contracts with Windows-native
-            GCC and runs them against the Windows backend, including long and Unicode
-            paths, file identity, binary mapping, directory operations, lock contention,
-            argument quoting, environment inheritance and child exit status.
-          </p>
-          <p>
-            Native build output is staged in the compiler cache and published through
-            the file host interface. This permits Unicode destination paths even when
-            the external GCC linker uses ANSI filenames. The external toolchain and
-            compiler cache still need paths supported by that GCC distribution.
-          </p>
-          <p>
-            On Windows, point the same test at the installed GCC and Clang executables.
-          </p>
-          <pre><code class="language-powershell">python tests/windows/run.py --cc C:/w64devkit/bin/gcc.exe --clang C:/llvm/bin/clang.exe
+<p>Both downloads are pinned by version and SHA-256. The test creates an isolated
+Wine prefix and removes it on completion. It runs the actual Windows compiler,
+runner, Clang and GCC, including Unicode paths, binary streams, source
+imports and declarations, failures, native builds, concurrent compilation and
+relocated packages. No visible desktop is used. The Windows workflow requires
+these prerequisites on the <code>build-native</code> runner and runs this same test.</p>
+<p><code>make test-host</code> runs the file and process contracts against the POSIX backend.
+The Wine test compiles the same contracts with Windows-native GCC and runs them
+against the Windows backend, including long and Unicode paths, file identity,
+binary mapping, directory operations, lock contention, argument quoting,
+environment inheritance and child exit status.</p>
+<p>Native build output is staged in the compiler cache and published through the
+file host interface. This permits Unicode destination paths even when the
+external GCC linker uses ANSI filenames. The external toolchain and compiler
+cache still need paths supported by that GCC distribution.</p>
+<p>On Windows, point the same test at the installed GCC and Clang executables.</p>
+<pre><code class="language-powershell">python tests/windows/run.py --cc C:/w64devkit/bin/gcc.exe --clang C:/llvm/bin/clang.exe
 </code></pre>
-          <p>Report native Windows and Wine results separately.</p>
-        </article>
-      </div>
-    </main>
-    <footer>
-      <div class="footer-top">
-        <a class="brand" href="../index.html"
-          ><img
-            class="brand-icon"
-            src="../assets/logo-capybara.png"
-            alt=""
-            width="36"
-            height="36"
-          /><span>Ziran</span></a
-        >
-        <nav aria-label="Footer">
-          <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
-          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
-          ><a href="../index.html#support">Support</a
-          ><a href="../showcase.html">Showcase</a
-          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
-        </nav>
-      </div>
-      <div class="footer-bottom">
-        <p>A language for useful software.</p>
-        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
-      </div>
-    </footer>
-  </body>
+<p>Report native Windows and Wine results separately.</p>  </article></div>
+</main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="../showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
 </html>

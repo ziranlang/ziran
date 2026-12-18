@@ -1800,7 +1800,8 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
                             {"ZX_UNKNOWN", ZX_TYPE_TOP}};
   size_t typedef_count = 0;
   for (CVar *v = c->file_scope->vars; v; v = v->next) {
-    if (v->storage == 3 && v->name && v->type) {
+    if (v->storage == 3 && v->name && v->type && v->file &&
+        !strcmp(v->file, c->file)) {
       typedef_count++;
     }
   }
@@ -1808,7 +1809,8 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
       grow(NULL, typedef_count ? typedef_count : 1, sizeof *typedefs);
   size_t at = 0;
   for (CVar *v = c->file_scope->vars; v; v = v->next) {
-    if (v->storage == 3 && v->name && v->type) {
+    if (v->storage == 3 && v->name && v->type && v->file &&
+        !strcmp(v->file, c->file)) {
       typedefs[at++] = v;
     }
   }
@@ -1917,15 +1919,34 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
   free(cores);
   for (CExport *e = c->exports; e; e = e->next) {
     /* The export's own file-scope declaration carries its declared type;
-       an export bound to a bare expression keeps what inference reached. */
+       an export bound to a bare expression keeps what inference reached.
+       The bound expression's first identifier names the function that
+       serves the export, so a same-name internal helper never hijacks
+       the view: a different function leaves the export to inference. */
+    CVar *bound = NULL;
+    if (e->call && e->call->args && e->call->args->next &&
+        e->call->args->next->kind == CX_CALL && e->call->args->next->args &&
+        e->call->args->next->args->kind == CX_NAME) {
+      const char *impl = e->call->args->next->args->text;
+      for (CVar *v = c->file_scope->vars; v; v = v->next) {
+        if (v->name && !strcmp(v->name, impl)) {
+          bound = v;
+          break;
+        }
+      }
+    }
     CVar *var = NULL;
     for (CVar *v = c->file_scope->vars; v; v = v->next) {
-      if (v->is_global && v->name && !strcmp(v->name, e->name)) {
+      if (v->is_global && v->name && !strcmp(v->name, e->name) &&
+          (!v->file || !strcmp(v->file, c->file))) {
         var = v;
         break;
       }
     }
     if (!var || !var->type) {
+      continue;
+    }
+    if (bound && bound != var && var->type->kind == C_FUNCTION) {
       continue;
     }
     CType *t = var->type;

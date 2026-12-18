@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "../zx/json.h"
 #include "../zx/image.h"
+#include "../zx/link_strings.h"
 #include "binding_name.h"
 #include "../zx/lua_ops.h"
 #include "../zx/opcodes.h"
@@ -807,6 +808,7 @@ static void binary_module(Frontend *f, SourceModule *m, ZxRuntime *given) {
     ZxFunction value = q->functions[i];
     value.name = strings[value.name];
     value.module = modules[value.module];
+    zx_link_debug_strings(&value, strings, q->string_count, 1);
     value.types = NULL;
     value.parameters = malloc(value.arity ? value.arity : 1);
     if (!value.parameters) {

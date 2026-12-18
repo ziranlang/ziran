@@ -73,7 +73,7 @@ ZX_INSTRUCTION(LINE, 48, 1, {
 })
 ZX_INSTRUCTION(CLEAR, 50, 2, zx_clear_registers(&frame, a[0], a[1]);)
 ZX_INSTRUCTION(VALUE_SERVICE, 64, 2, R(a[0]) = zx_value_service(r, S(a[1]));)
-ZX_INSTRUCTION(THROW, 65, 1, zx_throw(r, R(a[0]));)
+ZX_INSTRUCTION(THROW, 65, 1, zx_throw_bridge(r, R(a[0]));)
 ZX_INSTRUCTION(TRY, 66, 4, R(a[0]) = zx_try_call(r, R(a[1]), R(a[2]), R(a[3]));)
 #ifdef ZX_NO_ASYNC
 ZX_INSTRUCTION(AWAIT, 67, 2, R(a[0]) = zx_await_unavailable(r, R(a[1]));)

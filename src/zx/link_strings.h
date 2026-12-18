@@ -42,4 +42,22 @@ static inline void zx_link_strings(ZxInstruction op, uint32_t *map, uint32_t cou
 #undef STRING
 }
 
+/* Debug records carry string ids beside the code: the function record holds
+   [first line, last line, capture names...] and the scope record pairs each
+   local name with its cell. Lines are raw numbers, so the names start at
+   word two; scope names sit on the even words after the two-word header. */
+static void zx_link_debug_strings(ZxFunction *fn, uint32_t *map, uint32_t count,
+                                  int relocate) {
+  if (fn->debug_info) {
+    for (uint32_t k = 2; k < fn->debug_info_count; k++) {
+      fn->debug_info[k] = zx_link_string_id(map, count, fn->debug_info[k], relocate);
+    }
+  }
+  if (fn->debug_scope) {
+    for (uint32_t k = 2; k + 1 < fn->debug_scope_len; k += 2) {
+      fn->debug_scope[k] = zx_link_string_id(map, count, fn->debug_scope[k], relocate);
+    }
+  }
+}
+
 #endif

@@ -2868,10 +2868,18 @@ ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) 
 
 /* Callers have already established a synchronous closure. */
 ZxValue zx_call_sync_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
-  /* A Lua `return f(...)` returns a tail-call request; following requests
-     here keeps the C stack flat however long the chain is. */
+  /* A Lua `return f(...)` returns a tail-call request. A request that a
+     Lua closure returned has already left its frame, so following it here
+     keeps the C stack flat however long the chain is: every link reuses
+     the same frame slot. A request that a bridge closure built still
+     belongs to the Lua frame whose call is running — that frame returns
+     the request itself, and the level above follows it. */
   ZxValue request = call_closure(r, fn, args, n);
   if (request.type != ZX_ARRAY || request.heap->builtin != ZX_HEAP_TAIL) {
+    return request;
+  }
+  if (fn.heap->builtin != ZX_HEAP_CLOSURE ||
+      r->program.functions[fn.heap->function].result != ZX_RESULT_PACK) {
     return request;
   }
   ZxRoots roots = {r->roots, &request, 1};

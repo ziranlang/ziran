@@ -619,6 +619,7 @@ static void relocate(Arena *arena, ZxProgram *p, IndexMap modules, IndexMap func
         resources[op.args[1]] = 1;
       }
     }
+    zx_link_debug_strings(fn, strings, p->string_count, 0);
   }
   for (uint32_t i = 0; i < nm; i++) {
     ZxModule *m = &p->modules[i];
@@ -659,6 +660,7 @@ static void relocate(Arena *arena, ZxProgram *p, IndexMap modules, IndexMap func
   for (uint32_t i = 0; i < nf; i++) {
     ZxFunction *fn = &p->functions[i];
     fn->name = strings[fn->name];
+    zx_link_debug_strings(fn, strings, p->string_count, 1);
     for (uint32_t j = 0; j < fn->length; j++) {
       ZxInstruction op = fn->code[j];
       frontend_link_strings(op, strings, p->string_count, 1);

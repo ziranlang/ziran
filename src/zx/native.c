@@ -450,7 +450,17 @@ static ZxValue invoke_native(ZxRuntime *r, ZxValue function, const ZxValue *args
   native_receiver = receiver;
   const ZxNativeEntry *entry = &r->natives[function.heap->function];
   ZxNative target = first && entry->first ? entry->first : entry->function;
+  /* Natives push no frame: the running frame is their caller. Mark it so
+     position and stack walks treat the native as part of that level, not
+     as a call of its own. */
+  ZxFrame *caller = r->frame;
+  if (caller) {
+    caller->native++;
+  }
   ZxValue result = target(r, function, args, count);
+  if (caller) {
+    caller->native--;
+  }
   native_receiver = previous;
   return result;
 }

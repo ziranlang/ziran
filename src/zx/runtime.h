@@ -515,6 +515,9 @@ struct ZxFrame {
   size_t debug_count;
   ZxStackChunk *stack;
   size_t stack_used;
+  /* Set while a native runs directly on this frame: the frame is the
+     caller the native sees, not a nested call level. */
+  unsigned native;
 };
 
 struct ZxRoots {

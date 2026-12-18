@@ -488,7 +488,12 @@ int zx_ui_run(ZxRuntime *r) {
       zx_ui_update();
     }
     if (service_change || event) {
-      if (quiet > QUIET_FRAMES || (event & PlatformWake)) {
+      /* Input presents synchronously in its handler, so the visible
+         response never waits for a tick; zeroing the cadence here lets the
+         motion tail (a transition's first step) resume right away instead
+         of waiting out a 16 ms tick. Pointer motion keeps the cadence — it
+         arrives in floods, and the tick is what paces its repaints. */
+      if (quiet > QUIET_FRAMES || service_change || (event & ~PlatformMove)) {
         next_frame = 0;
       }
       quiet = 0;

@@ -1011,8 +1011,8 @@ int zx_apps_dispatch(ZxRuntime *r) {
 #endif
 
 /* The child does not inherit the consumer's host capabilities. */
-static ZxRuntime *load_child(const char *name, const char *path, const char *image,
-                             size_t length, long api) {
+static ZxRuntime *load_child(const char *name, const char *path,
+                             const unsigned char *image, size_t length, long api) {
   ZxRuntime *child = calloc(1, sizeof *child);
   if (!child) {
     zx_error("out of memory");
@@ -1021,8 +1021,7 @@ static ZxRuntime *load_child(const char *name, const char *path, const char *ima
   char problem[256];
   /* The artifact digest matched install.json, whose value the install path
      recorded for exactly these checked bytes: decode without re-checking. */
-  if (!zx_protected_load_trusted(child, (const unsigned char *)image, length, problem,
-                                 sizeof problem)) {
+  if (!zx_protected_load_trusted(child, image, length, problem, sizeof problem)) {
     apps_note(name, "cannot load %s: %s", path, problem);
     zx_dispose(child);
     free(child);

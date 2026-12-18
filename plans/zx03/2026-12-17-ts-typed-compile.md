@@ -735,3 +735,34 @@ annotation macros, C99 parse hooks (annotation recording during struct
 member/prototype parse), CType→descriptor emit path in type_records.c —
 then the 4 lost-name modules first (react, clipboard, zip, cui), gate, and
 the rest in census order.
+
+## 2026-12-18 night II: windows thread absorbed (main-consolidate-1218-5)
+
+Handoff read from plans/2026-12-18-windows-gui-provider.md. State: gate7
+green at 384bf3166 (export → make windows → run.py → gui.py, Wine-observed,
+expose frames within tolerance) from the committed tree. The lane's MinGW
+finding explains our 1f67f993c interaction: MinGW ld resolves nothing
+against a weak definition, so bundle_fatal is weak only off PE-COFF now
+(384bf3166). Landed on their side: f842eb6e5 (cache-local mingw overlay,
+EROFS), 74e165f01 (XDG_CACHE_HOME split brain), 602761adc (JSX dynamic-tag
+checker fix — react example unblocked on every host, TS2604-matched with
+coverage).
+
+Now mine, not started by them: (1) five-example pixel comparison —
+work/windows/tmp/examples-check.py is written but unrun; (2) react image
+build under Wine with the fixed compiler; (3) provider-gap fixes that
+comparison may surface. Diary-under-Wine stays held until the app side
+lands its chain (our (d) fix unblocked practice; the apps lane reruns
+now). Registry note stands for the package lane: mui-graph at latest
+serves a stale ZX04 image. One verify-job failure is parked as site/package
+territory: site_core_api.mjs dies on "Unresolved export
+app/links.installedLinksEndpoints" — relevant to this lane's (b)
+republish re-target, which will touch app views; keep it in sight when
+app converts to C declarations. /tmp is at 100% from non-lane leftovers
+(jungle-*, breeze-task-inspect, site-wording) — flagged for the owner.
+
+Queue from here: slice-2 compiler stretch (ziran_value.h annotations,
+preproc marker interception, CType→descriptor mapper) as one focused
+landing, then lost-name modules (react, clipboard, zip, cui) through the
+zero-loss gate, then (a) checker queue, (b) republish re-target after the
+app conversion, windows items interleaved when CI is idle.

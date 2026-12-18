@@ -292,6 +292,12 @@ int main(int argc, char **argv) {
 #ifdef ZIRAN_UI
     zx_view_prepare(&runtime);
     show = zx_ui_run;
+    /* A UI-dependent provider requires the platform exactly like a view
+       function does; without a display the launch fails with a named
+       error instead of running without the provider's UI. */
+    if (providers.needs_view && !name) {
+      view = 1;
+    }
 #elif defined(ZIRAN_CONFIGURABLE_RUNNER)
     // A callable export can depend on UI services without opening a window.
     if (program->view >= 0 || providers.needs_view) {

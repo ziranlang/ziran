@@ -54,10 +54,12 @@ def main():
                 parser.error(f'Build {name} with make windows first')
     if wine and not shutil.which('wine'):
         parser.error('Wine is required on non-Windows hosts')
-    if not (args.toolchain / 'angle').is_dir():
-        parser.error(f'missing {args.toolchain / "angle"}; run '
-                     'tests/windows/toolchain.py first — the graphical runner '
-                     'needs its ANGLE runtime DLLs')
+    for name in ('angle', 'sqlite'):
+        if not (args.toolchain / name).is_dir():
+            parser.error(f'missing {args.toolchain / name}; run '
+                         'tests/windows/toolchain.py first — the graphical '
+                         'runner needs its ANGLE runtime DLLs and the data '
+                         'host needs sqlite3.dll')
     with tempfile.TemporaryDirectory(prefix='ziran-windows-') as scratch:
         work = Path(scratch)
         env = dict(os.environ)
@@ -69,6 +71,8 @@ def main():
             env.update(WINEPREFIX=str(work / 'wine'), WINEARCH='win64', WINEDEBUG='-all')
         for name in ANGLE_RUNTIME:
             shutil.copyfile(args.toolchain / 'angle' / name, work / name)
+        shutil.copyfile(args.toolchain / 'sqlite' / 'sqlite3.dll',
+                        work / 'sqlite3.dll')
 
         def path(value):
             value = Path(value).resolve()
@@ -175,6 +179,55 @@ def main():
             assert observed.splitlines() == ['Windows Ω 世界', '42'], observed
             assert run(runner, path(image)).strip() == 'Windows Ω 世界'
             assert run(compiler, 'run', path(source)).strip() == 'Windows Ω 世界'
+            # The scalar data host persists strings and 32-bit integers in a
+            # SQLite store under the profile's AppData, across runner
+            # processes. Wine pins APPDATA to the prefix's profile, so the
+            # suite reads the store there.
+            store = source_dir / 'store.ts'
+            store.write_text(
+                'import {readData, writeData} from "ziran";\n'
+                'export function put(namespace: string, key: string, '
+                'value: string): void {\n'
+                '  writeData(namespace, key, value);\n'
+                '}\n'
+                'export function putCount(namespace: string, key: string, '
+                'value: number): void {\n'
+                '  writeData(namespace, key, value);\n'
+                '}\n'
+                'export function get(namespace: string, key: string, '
+                'fallback: string): string {\n'
+                '  return readData(namespace, key, fallback);\n'
+                '}\n'
+                'export function getCount(namespace: string, key: string, '
+                'fallback: number): number {\n'
+                '  return readData(namespace, key, fallback);\n'
+                '}\n', encoding='utf-8')
+            store_image = source_dir / 'store.zx'
+            run(compiler, 'check', path(store))
+            run(compiler, 'build', path(store), '-o', path(store_image))
+            run(runner, '--call', 'put', '["suite", "name", "Windows Ω 世界"]',
+                path(store_image))
+            assert run(runner, '--call', 'get',
+                       '["suite", "name", "absent"]',
+                       path(store_image)).strip() == '"Windows Ω 世界"'
+            assert run(runner, '--call', 'get',
+                       '["suite", "absent", "fallback"]',
+                       path(store_image)).strip() == '"fallback"'
+            run(runner, '--call', 'putCount',
+                '["suite", "count", 2147483647]', path(store_image))
+            assert run(runner, '--call', 'getCount',
+                       '["suite", "count", 0]',
+                       path(store_image)).strip() == '2147483647'
+            run(runner, '--call', 'putCount',
+                '["suite", "count", 2147483648]', path(store_image),
+                success=False)
+            # Namespaces name directories: path separators and dots-only
+            # segments fail with a named error instead of touching disk.
+            run(runner, '--call', 'put', '["suite Ω", "name", "value"]',
+                path(store_image), success=False)
+            stores = list((work / 'wine' / 'drive_c' / 'users').glob(
+                '*/AppData/Roaming/ziran/suite/data.db'))
+            assert len(stores) == 1, stores
             run(compiler, 'inspect', '-', input=image.read_bytes())
             generated = source_dir / 'main.ll'
             run(compiler, 'emit-native', path(image), '-o', path(generated))

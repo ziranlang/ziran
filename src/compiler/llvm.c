@@ -1762,9 +1762,11 @@ static uint32_t binding_target(const NativeCalls *calls, uint32_t module,
   return 0;
 }
 
-/* Select candidate identities from private slots whose sole write publishes
- * a fresh capture-free closure. A live identity guard at the call also covers
- * early reads and host mutation. Never infer identity from a signature. */
+/* Select candidate identities from module slots whose sole write publishes a
+ * fresh capture-free closure. Exported slots qualify the same way, so calls
+ * that cross a module boundary through an import keep the guard: a live
+ * identity check at the call covers rebinding, host mutation and early
+ * reads. Never infer identity from a signature. */
 static NativeCalls native_calls(const ZxProgram *p, const unsigned char *selected) {
   NativeCalls calls = {.program = p};
   calls.bindings = calloc(p->module_count, sizeof *calls.bindings);
@@ -1803,14 +1805,10 @@ static NativeCalls native_calls(const ZxProgram *p, const unsigned char *selecte
     }
   }
   for (uint32_t m = 0; m < p->module_count; m++) {
-    const ZxModule *module = p->modules + m;
-    for (uint32_t i = 0; i < module->slots; i++) {
+    for (uint32_t i = 0; i < p->modules[m].slots; i++) {
       if (calls.bindings[m][i] == UINT32_MAX) {
         calls.bindings[m][i] = 0;
       }
-    }
-    for (uint32_t i = 0; i < module->export_count; i++) {
-      calls.bindings[m][module->exports[i].slot] = 0;
     }
   }
   return calls;

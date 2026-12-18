@@ -1,4 +1,4 @@
-"""Build /ui, the chooser page for every UI framework the coverage suites support."""
+"""Build /ui, the chooser page for every way to build a UI with Ziran."""
 
 import json
 import re
@@ -7,9 +7,7 @@ from html import escape
 from string import Template
 
 import site_cui
-import site_compatibility
 import site_mui
-from site_coverage import API_DOCS, SUITES, catalog_counts, read_snapshot, suite_reference_target
 from site_gallery import ROOT, SITE, language_examples
 from site_header import site_header
 
@@ -133,37 +131,14 @@ def codes():
             for name in ORDER}
 
 
-def ring(name, label, counts):
-    """The standard pass ring, sized for a chooser card."""
-    passed, failed, untested = counts
-    total = sum(counts)
-    share, fail = 100 * passed / total, 100 * failed / total
-    percent = f'{round(share, 1):g}'
-    if percent == '100' and passed < total:
-        percent = '&gt;99.9'
-    elif percent == '0' and passed:
-        percent = '&lt;0.1'
-    return f'''<svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="{name}-ring-title">
-  <title id="{name}-ring-title">{escape(label)} · {passed:,} passed, {failed:,} failing, {untested:,} untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="{share:.4g} 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="{fail:.4g} 100" stroke-dashoffset="{-share:.4g}" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">{percent}%</text>
-</svg>'''
-
-
-def card(name, label, scope, counts, first):
-    passed, failed, untested = counts
-    described = f'{label}: {passed:,} passed, {failed:,} failing, {untested:,} untested'
+def card(name, label, scope, first):
     return f'''<button type="button" role="tab" id="ui-tab-{name}" class="ui-card" data-framework="{name}"
   aria-selected="{str(first).lower()}" aria-controls="ui-panel-{name}" tabindex="{0 if first else -1}"
-  aria-label="{escape(described)}">
-  {ring(name, label, counts)}
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="{escape(f"{label}: {scope}")}">
+  <span class="ui-card-text">
     <span class="ui-card-name">{escape(label)}</span>
     <span class="ui-card-scope">{escape(scope)}</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>{passed:,}<i class="swatch fail"></i>{failed:,}<i class="swatch untested"></i>{untested:,}</span>
 </button>'''
 
 
@@ -181,44 +156,33 @@ def code_tabs(name, sources):
                       f'<pre><code class="language-{key}">{escape(source.rstrip())}</code></pre></div>')
     return (f'<div class="code-tabs" data-code-tabs>\n'
             f'  <div class="code-tabs-bar"><div class="code-tab-list" role="tablist" '
-            f'aria-label="{escape(SUITES[name][0])} example language">{"".join(tabs)}</div>'
+            f'aria-label="{escape(FRAMEWORKS[name][0])} example language">{"".join(tabs)}</div>'
             f'<div class="code-tabs-actions"><button type="button" class="code-tab-btn" data-copy>Copy</button></div></div>\n'
             f'  <div class="code-tab-panels">{"".join(panels)}</div>\n'
             f'</div>')
 
 
-# The two export inventories have no suite page; the coverage index card carries
-# their Details popover, so test results link to the group.
-EXPORT_SCOPES = {
-    'react-dom': 'Browser DOM exports',
-    'react-native': 'Native component exports',
+# Label, one-line scope and the pinned upstream reference for each card.
+FRAMEWORKS = {
+    'react': ('React', 'React API', 'https://react.dev/reference/react', '19.3.1'),
+    'react-dom': ('React DOM', 'Browser DOM exports', 'https://react.dev/reference/react-dom', '19.3.1'),
+    'react-native': ('React Native', 'Native component exports', 'https://reactnative.dev/docs/components-and-apis', '0.88.1'),
+    'mui': ('MUI', 'Material UI components', 'https://mui.com/material-ui/all-components/', '9.6.0'),
+    'cui': ('CUI', 'Ziran CUI binding', 'https://yappologistic.github.io/CUI/#/', '28f933b6'),
+    'three': ('Three.js', 'Three.js API', 'https://threejs.org/docs/', '0.180.0'),
+    'love': ('LÖVE', 'LÖVE API', 'https://love2d.org/wiki/love', '11.5'),
+    'tkinter': ('Tkinter', 'Tkinter & ttk', 'https://docs.python.org/3.13/library/tkinter.html', 'CPython 3.13.5'),
+    'xterm': ('xterm.js', 'xterm.js terminal API', 'https://xtermjs.org/docs/api/terminal/classes/terminal/', '6.0.0'),
+    'libgdx': ('libGDX', 'libGDX core API', 'https://javadoc.io/doc/com.badlogicgames.gdx/gdx/1.14.2/index.html', '1.14.2'),
+    'raylib': ('raylib', 'raylib C API', 'https://www.raylib.com/cheatsheet/cheatsheet.html', '6.2'),
+    'raygui': ('raygui', 'raygui C API', 'https://github.com/raysan5/raygui/blob/5.0/src/raygui.h', '5.0'),
+    'direct2d': ('Direct2D', 'Direct2D and DirectWrite C API', 'https://learn.microsoft.com/en-us/windows/win32/direct2d/reference', '14.0.0'),
+    'html': ('HTML', 'HTML engine', 'https://html.spec.whatwg.org/', 'Living Standard'),
+    'css': ('CSS', 'CSS engine', 'https://www.w3.org/TR/css/', 'CSS 2.2'),
 }
 
 
-def measurements():
-    """Label, scope, counts, pinned reference and about text per chooser card."""
-    exports = {key: (label, report) for key, label, report in site_compatibility.export_reports()}
-    entries = {}
-    for name in ORDER:
-        page = SITE / 'coverage' / f'{name}.html'
-        if page.is_file():
-            suite = read_snapshot(name)[name]
-            url, version = suite_reference_target(name, suite)
-            label, scope = SUITES[name][0], SUITES[name][1].replace('&amp;', '&')
-            about, counts = SUITES[name][2], catalog_counts(name, suite)
-        else:
-            label, report = exports[name]
-            scope = EXPORT_SCOPES[name]
-            url, version = API_DOCS[name], report['version']
-            about = BLURBS[name]
-            counts = (len(report['exposed']), report['missing'], 0)
-        entries[name] = (label, scope, counts, url, version, about)
-    return entries
-
-
-def panel(name, label, scope, counts, url, version, about, sources, first):
-    results = (f'/coverage/{name}' if (SITE / 'coverage' / f'{name}.html').is_file()
-               else '/coverage#ui')
+def panel(name, label, scope, url, version, sources, first):
     actions = []
     if name in LINKS:
         href, text = LINKS[name]
@@ -226,7 +190,6 @@ def panel(name, label, scope, counts, url, version, about, sources, first):
     if name in COMPONENT_LINKS:
         href, text = COMPONENT_LINKS[name]
         actions.append(f'<a href="{href}">{text}</a>')
-    actions.append(f'<a href="{results}">Test results</a>')
     actions.append(f'<a class="card-reference" href="{escape(url)}" '
                    f'title="{escape(f"reference: pinned {version}")}">{escape(version)}<span aria-hidden="true">↗</span></a>')
     stage = ''
@@ -253,10 +216,6 @@ def panel(name, label, scope, counts, url, version, about, sources, first):
     <div class="ui-links">{"".join(actions)}</div>
   </div>
   {body}
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>{escape(about)}</p>
-  </details>
 </section>'''
 
 
@@ -283,8 +242,8 @@ PAGE = Template('''<!doctype html>
       <div class="ui-hero">
         <p class="eyebrow">Ziran UI</p>
         <h1>Pick a <em>UI framework</em>.</h1>
-        <p>Every framework Ziran supports, live on this page and measured on
-          <a href="/coverage#ui">Coverage</a>. Each example ships in six languages.</p>
+        <p>Every way to build a UI with Ziran, live on this page. Choose one to see
+          its running example and its code.</p>
       </div>
       <div class="ui-chooser" role="tablist" aria-label="UI frameworks">
 $cards
@@ -312,13 +271,7 @@ $panels
 STYLES = '''
   <style>
     :root {
-      --good: #12633b;
-      --bad: #a12e32;
       --tint: color-mix(in srgb, var(--site-accent) 9%, var(--site-surface));
-    }
-    :root[data-theme="dark"] {
-      --good: #9ee1b8;
-      --bad: #ffb1b4;
     }
     .ui-page {
       width: min(1160px, calc(100% - 32px));
@@ -331,16 +284,14 @@ STYLES = '''
     }
     .ui-chooser {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
       gap: 10px;
     }
     .ui-card {
       display: grid;
-      grid-template-columns: auto 1fr;
-      grid-template-areas: "ring text" "counts counts";
-      align-items: center;
-      gap: 0.1rem 0.7rem;
-      padding: 0.75rem 0.85rem;
+      align-content: center;
+      gap: 0.1rem;
+      padding: 0.7rem 0.85rem;
       text-align: left;
       background: var(--surface);
       border: 1px solid var(--line);
@@ -355,32 +306,6 @@ STYLES = '''
       background: var(--tint);
       border-color: var(--accent);
       box-shadow: 0 1px 6px color-mix(in srgb, var(--site-ink) 12%, transparent);
-    }
-    .ui-ring {
-      grid-area: ring;
-      width: 52px;
-      height: 52px;
-      overflow: visible;
-    }
-    .ui-ring circle {
-      fill: none;
-      stroke-width: 4;
-    }
-    .ring-track {
-      stroke: var(--line);
-    }
-    .ring-pass {
-      stroke: var(--good);
-    }
-    .ring-fail {
-      stroke: var(--bad);
-    }
-    .ring-value {
-      fill: var(--ink);
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: -0.04em;
-      font-variant-numeric: tabular-nums;
     }
     .ui-card-text {
       display: grid;
@@ -399,38 +324,6 @@ STYLES = '''
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
-    }
-    .ui-card-counts {
-      grid-area: counts;
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-      margin-top: 0.45rem;
-      color: var(--muted);
-      font-size: 0.8rem;
-      font-variant-numeric: tabular-nums;
-    }
-    .ui-card-counts .swatch {
-      margin-inline-start: 0.35rem;
-    }
-    .ui-card-counts .swatch:first-child {
-      margin-inline-start: 0;
-    }
-    .swatch {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 2px;
-    }
-    .swatch.pass {
-      background: var(--good);
-    }
-    .swatch.fail {
-      background: var(--bad);
-    }
-    .swatch.untested {
-      background: var(--line);
-      border: 1px solid var(--muted);
     }
     .ui-detail {
       margin-top: 1.6rem;
@@ -623,27 +516,6 @@ STYLES = '''
       color: var(--muted);
       max-width: 44rem;
     }
-    .ui-about {
-      margin-top: 1.1rem;
-      border-top: 1px solid var(--line);
-      padding-top: 0.8rem;
-    }
-    .ui-about summary {
-      cursor: pointer;
-      color: var(--muted);
-      font-size: 0.88rem;
-      width: fit-content;
-    }
-    .ui-about summary:hover {
-      color: var(--accent);
-    }
-    .ui-about p {
-      margin: 0.7rem 0 0.2rem;
-      color: var(--muted);
-      font-size: 0.9rem;
-      line-height: 1.6;
-      max-width: 52rem;
-    }
     .ui-builtin {
       margin: 2.4rem 0 3rem;
       padding: 1.1rem 1.4rem;
@@ -672,15 +544,14 @@ STYLES = '''
 
 
 def build():
-    results = measurements()
-    cards = '\n'.join(card(name, results[name][0], results[name][1], results[name][2], index == 0)
+    cards = '\n'.join(card(name, FRAMEWORKS[name][0], FRAMEWORKS[name][1], index == 0)
                        for index, name in enumerate(ORDER))
     sources = codes()
-    panels = '\n'.join(panel(name, *results[name], sources[name], index == 0)
+    panels = '\n'.join(panel(name, *FRAMEWORKS[name], sources[name], index == 0)
                        for index, name in enumerate(ORDER))
     html = PAGE.substitute(
-        description='Choose a UI framework for your Ziran app: live examples, code in six '
-                    'languages and coverage results for React, MUI, CUI, three.js and more.',
+        description='Choose a way to build a UI with Ziran: a live example and code for '
+                    'React, MUI, CUI, Three.js, LÖVE, raylib and more.',
         header=site_header('/ui'), cards=cards, panels=panels)
     html = html.replace('</head>', STYLES + '\n  </head>', 1)
     (SITE / 'ui.html').write_text(html)

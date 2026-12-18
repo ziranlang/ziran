@@ -91,3 +91,21 @@ and dark at 390 and 1440 px.
   catalog role (5d9406dea) but has not landed its worked example; the module
   exposes no entries yet. core.yml verify goes green only after that lands.
   The /core redeploy is therefore not shippable from this lane.
+
+## /ui chooser landed (2026-12-17 late)
+
+- /ui rebuilt as a plain switcher: 15 cards (label + scope line), panel = live
+  preview (8 frameworks), language-tabbed code sample, more-examples and
+  component links, pinned upstream version chip. All coverage material removed
+  (rings, counts, percentages, Test results links, About this measurement);
+  site_ui.py no longer reads site_coverage.
+- Rebuilding the gallery chain from the current tree reproduced the broken
+  runtimes again ("root UI element must be window" on mui/cui, ResizeObserver
+  crash on raylib/raygui) — a regression in landed compiler work, not just WIP.
+  Restored the last-good runtime bytes (verified against the live immutable
+  URLs: mui 32cb6c2a97a3, cui 3d5da74da5e6, raylib-ts 5c9ab15874ca,
+  raygui-ts a9ce897ba651) and regenerated pages pin them. The owning lane
+  needs to fix gallery compilation before the next full site_assets run.
+- Local sweep: 15 cards clean (8 render live previews, 7 static panels),
+  9 gallery pages render with ready iframes, zero console errors.
+  Screenshots checked at 1440 and 390.

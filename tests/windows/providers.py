@@ -4,9 +4,9 @@ from pathlib import Path
 import shutil
 
 
-def run_provider_tests(root, work, path, run, cc, image):
+def run_provider_tests(root, build, work, path, run, cc, image):
     fixtures = Path(__file__).parent
-    compiler = root / 'build' / 'ziran-compile.exe'
+    compiler = build / 'ziran-compile.exe'
     module = work / 'project math' / 'math'
     module.mkdir(parents=True)
     shutil.copyfile(fixtures / 'provider.c', module / 'provider.c')
@@ -30,7 +30,7 @@ def run_provider_tests(root, work, path, run, cc, image):
     client = package / 'providers' / 'client.dll'
     run(cc, '-std=gnu11', '-shared', '-static', '-Wl,--export-all-symbols',
         '-I', path(root / 'src'), path(fixtures / 'provider_client.c'), path(dll),
-        path(root / 'build' / 'libziran-run.a'), '-o', path(client))
+        path(build / 'libziran-run.a'), '-o', path(client))
     entry = {'path': r'providers\client.dll', 'name': 'client', 'entry': 'client_prepare'}
     config['libraries'].insert(0, entry)
     config['root'] = 'assets'
@@ -82,10 +82,10 @@ void zx_linked_register(ZxRuntime *runtime, void *platform) {
 '''
 
 
-def run_link_option_tests(root, work, path, run, cc):
+def run_link_option_tests(root, build, work, path, run, cc):
     """A windows block names the folders of a prebuilt library without pkg-config,
     the executable's link flags and its GUI subsystem."""
-    compiler = root / 'build' / 'ziran-compile.exe'
+    compiler = build / 'ziran-compile.exe'
     module = work / 'link options' / 'linked'
     (module / 'include').mkdir(parents=True)
     (module / 'include' / 'answer.h').write_text('int answer_value(void);\n')

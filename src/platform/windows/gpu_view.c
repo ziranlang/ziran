@@ -1,0 +1,274 @@
+#include "gpu_view.h"
+#include "../../runtime/threading.h"
+#include "../../ui/damage.h"
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+struct WindowsGpuView {
+  ZxExecutor *executor;
+  GpuCapture capture;
+  GpuRenderHost host;
+  void (*render_close)(void);
+  UiDamage damage;
+  HWND window;
+  WindowsGpu *context;
+  GpuRenderer *renderer;
+  GpuScene *scene;
+  char failure[256];
+  pthread_mutex_t lock;
+  GpuScene *pending, **discard;
+  size_t discards, discard_capacity;
+  int queued, force, failed;
+  char error[256];
+};
+
+static void take_discards(WindowsGpuView *view, GpuScene ***scenes, size_t *count) {
+  *scenes = view->discard;
+  *count = view->discards;
+  view->discard = NULL;
+  view->discards = view->discard_capacity = 0;
+}
+
+static void destroy_scenes(GpuScene **scenes, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    gpu_scene_destroy(scenes[i]);
+  }
+  free(scenes);
+}
+
+static int buffer_age(void *user) {
+  WindowsGpuView *view = user;
+  return windows_gpu_buffer_age(view->context);
+}
+
+static void open_render(void *payload) {
+  WindowsGpuView *view = payload;
+  view->context = windows_gpu_open(view->window, view->failure, sizeof view->failure);
+  if (!view->context) {
+    return;
+  }
+  view->host.user = view;
+  view->host.buffer_age = buffer_age;
+  view->renderer =
+      gpu_renderer_create(&view->host, view->failure, sizeof view->failure);
+  if (!view->renderer) {
+    windows_gpu_close(view->context);
+    view->context = NULL;
+  }
+}
+
+static void draw_render(void *payload) {
+  WindowsGpuView *view = payload;
+  GpuScene **discard;
+  size_t discards;
+  pthread_mutex_lock(&view->lock);
+  GpuScene *next = view->pending;
+  int force = view->force, failed = view->failed;
+  view->pending = NULL;
+  view->force = view->queued = 0;
+  take_discards(view, &discard, &discards);
+  pthread_mutex_unlock(&view->lock);
+  destroy_scenes(discard, discards);
+  char error[256] = "";
+  int result = 0;
+  if (failed) {
+    gpu_scene_destroy(next);
+    return;
+  }
+  if (!view->renderer) {
+    result = -1;
+    snprintf(error, sizeof error, "%s",
+             view->failure[0] ? view->failure : "GPU renderer is unavailable");
+    gpu_scene_destroy(next);
+  } else {
+    GpuScene *scene = next ? next : view->scene;
+    if (scene) {
+      result = gpu_renderer_draw(view->renderer, scene, 0, force);
+    }
+    if (result < 0) {
+      snprintf(error, sizeof error, "%s", gpu_renderer_error(view->renderer));
+      gpu_renderer_forget(view->renderer);
+    }
+    if (next) {
+      gpu_scene_destroy(view->scene);
+      view->scene = next;
+    }
+    int damage[4];
+    if (result > 0 &&
+        !windows_gpu_present_region(
+            view->context, gpu_renderer_damage(view->renderer, damage) ? damage : NULL,
+            error, sizeof error)) {
+      result = -1;
+    }
+  }
+  if (result < 0) {
+    pthread_mutex_lock(&view->lock);
+    view->failed = 1;
+    snprintf(view->error, sizeof view->error, "%s", error);
+    pthread_mutex_unlock(&view->lock);
+  }
+}
+
+static void close_render(void *payload) {
+  WindowsGpuView *view = payload;
+  GpuScene **discard;
+  size_t discards;
+  pthread_mutex_lock(&view->lock);
+  GpuScene *pending = view->pending;
+  view->pending = NULL;
+  take_discards(view, &discard, &discards);
+  pthread_mutex_unlock(&view->lock);
+  if (view->renderer && view->render_close) {
+    view->render_close();
+  }
+  gpu_renderer_destroy(view->renderer);
+  gpu_scene_destroy(view->scene);
+  gpu_scene_destroy(pending);
+  destroy_scenes(discard, discards);
+  windows_gpu_close(view->context);
+}
+
+static int queue_draw(WindowsGpuView *view) {
+  if (view->queued) {
+    return 0;
+  }
+  if (zx_executor_submit(view->executor,
+                         (ZxTask){.run = draw_render, .payload = view})) {
+    return -1;
+  }
+  view->queued = 1;
+  return 0;
+}
+
+static void copy_error(char *error, size_t capacity, const char *message) {
+  if (error && capacity) {
+    snprintf(error, capacity, "%s", message);
+  }
+}
+
+WindowsGpuView *windows_gpu_view_open(HWND window, const GpuCapture *capture,
+                                      const GpuRenderHost *host,
+                                      void (*render_close)(void), char *error,
+                                      size_t capacity) {
+  WindowsGpuView *view = calloc(1, sizeof *view);
+  if (!view) {
+    copy_error(error, capacity, "cannot allocate GPU view");
+    return NULL;
+  }
+  if (capture) {
+    view->capture = *capture;
+  }
+  if (host) {
+    view->host = *host;
+  }
+  view->render_close = render_close;
+  view->window = window;
+  pthread_mutex_init(&view->lock, NULL);
+  ZxExecutorConfig config = {.workers = 1, .capacity = 2, .name = "zx-render"};
+  view->executor = zx_executor_create(&config);
+  if (!view->executor) {
+    copy_error(error, capacity, "cannot create GPU render thread");
+    pthread_mutex_destroy(&view->lock);
+    free(view);
+    return NULL;
+  }
+  if (zx_executor_submit(view->executor,
+                         (ZxTask){.run = open_render, .payload = view})) {
+    copy_error(error, capacity, "GPU initialization dispatch failed");
+    zx_executor_destroy(view->executor);
+    pthread_mutex_destroy(&view->lock);
+    free(view);
+    return NULL;
+  }
+  return view;
+}
+
+int windows_gpu_view_draw(WindowsGpuView *view, const App *app, int exposed,
+                          char *error, size_t capacity) {
+  if (!view || !app) {
+    copy_error(error, capacity, "invalid GPU view or app");
+    return -1;
+  }
+  pthread_mutex_lock(&view->lock);
+  int failed = view->failed;
+  if (failed) {
+    copy_error(error, capacity, view->error);
+  }
+  pthread_mutex_unlock(&view->lock);
+  if (failed) {
+    return -1;
+  }
+  AppClip damage;
+  int changed = ui_damage_update(&view->damage, app, &damage);
+  if (!changed && !exposed) {
+    return 0;
+  }
+  GpuScene *next = NULL;
+  if (changed) {
+    next = gpu_scene_capture(app, &view->capture, error, capacity);
+    if (!next) {
+      view->damage.valid = 0;
+      return -1;
+    }
+  }
+  pthread_mutex_lock(&view->lock);
+  int stored = 1;
+  if (next && view->pending) {
+    if (view->discards == view->discard_capacity) {
+      size_t grown = view->discard_capacity ? view->discard_capacity * 2 : 4;
+      GpuScene **list = realloc(view->discard, grown * sizeof *list);
+      if (list) {
+        view->discard = list;
+        view->discard_capacity = grown;
+      }
+    }
+    stored = view->discards < view->discard_capacity;
+    if (stored) {
+      view->discard[view->discards++] = view->pending;
+    }
+  }
+  if (stored && next) {
+    view->pending = next;
+  }
+  view->force |= exposed;
+  int queued = stored ? queue_draw(view) : -1;
+  pthread_mutex_unlock(&view->lock);
+  if (!stored) {
+    gpu_scene_destroy(next);
+    view->damage.valid = 0;
+    copy_error(error, capacity, "out of memory for GPU scenes");
+    return -1;
+  }
+  if (queued < 0) {
+    view->damage.valid = 0;
+    copy_error(error, capacity, "GPU submission dispatch failed");
+    return -1;
+  }
+  return 1;
+}
+
+void windows_gpu_view_present(WindowsGpuView *view) {
+  pthread_mutex_lock(&view->lock);
+  view->force = 1;
+  queue_draw(view);
+  pthread_mutex_unlock(&view->lock);
+}
+
+void windows_gpu_view_invalidate(WindowsGpuView *view) {
+  if (view) {
+    view->damage.valid = 0;
+  }
+}
+
+void windows_gpu_view_close(WindowsGpuView *view) {
+  if (!view) {
+    return;
+  }
+  zx_executor_call(view->executor, close_render, view);
+  zx_executor_destroy(view->executor);
+  pthread_mutex_destroy(&view->lock);
+  ui_damage_dispose(&view->damage);
+  free(view);
+}

@@ -552,6 +552,12 @@ void driver_ui_sources(Driver *d) {
     driver_argument(d, driver_path(d, d->root, html[i]));
   }
   driver_argument(d, driver_path(d, d->root, "src/platform/posix/zx_data.c"));
+  if (d->windows) {
+    /* SQLite document storage arrives with the Windows storage slice; the
+     * scalar data host already reports its absence with a named error. */
+    driver_argument(d, "-DZIRAN_NO_SCALAR_DATA");
+    return;
+  }
   driver_argument(d, driver_path(d, d->root, "src/platform/posix/data.c"));
 }
 
@@ -581,9 +587,6 @@ void driver_native(Driver *d, const char *target, const char *output,
   }
 #endif
   ZxProgram *p = &d->runtime->program;
-  if (d->windows && p->view >= 0) {
-    zx_error("the Windows target requires a native window provider");
-  }
   driver_directory(output);
   const char *scratch = driver_build_scratch(d);
   const char *source = driver_path(d, scratch, "app.ll");
@@ -640,12 +643,23 @@ void driver_native(Driver *d, const char *target, const char *output,
   }
   driver_argument(d, driver_path(d, d->root, "src/zx/compiled.c"));
   driver_argument(d, driver_path(d, d->root, "src/zx/compiled_main.c"));
-  static const char *const core[] = {
-      "src/zx/value.c",      "src/zx/native.c",   "src/zx/table.c",  "src/zx/lua.c",
-      "src/zx/protect.c",    "src/zx/number.c",   "src/zx/load.c",   "src/zx/json.c",
-      "src/zx/resources.c",  "src/zx/verified.c", "src/zx/execute.c", "src/zx/apps.c",
-      "src/zx/async.c",      "src/zx/fiber.c",    "src/zx/context.c", "src/pcre2.c",
-      NULL};
+  static const char *const core[] = {"src/zx/value.c",
+                                     "src/zx/native.c",
+                                     "src/zx/table.c",
+                                     "src/zx/lua.c",
+                                     "src/zx/protect.c",
+                                     "src/zx/number.c",
+                                     "src/zx/load.c",
+                                     "src/zx/json.c",
+                                     "src/zx/resources.c",
+                                     "src/zx/verified.c",
+                                     "src/zx/execute.c",
+                                     "src/zx/apps.c",
+                                     "src/zx/async.c",
+                                     "src/zx/fiber.c",
+                                     "src/zx/context.c",
+                                     "src/pcre2.c",
+                                     NULL};
   for (size_t i = 0; core[i]; i++) {
     driver_argument(d, driver_path(d, d->root, core[i]));
   }
@@ -658,55 +672,80 @@ void driver_native(Driver *d, const char *target, const char *output,
     driver_ui_sources(d);
   }
   if (p->view >= 0 || ui_service) {
-    static const char *const x11[] = {"src/platform/x11/text.c",
-                                      "src/platform/x11/text_field.c",
-                                      "src/platform/x11/platform.c",
-                                      "src/platform/x11/clipboard.c",
-                                      "src/platform/x11/gpu.c",
-                                      "src/platform/x11/gpu_view.c",
-                                      "src/platform/x11/gpu_capture.c",
-                                      "src/platform/x11/gpu_text.c",
-                                      "src/platform/gpu/scene.c",
-                                      "src/platform/gpu/renderer.c",
-                                      "src/platform/gpu/three_snapshot.c",
-                                      "src/runtime/threading.c",
-                                      NULL};
-    for (size_t i = 0; x11[i]; i++) {
-      driver_argument(d, driver_path(d, d->root, x11[i]));
-    }
-    static const char *const required[] = {"xft",   "xrender", "xrandr", "pangocairo",
-                                           "cairo", "egl",     "glesv2", NULL};
-    packages(d, required);
     unsigned features = compiler_ui_features(p);
-    if (features & COMPILER_UI_SVG) {
-      driver_argument(d, "-DZIRAN_APP_SVG");
-      driver_argument(d, driver_path(d, d->root, "modules/graphics/cairo_x11.c"));
-    }
-    if (features & COMPILER_UI_3D) {
-      driver_argument(d, "-DZIRAN_APP_3D");
-      driver_argument(d, driver_path(d, d->root, "modules/three/renderer.c"));
-      driver_argument(d, driver_path(d, d->root, "modules/three/x11.c"));
-      driver_argument(d, driver_path(d, d->root, "modules/three/surface.c"));
-    }
-    if (features & COMPILER_UI_IMAGES) {
-      driver_argument(d, "-DZIRAN_APP_IMAGES");
-      driver_argument(d, driver_path(d, d->root, "src/platform/x11/images.c"));
-      static const char *const codecs[] = {"libpng", "libwebp", "gdk-pixbuf-2.0", NULL};
-      packages(d, codecs);
-    }
-    if (features & COMPILER_UI_AVIF) {
-      driver_argument(d, "-DZIRAN_APP_AVIF");
-      /* The explicit decoder provider already links its own copy. */
-      if (!compiler_uses_native(p, "avif.decode")) {
-        driver_argument(d, driver_path(d, d->root, "modules/avif/decode.c"));
+    if (d->windows) {
+      static const char *const windows_ui[] = {"src/platform/windows/window.c",
+                                               "src/platform/windows/clipboard.c",
+                                               "src/platform/windows/gpu.c",
+                                               "src/platform/windows/gpu_view.c",
+                                               "src/platform/windows/gpu_capture.c",
+                                               "src/platform/gpu/scene.c",
+                                               "src/platform/gpu/renderer.c",
+                                               "src/platform/gpu/three_snapshot.c",
+                                               "src/runtime/threading.c",
+                                               NULL};
+      for (size_t i = 0; windows_ui[i]; i++) {
+        driver_argument(d, driver_path(d, d->root, windows_ui[i]));
       }
-      driver_argument(d, driver_path(d, d->root, "modules/avif/x11.c"));
-      static const char *const avif[] = {"libavif", NULL};
-      packages(d, avif);
+      if (features &
+          (COMPILER_UI_SVG | COMPILER_UI_IMAGES | COMPILER_UI_AVIF | COMPILER_UI_3D)) {
+        zx_error("the Windows target does not yet provide the SVG, image or 3D UI "
+                 "providers");
+      }
+      driver_argument(d, "-lEGL");
+      driver_argument(d, "-lGLESv2");
+      driver_argument(d, "-lshell32");
+    } else {
+      static const char *const x11[] = {"src/platform/x11/text.c",
+                                        "src/platform/x11/text_field.c",
+                                        "src/platform/x11/platform.c",
+                                        "src/platform/x11/clipboard.c",
+                                        "src/platform/x11/gpu.c",
+                                        "src/platform/x11/gpu_view.c",
+                                        "src/platform/x11/gpu_capture.c",
+                                        "src/platform/x11/gpu_text.c",
+                                        "src/platform/gpu/scene.c",
+                                        "src/platform/gpu/renderer.c",
+                                        "src/platform/gpu/three_snapshot.c",
+                                        "src/runtime/threading.c",
+                                        NULL};
+      for (size_t i = 0; x11[i]; i++) {
+        driver_argument(d, driver_path(d, d->root, x11[i]));
+      }
+      static const char *const required[] = {"xft",   "xrender", "xrandr", "pangocairo",
+                                             "cairo", "egl",     "glesv2", NULL};
+      packages(d, required);
+      if (features & COMPILER_UI_SVG) {
+        driver_argument(d, "-DZIRAN_APP_SVG");
+        driver_argument(d, driver_path(d, d->root, "modules/graphics/cairo_x11.c"));
+      }
+      if (features & COMPILER_UI_3D) {
+        driver_argument(d, "-DZIRAN_APP_3D");
+        driver_argument(d, driver_path(d, d->root, "modules/three/renderer.c"));
+        driver_argument(d, driver_path(d, d->root, "modules/three/x11.c"));
+        driver_argument(d, driver_path(d, d->root, "modules/three/surface.c"));
+      }
+      if (features & COMPILER_UI_IMAGES) {
+        driver_argument(d, "-DZIRAN_APP_IMAGES");
+        driver_argument(d, driver_path(d, d->root, "src/platform/x11/images.c"));
+        static const char *const codecs[] = {"libpng", "libwebp", "gdk-pixbuf-2.0",
+                                             NULL};
+        packages(d, codecs);
+      }
+      if (features & COMPILER_UI_AVIF) {
+        driver_argument(d, "-DZIRAN_APP_AVIF");
+        /* The explicit decoder provider already links its own copy. */
+        if (!compiler_uses_native(p, "avif.decode")) {
+          driver_argument(d, driver_path(d, d->root, "modules/avif/decode.c"));
+        }
+        driver_argument(d, driver_path(d, d->root, "modules/avif/x11.c"));
+        static const char *const avif[] = {"libavif", NULL};
+        packages(d, avif);
+      }
+      driver_argument(d, "-lX11");
+      driver_argument(d, "-lfontconfig");
+      driver_argument(d, "-lpthread");
     }
-    driver_argument(d, "-lX11");
-    driver_argument(d, "-lfontconfig");
-    driver_argument(d, "-lpthread");
   }
   if (ui_host && !d->windows) {
     driver_ui_libraries(d, d);

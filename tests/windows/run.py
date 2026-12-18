@@ -176,8 +176,8 @@ def main():
             config = moved / manifests[0].name
             packaged_runner = moved / 'ziran-run.exe'
             assert run(packaged_runner, '--config', path(config)).strip() == 'Windows Ω 世界'
-            run_provider_tests(ROOT, work, path, run, cc, image)
-            run_link_option_tests(ROOT, work, path, run, cc)
+            run_provider_tests(ROOT, args.build_dir, work, path, run, cc, image)
+            run_link_option_tests(ROOT, args.build_dir, work, path, run, cc)
             run_contract_tests()
             print('Windows CLI: check, imports, declarations, encode, inspect, LLVM emission, run, '
                   'native GCC, parallel compilation, relocated package, Unicode and errors passed')

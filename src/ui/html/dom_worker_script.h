@@ -167,6 +167,7 @@ static ZxValue append_script(ZxRuntime *r, ZxRuntime *image) {
     *f = q->functions[i];
     f->module = m;
     f->name = map[f->name];
+    zx_link_debug_strings(f, map, q->string_count, 1);
     for (uint32_t j = 0; j < f->length; j++) {
       ZxInstruction op = f->code[j];
       zx_link_strings(op, map, q->string_count, 1);

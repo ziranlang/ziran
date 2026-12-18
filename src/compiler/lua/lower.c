@@ -70,6 +70,7 @@ struct Emit {
   /* Source line table: byte offsets just after each newline. */
   const size_t *lines;
   size_t line_count;
+  uint32_t line;
 };
 
 static void lower_block(Emit *, LuaNode *);
@@ -194,6 +195,18 @@ static uint32_t source_line(Emit *e, size_t offset) {
     }
   }
   return (uint32_t)(low + 1);
+}
+
+/* Chunk frames report the line of the statement they run. Emit a LINE
+   record when the position changes; the interpreter stores it on the frame
+   for error positions and for the debug library. Loop headers emit before
+   the backedge target so every iteration refreshes the line. */
+static void mark_line(Emit *e, size_t offset) {
+  uint32_t line = source_line(e, offset);
+  if (line != e->line) {
+    e->line = line;
+    EMIT(e, LINE, line);
+  }
 }
 
 static uint32_t name_index(Emit *e, const char *text) {
@@ -743,6 +756,7 @@ static void assignment(Emit *e, LuaNode *n) {
 static void local_statement(Emit *e, LuaNode *n) {
   if (n->vars && !n->vars->next && !n->vars->captured && n->list && !n->list->next) {
     n->vars->slot = fresh(e);
+    debug_local(e, n->vars);
     expression_into(e, n->list, n->vars->slot);
     return;
   }
@@ -763,6 +777,7 @@ static void local_statement(Emit *e, LuaNode *n) {
       declare(e, v, results[i]);
     } else {
       move(e, v->slot, results[i]);
+      debug_local(e, v);
     }
   }
 }
@@ -920,6 +935,7 @@ static void if_statement(Emit *e, LuaNode *n) {
 static void while_statement(Emit *e, LuaNode *n) {
   Loop loop;
   uint32_t start = here(e);
+  mark_line(e, n->a->start);
   Words exits = {0};
   condition(e, n->a, 0, &exits);
   enter_loop(e, &loop);
@@ -935,6 +951,7 @@ static void repeat_statement(Emit *e, LuaNode *n) {
   enter_loop(e, &loop);
   enter_block(e);
   lower_block(e, n->b->a);
+  mark_line(e, n->a->start);
   Words repeat = {0};
   condition(e, n->a, 0, &repeat);
   leave_block(e);
@@ -991,6 +1008,7 @@ static void generic_for(Emit *e, LuaNode *n) {
   move(e, control, state[2]);
   Loop loop;
   uint32_t top = here(e);
+  mark_line(e, n->start);
   uint32_t results = TEMP(e, CALL, entry(e, LUA_LIB_CALL_KEEP), state[0], nil(e),
                           state[1], control);
   uint32_t first = TEMP(e, CALL, entry(e, LUA_LIB_SELECT), results, number(e, 0));
@@ -1017,6 +1035,7 @@ static void generic_for(Emit *e, LuaNode *n) {
 }
 
 static void statement(Emit *e, LuaNode *n) {
+  mark_line(e, n->start);
   switch (n->kind) {
   case LUA_LOCAL_STATEMENT:
     local_statement(e, n);

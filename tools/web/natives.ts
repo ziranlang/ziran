@@ -108,6 +108,7 @@ const viewSources = [
   "src/ui/css/text_decoration.c",
   "src/platform/gpu/scene.c",
   "src/platform/gpu/renderer.c",
+  "src/platform/gpu/three_snapshot.c",
   "src/platform/web/gpu.c",
   "src/platform/web/gpu_capture.c",
   "src/platform/web/gpu_images.c",

@@ -1,8 +1,10 @@
 #include "../../platform.h"
+#include "fonts.h"
 #include "gpu_capture.h"
 #include "gpu_view.h"
 #include "host.h"
 #include <io.h>
+#include <imm.h>
 #include <shellapi.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -46,6 +48,8 @@ static struct {
   WCHAR *title;
   char *title_text;
   char *input, *paste;
+  char *compose;
+  int composing, compose_caret, compose_start, compose_end;
   int service_listener;
   int wake[WAKE_SLOTS], wake_count;
   char **drops;
@@ -272,6 +276,77 @@ static void resize(int width, int height) {
   }
 }
 
+/* The IME composition read from the input context: the inline string with
+ * its caret and its underlined (converted) run, all counted in UTF-16
+ * units, surface as PlatformCompose so the shared editor draws them at the
+ * caret. A result string commits through the regular text path. */
+static void composition(unsigned flags) {
+  HIMC context = ImmGetContext(win.window);
+  if (!context) {
+    return;
+  }
+  win.composing = 1;
+  if (flags & GCS_RESULTSTR) {
+    LONG bytes = ImmGetCompositionStringW(context, GCS_RESULTSTR, NULL, 0);
+    if (bytes >= 0) {
+      WCHAR *wide = allocate((size_t)bytes + sizeof(WCHAR));
+      ImmGetCompositionStringW(context, GCS_RESULTSTR, wide, bytes);
+      wide[bytes / sizeof(WCHAR)] = 0;
+      for (WCHAR *unit = wide; *unit; unit++) {
+        character(*unit);
+      }
+      free(wide);
+    }
+    free(win.compose);
+    win.compose = NULL;
+    modifiers();
+    emit(PlatformCompose, 0, 0, 0, NULL);
+  } else if (flags & GCS_COMPSTR) {
+    LONG bytes = ImmGetCompositionStringW(context, GCS_COMPSTR, NULL, 0);
+    char *text = NULL;
+    int units = bytes > 0 ? (int)(bytes / sizeof(WCHAR)) : 0;
+    if (bytes >= 0) {
+      WCHAR *wide = allocate((size_t)bytes + sizeof(WCHAR));
+      ImmGetCompositionStringW(context, GCS_COMPSTR, wide, bytes);
+      wide[bytes / sizeof(WCHAR)] = 0;
+      text = zx_windows_utf8(wide);
+      free(wide);
+    }
+    int start = 0, end = units;
+    if (text && *text) {
+      LONG attributes = ImmGetCompositionStringW(context, GCS_COMPATTR, NULL, 0);
+      if (attributes > 0) {
+        unsigned char *state = allocate((size_t)attributes);
+        if (ImmGetCompositionStringW(context, GCS_COMPATTR, state, attributes) >= 0) {
+          start = -1;
+          end = -1;
+          for (int i = 0; i < units; i++) {
+            if (state[i] == ATTR_TARGET_CONVERTED) {
+              if (start < 0) {
+                start = i;
+              }
+              end = i + 1;
+            }
+          }
+          if (start < 0) {
+            start = 0;
+            end = units;
+          }
+        }
+        free(state);
+      }
+    }
+    free(win.compose);
+    win.compose = text;
+    win.compose_caret = ImmGetCompositionStringW(context, GCS_CURSORPOS, NULL, 0);
+    win.compose_start = start;
+    win.compose_end = end;
+    modifiers();
+    emit(PlatformCompose, 0, 0, 0, NULL);
+  }
+  ImmReleaseContext(win.window, context);
+}
+
 static void track_mouse(void) {
   TRACKMOUSEEVENT track = {sizeof track, TME_LEAVE, win.window, 0};
   TrackMouseEvent(&track);
@@ -364,6 +439,26 @@ static LRESULT CALLBACK window_procedure(HWND window, unsigned message, WPARAM w
     return 0;
   case WM_CHAR:
     character((WCHAR)wparam);
+    return 0;
+  case WM_IME_SETCONTEXT:
+    /* The shared editor draws the composition inline; only the candidate
+     * window remains a floating IME surface. */
+    lparam &= ~ISC_SHOWUICOMPOSITIONWINDOW;
+    return DefWindowProcW(window, message, wparam, lparam);
+  case WM_IME_STARTCOMPOSITION:
+    win.composing = 1;
+    free(win.compose);
+    win.compose = NULL;
+    return 0;
+  case WM_IME_COMPOSITION:
+    composition((unsigned)lparam);
+    return 0;
+  case WM_IME_ENDCOMPOSITION:
+    win.composing = 0;
+    free(win.compose);
+    win.compose = NULL;
+    modifiers();
+    emit(PlatformCompose, 0, 0, 0, NULL);
     return 0;
   case WM_SETCURSOR:
     if (LOWORD(lparam) == HTCLIENT) {
@@ -486,6 +581,11 @@ int platform_open(const App *a) {
   win.opened = 1;
   win.cursor = a->cursor;
   win.background = a->bg;
+  if (!windows_fonts_set_stacks(a)) {
+    fprintf(stderr, "windows: cannot open the font provider (dwrite.dll)\n");
+    win.opened = 0;
+    return 0;
+  }
   char error[256];
   win.gpu = windows_gpu_view_open(win.window, windows_gpu_capture(),
                                   windows_gpu_render_host(), windows_gpu_render_close,
@@ -581,6 +681,24 @@ unsigned platform_modifiers(void) {
 
 const char *platform_text_input(void) {
   return win.input ? win.input : "";
+}
+
+const char *platform_composition_text(void) {
+  return win.composing && win.compose ? win.compose : "";
+}
+
+int platform_composition_caret(int *caret, int *start, int *end) {
+  int active = win.composing && win.compose;
+  if (caret) {
+    *caret = active ? win.compose_caret : -1;
+  }
+  if (start) {
+    *start = active ? win.compose_start : -1;
+  }
+  if (end) {
+    *end = active ? win.compose_end : -1;
+  }
+  return active;
 }
 
 void platform_clipboard_write(const char *text) {
@@ -763,6 +881,7 @@ void platform_close(void) {
   free(win.title_text);
   free(win.input);
   free(win.paste);
+  free(win.compose);
   for (int i = 0; i < win.drop_count; i++) {
     free(win.drops[i]);
   }

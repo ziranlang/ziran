@@ -1201,6 +1201,25 @@ const char *platform_text_input(void) {
   return app.input ? app.input : "";
 }
 
+/* XIM runs with XIMPreeditNothing: the input method shows its own preedit
+ * window and none of it reaches the shared editor. */
+const char *platform_composition_text(void) {
+  return "";
+}
+
+int platform_composition_caret(int *caret, int *start, int *end) {
+  if (caret) {
+    *caret = -1;
+  }
+  if (start) {
+    *start = -1;
+  }
+  if (end) {
+    *end = -1;
+  }
+  return 0;
+}
+
 const char *platform_clipboard_text(void) {
   return app.paste ? app.paste : "";
 }

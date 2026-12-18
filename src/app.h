@@ -201,6 +201,9 @@ typedef struct {
   int align;
   const char *text;
   size_t cursor, anchor;
+  /* Active input-method composition: the underlined byte range inside text,
+   * equal bounds when no composition is drawn. */
+  size_t comp_start, comp_end;
   const TextRun *runs;
   size_t run_count;
   unsigned long bg, color, selection_bg, selection_color;

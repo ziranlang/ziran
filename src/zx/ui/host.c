@@ -14,8 +14,15 @@
 ZxUiState zx_ui = {.editor_preferred_x = -1};
 
 /* Weak so a package that ships its own (for standalone native builds)
-   still links beside the shared runtime: the strongest definition wins. */
-__attribute__((weak)) void bundle_fatal(const char *fmt, ...) {
+   still links beside the shared runtime: the strongest definition wins.
+   PE-COFF has no usable weak definitions — MinGW ld leaves every
+   reference to it unresolved, even inside the defining object — so a
+   Windows link keeps the strong symbol and would report a duplicate
+   loudly if a package definition ever joined it. */
+#if !defined(_WIN32)
+__attribute__((weak))
+#endif
+void bundle_fatal(const char *fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
 #ifdef __ANDROID__

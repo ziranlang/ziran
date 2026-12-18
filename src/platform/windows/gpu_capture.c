@@ -1,5 +1,6 @@
 #include "gpu_capture.h"
 #include "../../ui/text_input.h"
+#include "../../ui/text_layout.h"
 #include "../font8x8.h"
 #include <stdlib.h>
 #include <string.h>
@@ -227,6 +228,33 @@ static int capture_button(void *user, GpuBuilder *builder, const AppButton *butt
   return windows_capture_text(user, builder, &label);
 }
 
+/* One styled span of the field: the substring carries its own run font,
+ * color and decoration because the atlas keys on them. */
+static int editor_span(void *user, GpuBuilder *builder, const AppEditor *editor,
+                       const TextRun *run, size_t start, size_t end, int x, int y,
+                       unsigned long color) {
+  char *text = malloc(end - start + 1);
+  if (!text) {
+    return 0;
+  }
+  memcpy(text, editor->text + start, end - start);
+  text[end - start] = 0;
+  AppText t = {.text = text,
+               .x = x,
+               .y = y,
+               .size = run->font.size,
+               .font = run->font.font,
+               .weight = (unsigned char)run->font.weight,
+               .italic = (unsigned char)run->font.italic,
+               .letter_spacing = run->font.spacing,
+               .color = color,
+               .decoration = (unsigned char)(run->decoration & 3),
+               .decoration_color = color};
+  int ok = windows_capture_text(user, builder, &t);
+  free(text);
+  return ok;
+}
+
 static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *editor) {
   (void)user;
   if (editor->w <= 0 || editor->h <= 0) {
@@ -237,47 +265,121 @@ static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *edit
       !border(builder, editor->x, editor->y, editor->w, editor->h, 1, 0xff8a8a8a)) {
     return 0;
   }
-  /* Plain single-line content without runs, selection or caret until the
-   * slice-3 text input work wires the real field renderer. */
   if (!editor->visible || !editor->text) {
     return 1;
   }
-  int length = 0;
-  while (editor->text[length] && editor->text[length] != '\n') {
-    length++;
-  }
-  if (!length) {
-    return 1;
-  }
+  int width = editor->w - editor->padding_left - editor->padding_right;
+  int height = editor->h - editor->padding_top - editor->padding_bottom;
+  width = width < 1 ? 1 : width;
+  height = height < 1 ? 1 : height;
   WindowsTextFont *font =
       windows_font(editor->font, editor->size, editor->weight, editor->italic);
   if (!font) {
     return 0;
   }
-  int width =
-      windows_text_width(font, editor->text, (size_t)length, editor->letter_spacing);
-  int left = editor->x + editor->padding_left +
-             app_editor_align_offset(
-                 editor->align,
-                 editor->w - editor->padding_left - editor->padding_right, width);
-  int top = editor->y + editor->padding_top +
-            (editor->line_height > 0
-                 ? (editor->line_height - font->ascent - font->descent) / 2
-                 : 0);
-  AppText text = {.text = (char *)editor->text,
-                  .x = left,
-                  .y = top,
-                  .size = editor->size,
-                  .font = editor->font,
-                  .weight = (unsigned char)editor->weight,
-                  .italic = (unsigned char)editor->italic,
-                  .letter_spacing = editor->letter_spacing,
-                  .color = editor->color,
-                  .clip_x = editor->x,
-                  .clip_y = editor->y,
-                  .clip_w = editor->w,
-                  .clip_h = editor->h};
-  return windows_capture_text(user, builder, &text);
+  int font_height = font->ascent + font->descent;
+  int line_height = editor->line_height > 0 ? editor->line_height : font_height;
+  int x = editor->x + editor->padding_left - editor->scroll;
+  int y = editor->y + editor->padding_top +
+          (editor->multiline ? -editor->scroll_y : (height - font_height) / 2);
+  AppClip area = {editor->x + editor->padding_left, editor->y + editor->padding_top,
+                  width, height};
+  if (editor->clipped) {
+    area = app_clip_intersect(area, editor->clip);
+  }
+  if (area.w <= 0 || area.h <= 0) {
+    return 1;
+  }
+  if (!gpu_builder_push(builder, editor->transformed ? editor->transform : NULL,
+                        &area)) {
+    return 0;
+  }
+  int ok =
+      !*editor->text || style_background_alpha(editor->bg) != 255 ||
+      gpu_builder_rect(builder, area.x, area.y, area.w, area.h, 0, 0, editor->bg, 0);
+  TextLayout layout;
+  text_layout_init_runs(&layout, editor->text, width, editor->multiline,
+                        (TextFont){editor->font, editor->size, editor->weight,
+                                   editor->italic, editor->letter_spacing},
+                        editor->runs, editor->run_count);
+  if (!editor->multiline && layout.count) {
+    x += app_editor_align_offset(
+        editor->align, width,
+        text_layout_width(&layout, layout.lines[0].start, layout.lines[0].end));
+  }
+  size_t low = editor->cursor < editor->anchor ? editor->cursor : editor->anchor;
+  size_t high = editor->cursor > editor->anchor ? editor->cursor : editor->anchor;
+  for (size_t i = 0; ok && i < layout.count; i++) {
+    TextLine line = layout.lines[i];
+    int top = y + (int)i * line_height +
+              (editor->multiline ? (line_height - font_height) / 2 : 0);
+    if (top + font_height <= area.y || top >= area.y + area.h) {
+      continue;
+    }
+    if (high > line.start && low < line.next &&
+        editor->selection_bg != STYLE_TRANSPARENT) {
+      size_t a = low > line.start ? low : line.start;
+      size_t z = high < line.end ? high : line.end;
+      a = a > line.end ? line.end : a;
+      z = z < a ? a : z;
+      int left = text_layout_width(&layout, line.start, a);
+      int right = text_layout_width(&layout, line.start, z);
+      if (high > line.end && line.next > line.end) {
+        right += 3;
+      }
+      ok = gpu_builder_rect(builder, x + left, top, right - left, font_height, 0, 0,
+                            editor->selection_bg, 0);
+    }
+    for (size_t at = line.start; ok && at < line.end;) {
+      size_t index = text_layout_run(&layout, at);
+      TextRun run = index < editor->run_count
+                        ? editor->runs[index]
+                        : (TextRun){line.end,
+                                    {editor->font, editor->size, editor->weight,
+                                     editor->italic, editor->letter_spacing},
+                                    editor->color,
+                                    0,
+                                    0};
+      size_t end = run.end < line.end ? run.end : line.end;
+      end = at < low && end > low ? low : end;
+      end = at < high && end > high ? high : end;
+      unsigned long ink = at >= low && at < high ? editor->selection_color : run.color;
+      ok = editor_span(user, builder, editor, &run, at, end,
+                       x + text_layout_width(&layout, line.start, at), top, ink);
+      at = end;
+    }
+  }
+  if (ok && editor->comp_start != editor->comp_end && layout.count) {
+    /* The input-method composition underlines like an explicit decoration,
+     * inside the line that holds its start. */
+    size_t row = text_layout_row(&layout, editor->comp_start, 0);
+    TextLine line = layout.lines[row];
+    size_t a = editor->comp_start < line.start ? line.start : editor->comp_start;
+    size_t z = editor->comp_end < line.next ? editor->comp_end : line.next;
+    if (z > line.end) {
+      z = line.end;
+    }
+    if (z > a) {
+      int left = text_layout_width(&layout, line.start, a);
+      int right = text_layout_width(&layout, line.start, z);
+      int top = y + (int)row * line_height +
+                (editor->multiline ? (line_height - font_height) / 2 : 0);
+      ok = gpu_builder_rect(builder, x + left, top + (BASELINE + 1) * font->scale,
+                            right - left, font->scale, 0, 0, editor->color, 0);
+    }
+  }
+  if (ok && layout.count) {
+    size_t row = text_layout_row(&layout, editor->cursor, editor->upstream);
+    TextLine line = layout.lines[row];
+    int caret = text_layout_width(&layout, line.start, editor->cursor);
+    int top = y + (int)row * line_height +
+              (editor->multiline ? (line_height - font_height) / 2 : 0);
+    ok = gpu_builder_rect(builder, x + caret, top, 1, font_height, 0, 0, editor->color,
+                          0);
+  }
+  text_layout_dispose(&layout);
+  gpu_builder_pop(builder);
+  return ok;
 }
 
 static int capture_image(void *user, GpuBuilder *builder, const AppImage *image) {

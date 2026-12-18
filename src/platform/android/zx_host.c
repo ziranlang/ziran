@@ -312,6 +312,24 @@ const char *platform_text_input(void) {
   return "";
 }
 
+/* System EditText owns the IME, so no in-flight composition reaches here. */
+const char *platform_composition_text(void) {
+  return "";
+}
+
+int platform_composition_caret(int *caret, int *start, int *end) {
+  if (caret) {
+    *caret = -1;
+  }
+  if (start) {
+    *start = -1;
+  }
+  if (end) {
+    *end = -1;
+  }
+  return 0;
+}
+
 /* System EditText handles these operations without going through X11's editor. */
 void platform_clipboard_write(const char *text) {
   (void)text;

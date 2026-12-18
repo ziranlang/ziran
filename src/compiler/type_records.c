@@ -8,6 +8,7 @@
  * UNKNOWN and the TypeScript text stays the accept/reject gate. */
 #include "type_records.h"
 #include "frontend.h"
+#include "c99/c99.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -1350,6 +1351,468 @@ void type_records_source(TypeRecorder *r, Frontend *f, SourceModule *m,
     }
     decl_declaration(&d);
   }
+}
+
+/* ---------- declared public types: C declarations ---------- */
+
+/* A module marks itself with zxv_declared_public() and spells its public
+   surface in ordinary C: typed prototypes and extern const declarations
+   for the exports, typedef struct records with function-pointer members,
+   enums whose enumerators name string literals, unions over
+   callback-or-nothing, and annotated typedefs as value aliases. The
+   scalars are C's own types (double is number, bool is boolean, char
+   pointers are strings, void is void, bare zx_value is any); the line
+   annotations cover what C has no word for: optional members, arrays,
+   index signatures, undefined alternatives, and declared scalar aliases.
+   Roles consume annotations in source order, so a one-line prototype maps
+   its result before its parameters. */
+
+typedef struct {
+  TypeRecorder *r;
+  Frontend *f;
+  SourceModule *m;
+  C99 *c;
+  DeclParser shim; /* the decl_* emitters only touch shim.r and shim.f */
+  const char **done; /* names this mapper itself already captured */
+  size_t done_count, done_capacity;
+  size_t depth_guard;
+} CDecl;
+
+static void cdecl_fail(CDecl *d, const char *what) {
+  zx_error("declared public type %s in %s", what,
+           d->m && d->m->path ? d->m->path : "module");
+}
+
+/* Attaches one annotation of the given name to a source line, consuming
+   it so a second member or parameter sharing the line cannot reuse it. */
+static int cdecl_annotation(CDecl *d, size_t line, const char *name) {
+  for (CAnnotation *a = d->c->annotations; a; a = a->next) {
+    if (!a->used && a->line == line && !strcmp(a->name, name)) {
+      a->used = 1;
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* The declared scalar kind an annotation on this line records, -1 when
+   none: C's own types already carry number, boolean, string and void, so
+   the annotations only cover what C has no word for. */
+static int cdecl_scalar_kind(CDecl *d, size_t line) {
+  /* Same table and order as the alias pre-pass in type_records_c99. */
+  if (cdecl_annotation(d, line, "ZX_NUMBER")) {
+    return 1;
+  }
+  if (cdecl_annotation(d, line, "ZX_STRING")) {
+    return 3;
+  }
+  if (cdecl_annotation(d, line, "ZX_BOOLEAN")) {
+    return 2;
+  }
+  if (cdecl_annotation(d, line, "ZX_UNDEFINED")) {
+    return (int)ZX_TYPE_UNDEFINED;
+  }
+  if (cdecl_annotation(d, line, "ZX_ANY")) {
+    return (int)ZX_TYPE_UNKNOWN;
+  }
+  if (cdecl_annotation(d, line, "ZX_UNKNOWN")) {
+    return (int)ZX_TYPE_TOP;
+  }
+  return -1;
+}
+
+/* The file-scope typedef naming a record, enum or value node by CType
+   identity: the public name the declaration carries. */
+static const char *cdecl_type_name(CDecl *d, CType *t) {
+  /* Typedef lookups cannot use node identity alone: each declarator builds
+     its own wrapper around the defined type, so match the shared record and
+     enumeration cores beneath the wrappers. */
+  for (CVar *v = d->c->file_scope->vars; v; v = v->next) {
+    if (v->storage != 3 || !v->type) {
+      continue;
+    }
+    if (v->type == t) {
+      return v->name;
+    }
+    if (t->kind == C_RECORD && v->type->kind == C_RECORD &&
+        t->record == v->type->record) {
+      return v->name;
+    }
+    if (t->kind == C_ENUM && v->type->kind == C_ENUM &&
+        t->enumeration == v->type->enumeration) {
+      return v->name;
+    }
+  }
+  return NULL;
+}
+
+static int cdecl_done(CDecl *d, const char *name) {
+  for (size_t i = 0; i < d->done_count; i++) {
+    if (!strcmp(d->done[i], name)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void cdecl_done_add(CDecl *d, const char *name) {
+  if (d->done_count == d->done_capacity) {
+    d->done_capacity = d->done_capacity ? d->done_capacity * 2 : 8;
+    d->done = grow(d->done, d->done_capacity, sizeof *d->done);
+  }
+  d->done[d->done_count++] = name;
+}
+
+/* The bracketed field text an indexer member reads as, matching the view
+   text the declared sections replace. */
+static const char *cdecl_indexer(CDecl *d, const char *name, const char *key) {
+  char buffer[160];
+  size_t n = strlen(name), k = strlen(key);
+  if (n + k + 5 >= sizeof buffer) {
+    cdecl_fail(d, "indexer name is too long");
+    return "[]";
+  }
+  size_t at = 0;
+  buffer[at++] = '[';
+  memcpy(buffer + at, name, n);
+  at += n;
+  buffer[at++] = ':';
+  buffer[at++] = ' ';
+  memcpy(buffer + at, key, k);
+  at += k;
+  buffer[at++] = ']';
+  return source_text(&d->f->arena, buffer, at);
+}
+
+static uint32_t cdecl_type(CDecl *d, CType *t, size_t line);
+
+/* A function type: the result first (its spelling shares the declaration
+   line with the parameters', and token order decides), then parameters
+   with their optional mask, then an array-of-any rest for C varargs. */
+static uint32_t cdecl_function(CDecl *d, CType *t, size_t result_line) {
+  if (t->param_count > 63) {
+    cdecl_fail(d, "has too many parameters");
+    return scalar(d->r, ZX_TYPE_UNKNOWN);
+  }
+  uint32_t result = cdecl_type(d, t->base, result_line);
+  uint32_t params[64];
+  uint32_t optional_mask = 0;
+  for (size_t i = 0; i < t->param_count; i++) {
+    size_t pline = t->param_lines ? t->param_lines[i] : 0;
+    params[i] = cdecl_type(d, t->params[i], pline);
+    if (cdecl_annotation(d, pline, "ZX_OPTIONAL")) {
+      optional_mask |= 1u << i;
+    }
+  }
+  uint32_t count = (uint32_t)t->param_count;
+  if (t->variadic) {
+    uint32_t mark = d->r->pending_count;
+    emit(d->r, ZX_TYPE_ARRAY);
+    emit(d->r, scalar(d->r, ZX_TYPE_UNKNOWN));
+    params[count++] = intern_at(d->r, mark);
+  }
+  return decl_signature(&d->shim, params, count, result, optional_mask);
+}
+
+/* An enum reads as a union of its enumerators' string literals, each
+   stripped of the enum-name prefix the C spelling carries. */
+static uint32_t cdecl_enum(CDecl *d, CType *t) {
+  const char *name = cdecl_type_name(d, t);
+  if (name && cdecl_done(d, name)) {
+    return named(d->r, d->f, name);
+  }
+  if (t->enumeration && t->enumeration->count > 64) {
+    cdecl_fail(d, "enum has too many enumerators");
+    return scalar(d->r, ZX_TYPE_UNKNOWN);
+  }
+  uint32_t members[64];
+  size_t count = 0;
+  /* The parser prepends enumerators, so collect first and emit in source
+     order. */
+  for (CEnumerator *it = t->enumeration ? t->enumeration->members : NULL; it;
+       it = it->next) {
+    const char *lit = it->name;
+    if (name) {
+      size_t n = strlen(name);
+      if (!strncmp(it->name, name, n) && it->name[n] == '_') {
+        lit = it->name + n + 1;
+      }
+    }
+    members[count++] = decl_literal(&d->shim, 3, lit);
+  }
+  {
+    size_t lo = 0, hi = count ? count - 1 : 0;
+    while (lo < hi) {
+      uint32_t swap = members[lo];
+      members[lo] = members[hi];
+      members[hi] = swap;
+      lo++;
+      hi--;
+    }
+  }
+  uint32_t mark = d->r->pending_count;
+  emit(d->r, ZX_TYPE_UNION);
+  emit(d->r, (uint32_t)count);
+  for (size_t k = 0; k < count; k++) {
+    emit(d->r, members[k]);
+  }
+  uint32_t at = intern_at(d->r, mark);
+  if (!name) {
+    return at;
+  }
+  cdecl_done_add(d, name);
+  decl_mark(&d->shim, name);
+  uint32_t alias = decl_alias(d->r, name, at);
+  decl_register(&d->shim, name, alias);
+  return named(d->r, d->f, name);
+}
+
+/* A union reads as a union of its member types; a named union registers
+   under its typedef as an alias, the shape the views print. */
+static uint32_t cdecl_union(CDecl *d, CType *t, const char *name) {
+  if (name && cdecl_done(d, name)) {
+    return named(d->r, d->f, name);
+  }
+  size_t alternatives = 0;
+  for (CMember *memb = t->record ? t->record->members : NULL; memb;
+       memb = memb->next) {
+    alternatives++;
+  }
+  if (alternatives > 64) {
+    cdecl_fail(d, "union has too many alternatives");
+    return scalar(d->r, ZX_TYPE_UNKNOWN);
+  }
+  uint32_t members[64];
+  size_t count = 0;
+  for (CMember *memb = t->record ? t->record->members : NULL; memb;
+       memb = memb->next) {
+    members[count++] = cdecl_type(d, memb->type, memb->line);
+  }
+  uint32_t mark = d->r->pending_count;
+  emit(d->r, ZX_TYPE_UNION);
+  emit(d->r, (uint32_t)count);
+  for (size_t k = 0; k < count; k++) {
+    emit(d->r, members[k]);
+  }
+  uint32_t at = intern_at(d->r, mark);
+  if (!name) {
+    return at;
+  }
+  cdecl_done_add(d, name);
+  decl_mark(&d->shim, name);
+  uint32_t alias = decl_alias(d->r, name, at);
+  decl_register(&d->shim, name, alias);
+  return named(d->r, d->f, name);
+}
+
+/* A struct reads as a named object record; members carry the annotations
+   recorded on their lines. An anonymous struct stays inline, unnamed. */
+static uint32_t cdecl_record(CDecl *d, CType *t) {
+  CRecord *rec = t->record;
+  const char *name = cdecl_type_name(d, t);
+  if (!name && rec && rec->tag && !rec->is_union) {
+    name = rec->tag;
+  }
+  if (name && cdecl_done(d, name)) {
+    return named(d->r, d->f, name);
+  }
+  if (rec && rec->is_union) {
+    return cdecl_union(d, t, name);
+  }
+  if (!rec || !rec->complete) {
+    cdecl_fail(d, name ? name : "anonymous struct is incomplete");
+    return scalar(d->r, ZX_TYPE_UNKNOWN);
+  }
+  if (name) {
+    cdecl_done_add(d, name);
+    decl_mark(&d->shim, name);
+  }
+  const char **fields = NULL;
+  uint32_t *types = NULL;
+  unsigned char *optional = NULL;
+  size_t capacity = 0, count = 0;
+  for (CMember *memb = rec->members; memb; memb = memb->next) {
+    if (count == capacity) {
+      capacity = capacity ? capacity * 2 : 8;
+      fields = (const char **)grow((void *)fields, capacity, sizeof *fields);
+      types = grow(types, capacity, sizeof *types);
+      optional = grow(optional, capacity, sizeof *optional);
+    }
+    size_t line = memb->line;
+    const char *field = memb->name;
+    const char *key = NULL;
+    if (cdecl_annotation(d, line, "ZX_STRING_INDEX")) {
+      key = "string";
+    } else if (cdecl_annotation(d, line, "ZX_NUMBER_INDEX")) {
+      key = "number";
+    }
+    int is_array = cdecl_annotation(d, line, "ZX_ARRAY");
+    unsigned char opt = (unsigned char)cdecl_annotation(d, line, "ZX_OPTIONAL");
+    uint32_t mt = cdecl_type(d, memb->type, line);
+    if (is_array) {
+      uint32_t mark = d->r->pending_count;
+      emit(d->r, ZX_TYPE_ARRAY);
+      emit(d->r, mt);
+      mt = intern_at(d->r, mark);
+    }
+    if (key) {
+      field = cdecl_indexer(d, memb->name, key);
+      opt = 1;
+    }
+    fields[count] = field;
+    types[count] = mt;
+    optional[count] = opt;
+    count++;
+  }
+  uint32_t at = decl_record(&d->shim, name, fields, types, optional, count);
+  free((void *)fields);
+  free(types);
+  free(optional);
+  if (name) {
+    decl_register(&d->shim, name, at);
+    return named(d->r, d->f, name);
+  }
+  return at;
+}
+
+static uint32_t cdecl_type(CDecl *d, CType *t, size_t line) {
+  if (!t || d->depth_guard >= TYPE_RECORD_MAX_DEPTH) {
+    return scalar(d->r, ZX_TYPE_UNKNOWN);
+  }
+  switch (t->kind) {
+  case C_VALUE: {
+    int kind = cdecl_scalar_kind(d, line);
+    return scalar(d->r, kind < 0 ? (int)ZX_TYPE_UNKNOWN : kind);
+  }
+  case C_BOOL:
+    return scalar(d->r, 2);
+  case C_CHAR:
+  case C_SCHAR:
+  case C_UCHAR:
+  case C_SHORT:
+  case C_USHORT:
+  case C_INT:
+  case C_UINT:
+  case C_LONG:
+  case C_ULONG:
+  case C_LLONG:
+  case C_ULLONG:
+  case C_FLOAT:
+  case C_DOUBLE:
+    return scalar(d->r, 1);
+  case C_VOID:
+    return scalar(d->r, 0);
+  case C_ENUM:
+    return cdecl_enum(d, t);
+  case C_RECORD:
+    return cdecl_record(d, t);
+  case C_ARRAY: {
+    if (t->base && t->base->kind == C_CHAR) {
+      return scalar(d->r, 3); /* a C character buffer reads as text */
+    }
+    d->depth_guard++;
+    uint32_t element = cdecl_type(d, t->base, line);
+    d->depth_guard--;
+    uint32_t mark = d->r->pending_count;
+    emit(d->r, ZX_TYPE_ARRAY);
+    emit(d->r, element);
+    return intern_at(d->r, mark);
+  }
+  case C_POINTER: {
+    CType *base = t->base;
+    if (base && base->kind == C_CHAR) {
+      return scalar(d->r, 3); /* a C string reads as text */
+    }
+    if (base && base->kind == C_FUNCTION) {
+      d->depth_guard++;
+      uint32_t fn = cdecl_function(d, base, line);
+      d->depth_guard--;
+      return fn;
+    }
+    return scalar(d->r, ZX_TYPE_UNKNOWN); /* an opaque pointer stays dynamic */
+  }
+  case C_FUNCTION: {
+    d->depth_guard++;
+    uint32_t fn = cdecl_function(d, t, line);
+    d->depth_guard--;
+    return fn;
+  }
+  default:
+    return scalar(d->r, ZX_TYPE_UNKNOWN);
+  }
+}
+
+void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
+  if (!c || !c->declared_public || !c->exports || !c->file_scope) {
+    return;
+  }
+  r->f = f;
+  r->module = m;
+  CDecl d;
+  memset(&d, 0, sizeof d);
+  d.r = r;
+  d.f = f;
+  d.m = m;
+  d.c = c;
+  d.shim.r = r;
+  d.shim.f = f;
+  /* Declared scalar aliases: an annotated typedef registers under its own
+     name, the shape the views print. */
+  static const struct {
+    const char *name;
+    uint32_t kind;
+  } scalar_annotations[] = {{"ZX_NUMBER", 1},
+                            {"ZX_STRING", 3},
+                            {"ZX_BOOLEAN", 2},
+                            {"ZX_UNDEFINED", ZX_TYPE_UNDEFINED},
+                            {"ZX_ANY", ZX_TYPE_UNKNOWN},
+                            {"ZX_UNKNOWN", ZX_TYPE_TOP}};
+  for (CVar *v = c->file_scope->vars; v; v = v->next) {
+    if (v->storage != 3 || !v->name || cdecl_done(&d, v->name)) {
+      continue;
+    }
+    int found = -1;
+    for (size_t s = 0; s < sizeof scalar_annotations / sizeof *scalar_annotations;
+         s++) {
+      if (cdecl_annotation(&d, v->line, scalar_annotations[s].name)) {
+        found = (int)s;
+        break;
+      }
+    }
+    if (found < 0) {
+      continue;
+    }
+    cdecl_done_add(&d, v->name);
+    decl_mark(&d.shim, v->name);
+    uint32_t at =
+        decl_alias(d.r, v->name, scalar(d.r, scalar_annotations[found].kind));
+    decl_register(&d.shim, v->name, at);
+  }
+  for (CExport *e = c->exports; e; e = e->next) {
+    /* The export's own file-scope declaration carries its declared type;
+       an export bound to a bare expression keeps what inference reached. */
+    CVar *var = NULL;
+    for (CVar *v = c->file_scope->vars; v; v = v->next) {
+      if (v->is_global && v->name && !strcmp(v->name, e->name)) {
+        var = v;
+        break;
+      }
+    }
+    if (!var || !var->type) {
+      continue;
+    }
+    CType *t = var->type;
+    if (t->kind == C_VALUE) {
+      int kind = cdecl_scalar_kind(&d, var->line);
+      if (kind < 0) {
+        continue; /* bare zx_value, no declared kind: inference keeps it */
+      }
+      decl_sign(&d.shim, e->name, scalar(d.r, (uint32_t)kind));
+      continue;
+    }
+    decl_sign(&d.shim, e->name, cdecl_type(&d, t, var->line));
+  }
+  free(d.done);
 }
 
 uint32_t type_records_signature(TypeRecorder *r, const char *name) {

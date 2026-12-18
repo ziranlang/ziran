@@ -322,7 +322,13 @@ static void add_param(C99 *c, CType *fn, CType *param) {
       memcpy(params, fn->params, n * sizeof *params);
     }
     fn->params = params;
+    size_t *lines = node_memory(c, (n ? 2 * n : 1) * sizeof *lines);
+    if (n) {
+      memcpy(lines, fn->param_lines, n * sizeof *lines);
+    }
+    fn->param_lines = lines;
   }
+  fn->param_lines[fn->param_count] = 0;
   fn->params[fn->param_count++] = param;
 }
 
@@ -358,6 +364,9 @@ static CRecord *record_specifier(C99 *c, int is_union, const char *tag) {
                 is_union ? "union" : "struct", tag ? tag : record->tag);
     }
     while (!accept(c, '}')) {
+      /* Record declarations carry line annotations, so a member's line must
+       * be the line its own tokens start on, not the previous token's. */
+      size_t member_line = kind(c) == C_TOK_END ? c->line : peek(c)->line;
       CType *base = parse_type_name(c);
       if (!base) {
         c99_error(c, c->line, c->file, "member type expected");
@@ -389,7 +398,8 @@ static CRecord *record_specifier(C99 *c, int is_union, const char *tag) {
         *m = (CMember){.name = member_name,
                        .type = member_type,
                        .bit_field = bit_field,
-                       .bit_width = bit_width};
+                       .bit_width = bit_width,
+                       .line = member_line};
         if (!record->members) {
           record->members = m;
         } else {
@@ -748,6 +758,9 @@ static void parameter_list(C99 *c, CType *fn) {
       declare(c, "__c_va_base", pointer_to(c, c99_int_type(C_UCHAR)), 0);
       break;
     }
+    /* Same rule as members: the parameter's own first token carries its line
+     * for line annotations. Keep one annotated parameter per line. */
+    size_t param_line = kind(c) == C_TOK_END ? c->line : peek(c)->line;
     CType *param_base = parse_type_name(c);
     if (!param_base) {
       c99_error(c, c->line, c->file, "parameter type expected");
@@ -768,6 +781,7 @@ static void parameter_list(C99 *c, CType *fn) {
       declare(c, param_name, param_type, 0);
     }
     add_param(c, fn, param_type);
+    fn->param_lines[fn->param_count - 1] = param_line;
     if (accept(c, ',')) {
       continue;
     }
@@ -2225,6 +2239,8 @@ void c99_frontend(C99 *c) {
   c->line = 1;
   c->file = NULL;
   c->return_slot = NULL;
+  c->annotations = NULL;
+  c->declared_public = 0;
 }
 
 /* The ZX launcher supplies no application arguments. Adapt the two-argument
@@ -2293,7 +2309,13 @@ static void module_bindings(C99 *c, CFn *fn) {
         call->a->kind != CX_NAME) {
       continue;
     }
-    if (!strcmp(call->a->text, "__zxv_type_source")) {
+    if (!strcmp(call->a->text, "__zxv_declared_public")) {
+      if (c->declared_public) {
+        c99_error(c, call->line, call->file, "duplicate declared-public marker");
+      }
+      c->declared_public = 1;
+      call->integer = 1;
+    } else if (!strcmp(call->a->text, "__zxv_type_source")) {
       if (c->type_source) {
         c99_error(c, call->line, call->file, "duplicate module type declarations");
       }

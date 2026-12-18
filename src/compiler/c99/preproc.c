@@ -722,6 +722,17 @@ static void invoke_macro(C99 *c, CPreproc *p, CMacro *m, CTok name_token, CTok *
   free(arg_counts);
 }
 
+/* Declared-type annotations: the macros expand empty for a plain C build,
+   so the preprocessor records where each expanded instead — the parser
+   attaches the marker to the declaration on that line. */
+static int annotation_name(const char *text) {
+  return !strcmp(text, "ZX_OPTIONAL") || !strcmp(text, "ZX_ARRAY") ||
+         !strcmp(text, "ZX_STRING_INDEX") || !strcmp(text, "ZX_NUMBER_INDEX") ||
+         !strcmp(text, "ZX_UNDEFINED") || !strcmp(text, "ZX_ANY") ||
+         !strcmp(text, "ZX_UNKNOWN") || !strcmp(text, "ZX_STRING") ||
+         !strcmp(text, "ZX_NUMBER") || !strcmp(text, "ZX_BOOLEAN");
+}
+
 static void expand_stream(C99 *c, CPreproc *p, CTok *tokens, size_t count) {
   if (p->depth > 200) {
     c99_error(c, tokens[0].line, tokens[0].file, "macro expansion nested too deeply");
@@ -739,6 +750,27 @@ static void expand_stream(C99 *c, CPreproc *p, CTok *tokens, size_t count) {
       CMacro *m = macro_find(p, t.text);
       if (m && !hidden(&t, m->name)) {
         if (!m->is_function) {
+          if (annotation_name(t.text)) {
+            CAnnotation *a = malloc(sizeof *a);
+            if (!a) {
+              zx_error("out of memory");
+            }
+            a->name = t.text;
+            a->line = t.line;
+            a->used = 0;
+            a->next = NULL;
+            if (c->annotations) {
+              CAnnotation *last = c->annotations;
+              while (last->next) {
+                last = last->next;
+              }
+              last->next = a;
+            } else {
+              c->annotations = a;
+            }
+            i++;
+            continue;
+          }
           /* Object-like: splice a copied body with the token's hideset plus
            * this macro, then rescan. */
           CTok *body = malloc((m->body_count + 1) * sizeof *body);

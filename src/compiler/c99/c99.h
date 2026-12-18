@@ -28,6 +28,7 @@ struct CMember {
   size_t offset;
   int bit_field;
   unsigned bit_width, bit_offset;
+  size_t line;
   CMember *next;
 };
 
@@ -89,6 +90,7 @@ struct CType {
   size_t count; /* array element count, 0 while incomplete */
   int variadic;
   CType **params;
+  size_t *param_lines; /* per-parameter source line, for annotations */
   size_t param_count;
   CRecord *record;
   CEnum *enumeration;
@@ -315,6 +317,17 @@ typedef struct CExport {
   struct CExport *next;
 } CExport;
 
+/* Declared-type annotations (ZX_OPTIONAL, ZX_ARRAY, ZX_STRING_INDEX,
+   ZX_NUMBER_INDEX, ZX_UNDEFINED, ZX_ANY, ZX_UNKNOWN): recorded by the
+   preprocessor where the macro expands, because the expansion itself is
+   empty in a plain C build. */
+typedef struct CAnnotation {
+  const char *name;
+  size_t line;
+  unsigned char used; /* consumed by the declared-type mapper */
+  struct CAnnotation *next;
+} CAnnotation;
+
 struct C99 {
   Frontend *frontend;
   SourceModule *module;
@@ -335,6 +348,8 @@ struct C99 {
   const char *file;
   CVar *return_slot;
   CScope *file_scope; /* set by c99_parse; lowering walks it for globals */
+  CAnnotation *annotations; /* declared-type markers in source order */
+  int declared_public; /* zxv_declared_public seen in the module initializer */
 };
 
 void c99_frontend(C99 *c);

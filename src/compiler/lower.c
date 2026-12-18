@@ -313,6 +313,61 @@ static uint32_t call_member(Function *f, Node *call, uint32_t receiver, Chain *c
 
 static uint32_t chain_call(Function *, Node *, Chain *);
 
+/* The function id a call can target directly: a plain identifier reading a
+   capture-free function declaration that no write in the module tree can
+   rebind, in this module, outside an optional chain. Zero when none. */
+static uint32_t direct_callee(Function *f, Symbol *resolved, int method,
+                              int spreads, int optional) {
+  if (method || spreads || optional || !resolved || resolved->written) {
+    return 0;
+  }
+  if (resolved->module && resolved->module != f->module) {
+    return 0;
+  }
+  return resolved->declaration && resolved->declaration->direct_ready
+             ? resolved->declaration->function_index
+             : 0;
+}
+
+/* The linked graph accepts a direct call only when every declared parameter's
+   argument carries a provable value type and the operand count matches the
+   signature exactly. A typed unbox proves numbers and booleans, and stops
+   cleanly when a caller violates the declared contract. Other declared kinds
+   have no proving operation, so such sites stay dynamic calls. */
+static int direct_arguments(Function *f, Type *fn, Words *args, uint32_t direct) {
+  if (!direct || fn->rest || fn->takes_arguments ||
+      args->count - 1 != fn->arity) {
+    return 0;
+  }
+  /* Every parameter needs a proving operation before any argument is
+     wrapped; a callee whose signature types a parameter as anything other
+     than number or boolean takes no matching typed signature and the call
+     stays dynamic (boxed arguments). */
+  for (size_t k = 0; k < fn->arity; k++) {
+    Type *parameter = fn->parameters[k];
+    if (parameter->optional) {
+      continue;
+    }
+    int kind = signature_kind(parameter);
+    if (kind != ZX_NUMBER && kind != ZX_BOOLEAN) {
+      return 0;
+    }
+  }
+  for (size_t k = 0; k < fn->arity; k++) {
+    Type *parameter = fn->parameters[k];
+    if (parameter->optional) {
+      continue;
+    }
+    int kind = signature_kind(parameter);
+    if (kind == ZX_NUMBER) {
+      args->data[k + 1] = TEMP(f, TYPED_UNBOX, V3_F64, args->data[k + 1]);
+    } else {
+      args->data[k + 1] = TEMP(f, TYPED_UNBOX, V3_BOOL, args->data[k + 1]);
+    }
+  }
+  return 1;
+}
+
 static uint32_t chain_expr(Function *f, Node *n, Chain *chain) {
   if (n->kind == N_NON_NULL || n->kind == N_CAST) {
     return chain_expr(f, n->a, chain);
@@ -384,6 +439,18 @@ static uint32_t chain_call(Function *f, Node *original, Chain *chain) {
     return expression(f, &call);
   }
   int method = n->a->kind == N_GET && builtin_method(f, n);
+  int spreads = 0;
+  for (Node *a = n->items; a; a = a->next) {
+    if (a->flags & F_SPREAD) {
+      spreads = 1;
+    }
+  }
+  /* A plain identifier calling a capture-free function declaration that no
+     write can rebind targets the emitted function directly: the runtime
+     calls it by id, skipping the binding read and dynamic dispatch. */
+  uint32_t direct =
+      direct_callee(f, n->a->kind == N_NAME ? n->a->symbol : NULL, method, spreads,
+                    (n->flags & F_OPTIONAL) || chain != NULL);
   uint32_t receiver;
   if (n->a->kind == N_GET || n->a->kind == N_INDEX) {
     Node *base_node = n->a->a;
@@ -405,15 +472,11 @@ static uint32_t chain_call(Function *f, Node *original, Chain *chain) {
       }
     }
   } else {
-    receiver = chain_member(n->a) ? chain_expr(f, n->a, chain) : expression(f, n->a);
+    receiver = direct ? direct
+               : chain_member(n->a) ? chain_expr(f, n->a, chain)
+                                    : expression(f, n->a);
     if (n->flags & F_OPTIONAL) {
       chain_guard(f, receiver, chain);
-    }
-  }
-  int spreads = 0;
-  for (Node *a = n->items; a; a = a->next) {
-    if (a->flags & F_SPREAD) {
-      spreads = 1;
     }
   }
   if (spreads) {
@@ -468,7 +531,8 @@ static uint32_t chain_call(Function *f, Node *original, Chain *chain) {
     }
   }
   uint32_t result =
-      temporary(f, method ? ZX_OP_METHOD : ZX_OP_CALL, args.data, args.count);
+      temporary(f, direct ? ZX_OP_DIRECT : method ? ZX_OP_METHOD : ZX_OP_CALL,
+                args.data, args.count);
   free(args.data);
   return result;
 }
@@ -1435,6 +1499,15 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
   }
   finish(&child);
   uint32_t raw = close_child(f, &child, node);
+  /* A capture-free definition can be called directly by id: the runtime
+     rebuilds its closure from the function table alone. Async and generator
+     bodies carry a special result or wrapper the direct path would skip, and
+     JavaScript argument counts are not checked, so only typed source with an
+     exact call shape qualifies. */
+  node->function_index = child.index;
+  node->direct_ready = child.ncaptures == 0 &&
+                       !(node->flags & (F_ASYNC | F_GENERATOR)) &&
+                       !frontend_javascript(f->module);
   /* In JavaScript a callee can flow through a variable without a static
    * signature. TypeScript methods with optional parameters can also be
    * called indirectly, including via the iterator protocol. */
@@ -2601,7 +2674,11 @@ static uint32_t expression(Function *f, Node *n) {
       }
       return temporary(f, ZX_OP_GUARDED, range, count);
     }
-    push(&args, callee);
+    /* A plain identifier calling a capture-free function declaration that no
+       write in the module can rebind calls the emitted function by id. */
+    uint32_t direct =
+        direct_callee(f, callee_symbol, method, spreads, n->flags & F_OPTIONAL);
+    push(&args, direct ? direct : callee);
     if (method) {
       push(&args, frontend_name(f->frontend, n->a->text));
     }
@@ -2609,15 +2686,25 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t value = expression(f, a);
       push(&args, value);
     }
+    Type *fn = NULL;
     if (id < 0 && !method &&
         !(n->a->kind == N_GET && n->a->a->type && n->a->a->type->name &&
           (!strcmp(n->a->a->type->name, "Date") ||
            !strcmp(n->a->a->type->name, "ArrayIterator")))) {
-      Type *fn = frontend_infer(f->frontend, n->scope, n->a);
+      fn = frontend_infer(f->frontend, n->scope, n->a);
       size_t fixed = fn->takes_arguments ? 0 : fn->arity - (fn->rest ? 1 : 0);
       for (size_t i = args.count - 1; i < fixed; i++) {
         push(&args, undefined(f));
       }
+      /* A direct call must match the declared signature exactly; a site the
+         linked graph cannot prove stays a dynamic call. */
+      if (direct && !direct_arguments(f, fn, &args, direct)) {
+        args.data[0] = callee;
+        direct = 0;
+      }
+    } else if (direct) {
+      args.data[0] = callee;
+      direct = 0;
     }
     int guard =
         !method ? python_guard(f->module, callee_symbol, n->items, args.count) : -1;
@@ -2630,9 +2717,10 @@ static uint32_t expression(Function *f, Node *n) {
       args.data[0] = guard;
     }
     uint32_t result = temporary(f,
-                                guard >= 0 ? ZX_OP_GUARDED
-                                : method   ? ZX_OP_METHOD
-                                           : ZX_OP_CALL,
+                                direct ? ZX_OP_DIRECT
+                                : guard >= 0 ? ZX_OP_GUARDED
+                                : method     ? ZX_OP_METHOD
+                                             : ZX_OP_CALL,
                                 args.data, args.count);
     free(args.data);
     if ((n->flags & F_CONSTRUCT) &&
@@ -3630,8 +3718,67 @@ static void lower_script(Function *init, SourceModule *module) {
   }
 }
 
+/* A direct call targets one emitted function by id. The callee must keep the
+   same binding for the program's whole run, so the module tree is scanned
+   once for writes to every binding before lowering. */
+static void mark_written(Symbol *symbol) {
+  if (symbol) {
+    symbol->written = 1;
+  }
+}
+
+/* Every name reachable inside a write target loses direct-call eligibility,
+   including names a pattern reads on the way to its targets. */
+static void mark_written_names(Node *node) {
+  if (!node) {
+    return;
+  }
+  if (node->kind == N_NAME) {
+    mark_written(node->symbol);
+    return;
+  }
+  mark_written_names(node->a);
+  mark_written_names(node->b);
+  mark_written_names(node->c);
+  mark_written_names(node->d);
+  for (Node *item = node->items; item; item = item->next) {
+    mark_written_names(item);
+  }
+}
+
+static void mark_writes(Node *node) {
+  if (!node) {
+    return;
+  }
+  if (node->kind == N_BINARY && parse_assignment_operator(node->text)) {
+    /* A member or index write rebinds no binding; only a bare name or a
+       destructuring pattern on the left side can. */
+    if (node->a && (node->a->kind == N_NAME || node->a->kind == N_ARRAY ||
+                    node->a->kind == N_OBJECT)) {
+      mark_written_names(node->a);
+    }
+  } else if ((node->kind == N_UNARY || node->kind == N_POSTFIX) &&
+             (!strcmp(node->text, "++") || !strcmp(node->text, "--")) &&
+             node->a && node->a->kind == N_NAME) {
+    mark_written(node->a->symbol);
+  } else if ((node->kind == N_FOR_OF || node->kind == N_FOR_IN) && node->a &&
+             node->a->kind == N_VARIABLES && (node->a->flags & F_VAR) &&
+             node->a->items) {
+    /* An existing binding as the loop target is written every iteration. */
+    mark_written_names(node->a->items->a);
+  }
+  mark_writes(node->a);
+  mark_writes(node->b);
+  mark_writes(node->c);
+  mark_writes(node->d);
+  for (Node *item = node->items; item; item = item->next) {
+    mark_writes(item);
+  }
+}
+
 void frontend_lower(Frontend *frontend, SourceModule *module) {
   Function f;
+  mark_writes(module->tree);
   start(&f, frontend, module, NULL, "<init>", 0);
   frontend->runtime->program.modules[module->index].init = f.index;
   Scope *globals = module->scope->parent;

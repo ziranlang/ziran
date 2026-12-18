@@ -69,20 +69,49 @@ to the package server — every URL answers 404 as of 21:10. That is the
 content-release step on owner infra; until it lands, downloads fail with the
 slice shown as failed, never wrong bytes.
 
-## Moto verification (blocked on the insets-lane handover)
+## Moto after-verification (done 12-18 03:2x–03:5x, handover build)
 
-The Moto e6 play (ZE2223BQZT) BEFORE evidence is captured and handed to the
-insets lane: screenshot at
-`/mnt/storage/Projects/waozi/practice/plans/insets/before-main.png`, pixel
-analysis (content correctly padded — scene starts at y=53; the defect is
-scene-colored bar areas + dark icons), window dump facts, and the uncommitted
-ZxActivity.java fix in the shared tree (configure-once black bars + light
-icons), which that lane may keep, rework or drop. The Moto stays untouched
-from this lane until the insets lane reports its fix installed. The AFTER
-run — printing, typing/IME, dialogs, Practice playback + downloaded voice
-pack, and the frame-time before/after against the 12-16 baseline
-(93.18% janky, p50 23 / p90 32 / p95 36 ms) — runs the moment the Moto is
-free.
+On the insets lane's handover build — Breeze xyz.waozi.inbe.debug 0.1.23-dev
+(versionCode 31, 32-bit layout fix f4290610f + black-bar/inset fix
+88779744d), Moto e6 play ZE2223BQZT:
+
+- **Lesson playback works.** Three complete lessons on this build: two on
+  the default English female voice pre-handover (0m48s, 1m07s) and "Neck
+  turns and nods" (0m47s) during this verification. Cues advance, the figure
+  animates, an app AAudio player sits in state:started during playback, the
+  Results screen appears, and results were discarded to leave owner data
+  alone.
+- **Non-default voices fail cleanly, not crash.** Male voice picked in the
+  customize sheet (the customize sheet also opened from the card's Customize
+  button after earlier coordinate misses), then a Free tai chi lesson played
+  end-to-end while the unpublished male slice 404'd: narration stays silent,
+  the lesson still completes to Results. Female voice restored afterwards.
+- **Printing doesn't crash.** Diary's Print settings dialog opens fully
+  drawn (dates, days-per-page, layout, prefill), scrolls with the IME up
+  without blanking, "Print selected pass" hands off to the system print
+  preview which renders the page (1/1, Diary 2027-01-01—2027-01-31), back
+  returns with the dialog's scroll position intact, Close works.
+- **IME typing works.** Typed, deleted 5, retyped, then cleared 20+ chars
+  in the Diary editor; composition, cursor and Gboard suggestions stayed
+  consistent; test text removed afterwards.
+- **Dialogs open and close.** Lessons dialog, player settings, customize
+  sheet, print dialog and the system print preview all opened/closed clean.
+- **Frame times: the baseline instrument no longer applies.** gfxinfo's
+  frame counter registers ZERO frames on this build (the custom-GL
+  SurfaceView never feeds HWUI's profiler), so the 0.1.21 baseline numbers
+  (93.18% janky, p50 23 / p90 32 / p95 36 ms, 308 frames on the same swipe
+  script) have no apples-to-apples successor on vc31. Measured instead at
+  the display with SurfaceFlinger present timestamps: under the identical
+  8-swipe script the static Practice card presents 0 frames (render-on-demand;
+  the old build burned 308 frames there), and scroll bursts pace at
+  p50 69 / p90 87 ms (~14 fps) with about two presents per swipe gesture.
+  During lesson playback the buffer queue reports fps=1.5–3.0 with the
+  figure animating. Scrolling and playback are still low-fps on this device;
+  the remaining lever is the runtime render loop, not pack sizes.
+- **Crash summary:** zero FATAL/AndroidRuntime lines in the full error-level
+  logcat capture across the whole session (the only "FATAL" grep hits were
+  my own adb command lines echoed into the log). The working build stays
+  installed; Diary left clean; voice back on the default.
 
 ## Pixel 4a (passive only)
 

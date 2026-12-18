@@ -207,6 +207,22 @@ export const lifecycle: Probe[] = [
     ]
   })),
   {
+    // The library's JSXFormEvent makes a text onChange receive the event
+    // object, so an annotated structural parameter type-checks.
+    id: "textarea-change-annotated-form-event",
+    feature: "useState",
+    source: `function App() {
+        const [text, set] = useState("AB");
+        return <div>
+          <textarea id="edit" rows={3} value={text}
+            onChange={(event: { target: { value: string } }) => set(event.target.value)} />
+          <p id="probe">{text}</p>
+        </div>;
+      }`,
+    steps: [{ fill: "#edit", value: "ABC" }],
+    expected: ["AB", "ABC"]
+  },
+  {
     id: "pending-request-ignore-stale-result",
     feature: "useEffect",
     imports: ["useState"],

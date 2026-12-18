@@ -158,3 +158,83 @@ overwrote the untracked root ziran.toml with a scratch manifest and could
 not recover the original content; I removed the file rather than leave
 scratch config behind. Untracked, so nothing in git history was affected;
 if the file held something wanted, say so and it goes back in.
+
+## Direct-call WIP reverted from the shared tree (2026-12-17 ~22:10)
+
+Coordinator assignment `main-direct-call-abi-1217-1`: images built with the
+shared WIP compiler SEGV on the Moto inside `zx_mesh_start_account_operation`
+— unboxed argument registers (my `TYPED_UNBOX` wraps at call sites) reach a
+callee expecting boxed ZxValues; the load-time lane proved the mismatch
+(image a committed 601adb80… vs image b WIP fd43ab33…, 8099/23089 functions
+differ). Per option 2 of the assignment:
+
+- WIP saved: /mnt/storage/Projects/tmp/ts-direct-calls.patch
+  (sha256 314b17a4d17e…; lower.c.wip / source.h.wip backups beside it).
+- `src/compiler/lower.c` + `src/compiler/source.h` restored from HEAD
+  (both files carried only my hunks — verified before staging would have
+  mattered; git diff now empty).
+- Shared `build/ziran-compile` rebuilt from the clean tree; emit-native on
+  the typed mix.ts shows 0 direct-call sites (WIP emitted 7).
+- Breeze rebuilt (`build ../waozi/breeze/app.tsx` from the ziran repo):
+  sha256 601adb8051d79ac58ce451bb232b031ab0333ca7c8d2cca4ad89f2f549ae741c,
+  byte-identical to the committed compiler's image a.
+
+Evidence gathered while the WIP was live (private build, reverted binary
+state): solo rerun of `coverage:typescript` finished 2144/2144, 0 fail —
+every earlier failure was a contention artifact (spawnSync 60 s timeout
+under concurrent gcc load); solo suites only from now on. `make check` and
+the Practice launch gate (`ziran run .` from the app project — provider
+resolution needs the project dir as app_root) also passed on the WIP.
+
+Root-cause hypothesis for the SEGV: an import alias of a C-module function
+resolves to a declaration whose closure marking saw ncaptures == 0, so
+`direct_ready` marked a native-ABI stub; the runtime's direct path then
+passes raw unboxed registers where the C function expects boxed ZxValues.
+Compiler-side fix to develop: direct-call eligibility must exclude native
+or cross-module stubs structurally, not just `resolved->module` when it is
+NULL. Development from here: patch applied only for private BUILD_DIR test
+builds, then reversed, per the coordinator's standing rule that generated
+code must be correct at every save.
+
+## ABI-rule evidence: direct path already excludes C callees (2026-12-17 ~23:15)
+
+Development vehicle: /mnt/storage/Projects/tmp/ts-dev (clean HEAD + the saved
+patch; private BUILD_DIR work/infer/build; the binary needs ZIRAN_ROOT set
+because root() requires <root>/build as the executable's parent directory).
+Builds from the dev copy initially produced byte-identical images to clean —
+the make had silently considered stale objects up to date after a stray
+`touch` of the shared tree's sources; rebuilt for real (WIP sha 5f7ff7b5…,
+clean 7e891ae9…).
+
+1. Instrumented trace (ZIRAN_TRACE_DIRECT on the dev copy): direct_callee
+   fires 2839 times on Breeze and repeatedly on Practice — every hit is
+   node_kind=7 (N_FUNCTION) declared in the caller's own module. Zero hits
+   are import aliases of C-module functions; .d.ts bindings and C-export
+   synthetic nodes never pass through closure(), so they never receive
+   direct_ready or function_index. The coordinator's stated root cause
+   ("import aliases marked direct_ready, native stubs have 0 captures") does
+   not reproduce against the current patch.
+2. IR cross-reference on Breeze (WIP emit-native): 20531 DIRECT call sites,
+   10 distinct targets, 0 overlap with the 52 functions that emit the NATIVE
+   helper. No DIRECT edge reaches a native-ABI entry.
+3. Runtime reading: the interpreter DIRECT handler passes tagged registers;
+   zx_run_pack (packed leaf) bails on any non-self call; the typed-native AOT
+   keeps the ABI through the typed[] fixed-point (llvm.c typed_functions:
+   ZX_OP_DIRECT requires typed[callee]). direct_arguments wraps arguments
+   only when a real direct callee exists.
+4. WIP-built Breeze (3ae36891c289d8fa, current modules) runs alive on a
+   private x86 display via the compiler run mode; clean-built image behaves
+   the same.
+
+Confound: the shared working tree carries other lanes' in-flight hunks —
+llvm.c 286 lines (typed-emitter TypedText rework, not mine), modules.c 39,
+packages.c/package_update.c/packages.h (package_link_path gains a root
+parameter, callers not yet updated; the tree does not compile). The SEGV
+image b was built from this tree, so it contained those hunks besides my
+patch. Request logged for the coordinator: re-verify the Moto SEGV with
+clean HEAD + only my patch. Whoever continues typed direct calls in llvm.c
+(zx04 lane notified) must keep the typed[callee] invariant.
+
+State: assignment step 1 structurally holds in the patch; gates that need
+the shared tree (make check, coverage) wait on the packages.c hunk; app
+builds/launches proceed with private binaries bypassing the ziran wrapper.

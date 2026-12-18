@@ -247,3 +247,42 @@ owner thread via send_image. The coordinator report could not queue — no
 live `main` target at report time — so this section plus the session
 summary is the landing record; Diary stays held until the app side is
 unblocked, then runs immediately under Wine.
+
+## 2026-12-18 CI fixes and the checker gap
+
+CI on the landing wave (assignment item 1, windows.yml is mine):
+
+- windows.yml run 7645 job 9616: `--cross` wrote ANGLE headers into the
+  read-only system mingw sysroot (EROFS) → f842eb6e5 moved the overlay to
+  CACHE_HOME (cache-local sysroot, dlltool-built import libraries) and the
+  Makefile adds its include/lib paths. Docs updated in the same commit.
+- Wine job 9646 on f842eb6e5: cache split-brain — CI sets XDG_CACHE_HOME,
+  the stamp wrote `.cache/...` while the link read `cache/...`. Fixed by
+  74e165f01 (toolchain.cache_home() mirrors the Makefile's CACHE_HOME).
+- Gate5 at 0464947f6 (NULL-lock SDK fix): export tree → make windows →
+  run.py --cc/--clang → gui.py, full pass.
+- verify job 9644 on f842eb6e5 failed OUTSIDE my lane:
+  site_core_api.mjs dies on "Unresolved export
+  app/links.installedLinksEndpoints" (site step, Python traceback in
+  site_core.py line 608). Not Windows-side; belongs to the site/package
+  lane.
+
+Item 2 (examples under Wine): counter, account-forms, core-app, mui images
+build under Wine from the main checkout (SDK resolution works after
+0464947f6; probes react-only/mui-only now pass `check` with the fixed
+compiler). examples/react was blocked on EVERY host: the react module's
+rev-2 descriptor regeneration (f70e729) prints `component` as
+`(arg0: any): any`, and jsx() in check_expression.c rejected any-typed
+tags. Fixed in the compiler, not the module: a dynamic tag is a component
+with unchecked props (TS behavior), a non-callable tag reports TS2604
+(verified against typescript-reference). Landed as 602761adc with
+positive+negative coverage in coverage/typescript (syntax.ts); local
+probes: positive checks+TS-accepts, negative TS2604 in both, react
+example checks clean with ZIRAN_ROOT. Gate6 (archive-gate.sh 602761adc →
+make windows → run.py → gui.py) validates the push before it happens.
+
+Registry note for the coordinator: the mui-graph package at latest still
+serves a stale ZX04 image ("invalid ZX01 package image header" during
+wine-side install) — worked around via complete local [links] closure in
+examples/mui/ziran.local.toml; registry content is package-lane
+territory.

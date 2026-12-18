@@ -308,6 +308,7 @@ struct CFn {
      that converts and calls it. */
   int typed;
   uint32_t typed_index;
+  int reached; /* a root or a body that can run references this function */
   CFn *next;
 };
 

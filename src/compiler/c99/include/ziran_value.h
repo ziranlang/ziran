@@ -220,12 +220,13 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
  * strings, bare zx_value is any). The annotations expand to nothing in a
  * plain C build; the frontend records them while parsing the declarations
  * and writes the descriptor entries for what C has no word for: optional
- * members, arrays, index signatures, and undefined alternatives. */
+ * members, arrays, index signatures, and undefined or null alternatives. */
 #define ZX_OPTIONAL
 #define ZX_ARRAY
 #define ZX_STRING_INDEX
 #define ZX_NUMBER_INDEX
 #define ZX_UNDEFINED
+#define ZX_NULL
 #define ZX_ANY
 #define ZX_UNKNOWN
 /* The declared scalar aliases: an annotated typedef names a scalar. */

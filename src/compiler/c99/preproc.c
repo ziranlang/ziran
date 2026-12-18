@@ -728,9 +728,10 @@ static void invoke_macro(C99 *c, CPreproc *p, CMacro *m, CTok name_token, CTok *
 static int annotation_name(const char *text) {
   return !strcmp(text, "ZX_OPTIONAL") || !strcmp(text, "ZX_ARRAY") ||
          !strcmp(text, "ZX_STRING_INDEX") || !strcmp(text, "ZX_NUMBER_INDEX") ||
-         !strcmp(text, "ZX_UNDEFINED") || !strcmp(text, "ZX_ANY") ||
-         !strcmp(text, "ZX_UNKNOWN") || !strcmp(text, "ZX_STRING") ||
-         !strcmp(text, "ZX_NUMBER") || !strcmp(text, "ZX_BOOLEAN");
+         !strcmp(text, "ZX_UNDEFINED") || !strcmp(text, "ZX_NULL") ||
+         !strcmp(text, "ZX_ANY") || !strcmp(text, "ZX_UNKNOWN") ||
+         !strcmp(text, "ZX_STRING") || !strcmp(text, "ZX_NUMBER") ||
+         !strcmp(text, "ZX_BOOLEAN");
 }
 
 static void expand_stream(C99 *c, CPreproc *p, CTok *tokens, size_t count) {

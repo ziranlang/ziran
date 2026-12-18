@@ -1412,6 +1412,9 @@ static int cdecl_scalar_kind(CDecl *d, size_t line) {
   if (cdecl_annotation(d, line, "ZX_UNDEFINED")) {
     return (int)ZX_TYPE_UNDEFINED;
   }
+  if (cdecl_annotation(d, line, "ZX_NULL")) {
+    return 7; /* the null scalar kind, beside number and boolean */
+  }
   if (cdecl_annotation(d, line, "ZX_ANY")) {
     return (int)ZX_TYPE_UNKNOWN;
   }
@@ -1500,6 +1503,14 @@ static uint32_t cdecl_function(CDecl *d, CType *t, size_t result_line) {
   for (size_t i = 0; i < t->param_count; i++) {
     size_t pline = t->param_lines ? t->param_lines[i] : 0;
     params[i] = cdecl_type(d, t->params[i], pline);
+    /* ZX_ARRAY on the parameter's line reads the parameter as an array of
+       its declared element type, the same rule members follow. */
+    if (cdecl_annotation(d, pline, "ZX_ARRAY")) {
+      uint32_t mark = d->r->pending_count;
+      emit(d->r, ZX_TYPE_ARRAY);
+      emit(d->r, params[i]);
+      params[i] = intern_at(d->r, mark);
+    }
     if (cdecl_annotation(d, pline, "ZX_OPTIONAL")) {
       optional_mask |= 1u << i;
     }
@@ -1765,6 +1776,7 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
                             {"ZX_STRING", 3},
                             {"ZX_BOOLEAN", 2},
                             {"ZX_UNDEFINED", ZX_TYPE_UNDEFINED},
+                            {"ZX_NULL", 7},
                             {"ZX_ANY", ZX_TYPE_UNKNOWN},
                             {"ZX_UNKNOWN", ZX_TYPE_TOP}};
   for (CVar *v = c->file_scope->vars; v; v = v->next) {

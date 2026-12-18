@@ -1,5 +1,5 @@
 --!view
-local xterm = require("../../modules/terminal/xterm")
+local xterm = require("ziran/terminal/xterm")
 local terminal = xterm.Terminal(table.torecord({
   allowProposedApi = true,
   cols = 34, rows = 9, scrollback = 80, fontSize = 14,

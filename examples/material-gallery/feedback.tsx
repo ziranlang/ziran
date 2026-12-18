@@ -1,4 +1,4 @@
-import { useState } from "../../modules/react";
+import { useState } from "ziran/react";
 import {
   Alert,
   AlertTitle,
@@ -16,7 +16,7 @@ import {
   Snackbar,
   SnackbarContent,
   Stack
-} from "../../modules/mui/material";
+} from "ziran/mui/material";
 
 export function Alerts() {
   const [success, setSuccess] = useState(true);

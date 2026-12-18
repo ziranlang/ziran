@@ -1,5 +1,5 @@
 --!view
-local react = require("../../modules/react")
+local react = require("ziran/react")
 local function element(tag, props, ...)
   return react.createElement(tag, table.torecord(props), table.array(...))
 end

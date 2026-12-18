@@ -1,10 +1,10 @@
 import { viewport } from "ziran";
-import { createRoot, useState, useMemo } from "../../modules/react";
-import { Button, Typography } from "../../modules/mui/material";
-import { Carousel, carouselState } from "../../modules/mui/carousel";
-import { Switch } from "../../modules/mui/switch";
-import "../../modules/mui/selection.css";
-import "../../modules/mui/platform.css";
+import { createRoot, useState, useMemo } from "ziran/react";
+import { Button, Typography } from "ziran/mui/material";
+import { Carousel, carouselState } from "ziran/mui/carousel";
+import { Switch } from "ziran/mui/switch";
+import "ziran/mui/selection.css";
+import "ziran/mui/platform.css";
 import "./trails.css";
 
 const trails = [

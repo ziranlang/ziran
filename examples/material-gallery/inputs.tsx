@@ -1,4 +1,4 @@
-import { useState } from "../../modules/react";
+import { useState } from "ziran/react";
 import {
   Autocomplete,
   Button,
@@ -30,7 +30,7 @@ import {
   TextField,
   ToggleButton,
   ToggleButtonGroup
-} from "../../modules/mui/material";
+} from "ziran/mui/material";
 
 export function ButtonVariants() {
   const [message, setMessage] = useState("");

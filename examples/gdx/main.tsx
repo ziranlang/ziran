@@ -1,22 +1,22 @@
 import { signal, viewport } from "ziran";
 import type { PointerEvent } from "ziran";
-import { Vector2 } from "../../modules/gdx/gdx";
+import { Vector2 } from "ziran/gdx/gdx";
 import {
   createApplication,
   Gdx,
   FitViewport,
   Texture,
   SpriteBatch
-} from "../../modules/gdx/game";
+} from "ziran/gdx/game";
 import { Catch } from "./Catch.java";
 import flower from "../account-forms/flower.png";
 import "./garden.css";
 
 let round = new Catch();
-const camera = new FitViewport(320, 480);
-const petals = new Texture(flower, 128, 128);
-const batch = new SpriteBatch(camera);
-const pointer = new Vector2();
+const camera = FitViewport(320, 480);
+const petals = Texture(flower, 128, 128);
+const batch = SpriteBatch(camera);
+const pointer = Vector2();
 const paused = signal(false);
 const score = signal(0);
 const misses = signal(0);

@@ -11,7 +11,7 @@ import {
   text,
   textarea,
   view
-} from "../../modules/cui/cui";
+} from "ziran/cui/cui";
 
 export function Wave(dark: () => boolean) {
   const chart = create("wave");

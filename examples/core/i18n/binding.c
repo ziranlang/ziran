@@ -1,8 +1,8 @@
 #include <zx.h>
 
 static void zx_module_init(void) {
-  Value create = zx_import("../../../modules/i18n/i18n.ts", "createI18n");
-  zxv_export("createI18n", create, "(catalogs: any) => any");
+  Value create = zx_import("ziran/i18n/i18n.ts", "createI18n");
+  zxv_export("createI18n", create);
   Value api = zx_props("createI18n", create);
-  zxv_export("I18n", api, "{ createI18n(catalogs: any): any }");
+  zxv_export("I18n", api);
 }

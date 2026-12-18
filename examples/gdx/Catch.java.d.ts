@@ -1,4 +1,4 @@
-import type { Rectangle, Vector2 } from "../../modules/gdx/gdx";
+import type { Rectangle, Vector2 } from "ziran/gdx/gdx";
 
 export class Catch {
   player: Rectangle;

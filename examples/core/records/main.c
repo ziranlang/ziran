@@ -1,7 +1,7 @@
 #include <zx.h>
 
 int main(void) {
-  Value ordered = zx_import("../../../modules/records/order.ts", "orderedIndices");
+  Value ordered = zx_import("ziran/records/order.ts", "orderedIndices");
   Value names = zx_list("beta", "alpha", "alpha");
   Value order = zx_call(ordered, names);
   zxv_print(zx_get(order, 0));

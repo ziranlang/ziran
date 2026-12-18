@@ -1,7 +1,7 @@
 #include <zx.h>
 
 int main(void) {
-  Value encode = zx_import("../../../modules/qr/encode.ts", "encode");
+  Value encode = zx_import("ziran/qr/encode.ts", "encode");
   Value code = zx_call(encode, "Ziran core", "M");
   if (zxv_truth(zx_get(code, "ok"))) {
     zxv_print(zx_get(code, "size"));

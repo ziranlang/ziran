@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { parseDocument, renderHtml } from "../../../modules/text/markdown_format";
+import { parseDocument, renderHtml } from "ziran/text/markdown_format";
 
 export function main() {
   const document = parseDocument("# Notes\n\nHello **world**.");

@@ -1,9 +1,9 @@
 #include <zx.h>
 
 int main(void) {
-  Value start = zx_import("../../../modules/http/text.c", "start");
-  Value poll = zx_import("../../../modules/http/text.c", "poll");
-  Value sleep_ms = zx_import("../../../modules/process/process.ts", "sleep");
+  Value start = zx_import("ziran/http/text.c", "start");
+  Value poll = zx_import("ziran/http/text.c", "poll");
+  Value sleep_ms = zx_import("ziran/process/process.ts", "sleep");
   Value request = zx_call(
       start, zx_props("url", "https://ziran-lang.org/core", "method", "GET", "headers",
                       zx_array(), "body", "", "timeout", 10000, "maxBytes", 524288));

@@ -1,3 +1,3 @@
-import * as csv from "../../../modules/csv/csv.ts";
+import * as csv from "ziran/csv/csv.ts";
 
 export const Csv = csv;

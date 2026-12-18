@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import * as keys from "../../modules/records/keymap.c";
+import * as keys from "ziran/records/keymap.c";
 
 export function main() {
   const map = keys.create(

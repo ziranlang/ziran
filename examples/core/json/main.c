@@ -22,9 +22,9 @@ static void update(Value read_fn, Value is_object, Value merge_object,
 }
 
 int main(void) {
-  Value read_fn = zx_import("../../../modules/json/reader.c", "read");
-  Value is_object = zx_import("../../../modules/json/json.ts", "isObject");
-  Value merge_object = zx_import("../../../modules/json/json.ts", "mergeObject");
+  Value read_fn = zx_import("ziran/json/reader.c", "read");
+  Value is_object = zx_import("ziran/json/json.ts", "isObject");
+  Value merge_object = zx_import("ziran/json/json.ts", "mergeObject");
   update(read_fn, is_object, merge_object, "{\"size\":16,}");
   update(read_fn, is_object, merge_object, "{\"size\":16}");
   Value exact = zx_call(read_fn, "{\"id\":123456789012345678901}",

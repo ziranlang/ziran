@@ -1,6 +1,6 @@
 --!view
-local three = require("../../modules/three/three")
-local fiber = require("../../modules/three/fiber")
+local three = require("ziran/three/three")
+local fiber = require("ziran/three/fiber")
 local scene = three.Scene()
 local stack = three.Group()
 local light = three.DirectionalLight("#fff6e6", 3)

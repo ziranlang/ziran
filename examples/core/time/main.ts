@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { calendarDate, dayOrdinal } from "../../../modules/time/calendar.ts";
+import { calendarDate, dayOrdinal } from "ziran/time/calendar.ts";
 
 export function main() {
   const day = dayOrdinal(20240228);

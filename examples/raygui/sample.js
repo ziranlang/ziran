@@ -1,4 +1,4 @@
-import { Raygui } from "../../modules/raylib/raygui.c";
+import { Raygui } from "ziran/raylib/raygui.c";
 
 export function sample(step) {
   Raygui.GuiSetStyle(0, 1, 0x315987ff);

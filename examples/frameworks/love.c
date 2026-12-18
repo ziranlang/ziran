@@ -1,7 +1,7 @@
 #include <math.h>
 #include <zx.h>
 
-#define LOVE(name) zx_import("../../modules/love/love", #name)
+#define LOVE(name) zx_import("ziran/love/love", #name)
 #define graphics(name, ...) zx_call(zx_get(LOVE(graphics), #name), __VA_ARGS__)
 
 static double angle;

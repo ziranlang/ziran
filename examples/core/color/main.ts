@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { rgb } from "../../../modules/color/rgb.ts";
+import { rgb } from "ziran/color/rgb.ts";
 
 export function main() {
   const accent = rgb(255, 0, 128);

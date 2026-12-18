@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { createI18n } from "../../../modules/i18n/i18n.ts";
+import { createI18n } from "ziran/i18n/i18n.ts";
 
 export function main() {
   const translate = createI18n(["hello|Hello\n", "hello|Hola\n"]);

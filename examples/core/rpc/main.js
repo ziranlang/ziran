@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { revisionReply } from "../../../modules/rpc/reply.ts";
+import { revisionReply } from "ziran/rpc/reply.ts";
 
 export function main() {
   const response = revisionReply('{"status":"ok","data":{"revision":"r2"}}');

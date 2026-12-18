@@ -1,6 +1,6 @@
 --!view
-local react = require("../../modules/react")
-local marked = require("../../modules/text/marked")
+local react = require("ziran/react")
+local marked = require("ziran/text/marked")
 local sample = "# Field notes\n\n**Route** · ~~North~~ South"
 local button = "background:#e0ece6;color:#18533f;border:0;border-radius:7px;padding:10px 14px;font:600 14px system-ui"
 local label = "display:block;font:600 14px system-ui;margin:14px 0 6px"

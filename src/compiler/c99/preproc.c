@@ -733,7 +733,8 @@ static int annotation_name(const char *text) {
          !strcmp(text, "ZX_ANY") || !strcmp(text, "ZX_UNKNOWN") ||
          !strcmp(text, "ZX_READONLY") ||
          !strcmp(text, "ZX_STRING") || !strcmp(text, "ZX_NUMBER") ||
-         !strcmp(text, "ZX_BOOLEAN");
+         !strcmp(text, "ZX_BOOLEAN") || !strcmp(text, "ZX_BYTES") ||
+         !strcmp(text, "ZX_TRUE") || !strcmp(text, "ZX_FALSE");
 }
 
 static void expand_stream(C99 *c, CPreproc *p, CTok *tokens, size_t count) {

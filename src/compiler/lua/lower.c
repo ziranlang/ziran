@@ -647,27 +647,21 @@ static void condition(Emit *e, LuaNode *n, int when_true, Words *exits) {
     resolve_branches(e, &skip, here(e));
     return;
   }
+  if (when_true && n->kind == LUA_BINARY &&
+      (n->op == LUA_COMPARE_BASE + ZX_LUA_EQ ||
+       n->op == LUA_COMPARE_BASE + ZX_LUA_NE)) {
+    /* Only equality has an exact inverse even with NaN and metamethods:
+       branch on the opposite comparison instead of negating the result. */
+    uint32_t a = expression(e, n->a), b = expression(e, n->b);
+    int inverse = n->op == LUA_COMPARE_BASE + ZX_LUA_EQ ? ZX_LUA_NE : ZX_LUA_EQ;
+    uint32_t op = number(e, (double)inverse);
+    uint32_t test = TEMP(e, CALL, entry(e, LUA_LIB_COMPARE), op, a, b);
+    push(e, exits, EMIT(e, BRANCH, test, 0));
+    return;
+  }
   uint32_t test = expression(e, n);
   if (when_true) {
-    /* Only equality has an exact inverse even with NaN and metamethods.
-       The compare's op number is the NUMBER instruction right before the
-       call; flip its bits between the two outcomes. */
-    if (n->kind == LUA_BINARY && (n->op == LUA_COMPARE_BASE + ZX_LUA_EQ ||
-                                  n->op == LUA_COMPARE_BASE + ZX_LUA_NE)) {
-      ZxInstruction *call = &output(e)->code[here(e) - 1];
-      /* The compare's op number is the NUMBER [register, low, high] right
-         before the call, referenced by the call's third operand. */
-      ZxInstruction *op = &output(e)->code[here(e) - 2];
-      if (call->op != ZX_OP_CALL || op->op != ZX_OP_NUMBER ||
-          op->args[0] != call->args[2]) {
-        zx_error("Lua compare lowering invariant broken");
-      }
-      /* 0.0 selects equality and 1.0 inequality. */
-      op->args[2] = n->op == LUA_COMPARE_BASE + ZX_LUA_EQ ? 0x3FF00000 : 0;
-    } else {
-      test =
-          TEMP(e, CALL, entry(e, LUA_LIB_UNARY), number(e, (double)ZX_LUA_NOT), test);
-    }
+    test = TEMP(e, CALL, entry(e, LUA_LIB_UNARY), number(e, (double)ZX_LUA_NOT), test);
   } else if (!boolean_expression(n)) {
     test = TEMP(e, CALL, entry(e, LUA_LIB_TEST), test);
   }

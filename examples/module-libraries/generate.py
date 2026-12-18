@@ -128,8 +128,10 @@ def render(node, lang):
             return 'Values.get(' + value + ', "length")'
         return value + '.length'
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'construct':
+        # Every frontend invokes the constructor API as an ordinary call: the
+        # C export builds and returns the value, so no frontend needs `new`.
         call = ast.Call(func=node.args[0], args=node.args[1:], keywords=[])
-        return ('new ' if lang in ('ts', 'js') else '') + render(call, lang)
+        return render(call, lang)
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'equal':
         args = [render(arg, lang) for arg in node.args]
         if lang in ('java', 'c99'):

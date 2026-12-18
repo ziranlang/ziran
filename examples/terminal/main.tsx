@@ -1,7 +1,7 @@
 import { createRoot, useEffect, useMemo, useState } from "ziran/react";
 import { Button } from "ziran/mui/material";
 import { systemTheme } from "ziran/mui/system";
-import { TerminalView, type TerminalSession } from "ziran/terminal/view";
+import { TerminalView } from "ziran/terminal/view";
 import {
   capabilities,
   create,
@@ -15,7 +15,7 @@ import "./screen.css";
 const appearance = systemTheme();
 
 function Shell() {
-  const [session, setSession] = useState<TerminalSession | null>(null);
+  const [session, setSession] = useState(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("Opening shell…");
 
@@ -46,7 +46,7 @@ function Shell() {
       setStatus("Could not open the shell.");
       return;
     }
-    setSession({ pool, id } as TerminalSession);
+    setSession({ pool, id });
     setStatus("Shell ready");
     return () => dispose(pool);
   }, []);
@@ -59,7 +59,7 @@ function Shell() {
         session={session}
         style="position:relative;overflow:hidden;flex:1;min-height:0"
         aria-label="Shell output"
-        onExit={(code) => setStatus(`Exited (${code})`)}
+        onExit={(code: number) => setStatus(`Exited (${code})`)}
       />
     ),
     [session]

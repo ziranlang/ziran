@@ -5,7 +5,7 @@ import * as m from "../../../../modules/gdx/game.c";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
-  const viewport: any = new m.FitViewport(100, 50);
+  const viewport: any = m.FitViewport(100, 50);
   (viewport as any).update(400, 400, true);
   if (!((viewport as any).getScreenX() == 0)) {
     throw new Error("viewport.getScreenX()");

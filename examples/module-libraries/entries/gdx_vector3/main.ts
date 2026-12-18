@@ -5,11 +5,11 @@ import * as m from "../../../../modules/gdx/vector3.c";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
-  const vector: any = new m.Vector3(2, 3, 6);
+  const vector: any = m.Vector3(2, 3, 6);
   if (!((vector as any).len() == 7)) {
     throw new Error("vector.len()");
   }
-  if (!(((vector as any).crs(new m.Vector3(1, 0, 0)) == vector) == true)) {
+  if (!(((vector as any).crs(m.Vector3(1, 0, 0)) == vector) == true)) {
     throw new Error("equal(vector.crs(construct(m.Vector3, 1, 0, 0)), vector)");
   }
   if (!((vector as any).x == 0)) {

@@ -5,5 +5,5 @@ static void zx_module_init(void) {
   zx_set(api, "Request",
          zx_import("../../../../modules/requests/requests.c", "Request"));
   zx_set(api, "codes", zx_import("../../../../modules/requests/requests.c", "codes"));
-  zxv_export("Library", api, "{ Request: any; codes: any }");
+  zxv_export("Library", api);
 }

@@ -5,7 +5,7 @@ import * as m from "../../../../modules/process/async-hooks.c";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
-  const context: any = new m.AsyncLocalStorage();
+  const context: any = m.AsyncLocalStorage();
   if (!((typeof (context as any).getStore() == "undefined") == true)) {
     throw new Error("is_undefined(context.getStore())");
   }

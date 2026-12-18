@@ -1,9 +1,7 @@
-import type { Rectangle, Vector2 } from "ziran/gdx/gdx";
-
 export class Catch {
-  player: Rectangle;
-  drop: Vector2;
-  velocity: Vector2;
+  player: any;
+  drop: any;
+  velocity: any;
   score: number;
   missed: number;
   step(): boolean;

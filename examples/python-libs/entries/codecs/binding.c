@@ -6,5 +6,5 @@ static void zx_module_init(void) {
          zx_import("../../../../modules/python-codecs/codecs.c", "decode"));
   zx_set(api, "encode",
          zx_import("../../../../modules/python-codecs/codecs.c", "encode"));
-  zxv_export("Library", api, "{ decode: any; encode: any }");
+  zxv_export("Library", api);
 }

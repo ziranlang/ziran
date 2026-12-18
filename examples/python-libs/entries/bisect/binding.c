@@ -6,5 +6,5 @@ static void zx_module_init(void) {
          zx_import("../../../../modules/python-collections/bisect.c", "bisect_left"));
   zx_set(api, "bisect_right",
          zx_import("../../../../modules/python-collections/bisect.c", "bisect_right"));
-  zxv_export("Library", api, "{ bisect_left: any; bisect_right: any }");
+  zxv_export("Library", api);
 }

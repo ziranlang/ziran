@@ -35,6 +35,18 @@ static Value set(Value unused, Value args) {
   return zx_null();
 }
 
+/* Call a member method of a dynamic value by name. */
+static Value method(Value unused, Value args) {
+  (void)unused;
+  Value receiver = zx_get(args, 0);
+  Value function = zxv_get(receiver, zx_get(args, 1));
+  Value rest = zxv_array();
+  for (int i = 2; i < zx_length(args); i++) {
+    zx_method(rest, "push", zx_get(args, i));
+  }
+  return zxv_call_receiver(function, receiver, rest);
+}
+
 static Value add(Value unused, Value args) {
   (void)unused;
   return zx(zx_number(zx_get(args, 0)) + zx_number(zx_get(args, 1)));
@@ -46,18 +58,15 @@ static Value equal(Value unused, Value args) {
 }
 
 static void zx_module_init(void) {
-  zxv_export("nullValue", zx_null(), "null");
-  zxv_export("get", zxv_bind(get, zx_null()), "(object: any, key: any) => any");
-  zxv_export("bytes", zxv_bind(bytes, zx_null()), "(data: any) => Uint8Array");
-  zxv_export("mapGet", zxv_bind(map_get, zx_null()), "(map: any, key: any) => any");
+  zxv_export("nullValue", zx_null());
+  zxv_export("get", zxv_bind(get, zx_null()));
+  zxv_export("bytes", zxv_bind(bytes, zx_null()));
+  zxv_export("mapGet", zxv_bind(map_get, zx_null()));
   Value api =
       zx_props("equal", zxv_bind(equal, zx_null()), "array", zxv_bind(array, zx_null()),
                "record", zxv_bind(record, zx_null()), "bytes",
                zxv_bind(bytes, zx_null()), "get", zxv_bind(get, zx_null()), "add",
-               zxv_bind(add, zx_null()), "set", zxv_bind(set, zx_null()));
-  zxv_export("Values", api,
-             "{ equal(a: any, b: any): boolean; array(...items: any[]): any; "
-             "record(...pairs: any[]): any; bytes(data: any): any; get(object: any, "
-             "key: any): any; set(object: any, key: any, value: any): void; add(a: "
-             "number, b: number): number }");
+               zxv_bind(add, zx_null()), "set", zxv_bind(set, zx_null()),
+               "method", zxv_bind(method, zx_null()));
+  zxv_export("Values", api);
 }

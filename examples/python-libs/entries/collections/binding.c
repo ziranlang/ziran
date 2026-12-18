@@ -6,5 +6,5 @@ static void zx_module_init(void) {
          zx_import("../../../../modules/python-collections/collections.c", "Counter"));
   zx_set(api, "deque",
          zx_import("../../../../modules/python-collections/collections.c", "deque"));
-  zxv_export("Library", api, "{ Counter: any; deque: any }");
+  zxv_export("Library", api);
 }

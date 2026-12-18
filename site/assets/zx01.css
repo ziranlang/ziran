@@ -67,6 +67,10 @@
   --tk: #7c3aed;
   --tk-ink: #fff;
 }
+.t-descriptors {
+  --tk: #4f46e5;
+  --tk-ink: #fff;
+}
 .t-imports {
   --tk: #be185d;
   --tk-ink: #fff;
@@ -106,6 +110,10 @@
 :root[data-theme="dark"] .t-signatures {
   --tk: #c4b5fd;
   --tk-ink: #1d1140;
+}
+:root[data-theme="dark"] .t-descriptors {
+  --tk: #a5b4fc;
+  --tk-ink: #101440;
 }
 :root[data-theme="dark"] .t-imports {
   --tk: #f9a8d4;

@@ -19,8 +19,5 @@ static void zx_module_init(void) {
   zx_set(api, "is_valid", zx_import("../../../../modules/python/opcode.c", "is_valid"));
   zx_set(api, "stack_effect",
          zx_import("../../../../modules/python/opcode.c", "stack_effect"));
-  zxv_export("Library", api,
-             "{ get_intrinsic1_descs: any; get_intrinsic2_descs: any; get_nb_ops: any; "
-             "get_specialization_stats: any; has_arg: any; has_const: any; has_jump: "
-             "any; has_local: any; is_valid: any; stack_effect: any }");
+  zxv_export("Library", api);
 }

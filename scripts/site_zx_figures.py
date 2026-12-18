@@ -110,6 +110,8 @@ class Image:
         self.table('Text', self.walk_text)
         self.table('Bytes', self.walk_bytes)
         self.table('Signatures', self.walk_signatures)
+        if self.info['version'] >= 2:
+            self.table('Descriptors', self.walk_descriptors)
         self.table('Imports', self.walk_imports)
         self.table('Modules', self.walk_modules)
         self.table('Functions', self.walk_functions)
@@ -147,6 +149,18 @@ class Image:
             self.read('Signatures', 'result', f'→ {entry["result"]}')
             self.read('Signatures', 'convention', lambda v: f'convention {v}')
 
+    def walk_descriptors(self) -> None:
+        """The rev-2 public type records: a count, then that many raw words."""
+        records = self.read('Descriptors', 'count', lambda n: plural(n, 'record'))
+        info = self.info.get('descriptors')
+        if records:
+            if not info or info['count'] != records:
+                raise SystemExit(f'{self.name}: descriptor count differs from inspect')
+            for _ in range(info['words']):
+                self.read('Descriptors', 'record', 'type word')
+        elif info:
+            raise SystemExit(f'{self.name}: inspect reports descriptors the image lacks')
+
     def walk_imports(self) -> None:
         for _ in range(self.count('Imports', NOUNS['Imports'])):
             for field in ('interface', 'operation', 'abiVersion'):
@@ -168,7 +182,11 @@ class Image:
                 if self.graph['text'][name] != module['exports'][export]['name']:
                     raise SystemExit(f'{self.name}: export {export} differs from inspect')
                 self.read('Modules', 'slot', lambda v: f'slot {v}')
-                self.read('Modules', 'callable', lambda v: 'none' if v == NONE else self.signature(v))
+                if self.info['version'] >= 2:
+                    self.read('Modules', 'descriptor',
+                              lambda v: 'none' if v == NONE else f'descriptor word {v}')
+                else:
+                    self.read('Modules', 'callable', lambda v: 'none' if v == NONE else self.signature(v))
 
     def walk_functions(self) -> None:
         for index in range(self.count('Functions', NOUNS['Functions'])):

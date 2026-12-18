@@ -5,5 +5,5 @@ static void zx_module_init(void) {
   zx_set(
       api, "ContextVar",
       zx_import("../../../../modules/python-contextvars/contextvars.c", "ContextVar"));
-  zxv_export("Library", api, "{ ContextVar: any }");
+  zxv_export("Library", api);
 }

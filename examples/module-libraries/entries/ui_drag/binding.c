@@ -7,16 +7,12 @@ static Value is_undefined(Value value) {
 static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
-  zxv_export("_isUndefined", zx_get(api, "_isUndefined"), "(value: any) => boolean");
-  zxv_export("_record",
-             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"),
-             "(...pairs: any[]) => any");
+  zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
+  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   zx_set(api, "_cell", zx_import("../../state.c", "cell"));
-  zxv_export("_cell", zx_get(api, "_cell"), "(initial: any) => any");
+  zxv_export("_cell", zx_get(api, "_cell"));
   Value v_dragGesture = zx_import("../../../../modules/ui/drag.ts", "dragGesture");
   zx_set(api, "dragGesture", v_dragGesture);
-  zxv_export("dragGesture", v_dragGesture, "any");
-  zxv_export("Library", api,
-             "{ _isUndefined(value: any): boolean; _cell(initial: any): any; "
-             "dragGesture: any }");
+  zxv_export("dragGesture", v_dragGesture);
+  zxv_export("Library", api);
 }

@@ -7,17 +7,13 @@ static Value is_undefined(Value value) {
 static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
-  zxv_export("_isUndefined", zx_get(api, "_isUndefined"), "(value: any) => boolean");
-  zxv_export("_record",
-             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"),
-             "(...pairs: any[]) => any");
+  zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
+  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value _fixture_mesh_inputs_ts_options = zx_import("../../mesh-inputs.ts", "options");
   zx_set(api, "_fixture_mesh_inputs_ts_options", _fixture_mesh_inputs_ts_options);
-  zxv_export("_fixture_mesh_inputs_ts_options", _fixture_mesh_inputs_ts_options, "any");
+  zxv_export("_fixture_mesh_inputs_ts_options", _fixture_mesh_inputs_ts_options);
   Value v_sync = zx_import("../../../../modules/mesh/sync-http.ts", "sync");
   zx_set(api, "sync", v_sync);
-  zxv_export("sync", v_sync, "any");
-  zxv_export("Library", api,
-             "{ _isUndefined(value: any): boolean; sync: any; "
-             "_fixture_mesh_inputs_ts_options: any }");
+  zxv_export("sync", v_sync);
+  zxv_export("Library", api);
 }

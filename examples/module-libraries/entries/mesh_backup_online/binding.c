@@ -7,24 +7,18 @@ static Value is_undefined(Value value) {
 static void zx_module_init(void) {
   Value api = zx_object();
   zx_set(api, "_isUndefined", zxv_callback(is_undefined));
-  zxv_export("_isUndefined", zx_get(api, "_isUndefined"), "(value: any) => boolean");
-  zxv_export("_record",
-             zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"),
-             "(...pairs: any[]) => any");
+  zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
+  zxv_export("_record", zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
   Value _fixture_mesh_inputs_ts_options = zx_import("../../mesh-inputs.ts", "options");
   zx_set(api, "_fixture_mesh_inputs_ts_options", _fixture_mesh_inputs_ts_options);
-  zxv_export("_fixture_mesh_inputs_ts_options", _fixture_mesh_inputs_ts_options, "any");
+  zxv_export("_fixture_mesh_inputs_ts_options", _fixture_mesh_inputs_ts_options);
   Value _fixture_mesh_inputs_ts_transport =
       zx_import("../../mesh-inputs.ts", "transport");
   zx_set(api, "_fixture_mesh_inputs_ts_transport", _fixture_mesh_inputs_ts_transport);
-  zxv_export("_fixture_mesh_inputs_ts_transport", _fixture_mesh_inputs_ts_transport,
-             "any");
+  zxv_export("_fixture_mesh_inputs_ts_transport", _fixture_mesh_inputs_ts_transport);
   Value v_startOnlineBackupStatus =
       zx_import("../../../../modules/mesh/backup-online.ts", "startOnlineBackupStatus");
   zx_set(api, "startOnlineBackupStatus", v_startOnlineBackupStatus);
-  zxv_export("startOnlineBackupStatus", v_startOnlineBackupStatus, "any");
-  zxv_export(
-      "Library", api,
-      "{ _isUndefined(value: any): boolean; startOnlineBackupStatus: any; "
-      "_fixture_mesh_inputs_ts_options: any; _fixture_mesh_inputs_ts_transport: any }");
+  zxv_export("startOnlineBackupStatus", v_startOnlineBackupStatus);
+  zxv_export("Library", api);
 }

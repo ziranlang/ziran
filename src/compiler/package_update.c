@@ -731,11 +731,15 @@ static void require_version(Project *p, const char *name, const char *commit,
 }
 
 /* A pinned bare commit whose bare publication is gone resolves to the
-   published build of the same commit that the latest index records. */
+   published build of the same commit that the latest index records. [sources]
+   pins stay bare: they name the local checkout's own commit. */
 static const char *resolve_pinned_build(Project *p, const char *name,
                                         const char *commit) {
-  if (strchr(commit, '+')) {
+  if (strchr(commit, '+') || get(p, p->sources, name).type == ZX_STRING) {
     return NULL;
+  }
+  if (p->latest_indexes.type == ZX_VOID) {
+    p->latest_indexes = object(p);
   }
   const char *slug = package_slug(name);
   const char *owner = source_text(&p->arena, name, (size_t)(slug - name - 1));

@@ -1,6 +1,7 @@
 #include "gpu_capture.h"
 #include "fonts.h"
 #include "gpu_text.h"
+#include "images.h"
 #include "../../ui/text_layout.h"
 #include <stdlib.h>
 #include <string.h>
@@ -9,9 +10,9 @@
  * the stacks and rasterizes grayscale coverage, gpu_text.c caches and draws
  * the masks), native chrome as flat fills with hairline borders. Plain
  * rectangles, borders, radii, gradients, CSS boxes and shadows never reach
- * the capture: the shared scene code rasterizes them itself. SVG, decoded
- * images and 3D frames stay explicit slice-5 work; capture_image rejects
- * them rather than drawing nothing. */
+ * the capture: the shared scene code rasterizes them itself. Images decode
+ * through WIC and SVG rasters through a Direct2D software target
+ * (images.c); 3D frames stay explicit later-slice work. */
 
 int windows_capture_text(void *user, GpuBuilder *builder, const AppText *text) {
   (void)user;
@@ -248,11 +249,7 @@ static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *edit
 }
 
 static int capture_image(void *user, GpuBuilder *builder, const AppImage *image) {
-  (void)user;
-  (void)builder;
-  /* SVG, decoded rasters and 3D frames arrive with the later slices; fail
-   * the capture rather than drawing nothing. */
-  return image->w <= 0 || image->h <= 0;
+  return windows_capture_image(user, builder, image);
 }
 
 static void *retain_three(void *user, const AppImage *image) {
@@ -303,4 +300,5 @@ void windows_gpu_render_close(void) {
 void windows_capture_close(void) {
   windows_gpu_text_close();
   windows_fonts_close();
+  windows_images_close();
 }

@@ -675,6 +675,7 @@ void driver_native(Driver *d, const char *target, const char *output,
                                                "src/platform/windows/fonts.c",
                                                "src/platform/windows/gpu_text.c",
                                                "src/platform/windows/gpu_capture.c",
+                                               "src/platform/windows/images.c",
                                                "src/platform/gpu/scene.c",
                                                "src/platform/gpu/renderer.c",
                                                "src/platform/gpu/three_snapshot.c",
@@ -683,9 +684,8 @@ void driver_native(Driver *d, const char *target, const char *output,
       for (size_t i = 0; windows_ui[i]; i++) {
         driver_argument(d, driver_path(d, d->root, windows_ui[i]));
       }
-      if (features &
-          (COMPILER_UI_SVG | COMPILER_UI_IMAGES | COMPILER_UI_AVIF | COMPILER_UI_3D)) {
-        zx_error("the Windows target does not yet provide the SVG, image or 3D UI "
+      if (features & (COMPILER_UI_AVIF | COMPILER_UI_3D)) {
+        zx_error("the Windows target does not yet provide the AVIF or 3D UI "
                  "providers");
       }
       driver_argument(d, "-lEGL");
@@ -693,6 +693,9 @@ void driver_native(Driver *d, const char *target, const char *output,
       driver_argument(d, "-lshell32");
       driver_argument(d, "-limm32");
       driver_argument(d, "-lsqlite3");
+      driver_argument(d, "-ld2d1");
+      driver_argument(d, "-lwindowscodecs");
+      driver_argument(d, "-lole32");
     } else {
       static const char *const x11[] = {"src/platform/x11/text.c",
                                         "src/platform/x11/text_field.c",

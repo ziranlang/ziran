@@ -379,3 +379,56 @@ owner notified. The full chain beyond bindings:check remains unverified
 tonight for the same reason. This lane's landed commit keeps its own
 clean-export evidence (archive build + bindings spot-check on the
 export compiler, exit 0).
+
+## Typed exports — implementation-ready spec (2026-12-18 ~01:30, per zx01 lane direction)
+
+zx01 lane direction (message bf794672 thread): export entry's third word
+is the home; interned record descriptors, single-word export entries,
+dedupe across exports/signatures/params, same byte order as the rest of
+the table; rev-field policy (magic stays ZX01; rev bump marks typed
+exports; require03 tolerates non-MAX only on rev >= 2; rev-1 keeps the
+strict tripwire); kinds are the ISA-neutral set (src/zx/runtime.h:276
+value kinds), .d.ts stays a TS-only projection.
+
+Format:
+- Header word 1 (currently require03 == 1, "unsupported revision") is
+  the rev. New constant ZX_IMAGE_REV_TYPES = 2. Reader accepts 1 or 2,
+  records which; encoder writes 2 only when at least one export carries
+  a descriptor, else 1 (untyped images byte-identical to today).
+- Descriptor table, written where the signatures table is written (same
+  region, one reader walk): count, then entries. Entry = tag word +
+  payload, all indices into the existing string table:
+  - SCALAR(0): one word = value kind (ZX_VOID..ZX_PROMISE), plus
+    BYTES(12) and UNKNOWN(13) as descriptor-space extensions.
+  - ARRAY(1): element descriptor index.
+  - RECORD(2): name string index, field count, then per field:
+    name index, descriptor index, flags word (bit 0 optional).
+  - FUNCTION(3): param count, param descriptor indices, result
+    descriptor index, flags word (bit 0 async, bit 1 pack).
+  - UNION(4): member count + member descriptor indices (ordered).
+  - NAMED(5): name string index (exported type aliases, later pass).
+  - Tag word layout: low 16 bits tag, high 16 bits reserved 0.
+  Descriptors interned: a side map dedupes identical entries.
+- Export entry: third word = descriptor index (NONE = untyped, today's
+  bytes). Reader sets e->type to the index when rev >= 2 and the word
+  is not MAX; require03 stays for rev 1.
+
+Capture (C-side, same source of truth as .d.ts):
+- frontend_value_declarations (interface.c) already walks exported
+  symbols with Type* trees. New pass in a new file
+  src/compiler/type_records.c: walk Type* into a neutral descriptor
+  tree (ZX_* kind -> descriptor; TYPE_UNION -> UNION; element ->
+  ARRAY; properties Symbol list -> RECORD fields; parameters/result on
+  function types -> FUNCTION; numeric_view -> scalar with view flag
+  later). The Driver gains an arena side table: per module, list of
+  {export name, descriptor tree}; filled during compiler_source
+  alongside the declarations tmpfile, consumed by zx_encode_graph.
+- Records/arrays/unions/functions only; scalar-only exports reuse the
+  signatures vocabulary where it already agrees.
+
+Consumers after the encoder/reader land: inspect.c typed-export view;
+scripts/site_zx.py diagram + byte inspector; regenerate published
+packages; notify zx01-republish; keep .d.ts sidecar unchanged.
+Order of work next segment: (1) type_records.c capture + a dump
+subcommand to validate trees on a test module; (2) encoder + rev;
+(3) reader decode + require03 relaxation; (4) inspector + site.

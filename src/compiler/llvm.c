@@ -54,6 +54,7 @@ typedef struct {
   const uint32_t *runtime_ids;
   const CompilerNativeBinding *hints;
   uint32_t hint_count;
+  const unsigned char *selected, *typed;
   unsigned char *scalar, *number_result;
 } NativeCalls;
 
@@ -68,6 +69,7 @@ typedef struct {
   const ZxInstruction *line;
   uint32_t line_offset;
   uint32_t *operand_ops, operand_count, words;
+  int direct_frames;
 } Emitter;
 
 static void address(FILE *out, uint32_t pc, const char *name, uint32_t reg) {
@@ -1702,8 +1704,9 @@ static uint32_t binding_target(const NativeCalls *calls, uint32_t module,
  * that cross a module boundary through an import keep the guard: a live
  * identity check at the call covers rebinding, host mutation and early
  * reads. Never infer identity from a signature. */
-static NativeCalls native_calls(const ZxProgram *p, const unsigned char *selected) {
-  NativeCalls calls = {.program = p};
+static NativeCalls native_calls(const ZxProgram *p, const unsigned char *selected,
+                                const unsigned char *typed) {
+  NativeCalls calls = {.program = p, .selected = selected, .typed = typed};
   calls.bindings = calloc(p->module_count, sizeof *calls.bindings);
   calls.scalar = calloc(p->function_count, 1);
   calls.number_result = calloc(p->function_count, 1);
@@ -1747,6 +1750,16 @@ static NativeCalls native_calls(const ZxProgram *p, const unsigned char *selecte
     }
   }
   return calls;
+}
+
+/* A direct edge or a proven module-slot call runs its capture-free target
+ * through the frame fast path when the target carries a general-shape body:
+ * scalar targets keep their unboxed path and typed bodies their own calling
+ * convention, so only the remaining compiled bodies enter here. */
+static int direct_body_target(const NativeCalls *calls, uint32_t t) {
+  return calls && t < calls->program->function_count && !calls->scalar[t] &&
+         (!calls->selected || calls->selected[t]) &&
+         !(calls->typed && calls->typed[t]);
 }
 
 /* Scalar parameters cross this LLVM-only ABI unboxed. A result stays boxed
@@ -2724,6 +2737,36 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
                .id = id,
                .operand_ops = operand_ops,
                .facts = facts};
+  /* Fast direct frames need a child invocation, one shared argument buffer
+     sized by the largest fast call in the body, and the register/locals
+     out-pointers — all allocated once at entry so a loop of fast calls never
+     grows the C stack. */
+  uint32_t direct_args = 0;
+  e.direct_frames = 0;
+  for (uint32_t i = 0; i < f->length; i++) {
+    const ZxInstruction *pre_op = f->code + i;
+    int fast = pre_op->op == ZX_OP_CALL ||
+               (pre_op->op == ZX_OP_DIRECT &&
+                direct_body_target(calls, pre_op->args[1]));
+    if (fast) {
+      e.direct_frames = 1;
+      uint32_t n = pre_op->count - 2;
+      if (n > direct_args) {
+        direct_args = n;
+      }
+    }
+  }
+  if (e.direct_frames) {
+    fprintf(out,
+            "  %%dsz = load i32, ptr @zx_ir_context_size\n"
+            "  %%dctxa = alloca i8, i32 %%dsz, align 16\n"
+            "  %%dbuf = alloca [%u x %%Value], align 16\n"
+            "  %%drp = alloca ptr\n"
+            "  %%dlp = alloca ptr\n"
+            "  %%dres = alloca %%Value, align 16\n"
+            "  %%cres = alloca %%Value, align 16\n",
+            direct_args ? direct_args : 1);
+  }
   RegisterFlow flow = register_flow(f, label, calls);
   int terminated = 0;
   for (uint32_t i = 0; i < f->length; i++) {
@@ -2945,6 +2988,107 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
     case ZX_OP_I32_ARGUMENT:
       i32_argument(&e, op, i);
       break;
+    case ZX_OP_DIRECT: {
+      if (direct_body_target(calls, a[1])) {
+        uint32_t t = a[1];
+        uint32_t rt = calls->runtime_ids ? calls->runtime_ids[t] : t;
+        uint32_t n = op->count - 2;
+        fputs("  call void @zx_ir_poll(ptr %ctx)\n", e.out);
+        for (uint32_t j = 0; j < n; j++) {
+          fprintf(e.out,
+                  "  %%d%u_%u_r = getelementptr %%Value, ptr %%regs, i32 %u\n"
+                  "  %%d%u_%u_v = load %%Value, ptr %%d%u_%u_r\n"
+                  "  %%d%u_%u_b = getelementptr %%Value, ptr %%dbuf, i32 %u\n"
+                  "  store %%Value %%d%u_%u_v, ptr %%d%u_%u_b\n",
+                  i, j, a[j + 2], i, j, i, j, i, j, j, i, j, i, j);
+        }
+        fprintf(e.out,
+                "  call void @zx_ir_direct_enter_id(ptr %%ctx, ptr %%dctxa, i32 %u, "
+                "ptr %%dbuf, i32 %u, ptr %%drp, ptr %%dlp)\n",
+                rt, n);
+        fprintf(e.out,
+                "  %%d%u_regs_v = load ptr, ptr %%drp\n"
+                "  %%d%u_locv = load ptr, ptr %%dlp\n"
+                "  %%d%u_slot = call i32 @fn_zx_%u(ptr %%dctxa, ptr %%d%u_regs_v, "
+                "ptr %%dbuf, ptr %%d%u_locv, i32 %u)\n"
+                "  %%d%u_res = getelementptr %%Value, ptr %%d%u_regs_v, i32 %%d%u_slot\n"
+                "  %%d%u_val = load %%Value, ptr %%d%u_res\n"
+                "  store %%Value %%d%u_val, ptr %%dres\n"
+                "  call void @zx_ir_direct_leave(ptr %%dctxa, ptr %%dres)\n"
+                "  %%d%u_out = load %%Value, ptr %%dres\n",
+                i, i, i, t, i, i, n, i, i, i, i, i, i, i);
+        address(e.out, i, "d", a[0]);
+        fprintf(e.out, "  store %%Value %%d%u_out, ptr %%d%u\n", i, i);
+        clear_fact(&e, a[0]);
+        break;
+      }
+      flush_line(&e);
+      operation(&e, op);
+      if (op->count) {
+        clear_fact(&e, a[0]);
+      }
+      break;
+    }
+    case ZX_OP_CALL: {
+      uint32_t target = calls ? get_fact(&e, a[1]).target : 0;
+      if (target && direct_body_target(calls, target - 1)) {
+        const ZxFunction *callee = calls->program->functions + target - 1;
+        if (callee->result != ZX_RESULT_ASYNC && callee->result != ZX_RESULT_PACK) {
+          uint32_t t = target - 1;
+          uint32_t rt = calls->runtime_ids ? calls->runtime_ids[t] : t;
+          uint32_t n = op->count - 2;
+          flush_line(&e);
+          fputs("  call void @zx_ir_poll(ptr %ctx)\n", e.out);
+          address(e.out, i, "callee", a[1]);
+          fprintf(e.out,
+                  "  %%c%u_ok = call i32 @zx_ir_scalar_target(ptr %%callee%u, i32 "
+                  "%u)\n"
+                  "  %%c%u_live = icmp ne i32 %%c%u_ok, 0\n"
+                  "  br i1 %%c%u_live, label %%c%u_fast, label %%c%u_slow\n"
+                  "c%u_slow:\n",
+                  i, i, rt, i, i, i, i, i, i);
+          flush_line(&e);
+          operation(&e, op);
+          fprintf(e.out, "  br label %%c%u_done\nc%u_fast:\n", i, i);
+          for (uint32_t j = 0; j < n; j++) {
+            fprintf(e.out,
+                    "  %%c%u_%u_r = getelementptr %%Value, ptr %%regs, i32 %u\n"
+                    "  %%c%u_%u_v = load %%Value, ptr %%c%u_%u_r\n"
+                    "  %%c%u_%u_b = getelementptr %%Value, ptr %%dbuf, i32 %u\n"
+                    "  store %%Value %%c%u_%u_v, ptr %%c%u_%u_b\n",
+                    i, j, a[j + 2], i, j, i, j, i, j, j, i, j, i, j);
+          }
+          fprintf(e.out,
+                  "  call void @zx_ir_direct_enter_value(ptr %%ctx, ptr %%dctxa, "
+                  "ptr %%callee%u, ptr %%dbuf, i32 %u, i32 %u, ptr %%drp, "
+                  "ptr %%dlp)\n",
+                  i, n, rt);
+          fprintf(e.out,
+                  "  %%c%u_regs_v = load ptr, ptr %%drp\n"
+                  "  %%c%u_locv = load ptr, ptr %%dlp\n"
+                  "  %%c%u_slot = call i32 @fn_zx_%u(ptr %%dctxa, ptr %%c%u_regs_v, "
+                  "ptr %%dbuf, ptr %%c%u_locv, i32 %u)\n"
+                  "  %%c%u_res = getelementptr %%Value, ptr %%c%u_regs_v, i32 "
+                  "%%c%u_slot\n"
+                  "  %%c%u_val = load %%Value, ptr %%c%u_res\n"
+                  "  store %%Value %%c%u_val, ptr %%cres\n"
+                  "  call void @zx_ir_direct_leave(ptr %%dctxa, ptr %%cres)\n"
+                  "  %%c%u_out = load %%Value, ptr %%cres\n"
+                  "  %%c%u_dst = getelementptr %%Value, ptr %%regs, i32 %u\n"
+                  "  store %%Value %%c%u_out, ptr %%c%u_dst\n",
+                  i, i, i, t, i, i, n, i, i, i, i, i, i, i, i, a[0], i, i);
+          fprintf(e.out, "  br label %%c%u_done\nc%u_done:\n", i, i);
+          clear_fact(&e, a[0]);
+          break;
+        }
+      }
+      flush_line(&e);
+      operation(&e, op);
+      if (op->count) {
+        clear_fact(&e, a[0]);
+      }
+      break;
+    }
     default:
       flush_line(&e);
       operation(&e, op);
@@ -2987,6 +3131,10 @@ static void declarations(FILE *out) {
       "declare hidden i32 @zx_ir_truth(ptr, i32)\ndeclare hidden void "
       "@zx_ir_poll(ptr)\ndeclare hidden void @zx_ir_backedge(ptr,i32,i32)\ndeclare "
       "hidden void @zx_ir_missing_return()\n"
+      "declare hidden void @zx_ir_direct_enter_id(ptr,ptr,i32,ptr,i32,ptr,ptr)\n"
+      "declare hidden void @zx_ir_direct_enter_value(ptr,ptr,ptr,ptr,i32,i32,ptr,"
+      "ptr)\n"
+      "declare hidden void @zx_ir_direct_leave(ptr,ptr)\n"
       "declare hidden ptr @zx_ir_typed_depth(ptr)\n"
       "declare hidden i32 @zx_ir_typed_i32(ptr,i32)\n"
       "declare hidden i64 @zx_ir_typed_i64(ptr,i32)\n"
@@ -3096,8 +3244,8 @@ void compiler_llvm(FILE *out, const ZxProgram *p, CompilerImage image,
     fputs("; ZIRAN_SCALAR_DATA\n", out);
   }
   declarations(out);
-  NativeCalls calls = native_calls(p, selected);
   unsigned char *typed = typed_functions(p, selected);
+  NativeCalls calls = native_calls(p, selected, typed);
   for (uint32_t i = 0; i < p->function_count; i++) {
     if (typed[i]) {
       typed_body(out, p, p->functions + i, i);

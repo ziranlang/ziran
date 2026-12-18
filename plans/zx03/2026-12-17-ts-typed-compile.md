@@ -459,3 +459,79 @@ fallback, never an error): string indexer flag on records, per-param
 optionality + rest bit on functions, async/pack flags (written 0),
 numeric_view widths, generic-argument NAMED, tuple positions, C pointer
 kinds, exported type-alias definitions for NAMED resolution.
+## Slices 2–4 landed: encoder, reader, inspector (2026-12-18 morning)
+
+ZX01 revision 2: the descriptor table is serialized between the
+signature table and the import table — one count word, then that many
+self-delimiting entries by tag (SCALAR 0 = tag+kind, ARRAY 1 = tag+
+element, OBJECT 2 = tag+name+count+3*fields, FUNCTION 3 = tag+count+
+(count+1 refs)+flags, UNION 4 = tag+count+members, NAMED 5 = tag+name).
+The count word starts as the unique-signature tally and is incremented
+in place per descriptor, so the image ends with the total. Signature
+dedup is unchanged; imports carry their packed signature; rev-2 module
+export records hold name/slot/DESCRIPTOR where rev 1 held the callable
+signature — readers branch on the layout version (src/zx/image.h now
+carries `version`).
+
+- Encoder (zx03.c): descriptor words pushed after signatures; packed
+  signature synthesized for imports when absent (1 dyn param → dyn
+  conversion) so call conversion survives without per-import types.
+- Reader (read03.h): structural descriptor decode; require03 relaxed
+  to accept rev 2. The web reader (tools/web/reader.c) already goes
+  through zx_load, so the TS portable runtime needed only format.ts to
+  accept revision 2.
+- Inspector: `inspect` reports the table as top-level `descriptors`
+  {count, words}; `inspect --graph` walks the same bytes — this exposed
+  a real rev-2 bug the loader never hit: the graph JSON reader read the
+  descriptor count as the import count (six fake imports from
+  descriptor words on guest.zx). Fixed with a versioned structural
+  skip (inspect_graph.h), verified byte-exact against read03.h's
+  parser.
+- Pack-flag bit: the reserved pack bit on FUNCTION descriptors now
+  marks variadic rest params; views render arity through it.
+
+## Views phase: descriptor-derived module views replace hand types
+
+type_views.c generates every module's editor views from the image's
+descriptor table — .d.ts, C header (.c.d.ts binding signatures), Lua
+and Python stubs — via the compiler driver; Makefile adds type_views.c.
+The hand-written type layer is gone: zxv_export TS annotation strings,
+links.types.d.ts, and the TS type-wrapper entries in module packages.
+Module repos regenerated (51): gdx Rectangle/Vector2 etc. are now
+honest dynamic callables `(...args: any[]): any`; react useRef/useState
+honestly untyped; namespace Directory/FileEntry survive (that module
+declares real object types). Examples adapted to what descriptors
+actually say: terminal/desktop drop now-invalid generics; gdx main.tsx
+casts the java-held handles at the draw boundary; Catch.java reaches
+module values through the runtime helper Values (get/set plus a new
+`method` member backed by zxv_call_receiver — methods on dynamic values
+keep their receiver), with `(boolean)` casts added to the java frontend
+(type_test + cast branch). examples/gdx/java.bindings maps ziran.Values.
+
+Site /zx regenerated (walker fixed for rev 2: descriptor segment,
+version-branched module records; three count-key bugs found —
+descriptors is a top-level inspect key, reference images are rev 1,
+export records differ by revision). Specification PDF + hello.zx
+asset regenerated.
+
+Gates at the landed tree: zx-opcodes, bindings:check,
+check-source-types, check:examples, web tsc, native IR hygiene,
+coverage:typescript 2144/2144, coverage:javascript 256/256,
+coverage:java 424/468 with 0 unresolved (44 pre-existing baseline
+SIGSEGV cases), make check, and hello/terminal/desktop/gdx launches
+under a private Xvfb (exit 124 = alive). Shared-tree make check was
+confirmed green from HEAD before re-applying the landing; the
+in-progress parts never sit in the shared tree anymore.
+
+Landed as 4f750e5c5 (compiler/runtime) + 90ceffcfc (views, examples,
+gitlinks) over 51 pushed module commits, then merged the Windows
+lane's GUI slices 3-4 (push raced mid-landing; their committed
+platform files superseded the tree's copies — the two lanes' Makefile
+work sits on different lines and both survive). Quick gates, gdx
+launch and make check re-run green on the merged tree.
+
+Follow-ups: generated sidecars for TS-imported non-entry C sources;
+module_sha256 receipts module-wide need a refresh pass (the sweep
+invalidated them); Moto ARM check waits for the insets lane. The
+packages lane must republish: revision 2 changes every package's
+bytes, and the gitlink wave moved 51 modules.

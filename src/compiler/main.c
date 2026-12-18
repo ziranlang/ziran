@@ -382,7 +382,11 @@ int main(int argc, char **argv) {
       d.app_root = source_text(&d.arena, path, strlen(path));
       d.project_root = driver_project(&d, path);
       const char *project_root = package_find_root(&d.arena, path);
+      /* Only a project manifest carries the lock, stamp and [tables] that
+         this guard verifies; a package checkout resolves its dependencies
+         from sibling checkouts and locks nothing. */
       if (project_root &&
+          package_exists(package_path(&d.arena, project_root, PACKAGE_MANIFEST)) &&
           (sdk_from || !ends(input, ".zx") || strcmp(command, "inspect"))) {
         package_fd = package_guard(project_root, 0);
         d.sdk_lock = package_path(&d.arena, project_root, PACKAGE_LOCK);

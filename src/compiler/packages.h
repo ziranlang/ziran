@@ -7,6 +7,7 @@
 #include "../zx/sha256.h"
 
 #define PACKAGE_MANIFEST "ziran.toml"
+#define PACKAGE_ROOT_MANIFEST "zx-package.json"
 #define PACKAGE_LOCK "ziran.lock"
 #define PACKAGE_LINKS "ziran.local.toml"
 #define PACKAGE_STAMP ".ziran-installed"

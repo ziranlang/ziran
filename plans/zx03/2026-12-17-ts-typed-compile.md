@@ -621,3 +621,51 @@ binary should rerun make before building against modules/http.
 Next: slice 2, the one-time converter from pre-regen views to C declarations
 across all 51 modules with the zero-type-loss gate and per-module table;
 entity/Breeze/Practice app-checks follow the package republish.
+
+## 2026-12-18 evening: descriptor fixes pushed, sketch sent, slice 2 next
+
+Practice app builds green end-to-end with the private BUILD_DIR compiler
+(work/spec/build): the synthetic #types module now joins the check pass, so
+`declare const`/`declare function` bind on source builds too — format `filled`
+probes pass with required arg 2. Descriptor format extension is consistent
+end-to-end: per-parameter optional bits behind function-flags bit 4 (writer,
+entry_next, bind read_type, read03 all consume the pflags word; readers older
+than the bit skip flags > 3), undefined=14 / top `unknown`=15 join the scalar
+vocabulary, and the linker rebuilds the descriptor string-ref list wholesale
+at frontend_link (type_records_refresh_string_refs) so names appended after
+capture survive compaction — image self-verification catches drift at build
+time, and all drift classes found (invalid function flags, record name out of
+range, invalid descriptor kind 15) are fixed at the writer/reader pair.
+
+Landed as ziran 5b9121799 ("Bind declared C types at the image boundary") +
+1f67f993c (web bundle: tools/web/natives.ts was missing
+src/platform/gpu/three_snapshot.c — every app pulling the Three presenter
+failed to link on undefined gpu_three_*; shared bundle_fatal now weak so the
+Three module's own standalone definition coexists). Pushed 20fa988e4..1f67f993c.
+View regens pushed: modules/react 5aa9cf4 (declared roots print
+JSXNamespace/FormEvent/JSXFormEvent), modules/text 8ed1ff7 (marked view
+follows the parser rename + index signature). bindings:check 127 C interfaces
+green; check-source-types green. Of the four module commits named for
+landing: http cc9a359 / mesh 922302a / app b63825c were already in; react was
+the one pending and is now pushed.
+
+make check rerun in background (previous run's notification was lost at
+context compaction; the new run b9044901b writes work/spec/scratch/
+make-check-1218b.log) — result recorded when green. Helper
+claude-ziran-zx03-checker-fixes hit the Claude weekly limit (resets Dec 20
+7am), so the checker queue (TS7053 diary records.ts:597, TS2322 printing
+panel.tsx:333, Shovey register 21, constructor-as-factory, tkinter TS18046)
+is paused until then unless Main reroutes it. zx01-republish session is no
+longer live — the reply (no `export declare const` parser support is coming;
+types move into module C source per main-ts-c-native-decls-1218-1; coordinate
+the bump with the slice 2 timeline; descriptor fixes 5b9121799/1f67f993c
+needed either way) is recorded here and relayed to Main with the report.
+
+Sent Main the C declaration sketch (main-ts-c-native-decls-1218-1):
+string-literal unions as C enums naming the literals (Status_failed, …),
+interfaces as typedef structs with function-pointer members,
+ZX_OPTIONAL/ZX_STRING_INDEX empty-expanding annotation macros the parser
+records, zx_unknown/zx_nothing scalar annotations (descriptor 15/14), exports
+as typed prototypes (`zx_boolean validLinkName(zx_string value)`); named
+union for `(() => void) | undefined` returns. Conversion of the 51 modules
+holds until Main approves the sketch.

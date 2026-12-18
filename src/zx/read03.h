@@ -1678,7 +1678,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
       uint32_t tag_id = tag & 0xffffu;
       if (tag_id == ZX_TYPE_SCALAR) {
         uint32_t kind = word(in);
-        require03(in, kind <= ZX_TYPE_UNKNOWN, "invalid descriptor kind");
+        require03(in, kind <= ZX_TYPE_TOP, "invalid descriptor kind");
         if (words == capacity) {
           desc = grow03(desc, &capacity, sizeof *desc);
         }
@@ -1729,11 +1729,22 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
           desc[words++] = ref;
         }
         uint32_t flags = word(in);
-        require03(in, flags <= 3, "invalid function flags");
+        require03(in, (flags & ~0x13u) == 0, "invalid function flags");
         if (words == capacity) {
           desc = grow03(desc, &capacity, sizeof *desc);
         }
         desc[words++] = flags;
+        if (flags & ZX_TYPE_FN_PARAM_FLAGS) {
+          /* The optional-parameter mask rides behind the flags word and
+             belongs to the same descriptor entry: the bind pass reads it
+             right after the flags to place the first optional parameter. */
+          uint32_t param_flags = word(in);
+          require03(in, param_flags < (1u << count), "invalid parameter flags");
+          if (words == capacity) {
+            desc = grow03(desc, &capacity, sizeof *desc);
+          }
+          desc[words++] = param_flags;
+        }
       } else if (tag_id == ZX_TYPE_UNION) {
         uint32_t count = word(in);
         require03(in, count <= (in->length - in->at) / 4, "invalid union members");

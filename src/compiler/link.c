@@ -2,6 +2,7 @@
  * packages have one set of globals, including when several libraries use them. */
 #include "frontend.h"
 #include "packages.h"
+#include "type_records.h"
 #include "lua/lua.h"
 #include "../zx/opcodes.h"
 #include "../zx/image.h"
@@ -848,6 +849,7 @@ ZxProgram frontend_script_image(Arena *arena, const ZxProgram *source,
 void frontend_link(Frontend *f, int flags) {
   int external = flags & LINK_EXTERNAL_PACKAGES;
   ZxProgram *p = &f->runtime->program;
+  type_records_refresh_string_refs(p);
   int library = zx_image_is_library(f->runtime);
   if (external && !library) {
     zx_error("--external-packages requires a library entry with named exports");

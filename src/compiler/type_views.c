@@ -4,6 +4,9 @@
 #include <string.h>
 
 #define TYPE_RECORD_TAG_MASK 0xffffu
+/* Function flags bit 4: a word of per-parameter optional bits follows the
+   flags word. Readers that predate it skip the unknown flag bit. */
+#define ZX_TYPE_FN_PARAM_FLAGS 0x10u
 
 /* One named record in the collected set: the entry offset it was captured
  * from, its interned name and its tag (an interface or a type alias).
@@ -148,8 +151,11 @@ static void collect(Views *v, uint32_t at, int nested) {
 }
 
 /* Collects the named records reachable from the root module's typed
- * exports. Returns 0 for a program without descriptors. */
-static int view_start(Views *v, ZxRuntime *runtime) {
+ * exports, plus any extra roots the caller passes (a C module's declared
+ * public types, which print even when no export references them).
+ * Returns 0 for a program without descriptors. */
+static int view_start(Views *v, ZxRuntime *runtime, const uint32_t *roots,
+                      uint32_t root_count) {
   ZxProgram *p = &runtime->program;
   *v = (Views){.runtime = runtime, .p = p};
   if (!p->descriptor_words || p->root >= p->module_count) {
@@ -160,7 +166,7 @@ static int view_start(Views *v, ZxRuntime *runtime) {
   for (uint32_t i = 0; i < m->export_count; i++) {
     typed |= m->exports[i].descriptor != UINT32_MAX;
   }
-  if (!typed) {
+  if (!typed && !root_count) {
     return 0;
   }
   v->seen = calloc(p->descriptor_words, 1);
@@ -171,6 +177,9 @@ static int view_start(Views *v, ZxRuntime *runtime) {
     if (m->exports[i].descriptor != UINT32_MAX) {
       collect(v, m->exports[i].descriptor, 0);
     }
+  }
+  for (uint32_t i = 0; i < root_count; i++) {
+    collect(v, roots[i], 0);
   }
   return 1;
 }
@@ -185,6 +194,35 @@ static void view_finish(Views *v) {
 }
 
 /* ---------- TypeScript ---------- */
+
+static void ts_type(Views *v, uint32_t at, FILE *out);
+
+/* A member named `new` with a function type renders as the construct
+   signature TypeScript requires for newable values. */
+static void ts_construct(Views *v, uint32_t at, FILE *out) {
+  ZxProgram *p = v->p;
+  uint32_t count = p->descriptors[at + 1];
+  uint32_t flags = p->descriptors[at + 3 + count];
+  uint32_t pflags = (flags & ZX_TYPE_FN_PARAM_FLAGS)
+                        ? p->descriptors[at + 4 + count]
+                        : 0;
+  fputc('(', out);
+  for (uint32_t k = 0; k < count; k++) {
+    if (k) {
+      fputs(", ", out);
+    }
+    fprintf(out, "arg%u%s: ", k, pflags & (1u << k) ? "?" : "");
+    ts_type(v, p->descriptors[at + 2 + k], out);
+  }
+  if (flags & 2) {
+    if (count) {
+      fputs(", ", out);
+    }
+    fputs("...args: any[]", out);
+  }
+  fputs("): ", out);
+  ts_type(v, p->descriptors[at + 2 + count], out);
+}
 
 static void ts_type(Views *v, uint32_t at, FILE *out) {
   ZxProgram *p = v->p;
@@ -202,6 +240,8 @@ static void ts_type(Views *v, uint32_t at, FILE *out) {
     case 7: fputs("null", out); break;
     case 11: fputs("Promise<unknown>", out); break;
     case 12: fputs("Uint8Array", out); break;
+    case ZX_TYPE_UNDEFINED: fputs("undefined", out); break;
+    case ZX_TYPE_TOP: fputs("unknown", out); break;
     default:
       /* The opaque scalar: a dynamic value crossing the boundary. The
          editor view reads it as any, matching the in-memory contract. */
@@ -237,10 +277,22 @@ static void ts_type(Views *v, uint32_t at, FILE *out) {
         fputs("; ", out);
       }
       char *field = view_text(v, p->descriptors[at2]);
+      uint32_t member = p->descriptors[at2 + 1];
+      int construct = !strcmp(field, "new") &&
+                      member < p->descriptor_words &&
+                      (p->descriptors[member] & TYPE_RECORD_TAG_MASK) ==
+                          ZX_TYPE_FUNCTION;
+      int indexer = field[0] == '[';
       fputs(field, out);
       free(field);
-      fputs(p->descriptors[at2 + 2] & 1 ? "?: " : ": ", out);
-      ts_type(v, p->descriptors[at2 + 1], out);
+      if (construct) {
+        /* A member named `new` with a function type renders as the
+           construct signature TypeScript expects for newable values. */
+        ts_construct(v, member, out);
+        continue;
+      }
+      fputs(indexer ? ": " : p->descriptors[at2 + 2] & 1 ? "?: " : ": ", out);
+      ts_type(v, member, out);
     }
     fputs(" }", out);
     return;
@@ -248,12 +300,15 @@ static void ts_type(Views *v, uint32_t at, FILE *out) {
   case ZX_TYPE_FUNCTION: {
     uint32_t count = p->descriptors[at + 1];
     uint32_t flags = p->descriptors[at + 3 + count];
+    uint32_t pflags = (flags & ZX_TYPE_FN_PARAM_FLAGS)
+                          ? p->descriptors[at + 4 + count]
+                          : 0;
     fputc('(', out);
     for (uint32_t k = 0; k < count; k++) {
       if (k) {
         fputs(", ", out);
       }
-      fprintf(out, "arg%u: ", k);
+      fprintf(out, "arg%u%s: ", k, pflags & (1u << 1u * k) ? "?" : "");
       ts_type(v, p->descriptors[at + 2 + k], out);
     }
     if (flags & 2) {
@@ -273,7 +328,19 @@ static void ts_type(Views *v, uint32_t at, FILE *out) {
       if (k) {
         fputs(" | ", out);
       }
-      ts_type(v, p->descriptors[at2], out);
+      uint32_t member = p->descriptors[at2];
+      int fn_member = member < p->descriptor_words &&
+                      (p->descriptors[member] & TYPE_RECORD_TAG_MASK) ==
+                          ZX_TYPE_FUNCTION;
+      if (fn_member) {
+        /* A function-typed union member needs its own parentheses, or the
+           trailing members read as its return type. */
+        fputc('(', out);
+        ts_type(v, member, out);
+        fputc(')', out);
+      } else {
+        ts_type(v, member, out);
+      }
     }
     return;
   case ZX_TYPE_NAMED: {
@@ -326,8 +393,13 @@ static int reserved_word(const char *name) {
 }
 
 void type_views_ts(ZxRuntime *runtime, FILE *out) {
+  type_views_ts_roots(runtime, out, NULL, 0);
+}
+
+void type_views_ts_roots(ZxRuntime *runtime, FILE *out, const uint32_t *roots,
+                         uint32_t root_count) {
   Views v;
-  if (!view_start(&v, runtime)) {
+  if (!view_start(&v, runtime, roots, root_count)) {
     return;
   }
   ZxProgram *p = v.p;
@@ -345,9 +417,25 @@ void type_views_ts(ZxRuntime *runtime, FILE *out) {
     for (uint32_t k = 0, count = p->descriptors[at + 2], at2 = at + 3; k < count;
          k++, at2 += 3) {
       char *field = view_text(&v, p->descriptors[at2]);
-      fprintf(out, "  %s%s: ", field, p->descriptors[at2 + 2] & 1 ? "?" : "");
+      uint32_t member = p->descriptors[at2 + 1];
+      int construct = !strcmp(field, "new") &&
+                      member < p->descriptor_words &&
+                      (p->descriptors[member] & TYPE_RECORD_TAG_MASK) ==
+                          ZX_TYPE_FUNCTION;
+      int indexer = field[0] == '[';
+      fprintf(out, "  ");
+      if (construct) {
+        /* A member named `new` with a function type renders as the
+           construct signature TypeScript expects for newable values. */
+        fprintf(out, "new ");
+        ts_construct(&v, member, out);
+      } else {
+        fprintf(out, "%s%s", field,
+                indexer ? "" : p->descriptors[at2 + 2] & 1 ? "?" : "");
+        fputs(": ", out);
+        ts_type(&v, member, out);
+      }
       free(field);
-      ts_type(&v, p->descriptors[at2 + 1], out);
       fputs(";\n", out);
     }
     fputs("}\n", out);
@@ -369,7 +457,11 @@ void type_views_ts(ZxRuntime *runtime, FILE *out) {
     int reserved = reserved_word(name);
     if ((p->descriptors[e->descriptor] & TYPE_RECORD_TAG_MASK) == ZX_TYPE_FUNCTION) {
       uint32_t at = e->descriptor, count = p->descriptors[at + 1];
-      int packed = p->descriptors[at + 3 + count] & 2;
+      uint32_t flags = p->descriptors[at + 3 + count];
+      int packed = flags & 2;
+      uint32_t pflags = (flags & ZX_TYPE_FN_PARAM_FLAGS)
+                            ? p->descriptors[at + 4 + count]
+                            : 0;
       if (reserved) {
         fprintf(out, "declare const _kw_%s: (", name);
       } else {
@@ -379,7 +471,7 @@ void type_views_ts(ZxRuntime *runtime, FILE *out) {
         if (k) {
           fputs(", ", out);
         }
-        fprintf(out, "arg%u: ", k);
+        fprintf(out, "arg%u%s: ", k, pflags & (1u << k) ? "?" : "");
         ts_type(&v, p->descriptors[at + 2 + k], out);
       }
       if (packed) {
@@ -437,7 +529,7 @@ static const char *c_type(uint32_t at, ZxProgram *p) {
 
 void type_views_header(ZxRuntime *runtime, FILE *out) {
   Views v;
-  if (!view_start(&v, runtime)) {
+  if (!view_start(&v, runtime, NULL, 0)) {
     return;
   }
   ZxProgram *p = v.p;
@@ -485,7 +577,7 @@ void type_views_header(ZxRuntime *runtime, FILE *out) {
 
 void type_views_lua(ZxRuntime *runtime, FILE *out) {
   Views v;
-  if (!view_start(&v, runtime)) {
+  if (!view_start(&v, runtime, NULL, 0)) {
     return;
   }
   ZxProgram *p = v.p;
@@ -605,7 +697,7 @@ static void py_type(Views *v, uint32_t at, FILE *out) {
 
 void type_views_python(ZxRuntime *runtime, FILE *out) {
   Views v;
-  if (!view_start(&v, runtime)) {
+  if (!view_start(&v, runtime, NULL, 0)) {
     return;
   }
   ZxProgram *p = v.p;

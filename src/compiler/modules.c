@@ -1506,6 +1506,10 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
           source_error(n->source, n->start, "expected type declarations only");
         }
       }
+      /* The synthetic module never joins the runtime, so the normal check
+         pass skips it. Check it here: only then do the declared signatures
+         carry types and can override a C export's inferred public type. */
+      frontend_check(f, types);
       m->scope->parent = types->scope;
       for (Symbol *s = types->scope->symbols; s; s = s->next) {
         if (s->is_type && (s->declaration->flags & F_EXPORT)) {
@@ -1573,14 +1577,14 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
         t = frontend_primitive(f, TYPE_UNKNOWN);
       }
       if (types) {
-        /* A written `declare function NAME` overrides the inferred public
-           type, matching the descriptor the image records for the export. */
+        /* A written `declare function` or `declare const` overrides the
+           inferred public type, matching the descriptor the image records
+           for the export. */
         Symbol *declared = frontend_find(types->scope, binding->name, 0);
         if (!declared && types->scope->queries) {
           declared = frontend_find(types->scope->queries, binding->name, 0);
         }
-        if (declared && declared->type &&
-            declared->type->kind == ZX_FUNCTION) {
+        if (declared && declared->type) {
           t = declared->type;
         }
       }
@@ -2330,6 +2334,11 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
   if (getenv("ZIRAN_DUMP_TYPES")) {
     type_records_dump(runtime, stderr);
   }
+  /* Snapshot the declared public types before the capture map frees; the
+     bindings view prints them beside the export-reachable ones. */
+  uint32_t declared_count = 0;
+  uint32_t *declared_roots =
+      bindings ? type_records_declared(records, &declared_count) : NULL;
   type_records_finish(records);
   if (p->entry >= 0 && p->view >= 0) {
     source_error(&f.entry->source, 0, "choose a main function or a default UI export");
@@ -2337,8 +2346,10 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
   frontend_link(&f, external_packages);
   if (bindings) {
     /* The descriptors are final after the link; the TS view reads them
-       like any other consumer language view. */
-    type_views_ts(f.runtime, bindings);
+       like any other consumer language view, with the module's declared
+       public types as extra roots. */
+    type_views_ts_roots(f.runtime, bindings, declared_roots, declared_count);
+    free(declared_roots);
   }
   /* Attach after reachability compaction, before the website trailer. */
   if (!zx_image_is_library(f.runtime)) {

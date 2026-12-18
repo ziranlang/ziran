@@ -255,14 +255,18 @@ COMPILER_WINDOWS_SRCS := $(filter-out $(HOST_POSIX),$(COMPILER_SRCS)) $(HOST_WIN
 # LLVM IR to COFF. tests/windows/toolchain.py fetches both, pinned by version
 # and SHA-256, outside the checkout; see docs/windows.md.
 WINDOWS_TOOLCHAIN ?= $(CACHE_HOME)/ziran/windows-toolchain
+# tests/windows/toolchain.py --cross fills this cache-local overlay with the
+# pinned ANGLE headers, import libraries and SQLite pieces the graphical
+# runner's cross compile needs; system sysroots stay untouched (CI runners
+# keep them read-only).
+WINDOWS_ANGLE_SYSROOT := $(CACHE_HOME)/ziran/windows-angle/sysroot
 .PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-gui test-host
 windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/ziran-run.exe
 compiler-windows: $(BUILD_DIR)/ziran-compile.exe
 windows-toolchain:
 	python3 tests/windows/toolchain.py $(WINDOWS_TOOLCHAIN)
-# The graphical runner links ANGLE through the cross sysroot, so the cross
-# build installs the same pinned headers and import libraries the fetched
-# toolchain gets (tests/windows/toolchain.py --cross).
+# The graphical runner links ANGLE and SQLite through the cache-local cross
+# sysroot, so the cross build provisions it through a stamp before linking.
 $(BUILD_DIR)/.angle-cross.stamp: tests/windows/toolchain.py tests/windows/angle/libEGL.def tests/windows/angle/libGLESv2.def
 	@mkdir -p $(BUILD_DIR)
 	python3 tests/windows/toolchain.py --cross
@@ -289,7 +293,7 @@ $(BUILD_DIR)/ziran-compile.exe: $(COMPILER_WINDOWS_SRCS) $(COMPILER_HEADERS) $(Z
 
 $(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/zx/runner.h modules/host/c_service.c src/zx/launch.h $(ZX_HEADERS) $(HOST_COMMON) $(HOST_WINDOWS) $(HOST_HEADERS) $(WINDOWS_UI_HOST) src/platform/posix/data.c src/data.h $(WINDOWS_UI_HEADERS) src/platform/windows/entry.h src/platform/windows/providers.h src/zx/run_config.h $(BUILD_DIR)/.angle-cross.stamp Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $$(python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lbcrypt -ladvapi32 -lEGL -lGLESv2 -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lm
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(WINDOWS_ANGLE_SYSROOT)/include -L$(WINDOWS_ANGLE_SYSROOT)/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $$(python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lbcrypt -ladvapi32 -lEGL -lGLESv2 -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lm
 
 # Small, statically selected host for headless machines without a plugin loader.
 $(BUILD_DIR)/zx-core: src/platform/posix/image.h $(ZX_LAUNCH) $(ZX_POSIX_HOST) src/zx/launch.h $(ZX_HEADERS) Makefile

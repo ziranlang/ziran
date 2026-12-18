@@ -51,9 +51,11 @@ and import libraries generated with `dlltool` — ANGLE's from the committed
 export lists in `tests/windows/angle/`, SQLite's from the export list in the
 pinned `sqlite-dll-win-x64` archive, with `sqlite3.h` from the matching
 amalgamation archive. A Linux cross build needs the same headers and import
-libraries inside the MinGW sysroot, which `tests/windows/toolchain.py
---cross` installs into the host's cross toolchain (`make windows` provisions
-it through a stamp before linking the graphical runner).
+libraries, so `tests/windows/toolchain.py --cross` provisions them into a
+cache-local overlay sysroot — never the host's system directories, which
+CI runners keep read-only — and `make windows` provisions it through a
+stamp and adds its include and library paths before linking the graphical
+runner.
 
 Wine verifies this path as ANGLE over Wine's D3D11. Real Windows uses the
 vendor's D3D11 driver, so pixel results observed under Wine are Wine-observed

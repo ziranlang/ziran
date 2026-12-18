@@ -7,12 +7,14 @@
 
 /* Slice-4 text provider: DirectWrite resolves each font stack to one family
  * (the first name the system collection knows, else the collection's first
- * family) and glyph masks rasterize grayscale — NATURAL rendering into 1x1
- * alpha textures, no ClearType. dwrite.dll loads at runtime like the DPI
- * helper, so GUI builds carry no import library. Metrics, measurement and
- * rasterization all come from the same resolved font and size, and scene
- * pixels are DirectWrite DIPs one-to-one because the DPI helper keeps the
- * window unscaled. */
+ * family) and glyph masks rasterize grayscale — NATURAL antialiasing, whose
+ * coverage DirectWrite reports through the ClearType 3x1 texture (three
+ * subpixel bytes per pixel), averaged here into one grayscale byte per
+ * pixel; the 1x1 alias texture only carries ink under ALIASED rendering.
+ * dwrite.dll loads at runtime like the DPI helper, so GUI builds carry no
+ * import library. Metrics, measurement and rasterization all come from the
+ * same resolved font and size, and scene pixels are DirectWrite DIPs
+ * one-to-one because the DPI helper keeps the window unscaled. */
 
 enum { FONT_SETS = 64, FAMILY_MAX = 64 };
 
@@ -338,7 +340,7 @@ int windows_text_mask(WindowsTextFont *font, const char *text, size_t length,
   }
   RECT bounds = {0, 0, 0, 0};
   int ok = FAILED(analysis->lpVtbl->GetAlphaTextureBounds(
-              analysis, DWRITE_TEXTURE_ALIASED_1x1, &bounds))
+              analysis, DWRITE_TEXTURE_CLEARTYPE_3x1, &bounds))
                ? 0
                : 1;
   if (ok && bounds.left < bounds.right && bounds.top < bounds.bottom) {
@@ -349,19 +351,28 @@ int windows_text_mask(WindowsTextFont *font, const char *text, size_t length,
     int w = bounds.right - bounds.left;
     int h = bounds.bottom - bounds.top;
     unsigned char *mask = calloc((size_t)w * h, 1);
-    if (mask && FAILED(analysis->lpVtbl->CreateAlphaTexture(
-                    analysis, DWRITE_TEXTURE_ALIASED_1x1, &bounds, mask,
-                    (UINT32)(w * h)))) {
-      free(mask);
-      mask = NULL;
+    unsigned char *sub = malloc((size_t)w * 3 * h);
+    if (sub && FAILED(analysis->lpVtbl->CreateAlphaTexture(
+                    analysis, DWRITE_TEXTURE_CLEARTYPE_3x1, &bounds, sub,
+                    (UINT32)(w * 3 * h)))) {
+      free(sub);
+      sub = NULL;
     }
-    if (mask) {
+    if (sub) {
+      /* NATURAL coverage arrives as three subpixel bytes per pixel
+       * (ClearType texture); average them into one grayscale byte. */
+      for (int i = 0; i < w * h; i++) {
+        mask[i] = (unsigned char)((sub[i * 3] + sub[i * 3 + 1] +
+                                   sub[i * 3 + 2]) / 3);
+      }
       *pixels = (GpuPixels){mask, w, h, (size_t)w, 1};
       *left = bounds.left;
       *top = font->ascent + bounds.top;
     } else {
       ok = 0;
+      free(mask);
     }
+    free(sub);
   }
   analysis->lpVtbl->Release(analysis);
   return ok;

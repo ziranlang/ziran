@@ -189,6 +189,20 @@ ZX_UI_HOST += src/platform/x11/gpu.c src/platform/x11/gpu_view.c src/platform/x1
 ZX_UI_HOST += src/platform/gpu/scene.c src/platform/gpu/renderer.c src/platform/gpu/three_snapshot.c src/runtime/threading.c
 ZX_UI_HOST += modules/three/renderer.c modules/three/x11.c modules/three/surface.c
 ZX_UI_HOST += modules/avif/decode.c modules/avif/x11.c
+# The Windows runner's graphical host: the same UI sources a native app
+# build selects (build.c's driver_ui_core_sources), swapping the POSIX
+# host ops for the Windows ones and linking the Windows GUI provider.
+WINDOWS_UI_HOST := $(filter-out src/platform/posix/host.c,$(ZX_VIEW_CORE))
+WINDOWS_UI_HOST += src/platform/windows/window.c src/platform/windows/clipboard.c
+WINDOWS_UI_HOST += src/platform/windows/gpu.c src/platform/windows/gpu_view.c
+WINDOWS_UI_HOST += src/platform/windows/fonts.c src/platform/windows/gpu_text.c
+WINDOWS_UI_HOST += src/platform/windows/gpu_capture.c
+WINDOWS_UI_HOST += src/platform/windows/runner.c
+WINDOWS_UI_HOST += src/platform/gpu/scene.c src/platform/gpu/renderer.c
+WINDOWS_UI_HOST += src/platform/gpu/three_snapshot.c src/runtime/threading.c
+WINDOWS_UI_HEADERS := src/zx/ui.h src/zx/ui/*.h src/ui/*.h src/ui/layout/*.h
+WINDOWS_UI_HEADERS += src/ui/css/*.h src/ui/html/*.h src/accessibility.h
+WINDOWS_UI_HEADERS += src/platform/windows/*.h src/platform/gpu/*.h
 HDRS += src/ui/bounds.h src/ui/scroll.h src/ui/gauge.h
 HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/ui/scene3d.h src/ui/scene3d_internal.h src/ui/scene3d_math.h src/platform/x11/svg.h src/platform/x11/scene3d.h modules/three/renderer.h modules/three/surface.h src/zx/scene3d_values.h modules/avif/decode.h src/platform/x11/appearance.h
 HDRS += src/platform/x11/gpu.h src/platform/x11/gpu_view.h src/platform/x11/gpu_capture.h src/platform/x11/gpu_text.h src/platform/gpu/scene.h src/platform/gpu/renderer.h src/platform/gpu/internal.h src/platform/gpu/three_snapshot.h src/runtime/threading.h
@@ -241,11 +255,18 @@ COMPILER_WINDOWS_SRCS := $(filter-out $(HOST_POSIX),$(COMPILER_SRCS)) $(HOST_WIN
 # LLVM IR to COFF. tests/windows/toolchain.py fetches both, pinned by version
 # and SHA-256, outside the checkout; see docs/windows.md.
 WINDOWS_TOOLCHAIN ?= $(CACHE_HOME)/ziran/windows-toolchain
-.PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-host
+.PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-gui test-host
 windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/ziran-run.exe
 compiler-windows: $(BUILD_DIR)/ziran-compile.exe
 windows-toolchain:
 	python3 tests/windows/toolchain.py $(WINDOWS_TOOLCHAIN)
+# The graphical runner links ANGLE through the cross sysroot, so the cross
+# build installs the same pinned headers and import libraries the fetched
+# toolchain gets (tests/windows/toolchain.py --cross).
+$(BUILD_DIR)/.angle-cross.stamp: tests/windows/toolchain.py tests/windows/angle/libEGL.def tests/windows/angle/libGLESv2.def
+	@mkdir -p $(BUILD_DIR)
+	python3 tests/windows/toolchain.py --cross
+	touch $@
 test-windows: windows windows-toolchain
 	python3 tests/windows/run.py --cc $(WINDOWS_TOOLCHAIN)/w64devkit/bin/gcc.exe \
 	  --clang $(WINDOWS_TOOLCHAIN)/llvm/bin/clang.exe --build-dir $(abspath $(BUILD_DIR))
@@ -254,6 +275,11 @@ test-windows: windows windows-toolchain
 # Wine on a private display (Wine-observed, never real-Windows pixels).
 test-windows-pixels: windows-toolchain
 	python3 tests/windows/pixels.py --toolchain $(WINDOWS_TOOLCHAIN)
+# Headless GUI checks for both flavors: the runner and a --target native exe
+# each open a real window under Wine (Wine-observed) on a private display,
+# driven through tests/windows/gui.c with message-posted input only.
+test-windows-gui: windows windows-toolchain
+	python3 tests/windows/gui.py --toolchain $(WINDOWS_TOOLCHAIN) --build-dir $(BUILD_DIR)
 test-host:
 	python3 tests/windows/host.py
 
@@ -261,9 +287,9 @@ $(BUILD_DIR)/ziran-compile.exe: $(COMPILER_WINDOWS_SRCS) $(COMPILER_HEADERS) $(Z
 	@mkdir -p $(BUILD_DIR)
 	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_NATIVE -o $@ $(COMPILER_WINDOWS_SRCS) $(ZX_CORE) -lbcrypt -ladvapi32 -lm
 
-$(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/zx/runner.h modules/host/c_service.c src/zx/launch.h $(ZX_HEADERS) $(HOST_COMMON) $(HOST_WINDOWS) $(HOST_HEADERS) src/platform/windows/entry.h src/platform/windows/providers.h src/zx/run_config.h Makefile
+$(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/zx/runner.h modules/host/c_service.c src/zx/launch.h $(ZX_HEADERS) $(HOST_COMMON) $(HOST_WINDOWS) $(HOST_HEADERS) $(WINDOWS_UI_HOST) $(WINDOWS_UI_HEADERS) src/platform/windows/entry.h src/platform/windows/providers.h src/zx/run_config.h $(BUILD_DIR)/.angle-cross.stamp Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(WINDOWS_CC) $(WINDOWS_FLAGS) -Imodules/host -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) tools/runner/register.c $$(python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lbcrypt -ladvapi32 -lm
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -DZIRAN_NO_SCALAR_DATA -Imodules/host -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) tools/runner/register.c $$(python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lbcrypt -ladvapi32 -lEGL -lGLESv2 -lshell32 -limm32 -lm
 
 # Small, statically selected host for headless machines without a plugin loader.
 $(BUILD_DIR)/zx-core: src/platform/posix/image.h $(ZX_LAUNCH) $(ZX_POSIX_HOST) src/zx/launch.h $(ZX_HEADERS) Makefile

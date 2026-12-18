@@ -35,7 +35,9 @@ move without rebuilding.
 
 Graphical Windows builds draw through the shared GLES3 renderer
 (`src/platform/gpu/`) unchanged: the Win32 window provider creates the HWND
-and EGL surface, and ANGLE translates GLES3 to Direct3D 11. Headless tools
+and EGL surface, and ANGLE translates GLES3 to Direct3D 11. An occlusion
+reveal reaches the UI loop as `PlatformExpose`, matching X11, so the
+revealed frame is drawn fresh instead of re-presented. Headless tools
 stay display-free — a build selects the window, renderer and clipboard
 sources only when it has a UI.
 
@@ -47,7 +49,9 @@ installer (which ships real ANGLE libraries, unlike Chromium builds that
 link ANGLE statically) into `angle/`, and import libraries generated with
 `dlltool` from the committed export lists in `tests/windows/angle/`. A
 Linux cross build needs the same headers and import libraries inside the
-MinGW sysroot, which the provisioning step does for the fetched toolchain.
+MinGW sysroot, which `tests/windows/toolchain.py --cross` installs into the
+host's cross toolchain (`make windows` provisions it through a stamp before
+linking the graphical runner).
 
 Wine verifies this path as ANGLE over Wine's D3D11. Real Windows uses the
 vendor's D3D11 driver, so pixel results observed under Wine are Wine-observed
@@ -91,6 +95,24 @@ ignored while a composition is visible, and the result string commits
 through the regular text path. X11 keeps its input-method window
 (`XIMPreeditNothing`), and the web and Android hosts report no composition,
 so the contract stays inactive there.
+
+## GUI checks
+
+`--target native` builds and the runner (`ziran-run.exe`) both open real
+windows on Windows. `tests/windows/gui.py` (`make test-windows-gui`) drives
+both flavors headlessly through the driver in `tests/windows/gui.c` and a
+minimal counter fixture (`tests/windows/counter/main.tsx`) whose window
+title and label track a signal: the window appears with the reactive title,
+posted clicks advance it (all input arrives as window messages — there is no
+real pointer), a click outside the button is ignored, the frame survives a
+resize and a cover/uncover round trip, closing exits cleanly, and every
+pixel assertion reads the root window of a private X server. Like the pixel
+test it runs under Wine on a private display and is Wine-observed. A fresh
+prefix's first ANGLE draws compile the shader cache and present
+progressively, so each flavor launches once bare before its driven run and
+pixel probes wait for settled frames; a driven launch that still loses its
+window open is retried once. The fixture's absolute geometry keeps the click
+and pixel assertions exact whatever fonts the host resolves.
 
 ## Prebuilt C libraries
 

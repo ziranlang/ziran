@@ -4,6 +4,7 @@ GCC include path, its import libraries in the GCC library path and its runtime
 DLLs beside the test executables' search path."""
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -124,10 +125,62 @@ def install_angle(destination):
     return runtime
 
 
+def install_angle_cross():
+    """Provision the build host's MinGW-w64 cross sysroot with the same
+    pinned ANGLE headers and dlltool-built import libraries the fetched
+    toolchain gets, so the cross-built graphical runner links. The cache
+    lives beside the fetched toolchain in CACHE_HOME."""
+    gcc = shutil.which(os.environ.get('WINDOWS_CC', 'x86_64-w64-mingw32-gcc'))
+    dlltool = shutil.which('x86_64-w64-mingw32-dlltool')
+    if not gcc or not dlltool:
+        raise ValueError('the ANGLE cross provisioning needs x86_64-w64-mingw32-gcc '
+                         'and x86_64-w64-mingw32-dlltool on the build host')
+    search = subprocess.run([gcc, '-print-search-dirs'], check=True,
+                            capture_output=True, text=True).stdout
+    library = None
+    for line in search.splitlines():
+        if not line.startswith('libraries: ='):
+            continue
+        for entry in line.removeprefix('libraries: =').split(':'):
+            candidate = Path(entry)
+            if (candidate.name == 'lib' and candidate.parent.name == 'x86_64-w64-mingw32'
+                    and candidate.is_dir()):
+                library = candidate
+                break
+    if not library:
+        raise ValueError('could not resolve the cross sysroot library path '
+                         '(gcc -print-search-dirs)')
+    include = library.parent / 'include'
+    if not include.is_dir():
+        include = Path(subprocess.run([gcc, '-print-file-name=include'], check=True,
+                                      capture_output=True, text=True).stdout.strip())
+    cache = Path(os.environ.get('CACHE_HOME', Path.home() / '.cache')) / 'ziran/windows-angle'
+    for name, digest in ANGLE_HEADERS.items():
+        fetch_file(cache, name,
+                   f'https://raw.githubusercontent.com/google/angle/{ANGLE_COMMIT}/include/{name}',
+                   digest)
+        target = include / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(cache / name, target)
+    for lib in ('libEGL', 'libGLESv2'):
+        definitions = Path(__file__).resolve().parent / 'angle' / f'{lib}.def'
+        subprocess.run([dlltool, '-m', 'i386:x86-64', '-d', str(definitions),
+                        '-l', str(library / f'{lib}.a'), '-D', f'{lib}.dll'], check=True)
+    return include
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('destination', type=Path)
+    parser.add_argument('--cross', action='store_true',
+                        help='provision the build host cross sysroot instead of '
+                             'fetching the Windows-native toolchain')
+    parser.add_argument('destination', type=Path, nargs='?')
     args = parser.parse_args()
+    if args.cross:
+        print(install_angle_cross())
+        return
+    if not args.destination:
+        parser.error('the fetched toolchain needs a destination directory')
     args.destination.mkdir(parents=True, exist_ok=True)
     name = f'w64devkit-x64-{VERSION}.7z.exe'
     archive = fetch(args.destination / name,

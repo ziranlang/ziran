@@ -360,6 +360,9 @@ static LRESULT CALLBACK window_procedure(HWND window, unsigned message, WPARAM w
     BeginPaint(window, &paint);
     EndPaint(window, &paint);
     present();
+    /* X11 parity: an occlusion reveal reaches the UI loop as PlatformExpose
+     * so the next frame is drawn fresh, not just re-presented. */
+    emit(PlatformExpose, 0, 0, 0, NULL);
     return 0;
   }
   case WM_ERASEBKGND:

@@ -311,6 +311,7 @@ export function buildNatives(
       ...(asyncTasks ? ["async", "fiber", "context"] : [])
     ]
       .map((name) => path.join(root, `src/zx/${name}.c`))
+      .concat(path.join(root, "src/pcre2.c"))
       .filter(
         (file) => !natives.sources.some((source) => path.resolve(source) === file)
       );
@@ -340,6 +341,7 @@ export function buildNatives(
         : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
       ...(hostSuspension ? ["-DZIRAN_WEB_HOST_SUSPENSION"] : []),
       ...(asyncTasks ? [] : ["-DZX_NO_ASYNC"]),
+      ...(natives.features?.includes("view") ? ["-sSTACK_SIZE=8388608"] : []),
       "-sMODULARIZE=1",
       "-sEXPORT_ES6=1",
       usesDeriveWorker ? "-sENVIRONMENT=web,node,worker" : "-sENVIRONMENT=web,node",

@@ -7,6 +7,7 @@ let active = false;
 let full = false;
 let extra = false;
 let clicks = 0;
+let text = "editable";
 
 const percent = () => tick * 0.137;
 
@@ -61,7 +62,13 @@ function App() {
         >
           {() => "Tick " + tick}
         </div>
-        <input id="editor" defaultValue="editable" />
+        <input
+          id="editor"
+          value={() => text}
+          onInput={(value: string) => {
+            text = value;
+          }}
+        />
         <button
           id="action"
           onClick={() => {

@@ -40,7 +40,12 @@ try {
     executablePath: "/usr/bin/chromium",
     headless: true,
     env,
-    args: ["--no-sandbox"]
+    args: [
+      "--no-sandbox",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader"
+    ]
   });
   async function run(full) {
     const page = await browser.newPage({ viewport: { width: 420, height: 400 } });
@@ -86,11 +91,33 @@ try {
       if (full) {
         document.getElementById("full").click();
       }
-      const input = document.getElementById("editor");
-      input.value = "owner text";
-      input.focus();
-      input.setSelectionRange(2, 5);
       document.getElementById("start").click();
+      const input = document.getElementById("editor");
+      input.focus();
+      input.value = "owner text";
+      input.dispatchEvent(
+        new InputEvent("input", { bubbles: true, inputType: "insertText", data: "owner text" })
+      );
+      input.setSelectionRange(2, 5);
+      const pixels = () => {
+        const box = document.getElementById("gauge").getBoundingClientRect();
+        const canvas = document.querySelector("canvas");
+        const copy = new OffscreenCanvas(Math.ceil(box.width), Math.ceil(box.height));
+        const context = copy.getContext("2d");
+        const scale = canvas.width / canvas.clientWidth;
+        context.drawImage(
+          canvas,
+          box.left * scale,
+          box.top * scale,
+          box.width * scale,
+          box.height * scale,
+          0,
+          0,
+          copy.width,
+          copy.height
+        );
+        return [...context.getImageData(0, 0, copy.width, copy.height).data].join(",");
+      };
       const read = () => {
         const progress = document.getElementById("progress");
         const gauge = document.getElementById("gauge");
@@ -115,12 +142,15 @@ try {
         };
       };
       const before = read();
-      const trace = [];
-      for (let i = 0; i < 120; i++) {
+      window.advanceTestFrame();
+      const first = pixels();
+      const trace = [read()];
+      for (let i = 1; i < 120; i++) {
         window.advanceTestFrame();
         trace.push(read());
       }
       const after = read();
+      const repainted = pixels() !== first;
       window.advanceTestFrame();
       const idle = read();
       document.getElementById("action").click();
@@ -128,7 +158,7 @@ try {
       const click = document.getElementById("state").textContent;
       document.getElementById("structure").click();
       const structure = document.getElementById("extra")?.textContent;
-      return { before, trace, after, idle, click, structure };
+      return { before, trace, after, idle, click, structure, repainted };
     }, full);
     assert.deepEqual(errors, []);
     await page.close();
@@ -149,8 +179,9 @@ try {
   assert.deepEqual(retained.idle, retained.after);
   assert.equal(retained.click.split("|")[2], "120");
   assert.equal(retained.structure, "Additional content");
+  assert.ok(retained.repainted, "bound gauge frames must repaint the canvas");
   console.log(
-    "Browser bindings: 120 exact Material progress/meter frames match full rebuilds; zero retained app rebuilds; text, CSS, ARIA, input selection, click and structure passed"
+    "Browser bindings: 120 exact Material progress/meter frames match full rebuilds; zero retained app rebuilds; canvas repaint, ARIA, input selection, click and structure passed"
   );
 } finally {
   await browser?.close();

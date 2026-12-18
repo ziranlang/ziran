@@ -17,7 +17,9 @@ import {
   nativeArtifacts,
   PreviewInputs,
   type NativeBuild,
-  type PreparedNative
+  type PreparedNative,
+  webViewLibraries,
+  webViewSources
 } from "./natives.ts";
 import { webServices } from "./services.ts";
 import { publishSite } from "./site.ts";
@@ -51,10 +53,11 @@ export async function buildWeb(
   const runner = process.env.ZIRAN_WEB_RUNNER === "1";
   const mode = process.env.ZIRAN_WEB_PREVIEW;
   const preview = !runner && (mode === "1" || mode === "prepare");
+  const view = program.view >= 0 || runner;
   const cExecutor = useCExecutor(
     program,
     bindings,
-    linked.features?.includes("c-executor")
+    view || linked.features?.includes("c-executor")
   );
   const unbound = new Set<string>();
   const selected = webServices(program, directories, cExecutor, unbound);
@@ -66,7 +69,11 @@ export async function buildWeb(
       ...linked.initializers,
       ...nativeServices.map((s) => s.native!.register)
     ],
-    sources: [...linked.sources, ...nativeServices.flatMap((s) => s.native!.sources)],
+    sources: [
+      ...linked.sources,
+      ...nativeServices.flatMap((s) => s.native!.sources),
+      ...(view ? webViewSources(root) : [])
+    ],
     includes: [...linked.includes, ...nativeServices.map((s) => s.native!.directory)],
     ports: [...linked.ports, ...nativeServices.flatMap((s) => s.native!.packages)],
     features: [
@@ -74,12 +81,14 @@ export async function buildWeb(
         ...(linked.features ?? []),
         ...nativeServices.flatMap((s) => s.native!.features),
         // A runner receives its images later and needs the scheduler for any of them.
-        ...(cExecutor && (runner || usesAsync(program, bindings)) ? ["async"] : [])
+        ...(cExecutor && (runner || usesAsync(program, bindings)) ? ["async"] : []),
+        ...(view ? ["webgl2", "view"] : [])
       ])
     ],
     libraries: [
       ...(linked.libraries ?? []),
-      ...nativeStringServices.map((s) => s.native!.adapter!)
+      ...nativeStringServices.map((s) => s.native!.adapter!),
+      ...(view ? webViewLibraries(root) : [])
     ]
   };
   const hosted = selected.filter((s) => !s.native);
@@ -136,7 +145,7 @@ export async function buildWeb(
     : "";
   const request = integrity ? `,{integrity:${JSON.stringify(integrity)}}` : "";
   const applicationEntry =
-    `import {decode} from './src/zx/format.ts';\nimport {Runtime,mount,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n` +
+    `import {decode} from './src/zx/format.ts';\nimport {Runtime,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n` +
     (preview ? `import {launchPreview} from './src/platform/web/preview.ts';\n` : "") +
     (hasLiveProvider
       ? `import {attachMountedApp} from ${JSON.stringify(appService!.file)};\n`
@@ -164,12 +173,10 @@ export async function buildWeb(
       })
       .join(",")}]));\n` +
     `const runtime=new Runtime(program,{callService:(name,request)=>{${cExecutor || nativeAudio ? "syncServiceResources?.(name);" : ""}return services.get(name)?.call?.(request);},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
-    // Standalone ZX scripts can initialize against an existing page. A mounted
-    // application installs its own scoped lookup in mount().
     (program.view < 0 ? `const detachDocument=runtime.attachDocument();\n` : "") +
     (factory ? `runtime.installCompiled(${factory});\n` : "") +
     (hasNatives
-      ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.pinch=natives.pinch;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
+      ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
         (!cExecutor
           ? `natives.importResources("application/vnd.ziran.distribution+json");\n`
           : "") +
@@ -185,8 +192,8 @@ export async function buildWeb(
           )
           .join("")
       : "") +
-    `let disposed=false;\nreturn {runtime,dispose(){\n` +
-    `if(disposed)return;disposed=true;\nfor(const s of services.values())s.dispose();\n` +
+    `let disposed=false;\nreturn {runtime,${view ? "ui:(container,failure)=>natives.ui(container,failure),exportAt:(module,index)=>natives.export(module,index)," : ""}dispose(){\n` +
+    `if(disposed)return;disposed=true;\nfor(const s of services.values())s.dispose?.();\n` +
     (program.view < 0 ? `detachDocument();\n` : "") +
     (hasNatives ? `natives.dispose();\n` : "") +
     `},async start(){\n` +
@@ -200,14 +207,14 @@ export async function buildWeb(
     (command ? `}${hasNatives ? ",natives.commandFiles()" : ""});\n` : "") +
     `}};}\n` +
     (preview
-      ? `await launchPreview(bytes,prepare${program.view >= 0 ? ",mount" : ""}${hasLiveProvider ? ",attachMountedApp" : ""});\n`
+      ? `await launchPreview(bytes,prepare${view ? ",(app,failure)=>app.ui(document.body,failure)" : ""}${hasLiveProvider ? ",attachMountedApp" : ""});\n`
       : `const app=await prepare(bytes,decode(bytes));\n` +
         `addEventListener('pagehide',(e)=>{if(!e.persisted)app.dispose();});\n` +
         `try{await app.start();}catch(error){app.dispose();throw error;}\n` +
-        (program.view >= 0
-          ? `${hasLiveProvider ? "const view=" : ""}mount(app.runtime);\n`
+        (view
+          ? `${hasLiveProvider ? "const view=" : ""}app.ui(document.body,(error)=>{app.dispose();reportError(error);});\n`
           : "") +
-        (hasLiveProvider ? `await attachMountedApp(app.runtime,bytes,view);\n` : ""));
+        (hasLiveProvider ? `await attachMountedApp(app.runtime,bytes,view,app.exportAt);\n` : ""));
   const entry = runner
     ? runnerEntry(
         hosted,

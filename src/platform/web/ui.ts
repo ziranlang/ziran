@@ -1,4 +1,6 @@
-export interface SceneModule {
+import { mountSemantics, semanticFlags, type SemanticsModule } from "./semantics.ts";
+
+export interface SceneModule extends SemanticsModule {
   HEAPU8: Uint8Array;
   _zx_web_alloc(bytes: number): number;
   _zx_web_free(pointer: number): void;
@@ -16,6 +18,13 @@ export interface SceneModule {
     type: number,
     modifiers: number
   ): number;
+  _zx_web_ui_contacts(
+    phase: number,
+    changed: number,
+    count: number,
+    points: number,
+    modifiers: number
+  ): number;
   _zx_web_ui_key(key: number, text: number, modifiers: number): number;
   _zx_web_ui_scroll(dx: number, dy: number): number;
   _zx_web_ui_resize(width: number, height: number, density: number): number;
@@ -23,22 +32,17 @@ export interface SceneModule {
   _zx_web_ui_update(): number;
   _zx_web_ui_close(): number;
   _zx_web_ui_error(): number;
+  _zx_web_ui_reply(): number;
   zxUiPaste?: (text: string) => void;
   zxUiFailure?: (error: unknown) => void;
   zxUiWake?: () => void;
-  zxUiEditor?: (
-    visible: number,
-    x: number,
-    y: number,
-    width: number,
-    height: number
-  ) => void;
 }
 
 export interface SceneView {
   readonly canvas: HTMLCanvasElement;
   readonly signal: AbortSignal;
   refresh(): void;
+  invalidate(): void;
   setServing(active: boolean): void;
   advanceServiceFrames(): void;
   dispose(): void;
@@ -103,21 +107,13 @@ export function mountScene(
   canvas.tabIndex = 0;
   canvas.style.cssText =
     "position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none";
-  const field = document.createElement("textarea");
-  field.setAttribute("autocapitalize", "off");
-  field.setAttribute("autocomplete", "off");
-  field.setAttribute("spellcheck", "false");
-  field.tabIndex = -1;
-  field.style.cssText =
-    "position:fixed;left:0;top:0;width:1px;height:1px;padding:0;border:0;margin:0;opacity:0;resize:none;overflow:hidden;pointer-events:none;caret-color:transparent";
-  container.replaceChildren(canvas, field);
-  let composing = false;
   let closed = false;
   let frame = 0;
   let timer = 0;
   let unchanged = 0;
   let serving = false;
   let lastTick = 0;
+  let invalidated = false;
   const lifetime = new AbortController();
   const out = wasm._zx_web_alloc(8);
   if (!out) {
@@ -131,8 +127,8 @@ export function mountScene(
     }
     return decoder.decode(bytes.subarray(pointer, end));
   };
-  const check = (ok: number) => {
-    if (!ok) {
+  const check = (_unwound: number) => {
+    if (wasm._zx_web_ui_reply() !== 1) {
       throw Error(text(wasm._zx_web_ui_error()));
     }
   };
@@ -192,6 +188,9 @@ export function mountScene(
     try {
       check(wasm._zx_web_ui_frame(time, unchanged, out));
       const view = new Int32Array(wasm.HEAPU8.buffer, out, 2);
+      if (view[0]) {
+        semantics.update();
+      }
       unchanged = view[0] ? 0 : unchanged + 1;
       schedule(view[1]);
     } catch (error) {
@@ -204,11 +203,23 @@ export function mountScene(
     }
     try {
       run();
+      semantics.update();
       wake();
     } catch (error) {
       fail(error);
     }
   };
+  const semantics = mountSemantics(wasm, canvas, {
+    allocate: (bytes) => wasm._zx_web_alloc(bytes),
+    release: (pointer) => wasm._zx_web_free(pointer),
+    check,
+    run: input,
+    wake: () => wake(),
+    withString
+  });
+  /* The mirror lives on the page's own body; the container holds the canvas. */
+  const surface = document.body;
+  container.replaceChildren(canvas);
   const size = () =>
     [canvas.clientWidth, canvas.clientHeight, devicePixelRatio] as const;
   const point = (event: MouseEvent) => {
@@ -219,20 +230,6 @@ export function mountScene(
     input(() => withString(value, (pointer) => wasm._zx_web_ui_paste(pointer)));
   wasm.zxUiFailure = fail;
   wasm.zxUiWake = () => input(() => check(wasm._zx_web_ui_update()));
-  wasm.zxUiEditor = (visible, x, y, width, height) => {
-    if (visible) {
-      const box = canvas.getBoundingClientRect();
-      field.style.left = `${box.left + x}px`;
-      field.style.top = `${box.top + y}px`;
-      field.style.width = `${Math.max(1, width)}px`;
-      field.style.height = `${Math.max(1, height)}px`;
-      if (document.activeElement !== field) {
-        field.focus({ preventScroll: true });
-      }
-    } else if (document.activeElement === field) {
-      canvas.focus({ preventScroll: true });
-    }
-  };
   const typedKey = (event: KeyboardEvent, typed: string) => {
     const key = keysym(event);
     if (!key) {
@@ -252,14 +249,32 @@ export function mountScene(
       )
     );
   };
-  const commit = () => {
-    const value = field.value;
-    field.value = "";
-    if (value) {
-      input(() =>
-        check(withString(value, (pointer) => wasm._zx_web_ui_key(0, pointer, 0)))
-      );
+  const keydown = (event: KeyboardEvent) => {
+    const printable = [...event.key].length === 1 && !event.ctrlKey && !event.metaKey;
+    if (semantics.field(event.target)) {
+      const paste = (event.ctrlKey || event.metaKey) && /^[vV]$/.test(event.key);
+      if (!event.isComposing && !semantics.composing() && !printable && !paste) {
+        typedKey(event, "");
+      }
+      return;
     }
+    const at = event.target === canvas ? -1 : semantics.source(event.target);
+    if (at >= 0) {
+      if (event.target instanceof HTMLInputElement && event.target.type === "range") {
+        return;
+      }
+      const flags = semantics.flags(at);
+      if (
+        (event.key === "Enter" || event.key === " ") &&
+        flags & semanticFlags.clickable &&
+        !(flags & semanticFlags.disabled)
+      ) {
+        event.preventDefault();
+        input(() => check(wasm._zx_web_ui_activate(at)));
+        return;
+      }
+    }
+    typedKey(event, printable ? event.key : "");
   };
   const pointerCall = (
     kind: number,
@@ -268,7 +283,8 @@ export function mountScene(
     type: number,
     event: MouseEvent
   ) => {
-    const result = wasm._zx_web_ui_pointer(kind, x, y, type, modifiers(event));
+    wasm._zx_web_ui_pointer(kind, x, y, type, modifiers(event));
+    const result = wasm._zx_web_ui_reply();
     if (result < 0) {
       throw Error(text(wasm._zx_web_ui_error()));
     }
@@ -287,25 +303,59 @@ export function mountScene(
         lastY: number;
       }
     | undefined;
+  const touches = new Map<number, [number, number]>();
+  let multiple = false;
+  const contacts = (phase: number, id: number, event: PointerEvent) => {
+    const ids = [...touches.keys()];
+    const points = new Float32Array(ids.length * 3);
+    ids.forEach((key, i) => points.set([key, ...touches.get(key)!], i * 3));
+    const pointer = wasm._zx_web_alloc(points.byteLength);
+    if (!pointer) {
+      throw Error("cannot allocate ZX UI touch contacts");
+    }
+    try {
+      wasm.HEAPU8.set(new Uint8Array(points.buffer), pointer);
+      check(
+        wasm._zx_web_ui_contacts(
+          phase,
+          Math.max(0, ids.indexOf(id)),
+          ids.length,
+          pointer,
+          modifiers(event)
+        )
+      );
+    } finally {
+      wasm._zx_web_free(pointer);
+    }
+  };
   const listeners: [EventTarget, string, (event: any) => void][] = [
     [
-      canvas,
+      surface,
       "pointerdown",
       (event: PointerEvent) => {
         event.preventDefault();
-        if (document.activeElement !== field) {
+        if (!semantics.field(document.activeElement)) {
           canvas.focus({ preventScroll: true });
         }
         const [x, y] = point(event);
+        if (event.pointerType === "touch") {
+          touches.set(event.pointerId, [x, y]);
+        }
         if (event.button === 1) {
           event.preventDefault();
           input(() => pointerCall(6, x, y, 0, event));
           return;
         }
+        if (press && press.type === 1 && press.captured && touches.size > 1) {
+          multiple = true;
+          surface.setPointerCapture(event.pointerId);
+          input(() => contacts(0, event.pointerId, event));
+          return;
+        }
         if (event.button !== 0 || press) {
           return;
         }
-        canvas.setPointerCapture(event.pointerId);
+        surface.setPointerCapture(event.pointerId);
         const type = pointerTypes[event.pointerType] ?? 0;
         press = {
           id: event.pointerId,
@@ -324,10 +374,17 @@ export function mountScene(
       }
     ],
     [
-      canvas,
+      surface,
       "pointermove",
       (event: PointerEvent) => {
         const [x, y] = point(event);
+        if (touches.has(event.pointerId)) {
+          touches.set(event.pointerId, [x, y]);
+          if (multiple) {
+            input(() => contacts(1, event.pointerId, event));
+            return;
+          }
+        }
         if (!press || press.id !== event.pointerId) {
           if (!press && event.pointerType === "mouse") {
             input(() => pointerCall(1, x, y, 0, event));
@@ -352,7 +409,7 @@ export function mountScene(
       }
     ],
     [
-      canvas,
+      surface,
       "pointerup",
       (event: PointerEvent) => {
         const [x, y] = point(event);
@@ -360,6 +417,18 @@ export function mountScene(
           input(() => pointerCall(7, x, y, 0, event));
           return;
         }
+        if (multiple && touches.has(event.pointerId)) {
+          touches.set(event.pointerId, [x, y]);
+          const last = touches.size === 1;
+          input(() => contacts(2, event.pointerId, event));
+          touches.delete(event.pointerId);
+          if (last) {
+            multiple = false;
+            press = undefined;
+          }
+          return;
+        }
+        touches.delete(event.pointerId);
         if (!press || press.id !== event.pointerId) {
           return;
         }
@@ -375,9 +444,17 @@ export function mountScene(
       }
     ],
     [
-      canvas,
+      surface,
       "pointercancel",
       (event: PointerEvent) => {
+        if (multiple && touches.has(event.pointerId)) {
+          input(() => contacts(3, event.pointerId, event));
+          touches.clear();
+          multiple = false;
+          press = undefined;
+          return;
+        }
+        touches.delete(event.pointerId);
         if (!press || press.id !== event.pointerId) {
           return;
         }
@@ -388,7 +465,7 @@ export function mountScene(
       }
     ],
     [
-      canvas,
+      surface,
       "pointerleave",
       (event: PointerEvent) => {
         if (!press) {
@@ -397,7 +474,7 @@ export function mountScene(
       }
     ],
     [
-      canvas,
+      surface,
       "contextmenu",
       (event: MouseEvent) => {
         event.preventDefault();
@@ -406,7 +483,7 @@ export function mountScene(
       }
     ],
     [
-      canvas,
+      surface,
       "wheel",
       (event: WheelEvent) => {
         event.preventDefault();
@@ -423,50 +500,17 @@ export function mountScene(
       }
     ],
     [
-      canvas,
+      document,
       "keydown",
       (event: KeyboardEvent) => {
-        const printable =
-          [...event.key].length === 1 && !event.ctrlKey && !event.metaKey;
-        typedKey(event, printable ? event.key : "");
-      }
-    ],
-    [
-      field,
-      "keydown",
-      (event: KeyboardEvent) => {
-        if (event.isComposing || composing) {
-          return;
-        }
-        const printable =
-          [...event.key].length === 1 && !event.ctrlKey && !event.metaKey;
-        const paste = (event.ctrlKey || event.metaKey) && /^[vV]$/.test(event.key);
-        if (!printable && !paste) {
-          typedKey(event, "");
-        }
-      }
-    ],
-    [
-      field,
-      "compositionstart",
-      () => {
-        composing = true;
-      }
-    ],
-    [
-      field,
-      "compositionend",
-      () => {
-        composing = false;
-        commit();
-      }
-    ],
-    [
-      field,
-      "input",
-      (event: InputEvent) => {
-        if (!event.isComposing && !composing) {
-          commit();
+        const target = event.target;
+        if (
+          target === canvas ||
+          target === document.body ||
+          target === document.documentElement ||
+          (target instanceof Node && surface.contains(target))
+        ) {
+          keydown(event);
         }
       }
     ]
@@ -499,7 +543,6 @@ export function mountScene(
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     observer.disconnect();
-    field.remove();
     densityQuery?.removeEventListener("change", onDensity);
     for (const [target, name, listener] of listeners) {
       target.removeEventListener(name, listener);
@@ -507,8 +550,8 @@ export function mountScene(
     delete wasm.zxUiPaste;
     delete wasm.zxUiFailure;
     delete wasm.zxUiWake;
-    delete wasm.zxUiEditor;
     try {
+      semantics.dispose();
       check(wasm._zx_web_ui_close());
     } finally {
       wasm._zx_web_free(out);
@@ -529,6 +572,16 @@ export function mountScene(
     signal: lifetime.signal,
     refresh() {
       input(() => check(wasm._zx_web_ui_update()));
+    },
+    invalidate() {
+      if (invalidated || closed) {
+        return;
+      }
+      invalidated = true;
+      queueMicrotask(() => {
+        invalidated = false;
+        input(() => check(wasm._zx_web_ui_update()));
+      });
     },
     setServing(active: boolean) {
       serving = active;

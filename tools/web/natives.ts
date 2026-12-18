@@ -111,7 +111,9 @@ const viewSources = [
   "src/platform/web/gpu.c",
   "src/platform/web/gpu_capture.c",
   "src/platform/web/gpu_images.c",
-  "src/platform/web/ui.c"
+  "src/platform/web/ui.c",
+  "src/platform/web/semantics.c",
+  "src/platform/web/inspect.c"
 ];
 
 export function webViewSources(root: string) {

@@ -197,7 +197,20 @@ void driver_inspect(Driver *d, const ZxImageLayout *layout, const unsigned char 
       printf(", \"slot\": %u, \"kind\": \"%s\"", e->slot, type_name(e->type));
       if (e->descriptor != UINT32_MAX) {
         printf(", \"descriptor\": %u, \"type\": \"", e->descriptor);
-        type_records_print(d->runtime, e->descriptor, stdout);
+        /* Rendered type text carries quotes (string literal unions); escape
+           them so the inspection stays valid JSON. */
+        char *text = NULL;
+        size_t length = 0;
+        FILE *memo = open_memstream(&text, &length);
+        type_records_print(d->runtime, e->descriptor, memo);
+        fclose(memo);
+        for (size_t i = 0; i < length; i++) {
+          if (text[i] == '"' || text[i] == '\\') {
+            fputc('\\', stdout);
+          }
+          fputc(text[i], stdout);
+        }
+        free(text);
         fputc('"', stdout);
       }
       fputc('}', stdout);

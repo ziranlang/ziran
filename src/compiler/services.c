@@ -797,6 +797,11 @@ static int services(Driver *d, const char *target, const char *output,
         provider.type == ZX_VOID) {
       continue;
     }
+    if (p->view < 0 && driver_native_ui_host(d, target)) {
+      /* A program that conditionally loads a UI provider (ui: true under
+         load) needs the graphical runner even without its own view. */
+      needs_view = 1;
+    }
     if (zx_truth(get(d, descriptor, "ui")) && p->view < 0 &&
         !driver_native_ui_host(d, target)) {
       /* A console entry or callable library may import UI components. Link

@@ -237,11 +237,18 @@ $(BUILD_DIR)/zx-modules.so: src/zx/provider_abi.c $(ZX_PACK_INPUTS) Makefile
 WINDOWS_CC := $(or $(ZIRAN_WINDOWS_CC),x86_64-w64-mingw32-gcc)
 WINDOWS_FLAGS := -std=gnu11 -O2 -Wall -Wextra -Isrc -static -DWIN32_LEAN_AND_MEAN -municode
 COMPILER_WINDOWS_SRCS := $(filter-out $(HOST_POSIX),$(COMPILER_SRCS)) $(HOST_WINDOWS)
-.PHONY: windows compiler-windows runner-windows test-windows test-host
+# The Wine test drives a real Windows-native GCC plus the Clang that compiles
+# LLVM IR to COFF. tests/windows/toolchain.py fetches both, pinned by version
+# and SHA-256, outside the checkout; see docs/windows.md.
+WINDOWS_TOOLCHAIN ?= $(CACHE_HOME)/ziran/windows-toolchain
+.PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-host
 windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/ziran-run.exe
 compiler-windows: $(BUILD_DIR)/ziran-compile.exe
-test-windows: windows
-	python3 tests/windows/run.py
+windows-toolchain:
+	python3 tests/windows/toolchain.py $(WINDOWS_TOOLCHAIN)
+test-windows: windows windows-toolchain
+	python3 tests/windows/run.py --cc $(WINDOWS_TOOLCHAIN)/w64devkit/bin/gcc.exe \
+	  --clang $(WINDOWS_TOOLCHAIN)/llvm/bin/clang.exe
 test-host:
 	python3 tests/windows/host.py
 

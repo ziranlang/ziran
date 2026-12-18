@@ -1,0 +1,108 @@
+# GPU/UI lane — web canvas switch, 2026-12-17
+
+Session: agy-ziran-zx-shared-gpu-ui-4 (task ea330b82…). Single GPU/UI lane; the
+web canvas switch, accessibility layer, box-sizing screenshots, scene memory and
+Linux GPU follow-ups belong here. Reports land in this file; the summary goes to
+Main when slices land.
+
+## Fixed today (verified in probes; suites pending/landed)
+
+- **img error-event sentinel** (`src/zx/ui/tree.c`): node init zeroed
+  `error_event` and `dismiss_event` — index 0 looks like a bound handler, so
+  every failing image dispatched to VOID events slot 0 → `TypeError: value is
+  not callable` on any `<img src>` whose resource failed. Both fields now init
+  to 0xffff.
+- **web wasm reader imports** (`src/zx/reader.ts`): standalone wasm needs
+  `wasi_snapshot_preview1` imports for `clock_time_get` (C core `clock_gettime`)
+  and `environ_sizes_get`/`environ_get` (getenv). Without them every web build
+  died at reader instantiation; this also repairs the gui-benchmark web leg's
+  `bundle_fatal`-masked failure reported by Main.
+- **popper placement** (`src/zx/ui/tree.c`): `document.querySelector` ran
+  mid-walk against a cleared bundle, so mat_popper got a null anchor on the
+  first build and nothing scheduled a retry. `zx_ui_lookup_element` resolves
+  against a snapshot of the last completed tree, and a miss during a build now
+  registers a bounds read so the settle loop rebuilds once the element exists.
+- **portal-to-body semantics** (`src/accessibility.c`,
+  `src/platform/web/semantics.ts`): the semantics mirror root is the page's own
+  `body`, and the a11y walk treats a `portal="body"` wrapper as transparent —
+  its children hang directly off the portal target, as they would off a
+  document body. Mirror elements are tagged `data-ziran-node`.
+- **error handler refresh** (`src/zx/ui/internal.h`, `src/zx/ui/tree.c`,
+  `src/zx/ui/host.c`): an onError handler that sets state ran inside the
+  refresh with no input event to wake the host, so the web loop idled forever
+  and e.g. Avatar never swapped its broken image for the fallback. Dispatch now
+  sets `refresh_pending`, which the frame path consumes as a rebuild and the
+  delay path reports as "more work soon".
+
+## Fixed tonight (chain3/chain4, 2026-12-18 ~02:00–02:30)
+
+- **Gates through chain3**: compiler probe OK, MUI 260/260 (avatar fix
+  suite-confirmed), React 83/83, make check 0/0 — with CUI 17/20.
+- **canvas wiped from body** (`src/platform/web/semantics.ts`): the mirror
+  root and the runtime canvas both live on `document.body`, and place()'s
+  removal loop reclaimed every unlisted child — including `#ziran-ui`. The
+  detached canvas made painted() read `.width` of null (theme-repaints-
+  surface, named-plot) and left the resize path reading a 0×0 box so the
+  viewport never tracked setViewportSize (rgba-resize timeout). MUI/React
+  never touch the canvas, which is why they stayed green. Fix: the removal
+  loop only reclaims nodes the mirror owns — Text nodes and elements tagged
+  `data-ziran-node`; foreign elements survive. The mirror moved onto body
+  with the portal work yesterday evening, after CUI's last green run.
+- **canvas stacked over the mirror** (follow-up, same file): keeping the
+  canvas let reconcile's insertBefore anchor park it as body's LAST child —
+  position:fixed, no z-index — so it covered the opacity:0 mirror hit layer
+  and swallowed locator clicks (MUI 214/260 on the first post-fix run, all
+  interaction cases). Fix: `z-index:1` on `[data-ziran-node]` in the mirror
+  stylesheet restores the pre-portal layering (transparent hit layer above
+  the paint canvas; z-index:-1 on the canvas would hide under the shell's
+  body background). chain6 re-runs MUI + React for cover; CUI 20/20 and
+  make check already passed with the place() half of the fix.
+
+## In flight
+
+- avatar-unavailable-image-initial trap: FIXED. ASAN (private
+  work/web-switch/build-asan host, built via prime/asan-build.sh) traced the
+  wasm "memory access out of bounds" to dispose_node free()ing image_url —
+  a css-storage pool interior pointer from zx_css_text, not a malloc block
+  (free only detected the corruption at the next bind_events realloc).
+  Fix: dispose_node no longer frees image_url; the pool owns the string
+  (tree.c). Verified: native ASAN run clean 120 s; web probe renders
+  0/T with zero console errors; MUI suite 260/260 (chain3, 02:0x).
+- MUI suite rerun (260), React suite (83), CUI suite (20) after the C-core
+  changes; make check; web GPU tests; app builds.
+- account-forms click latency: bisect harness prepared in
+  /mnt/storage/Projects/tmp/ziran-bisect-1217 (private clone; threshold 45 ms,
+  baseline 24.7 ms, current 76.7 ms). Suspects: document stylesheet swap on
+  nav clicks forcing full restyle+relayout (ccec0471a), box-sizing layout work
+  (3c001c754), a11y document variant (5105dfecb).
+- counter CPU/RSS regression from the same report.
+
+## Commit prep notes (2026-12-18 ~02:00)
+
+- The CHANGELOG web-switch entry and the reader.ts WASI stubs already landed
+  via other lanes' commits (53fd43381 swept the changelog entry at 21:11;
+  2bee7e993 took reader.ts at 22:24). Slice 1 keeps the C core + web C layer +
+  the natives.ts viewSources hunk (staged via `git apply --cached`).
+- tests/coverage/run.ts ZIRAN_ROOT hunk is the packages lane's — excluded.
+  site/assets/gui-benchmarks.json + site/ui.html + site/examples.html are
+  zx04's benchmark refresh — excluded. modules/* gitlink churn is other
+  lanes' submodule state — excluded via explicit pathspecs.
+- chain2 replaced by chain3 (prime pre-flight dropped; the coverage runner
+  sets ZIRAN_ROOT itself). Serialized: compiler probe → mui → react → cui →
+  make check.
+
+## Blockers seen (shared-tree races, all resolved by their lanes)
+
+- packages lane: package_update.c half-done edit broke ziran-compile.
+- zx-load-time lane: read03.h zxload profiling churn broke compiler and
+  zx-reader builds repeatedly; while their profiling is in, every web build
+  needs the reader.ts wasi imports above.
+- import-boundary lane (23:1x): premature WIP rule in src/compiler/modules.c
+  rejected every relative import from dirs without a project manifest — prime
+  probes, all four UI coverage suites (mkdtemp scratch dirs importing
+  modules/react+mui) and the site_mui/site_cui gallery entries. Coordinator
+  ruled: package lane removes it from the shared tree (keeps a patch for its
+  own builds), lands it only after package-name resolution works in-repo and
+  a codemod migrates every importer (coverage runners, gallery entries).
+  GPU/UI lane: no workarounds; run gates once modules.c is back to HEAD
+  behaviour. Prime-dir manifest workaround attempt was cleaned up unrun.

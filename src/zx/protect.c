@@ -41,20 +41,77 @@ void zx_raise_runtime(ZxRuntime *r) {
   current = r;
 }
 
+/* The function whose code a frame runs, or NULL for host frames. */
+static ZxFunction *frame_function(ZxRuntime *r, ZxFrame *frame) {
+  if (frame->closure.type == ZX_FUNCTION &&
+      frame->closure.heap->builtin == ZX_HEAP_CLOSURE) {
+    return &r->program.functions[frame->closure.heap->function];
+  }
+  return NULL;
+}
+
+/* A Lua-source frame: compiled from Lua, so it owns debug positions. The
+   runtime's own bridge frames carry one call instruction each and have no
+   source of their own. */
+int zx_lua_frame_is_lua(ZxRuntime *r, ZxFrame *frame) {
+  ZxFunction *fn = frame_function(r, frame);
+  return fn && fn->debug_info ? 1 : 0;
+}
+
+int zx_lua_frame_chain(ZxRuntime *r) {
+  for (ZxFrame *scan = r ? r->frame : NULL; scan; scan = scan->parent) {
+    if (zx_lua_frame_is_lua(r, scan)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* The frame LEVEL Lua levels above TOP. Bridge frames fold into the call
+   they carry, and a running native shares its invoking frame, so both are
+   invisible here. Returns NULL past the top of the Lua levels. */
+ZxFrame *zx_lua_frame_above(ZxRuntime *r, ZxFrame *top, unsigned level) {
+  for (ZxFrame *scan = top; scan; scan = scan->parent) {
+    if (zx_lua_frame_is_lua(r, scan)) {
+      if (!level) {
+        return scan;
+      }
+      level--;
+    }
+  }
+  return NULL;
+}
+
+ZxFrame *zx_lua_level_frame(ZxRuntime *r, unsigned level) {
+  return zx_lua_frame_above(r, r ? r->frame : NULL, level);
+}
+
 /* Writes "module:line:" for the Lua frame LEVEL steps up the call chain. */
 size_t zx_location(ZxRuntime *r, unsigned level, char *out, size_t size) {
-  ZxFrame *frame = r ? r->frame : NULL;
-  for (unsigned i = 0; frame && i < level; i++) {
-    frame = frame->parent;
-  }
-  if (!frame || !frame->line || frame->closure.type != ZX_FUNCTION ||
-      frame->closure.heap->builtin != ZX_HEAP_CLOSURE) {
-    if (size) {
-      *out = 0;
+  ZxFrame *frame;
+  if (zx_lua_frame_chain(r)) {
+    frame = zx_lua_level_frame(r, level);
+    if (!frame || !frame->line) {
+      if (size) {
+        *out = 0;
+      }
+      return 0;
     }
-    return 0;
+  } else {
+    /* No Lua-source frame runs here: plain ziran code reports its own
+       frames directly, so walk the raw chain for the position. */
+    frame = r ? r->frame : NULL;
+    for (unsigned i = 0; frame && i < level; i++) {
+      frame = frame->parent;
+    }
+    if (!frame || !frame->line || !frame_function(r, frame)) {
+      if (size) {
+        *out = 0;
+      }
+      return 0;
+    }
   }
-  ZxFunction *f = &r->program.functions[frame->closure.heap->function];
+  ZxFunction *f = frame_function(r, frame);
   char *module = zx_to_utf8(r, r->program.strings[r->program.modules[f->module].id]);
   int written = snprintf(out, size, "%s:%u:", module, frame->line);
   free(module);
@@ -68,6 +125,32 @@ static void locate(char *out, size_t size, const char *message) {
   } else {
     snprintf(out, size, "%s", message);
   }
+}
+
+/* The Lua bridge raises runtime errors as values through the THROW
+   instruction. Lua prefixes those messages with the position of the
+   statement that ran the failing operation; error() and the library
+   checks raise through natives and position themselves. Plain ziran
+   images have no Lua-source frame and keep their messages unchanged. */
+void zx_throw_bridge(ZxRuntime *r, ZxValue value) {
+  if (value.type == ZX_STRING && r && r->frame && zx_lua_frame_chain(r) &&
+      !zx_lua_frame_is_lua(r, r->frame)) {
+    char where[512];
+    if (zx_location(r, 0, where, sizeof where)) {
+      char *text = zx_to_utf8(r, value);
+      size_t size = strlen(where) + strlen(text) + 2;
+      char *joined = malloc(size);
+      if (!joined) {
+        free(text);
+        zx_error("out of memory");
+      }
+      snprintf(joined, size, "%s %s", where, text);
+      free(text);
+      value = zx_lua_string(r, joined, size - 1);
+      free(joined);
+    }
+  }
+  zx_throw(r, value);
 }
 
 /* xpcall's message handler runs where the error happened, before the stack
@@ -116,12 +199,15 @@ static void report(const char *message, int with_location) {
     return;
   }
   int header = 0;
+  int lua = zx_lua_frame_chain(current);
   for (ZxFrame *frame = current->frame; frame; frame = frame->parent) {
-    if (frame->closure.type != ZX_FUNCTION ||
-        frame->closure.heap->builtin != ZX_HEAP_CLOSURE) {
+    if (lua && !zx_lua_frame_is_lua(current, frame)) {
       continue;
     }
-    ZxFunction *f = &current->program.functions[frame->closure.heap->function];
+    ZxFunction *f = frame_function(current, frame);
+    if (!f) {
+      continue;
+    }
     char *module = zx_to_utf8(
         current, current->program.strings[current->program.modules[f->module].id]);
     char *name = zx_to_utf8(current, current->program.strings[f->name]);

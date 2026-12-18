@@ -217,10 +217,19 @@ static inline void zx_enter_untyped(ZxRuntime *r, ZxFrame *frame, ZxValue closur
   } else {
     memset(values, 0, slots * sizeof *values);
   }
+  zx_debug_enter(r, frame, &r->program.functions[closure.heap->function]);
 }
 
 void zx_report_error(const char *message);
 size_t zx_location(ZxRuntime *, unsigned level, char *out, size_t size);
+
+/* The frame LEVEL Lua-source levels above the running frame: bridge frames
+   and running natives fold into the call that carries them. Returns NULL
+   past the top or when the chain holds no Lua-source frames at all. */
+ZxFrame *zx_lua_level_frame(ZxRuntime *, unsigned level);
+ZxFrame *zx_lua_frame_above(ZxRuntime *, ZxFrame *top, unsigned level);
+int zx_lua_frame_chain(ZxRuntime *);
+void zx_throw_bridge(ZxRuntime *, ZxValue);
 void zx_table_release(ZxHeap *);
 void zx_table_mark(ZxHeap *, void (*mark)(ZxValue), ZxHeap **weak);
 void zx_table_clear_weak(ZxHeap *weak);

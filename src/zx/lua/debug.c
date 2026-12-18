@@ -31,14 +31,13 @@ static const uint32_t *function_info(const ZxFunction *function) {
   return function ? function->debug_info : NULL;
 }
 
-static ZxFrame *lua_frame(ZxFrame *frame, long long level) {
-  if (level < 1) {
+/* Levels count Lua-source frames: the runtime's bridge frames fold into
+   the call they carry, so level 1 is the function running at TOP. */
+static ZxFrame *lua_frame(ZxRuntime *r, ZxFrame *top, long long level) {
+  if (level < 1 || level > UINT32_MAX) {
     return NULL;
   }
-  while (frame && level-- > 1) {
-    frame = frame->parent;
-  }
-  return frame;
+  return zx_lua_frame_above(r, top, (unsigned)(level - 1));
 }
 
 static ZxValue debug_thread(ZxRuntime *r, const ZxValue *args, size_t n, size_t *offset,
@@ -106,7 +105,8 @@ static ZxValue lua_traceback(ZxRuntime *r, ZxValue self, const ZxValue *args,
   } else if (!offset && start == 0) {
     start = 1;
   }
-  for (frame = lua_frame(frame, start); frame; frame = frame->parent) {
+  for (frame = lua_frame(r, frame, start); frame;
+       frame = zx_lua_frame_above(r, frame->parent, 0)) {
     ZxFunction *fn = lua_function(r, frame->closure);
     if (!fn || !frame->line) {
       continue;
@@ -201,7 +201,7 @@ static ZxValue lua_getinfo(ZxRuntime *r, ZxValue self, const ZxValue *args, size
       if (level < 0 || level > UINT32_MAX) {
         return zx_void();
       }
-      frame = lua_frame(top, offset ? level + 1 : level);
+      frame = lua_frame(r, top, offset ? level + 1 : level);
       if (!frame) {
         return zx_void();
       }
@@ -260,7 +260,7 @@ static ZxValue local_value(ZxRuntime *r, const ZxValue *args, size_t n, int set)
   }
   ZxFrame *frame = level < 0 || level > UINT32_MAX
                        ? NULL
-                       : lua_frame(top, offset ? level + 1 : level);
+                       : lua_frame(r, top, offset ? level + 1 : level);
   if (!frame && (level != 0 || offset)) {
     lua_argument_error(offset, name, "level out of range");
   }

@@ -736,7 +736,8 @@ static void resolve(Project *p, const char *name, const char *selector,
   char digest[65];
   int track_latest = !strcmp(selector, "latest");
   ZxValue prior = get(p, p->records, name);
-  const char *link = package_link_path(&p->runtime, &p->arena, p->local_links, name);
+  const char *link =
+      package_link_path(&p->runtime, &p->arena, p->root, p->local_links, name);
   if (link) {
     if (!track_latest) {
       zx_error("%s requires %s@%s, which is linked locally and not published",
@@ -1010,8 +1011,10 @@ static void sync_project(Project *p, int update, ZxValue new_links,
       }
     }
   }
-  package_validate_imports(&p->runtime, &p->arena, imports, p->records, links);
-  package_validate_globals(&p->runtime, &p->arena, globals, p->records, links);
+  package_validate_imports(&p->runtime, &p->arena, p->root, imports, p->records,
+                           links);
+  package_validate_globals(&p->runtime, &p->arena, p->root, globals, p->records,
+                           links);
   for (size_t i = 0; i < p->sources.heap->length; i++) {
     const char *name = text(p, p->sources.heap->keys[i], "source package");
     if (get(p, get(p, p->records, name), "source").type != ZX_STRING) {
@@ -1123,7 +1126,50 @@ static void link_package(Project *p, const char *name, const char *directory) {
       zx_error("cannot resolve local package directory: %s", directory);
     }
     package_link_manifest(&p->runtime, &p->arena, name, resolved);
-    set(p, result, name, zx_utf8(&p->runtime, resolved));
+    /* Store the link relative to the project root, climbing with ".." for
+       sibling folders: a relocated workspace keeps its links working instead
+       of reaching back into the machine's other checkouts. */
+    char *root = host_realpath(p->root);
+    if (!root) {
+      zx_error("cannot resolve the project root: %s", p->root);
+    }
+    char *stored = NULL;
+    size_t prefix = strlen(root);
+    if (!strncmp(resolved, root, prefix) && resolved[prefix] == '/') {
+      stored = source_alloc(&p->arena, strlen(resolved + prefix + 1) + 1);
+      strcpy(stored, resolved + prefix + 1);
+    } else if (host_root_length(root) == host_root_length(resolved) &&
+               !strncmp(root, resolved, host_root_length(root))) {
+      size_t common = 0;
+      for (size_t i = 0; root[i] && resolved[i] && root[i] == resolved[i]; i++) {
+        if (root[i] == '/') {
+          common = i + 1;
+        }
+      }
+      size_t parents = 0;
+      for (const char *c = root + common; *c; c++) {
+        if (*c == '/') {
+          parents++;
+        }
+      }
+      if (root[common]) {
+        parents++;
+      }
+      stored = source_alloc(&p->arena, parents * 3 + strlen(resolved + common) + 1);
+      stored[0] = 0;
+      for (size_t i = 0; i < parents; i++) {
+        strcat(stored, "../");
+      }
+      strcat(stored, resolved + common);
+    }
+    if (!stored || !stored[0]) {
+      /* Different host roots cannot be relative; a link to the project
+         itself is meaningless and stays absolute so the reader rejects it. */
+      stored = source_alloc(&p->arena, strlen(resolved) + 1);
+      strcpy(stored, resolved);
+    }
+    set(p, result, name, zx_utf8(&p->runtime, stored));
+    free(root);
     free(resolved);
     const char *lock = package_path(&p->arena, p->root, PACKAGE_LOCK);
     ZxValue record = package_exists(lock)

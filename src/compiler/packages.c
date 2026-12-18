@@ -61,6 +61,30 @@ int package_subpath(const char *path) {
   }
 }
 
+/* A stored local link is relative to the project root. Unlike manifest
+   source fields it may climb out of the project with ".." to reach sibling
+   folders of the same workspace, so a relocated workspace keeps its links
+   instead of reaching back into the machine's other checkouts. */
+static int link_subpath(const char *path) {
+  if (!path[0] || path[0] == '/') {
+    return 0;
+  }
+  for (const char *part = path;;) {
+    const char *slash = strchr(part, '/');
+    size_t length = slash ? (size_t)(slash - part) : strlen(part);
+    if (!length || (length == 1 && part[0] == '.') ||
+        strspn(part,
+               "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-+@") <
+            length) {
+      return 0;
+    }
+    if (!slash) {
+      return 1;
+    }
+    part = slash + 1;
+  }
+}
+
 int package_hex(const char *text, size_t length) {
   return strlen(text) == length && strspn(text, "0123456789abcdef") == length;
 }
@@ -750,16 +774,26 @@ ZxValue package_link_manifest(ZxRuntime *r, Arena *arena, const char *name,
   return manifest;
 }
 
-char *package_link_path(ZxRuntime *r, Arena *arena, ZxValue links, const char *name) {
+char *package_link_path(ZxRuntime *r, Arena *arena, const char *root,
+                         ZxValue links, const char *name) {
   ZxValue value = package_field(r, links, name);
   if (value.type == ZX_VOID) {
     return NULL;
   }
-  char *path = package_string(r, arena, value, "link path");
-  if (!host_absolute(path) || strpbrk(path, "\r\n")) {
-    zx_error("invalid local link for %s: %s", name, path);
+  char *stored = package_string(r, arena, value, "link path");
+  if (strpbrk(stored, "\r\n")) {
+    zx_error("invalid local link for %s: %s", name, stored);
   }
-  return path;
+  if (host_absolute(stored)) {
+    return stored;
+  }
+  /* Relative entries may climb out of the project with ".." to reach
+     sibling folders of the same workspace, so a relocated tree stays
+     self-contained instead of reaching into the machine's other checkouts. */
+  if (!link_subpath(stored)) {
+    zx_error("invalid relative local link for %s: %s", name, stored);
+  }
+  return package_path(arena, root, stored);
 }
 
 static void verify_files(ZxRuntime *r, Arena *arena, ZxValue record,
@@ -825,16 +859,16 @@ void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
         package_string(r, arena, services.heap->items[i], "service folder"));
   }
   ZxValue links = package_links(r, arena, root);
-  package_validate_imports(r, arena, package_map(r, arena, root, "imports"), records,
-                           links);
-  package_validate_globals(r, arena, package_map(r, arena, root, "globals"), records,
-                           links);
+  package_validate_imports(r, arena, root, package_map(r, arena, root, "imports"),
+                           records, links);
+  package_validate_globals(r, arena, root, package_map(r, arena, root, "globals"),
+                           records, links);
   for (size_t i = 0; i < links.heap->length; i++) {
     const char *name = package_string(r, arena, links.heap->keys[i], "linked package");
     if (package_field(r, records, name).type != ZX_OBJECT) {
       zx_error("local link for unlocked package %s; run ziran unlink %s", name, name);
     }
-    const char *path = package_link_path(r, arena, links, name);
+    const char *path = package_link_path(r, arena, root, links, name);
     ZxValue linked = package_link_manifest(r, arena, name, path);
     ZxValue record = package_field(r, records, name);
     if (package_local_record(r, record)) {
@@ -851,11 +885,11 @@ void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
     ZxValue record = records.heap->items[i];
     /* Linked source was validated above and replaces the installed image.
        An unused published image may belong to an older wire revision. */
-    if (package_link_path(r, arena, links, name)) {
+    if (package_link_path(r, arena, root, links, name)) {
       continue;
     }
     if (package_local_record(r, record)) {
-      if (!package_link_path(r, arena, links, name)) {
+      if (!package_link_path(r, arena, root, links, name)) {
         zx_error(
             "%s is linked locally and not published; run ziran link or ziran update",
             name);
@@ -898,16 +932,16 @@ static const char *package_name(Arena *arena, const char *specifier,
 }
 
 /* An [imports] or [globals] target names an entry of a locked package. */
-static void validate_target(ZxRuntime *r, Arena *arena, const char *table,
-                            const char *alias, const char *target, ZxValue records,
-                            ZxValue links) {
+static void validate_target(ZxRuntime *r, Arena *arena, const char *root,
+                            const char *table, const char *alias, const char *target,
+                            ZxValue records, ZxValue links) {
   const char *entry;
   const char *name = package_name(arena, target, &entry);
   ZxValue record = package_field(r, records, name);
   if (record.type != ZX_OBJECT) {
     zx_error("[%s] %s maps to an unlocked package: %s", table, alias, target);
   }
-  const char *link = package_link_path(r, arena, links, name);
+  const char *link = package_link_path(r, arena, root, links, name);
   if (link) {
     record = package_link_manifest(r, arena, name, link);
   }
@@ -920,8 +954,8 @@ static void validate_target(ZxRuntime *r, Arena *arena, const char *table,
   }
 }
 
-void package_validate_imports(ZxRuntime *r, Arena *arena, ZxValue imports,
-                              ZxValue records, ZxValue links) {
+void package_validate_imports(ZxRuntime *r, Arena *arena, const char *root,
+                              ZxValue imports, ZxValue records, ZxValue links) {
   for (size_t i = 0; i < imports.heap->length; i++) {
     const char *alias = package_string(r, arena, imports.heap->keys[i], "import name");
     const char *target =
@@ -934,14 +968,14 @@ void package_validate_imports(ZxRuntime *r, Arena *arena, ZxValue imports,
         package_field(r, records, package_name(arena, alias, &entry)).type != ZX_VOID) {
       zx_error("invalid or conflicting [imports] name: %s", alias);
     }
-    validate_target(r, arena, "imports", alias, target, records, links);
+    validate_target(r, arena, root, "imports", alias, target, records, links);
   }
 }
 
 /* A global is a plain identifier. Sources use it without importing it and
    receive the export of that name from the mapped entry. */
-void package_validate_globals(ZxRuntime *r, Arena *arena, ZxValue globals,
-                              ZxValue records, ZxValue links) {
+void package_validate_globals(ZxRuntime *r, Arena *arena, const char *root,
+                              ZxValue globals, ZxValue records, ZxValue links) {
   for (size_t i = 0; i < globals.heap->length; i++) {
     const char *name = package_string(r, arena, globals.heap->keys[i], "global name");
     const char *target =
@@ -954,7 +988,7 @@ void package_validate_globals(ZxRuntime *r, Arena *arena, ZxValue globals,
     if (!valid) {
       zx_error("invalid [globals] name: %s", name);
     }
-    validate_target(r, arena, "globals", name, target, records, links);
+    validate_target(r, arena, root, "globals", name, target, records, links);
   }
 }
 
@@ -1069,7 +1103,7 @@ void package_source_roots(Frontend *f) {
   ZxValue links = package_links(r, arena, root);
   for (size_t i = 0; i < records.heap->length; i++) {
     const char *name = package_string(r, arena, records.heap->keys[i], "package name");
-    const char *link = package_link_path(r, arena, links, name);
+    const char *link = package_link_path(r, arena, root, links, name);
     if (!link && package_field(r, records.heap->items[i], "source").type != ZX_STRING) {
       continue;
     }

@@ -13,10 +13,10 @@ import flower from "../account-forms/flower.png";
 import "./garden.css";
 
 let round = new Catch();
-const camera = FitViewport(320, 480);
-const petals = Texture(flower, 128, 128);
-const batch = SpriteBatch(camera);
-const pointer = Vector2();
+const camera = new FitViewport(320, 480);
+const petals = new Texture(flower, 128, 128);
+const batch = new SpriteBatch(camera);
+const pointer = new Vector2();
 const paused = signal(false);
 const score = signal(0);
 const misses = signal(0);

@@ -156,7 +156,9 @@ def check(work, case, index, env):
         with image.open('rb') as stream:
             header = stream.read(16)
         sha256 = digest(image)
-        if (header != struct.pack('<4sIII', b'ZX01', 1, build['image_bytes'], 0)
+        magic, revision, size, flags = struct.unpack('<4sIII', header)
+        if (magic != b'ZX01' or revision not in (1, 2) or size != build['image_bytes']
+                or flags != 0
                 or image.stat().st_size != build['image_bytes'] or sha256 != digest(folder / 'bench.zx')):
             raise ValueError('Unexpected packaged image for ' + case['id'])
         build.update(image_sha256=sha256, aot_sha256=digest(app / launch['aot']))

@@ -864,3 +864,57 @@ declared path, then delete zxv_type_source + the TS-text parser +
 synthetic #types loading; apply conversions to the real module repos
 (per-module commits); queued: verify current master doesn't crash on
 first http-module activity on Android.
+
+## 2026-12-18 night IV: http, app and zip-zlib declared; unit-scoped typedefs
+
+The three module conversions landed and the compiler fixes the
+conversions flushed out are on master.
+
+Conversions (module repos, pushed):
+- modules/http 5d3572c — text.c's zxv_type_source text is now C: a
+  tagged enum for the request methods, typed prototypes for the seven
+  callbacks, zxv_declared_public(). The static bodies rename behind
+  the typed prototypes (start_entry and friends) so the declared
+  signature binds by export name; view shapes 15/15 exact.
+- modules/app 997f9ce — links.c converted the same way: tagged enums
+  for the status and view literals, flattened struct typedefs with
+  optional/array/string-index annotations, fn-returning-fn and
+  anonymous-object members and params, twenty typed prototypes. The
+  registry's `register` member is a C reserved word; ZX_NAME("register")
+  carries the public name. 37/37 with zero comparator residual after
+  the comparator fixes (the signature splitter never decremented depth
+  on `}`; inline object members keep their names; `; }` folds).
+- modules/zip 97c7d85 — zlib.c declares ZlibOptions, ZlibInput
+  (string | Uint8Array as a union typedef) and ZlibCallback beside
+  typed prototypes; gzipSync/gunzipSync read (data, options?) and
+  return Uint8Array. Residuals, deliberate: the old ZlibOperation had
+  two call signatures plus __promisify__; the vocabulary carries one
+  signature, so gzip/gunzip declare the full three-argument form and
+  __promisify__ stays a runtime property; the callback's error
+  parameter reads any (C has no Error name).
+
+Compiler fixes (master 682eb099e):
+- The declared pass registered every file-scope typedef including
+  source-included units and SDK headers — zlib's first regenerated
+  view leaked div_t, mbstate_t, fenv_t and the deflate writer structs.
+  Typedefs now keep their declaring line and unit (parser.c), and the
+  declared pass registers only the main unit's (type_records.c). The
+  filter's `strcmp(v->file, c->file)` also had a latent null deref
+  once v->file populated; all three sites compare safely.
+- Anonymous structs adopted their parser-generated `<anonymous.N>` tag
+  as a public name and printed `export interface <anonymous.N> {`,
+  which prettier rejects and the old pipeline never emitted; they
+  print inline again.
+- A use of a declared function-type typedef reads as its alias
+  (ZlibCallback prints in signatures), mirroring record uses.
+- ZX_NAME(x) joins the annotations: a member whose C spelling had to
+  differ declares its public name.
+
+Gates green with BUILD_DIR=work/spec/build: bindings:check (127),
+check-source-types, zx-opcodes --check, check:examples (type-checks
+examples/core/zip against the new zlib view). The full shared make
+check is CI's to run when the pins advance.
+
+Next: convert the remaining census modules in order (per-module
+commits), then delete zxv_type_source + the TS-text parser + synthetic
+#types loading; after the cohort fixes the republish re-target runs.

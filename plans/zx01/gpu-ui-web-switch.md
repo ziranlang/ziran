@@ -111,12 +111,35 @@ make check clean. First drive found three web-switch gaps:
   0/T with zero console errors; MUI suite 260/260 (chain3, 02:0x).
 - Suite gates after the C-core changes: DONE (chain8, above). Web GPU
   tests and app builds still to re-confirm.
-- account-forms click latency: bisect harness prepared in
-  /mnt/storage/Projects/tmp/ziran-bisect-1217 (private clone; threshold 45 ms,
-  baseline 24.7 ms, current 76.7 ms). Suspects: document stylesheet swap on
-  nav clicks forcing full restyle+relayout (ccec0471a), box-sizing layout work
-  (3c001c754), a11y document variant (5105dfecb).
-- counter CPU/RSS regression from the same report.
+- account-forms click latency: SOLVED, landed as a294be8d5 "Keep every
+  module initializer in ZX01 images" (pushed, CI not checked yet). The
+  bisect (private clone /mnt/storage/Projects/tmp/ziran-bisect-1217;
+  step.sh pins the current harness + current app sources onto every rev,
+  varies only compiler+host) isolated 1aa87c1ca "Drop unreachable
+  functions and modules from ZX01 images" — not the suspected
+  stylesheet/box-sizing/a11y commits. prune_program dropped any module
+  whose slots nobody reads, but zx_initialize runs every initializer:
+  modules/mui/index.ts is a side-effect-only CSS import barrel, so
+  packaged account-forms ran unstyled — no transitions or motions keep
+  the host render thread warm, and the driver's ~49 ms frame-poll grid
+  quantized clicks to ~104 ms. Fix: all module initializers are roots;
+  function-level DCE unchanged. account-forms then encodes byte-identical
+  to the pre-prune compiler (df811334b088ca95) and interleaved A/B clicks
+  (same host, load 26–29) match the good revision: click[1] 51.7/52.0/
+  53.5 ms vs good 51.8/52.1/52.5 ms (bad was 103–120 ms).
+- counter CPU/RSS "regression": re-scoped — not a regression. The counter
+  image is byte-identical from the bad and fixed compilers (counter.tsx
+  imports only `signal`; nothing is droppable), so 1aa87c1ca cannot move
+  counter CPU or RSS; the reported 0.94 vs 0.31 ms and 129 vs 30 MiB were
+  endpoint measurements taken under swinging box load.
+- Suite gates re-run post-fix from work/web-switch (BUILD_DIR-private
+  compiler): make check green (bindings 127/127). mui 258/260, react
+  38/83, cui golden-hash assert — attributed to the rev-2 image landing's
+  harness fallout, not this fix: every failure reproduces identically
+  with the fixed and the shared compiler (A/B on a minimal no-import
+  probe hits the same TS2339), and the zx01-republish lane's
+  6fc4cacfb/a009ff75d harness commits landed mid-run while their
+  inspect.c WIP sits in the shared tree.
 
 ## Commit prep notes (2026-12-18 ~02:00)
 

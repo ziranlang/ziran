@@ -120,6 +120,13 @@ ZxMemory *zx_ir_typed_memory(Invocation *ctx) {
   return &ctx->runtime->memory;
 }
 
+/* Typed bodies anchor on the linear memory; recover the module globals table
+ * through the runtime's own layout. Emitted IR carries no host offsets. */
+ZxValue *zx_ir_typed_globals(ZxMemory *memory, uint32_t module) {
+  ZxRuntime *r = (ZxRuntime *)(void *)((char *)memory - offsetof(ZxRuntime, memory));
+  return r->program.modules[module].globals;
+}
+
 uint32_t zx_ir_memory(ZxMemory *m, uint32_t op, uint32_t a, uint32_t b, uint32_t c) {
   return zx_memory_operation(m, op, a, b, c);
 }

@@ -2323,20 +2323,15 @@ static uint32_t typed_pointer(TypedEmitter *t, uint32_t address) {
 /* The address of a field of a module slot. The runtime owning %mem keeps
    its module table fixed while code runs. */
 static uint32_t typed_slot(TypedEmitter *t, uint32_t module, uint32_t slot,
-                           size_t field) {
-  uint32_t table = typed_temp(t), modules = typed_temp(t), entry = typed_temp(t);
+                           uint32_t field) {
+  /* The runtime helper recovers the module globals table with the target's
+   * own struct layout, and the slot address is a %Value GEP resolved per
+   * target. No host offsets or strides reach the IR. */
   uint32_t globals = typed_temp(t), at = typed_temp(t);
-  long long program = (long long)offsetof(ZxRuntime, program.modules) -
-                      (long long)offsetof(ZxRuntime, memory);
   typed_printf(t->out,
-               "  %%t%u = getelementptr i8, ptr %%mem, i64 %lld\n"
-               "  %%t%u = load ptr, ptr %%t%u, !tbaa !6\n"
-               "  %%t%u = getelementptr i8, ptr %%t%u, i64 %zu\n"
-               "  %%t%u = load ptr, ptr %%t%u, !tbaa !6\n"
-               "  %%t%u = getelementptr i8, ptr %%t%u, i64 %zu\n",
-               table, program, modules, table, entry, modules,
-               (size_t)module * sizeof(ZxModule) + offsetof(ZxModule, globals), globals,
-               entry, at, globals, (size_t)slot * sizeof(ZxValue) + field);
+               "  %%t%u = call ptr @zx_ir_typed_globals(ptr %%mem, i32 %u)\n"
+               "  %%t%u = getelementptr %%Value, ptr %%t%u, i32 %u, i32 %u\n",
+               globals, module, at, globals, slot, field);
   return at;
 }
 
@@ -2512,7 +2507,7 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
     }
     case ZX_OP_GLOBAL_GET: {
       /* A scalar function reads only typed slots, kept as Numbers or i64 words. */
-      uint32_t slot = typed_slot(&t, a[1], a[2], offsetof(ZxValue, number));
+      uint32_t slot = typed_slot(&t, a[1], a[2], 1);
       uint32_t raw = typed_temp(&t);
       const char *stored = type == V3_I64 ? "i64" : "double";
       typed_printf(&body, "  %%t%u = load %s, ptr %%t%u, !tbaa !6\n", raw, stored,
@@ -2541,8 +2536,8 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       } else if (slot_type != V3_I64 && slot_type != V3_F64) {
         zx_error("unsupported typed global");
       }
-      uint32_t tag = typed_slot(&t, a[0], a[1], offsetof(ZxValue, type));
-      uint32_t payload = typed_slot(&t, a[0], a[1], offsetof(ZxValue, number));
+      uint32_t tag = typed_slot(&t, a[0], a[1], 0);
+      uint32_t payload = typed_slot(&t, a[0], a[1], 1);
       typed_printf(&body,
                    "  store i32 %d, ptr %%t%u, !tbaa !6\n  store %s %%t%u, ptr %%t%u, "
                    "!tbaa !6\n",
@@ -3116,6 +3111,7 @@ static void declarations(FILE *out) {
       "declare hidden i64 @zx_ir_typed_i64(ptr,i32)\n"
       "declare hidden void @zx_ir_typed_trap(ptr,i32,i32) noreturn\n"
       "declare hidden ptr @zx_ir_typed_memory(ptr)\n"
+      "declare hidden ptr @zx_ir_typed_globals(ptr,i32)\n"
       "declare hidden i32 @zx_ir_memory(ptr,i32,i32,i32,i32)\n"
       "!0 = !{!\"zx linear memory\"}\n!1 = !{!\"zx memory base\", !0, i64 0}\n"
       "!2 = !{!1, !1, i64 0}\n!3 = !{!\"zx memory data\", !0, i64 0}\n"

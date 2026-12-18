@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Native IR carries no host struct layout.
+
+The armv7 Breeze crash came from the IR emitter baking x86_64
+sizeof/offsetof constants into target-independent IR, so module C globals
+read 840 bytes off the real armv7 runtime layout. These checks fail on any
+baked struct offset or stride: the linear-memory anchor may only reach
+runtime helpers, byte GEPs must take runtime indices, the typed module-slot
+path must stay exercised, and the same IR must lower for wasm32 and armv7.
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+COMPILER = ROOT / "build" / "ziran-compile"
+CC = os.environ.get("CC", "clang-19")
+
+# The published versions this test resolves. The crash came from these
+# modules' compiled module C, and pins keep the test offline-stable like
+# every shipped app lock.
+HTTP_PIN = "071d760a832cd713ff45a1581346a37b1da827bb"
+BYTES_PIN = "042efe245f77772e3144b03caa6cc856249d5273"
+TEXT_PIN = "f7aa819419c212d5e235534a2f1b7d4563c72bff"
+
+APP = """import { start, poll } from "ziran/http/text";
+
+let outcome = "not run";
+try {
+  const started = start({
+    url: "http://127.0.0.1:9/hygiene",
+    headers: [],
+    timeout: 1000,
+    maxBytes: 1024,
+    method: "GET",
+    body: "",
+  });
+  if (started.state === "started") {
+    outcome = "poll:" + poll(started.id).state;
+  } else {
+    outcome = "start:" + started.state;
+  }
+} catch (e) {
+  outcome = "threw:" + String(e);
+}
+
+export default null;
+"""
+
+
+def fail(message):
+    print(f"FAIL: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def run(command, cwd, what):
+    done = subprocess.run(command, cwd=cwd, capture_output=True, text=True)
+    if done.returncode:
+        fail(f"{what}: {done.stdout.strip()}\n{done.stderr.strip()}")
+    return done
+
+
+def main():
+    if not COMPILER.exists():
+        fail(f"missing compiler {COMPILER}; make check builds it first")
+
+    with tempfile.TemporaryDirectory(prefix="ziran-ir-hygiene-") as temporary:
+        project = Path(temporary)
+        (project / "app.ts").write_text(APP)
+        (project / "ziran.toml").write_text(
+            "[app]\n"
+            'id = "ir-hygiene"\n'
+            'source = "app.ts"\n'
+            "api = 1\n"
+            "sequence = 1\n\n"
+            "[dependencies]\n"
+            f'"ziran/http" = "{HTTP_PIN}"\n'
+            f'"ziran/bytes" = "{BYTES_PIN}"\n'
+            f'"ziran/text" = "{TEXT_PIN}"\n'
+        )
+        links = ["ziran/http", "ziran/bytes", "ziran/text", "ziran/host"]
+        (project / "ziran.local.toml").write_text("[links]\n" + "".join(
+            f'"{name}" = "{ROOT / "modules" / name.removeprefix("ziran/")}"\n'
+            for name in links))
+
+        compile = str(COMPILER)
+        run([compile, "update"], project, "ziran update")
+        image = project / "app.zx"
+        run([compile, "encode", "app.ts", "-o", str(image)], project, "encode app")
+        listing = run([compile, "emit-native", str(image), "--functions-only",
+                       "-o", str(project / "app.ll")], project, "emit native IR")
+        ir = (project / "app.ll").read_text()
+
+        baked = re.findall(r"getelementptr i8, ptr %[A-Za-z0-9_.]+, i64 -?\d+", ir)
+        if baked:
+            fail(f"{len(baked)} baked constant byte offset(s) in the IR: "
+                 f"{baked[:3]}; struct offsets must come from the target's own "
+                 "layout through runtime helpers or typed struct GEPs")
+
+        anchored = re.findall(r"getelementptr [^,]+, ptr %mem[, ]", ir)
+        if anchored:
+            fail(f"{len(anchored)} GEP(s) address the linear-memory anchor "
+                 f"directly: {anchored[:3]}; %mem may only reach runtime helpers")
+
+        calls = re.findall(r"call ptr @zx_ir_typed_globals\(ptr %mem, i32 \d+\)", ir)
+        if not calls:
+            fail("the typed module-slot path never engaged; the hygiene checks "
+                 "above would be vacuous (module C lowered to dispatch only)")
+        if len(calls) < 8:
+            fail(f"only {len(calls)} typed slot site(s); expected the http "
+                 "module's scalar statics to lower through typed slots")
+
+        for target in ("wasm32-unknown-unknown", "armv7a-linux-androideabi21"):
+            done = subprocess.run(
+                [CC, f"--target={target}", "-Wno-override-module", "-c",
+                 str(project / "app.ll"), "-o", str(project / "lowered.o")],
+                capture_output=True, text=True)
+            if done.returncode:
+                fail(f"the emitted IR does not lower for {target}: "
+                     f"{done.stderr.strip()[:600]}")
+
+    print("native IR hygiene: "
+          f"{len(calls)} typed slot sites, no baked offsets, "
+          "wasm32 and armv7 lowering ok")
+
+
+if __name__ == "__main__":
+    main()

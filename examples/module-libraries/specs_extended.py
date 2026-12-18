@@ -43,4 +43,12 @@ CASES = {
     'gltf/gltf': [(f'model = m.inspect({_gltf!r})', None), ('model.ok', True), ('model.nodes', 1), ('model.meshes', 0)],
     'zip/zip': [(f'buffer = m.beginBytes({len(_zip_bytes)})', None), (f'buffer.append({_zip_bytes!r})', True), ('archive = buffer.finish()', None), ('archive.ready()', True), ('archive.entries()[0].name', 'hello.txt'), ('archive.readText("hello.txt", 100)', 'ZX archive example'), ('archive.close()', None)],
     'raster/raster': [('canvas = m.createCanvas(64, 32, "#ffffff")', None), ('equal(canvas, 0)', False), ('m.drawText(canvas, "ZX", {"x": 0, "y": 0, "width": 64, "height": 32}, {"size": 18, "color": "#000000"})', True), ('m.clearCanvas(canvas, "#ff0000")', None), ('image = m.canvasImage(canvas)', None), ('image.mime', 'image/x-ziran-rgba'), ('m.freeCanvas(canvas)', None)],
+    # The Lua numeric for loop's bound coercions: numbers pass, decimal
+    # integers, signed text, hex limits, fractions, exponents and padded text.
+    'lua/lua': [
+        ('m.for_number(7, 0)', 7), ('m.for_number("12", 0)', 12),
+        ('m.for_number("-4", 1)', -4), ('m.for_number("0x1f", 1)', 31),
+        ('m.for_number("0X10", 2)', 16), ('m.for_number("2.5", 2)', 2.5),
+        ('m.for_number("1e3", 0)', 1000), ('m.for_number("  8  ", 0)', 8),
+    ],
 }

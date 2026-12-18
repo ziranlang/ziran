@@ -625,6 +625,13 @@
     "example": true
   },
   {
+    "module": "lua/lua",
+    "source": "lua/lua.c",
+    "package": "ziran/lua",
+    "entry": "lua",
+    "example": true
+  },
+  {
     "module": "math/math",
     "source": "math/math.ts",
     "package": "ziran/math",

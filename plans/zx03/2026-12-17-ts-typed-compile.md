@@ -356,3 +356,15 @@ Sketch:
 Next segment: read the signature mapping and the export section writer,
 decide extend-vs-new-section, then implement records for exported
 functions first, typed records and arrays after.
+
+## Typed exports have a reserved hook; format owner consulted (2026-12-18 ~01:00)
+
+The reader already earmarks the third export word: encoder writes NONE
+per export, reader requires UINT32_MAX ("unsupported typed export",
+read03.h:1729; ZxExport.type forced 255). The signatures table carries
+scalar kinds and slot types; records and array element kinds are the
+gap. Reported to claude-ziran-zx01-republish (format owner) with the
+compat question — old readers reject any non-MAX word, so enabling
+typed exports needs a version policy from them. My lane will not change
+the format without their direction; offered to deliver encoder+reader+
+inspector changes for review or defer.

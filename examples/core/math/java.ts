@@ -1,3 +1,3 @@
-import * as range from "../../../modules/math/range.c";
+import * as range from "ziran/math/range.c";
 
 export const MathRange = range;

@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { appendSample, average100 } from "../../../modules/statistics/samples.ts";
+import { appendSample, average100 } from "ziran/statistics/samples.ts";
 
 export function main() {
   const samples = [1, 2, 3];

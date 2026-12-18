@@ -1,6 +1,6 @@
 import { print } from "ziran";
-import { encodeHex, decodeHex } from "../../../modules/bytes/hex.ts";
-import { decodeUtf16 } from "../../../modules/bytes/encoding.c";
+import { encodeHex, decodeHex } from "ziran/bytes/hex.ts";
+import { decodeUtf16 } from "ziran/bytes/encoding.c";
 
 export function main() {
   const text = encodeHex([0, 15, 128, 255]);

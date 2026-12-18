@@ -1,4 +1,4 @@
-import { graphics, open, run, window } from "../../modules/love/love";
+import { graphics, open, run, window } from "ziran/love/love";
 
 let angle = 0;
 let speed = 1;

@@ -1,3 +1,3 @@
-import * as color from "../../../modules/color/rgb.ts";
+import * as color from "ziran/color/rgb.ts";
 
 export const Color = color;

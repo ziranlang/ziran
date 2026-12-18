@@ -1,6 +1,6 @@
 import { print } from "ziran";
-import { gridRows } from "../../../modules/ui/grid.ts";
-import { MarkdownView } from "../../../modules/ui/markdown.tsx";
+import { gridRows } from "ziran/ui/grid.ts";
+import { MarkdownView } from "ziran/ui/markdown.tsx";
 
 export function main() {
   const rows = gridRows([1, 2, 3, 4, 5], 2);

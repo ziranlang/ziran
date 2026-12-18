@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { orderedIndices } from "../../../modules/records/order.ts";
+import { orderedIndices } from "ziran/records/order.ts";
 
 export function main() {
   const names = ["beta", "alpha", "alpha"];

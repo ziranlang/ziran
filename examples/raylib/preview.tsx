@@ -1,4 +1,4 @@
-import { createRoot, useState } from "../../modules/react";
+import { createRoot, useState } from "ziran/react";
 
 // Each frontend supplies the same packed-RGBA callback to this presentation.
 export function preview(sample: (step: number) => number, controls: boolean) {

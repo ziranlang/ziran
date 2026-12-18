@@ -1,4 +1,4 @@
-import { useState } from "../../modules/react";
+import { useState } from "ziran/react";
 import {
   BottomNavigation,
   BottomNavigationAction,
@@ -29,7 +29,7 @@ import {
   Tab,
   Tabs,
   TabScrollButton
-} from "../../modules/mui/material";
+} from "ziran/mui/material";
 
 export function NavigationTabs() {
   const [tab, setTab] = useState(0);

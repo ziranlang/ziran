@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { namespaceRequest } from "../../../modules/namespace/namespace.ts";
+import { namespaceRequest } from "ziran/namespace/namespace.ts";
 
 export function main() {
   const result = namespaceRequest({ op: "pwd" });

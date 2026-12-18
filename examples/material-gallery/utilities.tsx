@@ -1,4 +1,4 @@
-import { useState } from "../../modules/react";
+import { useState } from "ziran/react";
 import {
   Button,
   ClickAwayListener,
@@ -17,7 +17,7 @@ import {
   Slide,
   TextareaAutosize,
   Zoom
-} from "../../modules/mui/material";
+} from "ziran/mui/material";
 
 export function TextareaAutosizing() {
   return (

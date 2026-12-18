@@ -1,14 +1,14 @@
-import { createRoot, useEffect, useRef, useState } from "../../modules/react";
-import { systemTheme } from "../../modules/mui/system";
-import { Button } from "../../modules/mui/material";
+import { createRoot, useEffect, useRef, useState } from "ziran/react";
+import { systemTheme } from "ziran/mui/system";
+import { Button } from "ziran/mui/material";
 import {
   closeDirectory,
   openDirectory,
   refreshDirectory,
   tickDirectory,
   type Directory
-} from "../../modules/namespace/directory";
-import { filesystem, type FileEntry } from "../../modules/namespace/filesystem";
+} from "ziran/namespace/directory";
+import { filesystem, type FileEntry } from "ziran/namespace/filesystem";
 import "./screen.css";
 
 const appearance = systemTheme();
@@ -16,8 +16,8 @@ const appearance = systemTheme();
 // Keep the mutable subscription out of render. Publish only the rows the
 // example can show. Each page and watch event is owned by the ZX model.
 function useDirectory(path: string, hidden: boolean) {
-  const subscription = useRef<Directory | null>(null);
-  const [rows, setRows] = useState<FileEntry[]>([]);
+  const subscription = useRef(null);
+  const [rows, setRows] = useState([]);
   const [status, setStatus] = useState("Opening folder…");
 
   function publish(folder: Directory) {

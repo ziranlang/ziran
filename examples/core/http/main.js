@@ -1,6 +1,6 @@
 import { print } from "ziran";
-import { start, poll } from "../../../modules/http/text.ts";
-import { sleep } from "../../../modules/process/process.ts";
+import { start, poll } from "ziran/http/text.ts";
+import { sleep } from "ziran/process/process.ts";
 
 export function main() {
   const request = start({

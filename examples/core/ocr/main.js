@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { recognize } from "../../../modules/ocr/ocr";
+import { recognize } from "ziran/ocr/ocr";
 
 export function main() {
   const result = recognize(-1);

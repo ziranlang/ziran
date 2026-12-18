@@ -1,6 +1,6 @@
 import { print } from "ziran";
-import { read } from "../../../modules/json/reader.c";
-import { isObject, mergeObject } from "../../../modules/json/json.ts";
+import { read } from "ziran/json/reader.c";
+import { isObject, mergeObject } from "ziran/json/json.ts";
 
 function update(text: string) {
   const check = read(text);
@@ -22,7 +22,7 @@ export function main() {
   update('{"size":16,}');
   update('{"size":16}');
   const exact = read('{"id":123456789012345678901}', {
-    onNumber: (text) => text
+    onNumber: (text: string) => text
   });
   if (exact.ok) {
     print(exact.value.id);

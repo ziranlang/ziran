@@ -1,5 +1,5 @@
-import { component, createRoot, useState } from "../../modules/react";
-import { Button, Card, Typography } from "../../modules/mui/material";
+import { component, createRoot, useState } from "ziran/react";
+import { Button, Card, Typography } from "ziran/mui/material";
 import "./brew.css";
 
 function Cup({ tea }: { tea: boolean }) {

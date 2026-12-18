@@ -1,8 +1,8 @@
 #include <zx.h>
 
 static void zx_module_init(void) {
-  Value encode = zx_import("../../../modules/qr/encode.ts", "encode");
-  zxv_export("encode", encode, "(text: string, level?: string) => any");
+  Value encode = zx_import("ziran/qr/encode.ts", "encode");
+  zxv_export("encode", encode);
   Value api = zx_props("encode", encode);
-  zxv_export("Qr", api, "{ encode(text: string, level?: string): any }");
+  zxv_export("Qr", api);
 }

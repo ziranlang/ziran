@@ -1,4 +1,4 @@
-import { useState } from "../../modules/react";
+import { useState } from "ziran/react";
 import {
   Button,
   FormControlLabel,
@@ -6,7 +6,7 @@ import {
   Switch,
   TextField,
   Typography
-} from "../../modules/mui/material";
+} from "ziran/mui/material";
 
 export function ThemePreview() {
   const [name, setName] = useState("Design team");

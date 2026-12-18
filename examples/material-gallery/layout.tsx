@@ -1,4 +1,4 @@
-import { useState } from "../../modules/react";
+import { useState } from "ziran/react";
 import {
   Box,
   Button,
@@ -9,7 +9,7 @@ import {
   ImageListItemBar,
   Paper,
   Stack
-} from "../../modules/mui/material";
+} from "ziran/mui/material";
 
 export function ResponsiveGrid() {
   const [left, setLeft] = useState(4);

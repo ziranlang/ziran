@@ -1,4 +1,4 @@
-import { useState } from "../../modules/react";
+import { useState } from "ziran/react";
 import {
   Avatar,
   AvatarGroup,
@@ -31,7 +31,7 @@ import {
   TableSortLabel,
   Tooltip,
   Typography
-} from "../../modules/mui/material";
+} from "ziran/mui/material";
 
 export function Avatars() {
   const [compact, setCompact] = useState(true);

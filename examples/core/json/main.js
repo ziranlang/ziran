@@ -1,6 +1,6 @@
 import { print } from "ziran";
-import { read } from "../../../modules/json/reader.c";
-import { isObject, mergeObject } from "../../../modules/json/json.ts";
+import { read } from "ziran/json/reader.c";
+import { isObject, mergeObject } from "ziran/json/json.ts";
 
 function update(text) {
   const check = read(text);

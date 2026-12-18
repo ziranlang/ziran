@@ -1,4 +1,4 @@
-import { Terminal, unicode15 } from "../../modules/terminal/xterm";
+import { Terminal, unicode15 } from "ziran/terminal/xterm";
 
 const terminal = new Terminal({
   allowProposedApi: true,

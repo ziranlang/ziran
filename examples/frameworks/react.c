@@ -1,6 +1,6 @@
 #include <zx.h>
 
-#define REACT(name) zx_import("../../modules/react", #name)
+#define REACT(name) zx_import("ziran/react", #name)
 #define element(tag, props, children)                                                  \
   zx_call(REACT(createElement), tag, props, children)
 

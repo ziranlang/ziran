@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { encode } from "../../../modules/qr/encode.ts";
+import { encode } from "ziran/qr/encode.ts";
 
 export function main() {
   const code = encode("Ziran core", "M");

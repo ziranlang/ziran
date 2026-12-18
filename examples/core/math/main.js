@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { plan } from "../../../modules/math/range.c";
+import { plan } from "ziran/math/range.c";
 
 export function main() {
   const samples = [10, 20, 30, 40, 50, 60];

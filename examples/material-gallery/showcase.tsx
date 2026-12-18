@@ -1,4 +1,4 @@
-import { useState } from "../../modules/react";
+import { useState } from "ziran/react";
 import {
   Alert,
   Button,
@@ -18,7 +18,7 @@ import {
   TextField,
   Tooltip,
   Typography
-} from "../../modules/mui/material";
+} from "ziran/mui/material";
 
 export function Showcase() {
   const [tab, setTab] = useState(0);

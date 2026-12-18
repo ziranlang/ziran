@@ -1,5 +1,5 @@
-import { createRoot, useState } from "../../modules/react";
-import { createDocument } from "../../modules/text/marked";
+import { createRoot, useState } from "ziran/react";
+import { createDocument } from "ziran/text/marked";
 
 const sample = "# Field notes\n\n**Route** · ~~North~~ South";
 const button =
@@ -7,7 +7,7 @@ const button =
 const label = "display:block;font:600 14px system-ui;margin:14px 0 6px";
 
 function Editor() {
-  const [source, write] = useState<string>(sample);
+  const [source, write] = useState(sample);
   const [inline, setInline] = useState(false);
   const [gfm, setGfm] = useState(true);
   const [document] = useState(createDocument);

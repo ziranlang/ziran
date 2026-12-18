@@ -15,8 +15,8 @@ declare module "*/Sample.java" {
   }
 }
 declare module "*/raylib/raylib.c" {
-  export const Raylib: typeof import("../../modules/raylib/raylib").Raylib;
+  export const Raylib: typeof import("ziran/raylib/raylib").Raylib;
 }
 declare module "*/raylib/raygui.c" {
-  export const Raygui: typeof import("../../modules/raylib/raygui").Raygui;
+  export const Raygui: typeof import("ziran/raylib/raygui").Raygui;
 }

@@ -1,4 +1,4 @@
-import { useState } from "../../modules/react";
+import { useState } from "ziran/react";
 import {
   Accordion,
   AccordionActions,
@@ -18,7 +18,7 @@ import {
   SvgIcon,
   Toolbar,
   Typography
-} from "../../modules/mui/material";
+} from "ziran/mui/material";
 
 export function AccordionPanels() {
   const [open, setOpen] = useState(true);

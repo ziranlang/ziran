@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { gzipSync, gunzipSync } from "../../../modules/zip/zlib";
+import { gzipSync, gunzipSync } from "ziran/zip/zlib";
 
 export function main() {
   const bytes = new Uint8Array([0, 255, 65, 66]);

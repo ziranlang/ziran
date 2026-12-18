@@ -1,4 +1,4 @@
-local Raygui = require("../../modules/raylib/raygui.c").Raygui
+local Raygui = require("ziran/raylib/raygui.c").Raygui
 
 return function(step)
   Raygui.GuiSetStyle(0, 1, 0x315987ff)

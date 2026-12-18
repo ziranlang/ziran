@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { relocate, shiftReferences } from "../../../modules/formula/reference.ts";
+import { relocate, shiftReferences } from "ziran/formula/reference.ts";
 
 export function main() {
   const price = "=A1*$B$2";

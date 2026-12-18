@@ -1,6 +1,6 @@
 #include <zx.h>
 
-#define THREE(name) zx_import("../../modules/three/three", #name)
+#define THREE(name) zx_import("ziran/three/three", #name)
 
 static int spinning = 1;
 static double last, angle;
@@ -36,7 +36,7 @@ Value zx_view(void) {
   }
 
   Value camera = zx_props("position", zx_list(0, 2.4, 4.5), "fov", 40);
-  Value canvas = zx_call(zx_import("../../modules/three/fiber", "Canvas"),
+  Value canvas = zx_call(zx_import("ziran/three/fiber", "Canvas"),
                          zx_props("style", "height:320px;display:block", "camera",
                                   camera, "onClick", toggle, "onFrame",
                                   zx_bind(frame, stack), "children", zx_list(scene)));

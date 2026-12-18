@@ -1,4 +1,4 @@
-import { createI18n } from "../../../modules/i18n/i18n.ts";
+import { createI18n } from "ziran/i18n/i18n.ts";
 
 export const I18n = {
   translate(catalogs: string[], index: number, key: string): string {

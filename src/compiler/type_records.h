@@ -7,21 +7,8 @@
 #ifndef ZIRAN_TYPE_RECORDS_H
 #define ZIRAN_TYPE_RECORDS_H
 
+#include "../zx/image.h"
 #include "source.h"
-
-/* Descriptor tags: the low 16 bits of a tag word. */
-enum {
-  TYPE_RECORD_SCALAR = 0,
-  TYPE_RECORD_ARRAY = 1,
-  TYPE_RECORD_OBJECT = 2,
-  TYPE_RECORD_FUNCTION = 3,
-  TYPE_RECORD_UNION = 4,
-  TYPE_RECORD_NAMED = 5
-};
-
-/* Scalar kinds beyond the runtime value kinds (ZX_VOID..ZX_PROMISE). */
-#define TYPE_RECORD_BYTES 12
-#define TYPE_RECORD_UNKNOWN 13
 
 typedef struct TypeRecorder TypeRecorder;
 
@@ -39,5 +26,30 @@ void type_records_finish(TypeRecorder *);
 
 /* Prints every typed export of the root module from the descriptor table. */
 void type_records_dump(ZxRuntime *, FILE *out);
+
+/* Prints one descriptor's text form (identifiers JSON-escaped) for readers
+   such as the inspector. */
+void type_records_print(ZxRuntime *, uint32_t descriptor, FILE *out);
+
+/* Appends an imported image's whole descriptor table to the host program's,
+   remapping every string reference through resolve. Import-time type binding
+   reads the imported table; the merged copy keeps the host's own image
+   self-contained. */
+void type_records_merge(ZxProgram *host, ZxProgram *input,
+                        uint32_t (*resolve)(void *, uint32_t), void *ctx);
+
+/* Descriptor reading for import-time type binding. A bind pass reconstructs
+   the frontend Type trees of one image's table; named records register
+   across the whole table (a name without a record reads as unknown) and
+   declare themselves as exported type symbols when a scope is given. */
+typedef struct TypeViews TypeViews;
+
+TypeViews *type_records_bind(Frontend *, ZxRuntime *, Scope *type_exports);
+
+/* Returns the reconstructed Type of one descriptor, NULL when the image
+   does not describe it. */
+Type *type_records_bound(TypeViews *, uint32_t descriptor);
+
+void type_records_unbind(TypeViews *);
 
 #endif

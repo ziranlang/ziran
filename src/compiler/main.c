@@ -425,31 +425,18 @@ int main(int argc, char **argv) {
     free(path);
   }
 #endif
-  char *public_types = NULL;
-  size_t types_size = 0;
-  int lua_source = ends(input, ".lua");
   if (image.data) {
     /* Standalone cache entries need no provider discovery or UI host.
        The runner verifies and decodes the image before executing it. */
     runtime.program.view = -1;
   } else if (source_input) {
-    FILE *declarations = NULL;
-    if (!lua_source && !strcmp(command, "build") && image_target(target)) {
-      declarations = host_tmpfile();
-      if (!declarations) {
-        zx_error("cannot allocate public type declarations");
-      }
-    }
     SourceOverlay *buffers = overlay ? read_overlays(&d.arena) : NULL;
     if (script.source.path) {
       buffers = &snapshot;
     }
     compiler_source(&runtime, script.source.path ? script.source.path : input, d.root,
-                    declarations, bindings ? stdout : NULL, buffers, external_packages,
+                    bindings ? stdout : NULL, buffers, external_packages,
                     script.source.path ? &script : NULL);
-    if (declarations && host_stream_finish(declarations, &public_types, &types_size)) {
-      zx_error("cannot finish public type declarations");
-    }
   } else if (native || aot || !strcmp(command, "run") || !strcmp(command, "package") ||
              (!strcmp(command, "build") &&
               (image_target(target) || !strcmp(target, "web"))) ||
@@ -545,9 +532,7 @@ int main(int argc, char **argv) {
       }
     } else {
       emit(&d, NULL, output, 0, image);
-      if (public_types) {
-        driver_declarations(&d, output, public_types, types_size);
-      }
+      driver_declarations(&d, output);
       puts(output);
     }
   }
@@ -559,7 +544,6 @@ int main(int argc, char **argv) {
     host_unlock(package_fd);
   }
   source_free(&d.arena);
-  free(public_types);
   free(d.args);
   zx_dispose(&runtime);
   return 0;

@@ -14,6 +14,7 @@
 #include "packages.h"
 #include "distribution.h"
 #include "type_records.h"
+#include "type_views.h"
 #include "../platform/streams.h"
 #include <limits.h>
 #include <stdlib.h>
@@ -641,7 +642,16 @@ static uint32_t binary_module_id(Frontend *f, SourceModule *m, ZxValue id) {
     length += count;
   }
   path[length] = 0;
-  return frontend_name(f, module_id(f, path));
+  /* A loose image's filesystem IDs live in that image's namespace: scoping
+     them by the image path keeps the imported modules distinct from the
+     importing program's own modules even when both carry the same entry
+     name, while repeated imports of one image still share their modules. */
+  const char *identity = module_id(f, path);
+  char *scoped = source_alloc(&f->arena, strlen(m->path) + strlen(identity) + 2);
+  sprintf(scoped, "%s?%s", m->path, identity);
+  /* The absolute image path stays in the ID: relative IDs from two images
+     in different directories could otherwise read as the same module. */
+  return frontend_name(f, scoped);
 }
 
 static int binary_resource_equal(const ZxResource *a, const ZxResource *b) {
@@ -657,16 +667,30 @@ static void binary_conflict(Frontend *f, SourceModule *m, uint32_t module,
                name, detail);
 }
 
-static void binary_module(Frontend *f, SourceModule *m) {
-  ZxRuntime input = {0};
-  zx_load_file(&input, m->path);
-  SourceModule **targets = frontend_package_imports(f, &input);
-  ZxProgram *p = &f->runtime->program, *q = &input.program;
+/* The merge remaps descriptor names through the import's string map. The
+   reader guarantees every name position indexes the image's string table. */
+static uint32_t binary_string_ref(void *ctx, uint32_t index) {
+  return ((uint32_t *)ctx)[index];
+}
+
+static void binary_module(Frontend *f, SourceModule *m, ZxRuntime *given) {
+  ZxRuntime local = {0};
+  ZxRuntime *input = given ? given : &local;
+  if (!given) {
+    zx_load_file(input, m->path);
+  }
+  SourceModule **targets = frontend_package_imports(f, input);
+  ZxProgram *p = &f->runtime->program, *q = &input->program;
   uint32_t *strings = source_alloc(&f->arena, q->string_count * sizeof *strings);
   for (uint32_t i = 0; i < q->string_count; i++) {
     strings[i] =
         frontend_units(f, q->strings[i].heap->text, q->strings[i].heap->length);
   }
+  /* Imported types ride their image's descriptor table: the table merges
+     into this program's with string references remapped, so the built
+     image stays self-contained and its exports can name imported shapes. */
+  uint32_t descriptor_base = p->descriptor_words;
+  type_records_merge(p, q, binary_string_ref, strings);
   uint32_t mb = p->module_count, fb = p->function_count, rb = p->resource_count;
   uint32_t *modules = source_alloc(&f->arena, q->module_count * sizeof *modules);
   uint32_t *functions = source_alloc(&f->arena, q->function_count * sizeof *functions);
@@ -751,6 +775,9 @@ static void binary_module(Frontend *f, SourceModule *m) {
     for (uint32_t j = 0; j < value.export_count; j++) {
       value.exports[j] = q->modules[i].exports[j];
       value.exports[j].name = strings[value.exports[j].name];
+      if (value.exports[j].descriptor != UINT32_MAX) {
+        value.exports[j].descriptor += descriptor_base;
+      }
       if (modules[i] < mb && (old->exports[j].name != value.exports[j].name ||
                               old->exports[j].slot != value.exports[j].slot ||
                               old->exports[j].type != value.exports[j].type)) {
@@ -887,7 +914,7 @@ static void binary_module(Frontend *f, SourceModule *m) {
     char *name = zx_to_utf8(f->runtime, p->strings[e->name]);
     Symbol *s = frontend_find(m->scope, name, 0);
     if (!s || !(s->declaration->flags & F_EXPORT)) {
-      source_error(&m->source, 0, "binary export %s requires an external declaration",
+      source_error(&m->source, 0, "binary export %s was not bound by its descriptor",
                    name);
     }
     free(name);
@@ -895,29 +922,48 @@ static void binary_module(Frontend *f, SourceModule *m) {
     s->slot = e->slot;
     s->module = m;
   }
-  zx_dispose(&input);
+  if (!given) {
+    zx_dispose(input);
+  }
 }
 
 static SourceModule *load_module(Frontend *, const char *, Scope *, int, const char *);
 
-/* Language types belong to the published declaration file, never the image. */
-static void binary_types(Frontend *f, SourceModule *m) {
-  const char *path = package_type_interface(f, m->path, &m->image_origin);
-  if (!path) {
-    source_error(&m->source, 0,
-                 "binary imports require an external .d.ts declaration file");
+/* A binary import binds its types from the image's descriptor table: the
+   descriptors are the public type source for every consumer language, and
+   no declaration file takes part. */
+static void binary_types(Frontend *f, SourceModule *m, ZxRuntime *input) {
+  m->image_origin = m->path;
+  const char *origin = package_image_origin(f, m->path);
+  if (origin) {
+    m->image_origin = origin;
   }
-  SourceModule *declarations = load_module(f, path, f->builtins, 0, NULL);
-  m->scope = declarations->scope;
-  m->type_exports = declarations->type_exports;
-  Scope *queries = m->scope->queries;
-  for (Symbol *s = queries ? queries->symbols : NULL; s; s = s->next) {
-    if (s->is_type || !(s->declaration->flags & F_EXPORT)) {
-      continue;
+  ZxProgram *q = &input->program;
+  if (q->root >= q->module_count) {
+    return;
+  }
+  ZxModule *root = &q->modules[q->root];
+  m->type_exports = frontend_scope(f, m->scope, NULL);
+  TypeViews *bound = type_records_bind(f, input, m->type_exports);
+  for (uint32_t i = 0; i < root->export_count; i++) {
+    ZxExport *e = &root->exports[i];
+    char *name = zx_to_utf8(f->runtime, q->strings[e->name]);
+    Type *t = type_records_bound(bound, e->descriptor);
+    if (!t) {
+      source_error(&m->source, 0,
+                   "binary export %s carries no type descriptor; rebuild the "
+                   "library with a current compiler",
+                   name);
     }
-    Symbol *binding = frontend_declare(f, m->scope, s->name, s->declaration, 0);
-    binding->alias = s;
+    Node *n = source_node(&m->source, N_NAME, 0);
+    n->text = source_text(&f->arena, name, strlen(name));
+    n->flags = F_EXPORT;
+    Symbol *s = frontend_declare(f, m->scope, n->text, n, 0);
+    s->module = m;
+    s->type = t;
+    free(name);
   }
+  type_records_unbind(bound);
 }
 
 // Type re-exports are visible to importers without creating lexical bindings or
@@ -1145,6 +1191,211 @@ static int declaration_import(Node *tree, Node *request) {
   return 0;
 }
 
+/* The declared C type of one local of the initializer, searched through the
+   statement tree. A declaration is a group CS_DECL without an ->expr whose
+   per-declarator entries chain in ->list; each entry holds its CVar in
+   ->expr and its own ->list is a parser bookkeeping snapshot of the group
+   chain, never a subtree. */
+static CType *local_type(CStmt *stmt, const char *name) {
+  for (; stmt; stmt = stmt->next) {
+    if (stmt->kind == CS_DECL && stmt->expr) {
+      CVar *var = (CVar *)stmt->expr;
+      if (!strcmp(var->name, name)) {
+        return var->type;
+      }
+      continue;
+    }
+    CType *t = NULL;
+    if (stmt->list && (t = local_type(stmt->list, name))) {
+      return t;
+    }
+    if (stmt->body && (t = local_type(stmt->body, name))) {
+      return t;
+    }
+    if (stmt->else_body && (t = local_type(stmt->else_body, name))) {
+      return t;
+    }
+  }
+  return NULL;
+}
+
+/* A C export callable from the host crosses the boundary as a dynamic
+   value: its public contract accepts any argument count, and its result
+   follows the declared C return type. */
+static Type *exported_function_type(Frontend *f, CType *fn) {
+  Type *host = frontend_primitive(f, ZX_FUNCTION);
+  host->takes_arguments = 1;
+  host->result = fn && fn->kind == C_FUNCTION && fn->base
+                     ? c99_host_type(f, fn->base)
+                     : frontend_primitive(f, TYPE_UNKNOWN);
+  return host;
+}
+
+/* The inferred public type of one exported name: a defined function, a
+   file-scope variable or a local of the module initializer. */
+static Type *exported_name_type(Frontend *f, C99 *c, const char *name) {
+  Type *t = NULL;
+  for (CFn *fn = c->functions; fn && !t; fn = fn->next) {
+    if (!strcmp(fn->name, name)) {
+      t = exported_function_type(f, fn->type);
+    }
+  }
+  for (CVar *var = c->file_scope->vars; var && !t; var = var->next) {
+    if (!strcmp(var->name, name)) {
+      t = var->type->kind == C_FUNCTION ? exported_function_type(f, var->type)
+                                        : c99_host_type(f, var->type);
+    }
+  }
+  if (!t && c->initializer && c->initializer->body) {
+    CType *local = local_type(c->initializer->body, name);
+    if (local) {
+      t = c99_host_type(f, local);
+    }
+  }
+  return t;
+}
+
+/* The inferred public type of one literal export value. */
+static Type *exported_literal_type(Frontend *f, CExpr *expr) {
+  if (expr->kind == CX_UNARY && expr->a &&
+      (expr->a->kind == CX_INT || expr->a->kind == CX_FLOAT)) {
+    expr = expr->a;
+  }
+  if (expr->kind == CX_STRING) {
+    return frontend_primitive(f, ZX_STRING);
+  }
+  if (expr->kind == CX_INT || expr->kind == CX_FLOAT) {
+    return frontend_primitive(f, ZX_NUMBER);
+  }
+  return NULL;
+}
+
+/* A props literal exports a record of its constant key/value pairs. A
+   field's presence is certain from its literal key; a value the source
+   builds dynamically stays an honest unknown. */
+static Type *exported_value_type(Frontend *f, C99 *c, CExpr *expr) {
+  Type *t = exported_literal_type(f, expr);
+  if (t) {
+    return t;
+  }
+  if (expr->kind == CX_NAME) {
+    return exported_name_type(f, c, expr->text);
+  }
+  return frontend_primitive(f, TYPE_UNKNOWN);
+}
+
+static Type *exported_props_type(Frontend *f, C99 *c, CExpr *args) {
+  Type *host = frontend_primitive(f, ZX_OBJECT);
+  Symbol **tail = &host->properties;
+  for (CExpr *arg = args; arg && arg->next; arg = arg->next->next) {
+    if (arg->kind != CX_STRING) {
+      return NULL;
+    }
+    Symbol *p = source_alloc(&f->arena, sizeof *p);
+    *p = (Symbol){.name = arg->text, .type = exported_value_type(f, c, arg->next)};
+    *tail = p;
+    tail = &p->next;
+  }
+  return host;
+}
+
+/* The declared C type of one callable name: a defined function or a file
+   scope prototype. */
+static CType *declared_c_type(C99 *c, const char *name) {
+  for (CFn *fn = c->functions; fn; fn = fn->next) {
+    if (!strcmp(fn->name, name)) {
+      return fn->type;
+    }
+  }
+  for (CVar *var = c->file_scope->vars; var; var = var->next) {
+    if (!strcmp(var->name, name) && var->type->kind == C_FUNCTION) {
+      return var->type;
+    }
+  }
+  return NULL;
+}
+
+/* The inferred type of one exported value expression: literals, declared
+   names, ABI value constructors, calls inferred from the callee's return
+   type, and a conditional exporting a union of its arms. */
+static Type *exported_constructor_type(Frontend *f, C99 *c, const char *op,
+                                       CExpr *args);
+static Type *exported_expr_type(Frontend *f, C99 *c, CExpr *expr) {
+  if (!expr) {
+    return NULL;
+  }
+  Type *t = exported_literal_type(f, expr);
+  if (t) {
+    return t;
+  }
+  if (expr->kind == CX_NAME) {
+    return exported_name_type(f, c, expr->text);
+  }
+  if (expr->kind == CX_CALL && expr->a && expr->a->kind == CX_NAME) {
+    t = exported_constructor_type(f, c, expr->a->text, expr->args);
+    if (t) {
+      return t;
+    }
+    CType *callee = declared_c_type(c, expr->a->text);
+    if (callee && callee->kind == C_FUNCTION && callee->base) {
+      /* A call exports the type of the value it returns. */
+      return c99_host_type(f, callee->base);
+    }
+    return NULL;
+  }
+  if (expr->kind == CX_CONDITIONAL) {
+    Type *left = exported_expr_type(f, c, expr->b);
+    Type *right = exported_expr_type(f, c, expr->c);
+    if (!left || !right) {
+      return NULL;
+    }
+    return frontend_union(f, left, right);
+  }
+  return NULL;
+}
+
+/* A record or list constructor exports the runtime shape its ABI builds. */
+static Type *exported_constructor_type(Frontend *f, C99 *c, const char *op,
+                                       CExpr *args) {
+  if (!strcmp(op, "__zxv_box")) {
+    /* A boxed constant exports the type of its value. */
+    return args && args->next ? exported_value_type(f, c, args->next) : NULL;
+  }
+  if (!strcmp(op, "__zxv_props") || !strcmp(op, "__zxv_record")) {
+    return exported_props_type(f, c, args);
+  }
+  if (!strcmp(op, "__zxv_number")) {
+    return frontend_primitive(f, ZX_NUMBER);
+  }
+  if (!strcmp(op, "__zxv_decode_utf8") || !strcmp(op, "__zxv_string_from_utf8") ||
+      !strcmp(op, "__zxv_to_string") || !strcmp(op, "__zxv_typeof")) {
+    return frontend_primitive(f, ZX_STRING);
+  }
+  if (!strcmp(op, "__zxv_boolean")) {
+    return frontend_primitive(f, ZX_BOOLEAN);
+  }
+  if (!strcmp(op, "__zxv_object")) {
+    return frontend_primitive(f, ZX_OBJECT);
+  }
+  if (!strcmp(op, "__zxv_array")) {
+    Type *element = frontend_primitive(f, TYPE_UNKNOWN);
+    Type *list = frontend_primitive(f, ZX_ARRAY);
+    list->element = element;
+    return list;
+  }
+  if (!strcmp(op, "__zxv_list")) {
+    Type *element = args ? exported_value_type(f, c, args)
+                         : frontend_primitive(f, TYPE_UNKNOWN);
+    Type *list = frontend_primitive(f, ZX_ARRAY);
+    list->element = element;
+    return list;
+  }
+  if (!strcmp(op, "__zxv_record")) {
+    return exported_props_type(f, c, args);
+  }
+  return NULL;
+}
+
 static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
                                  int runtime, const char *inline_source) {
   SourceModule *m = NULL;
@@ -1160,7 +1411,7 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
         return m;
       }
       if (ends(path, ".zx")) {
-        binary_module(f, m);
+        binary_module(f, m, NULL);
         return m;
       }
       m->state = 1;
@@ -1176,10 +1427,18 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
   m->next = f->modules;
   f->modules = m;
   if (ends(path, ".zx")) {
-    binary_types(f, m);
-    if (runtime) {
-      binary_module(f, m);
+    /* One decode serves both the type binding and the code merge. */
+    ZxRuntime *input = calloc(1, sizeof *input);
+    if (!input) {
+      zx_error("out of memory");
     }
+    zx_load_file(input, m->path);
+    binary_types(f, m, input);
+    if (runtime) {
+      binary_module(f, m, input);
+    }
+    zx_dispose(input);
+    free(input);
     m->state = 2;
     return m;
   }
@@ -1220,57 +1479,82 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     c99_preprocess(c);
     c99_parse(c);
     m->c99 = c;
-    if (c->declarations || c->type_source) {
-      const char *file;
-      if (c->type_source) {
-        char *id = source_alloc(&f->arena, strlen(m->path) + sizeof "#types");
-        sprintf(id, "%s#types", m->path);
-        file = id;
-      } else {
-        Node *request = source_node(&m->source, N_IMPORT, 0);
-        request->flags = F_TYPE_ONLY;
-        file = resolve_path(f, m, request, c->declarations, 1);
-        if (!ends(file, ".d.ts")) {
-          source_error(&m->source, 0, "zxv_types requires a declaration file");
-        }
-      }
-      SourceModule *types = load_module(f, file, builtins, 0, c->type_source);
-      for (Node *n = types->tree->items; n; n = n->next) {
-        if (n->kind != N_TYPE && n->kind != N_INTERFACE &&
-            !(n->kind == N_IMPORT && (n->flags & F_TYPE_ONLY))) {
-          source_error(n->source, n->start, "expected type declarations only");
-        }
-      }
-      c->type_source = types->source.text;
-      m->scope->parent = types->scope;
-      for (Symbol *s = types->scope->symbols; s; s = s->next) {
-        if (s->is_type && (s->declaration->flags & F_EXPORT)) {
-          frontend_declare(f, m->scope, s->name, s->declaration, 1)->alias = s;
-        }
-      }
-    }
     for (CExport *binding = c->exports; binding; binding = binding->next) {
       Node *n = source_node(&m->source, N_NAME, 0);
       n->text = binding->name;
       n->flags = F_EXPORT;
-      Source *signature = source_alloc(&f->arena, sizeof *signature);
-      *signature =
-          (Source){m->path, binding->signature, strlen(binding->signature), &f->arena};
-      extern Node *compiler_parse_type(Source *);
-      n->annotation = compiler_parse_type(signature);
+      /* C publishes its types through inference from the exported C
+         declaration; no written TS type takes part in the pipeline. */
+      CExpr *value = binding->call->args->next;
+      SourceModule *imported = NULL;
+      int takes_arguments = 0, host_op = 0;
+      Type *t = NULL;
+      if (value && value->kind == CX_CALL && value->a->kind == CX_NAME) {
+        const char *op = value->a->text;
+        if (!strcmp(op, "__zxv_bind")) {
+          takes_arguments = 1;
+          value = value->args;
+        } else if (!strcmp(op, "__zxv_callback")) {
+          /* A callback exports the C declaration it wraps. */
+          value = value->args;
+          while (value && value->kind != CX_NAME) {
+            value = value->next;
+          }
+        } else if (!strcmp(op, "__zxv_native")) {
+          /* A native operation is a host dispatch target: no C body exists
+             to infer from, so the public type stays opaque. */
+          host_op = 1;
+        } else if (!strcmp(op, "__zxv_import")) {
+          /* A re-export carries the imported sibling export's inferred
+             type; the parse already loaded the sibling module. */
+          imported = value->import;
+          value = value->args && value->args->next ? value->args->next : NULL;
+        } else {
+          /* The value constructors of the module ABI build a known
+             runtime shape; every other call infers from its callee. */
+          t = exported_constructor_type(f, c, op, value->args);
+          if (t) {
+            value = NULL;
+          }
+        }
+      }
+      if (!host_op && !t && imported) {
+        /* A re-export takes the sibling export's inferred type; the
+           second argument names it as a literal. */
+        Symbol *s = value ? frontend_find(imported->scope, value->text, 0) : NULL;
+        if (!s) {
+          source_error(&m->source, 0,
+                       "cannot infer a public type for C export %s: %s is "
+                       "not an export of %s",
+                       binding->name, value ? value->text : "(missing)",
+                       imported->path);
+        }
+        t = s->type;
+        value = NULL;
+      }
+      if (!host_op && !t && value) {
+        t = exported_expr_type(f, c, value);
+      }
+      if (host_op) {
+        t = frontend_primitive(f, TYPE_UNKNOWN);
+      }
+      if (!t) {
+        source_error(&m->source, 0,
+                     "cannot infer a public type for C export %s; export a "
+                     "function or a variable",
+                     binding->name);
+      }
+      /* A bound C callback observes the supplied argument array. Keep this
+         property local to the export, even for a shared signature alias. */
+      if (takes_arguments) {
+        Type *bound = source_alloc(&f->arena, sizeof *bound);
+        *bound = *t;
+        bound->takes_arguments = 1;
+        t = bound;
+      }
       Symbol *s = frontend_declare(f, m->scope, n->text, n, 0);
       s->module = m;
-      s->type = frontend_type(f, m->scope, n->annotation);
-      /* A bound C callback observes the supplied argument array. Keep this
-       * property local to the export, even for a shared signature alias. */
-      CExpr *value = binding->call->args->next;
-      if (value->kind == CX_CALL && value->a->kind == CX_NAME &&
-          !strcmp(value->a->text, "__zxv_bind")) {
-        Type *bound = source_alloc(&f->arena, sizeof *bound);
-        *bound = *s->type;
-        bound->takes_arguments = 1;
-        s->type = bound;
-      }
+      s->type = t;
     }
     append_module(f, m);
     for (CFn *fn = c->functions; fn; fn = fn->next) {
@@ -1843,7 +2127,7 @@ static Scope *core(Frontend *f) {
 }
 
 void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler_root,
-                     FILE *declarations, FILE *bindings, SourceOverlay *overlays,
+                     FILE *bindings, SourceOverlay *overlays,
                      int external_packages, PythonScript *script) {
   char *resolved = host_realpath(input);
   if (!resolved) {
@@ -1966,42 +2250,12 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
   if (p->entry >= 0 && p->view >= 0) {
     source_error(&f.entry->source, 0, "choose a main function or a default UI export");
   }
-  if (declarations) {
-    if (!f.entry->c99 || ((C99 *)f.entry->c99)->exports) {
-      frontend_value_declarations(&f, f.entry, declarations);
-    }
-    if (f.entry->c99) {
-      c99_declarations(f.entry->c99, declarations);
-    } else {
-      frontend_type_declarations(&f, f.entry, declarations);
-    }
-  }
-  if (bindings) {
-    C99 *c = f.entry->c99;
-    if (!c) {
-      zx_error("bindings requires a C module");
-    }
-    fputs("// Generated by ziran bindings. Edit the C module and its types.\n",
-          bindings);
-    if (c->type_source) {
-      fputs(c->type_source, bindings);
-      fputc('\n', bindings);
-    }
-    for (CExport *binding = c->exports; binding; binding = binding->next) {
-      if (!strcmp(binding->name, "default")) {
-        fprintf(bindings, "declare const __default: %s;\nexport default __default;\n",
-                binding->signature);
-      } else if (binding_needs_alias(binding->name)) {
-        fprintf(bindings, "declare const _kw_%s: %s;\nexport { _kw_%s as %s };\n",
-                binding->name, binding->signature, binding->name, binding->name);
-      } else {
-        fprintf(bindings, "export declare const %s: %s;\n", binding->name,
-                binding->signature);
-      }
-    }
-    c99_function_declarations(c, bindings);
-  }
   frontend_link(&f, external_packages);
+  if (bindings) {
+    /* The descriptors are final after the link; the TS view reads them
+       like any other consumer language view. */
+    type_views_ts(f.runtime, bindings);
+  }
   /* Attach after reachability compaction, before the website trailer. */
   if (!zx_image_is_library(f.runtime)) {
     ZxProgram *program = &f.runtime->program;

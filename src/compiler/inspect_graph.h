@@ -56,7 +56,13 @@ static void graph_list(GraphReader *g, int types) {
   graph_words(g, types, graph_word(g));
 }
 
-static void graph_pools(Driver *d, GraphReader *g) {
+static void graph_skip_words(GraphReader *g, uint32_t n) {
+  for (uint32_t i = 0; i < n; i++) {
+    graph_word(g);
+  }
+}
+
+static void graph_pools(Driver *d, GraphReader *g, uint32_t version) {
   ZxProgram *p = &d->runtime->program;
   for (unsigned pool = 0; pool < 2; pool++) {
     fputs(pool ? "],\"bytes\":[" : "\"text\":[", stdout);
@@ -85,6 +91,25 @@ static void graph_pools(Driver *d, GraphReader *g) {
     graph_list(g, 1);
     uint32_t result = graph_word(g);
     printf(",\"result\":\"%s\",\"convention\":%u}", graph_type(result), graph_word(g));
+  }
+  if (version >= ZX_IMAGE_REV_TYPES) {
+    /* Rev 2 internes the public type descriptor table here, self-delimiting
+       by tag; the loader validated the entries, so the walk only skips
+       them before reading the import table. */
+    uint32_t entries = graph_word(g);
+    for (uint32_t i = 0; i < entries; i++) {
+      uint32_t tag = graph_word(g) & 0xffffu;
+      if (tag == ZX_TYPE_SCALAR || tag == ZX_TYPE_ARRAY || tag == ZX_TYPE_NAMED) {
+        graph_skip_words(g, 1);
+      } else if (tag == ZX_TYPE_OBJECT) {
+        graph_skip_words(g, 1);
+        graph_skip_words(g, 3 * graph_word(g));
+      } else if (tag == ZX_TYPE_FUNCTION) {
+        graph_skip_words(g, 2 + graph_word(g));
+      } else if (tag == ZX_TYPE_UNION) {
+        graph_skip_words(g, graph_word(g));
+      }
+    }
   }
   fputs("],\"imports\":[", stdout);
   uint32_t imports = graph_word(g);
@@ -260,7 +285,7 @@ static void inspect_graph(Driver *d, const ZxImageLayout *layout,
   ZxProgram *p = &d->runtime->program;
   GraphReader g = {bytes, 16, layout->end};
   fputs(",\n  \"graph\": {", stdout);
-  graph_pools(d, &g);
+  graph_pools(d, &g, layout->version);
   GraphBody body = {0};
   /* Each definition occupies at least one word. Reuse the same storage
      for all functions and never reserve more than the total value count. */

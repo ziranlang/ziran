@@ -3500,6 +3500,8 @@ void zx_dispose(ZxRuntime *r) {
     free(r->program.modules[i].types);
   }
   free(r->program.modules);
+  free(r->program.descriptors);
+  free(r->program.descriptor_strings);
   free(r->lua_string_table);
   free(r->program.strings);
   int mapped = r->program.mapped != NULL;

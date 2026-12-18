@@ -1001,6 +1001,9 @@ static const char *type_test(Java *j, const char *name) {
   if (!strcmp(name, "String")) {
     return "typeof value === 'string'";
   }
+  if (!strcmp(name, "boolean")) {
+    return "typeof value === 'boolean'";
+  }
   if (!strcmp(name, "Object")) {
     return "value != null";
   }
@@ -1058,7 +1061,7 @@ static const char *operand(Java *j) {
     const char *cast = look.token.text;
     if (look.token.kind == TOK_NAME && !lookup(j->locals, cast) &&
         (lookup(j->declared_types, cast) || !strcmp(cast, "String") ||
-         !strcmp(cast, "Object") ||
+         !strcmp(cast, "Object") || !strcmp(cast, "boolean") ||
          (!strcmp(cast, "CharSequence") && !lookup(j->declared_types, cast)))) {
       lex_next(&look);
       if (token_is(&look, ")") || token_is(&look, "<")) {

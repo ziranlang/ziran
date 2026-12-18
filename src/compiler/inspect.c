@@ -1,6 +1,8 @@
 #include "../zx/json.h"
 #include "../zx/opcodes.h"
 #include "driver.h"
+#include "type_records.h"
+#include "type_views.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -88,9 +90,13 @@ static void image_details(Driver *d, const ZxImageLayout *layout) {
                         layout->end};
   printf(",\n  \"sha256\": \"%s\", \"blocks\": %u, \"values\": %u", layout->digest,
          layout->blocks, layout->values);
-  printf(
-      ",\n  \"format\": \"%s\", \"version\": %u, \"strings\": %u,\n  \"sections\": [",
-      ZX_IMAGE_MAGIC, ZX_IMAGE_VERSION, p->string_count);
+  printf(",\n  \"format\": \"%s\", \"version\": %u, \"strings\": %u", ZX_IMAGE_MAGIC,
+         layout->version ? layout->version : ZX_IMAGE_VERSION, p->string_count);
+  if (p->descriptor_count) {
+    printf(",\n  \"descriptors\": {\"count\": %u, \"words\": %u}", p->descriptor_count,
+           p->descriptor_words);
+  }
+  fputs(",\n  \"sections\": [", stdout);
   for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
     printf("%s{\"name\": \"%s\", \"offset\": %zu, \"size\": %zu}", i ? ", " : "",
            names[i], positions[i], positions[i + 1] - positions[i]);
@@ -189,6 +195,11 @@ void driver_inspect(Driver *d, const ZxImageLayout *layout, const unsigned char 
       fputs(j ? ", {\"name\": " : "{\"name\": ", stdout);
       string(d, stdout, p->strings[e->name], 1);
       printf(", \"slot\": %u, \"kind\": \"%s\"", e->slot, type_name(e->type));
+      if (e->descriptor != UINT32_MAX) {
+        fputs(", \"type\": \"", stdout);
+        type_records_print(d->runtime, e->descriptor, stdout);
+        fputc('"', stdout);
+      }
       fputc('}', stdout);
     }
     fputs("]}", stdout);
@@ -233,16 +244,27 @@ void driver_inspect(Driver *d, const ZxImageLayout *layout, const unsigned char 
   }
 }
 
-void driver_declarations(Driver *d, const char *image, const char *types,
-                         size_t types_size) {
-  char *file = source_alloc(&d->arena, strlen(image) + 6);
-  strcpy(file, image);
-  strcat(file, ".d.ts");
-  FILE *out = host_fopen(file, "wb");
-  if (!out) {
-    zx_error("cannot write %s", file);
+/* A built image ships its public types as views generated from the
+   descriptor table: TypeScript for editors, a C header, Lua annotations
+   and a Python stub. Untyped programs declare nothing. */
+void driver_declarations(Driver *d, const char *image) {
+  if (!d->runtime->program.descriptor_words) {
+    return;
   }
-  if ((types_size && fwrite(types, 1, types_size, out) != types_size) || fclose(out)) {
-    zx_error("cannot finish %s", file);
+  static const char *const suffixes[] = {".d.ts", ".h", ".lua", ".pyi"};
+  void (*const writers[])(ZxRuntime *, FILE *) = {type_views_ts, type_views_header,
+                                                  type_views_lua, type_views_python};
+  for (size_t i = 0; i < sizeof suffixes / sizeof *suffixes; i++) {
+    char *file = source_alloc(&d->arena, strlen(image) + strlen(suffixes[i]) + 1);
+    strcpy(file, image);
+    strcat(file, suffixes[i]);
+    FILE *out = host_fopen(file, "wb");
+    if (!out) {
+      zx_error("cannot write %s", file);
+    }
+    writers[i](d->runtime, out);
+    if (fclose(out)) {
+      zx_error("cannot finish %s", file);
+    }
   }
 }

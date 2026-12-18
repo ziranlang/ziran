@@ -427,6 +427,6 @@ enum { LINK_EXTERNAL_PACKAGES = 1 };
 
 struct PythonScript;
 void compiler_source(ZxRuntime *, const char *input, const char *compiler_root,
-                     FILE *declarations, FILE *bindings, SourceOverlay *overlays,
-                     int external_packages, struct PythonScript *script);
+                     FILE *bindings, SourceOverlay *overlays, int external_packages,
+                     struct PythonScript *script);
 #endif

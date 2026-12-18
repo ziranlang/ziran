@@ -627,6 +627,14 @@ static void relocate(Arena *arena, ZxProgram *p, IndexMap modules, IndexMap func
       strings[m->exports[j].name] = 1;
     }
   }
+  /* Descriptor names ride the same compaction: the recorded word positions
+     carry string indices, except an anonymous record's UINT32_MAX slot. */
+  for (uint32_t w = 0; w < p->descriptor_string_count; w++) {
+    uint32_t pos = p->descriptor_strings[w];
+    if (p->descriptors[pos] != UINT32_MAX) {
+      strings[p->descriptors[pos]] = 1;
+    }
+  }
   compact_resources(arena, p, resources);
   for (uint32_t i = 0; i < p->string_count; i++) {
     if (strings[i]) {
@@ -639,6 +647,12 @@ static void relocate(Arena *arena, ZxProgram *p, IndexMap modules, IndexMap func
     m->id = strings[m->id];
     for (uint32_t j = 0; j < m->export_count; j++) {
       m->exports[j].name = strings[m->exports[j].name];
+    }
+  }
+  for (uint32_t w = 0; w < p->descriptor_string_count; w++) {
+    uint32_t pos = p->descriptor_strings[w];
+    if (p->descriptors[pos] != UINT32_MAX) {
+      p->descriptors[pos] = strings[p->descriptors[pos]];
     }
   }
   for (uint32_t i = 0; i < nf; i++) {

@@ -487,4 +487,21 @@ while (n < 1) {
       source: `let trace = "";\nfunction mark(s: string) { trace += s; return s; }\nexport function main() { const element = ${expression}; print(trace); }`
     });
   }
+
+  // As in TypeScript, a tag with a dynamic type is a component whose props
+  // cannot be checked — wrapper components print as any in module views.
+  p.programs.push({
+    id: "syntax-jsx-dynamic-component",
+    feature: "syntax/JsxElement",
+    tsx: true,
+    expected: "ok",
+    source: `const Row: any = null;\nexport function main() { const element = <Row />; print("ok"); }`
+  });
+  p.rejections.push({
+    id: "syntax-jsx-tag-not-callable",
+    feature: "syntax/JsxElement",
+    tsx: true,
+    source: `const Bad: { id: number } = { id: 1 };\nexport function main() { const element = <Bad />; print(element); }`,
+    diagnostic: "TS2604"
+  });
 }

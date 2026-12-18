@@ -4255,8 +4255,14 @@ static Type *jsx(Check *c, Node *n) {
     // const Row = linked ? "a" : "div" is an intrinsic at render time.
     if (renderer && frontend_kind(fn) == ZX_STRING) {
       intrinsic = 1;
-    } else if (fn->kind != ZX_FUNCTION) {
-      source_error(n->source, n->start, "component must be a function");
+    /* As in TypeScript, a tag with a dynamic type is a component whose
+       props cannot be checked: `const Row: any = component(render)`. */
+    } else if (fn->kind != ZX_FUNCTION && fn->kind != TYPE_ANY &&
+               fn->kind != TYPE_NEVER) {
+      source_error(n->source, n->start,
+                   "TS2604: JSX element type '%s' does not have any "
+                   "construct or call signatures",
+                   n->text);
     } else if (fn->arity) {
       /* Infer generic components from the same props object a direct call
        * would receive, before checking callbacks against its concrete fields. */

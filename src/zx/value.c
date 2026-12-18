@@ -1694,6 +1694,197 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   if (id == ZX_BUILTIN_MAPPING) {
     return mapping_builtin(r, args, n);
   }
+  /* Neutral value machinery for compatibility modules. Each entry wraps one
+     engine primitive; language rules stay in the module. */
+  if (id >= ZX_BUILTIN_TABLE_NEW && id < ZX_BUILTIN_COUNT) {
+    switch (id) {
+    case ZX_BUILTIN_TABLE_NEW:
+      if (n != 2 || args[0].type != ZX_NUMBER || args[1].type != ZX_NUMBER ||
+          args[0].number < 0 || args[1].number < 0) {
+        zx_error("table construction requires two sizes");
+      }
+      return zx_table(r, (size_t)args[0].number, (size_t)args[1].number);
+    case ZX_BUILTIN_TABLE_GET:
+      if (n != 2 || args[0].type != ZX_TABLE) {
+        zx_error("raw table access requires a table");
+      }
+      return zx_table_get(args[0], args[1]);
+    case ZX_BUILTIN_TABLE_SET:
+      if (n != 3 || args[0].type != ZX_TABLE) {
+        zx_error("raw table access requires a table");
+      }
+      zx_table_set(r, args[0], args[1], args[2]);
+      return zx_void();
+    case ZX_BUILTIN_TABLE_LENGTH:
+      if (!n || args[0].type != ZX_TABLE) {
+        zx_error("table length requires a table");
+      }
+      return zx_number((double)zx_table_length(args[0]));
+    case ZX_BUILTIN_TABLE_META:
+      if (!n || args[0].type != ZX_TABLE) {
+        zx_error("table metatables require a table");
+      }
+      return zx_table_metatable(args[0]);
+    case ZX_BUILTIN_TABLE_SET_META:
+      if (n != 2 || args[0].type != ZX_TABLE) {
+        zx_error("table metatables require a table");
+      }
+      zx_table_set_metatable(args[0], args[1]);
+      return zx_void();
+    case ZX_BUILTIN_VALUE_META:
+      return n ? zx_lua_metatable(r, args[0]) : zx_void();
+    case ZX_BUILTIN_VALUE_SET_META:
+      if (n != 2) {
+        zx_error("setmetatable requires a value and a metatable");
+      }
+      zx_lua_set_metatable(r, args[0], args[1]);
+      return zx_void();
+    case ZX_BUILTIN_SAME_VALUE:
+      return zx_boolean(n == 2 && zx_lua_raw_equal(args[0], args[1]));
+    case ZX_BUILTIN_IS_PACK:
+      return zx_boolean(n && zx_lua_is_pack(args[0]));
+    case ZX_BUILTIN_MAKE_PACK: {
+      if (!n || args[0].type != ZX_ARRAY) {
+        zx_error("a result pack requires an array");
+      }
+      if (zx_lua_is_pack(args[0]) || !args[0].heap->length) {
+        return args[0].heap->length ? args[0] : zx_lua_pack(r, NULL, 0);
+      }
+      return zx_lua_pack(r, args[0].heap->items, args[0].heap->length);
+    }
+    case ZX_BUILTIN_AS_BYTES:
+      return n ? zx_lua_bytes(r, args[0]) : zx_void();
+    case ZX_BUILTIN_AS_TEXT:
+      return n ? zx_lua_text(r, args[0]) : zx_void();
+    case ZX_BUILTIN_BYTES_OF: {
+      if (!n || args[0].type != ZX_ARRAY) {
+        zx_error("a byte string requires an array of byte values");
+      }
+      size_t length = args[0].heap->length;
+      ZxValue result = zx_heap_value(r, ZX_STRING, length);
+      for (size_t i = 0; i < length; i++) {
+        ZxValue unit = args[0].heap->items[i];
+        if (unit.type != ZX_NUMBER || unit.number < 0 || unit.number > 255 ||
+            trunc(unit.number) != unit.number) {
+          zx_error("byte strings take integers from 0 through 255");
+        }
+        result.heap->text[i] = (uint16_t)(unsigned char)unit.number;
+      }
+      result.heap->builtin = ZX_HEAP_BYTES;
+      return result;
+    }
+    case ZX_BUILTIN_TAIL_REQUEST: {
+      if (n != 2 || args[1].type != ZX_ARRAY) {
+        zx_error("a tail request requires a function and an argument array");
+      }
+      ZxValue request =
+          zx_heap_value(r, ZX_ARRAY, args[1].heap->length + 1);
+      request.heap->items[0] = args[0];
+      memcpy(request.heap->items + 1, args[1].heap->items,
+             args[1].heap->length * sizeof *request.heap->items);
+      request.heap->builtin = ZX_HEAP_TAIL;
+      return request;
+    }
+    case ZX_BUILTIN_INVOKE_VALUES:
+      if (n != 2 || args[1].type != ZX_ARRAY) {
+        zx_error("a dynamic call requires a function and an argument array");
+      }
+      return zx_call_values(r, args[0], args[1].heap->items,
+                            args[1].heap->length);
+    case ZX_BUILTIN_VALUE_ID: {
+      int identified = n && (args[0].type == ZX_TABLE ||
+                             args[0].type == ZX_FUNCTION ||
+                             args[0].type == ZX_USERDATA ||
+                             args[0].type == ZX_PROMISE ||
+                             args[0].type == ZX_CELL);
+      return zx_number(identified
+                           ? (double)((uint64_t)(uintptr_t)args[0].heap >> 4)
+                           : 0.0);
+    }
+    case ZX_BUILTIN_IS_CLOSURE:
+      return zx_boolean(n && args[0].type == ZX_FUNCTION &&
+                        args[0].heap->builtin == ZX_HEAP_CLOSURE);
+    case ZX_BUILTIN_CALL_WITH_RECEIVER:
+      if (n != 3 || args[2].type != ZX_ARRAY) {
+        zx_error("a receiver call requires a function, a receiver and arguments");
+      }
+      return zx_call_receiver(r, args[0], args[1], args[2].heap->items,
+                              args[2].heap->length);
+    case ZX_BUILTIN_PARAMETER_TYPE: {
+      if (n != 2 || args[0].type != ZX_FUNCTION ||
+          args[0].heap->builtin != ZX_HEAP_CLOSURE || args[1].type != ZX_NUMBER) {
+        return zx_number(0);
+      }
+      const ZxFunction *f = &r->program.functions[args[0].heap->function];
+      size_t index = (size_t)args[1].number;
+      if (args[1].number < 0 || index >= f->arity) {
+        return zx_number(-1);
+      }
+      return zx_number(f->parameters[index]);
+    }
+    case ZX_BUILTIN_VALUE_TYPE:
+      return zx_number(n ? (double)args[0].type : 0.0);
+    case ZX_BUILTIN_TABLE_ENTRY: {
+      if (n != 2 || args[0].type != ZX_TABLE) {
+        zx_error("table iteration requires a table");
+      }
+      ZxValue key = args[1], value;
+      if (!zx_table_next(args[0], &key, &value)) {
+        return zx_void();
+      }
+      ZxValue pair = zx_array(r, (ZxValue[]){key, value}, 2);
+      return pair;
+    }
+    case ZX_BUILTIN_IS_BYTES:
+      return zx_boolean(n && args[0].type == ZX_STRING &&
+                        args[0].heap->builtin == ZX_HEAP_BYTES);
+    case ZX_BUILTIN_FUNCTION_FIELD: {
+      if (n != 2 || args[0].type != ZX_FUNCTION || args[1].type != ZX_STRING) {
+        return zx_void();
+      }
+      ZxValue fields;
+      if (args[0].heap->builtin == ZX_HEAP_NATIVE && args[0].heap->function_properties) {
+        fields = *args[0].heap->function_properties;
+      } else if (args[0].heap->builtin == ZX_HEAP_CLOSURE && args[0].heap->data) {
+        fields = (ZxValue){ZX_OBJECT, .heap = args[0].heap->data};
+      } else {
+        return zx_void();
+      }
+      if (fields.type != ZX_OBJECT) {
+        return zx_void();
+      }
+      ZxValue text = zx_lua_text(r, args[1]);
+      for (size_t i = 0; i < fields.heap->length; i++) {
+        if (zx_lua_raw_equal(fields.heap->keys[i], text) &&
+            zx_enumerable(r, fields, text)) {
+          return zx_get(r, args[0], text);
+        }
+      }
+      return zx_void();
+    }
+    case ZX_BUILTIN_USERDATA_STATE:
+      return n && args[0].type == ZX_USERDATA &&
+                     args[0].heap->items[0].type == ZX_OBJECT
+                 ? args[0].heap->items[0]
+                 : zx_void();
+    case ZX_BUILTIN_IS_ACCESSOR:
+      return zx_boolean(n && args[0].type == ZX_USERDATA &&
+                        args[0].heap->builtin == ZX_USERDATA_ACCESSOR);
+    case ZX_BUILTIN_SEQUENCE_LENGTH: {
+      size_t length;
+      if (!n || !zx_lua_sequence_length(args[0], &length)) {
+        return zx_void();
+      }
+      return zx_number((double)length);
+    }
+    case ZX_BUILTIN_USERDATA_CLASS:
+      return n && args[0].type == ZX_USERDATA
+                 ? zx_utf8(r, args[0].heap->userdata_class->name)
+                 : zx_void();
+    default:
+      zx_error("invalid value builtin");
+    }
+  }
   if (id == ZX_BUILTIN_STRING_RAW) {
     return string_raw(r, args, n);
   }

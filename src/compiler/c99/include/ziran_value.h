@@ -220,4 +220,63 @@ zx_value __zxv_array_from(const zx_value *values, unsigned int count);
 #define zxv_string_from_utf8 __zxv_string_from_utf8
 #define zxv_array_from __zxv_array_from
 
+/* Neutral value machinery for compatibility modules. Each entry lowers to
+ * one engine builtin; language behavior stays in the module. */
+zx_value __zxv_table_new(zx_value array_hint, zx_value record_hint);
+zx_value __zxv_table_get(zx_value table, zx_value key);
+void __zxv_table_set(zx_value table, zx_value key, zx_value value);
+zx_value __zxv_table_meta(zx_value table);
+void __zxv_table_set_meta(zx_value table, zx_value metatable);
+zx_value __zxv_value_meta(zx_value value);
+void __zxv_value_set_meta(zx_value value, zx_value metatable);
+int __zxv_same(zx_value left, zx_value right);
+int __zxv_is_pack(zx_value value);
+zx_value __zxv_pack(zx_value values);
+zx_value __zxv_as_bytes(zx_value value);
+zx_value __zxv_as_text(zx_value value);
+zx_value __zxv_bytes_of(zx_value values);
+zx_value __zxv_tail_request(zx_value function, zx_value arguments);
+zx_value __zxv_invoke_values(zx_value function, zx_value arguments);
+double __zxv_value_id(zx_value value);
+int __zxv_is_closure(zx_value value);
+zx_value __zxv_call_receiver(zx_value function, zx_value receiver,
+                             zx_value arguments);
+double __zxv_parameter_type(zx_value function, zx_value index);
+double __zxv_value_type(zx_value value);
+zx_value __zxv_table_entry(zx_value table, zx_value key);
+int __zxv_is_bytes(zx_value value);
+zx_value __zxv_function_field(zx_value function, zx_value key);
+zx_value __zxv_userdata_state(zx_value value);
+int __zxv_is_accessor(zx_value value);
+zx_value __zxv_sequence_length(zx_value value);
+zx_value __zxv_userdata_class(zx_value value);
+
+#define zxv_table_new __zxv_table_new
+#define zxv_table_get __zxv_table_get
+#define zxv_table_set __zxv_table_set
+#define zxv_table_meta __zxv_table_meta
+#define zxv_table_set_meta __zxv_table_set_meta
+#define zxv_value_meta __zxv_value_meta
+#define zxv_value_set_meta __zxv_value_set_meta
+#define zxv_same __zxv_same
+#define zxv_is_pack __zxv_is_pack
+#define zxv_pack __zxv_pack
+#define zxv_as_bytes __zxv_as_bytes
+#define zxv_as_text __zxv_as_text
+#define zxv_bytes_of __zxv_bytes_of
+#define zxv_tail_request __zxv_tail_request
+#define zxv_invoke_values __zxv_invoke_values
+#define zxv_value_id __zxv_value_id
+#define zxv_is_closure __zxv_is_closure
+#define zxv_call_receiver __zxv_call_receiver
+#define zxv_parameter_type __zxv_parameter_type
+#define zxv_value_type __zxv_value_type
+#define zxv_table_entry __zxv_table_entry
+#define zxv_is_bytes __zxv_is_bytes
+#define zxv_function_field __zxv_function_field
+#define zxv_userdata_state __zxv_userdata_state
+#define zxv_is_accessor __zxv_is_accessor
+#define zxv_sequence_length __zxv_sequence_length
+#define zxv_userdata_class __zxv_userdata_class
+
 #endif

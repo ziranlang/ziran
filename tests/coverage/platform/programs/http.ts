@@ -9,10 +9,10 @@ import {
   readBytes,
   start,
   startBytes
-} from "../../../../modules/http/text";
-import type { Result } from "../../../../modules/http/text";
+} from "ziran/http/text";
+import type { Result } from "ziran/http/text";
 import { httpBase } from "../config.ts";
-import { setTimeout as delay } from "../../../../modules/process/timers-promises.c";
+import { setTimeout as delay } from "ziran/process/timers-promises.c";
 import { check } from "./harness.ts";
 
 // A host timer lets fetch callbacks run between polls; awaiting a resolved

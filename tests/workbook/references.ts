@@ -3,8 +3,8 @@ import {
   relocate,
   rewriteSheet,
   shiftReferences
-} from "../../modules/formula/reference.c";
-import { columnName } from "../../modules/formula/reference.ts";
+} from "ziran/formula/reference.c";
+import { columnName } from "ziran/formula/reference.ts";
 
 function expect(actual: string, expected: string) {
   if (actual !== expected) {

@@ -1,4 +1,4 @@
-import { installedApi, requestInstalledApp } from "../../modules/app/installed";
+import { installedApi, requestInstalledApp } from "ziran/app/installed";
 
 // Android verification consumer A: every line comes from one installed
 // application call through the generic modules/app contract. Without the

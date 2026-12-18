@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { LinearProgress } from "../../modules/mui/linear-progress";
+import { LinearProgress } from "ziran/mui/linear-progress";
 
 function check(value: boolean, message: string): void {
   if (!value) throw new Error(message);

@@ -1,6 +1,6 @@
 #include "sampling.h"
 
-#define XTERM(name) zx_import("../../../modules/terminal/xterm", #name)
+#define XTERM(name) zx_import("ziran/terminal/xterm", #name)
 
 static int render_edits(int incremental) {
   Value terminal = zx_call(XTERM(create),
@@ -60,7 +60,7 @@ static int write_output(void) {
                     (i * 7919) % 100000, "\033[0m 界面 done\r\n");
   }
   double bytes =
-      zx_number(zx_call(zx_import("../../../modules/text/utf8", "byteLength"), chunk));
+      zx_number(zx_call(zx_import("ziran/text/utf8", "byteLength"), chunk));
   for (int sample = -WARMUP; sample < SAMPLES; sample++) {
     int count = 0;
     double start = zxv_now(), elapsed = 0;

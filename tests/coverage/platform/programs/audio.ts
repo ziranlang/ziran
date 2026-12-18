@@ -10,8 +10,8 @@ import {
   play,
   release,
   stop
-} from "../../../../modules/audio/audio";
-import type { LoadResult } from "../../../../modules/audio/audio";
+} from "ziran/audio/audio";
+import type { LoadResult } from "ziran/audio/audio";
 import { check, settle, until } from "./harness.ts";
 
 /** 8 kHz mono 16-bit PCM WAV with half a second of a 440 Hz sine. */

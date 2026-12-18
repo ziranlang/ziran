@@ -1,5 +1,5 @@
-import { createLinkService } from "../../../modules/app/links";
-import type { LinkProvider } from "../../../modules/app/links";
+import { createLinkService } from "ziran/app/links";
+import type { LinkProvider } from "ziran/app/links";
 
 const provider: LinkProvider = {
   id: "sdk-links-notes",

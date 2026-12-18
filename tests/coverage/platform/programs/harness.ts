@@ -4,8 +4,8 @@
 // pull the report from hosts without console access.
 
 import { print } from "ziran";
-import { workspace } from "../../../../modules/files/workspace";
-import { decodeUtf8, encodeUtf8 } from "../../../../modules/text/utf8";
+import { workspace } from "ziran/files/workspace";
+import { decodeUtf8, encodeUtf8 } from "ziran/text/utf8";
 
 const checks: { id: string; status: string; detail: string }[] = [];
 

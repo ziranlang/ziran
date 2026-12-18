@@ -1,8 +1,8 @@
 // WebSocket module coverage against the harness server: handshake, text and
 // binary echo frames, the closing handshake and a refused connection.
 
-import { close, connect, poll, send } from "../../../../modules/websocket/websocket";
-import type { Message, Result } from "../../../../modules/websocket/websocket";
+import { close, connect, poll, send } from "ziran/websocket/websocket";
+import type { Message, Result } from "ziran/websocket/websocket";
 import { refusedUrl, websocketUrl } from "../config.ts";
 import { check, settle } from "./harness.ts";
 

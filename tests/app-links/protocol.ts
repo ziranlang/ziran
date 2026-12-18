@@ -1,6 +1,6 @@
 import { print } from "ziran";
-import * as core from "../../modules/app/links.c";
-import * as adapter from "../../modules/app/links";
+import * as core from "ziran/app/links.c";
+import * as adapter from "ziran/app/links";
 import * as legacy from "./reference/service";
 import * as oldWire from "./reference/wire";
 import * as oldContracts from "./reference/contracts";

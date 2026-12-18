@@ -1,4 +1,4 @@
-import { installedApi, requestInstalledApp } from "../../modules/app/installed";
+import { installedApi, requestInstalledApp } from "ziran/app/installed";
 
 // Android verification consumer B: the same generic contract as consumer A
 // in a second application process, so the shared installed application is

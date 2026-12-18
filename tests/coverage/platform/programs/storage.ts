@@ -1,5 +1,5 @@
-import { documents } from "../../../../modules/storage/documents";
-import { setTimeout as delay } from "../../../../modules/process/timers-promises.c";
+import { documents } from "ziran/storage/documents";
+import { setTimeout as delay } from "ziran/process/timers-promises.c";
 import { check } from "./harness.ts";
 
 const TURNS = 20000;

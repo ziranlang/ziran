@@ -5,7 +5,7 @@ import {
   appendRecordImage,
   finishImage,
   pollImage
-} from "../../modules/graphics/image";
+} from "ziran/graphics/image";
 import { svg, png, webp } from "./assets";
 import mark from "../markdown-document-view/images/mark.png";
 import "./view.css";

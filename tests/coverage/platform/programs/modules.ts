@@ -1,13 +1,13 @@
 // Pure SDK module coverage: JSON, CSV, bytes, crypto and text helpers with
 // their known-answer and error cases.
 
-import { decodeHex, encodeHex, isHex } from "../../../../modules/bytes/hex";
-import { decodeBase64Url, encodeBase64Url } from "../../../../modules/bytes/base64url";
-import { hmacSha256 } from "../../../../modules/crypto/hmac";
-import { sha256 } from "../../../../modules/crypto/sha256";
-import { format, parse } from "../../../../modules/csv/csv";
-import { copyObject, isObject, mergeObject } from "../../../../modules/json/json";
-import { byteLength, decodeUtf8, encodeUtf8 } from "../../../../modules/text/utf8";
+import { decodeHex, encodeHex, isHex } from "ziran/bytes/hex";
+import { decodeBase64Url, encodeBase64Url } from "ziran/bytes/base64url";
+import { hmacSha256 } from "ziran/crypto/hmac";
+import { sha256 } from "ziran/crypto/sha256";
+import { format, parse } from "ziran/csv/csv";
+import { copyObject, isObject, mergeObject } from "ziran/json/json";
+import { byteLength, decodeUtf8, encodeUtf8 } from "ziran/text/utf8";
 import { check } from "./harness.ts";
 
 export function run(): void {

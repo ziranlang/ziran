@@ -5,7 +5,7 @@
 #include "bundle_internal.h"
 #include "ui/scene3d_internal.h"
 #include "ui/svg.h"
-#include "../modules/three/surface.h"
+#include "ziran/three/surface.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <GLES3/gl3.h>

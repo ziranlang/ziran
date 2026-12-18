@@ -1,7 +1,7 @@
 import { print } from "ziran";
-import { MarkdownView, MarkdownDocumentView } from "../../modules/ui/markdown";
-import { parseDocument } from "../../modules/text/markdown_format";
-import { parseFragment } from "../../modules/text/html_format";
+import { MarkdownView, MarkdownDocumentView } from "ziran/ui/markdown";
+import { parseDocument } from "ziran/text/markdown_format";
+import { parseFragment } from "ziran/text/html_format";
 import { readme } from "./fixture";
 import mark from "./images/mark.png";
 

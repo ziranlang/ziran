@@ -1,4 +1,4 @@
-local st = require("../../modules/python-struct/struct.c")
+local st = require("ziran/python-struct/struct.c")
 local b = st.pack("BBB", 0, 128, 255)
 assert(#b == 3 and b[1] == 0 and b[2] == 128 and b[3] == 255)
 assert(b[0] == nil and b[4] == nil and b[1.5] == nil)

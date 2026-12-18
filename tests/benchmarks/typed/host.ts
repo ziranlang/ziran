@@ -1,6 +1,6 @@
 import { print } from "ziran";
-import { env } from "../../../modules/process/command";
-import { openPinnedEmbeddedFile } from "../../../modules/embedded-app/embedded";
+import { env } from "ziran/process/command";
+import { openPinnedEmbeddedFile } from "ziran/embedded-app/embedded";
 
 export function main() {
   const path = env("TYPED_GUEST");

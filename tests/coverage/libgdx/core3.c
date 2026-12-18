@@ -1,4 +1,4 @@
-#include "../../../modules/math/ziran_vector3.h"
+#include "ziran/math/ziran_vector3.h"
 #include <zx.h>
 
 int main(void) {

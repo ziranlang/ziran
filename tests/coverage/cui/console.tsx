@@ -11,7 +11,7 @@ import {
   text,
   textarea,
   view
-} from "../../../modules/cui/cui";
+} from "ziran/cui/cui";
 
 const consoleView = create("console");
 const monitor = create("monitor");

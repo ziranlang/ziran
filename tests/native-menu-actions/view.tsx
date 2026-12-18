@@ -1,6 +1,6 @@
 import { print, signal } from "ziran";
 import type { Element } from "ziran";
-import { Popover } from "../../modules/ui/popover";
+import { Popover } from "ziran/ui/popover";
 import "./view.css";
 
 const menu = signal<{ runtimes: boolean } | null>(null);

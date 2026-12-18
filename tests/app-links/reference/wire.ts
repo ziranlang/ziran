@@ -2,8 +2,8 @@ import {
   reply,
   replyStatus as statusOf,
   revisionReply
-} from "../../../modules/rpc/reply";
-import { isObject } from "../../../modules/json/json";
+} from "ziran/rpc/reply";
+import { isObject } from "ziran/json/json";
 import type { Links, LinkEdit, LinkOpen } from "./contracts";
 import type { Status } from "./contracts";
 import type { LinkRead, LinkReceipt } from "./contracts";

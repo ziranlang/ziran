@@ -1,6 +1,6 @@
 import "./bindings_frame.css";
 import { native, signal } from "ziran";
-import { LinearProgress } from "../../modules/mui/linear-progress";
+import { LinearProgress } from "ziran/mui/linear-progress";
 
 const collect = native("test.collect") as (value: any) => any;
 const root = native("test.root") as () => void;

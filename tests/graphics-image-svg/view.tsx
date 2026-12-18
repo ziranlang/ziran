@@ -6,7 +6,7 @@ import {
   cancelImage,
   finishImage,
   pollImage
-} from "../../modules/graphics/image";
+} from "ziran/graphics/image";
 import { architecture, nonSvgXml, plainText } from "./fixture";
 import "./view.css";
 

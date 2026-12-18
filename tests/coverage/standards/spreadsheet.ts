@@ -1,8 +1,8 @@
 // Exercise the public SDK service. Export starts with a new document so no
 // input XML, original archive or precomputed cell can survive a round trip.
 import { print } from "ziran";
-import { openWorkbook, createWorkbook } from "../../../modules/gnumeric/workbook";
-import { argv } from "../../../modules/process/process";
+import { openWorkbook, createWorkbook } from "ziran/gnumeric/workbook";
+import { argv } from "ziran/process/process";
 
 function read(path: string) {
   const book = openWorkbook(path);

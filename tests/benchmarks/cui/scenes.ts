@@ -10,7 +10,7 @@ import {
   text,
   textarea,
   view
-} from "../../../modules/cui/cui";
+} from "ziran/cui/cui";
 
 // The host mounts one surface per scene and advances its real view callbacks.
 export function mount(scene: string) {

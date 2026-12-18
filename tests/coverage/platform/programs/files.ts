@@ -1,7 +1,7 @@
 // Files workspace coverage: private write/read cycles, offsets and sizes,
 // removal and the documented invalid-name and missing-file errors.
 
-import { workspace } from "../../../../modules/files/workspace";
+import { workspace } from "ziran/files/workspace";
 import { check } from "./harness.ts";
 
 export function run(): void {

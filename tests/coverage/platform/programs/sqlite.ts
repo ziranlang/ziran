@@ -1,8 +1,8 @@
 // SQLite module coverage: durable tables, typed values, parameter binding,
 // imported read-only snapshots and the documented error workflows.
 
-import { open, openReadOnly } from "../../../../modules/sqlite/sqlite";
-import { workspace } from "../../../../modules/files/workspace";
+import { open, openReadOnly } from "ziran/sqlite/sqlite";
+import { workspace } from "ziran/files/workspace";
 import { check, until } from "./harness.ts";
 
 /** A minimal valid empty SQLite database: one 4 KiB page whose schema

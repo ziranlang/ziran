@@ -1,5 +1,5 @@
-import { Buffer } from "../../modules/bytes/buffer.ts";
-import { writeFileSync } from "../../modules/process/fs.ts";
+import { Buffer } from "ziran/bytes/buffer.ts";
+import { writeFileSync } from "ziran/process/fs.ts";
 
 export function typedLength(value: string): number {
   return value.length;

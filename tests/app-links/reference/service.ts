@@ -1,5 +1,5 @@
 import { parseJson } from "ziran";
-import { isObject } from "../../../modules/json/json";
+import { isObject } from "ziran/json/json";
 
 interface AccountScope {
   owner: string;

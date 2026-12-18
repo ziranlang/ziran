@@ -82,13 +82,5 @@ static void zx_module_init(void) {
   zx_set(api, "text", zxv_bind(text, zx_undefined()));
   zx_set(api, "json", zxv_bind(json, zx_undefined()));
   zx_set(api, "protect", zxv_bind(protect, zx_undefined()));
-  zxv_export("Values", api,
-             "{ call(fn: any, args: any[]): any;"
-             " get(value: any, key: any): any;"
-             " set(value: any, key: any, item: any): void;"
-             " record(pairs: any[]): any; object(): any;"
-             " truth(value: any): boolean; equal(a: any, b: any): boolean;"
-             " number(value: any): number; length(value: any): number;"
-             " text(value: any): string; json(value: any): string;"
-             " protect(fn: any): any }");
+  zxv_export("Values", api);
 }

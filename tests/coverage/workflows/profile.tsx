@@ -1,4 +1,4 @@
-import { useState } from "../../../modules/react";
+import { useState } from "ziran/react";
 import {
   Button,
   Card,
@@ -10,7 +10,7 @@ import {
   FormControlLabel,
   TextField,
   Typography
-} from "../../../modules/mui/material";
+} from "ziran/mui/material";
 
 // The saved profile and the open editor deliberately have separate lifetimes.
 export function Profile() {

@@ -3,7 +3,7 @@
 /* The included implementation's imports stay relative to its owning module. */
 #undef zxv_import
 #define zxv_import(path, symbol) __zxv_import("../../modules/ui/" path, symbol)
-#include "../../modules/ui/markdown-view.c"
+#include "ziran/ui/markdown-view.c"
 #undef zxv_import
 #define zxv_import __zxv_import
 
@@ -63,5 +63,5 @@ static zx_value verify_cache(zx_value context, zx_value arguments) {
 }
 
 static void zx_module_init(void) {
-  zxv_export("verifyCache", zxv_bind(verify_cache, zxv_undefined()), "() => void");
+  zxv_export("verifyCache", zxv_bind(verify_cache, zxv_undefined()));
 }

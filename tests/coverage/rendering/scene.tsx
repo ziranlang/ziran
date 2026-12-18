@@ -1,5 +1,5 @@
-import * as THREE from "../../../modules/three/three";
-import { Canvas } from "../../../modules/three/fiber";
+import * as THREE from "ziran/three/three";
+import { Canvas } from "ziran/three/fiber";
 
 const scene = new THREE.Scene();
 const box = new THREE.Mesh(

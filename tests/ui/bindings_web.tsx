@@ -1,5 +1,5 @@
-import { LinearProgress } from "../../modules/mui/linear-progress";
-import { createRoot } from "../../modules/react";
+import { LinearProgress } from "ziran/mui/linear-progress";
+import { createRoot } from "ziran/react";
 
 let roots = 0;
 let tick = 0;

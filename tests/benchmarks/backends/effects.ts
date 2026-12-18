@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { encodeHex } from "../../../modules/bytes/hex";
+import { encodeHex } from "ziran/bytes/hex";
 
 function visit(f: (pair: number[], y: number) => number, x: number, y: number): number {
   const pair = [x, y];

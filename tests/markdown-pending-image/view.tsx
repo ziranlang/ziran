@@ -1,6 +1,6 @@
 import { print, signal } from "ziran";
 import type { Resource } from "ziran";
-import { MarkdownView } from "../../modules/ui/markdown";
+import { MarkdownView } from "ziran/ui/markdown";
 import mark from "../markdown-document-view/images/mark.png";
 import "./view.css";
 

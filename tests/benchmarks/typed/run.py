@@ -66,7 +66,7 @@ def references(folder):
         if source.stem not in ('edges', 'fixture', 'effects'):
             continue
         text = source.read_text().replace('import { print } from "ziran";', 'const print = console.log;')
-        text = text.replace('import { encodeHex } from "../../../modules/bytes/hex";',
+        text = text.replace('import { encodeHex } from "ziran/bytes/hex";',
                             'const encodeHex = bytes => Buffer.from(bytes).toString("hex");')
         program = folder / 'reference.mts'
         program.write_text(text + '\nmain();\n')

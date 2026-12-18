@@ -183,6 +183,39 @@ counter with the GUI harness, load stated, before/after.
 - Android and Windows lanes notified to verify their input→present paths
   the same way (assignment routing).
 
+## Alpha bench pair (2026-12-18 ~14:00, assignment main-gpu-alpha-bench-1218-1)
+
+The idle watcher is cancelled — benchmarks run on Alpha (192.168.100.122,
+Ubuntu 26.04, 12 CPUs, exclusive flock /run/lock/ziran-benchmark.lock), per the
+Alpha bench rules. Same interleaved before/after design as the Omega pair,
+3 reps per cell, `python3 ~/pairs_alpha.py --reps 3`.
+
+- **Cells**: before = host.c at 2856ff6a9 (harness fast box, pre-cadence
+  unlock), after = 573bfae19 (adds 411287267's motion-tail unlock).
+  Hosts built in a fresh Alpha clone at pinned commits: /tmp/a-host-before
+  aa3f64dd85b189eb, /tmp/a-host-after 58b4820cc4750266; identical packages
+  a-counter.zx 5d0cca45… (byte-equal to Omega's) and a-forms.zx 2dcbff2a….
+  App pinned to the last CPU in the affinity set (commit 573bfae19 replaced
+  the hardcoded "31" — Alpha's 12-CPU bench has no CPU 31).
+- **Numbers** (medians over all clicks; load 1-min 2.22–2.57, Alpha's
+  standing background tenants):
+  counter warm clicks 4.17 → 3.93 ms (steady-state 3.4–5.2 ms both cells;
+  first click of a session 26.9–27.4 ms in both cells after the first ever
+  run's 59.9), counter cold 48.0/48.2 ms (unchanged), forms second click
+  11.2–13.8 ms in both cells (after rep 1 is an outlier at 53.4/24.5;
+  reps 2–3 match before at 46.6/11.2 and 43.5/11.6).
+- **Conclusion**: matches Omega (counter 4.66/4.61, forms 17.13/19.36) —
+  before ≈ after within noise, as expected for a synchronous-present input
+  path; the cadence change only moves the motion tail. The Omega numbers are
+  not a bench-box artifact.
+- **Bench-host disclosure**: Alpha lacks libavif/libwebp/gdk-pixbuf dev
+  packages (queued for the owner via admin popup), so the Alpha bench hosts
+  replace `modules/avif/decode.c modules/avif/x11.c` with a two-line
+  `x11_avif_prepare` stub in the private bench clone only (decoder
+  registration is optional — runner.c:115 is the only reference). The shared
+  Alpha bench checkout is untouched; the private clone lives at
+  ~/ziran-gpuui-bench with the patch uncommitted.
+
 ## Commit prep notes (2026-12-18 ~02:00)
 
 - The CHANGELOG web-switch entry and the reader.ts WASI stubs already landed

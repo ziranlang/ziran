@@ -367,7 +367,7 @@ try {
   const image = fs.readFileSync(path.join(work, "bench.zx"));
   if (
     image.subarray(0, 4).toString() !== "ZX01" ||
-    image.readUInt32LE(4) !== 4 ||
+    image.readUInt32LE(4) !== 1 ||
     image.readUInt32LE(8) !== image.length ||
     image.readUInt32LE(12) !== 0
   ) {

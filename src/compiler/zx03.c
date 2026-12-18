@@ -1980,6 +1980,20 @@ static PrunedProgram *prune_program(const ZxProgram *p) {
       pending[top++] = p->modules[p->root].init;
     }
   }
+  /* Every initializer runs at startup whether or not anything reads the
+     module's slots: imports run for side effects alone (a CSS barrel only
+     registers its stylesheets), so dropping the module would drop the
+     registration. Roots below therefore include all initializers. */
+  for (uint32_t m = 0; m < p->module_count; m++) {
+    if (!live_m[m]) {
+      live_m[m] = 1;
+      uint32_t init = p->modules[m].init;
+      if (init < n && !keep[init]) {
+        keep[init] = 1;
+        pending[top++] = init;
+      }
+    }
+  }
   while (top) {
     const ZxFunction *f = &p->functions[pending[--top]];
     if (!live_m[f->module]) {

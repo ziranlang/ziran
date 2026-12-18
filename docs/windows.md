@@ -53,6 +53,27 @@ Wine verifies this path as ANGLE over Wine's D3D11. Real Windows uses the
 vendor's D3D11 driver, so pixel results observed under Wine are Wine-observed
 and are labeled as such, never as real-Windows rendering.
 
+`tests/windows/pixels.py` compares renderer pixels across hosts. Its fixture
+(`tests/windows/scene_pixels.c`) draws one deterministic scene — rounded rect,
+glyphs, a fixed image, an opacity blend, a circle clip, a nested transform, a
+shadow, a CSS border box and a gradient — through the shared renderer on an
+EGL pbuffer and dumps the frame as raw RGBA. The Linux leg runs the same
+fixture under Mesa plus `tests/gpu_scene_test.c`, whose batching and damage
+assertions stay X11-side (PE import thunks cannot carry `ld`'s symbol
+wrapping). The comparison is bounded, and the bounds are stated: interior
+pixels must match within a per-channel tolerance of 4, pixels beyond that are
+accepted only on antialiased edges (Mesa and ANGLE assign different coverage
+to rounded corners and circle clips) and only up to 1% of the frame. Geometry
+shifts or interior color differences fail. Run it with:
+
+```sh
+make test-windows-pixels
+```
+
+Under Wine the fixture runs on a private X display and reports ANGLE over
+Wine's D3D11 (Wine-observed). On real Windows the same script runs natively
+and compares against the same Linux baseline.
+
 ## Prebuilt C libraries
 
 A `windows` block in `native.json` or `service.json` names the libraries it

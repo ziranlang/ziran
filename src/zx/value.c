@@ -1740,9 +1740,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
       zx_lua_set_metatable(r, args[0], args[1]);
       return zx_void();
     case ZX_BUILTIN_SAME_VALUE:
-      return zx_boolean(n == 2 && zx_lua_raw_equal(args[0], args[1]));
+      return zx_number(n == 2 && zx_lua_raw_equal(args[0], args[1]));
     case ZX_BUILTIN_IS_PACK:
-      return zx_boolean(n && zx_lua_is_pack(args[0]));
+      return zx_number(n && zx_lua_is_pack(args[0]));
     case ZX_BUILTIN_MAKE_PACK: {
       if (!n || args[0].type != ZX_ARRAY) {
         zx_error("a result pack requires an array");
@@ -1754,6 +1754,8 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     }
     case ZX_BUILTIN_AS_BYTES:
       return n ? zx_lua_bytes(r, args[0]) : zx_void();
+    case ZX_BUILTIN_AS_LITERAL_BYTES:
+      return n ? zx_lua_literal_bytes(r, args[0]) : zx_void();
     case ZX_BUILTIN_AS_TEXT:
       return n ? zx_lua_text(r, args[0]) : zx_void();
     case ZX_BUILTIN_BYTES_OF: {
@@ -1802,11 +1804,27 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
                            : 0.0);
     }
     case ZX_BUILTIN_IS_CLOSURE:
-      return zx_boolean(n && args[0].type == ZX_FUNCTION &&
-                        args[0].heap->builtin == ZX_HEAP_CLOSURE);
+      return zx_number(n && args[0].type == ZX_FUNCTION &&
+                       args[0].heap->builtin == ZX_HEAP_CLOSURE);
     case ZX_BUILTIN_CALL_WITH_RECEIVER:
       if (n != 3 || args[2].type != ZX_ARRAY) {
         zx_error("a receiver call requires a function, a receiver and arguments");
+      }
+      if (args[0].type == ZX_FUNCTION && args[0].heap->builtin == ZX_HEAP_NATIVE) {
+        /* Lua natives take the receiver as their first argument, and their
+           argument checks report it as self. Prototype methods below keep
+           the receiver separate. */
+        ZxHeap *rest = args[2].heap;
+        size_t count = rest->length + 1;
+        ZxScratch scratch;
+        ZxValue *merged = zx_scratch_begin(r, &scratch, count);
+        merged[0] = args[1];
+        if (rest->length) {
+          memcpy(merged + 1, rest->items, rest->length * sizeof *merged);
+        }
+        ZxValue result = zx_native_method_call(r, args[0], merged, count);
+        zx_scratch_end(r, &scratch);
+        return result;
       }
       return zx_call_receiver(r, args[0], args[1], args[2].heap->items,
                               args[2].heap->length);
@@ -1836,8 +1854,8 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
       return pair;
     }
     case ZX_BUILTIN_IS_BYTES:
-      return zx_boolean(n && args[0].type == ZX_STRING &&
-                        args[0].heap->builtin == ZX_HEAP_BYTES);
+      return zx_number(n && args[0].type == ZX_STRING &&
+                       args[0].heap->builtin == ZX_HEAP_BYTES);
     case ZX_BUILTIN_FUNCTION_FIELD: {
       if (n != 2 || args[0].type != ZX_FUNCTION || args[1].type != ZX_STRING) {
         return zx_void();
@@ -1868,8 +1886,8 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
                  ? args[0].heap->items[0]
                  : zx_void();
     case ZX_BUILTIN_IS_ACCESSOR:
-      return zx_boolean(n && args[0].type == ZX_USERDATA &&
-                        args[0].heap->builtin == ZX_USERDATA_ACCESSOR);
+      return zx_number(n && args[0].type == ZX_USERDATA &&
+                       args[0].heap->builtin == ZX_USERDATA_ACCESSOR);
     case ZX_BUILTIN_SEQUENCE_LENGTH: {
       size_t length;
       if (!n || !zx_lua_sequence_length(args[0], &length)) {
@@ -2656,6 +2674,7 @@ ZxFrame zx_native_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size
       zx_error("function argument type mismatch");
     }
   }
+  zx_debug_enter(r, &frame, f);
   return frame;
 }
 
@@ -2723,7 +2742,9 @@ ZxValue zx_call_direct(ZxRuntime *r, uint32_t id, const ZxValue *args, size_t n)
   if (!fn->heap) {
     *fn = zx_closure(r, id, NULL, 0);
   }
-  return zx_call(r, *fn, args, n);
+  /* A direct call returns everything the callee returned: linear wrappers
+     pass Lua result packs through, and typed call edges only see scalars. */
+  return zx_call_values(r, *fn, args, n);
 }
 
 ZxValue zx_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {

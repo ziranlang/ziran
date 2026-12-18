@@ -219,6 +219,9 @@ enum {
   ZX_BUILTIN_IS_ACCESSOR,
   ZX_BUILTIN_SEQUENCE_LENGTH,
   ZX_BUILTIN_USERDATA_CLASS,
+  /* Compiled Lua literals intern one source byte per unit, so their byte
+     string is the units themselves; only real-Unicode text re-encodes. */
+  ZX_BUILTIN_AS_LITERAL_BYTES,
   ZX_BUILTIN_COUNT
 };
 
@@ -434,6 +437,14 @@ struct ZxFunction {
      result when one is i32, i64 or f32, which tags cannot express, else NULL.
      Linking a decoded image encodes those types again. */
   unsigned char *signature;
+  /* Lua debug metadata: [first line, last line, capture-name...] string ids,
+     plus the entry scope's [line, position, name, slot-flag...] pairs. Both
+     are NULL when the function has none. The portable image carries both as
+     records; neither is an instruction, so dispatch never sees them. */
+  uint32_t *debug_info;
+  uint32_t debug_info_count;
+  uint32_t *debug_scope;
+  uint32_t debug_scope_len;
   ZxInstruction *code;
   ZxNative native;
   /* Optional pure numeric entry using positional arguments directly. */
@@ -752,21 +763,13 @@ ZxValue zx_return(ZxRuntime *, ZxFrame *, ZxValue);
 
 enum { ZX_LUA_DEBUG_STEP, ZX_LUA_DEBUG_LINE, ZX_LUA_DEBUG_CALL, ZX_LUA_DEBUG_RETURN };
 
-/* A Lua scope records its line, instruction position and active local name/slot
-   pairs. Native code supplies the same data with registers mapped to frame slots. */
-static inline void zx_debug_scope(ZxRuntime *r, ZxFrame *frame, const uint32_t *scope,
-                                  size_t count) {
-  uint32_t line = scope[0];
-  unsigned event =
-      !line ? ZX_LUA_DEBUG_CALL
-      : line != frame->line || (frame->debug_scope && scope[1] <= frame->debug_scope[1])
-          ? ZX_LUA_DEBUG_LINE
-          : ZX_LUA_DEBUG_STEP;
-  frame->line = line;
-  frame->debug_scope = scope;
-  frame->debug_count = count;
-  if (r->lua_debug_event) {
-    r->lua_debug_event(r, event, line);
+/* A Lua function frame installs its entry scope (name/slot pairs of every
+   debug-visible local) at call time. Returning fires the return hook. */
+static inline void zx_debug_enter(ZxRuntime *r, ZxFrame *frame, ZxFunction *f) {
+  frame->debug_scope = f->debug_scope;
+  frame->debug_count = f->debug_scope_len;
+  if (r->lua_debug_event && f->debug_scope) {
+    r->lua_debug_event(r, ZX_LUA_DEBUG_CALL, 0);
   }
 }
 
@@ -869,6 +872,7 @@ int zx_lua_sequence_length(ZxValue value, size_t *length);
 ZxValue zx_lua_string(ZxRuntime *, const char *bytes, size_t length);
 ZxValue zx_lua_literal(ZxRuntime *, uint32_t index, ZxValue text);
 ZxValue zx_lua_bytes(ZxRuntime *, ZxValue string);
+ZxValue zx_lua_literal_bytes(ZxRuntime *, ZxValue string);
 ZxValue zx_lua_text(ZxRuntime *, ZxValue string);
 ZxValue zx_lua_tostring(ZxRuntime *, ZxValue);
 int zx_lua_tonumber(ZxValue, double *);

@@ -4,7 +4,6 @@
 #include "../zx/encode.h"
 #include "../zx/image.h"
 #include "../zx/ops03.h"
-#include "../zx/lua_ops.h"
 #include "word_range.h"
 #include <stdlib.h>
 #include <string.h>
@@ -135,7 +134,6 @@ static int reusable(uint32_t op, uint32_t type) {
   switch (op) {
   case V3_CONST:
   case V3_STRING:
-  case V3_LITERAL:
   case V3_BOX:
   case V3_BAND:
   case V3_BOR:
@@ -494,7 +492,7 @@ static void flush_values(Lower *l, uint32_t first, uint32_t second) {
 
 static int ends_block(uint32_t op) {
   return op == ZX_OP_BRANCH || op == ZX_OP_JUMP || op == ZX_OP_THROW ||
-         op == ZX_OP_RETURN || op == ZX_OP_LUA_TAILCALL;
+         op == ZX_OP_RETURN;
 }
 
 enum { FLOW_ARGUMENT = 1, FLOW_SHARED };
@@ -567,8 +565,7 @@ static int defines_register(uint32_t code) {
   return !ends_block(code) && !zx03_setter(code) && code != ZX_OP_LINE &&
          code != ZX_OP_TYPED_STORE && code != ZX_OP_LOCAL_SET &&
          code != ZX_OP_LOCAL_NEW && code != ZX_OP_CAPTURE_SET &&
-         code != ZX_OP_GLOBAL_SET && code != ZX_OP_LUA_DEBUG_INFO &&
-         code != ZX_OP_LUA_DEBUG_SCOPE && code != ZX_OP_CLEAR;
+         code != ZX_OP_GLOBAL_SET && code != ZX_OP_CLEAR;
 }
 
 /* Agree on the type each register holds at every block entry. A register
@@ -835,9 +832,6 @@ static uint32_t *analyze(Lower *l) {
         READ(a[2]);
         dest = 0;
         break;
-      case ZX_OP_LUA_TAILCALL:
-        dest = 0;
-        /* fall through */
       case ZX_OP_CLOSURE:
       case ZX_OP_DIRECT:
         for (uint32_t k = 2; k < op->count; k++) {
@@ -890,26 +884,6 @@ static uint32_t *analyze(Lower *l) {
         dest = 0;
         break;
       case ZX_OP_LINE:
-      case ZX_OP_LUA_DEBUG_INFO:
-        dest = 0;
-        break;
-      case ZX_OP_LUA_DEBUG_SCOPE:
-        for (uint32_t k = 3; k < op->count; k += 2) {
-          if (a[k] & 1) {
-            uint32_t slot = a[k] >> 1;
-            if (slot >= f->locals) {
-              zx_error("ZX01 invalid debug local");
-            }
-            l->cell[slot] = 1;
-          } else {
-            uint32_t slot = a[k] >> 1;
-            if (slot >= f->registers) {
-              zx_error("ZX01 invalid debug register");
-            }
-            l->named[slot] = 1;
-            l->spill[slot] = 0;
-          }
-        }
         dest = 0;
         break;
       case ZX_OP_JUMP:
@@ -1227,7 +1201,7 @@ static uint32_t numeric_binary(Lower *l, uint32_t op, uint32_t x, uint32_t y) {
 
 #include "inline_number.h"
 
-static void lower_function(Lower *l, const uint32_t *literals) {
+static void lower_function(Lower *l) {
   uint32_t inline_budget = INLINE_BUDGET;
   const ZxFunction *source = l->fn;
   Promoted promoted = {0};
@@ -1269,6 +1243,29 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   if (!l->typed) {
     zx_error("out of memory");
   }
+  /* Debug-visible locals and registers must resolve to cells: captured
+     locals already are, and named registers spill below, before analysis
+     lets any of their uses take typed fast paths. Analysis must see the
+     marks, so this runs before it, exactly where the inline scope records
+     used to register themselves. */
+  if (f->debug_scope) {
+    for (uint32_t k = 2; k + 1 < f->debug_scope_len; k += 2) {
+      uint32_t encoding = f->debug_scope[k + 1];
+      uint32_t slot = encoding >> 1;
+      if (encoding & 1) {
+        if (slot >= f->locals) {
+          zx_error("ZX01 invalid debug local");
+        }
+        l->cell[slot] = 1;
+      } else {
+        if (slot >= f->registers) {
+          zx_error("ZX01 invalid debug register");
+        }
+        l->named[slot] = 1;
+        l->spill[slot] = 0;
+      }
+    }
+  }
   l->entry_types = NULL;
   uint32_t *end = analyze(l);
   /* Typed values cross edges as raw words or box before a dynamic input,
@@ -1284,8 +1281,8 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     }
   }
   start_block(l, l->next);
-  if (f->code[0].op == ZX_OP_LUA_DEBUG_INFO) {
-    instruction(l, V3_DEBUG_INFO, V3_VOID, f->code[0].count, f->code[0].args);
+  if (f->debug_info) {
+    instruction(l, V3_DEBUG_INFO, V3_VOID, f->debug_info_count, f->debug_info);
   }
   l->nil = instruction(l, V3_UNDEFINED, V3_DYN, 0, NULL);
   for (uint32_t i = 0; i < f->locals; i++) {
@@ -1306,10 +1303,25 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     l->captures[i] = l->init ? instruction(l, V3_ENV_CELL, V3_CELL, 0, NULL)
                              : EMIT(CAPTURE, CELL, i);
   }
+  /* Debug-visible registers spill to cells the entry block defines. */
   for (uint32_t i = 0; i < f->registers; i++) {
     if (l->spill[i] != NONE) {
       l->spill[i] = EMIT(NEW, CELL, l->nil);
     }
+  }
+  /* The entry scope rides inside the entry block, after its cells exist and
+     before the terminator: every pair names a cell this block defines. */
+  if (f->debug_scope) {
+    uint32_t *scope = operands(l, f->debug_scope_len);
+    scope[0] = f->debug_scope[0];
+    scope[1] = f->debug_scope[1];
+    for (uint32_t k = 2; k + 1 < f->debug_scope_len; k += 2) {
+      uint32_t encoding = f->debug_scope[k + 1];
+      uint32_t slot = encoding >> 1;
+      scope[k] = f->debug_scope[k];
+      scope[k + 1] = (encoding & 1) ? l->locals[slot] : l->spill[slot];
+    }
+    instruction(l, V3_DEBUG_SCOPE, V3_VOID, f->debug_scope_len, scope);
   }
   transfer(l, V3_JUMP, 0, 1, 0, 1);
   for (uint32_t i = 0; i < f->length; i++) {
@@ -1362,28 +1374,22 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     }
     /* Raw IDs come from checked parameters or a local or dominating
        definition. Never infer types from source names. */
-    if (((code == ZX_OP_BINARY && a[1] <= 4) ||
-         (code == ZX_OP_LUA_ARITH && a[1] <= ZX_LUA_DIV)) &&
-        l->numbers[a[2]] && l->numbers[a[3]]) {
-      /* Lua modulo rounds down. Only the truncating remainder maps to frem. */
+    if (code == ZX_OP_BINARY && a[1] <= 4 && l->numbers[a[2]] && l->numbers[a[3]]) {
       raw = numeric_binary(l, a[1], l->numbers[a[2]], l->numbers[a[3]]);
       l->numbers[a[0]] = raw + 1;
       write_value(l, a[0], NONE);
       continue;
     }
-    if (((code == ZX_OP_UNARY && a[1] == 1) ||
-         (code == ZX_OP_LUA_UNARY && a[1] == ZX_LUA_UNM)) &&
-        l->numbers[a[2]]) {
+    if (code == ZX_OP_UNARY && a[1] == 1 && l->numbers[a[2]]) {
       raw = EMIT(NEG, F64, l->numbers[a[2]] - 1);
       l->numbers[a[0]] = raw + 1;
       write_value(l, a[0], NONE);
       continue;
     }
-    if (((code == ZX_OP_BINARY && a[1] >= 6 && a[1] <= 11) ||
-         (code == ZX_OP_LUA_COMPARE && a[1] <= ZX_LUA_GE)) &&
-        l->numbers[a[2]] && l->numbers[a[3]]) {
+    if (code == ZX_OP_BINARY && a[1] >= 6 && a[1] <= 11 && l->numbers[a[2]] &&
+        l->numbers[a[3]]) {
       const uint32_t predicates[] = {0, 1, 10, 11, 12, 13};
-      uint32_t predicate = predicates[code == ZX_OP_BINARY ? a[1] - 6 : a[1]];
+      uint32_t predicate = predicates[a[1] - 6];
       raw = EMIT(COMPARE, BOOL, predicate, l->numbers[a[2]] - 1, l->numbers[a[3]] - 1);
       uint32_t reg = a[0];
       l->numbers[reg] = 0;
@@ -1403,12 +1409,10 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       }
       continue;
     }
-    /* Logical negation and truth tests of a proved bool stay typed. */
-    if (((code == ZX_OP_UNARY && a[1] == 0) ||
-         (code == ZX_OP_LUA_UNARY && a[1] == ZX_LUA_NOT) || code == ZX_OP_LUA_TEST) &&
-        !l->named[a[0]] && l->typed[a[code == ZX_OP_LUA_TEST ? 1 : 2]] == V3_BOOL) {
-      uint32_t x = l->value[a[code == ZX_OP_LUA_TEST ? 1 : 2]];
-      write_typed(l, a[0], code == ZX_OP_LUA_TEST ? x : EMIT(NOT, BOOL, x), V3_BOOL);
+    /* Logical negation of a proved bool stays typed. */
+    if (code == ZX_OP_UNARY && a[1] == 0 && !l->named[a[0]] &&
+        l->typed[a[2]] == V3_BOOL) {
+      write_typed(l, a[0], EMIT(NOT, BOOL, l->value[a[2]]), V3_BOOL);
       continue;
     }
     if (code == ZX_OP_UNARY && a[1] == 2 && l->numbers[a[2]]) {
@@ -1430,18 +1434,6 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     case ZX_OP_LINE:
       EMIT(LINE, VOID, a[0]);
       continue;
-    case ZX_OP_LUA_DEBUG_INFO:
-      continue;
-    case ZX_OP_LUA_DEBUG_SCOPE: {
-      uint32_t *scope = operands(l, op->count);
-      memcpy(scope, a, op->count * sizeof *scope);
-      for (uint32_t k = 3; k < op->count; k += 2) {
-        uint32_t slot = a[k] >> 1;
-        scope[k] = (a[k] & 1) ? l->locals[slot] : l->spill[slot];
-      }
-      instruction(l, V3_DEBUG_SCOPE, V3_VOID, op->count, scope);
-      continue;
-    }
     case ZX_OP_UNDEFINED:
       v = l->nil;
       break;
@@ -1489,10 +1481,6 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       raw = EMIT(STRING, TEXT, a[1]);
       v = EMIT(BOX, DYN, raw);
       break;
-    case ZX_OP_LUA_STRING:
-      raw = EMIT(LITERAL, BYTES, literals[a[1]]);
-      v = EMIT(BOX, DYN, raw);
-      break;
     case ZX_OP_NATIVE:
     case ZX_OP_SERVICE:
     case ZX_OP_VALUE_SERVICE:
@@ -1503,15 +1491,6 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       raw = EMIT(RESOURCE, BYTES, a[1]);
       v = EMIT(BOX, DYN, raw);
       break;
-    case ZX_OP_LUA_TAILCALL: {
-      uint32_t *args = operands(l, op->count - 1);
-      args[0] = a[1];
-      for (uint32_t k = 2; k < op->count; k++) {
-        args[k - 1] = read_value(l, a[k]);
-      }
-      instruction(l, V3_TAIL_DYN, V3_VOID, op->count - 1, args);
-      continue;
-    }
     case ZX_OP_MOVE:
       if (l->typed[a[1]] && !l->named[a[0]]) {
         write_typed(l, a[0], l->value[a[1]], l->typed[a[1]]);
@@ -1701,7 +1680,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       }
       if (l->pack && l->init) {
         /* A module initializer always receives zero arguments. */
-        v = code == ZX_OP_ARGUMENT ? l->nil : EMIT(INTRINSIC, DYN, ZX_OP_LUA_VALUES, 0);
+        v = code == ZX_OP_ARGUMENT ? l->nil : EMIT(INTRINSIC, DYN, ZX_OP_VARARGS, 0);
         break;
       }
       if (!l->pack) {
@@ -1852,14 +1831,6 @@ static void lower_function(Lower *l, const uint32_t *literals) {
        * instead of re-boxing through the dynamic value. */
       uint32_t proof = 0;
       switch (code) {
-      case ZX_OP_LUA_TEST:
-        proof = V3_BOOL;
-        break;
-      case ZX_OP_LUA_UNARY:
-        /* typed_flow proves Lua not bool whatever its operand; the block
-           entries it plans expect this exact typed value. */
-        proof = a[1] == ZX_LUA_NOT ? V3_BOOL : 0;
-        break;
       case ZX_OP_UNARY:
         proof = a[1] == 0                            ? V3_BOOL
                 : a[1] == 2                          ? V3_F64
@@ -2186,7 +2157,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
   push(g, typed ? ZX_IMAGE_REV_TYPES : ZX_IMAGE_VERSION);
   push(g, 0);
   push(g, 0);
-  uint32_t *literals = slots(p->string_count), *signatures = slots(p->function_count);
+  uint32_t *signatures = slots(p->function_count);
   Linkage link = {.program = p, .next = p->function_count};
   for (int i = 0; i < 2; i++) {
     link.accessors[i] = calloc(p->module_count, sizeof(uint32_t *));
@@ -2194,7 +2165,6 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
       zx_error("out of memory");
     }
   }
-  uint32_t bytes = 0;
   link.bindings = calloc(p->module_count, sizeof *link.bindings);
   if (!link.bindings) {
     zx_error("out of memory");
@@ -2232,9 +2202,6 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
           import_count++;
         }
       }
-      if (fn->code[j].op == ZX_OP_LUA_STRING) {
-        literals[fn->code[j].args[1]] = 1;
-      }
     }
   }
   size_t table = g->size;
@@ -2244,9 +2211,6 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     push(g, s->length);
     for (size_t j = 0; j < s->length; j += 2) {
       push(g, s->text[j] | (j + 1 < s->length ? (uint32_t)s->text[j + 1] << 16 : 0));
-    }
-    if (literals[i]) {
-      bytes++;
     }
   }
   if (import_count) {
@@ -2275,26 +2239,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     }
     mime[i] = j < i ? mime[j] : intern_ascii(g, p, p->resources[i].mime, table);
   }
-  push(g, bytes + p->resource_count);
-  bytes = 0;
-  for (uint32_t i = 0; i < p->string_count; i++) {
-    if (literals[i]) {
-      literals[i] = bytes++;
-      ZxHeap *s = p->strings[i].heap;
-      push(g, s->length);
-      for (size_t j = 0; j < s->length; j += 4) {
-        uint32_t bits = 0;
-        for (size_t k = 0; k < 4 && j + k < s->length; k++) {
-          if (s->text[j + k] > 255) {
-            zx_error("ZX01 invalid byte literal");
-          }
-          bits |= (uint32_t)s->text[j + k] << (8 * k);
-        }
-        push(g, bits);
-      }
-    }
-  }
-  uint32_t payload_base = bytes;
+  push(g, p->resource_count);
   for (uint32_t i = 0; i < p->resource_count; i++) {
     const ZxResource *r = &p->resources[i];
     if (r->length > UINT32_MAX) {
@@ -2455,7 +2400,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
                    .init = init,
                    .packs = packs,
                    .pack = packs[i]};
-    lower_function(&lower, literals);
+    lower_function(&lower);
   }
   for (int set = 0; set < 2; set++) {
     for (uint32_t i = 0; i < p->module_count; i++) {
@@ -2500,14 +2445,13 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
   free(link.scratch.words);
   free(packs);
   free(signatures);
-  free(literals);
   for (int i = 0; i < 3; i++) {
     free(imports[i]);
   }
   push(g, p->resource_count);
   for (uint32_t i = 0; i < p->resource_count; i++) {
     push(g, mime[i]);
-    push(g, payload_base + i);
+    push(g, i);
   }
   free(mime);
   push(g, p->root);

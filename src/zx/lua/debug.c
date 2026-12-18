@@ -27,10 +27,8 @@ static ZxFunction *decoded_function(ZxRuntime *r, ZxValue fn) {
   return lua_function(r, fn);
 }
 
-static const ZxInstruction *function_info(const ZxFunction *function) {
-  return function && function->length && function->code[0].op == ZX_OP_LUA_DEBUG_INFO
-             ? function->code
-             : NULL;
+static const uint32_t *function_info(const ZxFunction *function) {
+  return function ? function->debug_info : NULL;
 }
 
 static ZxFrame *lua_frame(ZxFrame *frame, long long level) {
@@ -150,9 +148,9 @@ static void source_info(ZxRuntime *r, ZxValue info, ZxFunction *fn) {
     info_set(r, info, "lastlinedefined", zx_number(-1));
     return;
   }
-  const ZxInstruction *debug = function_info(fn);
-  uint32_t first = debug ? debug->args[0] : fn->source_line;
-  uint32_t last = debug ? debug->args[1] : first;
+  const uint32_t *debug = function_info(fn);
+  uint32_t first = debug ? debug[0] : fn->source_line;
+  uint32_t last = debug ? debug[1] : first;
   char *module = function_source(r, fn);
   size_t length = strlen(module);
   char *source = malloc(length + 2);
@@ -178,8 +176,7 @@ static ZxValue active_lines(ZxRuntime *r, ZxFunction *fn) {
   ZxValue lines = zx_table(r, 0, 8);
   for (uint32_t i = 0; i < fn->length; i++) {
     const ZxInstruction *instruction = &fn->code[i];
-    if ((instruction->op == ZX_OP_LINE || instruction->op == ZX_OP_LUA_DEBUG_SCOPE) &&
-        instruction->args[0]) {
+    if (instruction->op == ZX_OP_LINE && instruction->args[0]) {
       zx_table_set(r, lines, zx_number(instruction->args[0]), zx_boolean(1));
     }
   }
@@ -303,8 +300,9 @@ static ZxValue upvalue(ZxRuntime *r, const ZxValue *args, size_t n, int set) {
   if (set && n < 3) {
     lua_argument_error(2, name, "value expected");
   }
-  const ZxInstruction *info = function_info(decoded_function(r, fn));
-  if (!info || index < 1 || (unsigned long long)index > info->count - 2 ||
+  ZxFunction *decoded = decoded_function(r, fn);
+  const uint32_t *info = function_info(decoded);
+  if (!info || index < 1 || (unsigned long long)index > decoded->debug_info_count - 2 ||
       (unsigned long long)index >= fn.heap->length) {
     return zx_lua_pack(r, NULL, 0);
   }
@@ -312,7 +310,7 @@ static ZxValue upvalue(ZxRuntime *r, const ZxValue *args, size_t n, int set) {
   if (cell.type != ZX_CELL) {
     return zx_lua_pack(r, NULL, 0);
   }
-  ZxValue label = r->program.strings[info->args[index + 1]];
+  ZxValue label = r->program.strings[info[index + 1]];
   if (set) {
     cell.heap->items[0] = args[2];
     return label;

@@ -40,6 +40,19 @@ ZxValue zx_lua_bytes(ZxRuntime *r, ZxValue value) {
   return result;
 }
 
+ZxValue zx_lua_literal_bytes(ZxRuntime *r, ZxValue value) {
+  if (value.type != ZX_STRING || is_bytes(value)) {
+    return value;
+  }
+  for (size_t i = 0; i < value.heap->length; i++) {
+    if (value.heap->text[i] > 0xff) {
+      return zx_lua_bytes(r, value);
+    }
+  }
+  value.heap->builtin = ZX_HEAP_BYTES;
+  return value;
+}
+
 ZxValue zx_lua_text(ZxRuntime *r, ZxValue value) {
   if (!is_bytes(value) || is_ascii(value)) {
     return value;

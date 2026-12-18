@@ -113,16 +113,8 @@ static int relocate(Dump *dump, const ZxFunction *fn, ZxInstruction *op,
   case ZX_OP_BRANCH:
   case ZX_OP_CALL:
   case ZX_OP_RETURN:
-  case ZX_OP_LUA_SET_INDEX:
-  case ZX_OP_LUA_UNARY:
-  case ZX_OP_LUA_COMPARE:
-  case ZX_OP_LUA_TEST:
-  case ZX_OP_LUA_TABLE:
-  case ZX_OP_LUA_VALUES:
-  case ZX_OP_LUA_SELECT:
   case ZX_OP_ARGUMENT:
   case ZX_OP_VARARGS:
-  case ZX_OP_LUA_CONCAT:
   case ZX_OP_LINE:
   case ZX_OP_CLEAR:
     return 1;
@@ -147,41 +139,36 @@ static int relocate(Dump *dump, const ZxFunction *fn, ZxInstruction *op,
   case ZX_OP_NATIVE:
     return native_ref(dump->source, a[1]) && string_ref(dump, &a[1]);
   case ZX_OP_STRING:
-  case ZX_OP_LUA_STRING:
     return string_ref(dump, &a[1]);
-  case ZX_OP_LUA_METHOD:
-    return string_ref(dump, &a[3]);
-  case ZX_OP_LUA_INDEX:
-    return a[3] == UINT32_MAX || string_ref(dump, &a[3]);
-  case ZX_OP_LUA_ARITH:
-    return (a[4] == UINT32_MAX || string_ref(dump, &a[4])) &&
-           (a[5] == UINT32_MAX || string_ref(dump, &a[5]));
-  case ZX_OP_LUA_CALL:
-  case ZX_OP_LUA_TAILCALL: {
-    uint32_t name = (a[1] & ~ZX_LUA_RECEIVER) >> 2;
-    if (!name) {
-      return 1;
-    }
-    name--;
-    if (!string_ref(dump, &name) || name >= (ZX_LUA_RECEIVER >> 2) - 1) {
-      return 0;
-    }
-    a[1] = ((name + 1) << 2) | (a[1] & (ZX_LUA_RECEIVER | 3));
-    return 1;
-  }
-  case ZX_OP_LUA_DEBUG_INFO:
-  case ZX_OP_LUA_DEBUG_SCOPE: {
-    uint32_t step = op->op == ZX_OP_LUA_DEBUG_INFO ? 1 : 2;
-    for (uint32_t i = 2; i < op->count; i += step) {
-      if (!string_ref(dump, &a[i])) {
-        return 0;
-      }
-    }
-    return 1;
-  }
   default:
     return 0;
   }
+}
+
+/* Relocates the string ids in a function's debug records and copies both
+   records into the dump chunk with dump-owned storage. */
+static int copy_debug(Dump *dump, ZxFunction *to, const ZxFunction *from) {
+  if (from->debug_info) {
+    to->debug_info = allocate(NULL, from->debug_info_count, sizeof *to->debug_info);
+    memcpy(to->debug_info, from->debug_info,
+           from->debug_info_count * sizeof *to->debug_info);
+    for (uint32_t i = 2; i < to->debug_info_count; i++) {
+      if (!string_ref(dump, &to->debug_info[i])) {
+        return 0;
+      }
+    }
+  }
+  if (from->debug_scope) {
+    to->debug_scope = allocate(NULL, from->debug_scope_len, sizeof *to->debug_scope);
+    memcpy(to->debug_scope, from->debug_scope,
+           from->debug_scope_len * sizeof *to->debug_scope);
+    for (uint32_t k = 2; k + 1 < to->debug_scope_len; k += 2) {
+      if (!string_ref(dump, &to->debug_scope[k])) {
+        return 0;
+      }
+    }
+  }
+  return 1;
 }
 
 static int copy_code(Dump *dump, ZxFunction *to, const ZxFunction *from) {
@@ -194,7 +181,8 @@ static int copy_code(Dump *dump, ZxFunction *to, const ZxFunction *from) {
     op.args = allocate(NULL, op.count, sizeof *op.args);
     memcpy(op.args, from->code[i].args, op.count * sizeof *op.args);
     to->code[i] = op;
-    if (!relocate(dump, from, &to->code[i], 0, 0, 1)) {
+    if (!relocate(dump, from, &to->code[i], 0, 0, 1) ||
+        !copy_debug(dump, to, from)) {
       return 0;
     }
   }
@@ -252,6 +240,8 @@ ZxValue lua_dump(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
       free(fn->code[j].args);
     }
     free(fn->code);
+    free(fn->debug_info);
+    free(fn->debug_scope);
   }
   free(dump.chunk.functions);
   free(dump.chunk.strings);

@@ -232,21 +232,17 @@ static inline const char *zx03_roles(uint32_t op) {
   case ZX_OP_GUARDED:
     return "ivv*";
   case ZX_OP_BINARY:
-  case ZX_OP_LUA_COMPARE:
     return "ivv";
   case ZX_OP_UNARY:
-  case ZX_OP_LUA_UNARY:
     return "iv";
   case ZX_OP_CALL:
   case ZX_OP_ARRAY:
-  case ZX_OP_LUA_CONCAT:
     return "v*";
   case ZX_OP_OBJECT:
     return "sv*";
   case ZX_OP_GET:
     return "vv";
   case ZX_OP_SET:
-  case ZX_OP_LUA_SET_INDEX:
   case ZX_OP_TRY:
     return "vvv";
   case ZX_OP_BUILTIN:
@@ -254,22 +250,10 @@ static inline const char *zx03_roles(uint32_t op) {
   case ZX_OP_METHOD:
   case ZX_OP_METHOD_SPREAD:
     return "vsv*";
-  case ZX_OP_LUA_INDEX:
-    return "vvn";
-  case ZX_OP_LUA_ARITH:
-    return "ivvnn";
-  case ZX_OP_LUA_TEST:
+  case ZX_OP_VARARGS:
+    return "i";
   case ZX_OP_AWAIT:
     return "v";
-  case ZX_OP_LUA_CALL:
-  case ZX_OP_LUA_VALUES:
-    return "iv*";
-  case ZX_OP_LUA_METHOD:
-    return "ivsv*";
-  case ZX_OP_LUA_TABLE:
-    return "iiv*";
-  case ZX_OP_LUA_SELECT:
-    return "vi";
   case ZX_OP_SPREAD_ARRAY:
   case ZX_OP_SPREAD_OBJECT:
   case ZX_OP_CALL_SPREAD:
@@ -280,7 +264,7 @@ static inline const char *zx03_roles(uint32_t op) {
 }
 
 static inline int zx03_setter(uint32_t op) {
-  return op == ZX_OP_SET || op == ZX_OP_LUA_SET_INDEX;
+  return op == ZX_OP_SET;
 }
 
 static inline char zx03_role(uint32_t op, const char *roles, uint32_t index) {

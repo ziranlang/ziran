@@ -27,7 +27,6 @@ static inline void zx_link_strings(ZxInstruction op, uint32_t *map, uint32_t cou
   case ZX_OP_SERVICE:
   case ZX_OP_VALUE_SERVICE:
   case ZX_OP_NATIVE:
-  case ZX_OP_LUA_STRING:
     STRING(1);
     break;
   case ZX_OP_OBJECT:
@@ -38,34 +37,6 @@ static inline void zx_link_strings(ZxInstruction op, uint32_t *map, uint32_t cou
   case ZX_OP_METHOD:
   case ZX_OP_METHOD_SPREAD:
     STRING(2);
-    break;
-  case ZX_OP_LUA_METHOD:
-  case ZX_OP_LUA_INDEX:
-    if (a[3] != UINT32_MAX) {
-      STRING(3);
-    }
-    break;
-  case ZX_OP_LUA_ARITH:
-    for (uint32_t k = 4; k < 6; k++) {
-      if (a[k] != UINT32_MAX) {
-        STRING(k);
-      }
-    }
-    break;
-  case ZX_OP_LUA_CALL:
-  case ZX_OP_LUA_TAILCALL: {
-    uint32_t name = (a[1] & ~ZX_LUA_RECEIVER) >> 2;
-    if (name) {
-      uint32_t index = zx_link_string_id(map, count, name - 1, relocate);
-      a[1] = ((index + 1) << 2) | (a[1] & (ZX_LUA_RECEIVER | 3));
-    }
-    break;
-  }
-  case ZX_OP_LUA_DEBUG_INFO:
-  case ZX_OP_LUA_DEBUG_SCOPE:
-    for (uint32_t k = 2; k < op.count; k += op.op == ZX_OP_LUA_DEBUG_INFO ? 1 : 2) {
-      STRING(k);
-    }
     break;
   }
 #undef STRING

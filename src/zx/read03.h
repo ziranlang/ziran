@@ -574,13 +574,6 @@ static void primitive03(Decode03 *d, uint32_t *a, uint32_t n, Value03 *v) {
     require03(in, a[1] < ZX_BUILTIN_COUNT && a[1] != 23 && a[1] != 24,
               "invalid builtin");
     break;
-  case ZX_OP_LUA_ARITH:
-  case ZX_OP_LUA_COMPARE:
-    require03(in, a[1] < 6, "invalid Lua selector");
-    break;
-  case ZX_OP_LUA_UNARY:
-    require03(in, a[1] < 3, "invalid Lua unary selector");
-    break;
   case ZX_OP_OBJECT:
   case ZX_OP_SPREAD_ARRAY:
     require03(in, (n - 1) % 2 == 0, "invalid pair list");
@@ -593,21 +586,6 @@ static void primitive03(Decode03 *d, uint32_t *a, uint32_t n, Value03 *v) {
     break;
   case ZX_OP_METHOD_SPREAD:
     require03(in, (n - 3) % 2 == 0, "invalid spread arguments");
-    break;
-  case ZX_OP_LUA_TABLE:
-    require03(in,
-              (!(a[1] & 2) || a[2]) && a[2] <= n - 3 && (n - 3 - a[2]) % 2 == 0 &&
-                  !(a[1] & ~2u),
-              "invalid table constructor");
-    break;
-  case ZX_OP_LUA_VALUES:
-    require03(in, (!(a[1] & 2) || n > 2) && !(a[1] & ~2u), "invalid list flags");
-    break;
-  case ZX_OP_LUA_CALL:
-  case ZX_OP_LUA_METHOD:
-    require03(in, !(a[1] & 2) || n > (op == ZX_OP_LUA_CALL ? 3u : 4u),
-              "empty call expansion");
-    require03(in, ((a[1] & 0x7fffffff) >> 2) <= d->text, "invalid call name");
     break;
   }
   uint32_t *args = emit03(d, op, argc);
@@ -704,32 +682,10 @@ static void transfer03(Decode03 *d, uint32_t *edge) {
 static void decode_op03(Decode03 *d, int last) {
   Reader *in = d->in;
   uint32_t op, type, n = instruction_header(in, &op, &type);
-  /* The header reader checked this entire span. Lua scope records can contain
-     hundreds of local names. Decode them directly into their final word
-     buffer, which input03 never grows while validating the references. */
   const unsigned char *bytes = in->data + in->at;
   in->at += (size_t)n * 4;
   d->op_start = d->fn->length;
   require03(in, (op >= V3_JUMP) == last, "misplaced terminator");
-  if (op == V3_DEBUG_SCOPE) {
-    require03(in,
-              !type && n >= 2 && !(n & 1) && d->fn->length &&
-                  d->fn->code[0].op == ZX_OP_LUA_DEBUG_INFO,
-              "invalid debug scope");
-    uint32_t *scope = emit03(d, ZX_OP_LUA_DEBUG_SCOPE, n);
-    scope[0] = zx_image_word(bytes);
-    scope[1] = zx_image_word(bytes + 4);
-    for (uint32_t i = 2; i < n; i += 2) {
-      const unsigned char *pair = bytes + (size_t)i * 4;
-      uint32_t name = zx_image_word(pair);
-      Value03 cell = input03(d, zx_image_word(pair + 4), V3_CELL);
-      require03(in, name < d->text && !cell.capture && cell.slot <= UINT32_MAX / 2,
-                "invalid debug local");
-      scope[i] = name;
-      scope[i + 1] = (cell.slot << 1) | 1;
-    }
-    return;
-  }
   uint32_t small[8], *a = n <= 8 ? small : alloc(n, sizeof *a);
   for (uint32_t i = 0; i < n; i++) {
     a[i] = zx_image_word(bytes + (size_t)i * 4);
@@ -753,8 +709,27 @@ static void decode_op03(Decode03 *d, int last) {
     for (uint32_t i = 2; i < n; i++) {
       require03(in, a[i] < d->text, "invalid capture debug name");
     }
-    memcpy(emit03(d, ZX_OP_LUA_DEBUG_INFO, n), a, n * sizeof *a);
+    d->fn->debug_info = alloc(n, sizeof *a);
+    memcpy(d->fn->debug_info, a, (size_t)n * sizeof *a);
+    d->fn->debug_info_count = n;
     break;
+  case V3_DEBUG_SCOPE: {
+    require03(in, !type && n >= 2 && !(n & 1) && d->fn->length && d->fn->debug_info,
+              "invalid debug scope");
+    uint32_t *scope = alloc(n, sizeof *scope);
+    memcpy(scope, a, (size_t)n * sizeof *a);
+    for (uint32_t i = 2; i < n; i += 2) {
+      Value03 cell = input03(d, a[i + 1], V3_CELL);
+      require03(in, a[i] < d->text && !cell.capture && cell.slot <= UINT32_MAX / 2,
+                "invalid debug local");
+      scope[i + 1] = (cell.slot << 1) | 1;
+    }
+    if (!d->fn->debug_scope) {
+      d->fn->debug_scope = scope;
+      d->fn->debug_scope_len = n;
+    }
+    break;
+  }
   case V3_ENV_CELL:
     SHAPE(CELL, 0);
     require03(in, d->initializer && !d->block && !d->environment,
@@ -803,23 +778,11 @@ static void decode_op03(Decode03 *d, int last) {
     memcpy(out + 1, a, n * 4);
     break;
   case V3_STRING:
-  case V3_LITERAL:
-    require03(in, n == 1 && type == (op == V3_STRING ? V3_TEXT : V3_BYTES),
-              "invalid literal type");
-    require03(in,
-              a[0] < (op == V3_STRING ? d->text : d->program->string_count - d->text),
-              "invalid literal");
-    if (op == V3_LITERAL && !d->program->strings[d->text + a[0]].heap) {
-      Blob03 b = d->blobs[a[0]];
-      ZxValue value = zx_heap_value(d->runtime, ZX_STRING, b.len);
-      for (uint32_t i = 0; i < b.len; i++) {
-        value.heap->text[i] = in->data[b.offset + i];
-      }
-      d->program->strings[d->text + a[0]] = value;
-    }
-    out = emit03(d, op == V3_STRING ? ZX_OP_STRING : ZX_OP_LUA_STRING, 2);
+    require03(in, n == 1 && type == V3_TEXT, "invalid literal type");
+    require03(in, a[0] < d->text, "invalid literal");
+    out = emit03(d, ZX_OP_STRING, 2);
     out[0] = v.slot = reg03(d);
-    out[1] = a[0] + (op == V3_STRING ? 0 : d->text);
+    out[1] = a[0];
     break;
   case V3_CALL: {
     require03(in, n && n <= (UINT32_MAX - 1) / 2 && a[0] < d->program->function_count,
@@ -857,20 +820,6 @@ static void decode_op03(Decode03 *d, int last) {
     out = emit03(d, ZX_OP_LOCAL_NEW, 2);
     out[0] = cell.slot;
     out[1] = VALUE(1, DYN).slot;
-    break;
-  }
-  case V3_TAIL_DYN: {
-    require03(in,
-              !type && n >= 2 && d->signature.pack == 1 && !(a[0] & 1) &&
-                  (!(a[0] & 2) || n > 2) && ((a[0] & 0x7fffffff) >> 2) <= d->text,
-              "invalid dynamic tail call");
-    out = emit03(d, ZX_OP_LUA_TAILCALL, n + 1);
-    uint32_t result = out[0] = reg03(d);
-    out[1] = a[0];
-    for (uint32_t i = 1; i < n; i++) {
-      out[i + 1] = VALUE(i, DYN).slot;
-    }
-    emit03(d, ZX_OP_RETURN, 1)[0] = result;
     break;
   }
   case V3_BOX:
@@ -1225,23 +1174,25 @@ static void promote03(ZxFunction *fn) {
     slots[i] = slots[i] ? locals++ : UINT32_MAX;
   }
   uint32_t *regs = alloc(fn->locals, sizeof *regs);
+  /* Rewrite the entry scope's pairs first, in declaration order, exactly as
+     the function-start scope instruction used to resolve: a promoted local
+     keeps its local encoding, a kept cell becomes a register reference. */
+  if (fn->debug_scope) {
+    for (uint32_t k = 2; k + 1 < fn->debug_scope_len; k += 2) {
+      uint32_t id = fn->debug_scope[k + 1] >> 1;
+      if (slots[id] == UINT32_MAX) {
+        if (!regs[id]) {
+          regs[id] = ++fn->registers;
+        }
+        fn->debug_scope[k + 1] = (regs[id] - 1) << 1;
+      } else {
+        fn->debug_scope[k + 1] = (slots[id] << 1) | 1;
+      }
+    }
+  }
   for (uint32_t i = 0; i < fn->length; i++) {
     ZxInstruction *op = &fn->code[i];
     uint32_t *slot;
-    if (op->op == ZX_OP_LUA_DEBUG_SCOPE) {
-      for (uint32_t k = 3; k < op->count; k += 2) {
-        uint32_t id = op->args[k] >> 1;
-        if (slots[id] == UINT32_MAX) {
-          if (!regs[id]) {
-            regs[id] = ++fn->registers;
-          }
-          op->args[k] = (regs[id] - 1) << 1;
-        } else {
-          op->args[k] = (slots[id] << 1) | 1;
-        }
-      }
-      continue;
-    }
     if (op->op == ZX_OP_LOCAL_NEW || op->op == ZX_OP_LOCAL_SET) {
       slot = &op->args[0];
     } else if (op->op == ZX_OP_LOCAL_GET || op->op == ZX_OP_CELL_LOCAL) {

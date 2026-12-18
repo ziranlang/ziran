@@ -39,6 +39,9 @@ class PackageError(Exception):
 
 IMAGE_VERSION = 1
 IMAGE_FORMAT = f"ZX{IMAGE_VERSION:02d}"
+# Header revisions the reader accepts: 1 = untyped images, 2 = images with
+# an inferred descriptor table (see zx_image_is_current in src/zx/image.h).
+IMAGE_REVISIONS = (1, 2)
 
 NAME_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
 ENTRY_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9_-]*$")

@@ -442,7 +442,13 @@ static uint32_t entry_next(ZxProgram *p, uint32_t at) {
     next = at + 2;
     break;
   case ZX_TYPE_FUNCTION:
-    next = at + 4 + p->descriptors[at + 1];
+    /* A signature with optional parameters carries one extra word of
+       per-parameter optional bits behind its flags. */
+    next = at + 4 + p->descriptors[at + 1] +
+           ((p->descriptors[at + 3 + p->descriptors[at + 1]] &
+             ZX_TYPE_FN_PARAM_FLAGS)
+                ? 1
+                : 0);
     break;
   case ZX_TYPE_UNION:
     next = at + 2 + p->descriptors[at + 1];
@@ -496,14 +502,48 @@ static void record_ref(void *ctx, uint32_t pos) {
   p->descriptor_strings[p->descriptor_string_count++] = pos;
 }
 
-/* One walk over the finished table, recording the word positions that
-   carry string indices so the linker can rebase them without parsing
-   descriptors again. */
-static void record_string_refs(ZxProgram *p) {
+/* One walk over the whole table, recording every word position that carries
+   a string index so the linker can keep and rebase them. Rebuilt from
+   scratch before linking: capture-time and import-time recording would miss
+   whichever table words were appended after their own pass. */
+void type_records_refresh_string_refs(ZxProgram *p) {
+  free(p->descriptor_strings);
+  p->descriptor_strings = NULL;
+  p->descriptor_string_count = 0;
   if (!p->descriptor_words) {
     return;
   }
   walk_string_refs(p, p, record_ref);
+}
+
+/* The descriptor offsets of every named type the declared text captured
+   (interfaces and type aliases), deduplicated, as a malloc'd array the
+   caller frees. The views treat these as extra roots so a declared public
+   type prints even when no export references it. */
+uint32_t *type_records_declared(TypeRecorder *r, uint32_t *count) {
+  uint32_t *offsets = NULL, n = 0, capacity = 0;
+  for (uint32_t i = 0; i < r->decl_count; i++) {
+    if (r->decl_state[i] != 2) {
+      continue;
+    }
+    int duplicate = 0;
+    for (uint32_t k = 0; k < n; k++) {
+      if (offsets[k] == r->decl_offsets[i]) {
+        duplicate = 1;
+        break;
+      }
+    }
+    if (duplicate) {
+      continue;
+    }
+    if (n == capacity) {
+      capacity = capacity ? capacity * 2 : 8;
+      offsets = grow(offsets, capacity, sizeof *offsets);
+    }
+    offsets[n++] = r->decl_offsets[i];
+  }
+  *count = n;
+  return offsets;
 }
 
 void type_records_finish(TypeRecorder *r) {
@@ -511,7 +551,6 @@ void type_records_finish(TypeRecorder *r) {
     return;
   }
   r->p->descriptor_count = r->count_base + r->entries;
-  record_string_refs(r->p);
   free(r->offsets);
   free(r->lens);
   free(r->slots);
@@ -737,7 +776,7 @@ static uint32_t decl_record(DeclParser *d, const char *name, const char **fields
 }
 
 static uint32_t decl_signature(DeclParser *d, uint32_t *params, size_t count,
-                               uint32_t result) {
+                               uint32_t result, uint32_t optional_mask) {
   uint32_t mark = d->r->pending_count;
   emit(d->r, ZX_TYPE_FUNCTION);
   emit(d->r, (uint32_t)count);
@@ -745,7 +784,10 @@ static uint32_t decl_signature(DeclParser *d, uint32_t *params, size_t count,
     emit(d->r, params[i]);
   }
   emit(d->r, result);
-  emit(d->r, 0);
+  emit(d->r, optional_mask ? ZX_TYPE_FN_PARAM_FLAGS : 0u);
+  if (optional_mask) {
+    emit(d->r, optional_mask);
+  }
   return intern_at(d->r, mark);
 }
 
@@ -806,7 +848,7 @@ static uint32_t decl_type(DeclParser *d);
 static uint32_t decl_union(DeclParser *d);
 
 /* One parameter: "[...][readonly] name[?]: Type". */
-static uint32_t decl_param(DeclParser *d) {
+static uint32_t decl_param(DeclParser *d, uint32_t *optional) {
   decl_skip(d);
   if (d->p[0] == '.' && d->p[1] == '.' && d->p[2] == '.') {
     d->p += 3;
@@ -821,14 +863,18 @@ static uint32_t decl_param(DeclParser *d) {
   }
   decl_skip(d);
   if (*d->p == '?') {
+    *optional = 1;
     d->p++;
   }
   decl_expect(d, ':');
   return decl_union(d);
 }
 
-/* A parameter list, shared by function types, methods and signatures. */
-static size_t decl_params(DeclParser *d, uint32_t *params, size_t max) {
+/* A parameter list, shared by function types, methods and signatures.
+   Optional parameters pack into a mask the descriptor carries beside the
+   flags word. */
+static size_t decl_params(DeclParser *d, uint32_t *params, size_t max,
+                          uint32_t *optional_mask) {
   size_t count = 0;
   decl_skip(d);
   if (*d->p == ')') {
@@ -838,7 +884,12 @@ static size_t decl_params(DeclParser *d, uint32_t *params, size_t max) {
     if (count == max) {
       zx_error("declared type text has too many parameters");
     }
-    params[count++] = decl_param(d);
+    uint32_t optional = 0;
+    params[count] = decl_param(d, &optional);
+    if (optional) {
+      *optional_mask |= 1u << count;
+    }
+    count++;
     decl_skip(d);
     if (*d->p == ',') {
       d->p++;
@@ -878,7 +929,10 @@ static void decl_members(DeclParser *d, const char ***fields, uint32_t **types,
       (*types)[*count] = decl_union(d);
       (*optional)[*count] = 1;
       (*count)++;
-      decl_expect(d, ';');
+      decl_skip(d);
+      if (*d->p == ';') {
+        d->p++;
+      }
       continue;
     }
     if (decl_accept(d, "readonly")) {
@@ -895,11 +949,12 @@ static void decl_members(DeclParser *d, const char ***fields, uint32_t **types,
       /* A method reads as a function-typed property. */
       d->p++;
       uint32_t params[64];
-      size_t params_count = decl_params(d, params, 64);
+      uint32_t optional_mask = 0;
+      size_t params_count = decl_params(d, params, 64, &optional_mask);
       decl_expect(d, ')');
       decl_expect(d, ':');
       (*types)[*count] =
-          decl_signature(d, params, params_count, decl_union(d));
+          decl_signature(d, params, params_count, decl_union(d), optional_mask);
       (*fields)[*count] = name;
       (*optional)[*count] = 0;
       (*count)++;
@@ -1030,11 +1085,14 @@ static uint32_t decl_primary(DeclParser *d) {
     if (scan[0] == '=' && scan[1] == '>') {
       d->p = save + 1;
       uint32_t params[64];
-      size_t count = decl_params(d, params, 64);
+      uint32_t optional_mask = 0;
+      size_t count = decl_params(d, params, 64, &optional_mask);
       decl_expect(d, ')');
       decl_expect(d, '=');
       decl_expect(d, '>');
-      return decl_signature(d, params, count, decl_type(d));
+      /* The arrow's return type extends as far as TypeScript's: a `|`
+         after it belongs to the return union, not the enclosing one. */
+      return decl_signature(d, params, count, decl_union(d), optional_mask);
     }
     /* A parenthesized type. */
     d->p = save + 1;
@@ -1082,7 +1140,13 @@ static uint32_t decl_primary(DeclParser *d) {
   if (!strcmp(text, "string")) return scalar(d->r, 3);
   if (!strcmp(text, "number")) return scalar(d->r, 1);
   if (!strcmp(text, "boolean")) return scalar(d->r, 2);
-  if (!strcmp(text, "void") || !strcmp(text, "undefined")) return scalar(d->r, 0);
+  if (!strcmp(text, "void")) return scalar(d->r, 0);
+  /* Declared undefined keeps its own kind so nullable unions render
+     faithfully; void stays the absent result. */
+  if (!strcmp(text, "undefined")) return scalar(d->r, ZX_TYPE_UNDEFINED);
+  /* A declared unknown reads as unknown; the opaque scalar (13) stays the
+     honest dynamic boundary inference records. */
+  if (!strcmp(text, "unknown")) return scalar(d->r, ZX_TYPE_TOP);
   if (!strcmp(text, "null")) return scalar(d->r, 7);
   if (!strcmp(text, "Uint8Array") || !strcmp(text, "ArrayBuffer") ||
       !strcmp(text, "Buffer"))
@@ -1090,7 +1154,7 @@ static uint32_t decl_primary(DeclParser *d) {
   if (!strcmp(text, "true") || !strcmp(text, "false")) {
     return decl_literal(d, 2, text);
   }
-  if (!strcmp(text, "any") || !strcmp(text, "unknown") || !strcmp(text, "never") ||
+  if (!strcmp(text, "any") || !strcmp(text, "never") ||
       !strcmp(text, "object") || !strcmp(text, "symbol") || !strcmp(text, "bigint"))
     return scalar(d->r, ZX_TYPE_UNKNOWN);
   if (*d->p == '<') {
@@ -1240,7 +1304,8 @@ static void decl_declaration(DeclParser *d) {
     char *name = source_text(&d->f->arena, begin, length);
     decl_expect(d, '(');
     uint32_t params[64];
-    size_t count = decl_params(d, params, 64);
+    uint32_t optional_mask = 0;
+    size_t count = decl_params(d, params, 64, &optional_mask);
     decl_expect(d, ')');
     decl_expect(d, ':');
     uint32_t result = decl_union(d);
@@ -1248,7 +1313,25 @@ static void decl_declaration(DeclParser *d) {
     if (*d->p == ';') {
       d->p++;
     }
-    decl_sign(d, name, decl_signature(d, params, count, result));
+    decl_sign(d, name, decl_signature(d, params, count, result, optional_mask));
+    return;
+  }
+  if (decl_accept(d, "const")) {
+    /* A C module publishes a typed constant beside its export: the named
+       record replaces what inference captured for the export. */
+    const char *begin;
+    size_t length;
+    if (!decl_word(d, &begin, &length)) {
+      zx_error("declared type text expected a constant name");
+    }
+    char *name = source_text(&d->f->arena, begin, length);
+    decl_skip(d);
+    decl_expect(d, ':');
+    decl_sign(d, name, decl_union(d));
+    decl_skip(d);
+    if (*d->p == ';') {
+      d->p++;
+    }
     return;
   }
   zx_error("declared type text expected interface, type or function near \"%.16s\"",
@@ -1480,7 +1563,8 @@ typedef struct {
 
 static void merge_ref(void *ctx, uint32_t pos) {
   MergeRefs *w = ctx;
-  uint32_t *word = &w->p->descriptors[w->base + pos];
+  uint32_t at = w->base + pos;
+  uint32_t *word = &w->p->descriptors[at];
   *word = w->resolve(w->ctx, *word);
 }
 
@@ -1559,6 +1643,8 @@ static Type *read_type(TypeViews *r, uint32_t at) {
     if (kind == ZX_TYPE_BYTES) {
       t = frontend_primitive(r->f, ZX_OBJECT);
       t->library_name = "Uint8Array";
+    } else if (kind == ZX_TYPE_UNDEFINED) {
+      t = frontend_primitive(r->f, ZX_VOID);
     } else if (kind > ZX_PROMISE) {
       /* The opaque scalar is the dynamic boundary: read it as any. */
       t = frontend_primitive(r->f, TYPE_ANY);
@@ -1591,8 +1677,15 @@ static Type *read_type(TypeViews *r, uint32_t at) {
   case ZX_TYPE_FUNCTION: {
     uint32_t count = p->descriptors[at + 1];
     uint32_t flags_at = at + 3 + count;
-    int packed = flags_at < p->descriptor_words &&
-                 (p->descriptors[flags_at] & 2) != 0;
+    uint32_t flags = flags_at < p->descriptor_words ? p->descriptors[flags_at] : 0;
+    int packed = (flags & 2) != 0;
+    /* Bit 4 announces a word of per-parameter optional bits right after
+       the flags; optionals trail, so the first set bit ends the required
+       prefix. Readers that predate the bit skip it. */
+    uint32_t pflags = (flags & ZX_TYPE_FN_PARAM_FLAGS) &&
+                              flags_at + 1 < p->descriptor_words
+                          ? p->descriptors[flags_at + 1]
+                          : 0;
     t = frontend_primitive(r->f, ZX_FUNCTION);
     if (packed) {
       /* The packed-arguments bit: the callable takes raw arguments of any
@@ -1602,7 +1695,14 @@ static Type *read_type(TypeViews *r, uint32_t at) {
       t->required = 0;
     } else {
       t->arity = count;
-      t->required = count;
+      uint32_t required = count;
+      for (uint32_t k = 0; k < count; k++) {
+        if (pflags & (1u << k)) {
+          required = k;
+          break;
+        }
+      }
+      t->required = required;
     }
     t->parameters = source_alloc(&r->f->arena,
                                  (count ? count : 1) * sizeof *t->parameters);

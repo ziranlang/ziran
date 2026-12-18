@@ -35,6 +35,17 @@ uint32_t type_records_signature(TypeRecorder *, const char *name);
 /* Frees the capture map. The descriptor table stays on the program. */
 void type_records_finish(TypeRecorder *);
 
+/* Rebuilds the program's list of descriptor word positions that carry
+   string indices. The linker calls it before string compaction so names
+   from capture and from merged imports alike are kept and rebased. */
+void type_records_refresh_string_refs(ZxProgram *);
+
+/* The descriptor offsets of every named type the declared text captured,
+   deduplicated, as a malloc'd array the caller frees. The views treat
+   these as extra roots so a declared public type prints even when no
+   export references it. */
+uint32_t *type_records_declared(TypeRecorder *, uint32_t *count);
+
 /* Prints every typed export of the root module from the descriptor table. */
 void type_records_dump(ZxRuntime *, FILE *out);
 

@@ -29,6 +29,17 @@ enum {
 };
 #define ZX_TYPE_BYTES 12
 #define ZX_TYPE_UNKNOWN 13
+/* Declared public types also write the undefined scalar, so an optional
+   member reads back as undefined rather than void, and the TypeScript top
+   type `unknown`, distinct from the dynamic boundary 13. */
+#define ZX_TYPE_UNDEFINED 14
+#define ZX_TYPE_TOP 15
+
+/* Function descriptor flags bit 4: a word of per-parameter optional bits
+   (one bit per parameter, set for optional, trailing parameters first)
+   follows the flags word. Readers that predate the bit skip flags values
+   above 3. */
+#define ZX_TYPE_FN_PARAM_FLAGS 0x10u
 
 /* The common instruction fits in one word. Extended counts retain the full
    operand range, with one canonical encoding for each size. */

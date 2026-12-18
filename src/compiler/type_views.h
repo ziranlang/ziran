@@ -12,6 +12,12 @@
 #include "../zx/runtime.h"
 
 void type_views_ts(ZxRuntime *, FILE *out);
+
+/* The TypeScript view with extra descriptor roots: a C module's declared
+   public types print even when no export references them. */
+void type_views_ts_roots(ZxRuntime *, FILE *out, const uint32_t *roots,
+                         uint32_t root_count);
+
 void type_views_header(ZxRuntime *, FILE *out);
 void type_views_lua(ZxRuntime *, FILE *out);
 void type_views_python(ZxRuntime *, FILE *out);

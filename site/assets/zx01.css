@@ -469,3 +469,181 @@
     font-size: 1.8rem;
   }
 }
+
+.zx01-actions {
+  margin: 0.9rem 0 0;
+}
+
+.zx01-pdf {
+  display: inline-block;
+  padding: 0.42rem 0.9rem;
+  border: 1px solid var(--line, #ccd6d0);
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--ink, #17211c);
+  background: var(--card, #fff);
+}
+
+.zx01-pdf:hover {
+  border-color: var(--accent, #2c5f4a);
+  color: var(--accent, #2c5f4a);
+}
+
+.zx01-pdf-hint {
+  margin-left: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--muted, #5b6b62);
+}
+
+/* Targets: one image, every target. */
+.zx01-targets {
+  max-width: 640px;
+  margin: 0.5rem auto 0;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.zx01-image-chip {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  display: grid;
+  gap: 0.1rem;
+  justify-items: center;
+  border: 1px solid var(--site-line);
+  border-radius: 8px;
+  background: var(--site-surface);
+  padding: 0.45rem 1rem;
+  text-align: center;
+}
+.zx01-image-chip b {
+  font-size: 0.95rem;
+}
+.zx01-image-chip span {
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--site-muted);
+}
+.zx01-image-chip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  background: var(--site-line);
+}
+.zx01-target-grid {
+  position: relative;
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+/* The distributor line meets each card's stub: equal columns put their
+ * centers half a gap (7px) inside the 25%/75% marks. */
+.zx01-target-grid::before {
+  content: "";
+  position: absolute;
+  top: -14px;
+  left: calc(25% - 3.5px);
+  right: calc(25% - 3.5px);
+  height: 2px;
+  background: var(--site-line);
+}
+.zx01-target {
+  position: relative;
+  border: 1px solid var(--site-line);
+  border-radius: 8px;
+  background: var(--site-surface);
+  padding: 0.55rem 0.75rem 0.45rem;
+}
+.zx01-target::before {
+  content: "";
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  margin-left: -1px;
+  width: 2px;
+  height: 14px;
+  background: var(--site-line);
+}
+.zx01-target h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+}
+.zx01-target p {
+  margin: 0.15rem 0;
+  font-size: 0.82rem;
+  color: var(--site-muted);
+}
+.zx01-target b {
+  color: var(--site-ink);
+  font-weight: 600;
+  margin-right: 0.2rem;
+}
+.zx01-target code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.78rem;
+  color: var(--site-ink);
+}
+.zx01-targets figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--site-muted);
+}
+
+@media print {
+  .site-header, footer, .skip-link, .zx01-detail, .zx01-ops-wrap input,
+  .zx01-ops-count, .zx01-actions, .zx01-facts {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  .zx01 h1 {
+    font-size: 22pt;
+  }
+  .zx01 h2 {
+    page-break-after: avoid;
+  }
+  .zx01 section {
+    break-inside: auto;
+  }
+  .zx01 tr, .zx01 .zx01-chip {
+    break-inside: avoid;
+  }
+  .zx01 pre {
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  /* The full byte table must print: lift the screen-only scroll box. */
+  .zx01-hex {
+    max-height: none;
+    overflow: visible;
+  }
+  .zx01-row {
+    break-inside: avoid;
+  }
+  .zx01-target-grid,
+  .zx01-target,
+  .zx01-image-chip {
+    break-inside: avoid;
+  }
+  .zx01 svg {
+    max-width: 100%;
+    height: auto;
+  }
+  details {
+    display: block;
+  }
+  details > summary {
+    list-style: none;
+  }
+  details[open] > summary::after,
+  details > summary::after {
+    content: "";
+  }
+}

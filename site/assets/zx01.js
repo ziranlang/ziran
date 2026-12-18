@@ -1,5 +1,19 @@
 // ZX01 specification page: byte view, diagram and record cross-highlighting.
 (() => {
+  // Printing expands every section so no content hides behind a closed details.
+  const openStates = [];
+  window.addEventListener("beforeprint", () => {
+    openStates.length = 0;
+    for (const item of document.querySelectorAll("details")) {
+      openStates.push(item.open);
+      item.open = true;
+    }
+  });
+  window.addEventListener("afterprint", () => {
+    const items = document.querySelectorAll("details");
+    for (let index = 0; index < items.length; index++) items[index].open = openStates[index];
+  });
+
   const hex = document.getElementById("zx01-hex");
   const detail = document.getElementById("zx01-detail");
   if (!hex || !detail) return;

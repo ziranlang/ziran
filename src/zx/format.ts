@@ -8,9 +8,10 @@ export function isCurrentZxImage(bytes: Uint8Array): boolean {
     return false;
   }
   const header = new DataView(bytes.buffer, bytes.byteOffset, 16);
+  const revision = header.getUint32(4, true);
   return (
     header.getUint32(0, true) === 0x3130585a &&
-    header.getUint32(4, true) === 1 &&
+    (revision === 1 || revision === 2) &&
     header.getUint32(8, true) === bytes.length &&
     header.getUint32(12, true) === 0
   );

@@ -4042,7 +4042,7 @@ static Type *call(Check *c, Node *n, Type *context) {
    * language. All parameters it does declare still receive normal checks. */
   int invalid_arguments =
       expanded < required ||
-      (!(n->flags & F_DECORATOR) && !fn->rest &&
+      (!(n->flags & F_DECORATOR) && !fn->rest && !fn->takes_arguments &&
        (expanded > fn->arity || (open_spread && expanded == fn->arity)));
   if (invalid_arguments && open_spread) {
     source_diagnostic(open_spread->source, open_spread->start,

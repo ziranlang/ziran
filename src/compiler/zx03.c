@@ -2158,8 +2158,19 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     imports[i] = slots(p->string_count);
   }
   Graph graph = {0}, *g = &graph;
+  /* Rev 2 marks images whose exports carry public type descriptors; an
+     untyped image keeps today's exact bytes. */
+  int typed = 0;
+  for (uint32_t i = 0; i < p->module_count && !typed; i++) {
+    for (uint32_t j = 0; j < p->modules[i].export_count; j++) {
+      if (p->modules[i].exports[j].descriptor != NONE) {
+        typed = 1;
+        break;
+      }
+    }
+  }
   push(g, zx_image_word((const unsigned char *)ZX_IMAGE_MAGIC));
-  push(g, ZX_IMAGE_VERSION);
+  push(g, typed ? ZX_IMAGE_REV_TYPES : ZX_IMAGE_VERSION);
   push(g, 0);
   push(g, 0);
   uint32_t *literals = slots(p->string_count), *signatures = slots(p->function_count);
@@ -2359,6 +2370,12 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
       }
     }
   }
+  /* The public type descriptor table, parsed by the same reader walk that
+     takes the signatures table. */
+  push(g, p->descriptor_count);
+  for (uint32_t i = 0; i < p->descriptor_words; i++) {
+    push(g, p->descriptors[i]);
+  }
   push(g, import_count);
   uint32_t id = 0;
   for (int i = 0; i < 3; i++) {
@@ -2391,7 +2408,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
       ZxExport *e = &m->exports[j];
       push(g, e->name);
       push(g, e->slot);
-      push(g, NONE);
+      push(g, e->descriptor);
     }
   }
   /* Number adapters in the same stable order used for body emission. */

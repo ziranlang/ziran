@@ -86,8 +86,7 @@ int package_has_mapping(Frontend *frontend, const char *import);
 ZxValue package_globals(Frontend *frontend);
 int package_project_source(Frontend *frontend, const char *path);
 char *package_resolve(Frontend *frontend, const char *import, PackageImport kind);
-char *package_type_interface(Frontend *frontend, const char *image,
-                             const char **image_origin);
+const char *package_image_origin(Frontend *frontend, const char *image);
 int package_command(int argc, char **argv);
 
 #endif

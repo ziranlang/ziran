@@ -67,5 +67,5 @@ void driver_natives(Driver *, const char *target, FILE *header, ZxValue initiali
                     HostProviders *);
 void driver_inspect(Driver *, const ZxImageLayout *, const unsigned char *, int);
 void driver_inspect_html(const char *, size_t);
-void driver_declarations(Driver *, const char *, const char *, size_t);
+void driver_declarations(Driver *, const char *);
 #endif

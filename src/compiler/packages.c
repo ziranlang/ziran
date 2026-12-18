@@ -681,6 +681,44 @@ static char *image_directory(Arena *arena, const char *lock, const char *name) {
       arena, package_path(arena, package_lock_root(arena, lock), "modules"), name);
 }
 
+/* A single-file package image keeps the published entry's module IDs: the
+   origin maps them back into the package directory. Per-entry images carry
+   IDs relative to the image file itself, so only the flat slug remaps. */
+const char *package_image_origin(Frontend *f, const char *image) {
+  Arena *arena = &f->arena;
+  const char *root = package_find_root(arena, f->entry_dir);
+  if (!root) {
+    return NULL;
+  }
+  const char *modules = package_path(arena, root, "modules");
+  size_t prefix = strlen(modules);
+  if (strncmp(image, modules, prefix) || image[prefix] != '/') {
+    return NULL;
+  }
+  const char *name = image + prefix + 1;
+  const char *owner_end = strchr(name, '/');
+  if (!owner_end) {
+    return NULL;
+  }
+  const char *file = strchr(owner_end + 1, '/');
+  const char *extension = strrchr(owner_end + 1, '.');
+  if (file || !extension || strcmp(extension, ".zx")) {
+    return NULL;
+  }
+  ZxRuntime *r = f->runtime;
+  const char *lock = package_path(arena, root, PACKAGE_LOCK);
+  const char *package = source_text(arena, name, (size_t)(extension - name));
+  ZxValue record = package_field(r, package_lock(r, arena, lock), package);
+  if (record.type != ZX_OBJECT || package_local_record(r, record)) {
+    return NULL;
+  }
+  const char *relative = single_image(r, arena, record);
+  if (!relative || !package_subpath(relative)) {
+    return NULL;
+  }
+  return package_path(arena, image_directory(arena, lock, package), relative);
+}
+
 char *package_snapshot_directory(Arena *arena, const char *root, const char *stamp) {
   return package_path(
       arena, package_path(arena, package_project_cache(arena, root), "packages"),
@@ -996,65 +1034,6 @@ void package_validate_globals(ZxRuntime *r, Arena *arena, const char *root,
     }
     validate_target(r, arena, root, "globals", name, target, records, links);
   }
-}
-
-char *package_type_interface(Frontend *f, const char *image,
-                             const char **image_origin) {
-  *image_origin = image;
-  Arena *arena = &f->arena;
-  size_t size = strlen(image) + sizeof(".d.ts");
-  char *path = source_alloc(arena, size);
-  snprintf(path, size, "%s.d.ts", image);
-  const char *root = package_find_root(arena, f->entry_dir);
-  if (!root) {
-    return package_exists(path) ? path : NULL;
-  }
-  const char *modules = package_path(arena, root, "modules");
-  size_t prefix = strlen(modules);
-  if (strncmp(image, modules, prefix) || image[prefix] != '/') {
-    return package_exists(path) ? path : NULL;
-  }
-  /* Flat images use the package slug. The cached declaration still uses
-     the original published entry name, which can be different. */
-  const char *name = image + prefix + 1;
-  const char *owner_end = strchr(name, '/');
-  if (!owner_end) {
-    return NULL;
-  }
-  const char *file = strchr(owner_end + 1, '/');
-  const char *extension = strrchr(owner_end + 1, '.');
-  if (!file && (!extension || strcmp(extension, ".zx"))) {
-    return NULL;
-  }
-  ZxRuntime *r = f->runtime;
-  const char *lock = package_path(arena, root, PACKAGE_LOCK);
-  const char *package =
-      source_text(arena, name, (size_t)((file ? file : extension) - name));
-  ZxValue record = package_field(r, package_lock(r, arena, lock), package);
-  if (record.type != ZX_OBJECT || package_local_record(r, record)) {
-    return NULL;
-  }
-  const char *relative = file ? file + 1 : single_image(r, arena, record);
-  if (!relative || !package_subpath(relative)) {
-    return NULL;
-  }
-  /* Module IDs inside a flat image are still relative to the published entry,
-     even when that entry has no declaration file. */
-  if (!file) {
-    *image_origin =
-        package_path(arena, image_directory(arena, lock, package), relative);
-  }
-  size = strlen(relative) + sizeof(".d.ts");
-  path = source_alloc(arena, size);
-  snprintf(path, size, "%s.d.ts", relative);
-  relative = path;
-  ZxValue expected = package_field(r, package_field(r, record, "files"), relative);
-  if (expected.type == ZX_VOID) {
-    return NULL;
-  }
-  path = package_path(arena, package_directory(arena, lock, package), relative);
-  package_verify(path, package_string(r, arena, expected, "interface SHA-256"));
-  return path;
 }
 
 int package_has_mapping(Frontend *f, const char *import) {

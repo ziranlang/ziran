@@ -3614,15 +3614,25 @@ static void emit_helper(CModule *m, int helper, uint32_t index) {
 
 /* ---------- module driver ---------- */
 
-/* Maps a C type onto the TS-visible Type used by imports and declarations.
- * Arithmetic widens to number, pointer-to-function narrows to a ZX function,
- * aggregates stay objects and void functions return undefined. */
+/* Maps a C type onto the host Type captured in the image's descriptor table.
+ * Arithmetic widens to number, complex crosses as its {real, imag} object and
+ * 64-bit integers as {lo, hi}; pointer-to-function narrows to a ZX function,
+ * and everything else crosses the dynamic boundary as a raw word the module's
+ * own code produced, so the host contract stays opaque. */
 Type *c99_host_type(Frontend *f, CType *t) {
   if (t->kind == C_VALUE) {
-    return frontend_primitive(f, TYPE_UNKNOWN);
+    /* A dynamic value crosses the boundary with no static contract,
+       like a Lua export: the checker reads it as any. */
+    return frontend_primitive(f, TYPE_ANY);
   }
   if (c99_is_complex(t)) {
-    return frontend_primitive(f, ZX_OBJECT);
+    Type *host = frontend_primitive(f, ZX_OBJECT);
+    Symbol *real = source_alloc(&f->arena, sizeof *real);
+    Symbol *imag = source_alloc(&f->arena, sizeof *imag);
+    *real = (Symbol){.name = "real", .type = frontend_primitive(f, ZX_NUMBER), .next = imag};
+    *imag = (Symbol){.name = "imag", .type = frontend_primitive(f, ZX_NUMBER)};
+    host->properties = real;
+    return host;
   }
   if (c99_is_wide_integer(t)) {
     Type *host = frontend_primitive(f, ZX_OBJECT);
@@ -3656,69 +3666,7 @@ Type *c99_host_type(Frontend *f, CType *t) {
                                             : c99_host_type(f, fn->base);
     return host;
   }
-  if (t->kind == C_POINTER) {
-    return frontend_primitive(f, ZX_OBJECT);
-  }
-  if (t->kind == C_ARRAY) {
-    return frontend_primitive(f, ZX_OBJECT);
-  }
-  if (t->kind == C_VOID) {
-    return frontend_primitive(f, TYPE_UNKNOWN);
-  }
-  return frontend_primitive(f, ZX_OBJECT);
-}
-
-static void declaration_type(C99 *c, FILE *out, CType *type) {
-  if (c99_is_complex(type)) {
-    fputs("{ real: number; imag: number }", out);
-  } else if (c99_is_wide_integer(type)) {
-    fputs("{ lo: number; hi: number }", out);
-  } else if (c99_is_arithmetic(type) || type->kind == C_ENUM) {
-    fputs("number", out);
-  } else if (function_pointer(type)) {
-    CType *fn = type->kind == C_FUNCTION ? type : type->base;
-    fputc('(', out);
-    for (size_t i = 0; i < fn->param_count; i++) {
-      if (i) {
-        fputs(", ", out);
-      }
-      fprintf(out, "arg%zu: ", i);
-      declaration_type(c, out, fn->params[i]);
-    }
-    fputs(") => ", out);
-    declaration_type(c, out, fn->base);
-  } else {
-    fputs(type->kind == C_VOID ? "void" : "unknown", out);
-  }
-}
-
-/* Every non-static defined C function has a typed import declaration. */
-void c99_declarations(C99 *c, FILE *out) {
-  if (c->exports) {
-    frontend_type_declarations(c->frontend, c->module, out);
-    return;
-  }
-  c99_function_declarations(c, out);
-}
-
-void c99_function_declarations(C99 *c, FILE *out) {
-  for (CFn *fn = c->functions; fn; fn = fn->next) {
-    if (!fn->defined || fn->is_static) {
-      continue;
-    }
-    fprintf(out, "export declare function %s(", fn->name);
-    CVar *param = fn->params;
-    for (size_t i = 0; param && i < fn->type->param_count; param = param->next, i++) {
-      if (i) {
-        fprintf(out, ", ");
-      }
-      fprintf(out, "%s: ", param->name ? param->name : "arg");
-      declaration_type(c, out, param->type);
-    }
-    fputs("): ", out);
-    declaration_type(c, out, fn->type->base);
-    fputs(";\n", out);
-  }
+  return frontend_primitive(f, TYPE_UNKNOWN);
 }
 
 /* Builds a synthetic CFn for the module initializer so expression() and

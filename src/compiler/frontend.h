@@ -180,6 +180,4 @@ Type *frontend_rest_type(Frontend *, Type *, Node *pattern, size_t index);
 void frontend_implicit_bindings(Node *pattern);
 Type *frontend_tuple_member(Frontend *, Type *, Node *index);
 void frontend_exports(Frontend *, SourceModule *);
-void frontend_type_declarations(Frontend *, SourceModule *, FILE *);
-void frontend_value_declarations(Frontend *, SourceModule *, FILE *);
 #endif

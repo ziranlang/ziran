@@ -473,9 +473,13 @@ struct ZxProgram {
   ZxModule *modules;
   ZxFunction *functions;
   /* Language-neutral public type descriptors for typed exports: a flat
-     word table of interned entries, one entry's index being its offset. */
+     word table of interned entries, one entry's index being its offset.
+     descriptor_strings holds the table word positions that carry string
+     indices (UINT32_MAX for no name), so the linker can rebase them. */
   uint32_t descriptor_count, descriptor_words;
   uint32_t *descriptors;
+  uint32_t descriptor_string_count;
+  uint32_t *descriptor_strings;
   /* Resident image bytes: when set, undecoded function bodies and resource
      payloads read this image in place. The runtime releases the mapping and
      the retained decode tables (`reader`) at disposal. */

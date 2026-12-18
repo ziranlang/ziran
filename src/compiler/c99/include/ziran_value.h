@@ -5,14 +5,11 @@
 
 typedef __zx_value zx_value;
 
-/* Public bindings for static void zx_module_init(void). Types are read only by
- * the compiler. The same value slots serve C, Lua and TypeScript callers. */
-void __zxv_export(const char *name, zx_value value, const char *signature);
-void __zxv_types(const char *declarations);
-void __zxv_type_source(const char *declaration, ...);
+/* Public bindings for static void zx_module_init(void). Public types are
+ * inferred from the exported definitions and recorded in the image's
+ * descriptor table. The same value slots serve C, Lua and TypeScript callers. */
+void __zxv_export(const char *name, zx_value value);
 #define zxv_export __zxv_export
-#define zxv_types __zxv_types
-#define zxv_type_source __zxv_type_source
 
 zx_value __zxv_regexp(zx_value source, zx_value flags);
 zx_value __zxv_new_map(zx_value entries);

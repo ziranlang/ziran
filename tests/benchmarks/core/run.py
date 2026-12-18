@@ -142,7 +142,7 @@ def main():
                 'ZIRAN_HEAP_PROFILE', 'ZIRAN_EXECUTION_PROFILE', 'ZIRAN_CPU_PROFILE',
                 'ZIRAN_MODULE_PROFILE', 'ZIRAN_ZX01_JIT', 'ZIRAN_ZX01_TRAIN', 'ZIRAN_ZX01_PROFILE'):
         os.environ.pop(key, None)
-    os.environ.update(HARMONY_DESKTOP_RECOVERY='0', ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(ROOT / 'build'),
+    os.environ.update(HARMONY_DESKTOP_RECOVERY='0', ZIRAN_ROOT=str(ROOT),
                       OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1')
     subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], check=True)
     with tempfile.TemporaryDirectory(prefix='zx-core-') as temp:

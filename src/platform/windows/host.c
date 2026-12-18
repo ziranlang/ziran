@@ -55,7 +55,7 @@ char *zx_windows_appdata(void) {
 /* Resolve before adding the extended-length prefix: that namespace does not
    interpret relative components or forward slashes. */
 WCHAR *zx_windows_path(const char *path) {
-  if (!*path) {
+  if (!path || !*path) {
     SetLastError(ERROR_PATH_NOT_FOUND);
     return NULL;
   }

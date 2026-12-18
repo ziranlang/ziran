@@ -3,7 +3,7 @@ import {
   pasteResult,
   beginText,
   textResult
-} from "../../modules/clipboard/api.c";
+} from "ziran/clipboard/api.c";
 
 export function startPaste() {
   return beginPaste();

@@ -1,4 +1,4 @@
-import "../../../modules/wasm4/console.c";
+import "ziran/wasm4/console.c";
 import { draw, reset, checksum } from "./cart.c";
 
 export function clear() {

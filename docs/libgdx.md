@@ -93,7 +93,7 @@ From a TypeScript file under `examples/gdx/`, import the SDK source directly.
 
 ```ts
 import { print } from "ziran";
-import { Rectangle, Vector2 } from "../../modules/gdx/gdx.c";
+import { Rectangle, Vector2 } from "ziran/gdx/gdx.c";
 
 export function main() {
   const position = new Vector2(3, 4);
@@ -114,9 +114,9 @@ aspect ratio, and write position or size into a supplied vector. These operation
 mutate their receiver except for queries and output-vector getters.
 
 [Java source](java.md) imports `com.badlogic.gdx.math.Vector2` and
-`com.badlogic.gdx.math.Rectangle`. Lua uses `require("../../modules/gdx/gdx.c")`
+`com.badlogic.gdx.math.Rectangle`. Lua uses `require("ziran/gdx/gdx.c")`
 and calls `gdx.Vector2(3, 4)` and `v.len()` with dot syntax. C uses
-`zxv_import("../../modules/gdx/gdx.c", "Vector2")` and `zxv_call2`.
+`zxv_import("ziran/gdx/gdx.c", "Vector2")` and `zxv_call2`.
 Each language calls the same typed C exports. See the
 [generated declarations](https://git.waozi.xyz/ziran/gdx/src/branch/master/gdx.d.ts)
 for the method list.

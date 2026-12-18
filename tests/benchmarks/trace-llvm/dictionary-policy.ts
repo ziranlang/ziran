@@ -6,7 +6,7 @@ import {
   primitiveHash,
   primitiveEqual,
   dispatch
-} from "../../../modules/python/dictionary.c";
+} from "ziran/python/dictionary.c";
 
 // Direct C99 consumer: injected policy remains observable even for strings.
 // This is a semantic regression, not a native-entry/performance assertion.

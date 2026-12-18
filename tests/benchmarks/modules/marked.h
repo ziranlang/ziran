@@ -1,6 +1,6 @@
 #include "sampling.h"
 
-#define MARKED(name) zx_import("../../../modules/text/marked", #name)
+#define MARKED(name) zx_import("ziran/text/marked", #name)
 
 static int parse_edits(int incremental) {
   Value document = zx_call(MARKED(createDocument));
@@ -57,7 +57,7 @@ static int parse_document(void) {
                      "\"\n");
   }
   double bytes =
-      zx_number(zx_call(zx_import("../../../modules/text/utf8", "byteLength"), source));
+      zx_number(zx_call(zx_import("ziran/text/utf8", "byteLength"), source));
   Value html = zx_undefined();
   for (int sample = -WARMUP; sample < SAMPLES; sample++) {
     int count = 0;

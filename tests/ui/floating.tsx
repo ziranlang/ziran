@@ -1,6 +1,6 @@
 import { signal } from "ziran";
-import { Dialog } from "../../modules/ui/dialog";
-import { Popover } from "../../modules/ui/popover";
+import { Dialog } from "ziran/ui/dialog";
+import { Popover } from "ziran/ui/popover";
 
 const first = signal(true),
   second = signal(false),

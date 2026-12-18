@@ -1,6 +1,6 @@
 /* Standalone C99 caller. No ZX, GLib or spreadsheet engine. */
-#include "../../modules/formula/axis.h"
-#include "../../modules/formula/decimal.h"
+#include "ziran/formula/axis.h"
+#include "ziran/formula/decimal.h"
 #include <assert.h>
 #include <string.h>
 

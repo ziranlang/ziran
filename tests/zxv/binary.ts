@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { data, type Compression } from "../../modules/love/love.ts";
+import { data, type Compression } from "ziran/love/love.ts";
 
 function check(ok: boolean) {
   if (!ok) {

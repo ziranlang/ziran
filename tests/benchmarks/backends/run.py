@@ -251,7 +251,7 @@ def benchmark(work, args):
             report['modes'][engine]['arm_qemu_sha256'] = digest(arm)
     reference = fixture.read_text().replace('import { print } from "ziran";', 'const print = console.log;')
     if args.effects:
-        reference = reference.replace('import { encodeHex } from "../../../modules/bytes/hex";',
+        reference = reference.replace('import { encodeHex } from "ziran/bytes/hex";',
                                       'const encodeHex = bytes => Buffer.from(bytes).toString("hex");')
     source = work / 'reference.mts'
     source.write_text(reference + '\nmain();\n')

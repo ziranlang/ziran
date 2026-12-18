@@ -1,4 +1,4 @@
-local errors = require("../../modules/python/exceptions.c").types
+local errors = require("ziran/python/exceptions.c").types
 assert(errors.ValueError.__name__ == "ValueError")
 assert(errors.ValueError.__base__.__name__ == "Exception")
 for _, key in ipairs({"name", "length", "prototype"}) do

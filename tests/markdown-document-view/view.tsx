@@ -1,6 +1,6 @@
 import { verify } from "./consumer";
 import { readme } from "./fixture";
-import { MarkdownView } from "../../modules/ui/markdown";
+import { MarkdownView } from "ziran/ui/markdown";
 import mark from "./images/mark.png";
 
 verify();

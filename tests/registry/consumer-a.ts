@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { installedApi, requestInstalledApp } from "../../modules/app/installed";
+import { installedApi, requestInstalledApp } from "ziran/app/installed";
 
 export function main() {
   const identity = installedApi(requestInstalledApp("probe", 1, "api"), "probe");

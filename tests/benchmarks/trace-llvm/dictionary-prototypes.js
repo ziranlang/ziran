@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { primitiveHash } from "../../../modules/python/dictionary.c";
+import { primitiveHash } from "ziran/python/dictionary.c";
 
 const events = [];
 

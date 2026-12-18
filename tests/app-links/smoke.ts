@@ -1,11 +1,11 @@
-import type { LinkProvider } from "../../modules/app/links";
+import type { LinkProvider } from "ziran/app/links";
 import { print } from "ziran";
 import {
   validLinkName,
   roundSeconds,
   encodeLinkEdit,
   createLinkService
-} from "../../modules/app/links";
+} from "ziran/app/links";
 
 function check(v: boolean) {
   if (!v) {

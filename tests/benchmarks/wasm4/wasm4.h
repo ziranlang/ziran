@@ -1,1 +1,1 @@
-#include "../../../modules/wasm4/wasm4.h"
+#include "ziran/wasm4/wasm4.h"

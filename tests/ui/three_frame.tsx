@@ -1,5 +1,5 @@
 import { native, signal } from "ziran";
-import { Canvas } from "../../modules/three/fiber";
+import { Canvas } from "ziran/three/fiber";
 
 const collect = native("test.collect") as (value: any) => any;
 const time = signal<number>(0);

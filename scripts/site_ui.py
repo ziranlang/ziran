@@ -1,7 +1,12 @@
-"""Build /ui, the chooser page for every way to build a UI with Ziran."""
+"""Build /ui, the chooser page for every UI framework with a live example."""
 
 import json
 import re
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
 
 from html import escape
 from string import Template
@@ -31,7 +36,6 @@ PREVIEW_PAGES = {
 # coverage live examples list, so /ui, /coverage, /mui and /cui agree.
 LINKS = {
     'react': ('/examples/react', 'Open the live example'),
-    'react-dom': ('/examples/react', 'Live in the React example'),
     'mui': ('/mui#showcase', 'Open Material live'),
     'cui': ('/cui/playground', 'Open the playground'),
     'three': ('/examples/three', 'Open the live example'),
@@ -44,8 +48,6 @@ LINKS = {
 COMPONENT_LINKS = {
     'mui': ('/mui', 'Component pages'),
     'cui': ('/cui', 'Function reference'),
-    'html': ('/docs/ui-components', 'Component guide'),
-    'css': ('/docs/ui-components', 'Component guide'),
 }
 
 FRAMEWORK_FILES = {
@@ -71,16 +73,49 @@ FRAMEWORK_FILES = {
                 ('Java', 'java', 'Sample.java'), ('Python', 'py', 'sample.py'))),
 }
 
-# One sentence for the frameworks whose detail carries no preview or code.
-BLURBS = {
-    'react-dom': 'Renders React views to the browser DOM. The React example runs through it on the web.',
-    'react-native': 'React components and APIs on native platforms, through the modules/react native bindings.',
-    'tkinter': 'Desktop windows and controls from Python, through the Tkinter and ttk bindings.',
-    'libgdx': 'Java game scenes and UI through the libGDX core module.',
-    'direct2d': 'Direct2D and DirectWrite drawing on Windows through the portable module.',
-    'html': 'The native HTML engine the frameworks above render through on the web.',
-    'css': 'The CSS engine behind layouts, themes and painting on every target.',
-}
+# One sentence per framework without a preview is not needed: every card
+# carries a live, render-checked preview, so there are no blurb-only panels.
+
+
+def live_frameworks() -> set[str]:
+    """Frameworks whose preview page builds and actually renders.
+
+    Serves the built site, loads each preview page in headless Chromium and
+    waits for its preview iframe to report ready. A framework earns a card
+    only through this check, so cards cannot appear without a working
+    live example.
+    """
+    with socket.socket() as probe:
+        probe.bind(('127.0.0.1', 0))
+        port = probe.getsockname()[1]
+    server = subprocess.Popen(
+        [sys.executable, '-m', 'http.server', str(port), '--bind', '127.0.0.1',
+         '--directory', str(SITE)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        base = f'http://127.0.0.1:{port}'
+        for _ in range(50):
+            try:
+                urllib.request.urlopen(f'{base}/styles.css', timeout=1).read(64)
+                break
+            except OSError:
+                time.sleep(0.2)
+        else:
+            raise SystemExit('the preview check server did not start')
+        pages = [page for _, page in PREVIEW_PAGES.values()]
+        check = subprocess.run(
+            ['node', str(ROOT / 'scripts/ui_preview_check.mjs'), base, *pages],
+            capture_output=True, text=True)
+        if check.returncode != 0:
+            raise SystemExit(f'preview render check failed: {check.stderr.strip() or check.stdout.strip()}')
+        ready = {line.split()[1] for line in check.stdout.splitlines() if line.startswith('READY ')}
+        live = {name for name, (_, page) in PREVIEW_PAGES.items() if page in ready}
+        if not live:
+            raise SystemExit('no preview page rendered; refusing to build the chooser')
+        return live
+    finally:
+        server.terminate()
+        server.wait(timeout=5)
 
 
 def preview(name):
@@ -125,10 +160,10 @@ def gallery_code(name):
             ('Lua', 'main.lua', variants['lua']), ('C', 'main.c', variants['c'])]
 
 
-def codes():
+def codes(names):
     return {name: (framework_code(name) if name in FRAMEWORK_FILES
                    else gallery_code(name) if name in ('mui', 'cui') else [])
-            for name in ORDER}
+            for name in names}
 
 
 def card(name, label, scope, first):
@@ -201,12 +236,8 @@ def panel(name, label, scope, url, version, sources, first):
   </div>
   <div class="ui-stage-bar"><span>Live preview</span><button type="button" class="plain" data-reset>Reset</button></div>
 </div>'''
-    blurb = BLURBS.get(name)
     sample = code_tabs(name, sources) if sources else ''
-    if stage or sample:
-        body = f'<div class="ui-detail-grid">{stage}{sample}</div>'
-    else:
-        body = f'<p class="ui-blurb">{escape(blurb or scope)}</p>'
+    body = f'<div class="ui-detail-grid">{stage}{sample}</div>'
     return f'''<section class="ui-detail" role="tabpanel" id="ui-panel-{name}" aria-labelledby="ui-tab-{name}"{"" if first else " hidden"}>
   <div class="ui-detail-head">
     <div>
@@ -242,8 +273,8 @@ PAGE = Template('''<!doctype html>
       <div class="ui-hero">
         <p class="eyebrow">Ziran UI</p>
         <h1>Pick a <em>UI framework</em>.</h1>
-        <p>Every way to build a UI with Ziran, live on this page. Choose one to see
-          its running example and its code.</p>
+        <p>Every card on this page runs live. Choose one to see its running
+          example and its code.</p>
       </div>
       <div class="ui-chooser" role="tablist" aria-label="UI frameworks">
 $cards
@@ -511,11 +542,6 @@ STYLES = '''
       max-height: 30rem;
       overflow-y: auto;
     }
-    .ui-blurb {
-      margin: 0;
-      color: var(--muted);
-      max-width: 44rem;
-    }
     .ui-builtin {
       margin: 2.4rem 0 3rem;
       padding: 1.1rem 1.4rem;
@@ -544,18 +570,22 @@ STYLES = '''
 
 
 def build():
+    live = live_frameworks()
+    names = [name for name in ORDER if name in live]
     cards = '\n'.join(card(name, FRAMEWORKS[name][0], FRAMEWORKS[name][1], index == 0)
-                       for index, name in enumerate(ORDER))
-    sources = codes()
+                       for index, name in enumerate(names))
+    sources = codes(names)
     panels = '\n'.join(panel(name, *FRAMEWORKS[name], sources[name], index == 0)
-                       for index, name in enumerate(ORDER))
+                       for index, name in enumerate(names))
     html = PAGE.substitute(
         description='Choose a way to build a UI with Ziran: a live example and code for '
-                    'React, MUI, CUI, Three.js, LÖVE, raylib and more.',
+                    'React, MUI, CUI, Three.js, LÖVE, xterm.js, raylib and raygui.',
         header=site_header('/ui'), cards=cards, panels=panels)
     html = html.replace('</head>', STYLES + '\n  </head>', 1)
     (SITE / 'ui.html').write_text(html)
-    print(f'Built the UI chooser with {len(ORDER)} frameworks')
+    skipped = [name for name in ORDER if name not in live]
+    note = f' (no live preview: {", ".join(skipped)})' if skipped else ''
+    print(f'Built the UI chooser with {len(names)} live frameworks{note}')
 
 
 if __name__ == '__main__':

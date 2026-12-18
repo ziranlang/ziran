@@ -133,3 +133,17 @@ and dark at 390 and 1440 px.
   site/assets/zx01.css, beforeprint expansion in site/assets/zx01.js, new
   scripts/zx_pdf.mjs, and untracked site/zx01-specification.pdf. site/zx.html
   restored to HEAD so deploys stay clean.
+
+## Live-only cards (main-ui-live-only-1217-1)
+
+- /ui now lists only frameworks whose live example actually renders:
+  react, mui, cui, three, love, xterm, raylib, raygui. React DOM, React
+  Native, Tkinter, libGDX, Direct2D, HTML and CSS are gone until they have
+  a running example on the page.
+- Enforcement lives in site_ui.build(): live_frameworks() serves the built
+  site, loads every PREVIEW_PAGES candidate in headless Chromium
+  (scripts/ui_preview_check.mjs) and waits for its preview iframe to report
+  ready. Only READY frameworks become cards, so a card cannot exist without
+  a live example, and a dead preview drops its own card at build time.
+- Local click-through: all 8 cards render their previews, zero console
+  errors; screenshots checked at 1440 and 390.

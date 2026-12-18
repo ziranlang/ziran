@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="Choose a way to build a UI with Ziran: a live example and code for React, MUI, CUI, Three.js, LÖVE, raylib and more." />
+    <meta name="description" content="Choose a way to build a UI with Ziran: a live example and code for React, MUI, CUI, Three.js, LÖVE, xterm.js, raylib and raygui." />
     <title>Ziran UI frameworks</title>
     <link rel="canonical" href="https://ziran-lang.org/ui" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
@@ -255,11 +255,6 @@
       max-height: 30rem;
       overflow-y: auto;
     }
-    .ui-blurb {
-      margin: 0;
-      color: var(--muted);
-      max-width: 44rem;
-    }
     .ui-builtin {
       margin: 2.4rem 0 3rem;
       padding: 1.1rem 1.4rem;
@@ -356,8 +351,8 @@
       <div class="ui-hero">
         <p class="eyebrow">Ziran UI</p>
         <h1>Pick a <em>UI framework</em>.</h1>
-        <p>Every way to build a UI with Ziran, live on this page. Choose one to see
-          its running example and its code.</p>
+        <p>Every card on this page runs live. Choose one to see its running
+          example and its code.</p>
       </div>
       <div class="ui-chooser" role="tablist" aria-label="UI frameworks">
 <button type="button" role="tab" id="ui-tab-react" class="ui-card" data-framework="react"
@@ -366,22 +361,6 @@
   <span class="ui-card-text">
     <span class="ui-card-name">React</span>
     <span class="ui-card-scope">React API</span>
-  </span>
-</button>
-<button type="button" role="tab" id="ui-tab-react-dom" class="ui-card" data-framework="react-dom"
-  aria-selected="false" aria-controls="ui-panel-react-dom" tabindex="-1"
-  aria-label="React DOM: Browser DOM exports">
-  <span class="ui-card-text">
-    <span class="ui-card-name">React DOM</span>
-    <span class="ui-card-scope">Browser DOM exports</span>
-  </span>
-</button>
-<button type="button" role="tab" id="ui-tab-react-native" class="ui-card" data-framework="react-native"
-  aria-selected="false" aria-controls="ui-panel-react-native" tabindex="-1"
-  aria-label="React Native: Native component exports">
-  <span class="ui-card-text">
-    <span class="ui-card-name">React Native</span>
-    <span class="ui-card-scope">Native component exports</span>
   </span>
 </button>
 <button type="button" role="tab" id="ui-tab-mui" class="ui-card" data-framework="mui"
@@ -416,28 +395,12 @@
     <span class="ui-card-scope">LÖVE API</span>
   </span>
 </button>
-<button type="button" role="tab" id="ui-tab-tkinter" class="ui-card" data-framework="tkinter"
-  aria-selected="false" aria-controls="ui-panel-tkinter" tabindex="-1"
-  aria-label="Tkinter: Tkinter &amp; ttk">
-  <span class="ui-card-text">
-    <span class="ui-card-name">Tkinter</span>
-    <span class="ui-card-scope">Tkinter &amp; ttk</span>
-  </span>
-</button>
 <button type="button" role="tab" id="ui-tab-xterm" class="ui-card" data-framework="xterm"
   aria-selected="false" aria-controls="ui-panel-xterm" tabindex="-1"
   aria-label="xterm.js: xterm.js terminal API">
   <span class="ui-card-text">
     <span class="ui-card-name">xterm.js</span>
     <span class="ui-card-scope">xterm.js terminal API</span>
-  </span>
-</button>
-<button type="button" role="tab" id="ui-tab-libgdx" class="ui-card" data-framework="libgdx"
-  aria-selected="false" aria-controls="ui-panel-libgdx" tabindex="-1"
-  aria-label="libGDX: libGDX core API">
-  <span class="ui-card-text">
-    <span class="ui-card-name">libGDX</span>
-    <span class="ui-card-scope">libGDX core API</span>
   </span>
 </button>
 <button type="button" role="tab" id="ui-tab-raylib" class="ui-card" data-framework="raylib"
@@ -454,30 +417,6 @@
   <span class="ui-card-text">
     <span class="ui-card-name">raygui</span>
     <span class="ui-card-scope">raygui C API</span>
-  </span>
-</button>
-<button type="button" role="tab" id="ui-tab-direct2d" class="ui-card" data-framework="direct2d"
-  aria-selected="false" aria-controls="ui-panel-direct2d" tabindex="-1"
-  aria-label="Direct2D: Direct2D and DirectWrite C API">
-  <span class="ui-card-text">
-    <span class="ui-card-name">Direct2D</span>
-    <span class="ui-card-scope">Direct2D and DirectWrite C API</span>
-  </span>
-</button>
-<button type="button" role="tab" id="ui-tab-html" class="ui-card" data-framework="html"
-  aria-selected="false" aria-controls="ui-panel-html" tabindex="-1"
-  aria-label="HTML: HTML engine">
-  <span class="ui-card-text">
-    <span class="ui-card-name">HTML</span>
-    <span class="ui-card-scope">HTML engine</span>
-  </span>
-</button>
-<button type="button" role="tab" id="ui-tab-css" class="ui-card" data-framework="css"
-  aria-selected="false" aria-controls="ui-panel-css" tabindex="-1"
-  aria-label="CSS: CSS engine">
-  <span class="ui-card-text">
-    <span class="ui-card-name">CSS</span>
-    <span class="ui-card-scope">CSS engine</span>
   </span>
 </button>
       </div>
@@ -640,26 +579,6 @@ Value zx_view(void) {
   return element(&quot;window&quot;, zx_props(&quot;title&quot;, &quot;Morning poll&quot;, &quot;w&quot;, 520, &quot;h&quot;, 260), root);
 }</code></pre></div></div>
 </div></div>
-</section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-react-dom" aria-labelledby="ui-tab-react-dom" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>React DOM</h2>
-      <p class="ui-scope">Browser DOM exports</p>
-    </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/react">Live in the React example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://react.dev/reference/react-dom" title="reference: pinned 19.3.1">19.3.1<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <p class="ui-blurb">Renders React views to the browser DOM. The React example runs through it on the web.</p>
-</section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-react-native" aria-labelledby="ui-tab-react-native" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>React Native</h2>
-      <p class="ui-scope">Native component exports</p>
-    </div>
-    <div class="ui-links"><a class="card-reference" href="https://reactnative.dev/docs/components-and-apis" title="reference: pinned 0.88.1">0.88.1<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <p class="ui-blurb">React components and APIs on native platforms, through the modules/react native bindings.</p>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-mui" aria-labelledby="ui-tab-mui" hidden>
   <div class="ui-detail-head">
@@ -1291,16 +1210,6 @@ int main(void) {
 }</code></pre></div></div>
 </div></div>
 </section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-tkinter" aria-labelledby="ui-tab-tkinter" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>Tkinter</h2>
-      <p class="ui-scope">Tkinter &amp; ttk</p>
-    </div>
-    <div class="ui-links"><a class="card-reference" href="https://docs.python.org/3.13/library/tkinter.html" title="reference: pinned CPython 3.13.5">CPython 3.13.5<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <p class="ui-blurb">Desktop windows and controls from Python, through the Tkinter and ttk bindings.</p>
-</section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-xterm" aria-labelledby="ui-tab-xterm" hidden>
   <div class="ui-detail-head">
     <div>
@@ -1593,16 +1502,6 @@ Value zx_view(void) {
 }</code></pre></div></div>
 </div></div>
 </section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-libgdx" aria-labelledby="ui-tab-libgdx" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>libGDX</h2>
-      <p class="ui-scope">libGDX core API</p>
-    </div>
-    <div class="ui-links"><a class="card-reference" href="https://javadoc.io/doc/com.badlogicgames.gdx/gdx/1.14.2/index.html" title="reference: pinned 1.14.2">1.14.2<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <p class="ui-blurb">Java game scenes and UI through the libGDX core module.</p>
-</section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-raylib" aria-labelledby="ui-tab-raylib" hidden>
   <div class="ui-detail-head">
     <div>
@@ -1719,36 +1618,6 @@ def sample(step):
     Raygui.GuiSetState(step)
     return Raygui.GuiGetStyle(2, 1 + 3 * Raygui.GuiGetState())</code></pre></div></div>
 </div></div>
-</section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-direct2d" aria-labelledby="ui-tab-direct2d" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>Direct2D</h2>
-      <p class="ui-scope">Direct2D and DirectWrite C API</p>
-    </div>
-    <div class="ui-links"><a class="card-reference" href="https://learn.microsoft.com/en-us/windows/win32/direct2d/reference" title="reference: pinned 14.0.0">14.0.0<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <p class="ui-blurb">Direct2D and DirectWrite drawing on Windows through the portable module.</p>
-</section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-html" aria-labelledby="ui-tab-html" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>HTML</h2>
-      <p class="ui-scope">HTML engine</p>
-    </div>
-    <div class="ui-links"><a href="/docs/ui-components">Component guide</a><a class="card-reference" href="https://html.spec.whatwg.org/" title="reference: pinned Living Standard">Living Standard<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <p class="ui-blurb">The native HTML engine the frameworks above render through on the web.</p>
-</section>
-<section class="ui-detail" role="tabpanel" id="ui-panel-css" aria-labelledby="ui-tab-css" hidden>
-  <div class="ui-detail-head">
-    <div>
-      <h2>CSS</h2>
-      <p class="ui-scope">CSS engine</p>
-    </div>
-    <div class="ui-links"><a href="/docs/ui-components">Component guide</a><a class="card-reference" href="https://www.w3.org/TR/css/" title="reference: pinned CSS 2.2">CSS 2.2<span aria-hidden="true">↗</span></a></div>
-  </div>
-  <p class="ui-blurb">The CSS engine behind layouts, themes and painting on every target.</p>
 </section>
       <section class="ui-builtin">
         <h2>Built into the engine</h2>

@@ -41,17 +41,19 @@ revealed frame is drawn fresh instead of re-presented. Headless tools
 stay display-free — a build selects the window, renderer and clipboard
 sources only when it has a UI.
 
-Graphical builds load `libEGL.dll` and `libGLESv2.dll` at runtime, so those
-files must sit beside the executable. `tests/windows/toolchain.py`
-provisions them with the toolchain: ANGLE headers at a pinned commit into
-the compiler's `include/`, the runtime DLLs extracted from a pinned Firefox
-installer (which ships real ANGLE libraries, unlike Chromium builds that
-link ANGLE statically) into `angle/`, and import libraries generated with
-`dlltool` from the committed export lists in `tests/windows/angle/`. A
-Linux cross build needs the same headers and import libraries inside the
-MinGW sysroot, which `tests/windows/toolchain.py --cross` installs into the
-host's cross toolchain (`make windows` provisions it through a stamp before
-linking the graphical runner).
+Graphical builds load `libEGL.dll`, `libGLESv2.dll` and the scalar data
+host's `sqlite3.dll` at runtime, so those files must sit beside the
+executable. `tests/windows/toolchain.py` provisions them with the toolchain:
+ANGLE headers at a pinned commit into the compiler's `include/`, the runtime
+DLLs extracted from a pinned Firefox installer (which ships real ANGLE
+libraries, unlike Chromium builds that link ANGLE statically) into `angle/`,
+and import libraries generated with `dlltool` — ANGLE's from the committed
+export lists in `tests/windows/angle/`, SQLite's from the export list in the
+pinned `sqlite-dll-win-x64` archive, with `sqlite3.h` from the matching
+amalgamation archive. A Linux cross build needs the same headers and import
+libraries inside the MinGW sysroot, which `tests/windows/toolchain.py
+--cross` installs into the host's cross toolchain (`make windows` provisions
+it through a stamp before linking the graphical runner).
 
 Wine verifies this path as ANGLE over Wine's D3D11. Real Windows uses the
 vendor's D3D11 driver, so pixel results observed under Wine are Wine-observed

@@ -242,7 +242,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { orderedIndices } from &quot;../../../modules/records/order.ts&quot;;
+import { orderedIndices } from &quot;ziran/records/order.ts&quot;;
 
 export function main() {
   const names = [&quot;beta&quot;, &quot;alpha&quot;, &quot;alpha&quot;];
@@ -260,7 +260,7 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { orderedIndices } from &quot;../../../modules/records/order.ts&quot;;
+import { orderedIndices } from &quot;ziran/records/order.ts&quot;;
 
 export function main() {
   const names = [&quot;beta&quot;, &quot;alpha&quot;, &quot;alpha&quot;];
@@ -280,7 +280,7 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value ordered = zx_import(&quot;../../../modules/records/order.ts&quot;, &quot;orderedIndices&quot;);
+  Value ordered = zx_import(&quot;ziran/records/order.ts&quot;, &quot;orderedIndices&quot;);
   Value names = zx_list(&quot;beta&quot;, &quot;alpha&quot;, &quot;alpha&quot;);
   Value order = zx_call(ordered, names);
   zxv_print(zx_get(order, 0));

@@ -242,7 +242,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { recognize } from &quot;../../../modules/ocr/ocr&quot;;
+import { recognize } from &quot;ziran/ocr/ocr&quot;;
 
 export function main() {
   const result = recognize(-1);
@@ -258,7 +258,7 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { recognize } from &quot;../../../modules/ocr/ocr&quot;;
+import { recognize } from &quot;ziran/ocr/ocr&quot;;
 
 export function main() {
   const result = recognize(-1);
@@ -276,7 +276,7 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value recognize = zx_import(&quot;../../../modules/ocr/ocr.ts&quot;, &quot;recognize&quot;);
+  Value recognize = zx_import(&quot;ziran/ocr/ocr.ts&quot;, &quot;recognize&quot;);
   Value result = zx_call(recognize, -1);
   zxv_print(zx_get(result, &quot;state&quot;));
   zxv_print(zx_get(result, &quot;reason&quot;));

@@ -241,8 +241,8 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { inspect } from &quot;../../../modules/gltf/gltf.ts&quot;;
-import { encodeUtf8 } from &quot;../../../modules/text/utf8&quot;;
+import { inspect } from &quot;ziran/gltf/gltf.ts&quot;;
+import { encodeUtf8 } from &quot;ziran/text/utf8&quot;;
 
 export function main() {
   const json = &#x27;{&quot;asset&quot;:{&quot;version&quot;:&quot;2.0&quot;},&quot;nodes&quot;:[{&quot;name&quot;:&quot;Root&quot;}]}&#x27;;
@@ -262,8 +262,8 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { inspect } from &quot;../../../modules/gltf/gltf.ts&quot;;
-import { encodeUtf8 } from &quot;../../../modules/text/utf8&quot;;
+import { inspect } from &quot;ziran/gltf/gltf.ts&quot;;
+import { encodeUtf8 } from &quot;ziran/text/utf8&quot;;
 
 export function main() {
   const json = &#x27;{&quot;asset&quot;:{&quot;version&quot;:&quot;2.0&quot;},&quot;nodes&quot;:[{&quot;name&quot;:&quot;Root&quot;}]}&#x27;;
@@ -285,8 +285,8 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value inspect = zx_import(&quot;../../../modules/gltf/gltf.ts&quot;, &quot;inspect&quot;);
-  Value encode = zx_import(&quot;../../../modules/text/utf8.c&quot;, &quot;encodeUtf8&quot;);
+  Value inspect = zx_import(&quot;ziran/gltf/gltf.ts&quot;, &quot;inspect&quot;);
+  Value encode = zx_import(&quot;ziran/text/utf8.c&quot;, &quot;encodeUtf8&quot;);
   const char *json =
       &quot;{\&quot;asset\&quot;:{\&quot;version\&quot;:\&quot;2.0\&quot;},\&quot;nodes\&quot;:[{\&quot;name\&quot;:\&quot;Root\&quot;}]}&quot;;
   Value model = zx_call(inspect, zx_call(encode, json));

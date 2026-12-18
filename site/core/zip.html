@@ -111,17 +111,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 89c4d7777</p>
+          <p class="eyebrow">C99 module · 88568ff07</p>
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/deflate.c"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/88568ff07328e0a62bfc5b7f76ef6c72f709c3f8/deflate.c"
             >deflate.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/zx-package.json"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/88568ff07328e0a62bfc5b7f76ef6c72f709c3f8/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/commit/89c4d7777b62853d0d20a639c67254c723e38ddb"
+            href="https://git.waozi.xyz/ziran/zip/commit/88568ff07328e0a62bfc5b7f76ef6c72f709c3f8"
             >Pinned commit ↗</a
           >
         </div>
@@ -240,7 +240,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { gzipSync, gunzipSync } from &quot;../../../modules/zip/zlib&quot;;
+import { gzipSync, gunzipSync } from &quot;ziran/zip/zlib&quot;;
 
 export function main() {
   const bytes = new Uint8Array([0, 255, 65, 66]);
@@ -258,7 +258,7 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { gzipSync, gunzipSync } from &quot;../../../modules/zip/zlib&quot;;
+import { gzipSync, gunzipSync } from &quot;ziran/zip/zlib&quot;;
 
 export function main() {
   const bytes = new Uint8Array([0, 255, 65, 66]);
@@ -278,8 +278,8 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value gzip = zx_import(&quot;../../../modules/zip/zlib.c&quot;, &quot;gzipSync&quot;);
-  Value gunzip = zx_import(&quot;../../../modules/zip/zlib.c&quot;, &quot;gunzipSync&quot;);
+  Value gzip = zx_import(&quot;ziran/zip/zlib.c&quot;, &quot;gzipSync&quot;);
+  Value gunzip = zx_import(&quot;ziran/zip/zlib.c&quot;, &quot;gunzipSync&quot;);
   Value bytes = zxv_new_bytes(zx_list(0, 255, 65, 66));
   Value packed = zx_call(gzip, bytes, zx_props(&quot;level&quot;, 6));
   Value original = zx_call(gunzip, packed, zx_props(&quot;maxOutputLength&quot;, 4));
@@ -423,7 +423,7 @@ export interface ZlibOperation {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/zlib.c"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/88568ff07328e0a62bfc5b7f76ef6c72f709c3f8/zlib.c"
                 >Source · zlib.c ↗</a
               >
               <div class="tags">
@@ -529,7 +529,7 @@ export interface ByteBuffer {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/zip.ts"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/88568ff07328e0a62bfc5b7f76ef6c72f709c3f8/zip.ts"
                 >Source · zip.ts ↗</a
               >
               <div class="tags">
@@ -589,7 +589,7 @@ ZIRAN_ZIP_API uint8_t *zc_decompress(ZcFormat, const uint8_t *, size_t, size_t l
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/codecs.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/88568ff07328e0a62bfc5b7f76ef6c72f709c3f8/codecs.h"
                 >Header · codecs.h ↗</a
               >
             </div>
@@ -611,7 +611,7 @@ ZIRAN_ZIP_API uint32_t ziran_zip_crc32(uint32_t crc, const unsigned char *bytes,
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/deflate.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/88568ff07328e0a62bfc5b7f76ef6c72f709c3f8/deflate.h"
                 >Header · deflate.h ↗</a
               >
             </div>
@@ -654,7 +654,7 @@ int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/89c4d7777b62853d0d20a639c67254c723e38ddb/archive.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/88568ff07328e0a62bfc5b7f76ef6c72f709c3f8/archive.h"
                 >Header · archive.h ↗</a
               >
             </div>
@@ -668,7 +668,7 @@ int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk
             <h2>Correctness &amp; performance</h2>
           </div>
           <span class="muted"
-            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+            >2026-12-17 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
           >
         </div>
         <div class="panels">
@@ -728,13 +728,13 @@ int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk
             <div class="bars">
               <div class="bar">
                 <span>ZX interpreter</span>
-                <div><i style="width: 72.405%"></i></div>
-                <b>7.99 ms</b>
+                <div><i style="width: 100%"></i></div>
+                <b>9.57 ms</b>
               </div>
               <div class="bar">
                 <span>CPython</span>
-                <div><i style="width: 100%"></i></div>
-                <b>11.03 ms</b>
+                <div><i style="width: 76.296%"></i></div>
+                <b>7.30 ms</b>
               </div>
             </div>
             <p>
@@ -744,7 +744,7 @@ int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk
             <dl>
               <div>
                 <dt>ZX peak RSS</dt>
-                <dd>9.18 MiB</dd>
+                <dd>10.05 MiB</dd>
               </div>
               <div>
                 <dt>CPython peak RSS</dt>
@@ -752,18 +752,18 @@ int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk
               </div>
               <div>
                 <dt>ZX object allocations</dt>
-                <dd>2,755</dd>
+                <dd>4,290</dd>
               </div>
               <div>
                 <dt>ZX peak objects</dt>
-                <dd>2,579</dd>
+                <dd>4,026</dd>
               </div>
             </dl>
             <small
               >Measured revision
               <a
-                href="https://git.waozi.xyz/ziran/zip/commit/a2bb6da55d123f3cb62ba148e64088cb50854481"
-                >a2bb6da55</a
+                href="https://git.waozi.xyz/ziran/zip/commit/89c4d7777b62853d0d20a639c67254c723e38ddb"
+                >89c4d7777</a
               >
               ·
               <a
@@ -774,7 +774,7 @@ int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk
             <details>
               <summary>ZX image SHA-256</summary>
               <code
-                >dccc1ad3107682b594cd5246537e2551325c741cffb6a750534b3afe51ff7440</code
+                >845114a24d1f57bd137ea178b8a8d680a5799da5a0dd9cadc1659f6449de248d</code
               >
             </details>
           </section>

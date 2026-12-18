@@ -237,7 +237,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { calendarDate, dayOrdinal } from &quot;../../../modules/time/calendar.ts&quot;;
+import { calendarDate, dayOrdinal } from &quot;ziran/time/calendar.ts&quot;;
 
 export function main() {
   const day = dayOrdinal(20240228);
@@ -253,7 +253,7 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { calendarDate, dayOrdinal } from &quot;../../../modules/time/calendar.ts&quot;;
+import { calendarDate, dayOrdinal } from &quot;ziran/time/calendar.ts&quot;;
 
 export function main() {
   const day = dayOrdinal(20240228);
@@ -271,8 +271,8 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value ordinal = zx_import(&quot;../../../modules/time/calendar.ts&quot;, &quot;dayOrdinal&quot;);
-  Value calendar = zx_import(&quot;../../../modules/time/calendar.ts&quot;, &quot;calendarDate&quot;);
+  Value ordinal = zx_import(&quot;ziran/time/calendar.ts&quot;, &quot;dayOrdinal&quot;);
+  Value calendar = zx_import(&quot;ziran/time/calendar.ts&quot;, &quot;calendarDate&quot;);
   double day = zx_number(zx_call(ordinal, 20240228));
   zxv_print(zx_call(calendar, day + 1));
   zxv_print(zx_call(calendar, day + 2));
@@ -880,7 +880,7 @@ static inline double ziran_zone_compatible(double local, ZiranZoneOffset offset,
             <h2>Correctness &amp; performance</h2>
           </div>
           <span class="muted"
-            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+            >2026-12-17 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
           >
         </div>
         <div class="panels">
@@ -941,12 +941,12 @@ static inline double ziran_zone_compatible(double local, ZiranZoneOffset offset,
               <div class="bar">
                 <span>ZX interpreter</span>
                 <div><i style="width: 100%"></i></div>
-                <b>13.10 ms</b>
+                <b>10.15 ms</b>
               </div>
               <div class="bar">
                 <span>CPython</span>
-                <div><i style="width: 87.323%"></i></div>
-                <b>11.44 ms</b>
+                <div><i style="width: 73.694%"></i></div>
+                <b>7.48 ms</b>
               </div>
             </div>
             <p>
@@ -956,26 +956,26 @@ static inline double ziran_zone_compatible(double local, ZiranZoneOffset offset,
             <dl>
               <div>
                 <dt>ZX peak RSS</dt>
-                <dd>10.11 MiB</dd>
+                <dd>10.06 MiB</dd>
               </div>
               <div>
                 <dt>CPython peak RSS</dt>
-                <dd>12.91 MiB</dd>
+                <dd>12.88 MiB</dd>
               </div>
               <div>
                 <dt>ZX object allocations</dt>
-                <dd>6,117</dd>
+                <dd>6,760</dd>
               </div>
               <div>
                 <dt>ZX peak objects</dt>
-                <dd>5,506</dd>
+                <dd>6,710</dd>
               </div>
             </dl>
             <small
               >Measured revision
               <a
-                href="https://git.waozi.xyz/ziran/time/commit/553676bb86220983ea6a13448127fe6722361a4b"
-                >553676bb8</a
+                href="https://git.waozi.xyz/ziran/time/commit/c55220081868199b6383aa7bf216105a3e8f4f32"
+                >c55220081</a
               >
               ·
               <a
@@ -986,7 +986,7 @@ static inline double ziran_zone_compatible(double local, ZiranZoneOffset offset,
             <details>
               <summary>ZX image SHA-256</summary>
               <code
-                >ef9f0225d5b6f18508292b28f30d056ab1438024c0a07efcb328dbdf2ab898c2</code
+                >656bb31fdca02e87a516e4b55f6da162b5085ef86aee11a122ace9ee7fd4709a</code
               >
             </details>
           </section>

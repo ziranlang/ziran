@@ -242,8 +242,8 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { encodeHex, decodeHex } from &quot;../../../modules/bytes/hex.ts&quot;;
-import { decodeUtf16 } from &quot;../../../modules/bytes/encoding.c&quot;;
+import { encodeHex, decodeHex } from &quot;ziran/bytes/hex.ts&quot;;
+import { decodeUtf16 } from &quot;ziran/bytes/encoding.c&quot;;
 
 export function main() {
   const text = encodeHex([0, 15, 128, 255]);
@@ -268,8 +268,8 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { encodeHex, decodeHex } from &quot;../../../modules/bytes/hex.ts&quot;;
-import { decodeUtf16 } from &quot;../../../modules/bytes/encoding.c&quot;;
+import { encodeHex, decodeHex } from &quot;ziran/bytes/hex.ts&quot;;
+import { decodeUtf16 } from &quot;ziran/bytes/encoding.c&quot;;
 
 export function main() {
   const text = encodeHex([0, 15, 128, 255]);
@@ -296,9 +296,9 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value encode_hex = zx_import(&quot;../../../modules/bytes/hex.ts&quot;, &quot;encodeHex&quot;);
-  Value decode_hex = zx_import(&quot;../../../modules/bytes/hex.ts&quot;, &quot;decodeHex&quot;);
-  Value decode_utf16 = zx_import(&quot;../../../modules/bytes/encoding.c&quot;, &quot;decodeUtf16&quot;);
+  Value encode_hex = zx_import(&quot;ziran/bytes/hex.ts&quot;, &quot;encodeHex&quot;);
+  Value decode_hex = zx_import(&quot;ziran/bytes/hex.ts&quot;, &quot;decodeHex&quot;);
+  Value decode_utf16 = zx_import(&quot;ziran/bytes/encoding.c&quot;, &quot;decodeUtf16&quot;);
   Value text = zx_call(encode_hex, zx_list(0, 15, 128, 255));
   zxv_print(text);
   Value bytes = zx_call(decode_hex, text);
@@ -1005,7 +1005,7 @@ static inline uint64_t zb_load(const uint8_t *p, unsigned size, unsigned big);</
             <h2>Correctness &amp; performance</h2>
           </div>
           <span class="muted"
-            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+            >2026-12-17 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
           >
         </div>
         <div class="panels">
@@ -1062,13 +1062,13 @@ b800c090010000000000be000000
             <div class="bars">
               <div class="bar">
                 <span>ZX interpreter</span>
-                <div><i style="width: 80.089%"></i></div>
-                <b>9.58 ms</b>
+                <div><i style="width: 100%"></i></div>
+                <b>10.21 ms</b>
               </div>
               <div class="bar">
                 <span>CPython</span>
-                <div><i style="width: 100%"></i></div>
-                <b>11.96 ms</b>
+                <div><i style="width: 74.749%"></i></div>
+                <b>7.63 ms</b>
               </div>
             </div>
             <p>
@@ -1078,26 +1078,26 @@ b800c090010000000000be000000
             <dl>
               <div>
                 <dt>ZX peak RSS</dt>
-                <dd>9.57 MiB</dd>
+                <dd>10.11 MiB</dd>
               </div>
               <div>
                 <dt>CPython peak RSS</dt>
-                <dd>13.10 MiB</dd>
+                <dd>13.16 MiB</dd>
               </div>
               <div>
                 <dt>ZX object allocations</dt>
-                <dd>5,388</dd>
+                <dd>5,351</dd>
               </div>
               <div>
                 <dt>ZX peak objects</dt>
-                <dd>5,046</dd>
+                <dd>5,197</dd>
               </div>
             </dl>
             <small
               >Measured revision
               <a
-                href="https://git.waozi.xyz/ziran/bytes/commit/6c2dddeeb15508bc70a37505981dd721871c6994"
-                >6c2dddeeb</a
+                href="https://git.waozi.xyz/ziran/bytes/commit/042efe245f77772e3144b03caa6cc856249d5273"
+                >042efe245</a
               >
               ·
               <a
@@ -1108,7 +1108,7 @@ b800c090010000000000be000000
             <details>
               <summary>ZX image SHA-256</summary>
               <code
-                >175e3c7a789d75549a3c6aa4771e4511005b3b1eeb10c53b507abf346f41f011</code
+                >46d43bc16eace8df3036c812e98d01eafa69cec9b1c03d3a4af2d3d11ce4c41e</code
               >
             </details>
           </section>

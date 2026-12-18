@@ -243,7 +243,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { parseDocument, renderHtml } from &quot;../../../modules/text/markdown_format&quot;;
+import { parseDocument, renderHtml } from &quot;ziran/text/markdown_format&quot;;
 
 export function main() {
   const document = parseDocument(&quot;# Notes\n\nHello **world**.&quot;);
@@ -259,7 +259,7 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { parseDocument, renderHtml } from &quot;../../../modules/text/markdown_format&quot;;
+import { parseDocument, renderHtml } from &quot;ziran/text/markdown_format&quot;;
 
 export function main() {
   const document = parseDocument(&quot;# Notes\n\nHello **world**.&quot;);
@@ -277,8 +277,8 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value parse = zx_import(&quot;../../../modules/text/markdown_format.c&quot;, &quot;parseDocument&quot;);
-  Value render = zx_import(&quot;../../../modules/text/markdown_format.c&quot;, &quot;renderHtml&quot;);
+  Value parse = zx_import(&quot;ziran/text/markdown_format.c&quot;, &quot;parseDocument&quot;);
+  Value render = zx_import(&quot;ziran/text/markdown_format.c&quot;, &quot;renderHtml&quot;);
   Value doc = zx_call(parse, &quot;# Notes\n\nHello **world**.&quot;);
   zxv_print(zx_get(zx_get(zx_get(doc, &quot;children&quot;), 0), &quot;kind&quot;));
   zxv_print(zx_method(zx_call(render, doc), &quot;trim&quot;));
@@ -2213,7 +2213,7 @@ static inline const char *zx_text_pattern_at(ZxTextPattern *m, const char *s, co
             <h2>Correctness &amp; performance</h2>
           </div>
           <span class="muted"
-            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+            >2026-12-17 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
           >
         </div>
         <div class="panels">
@@ -2273,13 +2273,13 @@ https://example.org/a/p/15?q=a#b
             <div class="bars">
               <div class="bar">
                 <span>ZX interpreter</span>
-                <div><i style="width: 74.872%"></i></div>
-                <b>14.34 ms</b>
+                <div><i style="width: 91.626%"></i></div>
+                <b>10.73 ms</b>
               </div>
               <div class="bar">
                 <span>CPython</span>
                 <div><i style="width: 100%"></i></div>
-                <b>19.16 ms</b>
+                <b>11.71 ms</b>
               </div>
             </div>
             <p>
@@ -2289,26 +2289,26 @@ https://example.org/a/p/15?q=a#b
             <dl>
               <div>
                 <dt>ZX peak RSS</dt>
-                <dd>9.52 MiB</dd>
+                <dd>10.18 MiB</dd>
               </div>
               <div>
                 <dt>CPython peak RSS</dt>
-                <dd>14.90 MiB</dd>
+                <dd>14.87 MiB</dd>
               </div>
               <div>
                 <dt>ZX object allocations</dt>
-                <dd>10,802</dd>
+                <dd>7,055</dd>
               </div>
               <div>
                 <dt>ZX peak objects</dt>
-                <dd>5,457</dd>
+                <dd>6,626</dd>
               </div>
             </dl>
             <small
               >Measured revision
               <a
-                href="https://git.waozi.xyz/ziran/text/commit/ad2bdac38d257953978297380171943163a2c418"
-                >ad2bdac38</a
+                href="https://git.waozi.xyz/ziran/text/commit/f7aa819419c212d5e235534a2f1b7d4563c72bff"
+                >f7aa81941</a
               >
               ·
               <a
@@ -2319,7 +2319,7 @@ https://example.org/a/p/15?q=a#b
             <details>
               <summary>ZX image SHA-256</summary>
               <code
-                >e75b265c9cbd09492437eef01ad2310f9a96ba58e0a0ece6c489c93faaef4e9c</code
+                >ca7a7880994008967a2c0ae083494390748d9512e58f9c0fc405ce3d5a80e758</code
               >
             </details>
           </section>

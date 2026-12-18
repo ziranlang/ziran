@@ -239,7 +239,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { createI18n } from &quot;../../../modules/i18n/i18n.ts&quot;;
+import { createI18n } from &quot;ziran/i18n/i18n.ts&quot;;
 
 export function main() {
   const translate = createI18n([&quot;hello|Hello\n&quot;, &quot;hello|Hola\n&quot;]);
@@ -255,7 +255,7 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { createI18n } from &quot;../../../modules/i18n/i18n.ts&quot;;
+import { createI18n } from &quot;ziran/i18n/i18n.ts&quot;;
 
 export function main() {
   const translate = createI18n([&quot;hello|Hello\n&quot;, &quot;hello|Hola\n&quot;]);
@@ -273,7 +273,7 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value create = zx_import(&quot;../../../modules/i18n/i18n.ts&quot;, &quot;createI18n&quot;);
+  Value create = zx_import(&quot;ziran/i18n/i18n.ts&quot;, &quot;createI18n&quot;);
   Value translate = zx_call(create, zx_list(&quot;hello|Hello\n&quot;, &quot;hello|Hola\n&quot;));
   zxv_print(zx_call(translate, 0, &quot;hello&quot;));
   zxv_print(zx_call(translate, 1, &quot;hello&quot;));

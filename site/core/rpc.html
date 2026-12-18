@@ -236,7 +236,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { revisionReply } from &quot;../../../modules/rpc/reply.ts&quot;;
+import { revisionReply } from &quot;ziran/rpc/reply.ts&quot;;
 
 export function main() {
   const response = revisionReply(&#x27;{&quot;status&quot;:&quot;ok&quot;,&quot;data&quot;:{&quot;revision&quot;:&quot;r2&quot;}}&#x27;);
@@ -254,7 +254,7 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { revisionReply } from &quot;../../../modules/rpc/reply.ts&quot;;
+import { revisionReply } from &quot;ziran/rpc/reply.ts&quot;;
 
 export function main() {
   const response = revisionReply(&#x27;{&quot;status&quot;:&quot;ok&quot;,&quot;data&quot;:{&quot;revision&quot;:&quot;r2&quot;}}&#x27;);
@@ -274,7 +274,7 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value reply = zx_import(&quot;../../../modules/rpc/reply.ts&quot;, &quot;revisionReply&quot;);
+  Value reply = zx_import(&quot;ziran/rpc/reply.ts&quot;, &quot;revisionReply&quot;);
   Value response = zx_call(reply, &quot;{\&quot;status\&quot;:\&quot;ok\&quot;,\&quot;data\&quot;:{\&quot;revision\&quot;:\&quot;r2\&quot;}}&quot;);
   if (zx_equal(zx_get(response, &quot;status&quot;), &quot;ok&quot;)) {
     zxv_print(zx_get(response, &quot;revision&quot;));

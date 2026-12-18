@@ -239,7 +239,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { relocate, shiftReferences } from &quot;../../../modules/formula/reference.ts&quot;;
+import { relocate, shiftReferences } from &quot;ziran/formula/reference.ts&quot;;
 
 export function main() {
   const price = &quot;=A1*$B$2&quot;;
@@ -257,7 +257,7 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { relocate, shiftReferences } from &quot;../../../modules/formula/reference.ts&quot;;
+import { relocate, shiftReferences } from &quot;ziran/formula/reference.ts&quot;;
 
 export function main() {
   const price = &quot;=A1*$B$2&quot;;
@@ -277,8 +277,8 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value relocate = zx_import(&quot;../../../modules/formula/reference.c&quot;, &quot;relocate&quot;);
-  Value shift = zx_import(&quot;../../../modules/formula/reference.c&quot;, &quot;shiftReferences&quot;);
+  Value relocate = zx_import(&quot;ziran/formula/reference.c&quot;, &quot;relocate&quot;);
+  Value shift = zx_import(&quot;ziran/formula/reference.c&quot;, &quot;shiftReferences&quot;);
   Value copy = zx_call(relocate, &quot;=A1*$B$2&quot;, 2, 1);
   Value edit =
       zx_props(&quot;local&quot;, zx_bool(1), &quot;rows&quot;, zx_bool(1), &quot;start&quot;, 0, &quot;count&quot;, 1);

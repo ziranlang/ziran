@@ -240,7 +240,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { rgb } from &quot;../../../modules/color/rgb.ts&quot;;
+import { rgb } from &quot;ziran/color/rgb.ts&quot;;
 
 export function main() {
   const accent = rgb(255, 0, 128);
@@ -255,7 +255,7 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { rgb } from &quot;../../../modules/color/rgb.ts&quot;;
+import { rgb } from &quot;ziran/color/rgb.ts&quot;;
 
 export function main() {
   const accent = rgb(255, 0, 128);
@@ -272,7 +272,7 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value rgb = zx_import(&quot;../../../modules/color/rgb.ts&quot;, &quot;rgb&quot;);
+  Value rgb = zx_import(&quot;ziran/color/rgb.ts&quot;, &quot;rgb&quot;);
   zxv_print(zx_call(rgb, 255, 0, 128));
   return 0;
 }</code></pre>
@@ -470,7 +470,7 @@ static inline int zx_color_convert(int mode, const double c[3], double result[3]
             <h2>Correctness &amp; performance</h2>
           </div>
           <span class="muted"
-            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+            >2026-12-17 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
           >
         </div>
         <div class="panels">
@@ -527,13 +527,13 @@ static inline int zx_color_convert(int mode, const double c[3], double result[3]
             <div class="bars">
               <div class="bar">
                 <span>ZX interpreter</span>
-                <div><i style="width: 60.471%"></i></div>
-                <b>6.63 ms</b>
+                <div><i style="width: 100%"></i></div>
+                <b>9.75 ms</b>
               </div>
               <div class="bar">
                 <span>CPython</span>
-                <div><i style="width: 100%"></i></div>
-                <b>10.97 ms</b>
+                <div><i style="width: 76.93%"></i></div>
+                <b>7.50 ms</b>
               </div>
             </div>
             <p>
@@ -543,26 +543,26 @@ static inline int zx_color_convert(int mode, const double c[3], double result[3]
             <dl>
               <div>
                 <dt>ZX peak RSS</dt>
-                <dd>9.05 MiB</dd>
+                <dd>9.69 MiB</dd>
               </div>
               <div>
                 <dt>CPython peak RSS</dt>
-                <dd>13.04 MiB</dd>
+                <dd>12.88 MiB</dd>
               </div>
               <div>
                 <dt>ZX object allocations</dt>
-                <dd>3,362</dd>
+                <dd>4,503</dd>
               </div>
               <div>
                 <dt>ZX peak objects</dt>
-                <dd>3,193</dd>
+                <dd>4,243</dd>
               </div>
             </dl>
             <small
               >Measured revision
               <a
-                href="https://git.waozi.xyz/ziran/color/commit/b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78"
-                >b3ba1c3d1</a
+                href="https://git.waozi.xyz/ziran/color/commit/77977752164767c3e52b0f095401023320abdd58"
+                >779777521</a
               >
               ·
               <a
@@ -573,7 +573,7 @@ static inline int zx_color_convert(int mode, const double c[3], double result[3]
             <details>
               <summary>ZX image SHA-256</summary>
               <code
-                >38d672ab58d78d4564447286c3b6c190ad95c188cb43abbcc047b0f8168e08fc</code
+                >7e4038112c81c6b9c0ed2a1b4659378401e0fef91d1e5e0e127b2263f1bb1995</code
               >
             </details>
           </section>

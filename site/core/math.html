@@ -242,7 +242,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { plan } from &quot;../../../modules/math/range.c&quot;;
+import { plan } from &quot;ziran/math/range.c&quot;;
 
 export function main() {
   const samples = [10, 20, 30, 40, 50, 60];
@@ -263,7 +263,7 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { plan } from &quot;../../../modules/math/range.c&quot;;
+import { plan } from &quot;ziran/math/range.c&quot;;
 
 export function main() {
   const samples = [10, 20, 30, 40, 50, 60];
@@ -286,7 +286,7 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value plan = zx_import(&quot;../../../modules/math/range.c&quot;, &quot;plan&quot;);
+  Value plan = zx_import(&quot;ziran/math/range.c&quot;, &quot;plan&quot;);
   int samples[] = {10, 20, 30, 40, 50, 60};
   Value range = zx_call(plan, 6, -2);
   int count = (int)zx_number(zx_get(range, &quot;count&quot;));
@@ -981,7 +981,7 @@ static inline int ziran_la_general_eig(double complex *h, int n, int *nonreal_ou
             <h2>Correctness &amp; performance</h2>
           </div>
           <span class="muted"
-            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+            >2026-12-17 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
           >
         </div>
         <div class="panels">
@@ -1040,13 +1040,13 @@ static inline int ziran_la_general_eig(double complex *h, int n, int *nonreal_ou
             <div class="bars">
               <div class="bar">
                 <span>ZX interpreter</span>
-                <div><i style="width: 85.194%"></i></div>
-                <b>52.77 ms</b>
+                <div><i style="width: 72.575%"></i></div>
+                <b>28.51 ms</b>
               </div>
               <div class="bar">
                 <span>CPython</span>
                 <div><i style="width: 100%"></i></div>
-                <b>61.95 ms</b>
+                <b>39.28 ms</b>
               </div>
             </div>
             <p>
@@ -1056,26 +1056,26 @@ static inline int ziran_la_general_eig(double complex *h, int n, int *nonreal_ou
             <dl>
               <div>
                 <dt>ZX peak RSS</dt>
-                <dd>15.70 MiB</dd>
+                <dd>17.76 MiB</dd>
               </div>
               <div>
                 <dt>CPython peak RSS</dt>
-                <dd>28.32 MiB</dd>
+                <dd>28.28 MiB</dd>
               </div>
               <div>
                 <dt>ZX object allocations</dt>
-                <dd>66,634</dd>
+                <dd>19,602</dd>
               </div>
               <div>
                 <dt>ZX peak objects</dt>
-                <dd>13,470</dd>
+                <dd>15,798</dd>
               </div>
             </dl>
             <small
               >Measured revision
               <a
-                href="https://git.waozi.xyz/ziran/math/commit/739b9837dbefa7031235d99fc18692e4fe9711d8"
-                >739b9837d</a
+                href="https://git.waozi.xyz/ziran/math/commit/e6407b0c7b35a7f50b226f1ff4cc4221b8a7d4c5"
+                >e6407b0c7</a
               >
               ·
               <a
@@ -1086,7 +1086,7 @@ static inline int ziran_la_general_eig(double complex *h, int n, int *nonreal_ou
             <details>
               <summary>ZX image SHA-256</summary>
               <code
-                >0d8af85c7f4e0b04a60a53d527a96501590fae43cde4f5e867b45594a6ba5698</code
+                >5cac85d034981ca1764e2e5b631d8e7f1fcc838146f256e6ec6fef65c2760173</code
               >
             </details>
           </section>

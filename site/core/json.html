@@ -236,8 +236,8 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { read } from &quot;../../../modules/json/reader.c&quot;;
-import { isObject, mergeObject } from &quot;../../../modules/json/json.ts&quot;;
+import { read } from &quot;ziran/json/reader.c&quot;;
+import { isObject, mergeObject } from &quot;ziran/json/json.ts&quot;;
 
 function update(text: string) {
   const check = read(text);
@@ -259,7 +259,7 @@ export function main() {
   update(&#x27;{&quot;size&quot;:16,}&#x27;);
   update(&#x27;{&quot;size&quot;:16}&#x27;);
   const exact = read(&#x27;{&quot;id&quot;:123456789012345678901}&#x27;, {
-    onNumber: (text) =&gt; text
+    onNumber: (text: string) =&gt; text
   });
   if (exact.ok) {
     print(exact.value.id);
@@ -274,8 +274,8 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { read } from &quot;../../../modules/json/reader.c&quot;;
-import { isObject, mergeObject } from &quot;../../../modules/json/json.ts&quot;;
+import { read } from &quot;ziran/json/reader.c&quot;;
+import { isObject, mergeObject } from &quot;ziran/json/json.ts&quot;;
 
 function update(text) {
   const check = read(text);
@@ -334,9 +334,9 @@ static void update(Value read_fn, Value is_object, Value merge_object,
 }
 
 int main(void) {
-  Value read_fn = zx_import(&quot;../../../modules/json/reader.c&quot;, &quot;read&quot;);
-  Value is_object = zx_import(&quot;../../../modules/json/json.ts&quot;, &quot;isObject&quot;);
-  Value merge_object = zx_import(&quot;../../../modules/json/json.ts&quot;, &quot;mergeObject&quot;);
+  Value read_fn = zx_import(&quot;ziran/json/reader.c&quot;, &quot;read&quot;);
+  Value is_object = zx_import(&quot;ziran/json/json.ts&quot;, &quot;isObject&quot;);
+  Value merge_object = zx_import(&quot;ziran/json/json.ts&quot;, &quot;mergeObject&quot;);
   update(read_fn, is_object, merge_object, &quot;{\&quot;size\&quot;:16,}&quot;);
   update(read_fn, is_object, merge_object, &quot;{\&quot;size\&quot;:16}&quot;);
   Value exact = zx_call(read_fn, &quot;{\&quot;id\&quot;:123456789012345678901}&quot;,

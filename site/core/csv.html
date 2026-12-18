@@ -239,7 +239,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { parse, format } from &quot;../../../modules/csv/csv.ts&quot;;
+import { parse, format } from &quot;ziran/csv/csv.ts&quot;;
 
 export function main() {
   const rows = parse(&#x27;city,region\n&quot;Lima, Peru&quot;,PE&#x27;, &quot;,&quot;);
@@ -255,7 +255,7 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { parse, format } from &quot;../../../modules/csv/csv.ts&quot;;
+import { parse, format } from &quot;ziran/csv/csv.ts&quot;;
 
 export function main() {
   const rows = parse(&#x27;city,region\n&quot;Lima, Peru&quot;,PE&#x27;, &quot;,&quot;);
@@ -273,8 +273,8 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value parse = zx_import(&quot;../../../modules/csv/csv.ts&quot;, &quot;parse&quot;);
-  Value format = zx_import(&quot;../../../modules/csv/csv.ts&quot;, &quot;format&quot;);
+  Value parse = zx_import(&quot;ziran/csv/csv.ts&quot;, &quot;parse&quot;);
+  Value format = zx_import(&quot;ziran/csv/csv.ts&quot;, &quot;format&quot;);
   Value rows = zx_call(parse, &quot;city,region\n\&quot;Lima, Peru\&quot;,PE&quot;, &quot;,&quot;);
   zxv_print(zx_get(zx_get(rows, 1), 0));
   zxv_print(zx_call(format, rows, &quot;|&quot;));
@@ -454,7 +454,7 @@ formatTsv: (rows: string[][]) =&gt; string</code></pre>
             <h2>Correctness &amp; performance</h2>
           </div>
           <span class="muted"
-            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+            >2026-12-17 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
           >
         </div>
         <div class="panels">
@@ -513,13 +513,13 @@ formatTsv: (rows: string[][]) =&gt; string</code></pre>
             <div class="bars">
               <div class="bar">
                 <span>ZX interpreter</span>
-                <div><i style="width: 58.62%"></i></div>
-                <b>10.29 ms</b>
+                <div><i style="width: 100%"></i></div>
+                <b>11.60 ms</b>
               </div>
               <div class="bar">
                 <span>CPython</span>
-                <div><i style="width: 100%"></i></div>
-                <b>17.56 ms</b>
+                <div><i style="width: 89.222%"></i></div>
+                <b>10.35 ms</b>
               </div>
             </div>
             <p>
@@ -529,26 +529,26 @@ formatTsv: (rows: string[][]) =&gt; string</code></pre>
             <dl>
               <div>
                 <dt>ZX peak RSS</dt>
-                <dd>9.05 MiB</dd>
+                <dd>10.60 MiB</dd>
               </div>
               <div>
                 <dt>CPython peak RSS</dt>
-                <dd>14.43 MiB</dd>
+                <dd>14.45 MiB</dd>
               </div>
               <div>
                 <dt>ZX object allocations</dt>
-                <dd>4,275</dd>
+                <dd>5,381</dd>
               </div>
               <div>
                 <dt>ZX peak objects</dt>
-                <dd>3,936</dd>
+                <dd>5,134</dd>
               </div>
             </dl>
             <small
               >Measured revision
               <a
-                href="https://git.waozi.xyz/ziran/csv/commit/0f05b6d6e735982ed8a0e1c4acd56759d1974c7b"
-                >0f05b6d6e</a
+                href="https://git.waozi.xyz/ziran/csv/commit/b17c4d8f6c8f3cb057f08c3bed8c953de7e86b4d"
+                >b17c4d8f6</a
               >
               ·
               <a
@@ -559,7 +559,7 @@ formatTsv: (rows: string[][]) =&gt; string</code></pre>
             <details>
               <summary>ZX image SHA-256</summary>
               <code
-                >68469b6b1918654a758a6e34e6465ee182563d2883401a4c6a6659cd8fb25c54</code
+                >eaa36767a54d56e8117eccc059b38e2dd198b0794bdf523b412a9b62c851f7b9</code
               >
             </details>
           </section>

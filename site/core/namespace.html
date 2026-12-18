@@ -241,7 +241,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { namespaceRequest } from &quot;../../../modules/namespace/namespace.ts&quot;;
+import { namespaceRequest } from &quot;ziran/namespace/namespace.ts&quot;;
 
 export function main() {
   const result = namespaceRequest({ op: &quot;pwd&quot; });
@@ -260,7 +260,7 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { namespaceRequest } from &quot;../../../modules/namespace/namespace.ts&quot;;
+import { namespaceRequest } from &quot;ziran/namespace/namespace.ts&quot;;
 
 export function main() {
   const result = namespaceRequest({ op: &quot;pwd&quot; });
@@ -282,7 +282,7 @@ export function main() {
 
 int main(void) {
   Value request =
-      zx_import(&quot;../../../modules/namespace/namespace.ts&quot;, &quot;namespaceRequest&quot;);
+      zx_import(&quot;ziran/namespace/namespace.ts&quot;, &quot;namespaceRequest&quot;);
   Value result = zx_call(request, zx_props(&quot;op&quot;, &quot;pwd&quot;));
   if (zxv_truth(zx_get(result, &quot;ok&quot;))) {
     zxv_print(zx_get(result, &quot;cwd&quot;));

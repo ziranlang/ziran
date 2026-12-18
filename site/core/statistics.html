@@ -242,7 +242,7 @@
             <div class="studio-panels">
               <div role="tabpanel" id="panel-ts" aria-labelledby="tab-ts" tabindex="0">
                 <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { appendSample, average100 } from &quot;../../../modules/statistics/samples.ts&quot;;
+import { appendSample, average100 } from &quot;ziran/statistics/samples.ts&quot;;
 
 export function main() {
   const samples = [1, 2, 3];
@@ -259,7 +259,7 @@ export function main() {
                 hidden
               >
                 <pre><code class="language-javascript">import { print } from &quot;ziran&quot;;
-import { appendSample, average100 } from &quot;../../../modules/statistics/samples.ts&quot;;
+import { appendSample, average100 } from &quot;ziran/statistics/samples.ts&quot;;
 
 export function main() {
   const samples = [1, 2, 3];
@@ -278,8 +278,8 @@ export function main() {
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
 int main(void) {
-  Value append = zx_import(&quot;../../../modules/statistics/samples.ts&quot;, &quot;appendSample&quot;);
-  Value average = zx_import(&quot;../../../modules/statistics/samples.ts&quot;, &quot;average100&quot;);
+  Value append = zx_import(&quot;ziran/statistics/samples.ts&quot;, &quot;appendSample&quot;);
+  Value average = zx_import(&quot;ziran/statistics/samples.ts&quot;, &quot;average100&quot;);
   Value samples = zx_list(1, 2, 3);
   zx_call(append, samples, 9, 3);
   zxv_print(zx_get(samples, 0));
@@ -523,7 +523,7 @@ static uint32_t ziran_mt_temper(uint32_t x);</code></pre>
             <h2>Correctness &amp; performance</h2>
           </div>
           <span class="muted"
-            >2026-12-16 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
+            >2026-12-17 UTC · AMD Ryzen 9 9950X 16-Core Processor</span
           >
         </div>
         <div class="panels">
@@ -583,13 +583,13 @@ static uint32_t ziran_mt_temper(uint32_t x);</code></pre>
             <div class="bars">
               <div class="bar">
                 <span>ZX interpreter</span>
-                <div><i style="width: 65.406%"></i></div>
-                <b>12.16 ms</b>
+                <div><i style="width: 95.283%"></i></div>
+                <b>11.83 ms</b>
               </div>
               <div class="bar">
                 <span>CPython</span>
                 <div><i style="width: 100%"></i></div>
-                <b>18.59 ms</b>
+                <b>12.42 ms</b>
               </div>
             </div>
             <p>
@@ -599,26 +599,26 @@ static uint32_t ziran_mt_temper(uint32_t x);</code></pre>
             <dl>
               <div>
                 <dt>ZX peak RSS</dt>
-                <dd>9.92 MiB</dd>
+                <dd>11.00 MiB</dd>
               </div>
               <div>
                 <dt>CPython peak RSS</dt>
-                <dd>15.41 MiB</dd>
+                <dd>15.38 MiB</dd>
               </div>
               <div>
                 <dt>ZX object allocations</dt>
-                <dd>6,179</dd>
+                <dd>5,792</dd>
               </div>
               <div>
                 <dt>ZX peak objects</dt>
-                <dd>5,477</dd>
+                <dd>5,772</dd>
               </div>
             </dl>
             <small
               >Measured revision
               <a
-                href="https://git.waozi.xyz/ziran/statistics/commit/9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12"
-                >9cdc3c6ba</a
+                href="https://git.waozi.xyz/ziran/statistics/commit/386cf82d5414a7530ddb270b80633f49b4b0a0a6"
+                >386cf82d5</a
               >
               ·
               <a
@@ -629,7 +629,7 @@ static uint32_t ziran_mt_temper(uint32_t x);</code></pre>
             <details>
               <summary>ZX image SHA-256</summary>
               <code
-                >1873e0c207ef3a110932194ccabef202b5d9b6e27254a2aa8e0da6a4e3981c18</code
+                >b14328ced637b60ed73a488f1b64bf2f6b83d97b2a239c8bcf16cbf42b33ebb4</code
               >
             </details>
           </section>

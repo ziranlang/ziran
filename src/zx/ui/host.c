@@ -13,7 +13,9 @@
 
 ZxUiState zx_ui = {.editor_preferred_x = -1};
 
-void bundle_fatal(const char *fmt, ...) {
+/* Weak so a package that ships its own (for standalone native builds)
+   still links beside the shared runtime: the strongest definition wins. */
+__attribute__((weak)) void bundle_fatal(const char *fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
 #ifdef __ANDROID__

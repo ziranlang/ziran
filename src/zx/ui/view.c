@@ -316,6 +316,14 @@ static void update_frame(double time, enum Refresh refresh) {
   zx_ui_input_paint();
   select_paint(&zx_ui.dropdown, zx_ui.bundle);
   ui_dialog_focus_paint(&zx_ui.dialogs, zx_ui.bundle);
+  if (zx_ui.dialogs.count) {
+    DialogLayer *last = &zx_ui.dialogs.layers[zx_ui.dialogs.count - 1];
+    zx_ui.dialogs.ring_paint =
+        zx_ui.bundle->scene.npaint == last->paint_to.paint + 1 &&
+        zx_ui.bundle->scene.nrect == last->paint_to.rect + 1;
+  } else {
+    zx_ui.dialogs.ring_paint = 0;
+  }
   zx_ui.bundle->scene.cursor = ui_pointer_cursor(&zx_ui.pointer, zx_ui.bundle);
   if (platform_apply(&zx_ui.bundle->scene) < 0) {
     zx_error("cannot apply UI scene");
@@ -457,6 +465,38 @@ static int retain_document_scroll(int previous) {
   return present_retained_scroll(dy, (AppScrollPaint){0});
 }
 
+/* Wheel-scrolling an open dialog translates the layer's own paint range over
+ * the stationary document, instead of rebuilding the whole scene. The guard
+ * set matches the document scroll retention: no editor caret or popover paint
+ * after the layer, and no sticky headers that would need a fresh stick pass.
+ * The keyboard focus ring paints exactly one paint past the layer range when
+ * the surface is stable, so it is translated along with the layer. */
+static int retain_dialog_scroll(DialogLayer *layer, int previous) {
+  if (!layer->laid_out || !stable_surface() || layout_sticky(zx_ui.bundle, -1)) {
+    return 0;
+  }
+  Bundle *bundle = zx_ui.bundle;
+  int at = ui_node_find(bundle, layer->id);
+  if (at < 0) {
+    return 0;
+  }
+  int dy = previous - layer->scroll;
+  if (!dy) {
+    return 0;
+  }
+  LayoutMark from = layer->paint_from, to = layer->paint_to;
+  if (layer->backdrop) {
+    from.paint += 1;
+  }
+  if (zx_ui.dialogs.keyboard && zx_ui.dialogs.ring_paint) {
+    to.paint += 1;
+    to.rect += 1;
+  }
+  layout_scene_shift(bundle, from, to, 0, dy);
+  layout_shift_nodes(bundle, at, 0, dy);
+  return present_retained_scroll(0, (AppScrollPaint){0});
+}
+
 static int retain_scrollport(void) {
   // Android dispatches ordinary finger scrolls while the pointer is down,
   // without a capture. Keep the fixed dialog and translate only its body.
@@ -564,6 +604,10 @@ static void scroll_target(int hit, int x, int y, int px, int py, int handled) {
     } else if (!scrollport_moved && (can_keep_scene() || (layer && stable_surface()))) {
       return;
     }
+  } else if (!handled && layer && before != layer->scroll) {
+    /* A wheel tick the dialog layer consumed translates its recorded paint
+     * range in place instead of rebuilding the scene. */
+    saved = retain_dialog_scroll(&zx_ui.dialogs.layers[zx_ui.dialogs.count - 1], before);
   }
   if (!saved) {
     if (!handled && scrollport_moved) {

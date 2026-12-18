@@ -5,6 +5,10 @@
 typedef struct {
   char *id, *restore;
   int scroll, maximum;
+  /* Scene range the open overlay laid out, recorded by ui_dialog_layout so a
+   * wheel scroll can translate the layer without rebuilding the scene. */
+  LayoutMark paint_from, paint_to;
+  unsigned char backdrop, laid_out;
 } DialogLayer;
 
 typedef struct {
@@ -14,6 +18,9 @@ typedef struct {
   size_t autofocus_count;
   char *focus;
   int keyboard;
+  /* Whether the keyboard focus ring painted just past the overlay range on the
+   * last full rebuild; the retained dialog scroll translates it too. */
+  int ring_paint;
 } DialogState;
 
 int ui_dialog_sync(DialogState *, Bundle *);

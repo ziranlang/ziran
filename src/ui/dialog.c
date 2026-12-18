@@ -1,5 +1,6 @@
 #include "dialog.h"
 #include "tree.h"
+#include "layout/internal.h"
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>
@@ -231,9 +232,11 @@ void ui_dialog_layout(DialogState *state, Bundle *b, int document_scroll, int re
     DialogLayer *layer = &state->layers[i];
     int at = ui_node_find(b, layer->id);
     if (at < 0) {
+      layer->laid_out = 0;
       continue;
     }
     unsigned backdrop = b->node[at].dialog_backdrop;
+    layer->paint_from = layout_scene_mark(b);
     if (backdrop & 255) {
       if (b->scene.npaint >= MAX_PAINT) {
         bundle_fatal("too many paint commands");
@@ -241,12 +244,15 @@ void ui_dialog_layout(DialogState *state, Bundle *b, int document_scroll, int re
       b->scene.paint[b->scene.npaint++] =
           (AppPaint){.kind = PaintBackdrop, .index = (int)backdrop};
     }
+    layer->backdrop = (backdrop & 255) ? 1 : 0;
     int focus = reveal && i == state->count - 1 ? ui_dialog_focused(state, b) : -1;
     layer->maximum =
         bundle_layout_overlay(b, at, &layer->scroll, document_scroll, focus);
     if (layer->scroll > layer->maximum) {
       layer->scroll = layer->maximum;
     }
+    layer->paint_to = layout_scene_mark(b);
+    layer->laid_out = 1;
   }
 }
 

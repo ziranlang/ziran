@@ -929,6 +929,67 @@ static void binary_module(Frontend *f, SourceModule *m, ZxRuntime *given) {
 
 static SourceModule *load_module(Frontend *, const char *, Scope *, int, const char *);
 
+/* A declared-public C module's public types as TypeScript text: the same
+   declared walk that fills the descriptor table, printed from the finished
+   records with the module's own declared types as roots. The synthetic
+   "#types" module then loads from this text, so the hand-written
+   zxv_type_source text disappears and the C declarations stay the single
+   source of truth. open_memstream does not exist on Windows, so that build
+   formats through a temporary file. Returns NULL when the module declares
+   no public types at all. */
+static char *declared_types_text(Frontend *f, SourceModule *m, C99 *c) {
+  ZxRuntime *runtime = f->runtime;
+  /* The recorder interns into the program's shared descriptor table. The
+     bindings pass must not find this early walk's copies, so the count
+     rolls back once the text has printed from the table. Nothing else
+     references descriptors this early in the module's load. */
+  uint32_t base = runtime->program.descriptor_count;
+  TypeRecorder *records = type_records_start(runtime);
+  type_records_c99(records, f, m, c);
+  uint32_t root_count = 0;
+  /* Snapshot the declared roots before finish frees the capture map. */
+  uint32_t *roots = type_records_declared(records, &root_count);
+  type_records_finish(records);
+  if (!root_count) {
+    free(roots);
+    runtime->program.descriptor_count = base;
+    return NULL;
+  }
+  char *text = NULL;
+  size_t length = 0;
+  FILE *out;
+#ifndef _WIN32
+  out = open_memstream(&text, &length);
+  if (!out) {
+    zx_error("cannot format the module's declared public types");
+  }
+  type_views_ts_roots(runtime, out, roots, root_count);
+  fclose(out);
+  runtime->program.descriptor_count = base;
+#else
+  out = tmpfile();
+  if (!out) {
+    zx_error("cannot format the module's declared public types");
+  }
+  type_views_ts_roots(runtime, out, roots, root_count);
+  long size = ftell(out);
+  if (size < 0) {
+    zx_error("cannot size the module's declared public types");
+  }
+  fseek(out, 0, SEEK_SET);
+  text = malloc((size_t)size + 1);
+  if (!text) {
+    zx_error("cannot store the module's declared public types");
+  }
+  length = fread(text, 1, (size_t)size, out);
+  text[length] = 0;
+  fclose(out);
+  runtime->program.descriptor_count = base;
+#endif
+  free(roots);
+  return text;
+}
+
 /* A binary import binds its types from the image's descriptor table: the
    descriptors are the public type source for every consumer language, and
    no declaration file takes part. */
@@ -1489,14 +1550,27 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     c99_parse(c);
     m->c99 = c;
     SourceModule *types = NULL;
-    if (c->type_source) {
-      /* The module's written public types load as a synthetic TypeScript
-         module beside the module itself. Source consumers then bind the
-         declared shapes with full declaration semantics, matching the
-         descriptor table a build records into the image. */
+    char *types_text = c->type_source;
+    if (c->declared_public) {
+      /* A converting module's own declarations win: the synthetic module
+         generates from the declared walk instead of the hand-written
+         text, exactly as the descriptor table does on the bindings side. */
+      types_text = declared_types_text(f, m, c);
+    }
+    if (types_text) {
+      /* The module's public types load as a synthetic TypeScript module
+         beside the module itself. Source consumers then bind the declared
+         shapes with full declaration semantics, matching the descriptor
+         table a build records into the image. */
       char *id = source_alloc(&f->arena, strlen(m->path) + sizeof "#types");
       sprintf(id, "%s#types", m->path);
-      types = load_module(f, id, builtins, 0, c->type_source);
+      types = load_module(f, id, builtins, 0, types_text);
+      if (types_text != c->type_source) {
+        /* The generated text is heap memory; load_module copied it into
+           the frontend arena. The hand-written text lives in the C99
+           node pool and must not be freed here. */
+        free(types_text);
+      }
       for (Node *n = types->tree->items; n; n = n->next) {
         /* An ambient `declare function` parses as a variables binding whose
            annotation carries the signature. */

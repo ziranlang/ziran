@@ -1,112 +1,17 @@
 #include "gpu_capture.h"
-#include "../../ui/text_input.h"
+#include "fonts.h"
+#include "gpu_text.h"
 #include "../../ui/text_layout.h"
-#include "../font8x8.h"
 #include <stdlib.h>
 #include <string.h>
 
-/* Slice-1 capture: text through the embedded public-domain 8x8 font scaled
- * in whole-pixel blocks, native chrome as flat fills with hairline borders.
- * Plain rectangles, borders, radii, gradients, CSS boxes and shadows never
- * reach the capture: the shared scene code rasterizes them itself. DirectWrite
- * glyphs, SVG, decoded images and 3D frames stay explicit slice-3/4/5 work;
- * capture_image rejects them rather than drawing nothing. */
-
-enum { GLYPH = 8, BASELINE = 7 };
-
-struct WindowsTextFont {
-  int scale, ascent, descent;
-};
-
-static struct {
-  WindowsTextFont *list;
-  size_t used, capacity;
-} fonts;
-
-WindowsTextFont *windows_font(int family, int size, int weight, int italic) {
-  (void)family;
-  (void)weight;
-  (void)italic;
-  int scale = size <= 8 ? 1 : (size + 4) / 8;
-  for (size_t i = 0; i < fonts.used; i++) {
-    if (fonts.list[i].scale == scale) {
-      return fonts.list + i;
-    }
-  }
-  if (fonts.used == fonts.capacity) {
-    size_t grown = fonts.capacity ? fonts.capacity * 2 : 8;
-    WindowsTextFont *list = realloc(fonts.list, grown * sizeof *list);
-    if (!list) {
-      return NULL;
-    }
-    fonts.list = list;
-    fonts.capacity = grown;
-  }
-  WindowsTextFont *font = fonts.list + fonts.used++;
-  *font = (WindowsTextFont){.scale = scale,
-                            .ascent = BASELINE * scale,
-                            .descent = (GLYPH - BASELINE) * scale};
-  return font;
-}
-
-int windows_text_width(WindowsTextFont *font, const char *text, size_t length,
-                       float spacing) {
-  (void)text;
-  return length ? (int)(length * GLYPH * font->scale + (length - 1) * spacing + 0.5f)
-                : 0;
-}
-
-int windows_text_height(WindowsTextFont *font) {
-  return font->ascent + font->descent;
-}
-
-static int glyph_bit(unsigned char code, int row, int column) {
-  return (font8x8_basic[code & 0x7f][row] >> column) & 1;
-}
-
-/* Rasterize the string into an alpha mask. Only the rectangle that survives
- * the clip is uploaded; the offset places it at the requested position. */
-static int text_mask(WindowsTextFont *font, const char *text, size_t length,
-                     float spacing, AppClip clip, GpuPixels *pixels, int *left,
-                     int *top) {
-  int width = windows_text_width(font, text, length, spacing);
-  int height = font->ascent + font->descent;
-  AppClip shown = app_clip_intersect((AppClip){0, 0, width, height}, clip);
-  if (shown.w <= 0 || shown.h <= 0) {
-    return 1;
-  }
-  unsigned char *mask = calloc((size_t)shown.w * shown.h, 1);
-  if (!mask) {
-    return 0;
-  }
-  for (size_t i = 0; i < length; i++) {
-    int at = (int)(i * GLYPH * font->scale + i * spacing + 0.5f);
-    for (int row = 0; row < GLYPH; row++) {
-      for (int column = 0; column < GLYPH; column++) {
-        if (!glyph_bit((unsigned char)text[i], row, column)) {
-          continue;
-        }
-        int y0 = row * font->scale;
-        int x0 = at + column * font->scale;
-        for (int y = y0; y < y0 + font->scale; y++) {
-          if (y < shown.y || y >= shown.y + shown.h) {
-            continue;
-          }
-          int from = x0 < shown.x ? shown.x : x0;
-          int to = x0 + font->scale < shown.x + shown.w ? x0 + font->scale
-                                                        : shown.x + shown.w;
-          for (int x = from; x < to; x++) {
-            mask[(size_t)(y - shown.y) * shown.w + (x - shown.x)] = 0xff;
-          }
-        }
-      }
-    }
-  }
-  *pixels = (GpuPixels){mask, shown.w, shown.h, (size_t)shown.w, 1};
-  *left = shown.x;
-  *top = shown.y;
-  return 1;
-}
+/* Slice-4 capture: text through DirectWrite glyph masks (fonts.c resolves
+ * the stacks and rasterizes grayscale coverage, gpu_text.c caches and draws
+ * the masks), native chrome as flat fills with hairline borders. Plain
+ * rectangles, borders, radii, gradients, CSS boxes and shadows never reach
+ * the capture: the shared scene code rasterizes them itself. SVG, decoded
+ * images and 3D frames stay explicit slice-5 work; capture_image rejects
+ * them rather than drawing nothing. */
 
 int windows_capture_text(void *user, GpuBuilder *builder, const AppText *text) {
   (void)user;
@@ -115,48 +20,7 @@ int windows_capture_text(void *user, GpuBuilder *builder, const AppText *text) {
   }
   WindowsTextFont *font =
       windows_font(text->font, text->size, text->weight, text->italic);
-  if (!font) {
-    return 0;
-  }
-  char *masked = text->password ? text_input_mask(text->text) : NULL;
-  const char *shown = text->password ? masked : text->text;
-  if (!shown) {
-    return 0;
-  }
-  AppClip clip = text->clip_w > 0
-                     ? (AppClip){text->clip_x, text->clip_y, text->clip_w, text->clip_h}
-                     : (AppClip){0, 0, 1 << 30, 1 << 30};
-  GpuPixels pixels = {0};
-  int left = 0, top = 0;
-  int ok = text_mask(font, shown, strlen(shown), text->letter_spacing, clip, &pixels,
-                     &left, &top);
-  if (ok && pixels.width > 0 && pixels.height > 0) {
-    ok = gpu_builder_glyph(builder, &pixels, (float)(text->x + left),
-                           (float)(text->y + top), text->color);
-  }
-  free((void *)pixels.pixels);
-  free(masked);
-  if (!ok) {
-    return 0;
-  }
-  static const unsigned kinds[] = {DECORATION_UNDERLINE, DECORATION_LINE_THROUGH};
-  static const int offsets[] = {BASELINE + 1, BASELINE * 2 / 3};
-  for (int i = 0; i < 2; ++i) {
-    if (!(text->decoration & kinds[i])) {
-      continue;
-    }
-    AppClip line = app_clip_intersect(
-        (AppClip){text->x, text->y + offsets[i] * font->scale,
-                  windows_text_width(font, shown, strlen(shown), text->letter_spacing),
-                  font->scale},
-        clip);
-    if (line.w > 0 && line.h > 0 &&
-        !gpu_builder_rect(builder, (float)line.x, (float)line.y, (float)line.w,
-                          (float)line.h, 0, 0, text->decoration_color, 0)) {
-      return 0;
-    }
-  }
-  return 1;
+  return font ? windows_gpu_text(builder, font, text) : 0;
 }
 
 /* Neutral light chrome until the slice-4 theme work reads the real system
@@ -364,8 +228,9 @@ static int capture_editor(void *user, GpuBuilder *builder, const AppEditor *edit
       int right = text_layout_width(&layout, line.start, z);
       int top = y + (int)row * line_height +
                 (editor->multiline ? (line_height - font_height) / 2 : 0);
-      ok = gpu_builder_rect(builder, x + left, top + (BASELINE + 1) * font->scale,
-                            right - left, font->scale, 0, 0, editor->color, 0);
+      int underline = top + font->ascent + font->descent / 2 + 1;
+      ok = gpu_builder_rect(builder, (float)(x + left), (float)underline,
+                            (float)(right - left), 1, 0, 0, editor->color, 0);
     }
   }
   if (ok && layout.count) {
@@ -436,7 +301,6 @@ void windows_gpu_render_close(void) {
 }
 
 void windows_capture_close(void) {
-  free(fonts.list);
-  fonts.list = NULL;
-  fonts.used = fonts.capacity = 0;
+  windows_gpu_text_close();
+  windows_fonts_close();
 }

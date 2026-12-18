@@ -1,4 +1,5 @@
 #include "../../platform.h"
+#include "fonts.h"
 #include "gpu_capture.h"
 #include "gpu_view.h"
 #include "host.h"
@@ -580,6 +581,11 @@ int platform_open(const App *a) {
   win.opened = 1;
   win.cursor = a->cursor;
   win.background = a->bg;
+  if (!windows_fonts_set_stacks(a)) {
+    fprintf(stderr, "windows: cannot open the font provider (dwrite.dll)\n");
+    win.opened = 0;
+    return 0;
+  }
   char error[256];
   win.gpu = windows_gpu_view_open(win.window, windows_gpu_capture(),
                                   windows_gpu_render_host(), windows_gpu_render_close,

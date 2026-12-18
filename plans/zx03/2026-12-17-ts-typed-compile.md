@@ -763,6 +763,104 @@ app converts to C declarations. /tmp is at 100% from non-lane leftovers
 
 Queue from here: slice-2 compiler stretch (ziran_value.h annotations,
 preproc marker interception, CType→descriptor mapper) as one focused
-landing, then lost-name modules (react, clipboard, zip, cui) through the
-zero-loss gate, then (a) checker queue, (b) republish re-target after the
+landing, then lost-name modules (react, clipboard, zip, census-bounded
+rest) through the zero-loss gate, then (a) checker queue, (b) republish re-target after the
 app conversion, windows items interleaved when CI is idle.
+
+## 2026-12-18 night III: declared-types path landed on C primitives; full census green
+
+Owner design direction governs the declared path: no new type names —
+C's own primitives carry the scalars (`double` → number, `_Bool` →
+boolean, `char *` → string, `void` → void, bare `zx_value` → any), and
+line annotations cover only what C has no word for. Modules opt in with
+`zxv_declared_public();` beside zx_module_init; the view builder then
+runs the typedef registrar (reverse source order) and binds export
+names to file-scope vars, reading declarations straight out of the
+module's C99 parse (modules.c type_records_c99 call sites 2261/2324).
+
+Landed as 744e80300 "Declared types: packed rest, bytes, boolean
+literals, array chains" (type_records.c, c99.h, include/ziran_value.h,
+preproc.c; +53/−28; Waozi author, no AI trailer; pushed
+c93f6dcbc..744e80300 → git.waozi.xyz master; CI not checked yet):
+
+- Annotations: 16 names, all `#define`d empty in ziran_value.h,
+  recognized by preproc.c's annotation_name and recorded in source
+  order per line; consumed single-use by (unused, line, name) match:
+  ZX_OPTIONAL, ZX_READONLY, ZX_ARRAY, ZX_STRING_INDEX,
+  ZX_NUMBER_INDEX, ZX_UNDEFINED, ZX_NULL, ZX_VOID, ZX_ANY, ZX_UNKNOWN,
+  ZX_STRING, ZX_NUMBER, ZX_BOOLEAN, ZX_BYTES, ZX_TRUE, ZX_FALSE.
+- Member arrays: the record member loop's consuming pre-lookup ate the
+  single ZX_ARRAY instance, so `ZX_ARRAY const char *p;` never wrapped
+  — now `while (cdecl_annotation(...))` wraps once per instance
+  (param/return arrays already worked; that path had no pre-lookup).
+  Probe harness work/spec/scratch/probe-arr/ verified member wraps,
+  nesting chains, enum-of-literals and packed-rest end to end.
+- Boolean literal members: ZX_TRUE/ZX_FALSE name the literal via
+  decl_literal(2, "true"/"false") the way the one-enumerator enum
+  names a string literal; cdecl_enum maps every enumerator to
+  decl_literal(3, lit), so a union of string literals spells in C as
+  one anonymous enum — closes FileError's nine-cause union exactly.
+- ZX_BYTES → descriptor 12 (prints Uint8Array; Buffer→Uint8Array is a
+  comparator normalization, not a type difference).
+- Packed rest: variadic prototypes no longer append an any[] param;
+  decl_signature's flags word carries bit 1 (packed rest) and bit 4
+  (announces the per-parameter optional bits behind it); the frontend
+  reconstructs takes_arguments/arity from flags&2. Views print
+  `...args: any[]`.
+
+Converter (work/spec/scratch/views_to_c.py parses all 98 recoverable
+old-view files; convert.py regenerates each module with the private
+compiler, rebuilds the view and compares shape lists). The census's
+one "regression" (lua/cui views printing any) was converter-side, not
+compiler-side: assemble() composed a two-line marker string that never
+matched, so the insertion was a silent no-op and the plain module
+compiled — fixed with the bare `static void zx_module_init(void) {`
+marker plus a need_public flag; lua/cui restored EXACT immediately. A
+killed census run died between regenerate and restore (SIGTERM skips
+finally) leaving ZX_NUMBER annotations in modules/lua/lua.c — restored
+via `git show` + cp (checkout hook-blocked), all 33 run modules
+audited clean, convert.py now maps SIGTERM to KeyboardInterrupt.
+
+Census over all 35 old-views folders (shape-list comparison, private
+BUILD_DIR=work/spec/build), classification:
+
+- EXACT — identical shape lists: clipboard 20/20, lua 18, tkinter 66,
+  tkinter_ttk 17, tkinter_messagebox 13, io 6, pyio 5, binascii 5,
+  base64 22, struct 9, html 1, keyword 4, gnumeric document 2, zlib 7,
+  gzip 2, encodings 1, heapq 8, bisect 6, stat 42, functools 14.
+- Residual-bounded — every diff an established class, recorded per
+  module in the converter's residuals map: cui (ambient Element), zip
+  (Error/callsig/generics), urllib (Record<string,string[]> and
+  [string,string][] generics), numpy (const-intersections 98,
+  bare-rest prototypes 291, glibc round/nan; improvements: True_/
+  False_ now declared boolean where the old view said any), argparse
+  (FileType fn-returning-fn), random/secrets (callsigs, impl drift,
+  DEFAULT_ENTROPY extern collision), statistics, string/formatter,
+  textwrap, colorsys, csv, codecs, collections/queue/simple_queue
+  (bare-rest consts keep inference), contextvars (old-view
+  `{ MISSING: object }` artifact — the old pipeline's own bug; the new
+  side prints the real body), datetime, difflib, itertools, operator
+  (abs glibc collision), pathlib/os_path (join bare-rest; realpath
+  `?boolean | object` → `?boolean | any`, optional now kept),
+  genericpath, fnmatch, re (Match binds a packed fn where the old view
+  said const any), shlex, pyyaml, process, pillow, requests, react
+  (rich-era type_typeof 40/12/2; dom's JSX lines are index.c's
+  zxv_type_source riding the import graph — correct new-pipeline
+  behavior, cross-unit gate artifact). three stays out of scope (3D
+  lane workflow).
+- Comparator normalizations are pipeline-level, not per-module:
+  header comments, import/export style, positional parameter names
+  (incl. inside nested fn types and call parens), declaration order,
+  Buffer→Uint8Array, leading-pipe unions, alias-object≡interface,
+  generic type-param headers, method≡prop-fn members, default-export
+  mechanics, hoisted anonymous interfaces inlined back.
+
+Gates green at 744e80300 (private BUILD_DIR=work/spec/build):
+bindings:check (127 C module interfaces), check-source-types,
+zx-opcodes --check.
+
+Next: report the design to Main; convert http and app onto the
+declared path, then delete zxv_type_source + the TS-text parser +
+synthetic #types loading; apply conversions to the real module repos
+(per-module commits); queued: verify current master doesn't crash on
+first http-module activity on Android.

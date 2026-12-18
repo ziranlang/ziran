@@ -432,3 +432,30 @@ packages; notify zx01-republish; keep .d.ts sidecar unchanged.
 Order of work next segment: (1) type_records.c capture + a dump
 subcommand to validate trees on a test module; (2) encoder + rev;
 (3) reader decode + require03 relaxation; (4) inspector + site.
+
+## Slice 1 landed: C-side capture (2026-12-18 ~01:40)
+
+5f561fe40 Capture language-neutral public type descriptors for exports.
+type_records.c walks frontend Type* beside the export loop in
+compiler_source, interning flat descriptor entries on the program (tags
+SCALAR/ARRAY/RECORD/FUNCTION/UNION/NAMED; scalars on the runtime value
+kinds plus BYTES=12/UNKNOWN=13; ZxExport.descriptor, MAX untyped). The
+pass mirrors the interface.c declaration walk over the same symbols,
+never fails a build (unrepresentable types become UNKNOWN; TS text stays
+the gate), and dedupes by word sequence. ZIRAN_DUMP_TYPES=1 dumps every
+typed root export from the table.
+
+Validated on a private HEAD-tree compiler: TS module dump shows records
+(named + anonymous, optional fields), unions, recursion closed through
+NAMED edges, tuples as arrays of member unions, rest params as arrays,
+promises, bytes (Uint8Array resolves to a numeric_view with that name —
+detected by name, not library_name), string-indexed records as UNKNOWN;
+C module dump shows number params/results (C pointers land as empty
+records for now). Built image + .d.ts byte-identical to the HEAD
+compiler — the slice is purely additive.
+
+Vocabulary gaps noted for later passes (each currently UNKNOWN/lossless
+fallback, never an error): string indexer flag on records, per-param
+optionality + rest bit on functions, async/pack flags (written 0),
+numeric_view widths, generic-argument NAMED, tuple positions, C pointer
+kinds, exported type-alias definitions for NAMED resolution.

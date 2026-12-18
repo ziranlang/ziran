@@ -150,6 +150,10 @@ class Session:
         self._last_frame_check = 0.0
         self._frame_poll_s = 0.01
         self._damage_count = 0
+        self._damage_times = []   # observed damage times not yet confirmed
+        self._last_frame_t = -1.0
+        self._fast_box = None     # (x, y, w, h) watched after a click
+        self._last_box_hash = None
         self.t_launch = None
         self.home = None
         self.cpu_ticks = []       # (t, total_jiffies)
@@ -252,18 +256,41 @@ class Session:
             self.stamps.append(("attach", t, window_id))
             return
 
+    def _arm_fast_box(self, x, y):
+        """Watch a small box at the click point; it changes within the first
+        milliseconds of the response (pressed state, field, label), so the
+        frame wait does not sit out the whole-window poll period."""
+        if self.window is None:
+            return
+        size = min(140, self.window.width, self.window.height)
+        if size <= 0:
+            return
+        bx = max(0, min(x - size // 2, self.window.width - size))
+        by = max(0, min(y - size // 2, self.window.height - size))
+        self._fast_box = (bx, by, size, size)
+        self._last_box_hash = None
+
     def _frame_now(self):
-        """Sample the whole window; stamp a frame whenever its pixels change."""
+        """Stamp frames: the fast click-region poll first, then the
+        throttled whole-window poll."""
         now = _now() - self.t_launch
-        if now - self._last_frame_check < self._frame_poll_s:
+        box = self._fast_box
+        limit = self._frame_poll_s
+        if box is not None:
+            limit = max(0.003, box[2] * box[3] * 4 / 64_000_000)
+        if now - self._last_frame_check < limit:
             return
         self._last_frame_check = now
         if not self._mapped:
             return
         try:
-            image = self.window.window.get_image(
-                0, 0, self.window.width, self.window.height,
-                X.ZPixmap, 0xffffffff)
+            if box is not None:
+                image = self.window.window.get_image(
+                    box[0], box[1], box[2], box[3], X.ZPixmap, 0xffffffff)
+            else:
+                image = self.window.window.get_image(
+                    0, 0, self.window.width, self.window.height,
+                    X.ZPixmap, 0xffffffff)
         except xerror.BadMatch:
             # The window resized between the last geometry refresh and this
             # read; re-sync the size and let the next poll sample it.
@@ -273,12 +300,43 @@ class Session:
                 self.window.height = geometry.height
             except Exception:  # noqa: BLE001
                 pass
+            self._fast_box = None
             return
         except Exception:  # noqa: BLE001
             return
         digest = hashlib.sha256(image.data).hexdigest()
+        if box is not None:
+            if self._last_box_hash is not None and digest != self._last_box_hash:
+                # The click's first visual change: a box grab is a couple of
+                # milliseconds wide, so the grab time is the frame time to
+                # within the poll period.
+                if now > self._last_frame_t:
+                    self.stamps.append(("frame", now, None))
+                    self._last_frame_t = now
+                self._fast_box = None
+                self._damage_times = []
+                # Re-baseline the whole-window hash so the next full poll
+                # does not double-stamp this frame.
+                try:
+                    full = self.window.window.get_image(
+                        0, 0, self.window.width, self.window.height,
+                        X.ZPixmap, 0xffffffff)
+                    self._last_frame_hash = hashlib.sha256(full.data).hexdigest()
+                except Exception:  # noqa: BLE001
+                    self._last_frame_hash = None
+            self._last_box_hash = digest
+            return
+        pending = self._damage_times
+        self._damage_times = []
         if digest != self._last_frame_hash:
-            self.stamps.append(("frame", now, None))
+            # The window content changed. Stamp when the app presented (the
+            # earliest damage observed since the last stamp) rather than
+            # when this grab ran; without damage delivery the grab time is
+            # the stamp, which keeps the old whole-window-poll behavior.
+            after = [t for t in pending if t > self._last_frame_t]
+            stamp = min(after) if after else now
+            self.stamps.append(("frame", stamp, None))
+            self._last_frame_t = stamp
             self._last_frame_hash = digest
 
     def pump(self):
@@ -312,6 +370,10 @@ class Session:
                 elif isinstance(event, damage.DamageNotify):
                     if self.window is not None and event.drawable.id == self.window.window.id:
                         self._damage_count += 1
+                        if self._mapped:
+                            # The server queued this when the app presented;
+                            # record when the driver observed it.
+                            self._damage_times.append(t)
                 elif kind == X.DestroyNotify:
                     self.stamps.append(("destroy", t, event.window.id))
                     if self.window is not None and event.window.id == self.window.window.id:
@@ -342,6 +404,7 @@ class Session:
         self.probe.flush()
         self.probe.sync()
         self.stamps.append(("click", t, [x, y]))
+        self._arm_fast_box(x, y)
         return t
 
     def type_text(self, text, delay=0.09):

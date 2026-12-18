@@ -1855,6 +1855,11 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       case ZX_OP_LUA_TEST:
         proof = V3_BOOL;
         break;
+      case ZX_OP_LUA_UNARY:
+        /* typed_flow proves Lua not bool whatever its operand; the block
+           entries it plans expect this exact typed value. */
+        proof = a[1] == ZX_LUA_NOT ? V3_BOOL : 0;
+        break;
       case ZX_OP_UNARY:
         proof = a[1] == 0                            ? V3_BOOL
                 : a[1] == 2                          ? V3_F64

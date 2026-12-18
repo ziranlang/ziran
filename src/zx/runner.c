@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "run_config.h"
 #include "host_bindings.h"
+#include "image.h"
 #include "json.h"
 #include "runner.h"
 #include "opcodes.h"

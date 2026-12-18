@@ -74,6 +74,24 @@ Under Wine the fixture runs on a private X display and reports ANGLE over
 Wine's D3D11 (Wine-observed). On real Windows the same script runs natively
 and compares against the same Linux baseline.
 
+## Input and text input
+
+The window provider translates Win32 input into the same events the X11 and
+web providers deliver: pointer moves, clicks and the wheel in physical
+pixels, keyboard as X11 keysym plus UTF-8 text pairs, focus-driven resize
+and close. Typed characters arrive through `WM_CHAR` with surrogate pairs
+assembled, so astral characters surface as one key event.
+
+IME composition renders inline in the shared editor. `WM_IME_SETCONTEXT`
+strips the default composition window, `WM_IME_COMPOSITION` reads the
+composition string, its caret and the converted segment through IMM32, and
+every change surfaces as a `PlatformCompose` event. The shared UI draws the
+composition at the caret with the converted segment underlined; keys are
+ignored while a composition is visible, and the result string commits
+through the regular text path. X11 keeps its input-method window
+(`XIMPreeditNothing`), and the web and Android hosts report no composition,
+so the contract stays inactive there.
+
 ## Prebuilt C libraries
 
 A `windows` block in `native.json` or `service.json` names the libraries it

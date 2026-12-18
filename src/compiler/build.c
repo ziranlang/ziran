@@ -695,6 +695,7 @@ void driver_native(Driver *d, const char *target, const char *output,
       driver_argument(d, "-lEGL");
       driver_argument(d, "-lGLESv2");
       driver_argument(d, "-lshell32");
+      driver_argument(d, "-limm32");
     } else {
       static const char *const x11[] = {"src/platform/x11/text.c",
                                         "src/platform/x11/text_field.c",

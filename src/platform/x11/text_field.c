@@ -127,6 +127,24 @@ void x11_text_field_draw(cairo_t *draw, X11TextFont *font,
       at = end;
     }
   }
+  if (editor->comp_start != editor->comp_end) {
+    /* The input-method composition underlines like an explicit decoration,
+     * inside the line that holds its start. */
+    size_t row = text_layout_row(&layout, editor->comp_start, 0);
+    TextLine line = layout.lines[row];
+    size_t a = editor->comp_start < line.start ? line.start : editor->comp_start;
+    size_t z = editor->comp_end < line.next ? editor->comp_end : line.next;
+    if (z > line.end) {
+      z = line.end;
+    }
+    if (z > a) {
+      int left = text_layout_width(&layout, line.start, a);
+      int right = text_layout_width(&layout, line.start, z);
+      int top = y + (int)row * line_height +
+                (editor->multiline ? (line_height - font->height) / 2 : 0);
+      fill(draw, editor->color, x + left, top + font->ascent + 1, right - left, 1);
+    }
+  }
   size_t row = text_layout_row(&layout, editor->cursor, editor->upstream);
   TextLine line = layout.lines[row];
   int caret = text_layout_width(&layout, line.start, editor->cursor);

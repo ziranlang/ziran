@@ -1505,6 +1505,14 @@ static uint32_t cdecl_function(CDecl *d, CType *t, size_t result_line) {
     return scalar(d->r, ZX_TYPE_UNKNOWN);
   }
   uint32_t result = cdecl_type(d, t->base, result_line);
+  /* ZX_ARRAY on the declaration line reads the return as an array of its
+     declared element type, the same rule parameters follow. */
+  if (cdecl_annotation(d, result_line, "ZX_ARRAY")) {
+    uint32_t mark = d->r->pending_count;
+    emit(d->r, ZX_TYPE_ARRAY);
+    emit(d->r, result);
+    result = intern_at(d->r, mark);
+  }
   uint32_t params[64];
   uint32_t optional_mask = 0;
   for (size_t i = 0; i < t->param_count; i++) {

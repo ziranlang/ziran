@@ -193,3 +193,35 @@ should reconcile.
 CI: pushed, not checked yet. Next in this lane: watch windows.yml, then
 the Windows image/SVG/3D provider work or whatever the coordinator
 prioritizes.
+
+## 2026-12-18 afternoon: images land; Diary blocked by the cohort wave
+
+Part 1 landed as bbdf232c1 (needs_view on the graphical runner). CI on it
+inherits failures from f0bb37e86 (Core module checks, Windows hosts/wine,
+package) — not introduced here.
+
+Images/providers (be94186fe, this landing): WIC raster decode honoring
+decode_edge, D2D software SVG raster, content-identity caches, layout
+measure from encoded headers; native target now fails named only for
+AVIF/3D; runner links d2d1/windowscodecs/ole32. Wine-observed proof
+(private display :99): 768x768 PNG through WIC renders pixel-clean with
+12px radius; inline SVG circle fill + stroke ring pixel-perfect through
+D2D; text fine. Raster bundling needs a TSX asset import (src strings
+resolve bundled resources only).
+
+Diary as a Windows window is blocked at four cohort-wave layers, none
+Windows-specific; reported to main (win-gui-progress-1218-images-blocked):
+registry serves ZX04 module images at pins (update/install dead
+system-wide); checker rejects yesterday-valid app code (diary
+records.ts:597 union-index TS7053, printing panel.tsx:333 textarea value
+TS2322 — routed to the TS lane); pinned module C is 3-arg zxv_export vs
+today's 2-arg headers; regenerated .d.ts views are untyped stubs. Local
+snapshot rig (work/windows/tmp/diary-snap, yesterday's typed views over
+today's module sources) gets past TS but hits the 2-arg C wall in the
+resolution-cache materialization — nothing bridges until republish.
+
+Wine prefix PATH facts (for future Windows-side tooling): wine children
+get PATH from the prefix registry (HKLM + HKCU Environment), never the
+caller's unix PATH; `wine reg add HKCU\Environment /v PATH /f` puts git
+(PortableGit) and w64devkit bins on the in-Wine search for git/curl/gcc
+spawns. The registry curl dependency is the same ZX04 wall.

@@ -1881,6 +1881,29 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
     }
     uint32_t target;
     unsigned char scalar_alias = 0;
+    /* The shape a node, record, or enumeration already names makes this
+       typedef an alias onto that name: the shape prints once, under its
+       first name. Struct, union, and enumeration aliases land here too,
+       not only plain typedef chains. */
+    const void *keys[3] = {v->type, NULL, NULL};
+    size_t key_count = 1;
+    if (v->type->kind == C_RECORD && v->type->record) {
+      keys[key_count++] = v->type->record;
+    }
+    if (v->type->kind == C_ENUM && v->type->enumeration) {
+      keys[key_count++] = v->type->enumeration;
+    }
+    const char *existing = NULL;
+    unsigned char existing_scalar = 0;
+    for (size_t k = 0; k < key_count && !existing; k++) {
+      for (size_t e = 0; e < core_count; e++) {
+        if (cores[e].key == keys[k] && (!cores[e].scalar || v->type->kind == C_VALUE)) {
+          existing = cores[e].name;
+          existing_scalar = cores[e].scalar;
+          break;
+        }
+      }
+    }
     if (found >= 0) {
       target = scalar(d.r, scalar_annotations[found].kind);
       scalar_alias = 1;
@@ -1888,6 +1911,13 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
       decl_mark(&d.shim, name);
       uint32_t alias = decl_alias(d.r, name, target);
       decl_register(&d.shim, name, alias);
+    } else if (existing) {
+      /* A typedef of another typedef: alias onto the earlier name. */
+      cdecl_done_add(&d, name);
+      decl_mark(&d.shim, name);
+      uint32_t alias = decl_alias(d.r, name, named(d.r, d.f, existing));
+      decl_register(&d.shim, name, alias);
+      scalar_alias = existing_scalar;
     } else if (v->type->kind == C_ENUM) {
       target = cdecl_enum(&d, v->type, name);
     } else if (v->type->kind == C_RECORD) {
@@ -1910,34 +1940,9 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
       uint32_t alias = decl_alias(d.r, name, fn);
       decl_register(&d.shim, name, alias);
     } else {
-      /* A typedef of another typedef: alias onto the earlier name. */
-      const void *keys[3] = {v->type, NULL, NULL};
-      size_t key_count = 1;
-      if (v->type->kind == C_RECORD && v->type->record) {
-        keys[key_count++] = v->type->record;
-      }
-      if (v->type->kind == C_ENUM && v->type->enumeration) {
-        keys[key_count++] = v->type->enumeration;
-      }
-      const char *existing = NULL;
-      unsigned char existing_scalar = 0;
-      for (size_t k = 0; k < key_count && !existing; k++) {
-        for (size_t e = 0; e < core_count; e++) {
-          if (cores[e].key == keys[k] && (!cores[e].scalar || v->type->kind == C_VALUE)) {
-            existing = cores[e].name;
-            existing_scalar = cores[e].scalar;
-            break;
-          }
-        }
-      }
-      if (!existing) {
-        continue;
-      }
-      cdecl_done_add(&d, name);
-      decl_mark(&d.shim, name);
-      uint32_t alias = decl_alias(d.r, name, named(d.r, d.f, existing));
-      decl_register(&d.shim, name, alias);
-      scalar_alias = existing_scalar;
+      /* Nothing earlier names this shape and it carries none itself: the
+         alias would dangle, so leave the name to plain inference. */
+      continue;
     }
     /* Remember what this typedef named so later typedefs chain onto it. */
     const void *reg_keys[3] = {v->type, NULL, NULL};

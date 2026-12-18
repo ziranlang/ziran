@@ -1,7 +1,8 @@
 """Fetch the pinned Windows-native GCC and Clang used by the Wine CI job, plus
-the pinned ANGLE build the GUI provider presents through: headers land in the
-GCC include path, its import libraries in the GCC library path and its runtime
-DLLs beside the test executables' search path."""
+the pinned ANGLE build the GUI provider presents through and the pinned SQLite
+release the scalar data host stores through: headers land in the GCC include
+path, import libraries in the GCC library path and runtime DLLs beside the
+test executables' search path."""
 import argparse
 import hashlib
 import os
@@ -39,6 +40,13 @@ FIREFOX_VERSION = '162.0.1'
 FIREFOX_SHA256 = 'bddeb1a597f3019cb8229393c81b87e9e912f1a9b1ddd2989468ba7ed46bb4a9'
 ANGLE_RUNTIME = ('libEGL.dll', 'libGLESv2.dll', 'mozglue.dll', 'msvcp140.dll',
                  'msvcp140_atomic_wait.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
+
+# SQLite releases live under their publication year on sqlite.org. The DLL
+# archive carries the runtime and its export list; the amalgamation the header.
+SQLITE_VERSION = '3520000'
+SQLITE_YEAR = '2026'
+SQLITE_AMALGAMATION_SHA256 = '45d0fea15971dd1300e5b509f48ca134621e10d9297713b64618fbca21b325fa'
+SQLITE_DLL_SHA256 = '1cde2ce20e7ef758ef1004680f1114b12c5b53fbaefcf4008f2198c32e357a55'
 
 
 def fetch_file(destination, name, url, digest):
@@ -125,6 +133,37 @@ def install_angle(destination):
     return runtime
 
 
+def install_sqlite(include, library, cache, dlltool):
+    """Provision the scalar data host's SQLite store: the pinned release's
+    header into the GCC include path, an import library generated from the
+    shipped export list into the GCC library path, and the runtime DLL into
+    cache/sqlite for the suites to stage beside the runner."""
+    header_archive = fetch(cache / f'sqlite-amalgamation-{SQLITE_VERSION}.zip',
+                           f'https://www.sqlite.org/{SQLITE_YEAR}/'
+                           f'sqlite-amalgamation-{SQLITE_VERSION}.zip',
+                           SQLITE_AMALGAMATION_SHA256)
+    dll_archive = fetch(cache / f'sqlite-dll-win-x64-{SQLITE_VERSION}.zip',
+                        f'https://www.sqlite.org/{SQLITE_YEAR}/'
+                        f'sqlite-dll-win-x64-{SQLITE_VERSION}.zip',
+                        SQLITE_DLL_SHA256)
+    runtime = cache / 'sqlite'
+    runtime.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(dll_archive) as bundle:
+        for name in ('sqlite3.dll', 'sqlite3.def'):
+            with bundle.open(name) as source, (runtime / name).open('wb') as output:
+                shutil.copyfileobj(source, output)
+    include.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(header_archive) as bundle, \
+            bundle.open(f'sqlite-amalgamation-{SQLITE_VERSION}/sqlite3.h') as source, \
+            (include / 'sqlite3.h').open('wb') as output:
+        shutil.copyfileobj(source, output)
+    library.mkdir(parents=True, exist_ok=True)
+    subprocess.run([dlltool, '-m', 'i386:x86-64', '-d', str(runtime / 'sqlite3.def'),
+                    '-l', str(library / 'libsqlite3.a'), '-D', 'sqlite3.dll'],
+                   check=True)
+    return runtime
+
+
 def install_angle_cross():
     """Provision the build host's MinGW-w64 cross sysroot with the same
     pinned ANGLE headers and dlltool-built import libraries the fetched
@@ -166,6 +205,7 @@ def install_angle_cross():
         definitions = Path(__file__).resolve().parent / 'angle' / f'{lib}.def'
         subprocess.run([dlltool, '-m', 'i386:x86-64', '-d', str(definitions),
                         '-l', str(library / f'{lib}.a'), '-D', f'{lib}.dll'], check=True)
+    install_sqlite(include, library, cache, dlltool)
     return include
 
 
@@ -196,6 +236,13 @@ def main():
                     LLVM_SHA256)
     print(extract_clang(archive, args.destination).resolve())
     print(install_angle(args.destination).resolve())
+    dlltool = shutil.which('x86_64-w64-mingw32-dlltool')
+    if not dlltool:
+        raise ValueError('x86_64-w64-mingw32-dlltool is required to build '
+                         'the SQLite import library')
+    print(install_sqlite(args.destination / 'w64devkit/include',
+                         args.destination / 'w64devkit/lib',
+                         args.destination, dlltool).resolve())
 
 
 if __name__ == '__main__':

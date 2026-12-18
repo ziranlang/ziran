@@ -552,12 +552,6 @@ void driver_ui_sources(Driver *d) {
     driver_argument(d, driver_path(d, d->root, html[i]));
   }
   driver_argument(d, driver_path(d, d->root, "src/platform/posix/zx_data.c"));
-  if (d->windows) {
-    /* SQLite document storage arrives with the Windows storage slice; the
-     * scalar data host already reports its absence with a named error. */
-    driver_argument(d, "-DZIRAN_NO_SCALAR_DATA");
-    return;
-  }
   driver_argument(d, driver_path(d, d->root, "src/platform/posix/data.c"));
 }
 
@@ -698,6 +692,7 @@ void driver_native(Driver *d, const char *target, const char *output,
       driver_argument(d, "-lGLESv2");
       driver_argument(d, "-lshell32");
       driver_argument(d, "-limm32");
+      driver_argument(d, "-lsqlite3");
     } else {
       static const char *const x11[] = {"src/platform/x11/text.c",
                                         "src/platform/x11/text_field.c",

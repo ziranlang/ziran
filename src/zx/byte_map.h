@@ -56,6 +56,11 @@ static inline int zx_byte_map(ZxRuntime *r, ZxValue fn, unsigned first, unsigned
   for (uint32_t pc = 0; pc < f->length; pc++) {
     const ZxInstruction *op = f->code + pc;
     const uint32_t *a = op->args;
+    if (op->op == ZX_OP_LINE) {
+      /* Line records carry error and debug positions only; their argument
+         is a source line, never a register. */
+      continue;
+    }
     if (!op->count || a[0] >= f->registers) {
       return 0;
     }

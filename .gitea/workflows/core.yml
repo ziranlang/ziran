@@ -39,6 +39,10 @@ jobs:
       - run: npm ci
       - name: Check dependencies, shared algorithms, output and performance budgets
         run: npm run check:core
+      # The ocr example links UI-backed providers, so its first run would
+      # build the graphical runner inside check-examples' per-example timeout.
+      - name: Build the graphical runner the UI-backed examples use
+        run: make -s build/ziran-ui
       - name: Install the app example's locked packages
         run: cd examples/core/app && ../../../ziran update
       - name: Verify the core directory matches the SDK

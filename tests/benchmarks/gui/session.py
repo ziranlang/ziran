@@ -141,6 +141,9 @@ class Session:
         self.probe = None
         self.window = None
         self._window_id = None
+        self._candidates = []     # top-level windows seen, app window not yet known
+        self._map_events = {}     # window id -> map event time, seen before attach
+        self._mapped = False
         self._last_attach = -1.0
         self._attach_error = None
         self._last_frame_hash = None
@@ -206,25 +209,48 @@ class Session:
     # -- event pump ---------------------------------------------------------
 
     def _try_attach(self, t):
-        """Attach damage reporting to the app window, retrying with backoff.
+        """Attach to the app's own top-level window, retrying with backoff.
 
-        One failed attempt can follow a transient parse error; attachment
-        must not depend on a single try.
+        Renderer libraries (Mesa's EGL/llvmpipe on this stack) open their own
+        X connection and create a small InputOnly helper window before the
+        app creates anything; that window is never mapped and can never carry
+        pixels. The app's content window is the first top-level InputOutput
+        window, so InputOnly candidates are dropped and damage plus pixel
+        sampling attach to the first window that can show content. One failed
+        attempt can follow a transient parse error; attachment must not
+        depend on a single try.
         """
         if self.window is not None or self._window_id is None:
             return
         if t - self._last_attach < 0.05:
             return
         self._last_attach = t
-        try:
-            self.window = AppWindow(self.probe, self._window_id)
+        for window_id in list(self._candidates):
+            probe_window = self.probe.create_resource_object("window", window_id)
+            try:
+                attrs = probe_window.get_attributes()
+            except Exception:  # noqa: BLE001
+                self._candidates.remove(window_id)
+                continue
+            if attrs.win_class != X.InputOutput:
+                self._candidates.remove(window_id)
+                continue
+            try:
+                self.window = AppWindow(self.probe, window_id)
+            except Exception as exc:  # noqa: BLE001
+                self._attach_error = f"{type(exc).__name__}: {exc}"
+                return
+            self._mapped = attrs.map_state == X.IsViewable
+            if self._mapped and not any(k == "map" for k, _, _ in self.stamps):
+                # The window may have mapped before attachment; the recorded
+                # event time is the true map time.
+                self.stamps.append(("map", self._map_events.get(window_id, t), window_id))
             # Poll pixels often enough to catch every frame without reading
             # more than ~64 MiB/s from the server.
             read_bytes = self.window.width * self.window.height * 4
             self._frame_poll_s = max(0.005, read_bytes / 64_000_000)
-            self.stamps.append(("attach", t, self._window_id))
-        except Exception as exc:  # noqa: BLE001
-            self._attach_error = f"{type(exc).__name__}: {exc}"
+            self.stamps.append(("attach", t, window_id))
+            return
 
     def _frame_now(self):
         """Sample the whole window; stamp a frame whenever its pixels change."""
@@ -232,10 +258,22 @@ class Session:
         if now - self._last_frame_check < self._frame_poll_s:
             return
         self._last_frame_check = now
+        if not self._mapped:
+            return
         try:
             image = self.window.window.get_image(
                 0, 0, self.window.width, self.window.height,
                 X.ZPixmap, 0xffffffff)
+        except xerror.BadMatch:
+            # The window resized between the last geometry refresh and this
+            # read; re-sync the size and let the next poll sample it.
+            try:
+                geometry = self.window.window.get_geometry()
+                self.window.width = geometry.width
+                self.window.height = geometry.height
+            except Exception:  # noqa: BLE001
+                pass
+            return
         except Exception:  # noqa: BLE001
             return
         digest = hashlib.sha256(image.data).hexdigest()
@@ -250,20 +288,41 @@ class Session:
                 event = self.probe.next_event()
                 t = _now() - self.t_launch
                 kind = getattr(event, "type", None)
-                if kind == X.CreateNotify and self._window_id is None:
+                if kind == X.CreateNotify:
                     if event.parent.id == self.probe.screen().root.id:
-                        self._window_id = event.window.id
-                        self.stamps.append(("create", t, self._window_id))
+                        if event.window.id not in self._candidates:
+                            self._candidates.append(event.window.id)
+                        if self._window_id is None:
+                            self._window_id = event.window.id
+                            self.stamps.append(("create", t, self._window_id))
                         self._try_attach(t)
-                elif kind == X.MapNotify and self.window is not None:
-                    if event.window.id == self.window.window.id and \
-                       not any(k == "map" for k, _, _ in self.stamps):
-                        self.stamps.append(("map", t, event.window.id))
+                elif kind == X.ConfigureNotify and self.window is not None:
+                    if event.window.id == self.window.window.id:
+                        self.window.width = event.width
+                        self.window.height = event.height
+                elif kind == X.MapNotify:
+                    self._map_events[event.window.id] = t
+                    if self.window is not None and event.window.id == self.window.window.id:
+                        self._mapped = True
+                        if not any(k == "map" for k, _, _ in self.stamps):
+                            self.stamps.append(("map", t, event.window.id))
+                elif kind == X.UnmapNotify and self.window is not None:
+                    if event.window.id == self.window.window.id:
+                        self._mapped = False
                 elif isinstance(event, damage.DamageNotify):
                     if self.window is not None and event.drawable.id == self.window.window.id:
                         self._damage_count += 1
                 elif kind == X.DestroyNotify:
                     self.stamps.append(("destroy", t, event.window.id))
+                    if self.window is not None and event.window.id == self.window.window.id:
+                        # Pixel work on a destroyed window only yields
+                        # BadDrawable; drop it so a replacement window can be
+                        # attached instead.
+                        self.window = None
+                        self._mapped = False
+                        self._candidates = []
+                        self._map_events = {}
+                        self._window_id = None
         except Exception:  # noqa: BLE001
             pass
         if self.window is None:

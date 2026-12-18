@@ -261,3 +261,24 @@ Lua callees therefore stay dynamic; typed TS callees keep the direct path.
 Still owed before landing: make check and solo coverage once the shared
 tree compiles again (packages.c/package_link_path callers are another
 lane's in-flight hunk), then a clean-export build check.
+
+## make check blocked by a second in-flight hunk; coverage started (2026-12-17 ~23:35)
+
+make check on the shared tree fails in `npm run bindings:check`:
+`modules/app/links-core.c:1:1: relative import '../rpc/reply.ts' leaves the
+project; import packages by name`. Isolation evidence: the pristine
+archive-HEAD compiler passes `ziran bindings modules/app/links.c` (exit 0,
+149 lines), and a rebuilt HEAD+this-lane's-patch-only compiler in
+tmp/ts-dev passes identically — while the shared build/ziran-compile
+(full tree) exits 1. The rejection comes from an uncommitted modules.c
+hunk (new importer_root/declared_root strict-root check at resolve_path)
+which landed 23:13 alongside the packages.c/package_update.c cluster; it
+rejects the cross-module relative import that modules/app commit e28b973
+("Build App Links with the pinned SDK RPC peer") introduced. Not this
+lane's change; the packages-cluster owner must either migrate links-core.c
+to a by-name import or finish the root declaration before make check can
+pass. Requested from the coordinator: route to that owner.
+
+This lane's gates proceed meanwhile: coverage typescript started solo with
+the full-tree compiler (the corpus does not cross project roots). Next:
+coverage javascript, then the four-app build+launch gate, then landing.

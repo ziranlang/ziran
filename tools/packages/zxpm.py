@@ -245,8 +245,13 @@ def check_image_header(package, path):
     with open(path, "rb") as handle:
         header = handle.read(16)
         size = os.fstat(handle.fileno()).st_size
-    expected = (pkg_manifest.IMAGE_FORMAT.encode("ascii"), pkg_manifest.IMAGE_VERSION, size, 0)
-    if len(header) != 16 or struct.unpack("<4sIII", header) != expected:
+    if len(header) != 16:
+        raise CommandError("%s: invalid %s image header in %s" % (
+            package["name"], pkg_manifest.IMAGE_FORMAT, os.path.basename(path)))
+    magic, revision, stored, flags = struct.unpack("<4sIII", header)
+    if (magic != pkg_manifest.IMAGE_FORMAT.encode("ascii")
+            or revision not in pkg_manifest.IMAGE_REVISIONS
+            or stored != size or flags != 0):
         raise CommandError("%s: invalid %s image header in %s" % (
             package["name"], pkg_manifest.IMAGE_FORMAT, os.path.basename(path)))
 

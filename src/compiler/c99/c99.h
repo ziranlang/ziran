@@ -324,6 +324,7 @@ struct C99 {
   CFn *functions;
   CFn *initializer;
   CExport *exports;
+  const char *type_source; /* joined zxv_type_source declaration text */
   const char *function_name;
   size_t file_static_bytes;
   uint32_t function_base, function_count;

@@ -20,7 +20,12 @@ enum {
   ZX_TYPE_OBJECT = 2,
   ZX_TYPE_FUNCTION = 3,
   ZX_TYPE_UNION = 4,
-  ZX_TYPE_NAMED = 5
+  ZX_TYPE_NAMED = 5,
+  /* An alias names another entry: [tag, name, target]. A literal carries a
+     literal value: [tag, kind, value], where kind is 1 (number) or 3
+     (string) and value is the string pool index of its exact text. */
+  ZX_TYPE_ALIAS = 6,
+  ZX_TYPE_LITERAL = 7
 };
 #define ZX_TYPE_BYTES 12
 #define ZX_TYPE_UNKNOWN 13

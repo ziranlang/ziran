@@ -1479,12 +1479,37 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     c99_preprocess(c);
     c99_parse(c);
     m->c99 = c;
+    SourceModule *types = NULL;
+    if (c->type_source) {
+      /* The module's written public types load as a synthetic TypeScript
+         module beside the module itself. Source consumers then bind the
+         declared shapes with full declaration semantics, matching the
+         descriptor table a build records into the image. */
+      char *id = source_alloc(&f->arena, strlen(m->path) + sizeof "#types");
+      sprintf(id, "%s#types", m->path);
+      types = load_module(f, id, builtins, 0, c->type_source);
+      for (Node *n = types->tree->items; n; n = n->next) {
+        /* An ambient `declare function` parses as a variables binding whose
+           annotation carries the signature. */
+        if (n->kind != N_TYPE && n->kind != N_INTERFACE &&
+            !(n->kind == N_IMPORT && (n->flags & F_TYPE_ONLY)) &&
+            !(n->kind == N_VARIABLES && (n->flags & F_AMBIENT))) {
+          source_error(n->source, n->start, "expected type declarations only");
+        }
+      }
+      m->scope->parent = types->scope;
+      for (Symbol *s = types->scope->symbols; s; s = s->next) {
+        if (s->is_type && (s->declaration->flags & F_EXPORT)) {
+          frontend_declare(f, m->scope, s->name, s->declaration, 1)->alias = s;
+        }
+      }
+    }
     for (CExport *binding = c->exports; binding; binding = binding->next) {
       Node *n = source_node(&m->source, N_NAME, 0);
       n->text = binding->name;
       n->flags = F_EXPORT;
       /* C publishes its types through inference from the exported C
-         declaration; no written TS type takes part in the pipeline. */
+         declaration; a written `declare function` narrows the inference. */
       CExpr *value = binding->call->args->next;
       SourceModule *imported = NULL;
       int takes_arguments = 0, host_op = 0;
@@ -1537,6 +1562,18 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
       }
       if (host_op) {
         t = frontend_primitive(f, TYPE_UNKNOWN);
+      }
+      if (types) {
+        /* A written `declare function NAME` overrides the inferred public
+           type, matching the descriptor the image records for the export. */
+        Symbol *declared = frontend_find(types->scope, binding->name, 0);
+        if (!declared && types->scope->queries) {
+          declared = frontend_find(types->scope->queries, binding->name, 0);
+        }
+        if (declared && declared->type &&
+            declared->type->kind == ZX_FUNCTION) {
+          t = declared->type;
+        }
       }
       if (!t) {
         source_error(&m->source, 0,
@@ -2200,11 +2237,18 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
   p->root = f.entry->index;
   p->entry = p->view = -1;
   TypeRecorder *records = type_records_start(runtime);
+  /* Declared public types come first: the table's entries must precede
+     the shapes that reference them, and a declared signature overrides
+     what inference alone reached. */
+  if (f.entry->c99 && ((C99 *)f.entry->c99)->type_source) {
+    type_records_source(records, &f, f.entry, ((C99 *)f.entry->c99)->type_source);
+  }
   for (uint32_t i = 0; i < p->modules[p->root].export_count; i++) {
     ZxExport *e = &p->modules[p->root].exports[i];
     char *name = zx_to_utf8(runtime, p->strings[e->name]);
     Symbol *s = frontend_find(f.entry->scope, name, 0);
     Type *t = s ? frontend_symbol_type(&f, s) : NULL;
+    uint32_t declared = type_records_signature(records, name);
     if (!strcmp(name, "main")) {
       if (!t || t->kind != ZX_FUNCTION || t->arity) {
         source_error(&f.entry->source, 0,
@@ -2238,9 +2282,12 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
       }
     }
     /* Capture the public type beside the export while its symbol is at
-       hand; the descriptor table rides on the program into the image. */
-    e->descriptor = type_records_export(records, &f, f.entry, t,
-                                        s ? s->declaration : NULL);
+       hand; the descriptor table rides on the program into the image.
+       A declared signature wins over inference. */
+    e->descriptor = declared != UINT32_MAX
+                        ? declared
+                        : type_records_export(records, &f, f.entry, t,
+                                              s ? s->declaration : NULL);
     free(name);
   }
   /* A package compiled from source is not the entry, yet its exports are
@@ -2252,14 +2299,21 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
       continue;
     }
     ZxModule *zm = &p->modules[sm->index];
+    if (sm->c99 && ((C99 *)sm->c99)->type_source) {
+      type_records_source(records, &f, sm,
+                        ((C99 *)sm->c99)->type_source);
+    }
     for (uint32_t i = 0; i < zm->export_count; i++) {
       ZxExport *e = &zm->exports[i];
       char *name = zx_to_utf8(runtime, p->strings[e->name]);
       Symbol *s = frontend_find(sm->scope, name, 0);
       if (s) {
         Type *t = frontend_symbol_type(&f, s);
-        e->descriptor = type_records_export(records, &f, sm, t,
-                                            s->declaration);
+        uint32_t declared = type_records_signature(records, name);
+        e->descriptor = declared != UINT32_MAX
+                            ? declared
+                            : type_records_export(records, &f, sm, t,
+                                                  s->declaration);
       }
       free(name);
     }

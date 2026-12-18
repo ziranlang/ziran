@@ -1756,6 +1756,24 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
           desc = grow03(desc, &capacity, sizeof *desc);
         }
         desc[words++] = name;
+      } else if (tag_id == ZX_TYPE_ALIAS) {
+        uint32_t name = word(in), target = word(in);
+        require03(in, name < p->string_count, "invalid alias name");
+        require03(in, target < tag_at, "invalid alias target");
+        if (words + 2 > capacity) {
+          desc = grow03(desc, &capacity, sizeof *desc);
+        }
+        desc[words++] = name;
+        desc[words++] = target;
+      } else if (tag_id == ZX_TYPE_LITERAL) {
+        uint32_t kind = word(in), value = word(in);
+        require03(in, kind >= 1 && kind <= 3, "invalid literal kind");
+        require03(in, value < p->string_count, "invalid literal value");
+        if (words + 2 > capacity) {
+          desc = grow03(desc, &capacity, sizeof *desc);
+        }
+        desc[words++] = kind;
+        desc[words++] = value;
       } else {
         require03(in, 0, "invalid descriptor tag");
       }

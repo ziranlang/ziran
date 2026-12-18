@@ -6,11 +6,13 @@
 #define TYPE_RECORD_TAG_MASK 0xffffu
 
 /* One named record in the collected set: the entry offset it was captured
- * from and its interned name. NAMED edges register names without records,
- * which only the TypeScript and Python views alias to unknown. */
+ * from, its interned name and its tag (an interface or a type alias).
+ * NAMED edges register names without records, which only the TypeScript
+ * and Python views alias to unknown. */
 typedef struct {
   char *name;
   uint32_t at;
+  uint32_t tag;
 } NamedRecord;
 
 typedef struct {
@@ -21,7 +23,7 @@ typedef struct {
   char *refs; /* NAMED-referenced names, NUL-joined */
   size_t refs_length, refs_capacity;
   uint32_t count, capacity;
-  int callable, any; /* Python stub import needs */
+  int callable, any, literal; /* Python stub import needs */
 } Views;
 
 static void *grow(void *data, size_t count, size_t width) {
@@ -94,7 +96,7 @@ static void collect(Views *v, uint32_t at, int nested) {
           v->capacity = v->capacity ? v->capacity * 2 : 8;
           v->records = grow(v->records, v->capacity, sizeof *v->records);
         }
-        v->records[v->count++] = (NamedRecord){text, at};
+        v->records[v->count++] = (NamedRecord){text, at, ZX_TYPE_OBJECT};
       } else {
         free(text);
       }
@@ -105,6 +107,26 @@ static void collect(Views *v, uint32_t at, int nested) {
     }
     return;
   }
+  case ZX_TYPE_ALIAS: {
+    uint32_t name = p->descriptors[at + 1];
+    if (name != UINT32_MAX && name < p->string_count) {
+      char *text = view_text(v, name);
+      if (!find_record(v, text)) {
+        if (v->count == v->capacity) {
+          v->capacity = v->capacity ? v->capacity * 2 : 8;
+          v->records = grow(v->records, v->capacity, sizeof *v->records);
+        }
+        v->records[v->count++] = (NamedRecord){text, at, ZX_TYPE_ALIAS};
+      } else {
+        free(text);
+      }
+    }
+    collect(v, p->descriptors[at + 2], nested);
+    return;
+  }
+  case ZX_TYPE_LITERAL:
+    v->literal = 1;
+    return;
   case ZX_TYPE_FUNCTION:
     v->callable |= nested;
     for (uint32_t k = 0, count = p->descriptors[at + 1]; k <= count; k++) {
@@ -260,6 +282,24 @@ static void ts_type(Views *v, uint32_t at, FILE *out) {
     free(text);
     return;
   }
+  case ZX_TYPE_ALIAS: {
+    char *text = view_text(v, p->descriptors[at + 1]);
+    fputs(text, out);
+    free(text);
+    return;
+  }
+  case ZX_TYPE_LITERAL: {
+    char *text = view_text(v, p->descriptors[at + 2]);
+    if (p->descriptors[at + 1] == 3) {
+      fputc('"', out);
+      fputs(text, out);
+      fputc('"', out);
+    } else {
+      fputs(text, out);
+    }
+    free(text);
+    return;
+  }
   default:
     fputs("unknown", out);
   }
@@ -294,6 +334,12 @@ void type_views_ts(ZxRuntime *runtime, FILE *out) {
   ZxModule *m = &p->modules[p->root];
   fputs("// Generated from the ZX01 image descriptor table.\n", out);
   for (uint32_t i = 0; i < v.count; i++) {
+    if (v.records[i].tag == ZX_TYPE_ALIAS) {
+      fprintf(out, "export type %s = ", v.records[i].name);
+      ts_type(&v, p->descriptors[v.records[i].at + 2], out);
+      fputs(";\n", out);
+      continue;
+    }
     fprintf(out, "export interface %s {\n", v.records[i].name);
     uint32_t at = v.records[i].at;
     for (uint32_t k = 0, count = p->descriptors[at + 2], at2 = at + 3; k < count;
@@ -367,8 +413,17 @@ void type_views_ts(ZxRuntime *runtime, FILE *out) {
 /* ---------- C ---------- */
 
 static const char *c_type(uint32_t at, ZxProgram *p) {
-  if (at >= p->descriptor_words ||
-      (p->descriptors[at] & TYPE_RECORD_TAG_MASK) != ZX_TYPE_SCALAR) {
+  if (at >= p->descriptor_words) {
+    return "void *";
+  }
+  uint32_t tag = p->descriptors[at] & TYPE_RECORD_TAG_MASK;
+  if (tag == ZX_TYPE_ALIAS) {
+    return c_type(p->descriptors[at + 2], p);
+  }
+  if (tag == ZX_TYPE_LITERAL) {
+    return p->descriptors[at + 1] == 1 ? "double" : "const char *";
+  }
+  if (tag != ZX_TYPE_SCALAR) {
     return "void *";
   }
   switch (p->descriptors[at + 1]) {
@@ -520,6 +575,29 @@ static void py_type(Views *v, uint32_t at, FILE *out) {
     free(text);
     return;
   }
+  case ZX_TYPE_ALIAS: {
+    char *text = view_text(v, p->descriptors[at + 1]);
+    fputs(find_record(v, text) ? text : "Any", out);
+    free(text);
+    return;
+  }
+  case ZX_TYPE_LITERAL: {
+    char *text = view_text(v, p->descriptors[at + 2]);
+    fputs("Literal[", out);
+    if (p->descriptors[at + 1] == 3) {
+      fputc('"', out);
+      fputs(text, out);
+      fputc('"', out);
+    } else if (p->descriptors[at + 1] == 2) {
+      /* Python spells its booleans capitalized. */
+      fputs(strcmp(text, "false") == 0 ? "False" : "True", out);
+    } else {
+      fputs(text, out);
+    }
+    fputc(']', out);
+    free(text);
+    return;
+  }
   default:
     fputs("Any", out);
   }
@@ -533,7 +611,7 @@ void type_views_python(ZxRuntime *runtime, FILE *out) {
   ZxProgram *p = v.p;
   ZxModule *m = &p->modules[p->root];
   fputs("# Generated from the ZX01 image descriptor table.\n", out);
-  if (v.count || v.callable || v.any) {
+  if (v.count || v.callable || v.any || v.literal) {
     fputs("from typing import ", out);
     int first = 1;
     if (v.callable) {
@@ -544,12 +622,21 @@ void type_views_python(ZxRuntime *runtime, FILE *out) {
       fprintf(out, "%sAny", first ? "" : ", ");
       first = 0;
     }
+    if (v.literal) {
+      fprintf(out, "%sLiteral", first ? "" : ", ");
+      first = 0;
+    }
     if (v.count) {
       fprintf(out, "%sTypedDict", first ? "" : ", ");
     }
     fputc('\n', out);
   }
   for (uint32_t i = 0; i < v.count; i++) {
+    if (v.records[i].tag == ZX_TYPE_ALIAS) {
+      fprintf(out, "\n\n%s = ", v.records[i].name);
+      py_type(&v, p->descriptors[v.records[i].at + 2], out);
+      continue;
+    }
     fprintf(out, "\n\nclass %s(TypedDict):\n", v.records[i].name);
     uint32_t at = v.records[i].at;
     for (uint32_t k = 0, count = p->descriptors[at + 2], at2 = at + 3; k < count;

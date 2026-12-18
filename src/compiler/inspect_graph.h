@@ -108,6 +108,8 @@ static void graph_pools(Driver *d, GraphReader *g, uint32_t version) {
         graph_skip_words(g, 2 + graph_word(g));
       } else if (tag == ZX_TYPE_UNION) {
         graph_skip_words(g, graph_word(g));
+      } else if (tag == ZX_TYPE_ALIAS || tag == ZX_TYPE_LITERAL) {
+        graph_skip_words(g, 2);
       }
     }
   }

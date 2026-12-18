@@ -7,9 +7,13 @@ typedef __zx_value zx_value;
 
 /* Public bindings for static void zx_module_init(void). Public types are
  * inferred from the exported definitions and recorded in the image's
- * descriptor table. The same value slots serve C, Lua and TypeScript callers. */
+ * descriptor table; zxv_type_source declares the shapes inference cannot
+ * reach (records, unions with literals, aliases, signatures). The same
+ * value slots serve C, Lua and TypeScript callers. */
 void __zxv_export(const char *name, zx_value value);
 #define zxv_export __zxv_export
+void __zxv_type_source(const char *declaration, ...);
+#define zxv_type_source __zxv_type_source
 
 zx_value __zxv_regexp(zx_value source, zx_value flags);
 zx_value __zxv_new_map(zx_value entries);

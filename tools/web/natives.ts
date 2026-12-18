@@ -309,10 +309,14 @@ export function buildNatives(
       "resources",
       "execute",
       "apps",
-      ...(asyncTasks ? ["async", "fiber", "context"] : [])
+      ...(asyncTasks ? ["async", "fiber", "context"] : []),
+      // value.c inlines the RegExp engine on every target; the web module
+      // must link the bundled 16-bit PCRE2 just like the native builds.
+      path.join(root, "src/pcre2.c")
     ]
-      .map((name) => path.join(root, `src/zx/${name}.c`))
-      .concat(path.join(root, "src/pcre2.c"))
+      .map((name) =>
+        name.endsWith(".c") ? name : path.join(root, `src/zx/${name}.c`)
+      )
       .filter(
         (file) => !natives.sources.some((source) => path.resolve(source) === file)
       );

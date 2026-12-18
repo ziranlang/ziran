@@ -238,13 +238,10 @@ static int llvm_loop_step(ZxLoopIR *b, const ZxTraceStep *s, unsigned slot,
     unsigned number = llvm_loop_ir(b, "sitofp i64 %%n%u to double", remainder);
     result = llvm_loop_ir(
         b, "call double @llvm.copysign.f64(double %%n%u, double %%n%u)", number, x);
-  } else if (op == ZX_TRACE_FLOOR || op == ZX_GUARD_FLOOR_DIV ||
-             op == ZX_GUARD_FLOOR_MOD) {
+  } else if (op == ZX_GUARD_FLOOR_DIV || op == ZX_GUARD_FLOOR_MOD) {
     unsigned number = x;
-    if (op != ZX_TRACE_FLOOR) {
-      llvm_loop_guard(b, llvm_loop_ir(b, "fcmp une double %%n%u, 0.0", y), 0);
-      number = llvm_loop_ir(b, "fdiv double %%n%u, %%n%u", x, y);
-    }
+    llvm_loop_guard(b, llvm_loop_ir(b, "fcmp une double %%n%u, 0.0", y), 0);
+    number = llvm_loop_ir(b, "fdiv double %%n%u, %%n%u", x, y);
     result = llvm_loop_ir(b, "call double @llvm.floor.f64(double %%n%u)", number);
     if (op == ZX_GUARD_FLOOR_DIV) {
       llvm_loop_unsigned_zero(b, result);

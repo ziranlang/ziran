@@ -146,47 +146,26 @@ static void resolve_global(Frontend *f, LuaGlobal *global) {
   free(name);
 }
 
-/* Whether any statement in the chain runs a numeric for loop, including
-   inside nested functions. An anonymous function holds its body on the
-   node; named and local functions wrap it in a LUA_FUNCTION node that
-   travels through list. */
-static int uses_numeric_for(LuaNode *list) {
-  for (LuaNode *n = list; n; n = n->next) {
-    if (n->kind == LUA_NUMERIC_FOR) {
-      return 1;
-    }
-    if (n->kind == LUA_FUNCTION && n->function &&
-        uses_numeric_for(n->function->body)) {
-      return 1;
-    }
-    if (uses_numeric_for(n->a) || uses_numeric_for(n->b) ||
-        uses_numeric_for(n->c) || uses_numeric_for(n->d) ||
-        uses_numeric_for(n->list)) {
-      return 1;
-    }
-  }
-  return 0;
-}
-
-/* Numeric for loops coerce their bounds through the ziran/lua module
-   entry. Load the module when the program uses one; there is no engine
-   fallback and no guard. */
-static void load_for_number(Frontend *f, LuaModule *lua, SourceModule *m) {
-  if (!uses_numeric_for(lua->chunk->body)) {
-    return;
-  }
+/* Every Lua program lowers to calls into the ziran/lua semantics module:
+   indexing, arithmetic, comparison, calls, tables, packs and the numeric
+   for all go through its entries. Load the module unconditionally and
+   resolve every entry once; there is no engine fallback. */
+static void load_library(Frontend *f, LuaModule *lua, SourceModule *m) {
   const char *root = f->compiler_root && *f->compiler_root ? f->compiler_root
                                                            : getenv("ZIRAN_ROOT");
   if (!root || !*root) {
-    source_error(&m->source, 0, "numeric for loops require the ziran/lua module");
+    source_error(&m->source, 0, "Lua programs require the ziran/lua module");
   }
   char *path = source_alloc(&f->arena, strlen(root) + sizeof "/modules/lua/lua.c");
   sprintf(path, "%s/modules/lua/lua.c", root);
   lua->library = frontend_load_path(f, path, 1);
-  lua->for_number = frontend_find(lua->library->scope, "for_number", 0);
-  if (!lua->for_number) {
-    source_error(&lua->library->source, 0,
-                 "the ziran/lua module has no for_number entry");
+  static const char *const names[] = LUA_LIBRARY_ENTRIES;
+  for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
+    lua->entries[i] = frontend_find(lua->library->scope, names[i], 0);
+    if (!lua->entries[i]) {
+      source_error(&lua->library->source, 0,
+                   "the ziran/lua module has no '%s' entry", names[i]);
+    }
   }
 }
 
@@ -202,7 +181,7 @@ LuaModule *lua_parse_file(Frontend *f, SourceModule *m) {
     }
   }
   LuaModule *lua = lua_parse(f, m, resolve_module);
-  load_for_number(f, lua, m);
+  load_library(f, lua, m);
   for (size_t i = 0; i < lua->global_count; i++) {
     resolve_global(f, &lua->globals[i]);
   }

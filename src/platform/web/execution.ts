@@ -1,25 +1,10 @@
 import { ASYNC_RESULT, OP, type ZxBindings, type ZxProgram } from "../../zx/format.ts";
 
-// These instructions need the table, multiple-value and debugging machinery
-// of the C executor. ARGUMENT and VARARGS also work in the browser VM.
-const nativeOperations = new Set([
-  OP.LUA_INDEX,
-  OP.LUA_SET_INDEX,
-  OP.LUA_ARITH,
-  OP.LUA_UNARY,
-  OP.LUA_COMPARE,
-  OP.LUA_TEST,
-  OP.LUA_CALL,
-  OP.LUA_METHOD,
-  OP.LUA_TABLE,
-  OP.LUA_VALUES,
-  OP.LUA_SELECT,
-  OP.LUA_CONCAT,
-  OP.LUA_STRING,
-  OP.LUA_TAILCALL,
-  OP.LUA_DEBUG_INFO,
-  OP.LUA_DEBUG_SCOPE
-]);
+// The neutral value machinery (raw tables, packs, metatable storage, tail
+// requests and call inspection) only exists in the C executor; the browser
+// VM has no implementation of these builtins. The range is the ZX builtin
+// ABI in src/zx/runtime.h.
+const machineryBuiltins = [198, 226];
 
 // Live tables and their callbacks must stay in one executor. An image can
 // import any of these providers from any frontend, including a library.
@@ -76,10 +61,10 @@ export function useCExecutor(
   bindings: WebBindings,
   linked = false
 ) {
-  const operations = bindings.operations;
+  const [first, last] = machineryBuiltins;
   return (
     linked ||
-    [...operations].some((op) => nativeOperations.has(op)) ||
+    [...bindings.builtins].some((id) => id >= first && id <= last) ||
     [...bindings.natives].some((name) => liveBindings.has(name))
   );
 }

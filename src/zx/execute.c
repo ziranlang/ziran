@@ -121,28 +121,6 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
         }
       }
     }
-    /* These prefixes cannot allocate or call user code. Keep the debug
-       location visible to errors, but dispatch the next operation directly. */
-    if (instruction->op == ZX_OP_LUA_DEBUG_SCOPE && !r->lua_debug_event) {
-      while (pc + 1 < r->program.functions[index].length &&
-             instruction[1].op == ZX_OP_LUA_DEBUG_SCOPE) {
-        instruction++;
-        pc++;
-      }
-      frame.line = instruction->args[0];
-      frame.debug_scope = instruction->args;
-      frame.debug_count = instruction->count;
-      continue;
-    }
-    if (instruction->op == ZX_OP_STRING &&
-        pc + 1 < r->program.functions[index].length &&
-        instruction[1].op == ZX_OP_LUA_INDEX) {
-      R(a[0]) = S(a[1]);
-      a = instruction[1].args;
-      R(a[0]) = zx_lua_fetch(r, R(a[1]), R(a[2]), a[3]);
-      pc++;
-      continue;
-    }
     switch (instruction->op) {
 #define ZX_INSTRUCTION(name, number, operands, ...)                                    \
   case number:                                                                         \

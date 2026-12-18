@@ -269,6 +269,7 @@ int __zxv_same(zx_value left, zx_value right);
 int __zxv_is_pack(zx_value value);
 zx_value __zxv_pack(zx_value values);
 zx_value __zxv_as_bytes(zx_value value);
+zx_value __zxv_as_literal_bytes(zx_value value);
 zx_value __zxv_as_text(zx_value value);
 zx_value __zxv_bytes_of(zx_value values);
 zx_value __zxv_tail_request(zx_value function, zx_value arguments);
@@ -298,6 +299,7 @@ zx_value __zxv_userdata_class(zx_value value);
 #define zxv_is_pack __zxv_is_pack
 #define zxv_pack __zxv_pack
 #define zxv_as_bytes __zxv_as_bytes
+#define zxv_as_literal_bytes __zxv_as_literal_bytes
 #define zxv_as_text __zxv_as_text
 #define zxv_bytes_of __zxv_bytes_of
 #define zxv_tail_request __zxv_tail_request

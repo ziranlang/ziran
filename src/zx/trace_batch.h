@@ -251,12 +251,12 @@ done:
   return primary->commit ? ZX_TRACE_COMMITTED : ZX_TRACE_REPLAY;
 }
 
-/* A counted Lua search reads consecutive numeric slots until a comparison
-   or cached predicate changes direction. The trace has already validated the
+/* A counted search reads consecutive numeric slots until a comparison
+   changes direction. The trace has already validated the
    table, captures and callee. Check the range once and keep the last complete
    iteration for ordinary execution, including its debug location and locals. */
 static int zx_trace_scan(const ZxScalarTrace *t, ZxFrame *frame, ZxValue **extra,
-                         const double *v, const ZxScalarCache *predicate) {
+                         const double *v) {
   if (t->carried != 1 || t->store || t->append || t->iterator || t->row || t->commit ||
       t->split || t->unrolled || !t->invariant || t->invariant > 2 || t->count != 8) {
     return 0;
@@ -293,23 +293,6 @@ static int zx_trace_scan(const ZxScalarTrace *t, ZxFrame *frame, ZxValue **extra
     while (i < n && items[i].type == ZX_NUMBER &&
            (items[i].number == needle) == equal) {
       ++i;
-    }
-  } else if (t->invariant == 1 && predicate && s[3].op == ZX_TRACE_PREDICATE &&
-             s[4].op == ZX_TRACE_NOT && s[4].left == base + 3 &&
-             (s[5].op == ZX_TRACE_TRUE || s[5].op == ZX_TRACE_FALSE) &&
-             s[5].left == base + 4) {
-    double truth;
-    while (i < n && items[i].type == ZX_NUMBER &&
-           zx_trace_predicate(predicate, items[i].number, &truth) &&
-           (!truth == (s[5].op == ZX_TRACE_TRUE))) {
-      /* A run of identical inputs has the same proven predicate result.
-         No callback or write can occur here. Compare exact bits so that
-         negative zero still terminates the batch. */
-      double input = items[i].number;
-      do {
-        ++i;
-      } while (i < n && items[i].type == ZX_NUMBER &&
-               !memcmp(&items[i].number, &input, sizeof input));
     }
   }
   if (i < 2) {
@@ -455,9 +438,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       return 0;
     }
   }
-  const ZxScalarCache *predicate = NULL;
-  if (t->binding_count &&
-      !zx_trace_bindings(r, frame, t->bindings, t->binding_count, &predicate)) {
+  if (t->binding_count && !zx_trace_bindings(r, frame, t->bindings, t->binding_count)) {
     return 0;
   }
 #ifdef ZX_TRACE_LLVM
@@ -477,7 +458,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   int portable = 1;
 #endif
   if (!t->mapping_count && portable && fork == ZX_TRACE_STEPS &&
-      wide == ZX_TRACE_REGS && zx_trace_scan(primary, frame, extra, v, predicate)) {
+      wide == ZX_TRACE_REGS && zx_trace_scan(primary, frame, extra, v)) {
     return ZX_TRACE_REPLAY;
   }
   if (!t->mapping_count && portable && (primary->carried || destination) &&
@@ -747,25 +728,6 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
                            out)) {
           goto done;
         }
-        break;
-      case ZX_TRACE_BYTE:
-        if (!zx_trace_byte(zx_trace_container(frame, extra, s->left), v[s->right],
-                           out)) {
-          goto done;
-        }
-        break;
-      case ZX_TRACE_XOR:
-        if (!zx_trace_xor(v[s->left], v[s->right], out)) {
-          goto done;
-        }
-        break;
-      case ZX_TRACE_PREDICATE:
-        if (!zx_trace_predicate(predicate, v[s->left], out)) {
-          goto done;
-        }
-        break;
-      case ZX_TRACE_FLOOR:
-        *out = floor(v[s->left]);
         break;
       default:
         if (!zx_guard_number(s->op, v[s->left], v[s->right], out)) {

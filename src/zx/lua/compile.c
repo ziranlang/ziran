@@ -220,6 +220,60 @@ static char *chunkid(Arena *arena, const char *name, const char *source,
   return source_text(arena, buffer, strlen(buffer));
 }
 
+/* Runtime chunks lower against the library module the image already carries:
+   every library read compiles to a GLOBAL_GET on that module's exports. The
+   compile-time flow loads modules/lua again, but at runtime the module is
+   already in the image, so match it by its full entry-name export set and
+   hand the frontend the module index and the entry slots. */
+static void resolve_library(Frontend *f, SourceModule *m) {
+  static const char *const names[] = LUA_LIBRARY_ENTRIES;
+  const size_t count = sizeof names / sizeof names[0];
+  ZxRuntime *r = f->runtime;
+  ZxProgram *p = &r->program;
+  SourceModule *library = source_alloc(&f->arena, sizeof *library);
+  Symbol *entries = source_alloc(&f->arena, count * sizeof *entries);
+  LuaModule *lua = m->lua;
+  int slots[LUA_LIB_COUNT];
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    unsigned char found[LUA_LIB_COUNT] = {0};
+    for (size_t k = 0; k < count; k++) {
+      slots[k] = -1;
+    }
+    ZxModule *module = &p->modules[i];
+    for (uint32_t j = 0; j < module->export_count; j++) {
+      char *name = zx_to_utf8(r, p->strings[module->exports[j].name]);
+      for (size_t k = 0; k < count; k++) {
+        if (!found[k] && !strcmp(name, names[k])) {
+          found[k] = 1;
+          slots[k] = (int)module->exports[j].slot;
+          break;
+        }
+      }
+      free(name);
+    }
+    unsigned char complete = 1;
+    for (size_t k = 0; k < count; k++) {
+      if (!found[k]) {
+        complete = 0;
+        break;
+      }
+    }
+    if (complete) {
+      library->index = (int)i;
+      for (size_t k = 0; k < count; k++) {
+        entries[k].name = names[k];
+        entries[k].slot = slots[k];
+      }
+      lua->library = library;
+      for (size_t k = 0; k < count; k++) {
+        lua->entries[k] = &entries[k];
+      }
+      return;
+    }
+  }
+  zx_error("load requires the ziran/lua library module in the image");
+}
+
 /* Keep the arena and module in the caller. Objects modified after setjmp
    would have indeterminate values here after a parser or lowering failure. */
 static int compile_chunk(Frontend *f, SourceModule *m) {
@@ -228,6 +282,7 @@ static int compile_chunk(Frontend *f, SourceModule *m) {
   }
   ZxProgram *p = &f->runtime->program;
   m->lua = lua_parse(f, m, NULL);
+  resolve_library(f, m);
   m->index = p->module_count++;
   p->modules = grow(p->modules, p->module_count, sizeof *p->modules);
   memset(&p->modules[m->index], 0, sizeof *p->modules);

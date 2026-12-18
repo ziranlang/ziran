@@ -65,7 +65,7 @@ static inline int zx_scalar_analyze(const ZxFunction *f, ZxScalarFields *fields,
     return 0;
   }
   /* ZX01 reserves an undefined entry value before projecting the pack. */
-  uint32_t first = f->code[0].op == ZX_OP_LUA_DEBUG_INFO;
+  uint32_t first = 0;
   if (f->code[first].op == ZX_OP_UNDEFINED) {
     first++;
   }
@@ -86,67 +86,7 @@ static inline int zx_scalar_analyze(const ZxFunction *f, ZxScalarFields *fields,
     uint32_t next = i + 1, branch = next;
     int numeric = 0, write = 0;
     switch (ins->op) {
-    case ZX_OP_LUA_DEBUG_INFO:
-    case ZX_OP_LUA_DEBUG_SCOPE:
     case ZX_OP_LINE:
-      break;
-    case ZX_OP_CAPTURE_GET: {
-      /* Only consider a single uninterrupted capture, literal, index
-         sequence. No branch may bypass either operand definition. */
-      if (a[1] != 0 || i + 2 >= f->length || reachable[i + 1] || reachable[i + 2] ||
-          ins[1].op != ZX_OP_STRING || ins[2].op != ZX_OP_LUA_INDEX) {
-        return 0;
-      }
-      const uint32_t *literal = ins[1].args, *field = ins[2].args;
-      if (a[0] >= f->registers || literal[0] >= f->registers || a[0] == literal[0] ||
-          field[1] != a[0] || field[2] != literal[0]) {
-        return 0;
-      }
-      numbers &= ~((UINT64_C(1) << a[0]) | (UINT64_C(1) << literal[0]));
-      /* A direct field call with one numeric argument. Neither the lookup nor
-         the argument copy may be entered halfway through the sequence. */
-      if (i + 4 < f->length && ins[3].op == ZX_OP_MOVE && ins[4].op == ZX_OP_LUA_CALL) {
-        const uint32_t *move = ins[3].args, *call = ins[4].args;
-        if (fields->callee || literal[1] == UINT32_MAX || reachable[i + 3] ||
-            reachable[i + 4] || ins[4].count != 4 ||
-            (call[1] & (ZX_LUA_KEEP | ZX_LUA_RECEIVER)) || call[2] != field[0] ||
-            call[3] != move[0] || field[0] >= f->registers || move[0] >= f->registers ||
-            move[0] == field[0] || move[1] >= f->registers || move[1] == field[0] ||
-            !(numbers & (UINT64_C(1) << move[1]))) {
-          return 0;
-        }
-        fields->callee = literal[1] + 1;
-        numbers &= ~(UINT64_C(1) << field[0]);
-        numbers |= UINT64_C(1) << move[0];
-        a = call;
-        next = branch = i + 5;
-        write = 1;
-        numeric = numeric_call;
-        break;
-      }
-      uint32_t k = 0;
-      while (k < fields->count && fields->names[k] != literal[1]) {
-        k++;
-      }
-      if (k == fields->count) {
-        if (k == ZX_SCALAR_FIELDS) {
-          return 0;
-        }
-        fields->names[fields->count++] = literal[1];
-      }
-      a = field;
-      next = branch = i + 3;
-      write = numeric = 1;
-      break;
-    }
-    case ZX_OP_LUA_TEST:
-      write = 1;
-      break;
-    case ZX_OP_LUA_UNARY:
-      if (a[1] != ZX_LUA_NOT) {
-        return 0;
-      }
-      write = 1;
       break;
     case ZX_OP_ARGUMENT:
       if (a[1] != 0) {
@@ -178,20 +118,6 @@ static inline int zx_scalar_analyze(const ZxFunction *f, ZxScalarFields *fields,
         return 0;
       }
       numeric = (numbers >> a[1]) & 1;
-      write = 1;
-      break;
-    case ZX_OP_LUA_ARITH:
-    case ZX_OP_LUA_COMPARE:
-      if (a[2] >= f->registers || a[3] >= f->registers ||
-          !(numbers & (UINT64_C(1) << a[2])) || !(numbers & (UINT64_C(1) << a[3]))) {
-        return 0;
-      }
-      numeric = ins->op == ZX_OP_LUA_ARITH;
-      /* Both operands are proven numbers. Division and floor modulo also
-         produce numbers for zero divisors, without invoking Lua code. */
-      if (a[1] > (numeric ? ZX_LUA_MOD : ZX_LUA_GE)) {
-        return 0;
-      }
       write = 1;
       break;
     case ZX_OP_BRANCH:

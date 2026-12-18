@@ -4,7 +4,6 @@
 #include "../zx/i32.h"
 #include "../zx/typed.h"
 #include "../zx/opcodes.h"
-#include "../zx/lua_ops.h"
 #include "../zx/sha256.h"
 #include <inttypes.h>
 #include <math.h>
@@ -64,7 +63,6 @@ typedef struct {
   const ZxFunction *f;
   uint32_t id;
   RegFact *facts;
-  int has_debug_scope;
   int uses_dense_slot;
   uint32_t byte_store;
   const ZxInstruction *line;
@@ -235,13 +233,11 @@ static void flow_step(const ZxFunction *f, const ZxInstruction *op, FlowFact *st
   case ZX_OP_RETURN:
   case ZX_OP_THROW:
   case ZX_OP_LINE:
-  case ZX_OP_LUA_DEBUG_INFO:
   case ZX_OP_LOCAL_NEW:
   case ZX_OP_LOCAL_SET:
   case ZX_OP_GLOBAL_SET:
   case ZX_OP_CAPTURE_SET:
   case ZX_OP_SET:
-  case ZX_OP_LUA_SET_INDEX:
     return;
   case ZX_OP_CLEAR:
     if (a[0] > f->registers || a[1] > f->registers - a[0]) {
@@ -265,8 +261,6 @@ static void flow_step(const ZxFunction *f, const ZxInstruction *op, FlowFact *st
     break;
   }
   case ZX_OP_BOOLEAN:
-  case ZX_OP_LUA_TEST:
-  case ZX_OP_LUA_COMPARE:
     kind = FLOW_BOOL;
     break;
   case ZX_OP_ARGUMENT:
@@ -481,27 +475,11 @@ static const char *const number_ops[] = {
 static void binary(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   FILE *out = e->out;
   uint32_t k = op->args[1];
-  /* Lua has distinct opcode spaces for arithmetic and comparisons. Only
-     take a shared numeric path when no metamethod or conversion can run. */
-  if (op->op == ZX_OP_LUA_COMPARE) {
-    static const unsigned comparison[] = {
-        [ZX_LUA_EQ] = 6, [ZX_LUA_NE] = 7,  [ZX_LUA_LT] = 8,
-        [ZX_LUA_LE] = 9, [ZX_LUA_GT] = 10, [ZX_LUA_GE] = 11};
-    k = k < sizeof comparison / sizeof *comparison ? comparison[k] : UINT32_MAX;
-  } else if (op->op == ZX_OP_LUA_ARITH) {
-    static const unsigned arithmetic[] = {
-        [ZX_LUA_ADD] = 0, [ZX_LUA_SUB] = 1, [ZX_LUA_MUL] = 2, [ZX_LUA_DIV] = 3};
-    k = k < sizeof arithmetic / sizeof *arithmetic ? arithmetic[k] : UINT32_MAX;
-  }
   int word = op->op == ZX_OP_BINARY && k >= 12 && k <= 17;
   if (!word && (k >= sizeof number_ops / sizeof *number_ops || !number_ops[k])) {
     flush_line(e);
     operation(e, op);
-    if (e->has_debug_scope) {
-      invalidate_all(e);
-    } else {
-      clear_fact(e, op->args[0]);
-    }
+    clear_fact(e, op->args[0]);
     return;
   }
   uint32_t dst = op->args[0], left = op->args[2], right = op->args[3];
@@ -623,9 +601,6 @@ static void binary(Emitter *e, const ZxInstruction *op, uint32_t pc) {
     operation(e, op);
     fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
   }
-  if (e->has_debug_scope && need_dyn) {
-    invalidate_all(e);
-  }
   if (comparison) {
     e->facts[dst] = (RegFact){.known = 1, .tag = ZX_BOOLEAN};
   } else if (word) {
@@ -727,9 +702,6 @@ static void unary_number(Emitter *e, const ZxInstruction *op, uint32_t pc) {
     operation(e, op);
     fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
   }
-  if (e->has_debug_scope && need_dyn) {
-    invalidate_all(e);
-  }
   if (!need_dyn) {
     e->facts[dst] = (RegFact){.known = 1,
                               .tag = ZX_NUMBER,
@@ -753,7 +725,6 @@ static int register_dead_after(const ZxFunction *f, const unsigned char *label,
       }
       break;
     case ZX_OP_LINE:
-    case ZX_OP_LUA_DEBUG_INFO:
       break;
     case ZX_OP_RETURN:
       return a[0] != reg;
@@ -943,9 +914,6 @@ static void imul_call(Emitter *e, const ZxInstruction *builtin,
     operation(e, call);
     fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
   }
-  if (e->has_debug_scope && need_dyn) {
-    invalidate_all(e);
-  }
   e->facts[dst] = (RegFact){.known = 1,
                             .tag = ZX_NUMBER,
                             .word = WORD_I32,
@@ -1030,19 +998,12 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t pc) {
       }
       operation(e, op);
       fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
-      if (e->has_debug_scope) {
-        invalidate_all(e);
-      }
       e->facts[dst] = (RegFact){.known = 1, .tag = ZX_NUMBER, .word = WORD_U32};
       return;
     }
     flush_line(e);
     operation(e, op);
-    if (e->has_debug_scope) {
-      invalidate_all(e);
-    } else {
-      clear_fact(e, dst);
-    }
+    clear_fact(e, dst);
     return;
   }
   if (kind == V3_COMPARE) {
@@ -1116,9 +1077,6 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t pc) {
     }
     operation(e, op);
     fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
-    if (e->has_debug_scope) {
-      invalidate_all(e);
-    }
     e->facts[dst] = (RegFact){.known = 1, .tag = ZX_NUMBER, .word = WORD_U32};
     return;
   }
@@ -1135,11 +1093,7 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   if (!mnemonic) {
     flush_line(e);
     operation(e, op);
-    if (e->has_debug_scope) {
-      invalidate_all(e);
-    } else {
-      clear_fact(e, dst);
-    }
+    clear_fact(e, dst);
     return;
   }
   char lhs[32], rhs[32];
@@ -1167,9 +1121,6 @@ static void i32_argument(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   if (index >= e->f->arity) {
     flush_line(e);
     operation(e, op);
-    if (e->has_debug_scope) {
-      invalidate_all(e);
-    }
     e->facts[dst] = (RegFact){.known = 1, .tag = ZX_NUMBER, .word = WORD_U32};
     return;
   }
@@ -1205,9 +1156,6 @@ static void i32_argument(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   }
   operation(e, op);
   fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
-  if (e->has_debug_scope) {
-    invalidate_all(e);
-  }
   e->facts[dst] = (RegFact){.known = 1, .tag = ZX_NUMBER, .word = WORD_U32};
 }
 
@@ -1282,18 +1230,15 @@ static void predicate(Emitter *e, uint32_t i, uint32_t reg, int lua) {
 }
 
 static void test_value(Emitter *e, const ZxInstruction *op, uint32_t i) {
-  int invert = op->op != ZX_OP_LUA_TEST;
-  uint32_t reg = op->args[invert ? 2 : 1];
+  uint32_t reg = op->args[2];
   predicate(e, i, reg, op->op != ZX_OP_UNARY);
-  if (invert) {
-    fprintf(e->out, "  %%inv%u = xor i1 %%cond%u, true\n", i, i);
-  }
+  fprintf(e->out, "  %%inv%u = xor i1 %%cond%u, true\n", i, i);
   address(e->out, i, "d", op->args[0]);
   fprintf(e->out,
           "  %%v%u = uitofp i1 %%%s%u to double\n  %%dx%u = getelementptr %%Value, ptr "
           "%%d%u, i32 0, i32 1\n  store i32 %u, ptr %%d%u\n  store double %%v%u, ptr "
           "%%dx%u\n",
-          i, invert ? "inv" : "cond", i, i, i, ZX_BOOLEAN, i, i, i);
+          i, "inv", i, i, i, ZX_BOOLEAN, i, i, i);
   e->facts[op->args[0]] = (RegFact){.known = 1, .tag = ZX_BOOLEAN};
 }
 
@@ -1504,7 +1449,7 @@ static void indexed(Emitter *e, const ZxInstruction *op, uint32_t pc,
   uint32_t key = a[read ? 2 : 1];
   RegFact fact = get_fact(e, key);
   int dense = fact.known && fact.tag == ZX_NUMBER;
-  uint32_t pair = read && !e->has_debug_scope ? paired_store(e->f, label, pc) : 0;
+  uint32_t pair = read ? paired_store(e->f, label, pc) : 0;
   int reuse = !read && e->byte_store && e->byte_store == pc && get_fact(e, a[2]).word;
   e->byte_store = 0;
   if (reuse) {
@@ -1554,9 +1499,7 @@ static void indexed(Emitter *e, const ZxInstruction *op, uint32_t pc,
   if (dense || reuse) {
     fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
   }
-  if (e->has_debug_scope) {
-    invalidate_all(e);
-  } else if (read) {
+  if (read) {
     clear_fact(e, a[0]);
   }
 }
@@ -1573,9 +1516,6 @@ static int number_result(const ZxFunction *f) {
   int returns = 0, number = 1;
   for (uint32_t pc = 0; pc < f->length; pc++) {
     const ZxInstruction *op = f->code + pc;
-    if (op->op == ZX_OP_LUA_DEBUG_SCOPE) {
-      number = 0;
-    }
     if (op->op == ZX_OP_BRANCH || op->op == ZX_OP_JUMP) {
       label[op->args[op->op == ZX_OP_BRANCH]] = 1;
     }
@@ -1726,11 +1666,6 @@ static int scalar_function(const ZxFunction *f) {
       return 0;
     }
   }
-  for (uint32_t pc = 0; pc < f->length; pc++) {
-    if (f->code[pc].op == ZX_OP_LUA_TAILCALL) {
-      return 0;
-    }
-  }
   return 1;
 }
 
@@ -1872,7 +1807,7 @@ static void scalar_entry(FILE *out, const ZxFunction *f, uint32_t id,
 }
 
 static int scalar_call(Emitter *e, const ZxInstruction *op, uint32_t pc) {
-  if (!e->calls || e->has_debug_scope || op->op != ZX_OP_CALL) {
+  if (!e->calls || op->op != ZX_OP_CALL) {
     return 0;
   }
   const uint32_t *a = op->args;
@@ -2744,16 +2679,13 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
   if (!label || !boxed || !facts || !operand_ops) {
     zx_error("out of memory");
   }
-  int has_debug_scope = 0, has_set = 0;
+  int has_set = 0;
   for (uint32_t i = 0; i < f->length; i++) {
     const ZxInstruction *op = f->code + i;
     if (op->op >= sizeof names / sizeof *names || !names[op->op]) {
       zx_error("unknown native instruction");
     }
     has_set |= op->op == ZX_OP_SET;
-    if (op->op == ZX_OP_LUA_DEBUG_SCOPE) {
-      has_debug_scope = 1;
-    }
     if (op->op == ZX_OP_CELL_LOCAL) {
       if (op->args[1] >= f->locals) {
         zx_error("bad native local");
@@ -2781,7 +2713,7 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
           : heat > 0          ? "hot"
           : heat < 0          ? "cold"
                               : "");
-  if (has_set && !has_debug_scope) {
+  if (has_set) {
     /* One local shared by disjoint pairs. LLVM promotes it to SSA across
        arithmetic guards, with null on every exit that ran the runtime. */
     fputs("  %borrow = alloca ptr\n", out);
@@ -2791,10 +2723,8 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
                .f = f,
                .id = id,
                .operand_ops = operand_ops,
-               .facts = facts,
-               .has_debug_scope = has_debug_scope};
-  RegisterFlow flow =
-      has_debug_scope ? (RegisterFlow){0} : register_flow(f, label, calls);
+               .facts = facts};
+  RegisterFlow flow = register_flow(f, label, calls);
   int terminated = 0;
   for (uint32_t i = 0; i < f->length; i++) {
     const ZxInstruction *op = f->code + i;
@@ -2817,36 +2747,9 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
       }
     }
     terminated = 0;
-    /* A field read often spans three operations. Only fuse a straight-line
-       sequence. Keep its operand words adjacent in the helper table. */
-    unsigned capture = op->op == ZX_OP_CAPTURE_GET;
-    if ((capture || op->op == ZX_OP_STRING) && f->length - i > 1 + capture &&
-        !label[i + 1] && !label[i + 1 + capture] && op[capture].op == ZX_OP_STRING &&
-        op[capture + 1].op == ZX_OP_LUA_INDEX) {
-      flush_line(&e);
-      uint32_t offset = operands(&e, op);
-      for (unsigned j = 1; j <= 1 + capture; j++) {
-        operands(&e, op + j);
-      }
-      fprintf(out,
-              "  call void @zx_ir_field(ptr %%ctx, ptr getelementptr (i32, ptr "
-              "@args%u, i32 %u), i32 %u)\n",
-              id, offset, capture);
-      if (e.has_debug_scope) {
-        invalidate_all(&e);
-      } else {
-        if (capture) {
-          clear_fact(&e, op[0].args[0]);
-        }
-        clear_fact(&e, op[capture].args[0]);
-        clear_fact(&e, op[capture + 1].args[0]);
-      }
-      i += 1 + capture;
-      continue;
-    }
-    if (op->op == ZX_OP_BUILTIN && a[1] == ZX_BUILTIN_FROUND && !e.has_debug_scope &&
-        i + 1 < f->length && !label[i + 1] && op[1].op == ZX_OP_CALL &&
-        op[1].count == 3 && op[1].args[1] == a[0] && op[1].args[2] != a[0]) {
+    if (op->op == ZX_OP_BUILTIN && a[1] == ZX_BUILTIN_FROUND && i + 1 < f->length &&
+        !label[i + 1] && op[1].op == ZX_OP_CALL && op[1].count == 3 &&
+        op[1].args[1] == a[0] && op[1].args[2] != a[0]) {
       int dead = op[1].args[0] == a[0] || register_dead_after(f, label, i + 2, a[0]);
       fround_call(&e, op, op + 1, i, dead);
       i++;
@@ -2868,16 +2771,12 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
     case ZX_OP_CLOSURE:
       flush_line(&e);
       operation(&e, op);
-      if (has_debug_scope) {
-        invalidate_all(&e);
-      } else {
-        clear_fact(&e, a[0]);
-        if (calls) {
-          facts[a[0]].target = op->op == ZX_OP_GLOBAL_GET
-                                   ? binding_target(calls, a[1], a[2])
-                               : op->count == 2 ? call_target(calls, a[1])
-                                                : 0;
-        }
+      clear_fact(&e, a[0]);
+      if (calls) {
+        facts[a[0]].target = op->op == ZX_OP_GLOBAL_GET
+                                 ? binding_target(calls, a[1], a[2])
+                             : op->count == 2 ? call_target(calls, a[1])
+                                              : 0;
       }
       break;
     case ZX_OP_RETURN:
@@ -2937,23 +2836,15 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
       }
       break;
     }
-    case ZX_OP_LUA_TEST:
-    case ZX_OP_LUA_UNARY:
     case ZX_OP_UNARY:
-      if (op->op == ZX_OP_LUA_TEST ||
-          (op->op == ZX_OP_LUA_UNARY && a[1] == ZX_LUA_NOT) ||
-          (op->op == ZX_OP_UNARY && !a[1])) {
+      if (!a[1]) {
         test_value(&e, op, i);
-      } else if (op->op == ZX_OP_UNARY && a[1] >= 1 && a[1] <= 3) {
+      } else if (a[1] >= 1 && a[1] <= 3) {
         unary_number(&e, op, i);
       } else {
         flush_line(&e);
         operation(&e, op);
-        if (e.has_debug_scope) {
-          invalidate_all(&e);
-        } else {
-          clear_fact(&e, a[0]);
-        }
+        clear_fact(&e, a[0]);
       }
       break;
     case ZX_OP_CLEAR:
@@ -2976,8 +2867,6 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
         facts[a[0] + j] = (RegFact){.known = 1, .tag = ZX_VOID};
       }
       break;
-    case ZX_OP_LUA_DEBUG_INFO:
-      break;
     case ZX_OP_GET:
     case ZX_OP_SET:
       indexed(&e, op, i, label);
@@ -2995,9 +2884,7 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
       if (boxed[slot] && op->op != ZX_OP_LOCAL_NEW) {
         flush_line(&e);
         operation(&e, op);
-        if (e.has_debug_scope) {
-          invalidate_all(&e);
-        } else if (read) {
+        if (read) {
           clear_fact(&e, a[0]);
         }
         break;
@@ -3049,8 +2936,6 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
         facts[a[0]] = get_fact(&e, a[1]);
       }
       break;
-    case ZX_OP_LUA_COMPARE:
-    case ZX_OP_LUA_ARITH:
     case ZX_OP_BINARY:
       binary(&e, op, i);
       break;
@@ -3063,9 +2948,7 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
     default:
       flush_line(&e);
       operation(&e, op);
-      if (e.has_debug_scope) {
-        invalidate_all(&e);
-      } else if (op->count) {
+      if (op->count) {
         clear_fact(&e, a[0]);
       }
       break;

@@ -5,27 +5,13 @@
 #include "lua_ops.h"
 #include <math.h>
 
-/* Invariant lookups are checked at entry. A lookup only traverses raw tables
-   without metatables. Neither a proxy nor a replacement function can run here. */
+/* Invariant lookups are checked at entry. Neither a proxy nor a replacement
+   function can run inside a batch. */
 enum { ZX_TRACE_CAP = 0, ZX_TRACE_TEXT = 255, ZX_TRACE_BINDINGS = 24 };
 
-enum {
-  ZX_TRACE_PREDICATE = 39,
-  ZX_TRACE_BYTE,
-  ZX_TRACE_XOR,
-  ZX_TRACE_FLOOR,
-  ZX_TRACE_LEN,
-  ZX_TRACE_ITEM
-};
+enum { ZX_TRACE_LEN = 43, ZX_TRACE_ITEM };
 
-enum {
-  ZX_FIELD_MAP,
-  ZX_FIELD_LUA,
-  ZX_FIELD_OBJECT,
-  ZX_FIELD_GET,
-  ZX_FIELD_DEFAULT,
-  ZX_FIELD_LUA_TABLE
-};
+enum { ZX_FIELD_MAP, ZX_FIELD_OBJECT, ZX_FIELD_GET, ZX_FIELD_DEFAULT };
 
 /* Resolve once per batch. A field slot cannot move while the loop has
    no allocations, structural edits or user calls. Reject aliases across
@@ -36,14 +22,7 @@ static inline int zx_trace_field(ZxValue **extra, unsigned id, ZxValue obj, ZxVa
     return 0;
   }
   ZxValue *slot;
-  if (kind == ZX_FIELD_LUA || kind == ZX_FIELD_LUA_TABLE) {
-    if (obj.type != ZX_TABLE ||
-        ((ZxTable *)obj.heap->data)->metatable.type == ZX_TABLE) {
-      return 0;
-    }
-    size_t hint = SIZE_MAX;
-    slot = zx_table_field_slot(obj, key, &hint);
-  } else if (kind == ZX_FIELD_OBJECT) {
+  if (kind == ZX_FIELD_OBJECT) {
     slot = zx_plain_field(obj, key);
   } else {
     if ((kind == ZX_FIELD_GET || kind == ZX_FIELD_DEFAULT) &&
@@ -56,11 +35,7 @@ static inline int zx_trace_field(ZxValue **extra, unsigned id, ZxValue obj, ZxVa
       slot = missing;
     }
   }
-  if (!slot || slot->type != (kind == ZX_FIELD_LUA_TABLE ? ZX_TABLE : ZX_NUMBER)) {
-    return 0;
-  }
-  if (kind == ZX_FIELD_LUA_TABLE &&
-      ((ZxTable *)slot->heap->data)->metatable.type == ZX_TABLE) {
+  if (!slot || slot->type != ZX_NUMBER) {
     return 0;
   }
   for (unsigned i = 0; i < id; ++i) {
@@ -394,12 +369,11 @@ static inline void zx_trace_restore(ZxTraceWrite undo) {
 }
 
 typedef struct {
-  unsigned source, key, intrinsic;
+  unsigned source, key;
 } ZxTraceBinding;
 
 static inline int zx_trace_bindings(ZxRuntime *r, ZxFrame *frame,
-                                    const ZxTraceBinding *path, unsigned count,
-                                    const ZxScalarCache **predicate) {
+                                    const ZxTraceBinding *path, unsigned count) {
   ZxValue values[ZX_TRACE_BINDINGS + 1];
   if (count > ZX_TRACE_BINDINGS) {
     return 0;
@@ -423,63 +397,7 @@ static inline int zx_trace_bindings(ZxRuntime *r, ZxFrame *frame,
       }
       values[i] = zx_table_get(obj, key);
     }
-    if (b->intrinsic == ZX_TRACE_PREDICATE) {
-      ZxValue fn = values[i];
-      if (fn.type != ZX_FUNCTION || fn.heap->builtin != ZX_HEAP_CLOSURE ||
-          r->program.functions[fn.heap->function].result != ZX_RESULT_PACK ||
-          !zx_numeric_closure(r, fn, 0)) {
-        return 0;
-      }
-      ZxScalarCache *cache = ((ZxClosureHeap *)fn.heap)->scalar_cache;
-      if (!cache || !zx_scalar_valid(r, fn.heap, cache)) {
-        return 0;
-      }
-      *predicate = cache;
-    } else if (b->intrinsic) {
-      ZxValue fn = values[i];
-      if (fn.type != ZX_FUNCTION || fn.heap->builtin != ZX_HEAP_NATIVE ||
-          fn.heap->length || fn.heap->function >= r->native_count) {
-        return 0;
-      }
-      ZxNative native = r->natives[fn.heap->function].function;
-      if (!native || native != (b->intrinsic == ZX_TRACE_BYTE  ? r->lua_byte
-                                : b->intrinsic == ZX_TRACE_XOR ? r->lua_bxor
-                                                               : r->lua_floor)) {
-        return 0;
-      }
-    }
   }
-  return 1;
-}
-
-/* The ordinary call fills this closure's scalar cache. A read-only batch
-   can reuse boolean hits until a miss returns control to that call. */
-ZX_TRACE_INLINE int zx_trace_predicate(const ZxScalarCache *cache, double input,
-                                       double *out) {
-  if (!(input >= 0 && input < 256) || signbit(input) || input != (unsigned)input) {
-    return 0;
-  }
-  unsigned truth = cache->results.truth[(unsigned)input];
-  if (!truth) {
-    return 0;
-  }
-  *out = truth - 1;
-  return 1;
-}
-
-static inline int zx_trace_byte(const ZxHeap *bytes, double index, double *out) {
-  if (bytes->builtin != ZX_HEAP_BYTES || !(index >= 1 && index <= bytes->length)) {
-    return 0;
-  }
-  *out = bytes->text[(size_t)index - 1];
-  return 1;
-}
-
-static inline int zx_trace_xor(double x, double y, double *out) {
-  if (!(x >= 0 && x < 4294967296.0 && y >= 0 && y < 4294967296.0)) {
-    return 0;
-  }
-  *out = (double)(int32_t)((uint32_t)x ^ (uint32_t)y);
   return 1;
 }
 #endif

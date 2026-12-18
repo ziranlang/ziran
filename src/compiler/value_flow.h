@@ -12,8 +12,7 @@ typedef struct {
 } Promoted;
 
 static const ZxFunction *promote_locals(const ZxFunction *f, int pack, Promoted *out) {
-  if (!f->locals || !f->length || f->code[0].op == ZX_OP_LUA_DEBUG_INFO ||
-      f->signature) {
+  if (!f->locals || !f->length || f->signature) {
     return f;
   }
   for (uint32_t k = 0; k < f->arity; k++) {
@@ -32,10 +31,6 @@ static const ZxFunction *promote_locals(const ZxFunction *f, int pack, Promoted 
     const ZxInstruction *op = &f->code[i];
     words += op->count;
     switch (op->op) {
-    case ZX_OP_LUA_DEBUG_SCOPE:
-      free(keep);
-      free(slot);
-      return f;
     case ZX_OP_CELL_LOCAL:
       if (op->args[1] >= f->locals) {
         zx_error("ZX01 invalid local capture");
@@ -154,21 +149,6 @@ static uint32_t inferred_type(const Lower *l, const ZxInstruction *op,
     }
     return a[1] <= 4 && state[a[2]] == V3_F64 && state[a[3]] == V3_F64 ? V3_F64
                                                                        : V3_DYN;
-  case ZX_OP_LUA_ARITH:
-    /* With both operands numbers no metamethod can run, so a returning op
-     * is a number; otherwise __add and friends may return anything. */
-    return a[1] <= ZX_LUA_DIV && state[a[2]] == V3_F64 && state[a[3]] == V3_F64
-               ? V3_F64
-               : V3_DYN;
-  case ZX_OP_LUA_COMPARE:
-    return a[1] <= ZX_LUA_GE && state[a[2]] == V3_F64 && state[a[3]] == V3_F64 ? V3_BOOL
-                                                                               : V3_DYN;
-  case ZX_OP_LUA_UNARY:
-    /* Unary minus dispatches __unm on an unproved operand; not is a plain
-     * truth test with no metamethod. */
-    return a[1] == ZX_LUA_NOT                            ? V3_BOOL
-           : a[1] == ZX_LUA_UNM && state[a[2]] == V3_F64 ? V3_F64
-                                                         : V3_DYN;
   case ZX_OP_UNARY:
     /* not is bool and unary plus coerces to number whatever the operand;
      * unary minus can negate a BigInt, so it needs its input proved. */
@@ -176,8 +156,6 @@ static uint32_t inferred_type(const Lower *l, const ZxInstruction *op,
            : a[1] == 2                          ? V3_F64
            : a[1] == 1 && state[a[2]] == V3_F64 ? V3_F64
                                                 : V3_DYN;
-  case ZX_OP_LUA_TEST:
-    return V3_BOOL;
   default:
     return V3_DYN;
   }

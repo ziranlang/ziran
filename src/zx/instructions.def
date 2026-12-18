@@ -29,7 +29,9 @@ ZX_INSTRUCTION(
 #endif
 ZX_INSTRUCTION(CALL, 17, -2, {
   ZX_VALUES(values, R, 2, 1);
-  R(a[0]) = zx_call(r, R(a[1]), values, ZX_COUNT(values));
+  /* A call yields everything the callee returned: packs stay packs, and a
+     caller that wants one value projects through its own semantics. */
+  R(a[0]) = zx_call_values(r, R(a[1]), values, ZX_COUNT(values));
 })
 #ifndef ZX_COMPILED_OPS
 ZX_INSTRUCTION(RETURN, 18, 1, return zx_debug_return(r, &frame, R(a[0]));)
@@ -60,46 +62,16 @@ ZX_INSTRUCTION(LOCAL_NEW, 28, 2, *zx_frame_local_slot(&frame, a[0]) = R(a[1]);)
 ZX_INSTRUCTION(RESOURCE, 29, 2, R(a[0]) = zx_resource(r, a[1]);)
 ZX_INSTRUCTION(SERVICE, 30, 2, R(a[0]) = zx_service(r, S(a[1]));)
 ZX_INSTRUCTION(NATIVE, 31, 2, R(a[0]) = zx_native(r, S(a[1]));)
-ZX_INSTRUCTION(LUA_INDEX, 32, 4, R(a[0]) = zx_lua_fetch(r, R(a[1]), R(a[2]), a[3]);)
-ZX_INSTRUCTION(LUA_SET_INDEX, 33, 3, zx_lua_store(r, R(a[0]), R(a[1]), R(a[2]));)
-ZX_INSTRUCTION(LUA_ARITH, 34, 6,
-               R(a[0]) = zx_lua_numeric(r, a[1], R(a[2]), R(a[3]), a[4], a[5]);)
-ZX_INSTRUCTION(LUA_UNARY, 35, 3, R(a[0]) = zx_lua_prefix(r, a[1], R(a[2]));)
-ZX_INSTRUCTION(LUA_COMPARE, 36, 4,
-               R(a[0]) = zx_lua_relation(r, a[1], R(a[2]), R(a[3]));)
-ZX_INSTRUCTION(LUA_TEST, 37, 2, R(a[0]) = zx_lua_test(R(a[1]));)
-ZX_INSTRUCTION(LUA_CALL, 38, -3, {
-  ZX_VALUES(values, R, 3, 1);
-  R(a[0]) = zx_lua_invoke(r, a[1], R(a[2]), values, ZX_COUNT(values));
-})
-ZX_INSTRUCTION(LUA_METHOD, 39, -4, {
-  ZX_VALUES(values, R, 4, 1);
-  R(a[0]) = zx_lua_method(r, a[1], R(a[2]), S(a[3]), values, ZX_COUNT(values));
-})
-ZX_INSTRUCTION(LUA_TABLE, 40, -3, {
-  ZX_VALUES(values, R, 3, 1);
-  R(a[0]) = zx_lua_table(r, a[1], a[2], values, ZX_COUNT(values));
-})
-ZX_INSTRUCTION(LUA_VALUES, 41, -2, {
-  ZX_VALUES(values, R, 2, 1);
-  R(a[0]) = zx_lua_values(r, a[1], values, ZX_COUNT(values));
-})
-ZX_INSTRUCTION(LUA_SELECT, 42, 3, R(a[0]) = zx_lua_select(R(a[1]), a[2]);)
 ZX_INSTRUCTION(ARGUMENT, 43, 2, R(a[0]) = a[1] < argc ? args[a[1]] : zx_void();)
 ZX_INSTRUCTION(VARARGS, 44, 2, R(a[0]) = zx_lua_varargs(r, args, argc, a[1]);)
-ZX_INSTRUCTION(LUA_CONCAT, 45, -2, {
-  ZX_VALUES(values, R, 1, 1);
-  R(a[0]) = zx_lua_concat(r, values, ZX_COUNT(values));
+ZX_INSTRUCTION(LINE, 48, 1, {
+  if (r->lua_debug_event) {
+    r->lua_debug_event(r, a[0] == frame.line ? ZX_LUA_DEBUG_STEP : ZX_LUA_DEBUG_LINE,
+                       a[0]);
+  }
+  frame.line = a[0];
 })
-ZX_INSTRUCTION(LUA_STRING, 47, 2, R(a[0]) = zx_lua_literal(r, a[1], S(a[1]));)
-ZX_INSTRUCTION(LINE, 48, 1, frame.line = a[0];)
 ZX_INSTRUCTION(CLEAR, 50, 2, zx_clear_registers(&frame, a[0], a[1]);)
-ZX_INSTRUCTION(LUA_TAILCALL, 49, -3, {
-  ZX_VALUES(values, R, 3, 1);
-  R(a[0]) = zx_lua_invoke_tail(r, a[1], R(a[2]), values, ZX_COUNT(values));
-})
-ZX_INSTRUCTION(LUA_DEBUG_INFO, 51, -2, (void)0;)
-ZX_INSTRUCTION(LUA_DEBUG_SCOPE, 52, -2, zx_debug_scope(r, &frame, a, count);)
 ZX_INSTRUCTION(VALUE_SERVICE, 64, 2, R(a[0]) = zx_value_service(r, S(a[1]));)
 ZX_INSTRUCTION(THROW, 65, 1, zx_throw(r, R(a[0]));)
 ZX_INSTRUCTION(TRY, 66, 4, R(a[0]) = zx_try_call(r, R(a[1]), R(a[2]), R(a[3]));)

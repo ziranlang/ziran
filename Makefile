@@ -62,10 +62,10 @@ ZX_CORE += src/zx/async.c src/zx/fiber.c src/zx/context.c
 # RegExp links the 16-bit PCRE2 library on every target.
 ZX_CORE += src/pcre2.c
 ZX_POSIX_HOST := src/platform/posix/host.c
-ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/context.h src/zx/runtime.h src/zx/heap.h src/zx/image.h src/zx/lua_ops.h src/zx/lua_fast.h src/zx/loops.h src/zx/series.h src/zx/series_loop.h src/zx/record_loop.h src/zx/row_loop.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
+ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/context.h src/zx/runtime.h src/zx/heap.h src/zx/image.h src/zx/lua_ops.h src/zx/lua_fast.h src/zx/loops.h src/zx/series.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
 ZX_HEADERS += modules/crypto/sha256.h
-ZX_HEADERS += src/zx/block_loop.h src/zx/byte_map.h src/zx/mapping.h
-ZX_HEADERS += src/zx/lua_scalar.h src/zx/byte_loop.h src/zx/byte_ops.h
+ZX_HEADERS += src/zx/mapping.h
+ZX_HEADERS += src/zx/lua_scalar.h src/zx/byte_ops.h
 ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/platform/window.h src/zx/host_bindings.h
 ZX_HEADERS += src/zx/string_methods.h src/zx/string_case.h modules/text/case.h modules/text/unicode_lower.h modules/text/unicode_upper.h
 ZX_HEADERS += modules/math/random.h modules/math/bigint.h modules/math/digits.h modules/text/pattern.h modules/time/gregorian.h modules/time/zone.h modules/bytes/ieee754.h modules/json/lex.h
@@ -151,18 +151,18 @@ $(BUILD_DIR)/libzxguest.so: src/zx/guest_llvm.c src/zx/llvm_code.h
 	@set -e; output=$$(mktemp "$(@D)/.libzxguest.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
 	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -Isrc -I$$($(LLVM_CONFIG) --includedir) \
-	  -DZIRAN_GUEST_LLVM -shared -fPIC -fvisibility=hidden src/zx/guest_llvm.c \
-	  $$($(LLVM_CONFIG) --ldflags --libs core executionengine mcjit native irreader passes --system-libs) \
-	  -Wl,--no-undefined -o "$$output"; mv -f "$$output" "$@"
+	 -DZIRAN_GUEST_LLVM -shared -fPIC -fvisibility=hidden src/zx/guest_llvm.c \
+	 $$($(LLVM_CONFIG) --ldflags --libs core executionengine mcjit native irreader passes --system-libs) \
+	 -Wl,--no-undefined -o "$$output"; mv -f "$$output" "$@"
 
 $(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS))
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.ziran-run.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
 	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler/runner" "$$output" $(CC) \
-	  -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread $(shell pkg-config --cflags libxml-2.0) \
-	  -- $(ZX_RUN_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_POSIX_HOST) \
-	  --link -Wl,--export-dynamic -s $(shell pkg-config --libs libxml-2.0) -lm -ldl -pthread; \
+	 -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread $(shell pkg-config --cflags libxml-2.0) \
+	 -- $(ZX_RUN_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_POSIX_HOST) \
+	 --link -Wl,--export-dynamic -s $(shell pkg-config --libs libxml-2.0) -lm -ldl -pthread; \
 	chmod u+x "$$output"; mv -f "$$output" "$@"
 
 # Loading unrelated GUI, provider and cross-compiler targets scans their
@@ -308,7 +308,7 @@ $(BUILD_DIR)/libzx.a: $(ZX_PORTABLE) src/zx/launch.h $(ZX_HEADERS) Makefile
 	@set -e; dir=$$(mktemp -d "$(PROJECT_CACHE)/portable.XXXXXXXX"); \
 	trap 'rm -rf "$$dir"' EXIT; \
 	for src in $(ZX_PORTABLE); do \
-	  $(CC) $(CFLAGS) -std=c11 -DZX_PORTABLE -Isrc -c "$$src" -o "$$dir/$${src##*/}.o"; \
+	 $(CC) $(CFLAGS) -std=c11 -DZX_PORTABLE -Isrc -c "$$src" -o "$$dir/$${src##*/}.o"; \
 	done; \
 	$(AR) rcs "$$dir/libzx.a" "$$dir"/*.o; mv -f "$$dir/libzx.a" "$@"
 

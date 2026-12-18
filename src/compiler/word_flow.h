@@ -131,8 +131,7 @@ static void word_flow(Lower *l, uint32_t count, const uint32_t *end) {
         }
       } else if (!ends_block(code) && !zx03_setter(code) && code != ZX_OP_LINE &&
                  code != ZX_OP_LOCAL_SET && code != ZX_OP_LOCAL_NEW &&
-                 code != ZX_OP_CAPTURE_SET && code != ZX_OP_GLOBAL_SET &&
-                 code != ZX_OP_LUA_DEBUG_INFO && code != ZX_OP_LUA_DEBUG_SCOPE) {
+                 code != ZX_OP_CAPTURE_SET && code != ZX_OP_GLOBAL_SET) {
         uint32_t r = a[0];
         uint32_t mask = 1u << (r % 32);
         int raw = !l->named[r] && word_definition(l, i, known);

@@ -70,20 +70,18 @@ static void restore_fields(ZxRuntime *r, ZxValue target, ZxValue saved) {
    Read-only captures such as greeting text use their edited initializers. */
 static void transfer_state(ZxRuntime *r, ZxValue before, ZxValue after) {
   ZxFunction *old = lua_body(r, before), *next = lua_body(r, after);
-  if (!old || !next || !old->length || !next->length ||
-      old->code[0].op != ZX_OP_LUA_DEBUG_INFO ||
-      next->code[0].op != ZX_OP_LUA_DEBUG_INFO) {
+  if (!old || !next || !old->debug_info || !next->debug_info) {
     return;
   }
   for (uint32_t i = 0; i < old->length; i++) {
     ZxInstruction *op = &old->code[i];
-    if (op->op != ZX_OP_CAPTURE_SET || op->args[0] >= old->code[0].count - 2) {
+    if (op->op != ZX_OP_CAPTURE_SET || op->args[0] >= old->debug_info_count - 2) {
       continue;
     }
     uint32_t slot = op->args[0];
     ZxValue previous = before.heap->items[slot].heap->items[0];
-    for (uint32_t j = 2; j < next->code[0].count; j++) {
-      if (old->code[0].args[slot + 2] == next->code[0].args[j]) {
+    for (uint32_t j = 2; j < next->debug_info_count; j++) {
+      if (old->debug_info[slot + 2] == next->debug_info[j]) {
         ZxValue *current = after.heap->items[j - 2].heap->items;
         if (previous.type != ZX_FUNCTION &&
             (lua_is_nil(*current) || current->type == previous.type)) {
@@ -106,9 +104,7 @@ static int same_loader(ZxRuntime *r, ZxValue before, ZxValue after) {
     if (a->op != b->op || a->count != b->count) {
       return 0;
     }
-    if (a->op != ZX_OP_LINE && a->op != ZX_OP_LUA_DEBUG_INFO &&
-        a->op != ZX_OP_LUA_DEBUG_SCOPE && a->count &&
-        memcmp(a->args, b->args, a->count * sizeof *a->args)) {
+    if (a->count && memcmp(a->args, b->args, a->count * sizeof *a->args)) {
       return 0;
     }
     /* A loader may read edited settings through a captured local even if

@@ -586,3 +586,38 @@ optional/literals/generics where old views used them. Gates gain standing
 app builds of Breeze/Practice/Diary/Studio (+ entity). Practice lane gets
 told when green; package lane notified after gates land (republish wave
 follows).
+
+## 2026-12-18 midday: slice 1 landed (zxv_type_source + source-side binding)
+
+Compiler landed as 413f27ddc (push held: three Windows-lane commits sit below it
+in the unpushed stack). C modules declare public types beside the exports with
+zxv_type_source; the joined text parses at capture time into descriptor
+entries (interfaces with flattened extends, unions with string/number/boolean
+literals, aliases, optional fields, arrays, indexed access, declared export
+signatures overriding inference). read03.h validates the new entries (rev
+accepts ALIAS=6, LITERAL=7 with kinds 1/2/3); views render them for TS, Python
+stubs (Literal[True]/[False]) and C headers; source builds load the same
+declarations as a synthetic "#types" module so consumers bind named types, and
+a written `declare function NAME` narrows the inferred export type on the
+source side exactly as the descriptor table does on the image side.
+
+Landed and pushed: modules/http cc9a359 (text.c declarations + text.ts type
+re-exports + regenerated view; the view matches the pre-regeneration shapes —
+all interfaces, method literal unions, extends flattened, indexed access
+resolved, seven typed callbacks), modules/mesh 922302a (Transport imports the
+real Request/Result instead of an object shape — the typed views surfaced the
+strictFunctionTypes conflict), modules/app b63825c + modules/react ceb14a3
+(view regens that f71036984 promised: typed endpoint maps, typed
+Fragment/StrictMode/Profiler).
+
+Gates green on the tree: full npm check (127 C interfaces checked, examples,
+web tsc, image table alignment, native IR hygiene 23 typed slot sites), with
+the private BUILD_DIR for compiler WIP gates; consumer probe
+(work/spec/scratch/text-consumer.ts) binds Request/Result/BinaryResult again.
+The shared build/ziran-compile was rebuilt by the check itself, so lanes are
+past the "expected type declarations only" failure; anyone pinning the old
+binary should rerun make before building against modules/http.
+
+Next: slice 2, the one-time converter from pre-regen views to C declarations
+across all 51 modules with the zero-type-loss gate and per-module table;
+entity/Breeze/Practice app-checks follow the package republish.

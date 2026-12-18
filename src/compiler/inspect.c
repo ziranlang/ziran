@@ -196,7 +196,7 @@ void driver_inspect(Driver *d, const ZxImageLayout *layout, const unsigned char 
       string(d, stdout, p->strings[e->name], 1);
       printf(", \"slot\": %u, \"kind\": \"%s\"", e->slot, type_name(e->type));
       if (e->descriptor != UINT32_MAX) {
-        fputs(", \"type\": \"", stdout);
+        printf(", \"descriptor\": %u, \"type\": \"", e->descriptor);
         type_records_print(d->runtime, e->descriptor, stdout);
         fputc('"', stdout);
       }

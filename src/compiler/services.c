@@ -298,6 +298,14 @@ static char *locked_host(Driver *d, ZxValue lock, const char *name, const char *
       local = path;
       char *slash = strrchr(local, '/');
       *slash = 0;
+      /* Link paths join relative to the project and may contain "..", but
+         service sources are validated by canonical prefix, so canonicalize
+         here like the installed-package route does in verify_locked_host. */
+      char *canonical = host_realpath(local);
+      if (!canonical || strpbrk(canonical, "\r\n")) {
+        zx_error("local package link directory missing: %s", local);
+      }
+      local = canonical;
       continue;
     }
     if (external) {

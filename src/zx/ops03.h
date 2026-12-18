@@ -28,7 +28,6 @@
 #define ZX03_OPERATIONS(X)                                                             \
   X(CONST, 1, "const")                                                                 \
   X(STRING, 2, "text.const")                                                           \
-  X(LITERAL, 3, "bytes.const")                                                         \
   X(UNDEFINED, 4, "undefined")                                                         \
   X(NULL, 5, "null")                                                                   \
   X(BOX, 6, "box")                                                                     \
@@ -79,7 +78,6 @@
   X(BRANCH, 81, "branch")                                                              \
   X(RETURN, 82, "return")                                                              \
   X(THROW, 83, "throw")                                                                \
-  X(TAIL_DYN, 86, "tail.dyn")                                                          \
   X(SCOPE_EXIT, 87, "scope.exit")
 
 #define ZX03_ID(symbol, id, mnemonic) V3_##symbol = id,

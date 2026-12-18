@@ -102,7 +102,6 @@ export const GUARD = {
 export const V3 = {
   CONST: 1,
   STRING: 2,
-  LITERAL: 3,
   UNDEFINED: 4,
   NULL: 5,
   BOX: 6,
@@ -153,7 +152,6 @@ export const V3 = {
   BRANCH: 81,
   RETURN: 82,
   THROW: 83,
-  TAIL_DYN: 86,
   SCOPE_EXIT: 87
 } as const;
 

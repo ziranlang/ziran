@@ -165,35 +165,21 @@ def install_sqlite(include, library, cache, dlltool):
 
 
 def install_angle_cross():
-    """Provision the build host's MinGW-w64 cross sysroot with the same
-    pinned ANGLE headers and dlltool-built import libraries the fetched
-    toolchain gets, so the cross-built graphical runner links. The cache
-    lives beside the fetched toolchain in CACHE_HOME."""
-    gcc = shutil.which(os.environ.get('WINDOWS_CC', 'x86_64-w64-mingw32-gcc'))
+    """Provision a cache-local Windows cross sysroot with the same pinned
+    ANGLE headers and dlltool-built import libraries the fetched toolchain
+    gets, plus the SQLite header and import library the data host needs,
+    so the cross-built graphical runner links. The overlay lives beside the
+    fetched toolchain in CACHE_HOME — never inside the build host's system
+    directories, which CI runners keep read-only — and the Makefile adds
+    its include and library paths to the cross compile."""
     dlltool = shutil.which('x86_64-w64-mingw32-dlltool')
-    if not gcc or not dlltool:
-        raise ValueError('the ANGLE cross provisioning needs x86_64-w64-mingw32-gcc '
-                         'and x86_64-w64-mingw32-dlltool on the build host')
-    search = subprocess.run([gcc, '-print-search-dirs'], check=True,
-                            capture_output=True, text=True).stdout
-    library = None
-    for line in search.splitlines():
-        if not line.startswith('libraries: ='):
-            continue
-        for entry in line.removeprefix('libraries: =').split(':'):
-            candidate = Path(entry)
-            if (candidate.name == 'lib' and candidate.parent.name == 'x86_64-w64-mingw32'
-                    and candidate.is_dir()):
-                library = candidate
-                break
-    if not library:
-        raise ValueError('could not resolve the cross sysroot library path '
-                         '(gcc -print-search-dirs)')
-    include = library.parent / 'include'
-    if not include.is_dir():
-        include = Path(subprocess.run([gcc, '-print-file-name=include'], check=True,
-                                      capture_output=True, text=True).stdout.strip())
+    if not dlltool:
+        raise ValueError('the ANGLE cross provisioning needs '
+                         'x86_64-w64-mingw32-dlltool on the build host')
     cache = Path(os.environ.get('CACHE_HOME', Path.home() / '.cache')) / 'ziran/windows-angle'
+    sysroot = cache / 'sysroot'
+    include = sysroot / 'include'
+    library = sysroot / 'lib'
     for name, digest in ANGLE_HEADERS.items():
         fetch_file(cache, name,
                    f'https://raw.githubusercontent.com/google/angle/{ANGLE_COMMIT}/include/{name}',
@@ -203,10 +189,11 @@ def install_angle_cross():
         shutil.copyfile(cache / name, target)
     for lib in ('libEGL', 'libGLESv2'):
         definitions = Path(__file__).resolve().parent / 'angle' / f'{lib}.def'
+        library.mkdir(parents=True, exist_ok=True)
         subprocess.run([dlltool, '-m', 'i386:x86-64', '-d', str(definitions),
                         '-l', str(library / f'{lib}.a'), '-D', f'{lib}.dll'], check=True)
     install_sqlite(include, library, cache, dlltool)
-    return include
+    return sysroot
 
 
 def main():

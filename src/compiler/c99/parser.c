@@ -2056,8 +2056,12 @@ static void declaration(C99 *c, CStmt *block) {
       }
     }
     if (storage == 3) {
-      /* typedef: no initializer allowed, no runtime object */
+      /* typedef: no initializer allowed, no runtime object. Keep the
+         declaring line and unit so the declared-type pass can tell the
+         module's own typedefs from an included unit's. */
       var->storage = 3;
+      var->line = line;
+      var->file = file;
     }
     CStmt *entry = new_stmt(c, CS_DECL);
     entry->expr = (CExpr *)var;
@@ -2200,7 +2204,12 @@ static void external_declaration(C99 *c) {
       c99_error(c, line, file, "declaration name expected");
     }
     if (storage == 3) {
-      declare_in(c, scope, name, type, storage);
+      /* typedef: no initializer and no runtime object. Keep the declaring
+         line and unit so the declared-type pass can tell the module's own
+         typedefs from an included unit's. */
+      CVar *var = declare_in(c, scope, name, type, storage);
+      var->line = line;
+      var->file = file;
       continue;
     }
     if (type->kind == C_ARRAY && !type->count && type == base) {

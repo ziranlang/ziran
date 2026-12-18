@@ -238,6 +238,9 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define ZX_BYTES
 #define ZX_TRUE
 #define ZX_FALSE
+/* The declared public name for a member whose C spelling had to differ
+   (a C reserved word, for one). The argument is the member's name. */
+#define ZX_NAME(x)
 
 /* Decode a counted UTF-8 range to a ZX string, replacing malformed
  * sequences with U+FFFD. ZX strings store UTF-16 units on every runner.

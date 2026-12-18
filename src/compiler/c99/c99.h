@@ -320,10 +320,14 @@ typedef struct CExport {
 /* Declared-type annotations (ZX_OPTIONAL, ZX_ARRAY, ZX_STRING_INDEX,
    ZX_NUMBER_INDEX, ZX_UNDEFINED, ZX_NULL, ZX_VOID, ZX_ANY, ZX_UNKNOWN,
    ZX_STRING, ZX_NUMBER, ZX_BOOLEAN, ZX_BYTES, ZX_TRUE, ZX_FALSE,
-   ZX_READONLY): recorded by the preprocessor where the macro
-   expands, because the expansion itself is empty in a plain C build. */
+   ZX_READONLY, ZX_NAME): recorded by the preprocessor where the macro
+   expands, because the expansion itself is empty in a plain C build.
+   ZX_NAME carries the declared public spelling of a member whose C
+   name had to differ (C reserved words, spellings the frontend cannot
+   parse); the mapper renames the record field to it. */
 typedef struct CAnnotation {
   const char *name;
+  const char *value; /* the ZX_NAME argument, without its quotes */
   size_t line;
   unsigned char used; /* consumed by the declared-type mapper */
   struct CAnnotation *next;

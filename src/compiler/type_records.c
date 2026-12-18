@@ -1404,6 +1404,18 @@ static int cdecl_annotation(CDecl *d, size_t line, const char *name) {
   return 0;
 }
 
+/* The declared public name a ZX_NAME annotation on this line carries,
+   consuming it: the field renames to what the C spelling could not be. */
+static const char *cdecl_annotation_name(CDecl *d, size_t line) {
+  for (CAnnotation *a = d->c->annotations; a; a = a->next) {
+    if (!a->used && a->line == line && !strcmp(a->name, "ZX_NAME")) {
+      a->used = 1;
+      return a->value;
+    }
+  }
+  return NULL;
+}
+
 /* The declared scalar kind an annotation on this line records, -1 when
    none: C's own types already carry number, boolean, string and void, so
    the annotations only cover what C has no word for. */
@@ -1510,6 +1522,12 @@ static uint32_t cdecl_type(CDecl *d, CType *t, size_t line);
    prints `...args: any[]` behind the named parameters, and the callable
    reads as accepting extras, which is what a rest callable is. */
 static uint32_t cdecl_function(CDecl *d, CType *t, size_t result_line) {
+  /* A use of a declared function-type typedef reads as its alias, the
+     way a record use reads as the record's typedef name. */
+  const char *alias = cdecl_type_name(d, t);
+  if (alias && cdecl_done(d, alias)) {
+    return named(d->r, d->f, alias);
+  }
   if (t->param_count > 63) {
     cdecl_fail(d, "has too many parameters");
     return scalar(d->r, ZX_TYPE_UNKNOWN);
@@ -1640,7 +1658,8 @@ static uint32_t cdecl_union(CDecl *d, CType *t, const char *name) {
    caller resolves the name: a typedef's own name, else the struct tag. */
 static uint32_t cdecl_record(CDecl *d, CType *t, const char *name) {
   CRecord *rec = t->record;
-  if (!name && rec && rec->tag && !rec->is_union) {
+  if (!name && rec && rec->tag && !rec->is_union &&
+      strncmp(rec->tag, "<anonymous.", 11)) {
     name = rec->tag;
   }
   if (name && cdecl_done(d, name)) {
@@ -1697,6 +1716,13 @@ static uint32_t cdecl_record(CDecl *d, CType *t, const char *name) {
     if (key) {
       field = cdecl_indexer(d, memb->name, key);
       opt = 1;
+    } else {
+      /* A member whose C name differs from the declared public name
+         (a C reserved word) renames through ZX_NAME. */
+      const char *declared = cdecl_annotation_name(d, line);
+      if (declared) {
+        field = declared;
+      }
     }
     fields[count] = field;
     types[count] = mt;
@@ -1811,8 +1837,11 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
                             {"ZX_UNKNOWN", ZX_TYPE_TOP}};
   size_t typedef_count = 0;
   for (CVar *v = c->file_scope->vars; v; v = v->next) {
-    if (v->storage == 3 && v->name && v->type && v->file &&
-        !strcmp(v->file, c->file)) {
+    /* Tokens of this compile carry a NULL file: the scope holds this
+       unit's own declarations (and its headers'). Named imports arrive
+       with their own path, which must not become roots here. */
+    if (v->storage == 3 && v->name && v->type &&
+        (!v->file || (c->file && !strcmp(v->file, c->file)))) {
       typedef_count++;
     }
   }
@@ -1820,8 +1849,8 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
       grow(NULL, typedef_count ? typedef_count : 1, sizeof *typedefs);
   size_t at = 0;
   for (CVar *v = c->file_scope->vars; v; v = v->next) {
-    if (v->storage == 3 && v->name && v->type && v->file &&
-        !strcmp(v->file, c->file)) {
+    if (v->storage == 3 && v->name && v->type &&
+        (!v->file || (c->file && !strcmp(v->file, c->file)))) {
       typedefs[at++] = v;
     }
   }
@@ -1949,7 +1978,7 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
     CVar *var = NULL;
     for (CVar *v = c->file_scope->vars; v; v = v->next) {
       if (v->is_global && v->name && !strcmp(v->name, e->name) &&
-          (!v->file || !strcmp(v->file, c->file))) {
+          (!v->file || (c->file && !strcmp(v->file, c->file)))) {
         var = v;
         break;
       }

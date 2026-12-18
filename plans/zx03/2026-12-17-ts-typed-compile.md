@@ -535,3 +535,54 @@ module_sha256 receipts module-wide need a refresh pass (the sweep
 invalidated them); Moto ARM check waits for the insets lane. The
 packages lane must republish: revision 2 changes every package's
 bytes, and the gitlink wave moved 51 modules.
+
+## 2026-12-18 later: rev-2 breakage fixes landed; named-type restoration arc accepted
+
+Landed (unpushed): f71036984 fixes the rev-2 image table alignment (header rev
+and descriptor-table emission key on one predicate; source-compiled package
+modules record export descriptors; regression test
+tests/compiler/image_table_alignment.py wired into npm check and proven to
+fail pre-fix). 568050054 re-pins examples/core/app to modules/app e050dbb
+(links endpoints now type with inline props; installedLinksEndpoints is
+{describeLinks,links,editLink,editLinkResult,openLink} strings in the image).
+examples/core/math builds clean again (same alignment bug). modules/react
+5870ec1 exports Fragment/StrictMode/Profiler through the import call so JSX
+tags type as functions (gitlink d641c9e via the package lane's gen-29 pin).
+
+UI suites decomposition: the web-switch lane's 38/83 was stale shared compiler
++ deep-TMPDIR + ENOSPC noise (/tmp tmpfs is 100% full of ~89 stale jungle-*
+dirs from Dec 16 - not mine, reported, routed around with TMPDIR on /mnt).
+Real react failures: fragment typing (fixed) + ~15 probes failing since the
+Dec 14 react C99 rewrite (memo/lazy/Activity/Suspense/Provider/class tags
+"component must be a function", TS2347 type args on unknown hooks, TS7006
+contextual params, TS2339 ref.target) - react module typing depth, absorbed
+into the named-type arc below. MUI/CUI rerun pending with TMPDIR on /mnt.
+
+Accepted main-ts-lost-type-names-1218-1 and its replacement
+main-ts-type-loss-1218-1 (owner: "well we neet to support types what is the
+isues ecxtayl"). Measured: pre-regen http/text.d.ts carried Header,
+BinaryRequest, Request (extends BinaryRequest, method union, body),
+ExecuteBinaryRequest, TransferResult, Result (union), BinaryResult,
+BinaryExecuteResult + typed function signatures; post-regen: all `(...args:
+any[]): any` and zero named types. Main measured cohort-wide: 881 untyped
+signatures (was 1), 820 lost type declarations (worst: numpy 303,
+os_path 32, numpy_linalg 31, react/native 28, tkinter 23).
+
+Design (validated against src/zx/image.h + type_records.c): the descriptor
+language already has ZX_TYPE_UNION and ZX_TYPE_NAMED; add literal scalars,
+optional fields, extends/aliases, named refs and generics. C ABI: new
+type-only export binding zxv_type("Name", shape) parsed beside __zxv_export
+in module_bindings (prototype edits made in c99.h/parser.c, reverted to keep
+the shared tree safe mid-slice). Descriptor emission as top-level walkable
+NAMED records keeps rev 2 and never touches runtime export slots; importers
+bind import type names from the table; `ziran bindings` emits export type
+lines. Slices: (1) ABI + inference + emission + http text.c (Request/Result/
+Header/BinaryRequest/TransferResult + typed callback signatures) restoring
+waozi/entity and Breeze/Practice first; (2) one-time converter from git
+history pre-regen views into C declarations across all 51 modules + a
+zero-type-loss gate (no new any, every old name present, assignability both
+ways under tsc) + per-module table; (3) descriptor extensions for extends/
+optional/literals/generics where old views used them. Gates gain standing
+app builds of Breeze/Practice/Diary/Studio (+ entity). Practice lane gets
+told when green; package lane notified after gates land (republish wave
+follows).

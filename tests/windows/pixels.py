@@ -213,6 +213,7 @@ def run_windows(toolchain, work, native, compare_against):
         cwd=ROOT, check=True)
     for name in ANGLE_RUNTIME:
         shutil.copyfile(toolchain / "angle" / name, work / name)
+    shutil.copyfile(toolchain / "sqlite" / "sqlite3.dll", work / "sqlite3.dll")
     environment = os.environ.copy()
     environment["HARMONY_DESKTOP_RECOVERY"] = "0"
     if native:

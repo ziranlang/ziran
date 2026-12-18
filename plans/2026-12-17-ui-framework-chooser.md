@@ -53,3 +53,41 @@ and dark at 390 and 1440 px.
   beacon, so the tree copies shipped; zx/benchmarks' untracked assets took production
   bytes). Deployment `035197a7`; live `https://ziran-lang.org/ui` sha256 equals the
   committed `site/ui.html` and previews render on production with no console errors.
+
+### SRI preview follow-up (same day)
+
+- Same-build staging shipped twice (`bceedae3`, then `ea848195` after pinning
+  runtimes back to the last-good bytes for mui/cui/raylib): commits `af1a9a16e`,
+  `5160c7f19` (on origin/master). Live `/ui` sha equals the committed page
+  (`4042acf2e425…`); all 15 cards render in headless sweeps (8 live previews,
+  7 measurement panels), zero console errors.
+- Root cause of the residual flip-flopping on /mui and /examples/react|three:
+  interleaved sibling deployments plus immutable-cached stale variants
+  (observed a foreign loader pin `4cb9d219c659…` never deployed from here;
+  an old URL served bytes that matched no pin). Purge needs a token with the
+  Cache Purge scope — refused with the wrangler OAuth token (code 10000).
+  Curl refills heal each variant; the durable fix is content-addressed asset
+  paths, deferred because a full clean rebuild is impossible while the
+  compiler lane's in-flight work breaks the wasm embeds.
+- Realpath fixes committed in site_gallery/site_mui/site_cui so generator
+  previews resolve imports from the real TMPDIR path.
+
+### ziran/lua six-language examples (fc36235b0, pushed)
+
+- Generated `entries/lua_lua/` from a new `specs_extended.py` case block
+  (numbers pass; decimal, signed, hex, fraction, exponent and padded text),
+  verified all six frontends green with clean-master binaries
+  (`/tmp/ziran-clean/build`, wrapper `BUILD_DIR` override; the worktree
+  compiler mid-WIP emits "ZX01 invalid register" for every Python compile).
+- Dropped the phantom `ziran/pdf` evidence row: that module is an untracked
+  working-tree checkout with no `.gitmodules`/catalog registration, so the
+  shared structural check ("Stale module-libraries inventory: pdf/pdf") can
+  never pass while the row exists. `report.py` re-adds it locally from its
+  folder census — it will keep coming back until the pdf lane registers the
+  checkout or removes it.
+- Verified the structural gates pass (full catalog + core-only).
+- Still red upstream, owned elsewhere: `site:core` render raises "Update
+  worked examples and API notes: {'pcre2'}" — the pcre2 lane registered the
+  catalog role (5d9406dea) but has not landed its worked example; the module
+  exposes no entries yet. core.yml verify goes green only after that lands.
+  The /core redeploy is therefore not shippable from this lane.

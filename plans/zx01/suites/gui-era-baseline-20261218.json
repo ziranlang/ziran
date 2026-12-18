@@ -1,0 +1,595 @@
+{
+ "schema": 1,
+ "measured": "2026-12-18T11:53:55-0300",
+ "machine": {
+  "cpu": "unknown",
+  "model": ": AMD Ryzen 9 9950X 16-Core Processor",
+  "kernel": "7.2.12+deb13-amd64"
+ },
+ "measured_cpu": "31",
+ "baseline": {
+  "commit": "d78951a817b7edc2060c60016397f9f3c6de4970"
+ },
+ "current": {
+  "commit": "a662aa73624abd5ef8a709afca28a64599952e59"
+ },
+ "builds": {
+  "counter": {
+   "baseline": {
+    "variant": "baseline",
+    "image": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/images/counter-baseline.zx",
+    "seconds": 0.011,
+    "returncode": 0,
+    "bytes": 5760,
+    "sha256": "bf197327ea060920d87a16b34354d4f3670b4c4a0064b44f6c93935394102d02",
+    "package": {
+     "directory": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/counter-baseline",
+     "seconds": 0.884,
+     "returncode": 0,
+     "libraries": [],
+     "launch": {
+      "runner": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/counter-baseline/ziran-ui",
+      "config": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/counter-baseline/launch.json"
+     }
+    },
+    "launch": {
+     "runner": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/counter-baseline/ziran-ui",
+     "config": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/counter-baseline/launch.json"
+    }
+   }
+  },
+  "account-forms": {
+   "baseline": {
+    "variant": "baseline",
+    "image": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/images/account-forms-baseline.zx",
+    "seconds": 0.021,
+    "returncode": 0,
+    "bytes": 212540,
+    "sha256": "15d7a36b4b4792b38d0ca52246cd36a4f20601ee235b180919829a58dea20cca",
+    "package": {
+     "directory": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/account-forms-baseline",
+     "seconds": 1.198,
+     "returncode": 0,
+     "libraries": [],
+     "launch": {
+      "runner": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/account-forms-baseline/ziran-ui",
+      "config": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/account-forms-baseline/launch.json"
+     }
+    },
+    "launch": {
+     "runner": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/account-forms-baseline/ziran-ui",
+     "config": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/account-forms-baseline/launch.json"
+    }
+   }
+  },
+  "diary": {
+   "baseline": {
+    "variant": "baseline",
+    "image": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/images/diary-baseline.zx",
+    "seconds": 0.781,
+    "returncode": 0,
+    "bytes": 9141116,
+    "sha256": "1960b78743734f6730ee8de08bb9ab117e09bae390f2fa5f80b0a4d683028681",
+    "package": {
+     "directory": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/diary-baseline",
+     "seconds": 411.629,
+     "returncode": 0,
+     "libraries": [
+      "argon2id",
+      "clipboard",
+      "crypto",
+      "entity",
+      "files",
+      "graphics",
+      "host",
+      "http",
+      "json",
+      "mesh",
+      "mldsa44",
+      "storage",
+      "theme"
+     ],
+     "launch": {
+      "runner": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/diary-baseline/ziran-ui",
+      "config": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/diary-baseline/launch.json"
+     }
+    },
+    "launch": {
+     "runner": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/diary-baseline/ziran-ui",
+     "config": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/diary-baseline/launch.json"
+    }
+   }
+  },
+  "practice": {
+   "baseline": {
+    "variant": "baseline",
+    "image": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/images/practice-baseline.zx",
+    "seconds": 2.532,
+    "returncode": 0,
+    "bytes": 44054312,
+    "sha256": "7f4fe5bf27673e098a5aaea90d0098a8a5b28013d24e42b472c3f8e5e0b60774",
+    "package": {
+     "directory": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/practice-baseline",
+     "seconds": 82.034,
+     "returncode": 0,
+     "libraries": [
+      "argon2id",
+      "assets",
+      "audio",
+      "clipboard",
+      "crypto",
+      "entity",
+      "files",
+      "gltf",
+      "grants",
+      "host",
+      "http",
+      "json",
+      "mesh",
+      "mldsa44",
+      "practice",
+      "scroll",
+      "storage",
+      "theme",
+      "three",
+      "zip"
+     ],
+     "launch": {
+      "runner": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/practice-baseline/ziran-ui",
+      "config": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/practice-baseline/launch.json"
+     }
+    },
+    "launch": {
+     "runner": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/practice-baseline/ziran-ui",
+     "config": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/practice-baseline/launch.json"
+    }
+   }
+  },
+  "breeze": {
+   "baseline": {
+    "variant": "baseline",
+    "image": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/images/breeze-baseline.zx",
+    "seconds": 5.176,
+    "returncode": 0,
+    "bytes": 59750628,
+    "sha256": "6ca5658e76c1b65f0d5157ab899bfa0967f5afa6771cf1e58a19ed39f030f81e",
+    "package": {
+     "directory": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/breeze-baseline",
+     "seconds": 311.291,
+     "returncode": 0,
+     "libraries": [
+      "alarms",
+      "argon2id",
+      "assets",
+      "audio",
+      "breeze-legacy",
+      "clipboard",
+      "crypto",
+      "embedded-app",
+      "entity",
+      "files",
+      "gltf",
+      "grants",
+      "graphics",
+      "host",
+      "http",
+      "json",
+      "mesh",
+      "mldsa44",
+      "practice",
+      "process",
+      "scroll",
+      "sqlite",
+      "storage",
+      "theme",
+      "three",
+      "tray",
+      "zip"
+     ],
+     "launch": {
+      "runner": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/breeze-baseline/ziran-ui",
+      "config": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/breeze-baseline/launch.json"
+     }
+    },
+    "launch": {
+     "runner": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/breeze-baseline/ziran-ui",
+     "config": "/var/tmp/harmony/zx04-gui-root2/build/gui/work/packages/breeze-baseline/launch.json"
+    }
+   }
+  }
+ },
+ "apps": {
+  "counter": {
+   "native": {
+    "baseline": {
+     "sessions": 4,
+     "cold_start_ms": {
+      "samples": [
+       68.691,
+       53.241,
+       54.336,
+       56.675
+      ],
+      "median": 55.505
+     },
+     "click_latency_ms": null,
+     "typing_latency_ms": null,
+     "scroll_latency_ms": null,
+     "frames": null,
+     "cpu_ms_per_frame": null,
+     "peak_rss_kib": 32890.0,
+     "peak_rss_max_kib": 34852,
+     "image_bytes": 5760,
+     "image_sha256": "bf197327ea060920d87a16b34354d4f3670b4c4a0064b44f6c93935394102d02"
+    }
+   },
+   "failures": []
+  },
+  "account-forms": {
+   "native": {
+    "baseline": {
+     "sessions": 4,
+     "cold_start_ms": {
+      "samples": [
+       62.953,
+       58.679,
+       62.615,
+       61.089
+      ],
+      "median": 61.852
+     },
+     "click_latency_ms": 18.778,
+     "typing_latency_ms": 2.056,
+     "scroll_latency_ms": null,
+     "frames": {
+      "count": 33,
+      "p50_ms": 252.1,
+      "p90_ms": 413.666,
+      "p99_ms": 545.256
+     },
+     "cpu_ms_per_frame": 0.8108,
+     "peak_rss_kib": 47658.0,
+     "peak_rss_max_kib": 50124,
+     "typing_frames": {
+      "frames": 33,
+      "p50_ms": 252.1,
+      "p90_ms": 413.666,
+      "p99_ms": 545.256
+     },
+     "image_bytes": 212540,
+     "image_sha256": "15d7a36b4b4792b38d0ca52246cd36a4f20601ee235b180919829a58dea20cca"
+    }
+   },
+   "failures": []
+  },
+  "diary": {
+   "native": {
+    "baseline": {
+     "sessions": 4,
+     "cold_start_ms": {
+      "samples": [
+       430.346,
+       185.745,
+       157.57,
+       159.236
+      ],
+      "median": 172.49
+     },
+     "click_latency_ms": null,
+     "typing_latency_ms": 2.675,
+     "scroll_latency_ms": null,
+     "frames": {
+      "count": 36,
+      "p50_ms": 111.255,
+      "p90_ms": 215.951,
+      "p99_ms": 219.044
+     },
+     "cpu_ms_per_frame": 7.75,
+     "peak_rss_kib": 139072.0,
+     "peak_rss_max_kib": 141396,
+     "typing_frames": {
+      "frames": 36,
+      "p50_ms": 111.255,
+      "p90_ms": 215.951,
+      "p99_ms": 219.044
+     },
+     "image_bytes": 9141116,
+     "image_sha256": "1960b78743734f6730ee8de08bb9ab117e09bae390f2fa5f80b0a4d683028681"
+    }
+   },
+   "failures": [
+    {
+     "step": "diary-scroll",
+     "reason": "no pixel change after wheel scrolling",
+     "variant": "baseline",
+     "session": 1
+    },
+    {
+     "step": "diary-scroll",
+     "reason": "no pixel change after wheel scrolling",
+     "variant": "baseline",
+     "session": 2
+    },
+    {
+     "step": "diary-scroll",
+     "reason": "no pixel change after wheel scrolling",
+     "variant": "baseline",
+     "session": 3
+    },
+    {
+     "step": "diary-scroll",
+     "reason": "no pixel change after wheel scrolling",
+     "variant": "baseline",
+     "session": 4
+    },
+    {
+     "step": "build current",
+     "reason": "ziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/argon2id -> /mnt/storage/Projects/ziran/modules/argon2id\nziran: local package link ziran/crypto -> /mnt/storage/Projects/ziran/modules/crypto\nziran: local package link ziran/bytes -> /mnt/storage/Projects/ziran/modules/bytes\nziran: local package link ziran/clipboard -> /mnt/storage/Projects/ziran/modules/clipboard\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/host -> /mnt/storage/Projects/ziran/modules/host\nziran: local package link ziran/http -> /mnt/storage/Projects/ziran/modules/http\nziran: local package link ziran/i18n -> /mnt/storag\n\u2026[1391 characters omitted]\u2026\ntistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/icons -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/ui\nziran: local package link ziran/text -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/text\nziran: local package link ziran/mesh -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/mesh\n/mnt/storage/Projects/waozi/diary/journal.tsx:6:15: module does not export LinkProvider"
+    },
+    {
+     "step": "build web",
+     "reason": "ziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/argon2id -> /mnt/storage/Projects/ziran/modules/argon2id\nziran: local package link ziran/crypto -> /mnt/storage/Projects/ziran/modules/crypto\nziran: local package link ziran/bytes -> /mnt/storage/Projects/ziran/modules/bytes\nziran: local package link ziran/clipboard -> /mnt/storage/Projects/ziran/modules/clipboard\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/host -> /mnt/storage/Projects/ziran/modules/host\nziran: local package link ziran/http -> /mnt/storage/Projects/ziran/modules/http\nziran: local package link ziran/i18n -> /mnt/storag\n\u2026[1391 characters omitted]\u2026\ntistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/icons -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/ui\nziran: local package link ziran/text -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/text\nziran: local package link ziran/mesh -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/mesh\n/mnt/storage/Projects/waozi/diary/journal.tsx:6:15: module does not export LinkProvider"
+    }
+   ]
+  },
+  "practice": {
+   "native": {
+    "baseline": {
+     "sessions": 4,
+     "cold_start_ms": {
+      "samples": [
+       1345.695,
+       322.319,
+       424.625,
+       380.305
+      ],
+      "median": 402.465
+     },
+     "click_latency_ms": null,
+     "typing_latency_ms": null,
+     "scroll_latency_ms": 123.66,
+     "frames": {
+      "count": 493,
+      "p50_ms": 34.563,
+      "p90_ms": 36.859,
+      "p99_ms": 259.236
+     },
+     "cpu_ms_per_frame": 13.513,
+     "peak_rss_kib": 184500.0,
+     "peak_rss_max_kib": 187112,
+     "scroll_frames": {
+      "frames": 36,
+      "p50_ms": 131.364,
+      "p90_ms": 260.262,
+      "p99_ms": 263.864
+     },
+     "animation_frames": {
+      "frames": 457,
+      "p50_ms": 34.543,
+      "p90_ms": 35.397,
+      "p99_ms": 38.441
+     },
+     "image_bytes": 44054312,
+     "image_sha256": "7f4fe5bf27673e098a5aaea90d0098a8a5b28013d24e42b472c3f8e5e0b60774"
+    }
+   },
+   "failures": [
+    {
+     "step": "build current",
+     "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1803 characters omitted]\u2026\nrojects/ziran/modules/qr\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/state.ts:21:3: module does not export LinkEdit"
+    },
+    {
+     "step": "build web",
+     "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1803 characters omitted]\u2026\nrojects/ziran/modules/qr\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/state.ts:21:3: module does not export LinkEdit"
+    }
+   ]
+  },
+  "breeze": {
+   "native": {
+    "baseline": {
+     "sessions": 4,
+     "cold_start_ms": {
+      "samples": [
+       4166.381,
+       569.305,
+       545.592,
+       487.73
+      ],
+      "median": 557.448
+     },
+     "click_latency_ms": null,
+     "typing_latency_ms": null,
+     "scroll_latency_ms": 126.738,
+     "frames": {
+      "count": 120,
+      "p50_ms": 56.42,
+      "p90_ms": 132.379,
+      "p99_ms": 282.388
+     },
+     "cpu_ms_per_frame": 25.0781,
+     "peak_rss_kib": 217868.0,
+     "peak_rss_max_kib": 218516,
+     "scroll_frames": {
+      "frames": 8,
+      "p50_ms": 138.182,
+      "p90_ms": 176.772,
+      "p99_ms": 268.411
+     },
+     "start-idle_frames": {
+      "frames": 112,
+      "p50_ms": 56.391,
+      "p90_ms": 58.083,
+      "p99_ms": 282.388
+     },
+     "image_bytes": 59750628,
+     "image_sha256": "6ca5658e76c1b65f0d5157ab899bfa0967f5afa6771cf1e58a19ed39f030f81e"
+    }
+   },
+   "failures": [
+    {
+     "step": "build current",
+     "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2682 characters omitted]\u2026\nhics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/habits/links/contracts.ts:4:3: unknown type export LinkView"
+    },
+    {
+     "step": "build web",
+     "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2682 characters omitted]\u2026\nhics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/habits/links/contracts.ts:4:3: unknown type export LinkView"
+    }
+   ]
+  }
+ },
+ "failures": [
+  {
+   "app": "diary",
+   "step": "build current",
+   "reason": "ziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/argon2id -> /mnt/storage/Projects/ziran/modules/argon2id\nziran: local package link ziran/crypto -> /mnt/storage/Projects/ziran/modules/crypto\nziran: local package link ziran/bytes -> /mnt/storage/Projects/ziran/modules/bytes\nziran: local package link ziran/clipboard -> /mnt/storage/Projects/ziran/modules/clipboard\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/host -> /mnt/storage/Projects/ziran/modules/host\nziran: local package link ziran/http -> /mnt/storage/Projects/ziran/modules/http\nziran: local package link ziran/i18n -> /mnt/storag\n\u2026[1391 characters omitted]\u2026\ntistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/icons -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/ui\nziran: local package link ziran/text -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/text\nziran: local package link ziran/mesh -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/mesh\n/mnt/storage/Projects/waozi/diary/journal.tsx:6:15: module does not export LinkProvider"
+  },
+  {
+   "app": "diary",
+   "step": "build web",
+   "reason": "ziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/argon2id -> /mnt/storage/Projects/ziran/modules/argon2id\nziran: local package link ziran/crypto -> /mnt/storage/Projects/ziran/modules/crypto\nziran: local package link ziran/bytes -> /mnt/storage/Projects/ziran/modules/bytes\nziran: local package link ziran/clipboard -> /mnt/storage/Projects/ziran/modules/clipboard\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/host -> /mnt/storage/Projects/ziran/modules/host\nziran: local package link ziran/http -> /mnt/storage/Projects/ziran/modules/http\nziran: local package link ziran/i18n -> /mnt/storag\n\u2026[1391 characters omitted]\u2026\ntistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/icons -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/ui\nziran: local package link ziran/text -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/text\nziran: local package link ziran/mesh -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/mesh\n/mnt/storage/Projects/waozi/diary/journal.tsx:6:15: module does not export LinkProvider"
+  },
+  {
+   "app": "practice",
+   "step": "build current",
+   "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1803 characters omitted]\u2026\nrojects/ziran/modules/qr\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/state.ts:21:3: module does not export LinkEdit"
+  },
+  {
+   "app": "practice",
+   "step": "build web",
+   "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1803 characters omitted]\u2026\nrojects/ziran/modules/qr\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/state.ts:21:3: module does not export LinkEdit"
+  },
+  {
+   "app": "breeze",
+   "step": "build current",
+   "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2682 characters omitted]\u2026\nhics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/habits/links/contracts.ts:4:3: unknown type export LinkView"
+  },
+  {
+   "app": "breeze",
+   "step": "build web",
+   "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2682 characters omitted]\u2026\nhics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/habits/links/contracts.ts:4:3: unknown type export LinkView"
+  }
+ ],
+ "hosts": {
+  "baseline": {
+   "path": "/var/tmp/harmony/zx04-gui-root2/build/gui/baseline/build/ziran-ui",
+   "sha256": "3c37b6a246df9bfe40ab7953f3446d539fd8536b7c2925ba1f5b460718eb26fc"
+  }
+ },
+ "notes": [
+  "Rerun of 2026-12-18: baseline rows are era-correct - every baseline app builds against the module pins of its own era (the gitlinks of d78951a81) and era commits of the waozi repos, materialized in a private export; per-app ziran.local.toml links point every lock package at era content and install stamps are recomputed from the era locks. The baseline toolchain bytes are the shared build/gui/baseline host from the earlier run (sha256 recorded under hosts).",
+  "Diary/practice/breeze current+web legs (shared tree, run A) failed in the waozi working trees: the links refactor (LinkProvider / LinkEdit / LinkView) is landing across those repos piecemeal. Practice and breeze current rows from gui-current-20261218 (887.5 / 1139.5 ms) stay valid as measured; counter/account-forms current+web rows also stay from that run."
+ ],
+ "baseline_pins": {
+  "modules": {
+   "modules/app": "e28b9736e3771ae6f277fb12f45cda7dcf38b074",
+   "modules/argon2id": "005aa8b7d57b9d0c572d4557ee3144875724e9a8",
+   "modules/assets": "c76db2310fa4db3036df53455c2ced6ce5d064e9",
+   "modules/audio": "35b26e6bb842db0f6f7ed3494a9e1ffd7837823f",
+   "modules/avif": "4dfff09ead438d45385eb92acad78a8c4f17bc5b",
+   "modules/bytes": "dc01e6cc8c3a9432ac8c7681643b097240e977b7",
+   "modules/camera": "e4dd90aa602c680cf04e34c841bc6a8da6d5a5b1",
+   "modules/charts": "1430cb6c26782b093b06f8a52f04bd3151d043d4",
+   "modules/clipboard": "31eb801e947c4b207787d5140bfe834d2d6f5c0b",
+   "modules/color": "b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78",
+   "modules/counter": "5878bc717f3367d7fe163818765fa6f654305cd5",
+   "modules/crypto": "bab3b00472583fbcd6510ad3d6d8fc99790ae0e2",
+   "modules/csv": "4d9c784d007298e782f3519e9f672358b4ad9af6",
+   "modules/cui": "45c2c38f2bd443c00d6e3582eff8ab7aa69626b0",
+   "modules/desktop": "bad88b1a0934c06270f70102b1d94756ad433466",
+   "modules/device-secret": "5a0a9bc72a671cbbf07a45f520c71787d637a769",
+   "modules/direct2d": "2474c677dcac554eeb9e355ddcd14178f5cb70ca",
+   "modules/ed25519": "5f19f52be3511419f0c70d311f95f534a10692f4",
+   "modules/embedded-app": "d8edd7e5ed13b8ca7c41a482d3ede62c1ad45dca",
+   "modules/files": "657080f3701982d15b972c641fa8db36c644b375",
+   "modules/formula": "c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e",
+   "modules/gdx": "fbce729683c12c823b91333745a91c8a054a3a3e",
+   "modules/gltf": "73e67bb9705ac943e30d59f3b9becc8db3872530",
+   "modules/gnumeric": "7eb6fc01188118af9a139266914ced1a2d31af50",
+   "modules/graphics": "dd91f71bcad57e62e0daebff5529018a9c64dbdf",
+   "modules/host": "6df31c46032d38407e44581234b0d97946993532",
+   "modules/http": "7d1e3e66b3624b826977fb58affa6723a142ae1d",
+   "modules/i18n": "1621a1c2c0e52de60166ba16be4c4991d5e087b7",
+   "modules/icons": "5401b3aeebc95eab2ec9190d5fafc55da96c8491",
+   "modules/image-folders": "75ee1869042e97d4f53e15c71597a043dac73a19",
+   "modules/json": "5bc4e9fa72192e856b294677035b1f18ed32f784",
+   "modules/kanban": "2e8dff6510eb0a447e1a2d19cc5cf63b44a11c78",
+   "modules/love": "6c00d4d2cb21bd6428c9614cf1f1e0ebb5b2689e",
+   "modules/math": "6f61ff1aa1e54b22f4adefb949b83ec6c343a2f8",
+   "modules/mesh": "c811a57528918b8c7a87e5541c22238a7b747bf5",
+   "modules/migrate": "bd13abd33e7a03f7700a31dedc7d2e47aa1c8739",
+   "modules/mldsa44": "08f747aa29ecf299213f07e389753ffa7cbf3ae4",
+   "modules/mui": "6f0ff8df55cf6afda24ba7e09c1168263df037f3",
+   "modules/namespace": "6325b6b6da519c18f081cffa67f872b34a6ea9a9",
+   "modules/numpy": "8d781b5c5b4328d5e316ef7b33d83f2c4cfe1234",
+   "modules/oqs": "5ecee1f31a1e5de1c35d7e2309d0a26e18782163",
+   "modules/paint": "ecb56c332921292ea63d085739f94ef1f9fbd2de",
+   "modules/pillow": "74c02cc2e1ec038af8307d96aef8c0e768f73343",
+   "modules/place": "ad5d15a5e9b8d9f95935a70f305230cae241400f",
+   "modules/print": "27457d30432d5d76869fd41ac650dbc8d86c47f5",
+   "modules/private-storage": "b4270a5319ebe9955ef039231f56f30f739aab24",
+   "modules/process": "333f5d3eb04f2ab828c2c5f465bb9e925bbadf76",
+   "modules/python": "150fe4e1d469930ece288862679062db15f413a1",
+   "modules/python-argparse": "0687746dac564c8998933c6355e56d4db32435c2",
+   "modules/python-binascii": "4f4e8490cc30ff3f7d6ddf0d3629837b6487f5ea",
+   "modules/python-codecs": "8b176590ce70537ec261320f9ef6f945d4cb47b9",
+   "modules/python-collections": "a9a8a8dc03f7764198ceb131e6b488d003a92fc2",
+   "modules/python-colorsys": "38fbee8031dca7aff36e80da314f96d86d04f40c",
+   "modules/python-compression": "2a89710ee83e06ae1aa6ae7e417fb1100ed551d1",
+   "modules/python-contextvars": "5aaff64423bd986c75676ed3719142c735322701",
+   "modules/python-csv": "6e0c048735ba793a7290e6fbbd0c599dd2e5660d",
+   "modules/python-datetime": "3fde3e95bc540a45845e8b0a7093487788ccb24d",
+   "modules/python-difflib": "1c9e60f1dc91b6e7ada77d4e694bb3513d272128",
+   "modules/python-html": "5c9a6c47b4211e2792313744844759f7c82e3835",
+   "modules/python-io": "53f8b8e2ba1e99debd464155849ea8d565adacac",
+   "modules/python-itertools": "4d8ea1a5d7b830471cb272b1af4661ff6c2ef73a",
+   "modules/python-keyword": "981e6ae2872e61fe9c986d37f7f3bbd021d902b1",
+   "modules/python-pathlib": "c35a4eee04b85725968d4b8edf7648c4a010b7b7",
+   "modules/python-random": "090ea917d0b64e266a80e0dd8416c327c439aafd",
+   "modules/python-re": "02b258662e93029c868580e9079310344fc22ac7",
+   "modules/python-shlex": "e48730ffd8d0e63c355d9729d3b3b908b6a94bd3",
+   "modules/python-statistics": "0c30e9f5355076125dcf7f2e260ddcface742899",
+   "modules/python-string": "f63abde5608f60fe925b1cdf50e33b83c3176cbc",
+   "modules/python-struct": "7c7ff71306e36185bb892095ff37f933e6cbc1b1",
+   "modules/python-urllib": "5ebb3400beca7ed4eb4366fae476e302ea64bc0b",
+   "modules/pyyaml": "901315b11e731ebba5ccb61e93b083113f167376",
+   "modules/qr": "7f7721aab1512b64267cc935953b0d24e5bdc2c9",
+   "modules/raster": "5d7088c6e816dafa9f9a7f42a5a5e04602bbbde0",
+   "modules/raylib": "3b9297df326db5215f485f2f3ace6a3f8942dbfd",
+   "modules/react": "e58979ee047812d9a1487243ad18e7056b9df423",
+   "modules/records": "4ed7f9af549252066ce5347fd86c93ffb9f137a2",
+   "modules/requests": "1c73e6cc469c468b2d561f39d28e4c7979877310",
+   "modules/rpc": "2c80be1b6fa3b969d51044f220d0f126fcbc62bf",
+   "modules/scroll": "08458ff4afead54059abae911fed14f1023d89fe",
+   "modules/server": "6aa5e744bd14d207438511641cd4c1904805bbef",
+   "modules/sqlite": "cfb889a91004454d9e7d1adaec38dc4769d8645b",
+   "modules/statistics": "9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12",
+   "modules/storage": "568f5f1973c848c3b9ccaeee3a256b6501b459b7",
+   "modules/sync": "d56aab0dcebe10ef8ef5bc0baf572572f58d48bb",
+   "modules/tasks": "1de57c01dbb99e8b784231f9e32a950b755db04c",
+   "modules/terminal": "9772cb5d4fa37aadb938c1da750dff55706a1d3e",
+   "modules/text": "a1cb6e02531823ff030290934c80c97f9be887eb",
+   "modules/theme": "c1e93f2a9635f992a687eeb7375dd547992e4c0b",
+   "modules/three": "f57d1eb84968309b55168a73dab85fd8b787797f",
+   "modules/time": "d921beb02bdbb6c57f8092a7e1be1ee8b2b041c9",
+   "modules/tkinter": "ad84179e5982bad0b22b292a4fd6463564e29d2c",
+   "modules/tray": "f064e5dbcb544bc46fc6050f656eed0e5b815d2e",
+   "modules/ui": "80456bd58075e0f016cad320c7747f944b1501b0",
+   "modules/wasm4": "9f1780ff7b73ee7b4b1a57f35264a8a0dfc456cd",
+   "modules/websocket": "2084a379c3d5b71431e9c5e27566f77ba3735b58",
+   "modules/x25519": "aa8dce0dc0fcb5e603a7ac7c4f3b3c32ffe9b089",
+   "modules/zip": "e4344afce30285ba14f9c93067fe4cb1d6ce9cab",
+   "tools/vscode": "392eca173b7b64f2332a8a108f4bda3586ef19d4"
+  },
+  "waozi": {
+   "waozi/diary": "5233ccca1dcb6fd2ed4b0cd2b6f6510d5321336d",
+   "waozi/practice": "c7cbbd2a3bc22c27458f76d30929fa6efaa3ee1c",
+   "waozi/breeze": "b4afe40f2c01a48186fd2e8ea7dca4d2035f108c",
+   "waozi/entity": "464c1e2b6f7b5af80b0e351d0e57c937efa2b5f7",
+   "waozi/grants": "035a12a9e1aa870e769865f6b7083c31848560b1",
+   "waozi/habits": "4e9c60b9115218abfc14d8750324dc721eff8981",
+   "waozi/lumi": "9b411e00add8d2f0ea3e499cc02c6854e8a390d5",
+   "waozi/apps": "fd56cdd4c5952c946c62c6454635ebf5dd88f135",
+   "waozi/printing": "b73685c9838fb5bcfcddcf70b5695b4c05875965"
+  }
+ }
+}

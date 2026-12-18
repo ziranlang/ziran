@@ -21,6 +21,17 @@ TypeRecorder *type_records_start(ZxRuntime *runtime);
 uint32_t type_records_export(TypeRecorder *, Frontend *, SourceModule *module, Type *,
                              Node *node);
 
+/* Captures a C module's declared public types (the zxv_type_source text)
+ * into named entries: interfaces with flattened extends, type aliases,
+ * unions with literals and function signatures. Declarations whose base or
+ * referenced shape was not captured earlier fail with the exact name. */
+void type_records_source(TypeRecorder *, Frontend *, SourceModule *module,
+                         const char *text);
+
+/* The declared signature for an export name, UINT32_MAX when the module's
+ * declared text does not give one. */
+uint32_t type_records_signature(TypeRecorder *, const char *name);
+
 /* Frees the capture map. The descriptor table stays on the program. */
 void type_records_finish(TypeRecorder *);
 

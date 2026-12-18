@@ -286,3 +286,44 @@ serves a stale ZX04 image ("invalid ZX01 package image header" during
 wine-side install) — worked around via complete local [links] closure in
 examples/mui/ziran.local.toml; registry content is package-lane
 territory.
+
+## Handoff to claude-ziran-ts-typed-compile (consolidation main-consolidate-1218-5)
+
+Correction to the section above: gate5 (0464947f6) and gate6 (602761adc)
+did NOT pass — both died at the ziran-run.exe link on `undefined
+reference to bundle_fatal` after 1f67f993c made it weak; the trailing
+`echo` in the gate chain masked the make failure as task exit 0. Fixed
+in 384bf3166: MinGW ld resolves nothing against a weak definition (probe:
+a same-object weak definition + call still fails), so bundle_fatal is
+weak only off PE-COFF; on Windows the strong symbol stays and a package
+definition joining the link is a clean duplicate error.
+
+Gate7 at 384bf3166, full chain from the committed tree, all green:
+export → make windows (ziran-compile.exe + ziran-run.exe both built) →
+run.py → "Windows CLI: check, imports, declarations, encode, inspect,
+LLVM emission, run, native GCC, parallel compilation, relocated package,
+Unicode and errors passed", contract tests passed → gui.py "GUI checks
+passed (Wine-observed) for: native, runner", expose frames 0 pixels
+beyond tolerance. Log: work/windows/tmp/gate7-export.log (build) and
+gate7-runpy.log (suites).
+
+Runbook correction: run.py --cc/--clang must point at
+~/.cache/ziran/windows-toolchain/{w64devkit/bin/gcc.exe,llvm/bin/clang.exe}
+— work/windows/archive/toolchain does not exist (that bad path cost one
+failed attempt), --toolchain defaults are right, and TMPDIR should land
+on /mnt/storage while /tmp is full (see below).
+
+State handed over: local commits 602761adc (JSX dynamic-tag checker fix
+unblocking examples/react on every host, TS2604-matched with coverage),
+ff3bee07e + this commit (plan), 384bf3166 (PE link fix) — pushed after
+this note. NOT started: the five-example pixel comparison
+(work/windows/tmp/examples-check.py is written, unrun), the react image
+build under Wine with the fixed compiler, and the provider-gap fixes
+that comparison may surface. CI: wine job 9669 (74e165f01) pending on a
+runner; runs queued behind it will supersede. /tmp is at 100% from
+non-lane leftovers (jungle-*, breeze-task-inspect, site-wording —
+owners should clean); I removed only my own scratch.
+
+Diary stays held until the app side unblocks; then run it under Wine as
+before. Registry note stands: mui-graph at latest serves a stale ZX04
+image; examples/mui works via complete local [links] closure.

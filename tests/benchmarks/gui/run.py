@@ -45,7 +45,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 BASELINE_ROOT = os.path.join(ROOT, "build", "gui", "baseline")
 SCRATCH = os.path.join(ROOT, "build", "gui")
 LOCK = "/tmp/zx04-perf.aI5Mzl3l/bench.lock"
-MEASURED_CPU = "31"
 
 
 def _baseline_commit():
@@ -59,7 +58,7 @@ def _baseline_commit():
 BASELINE_COMMIT = _baseline_commit()
 
 sys.path.insert(0, HERE)
-from session import Session, Xvfb  # noqa: E402
+from session import MEASURED_CPU, Session, Xvfb  # noqa: E402
 
 
 def git(*args):

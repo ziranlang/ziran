@@ -39,8 +39,24 @@ SCREEN = "1280x1200x24"
 POLL_SECONDS = 0.0005
 
 
+def _measured_cpu():
+    """The benchmark CPU: CPU 31 on the 32-CPU bench box, the last CPU in
+    the affinity set elsewhere (Alpha's 12-CPU bench has no CPU 31);
+    ZIRAN_BENCH_CPU overrides."""
+    cpu = os.environ.get("ZIRAN_BENCH_CPU")
+    if cpu:
+        return cpu
+    try:
+        return str(max(os.sched_getaffinity(0)))
+    except OSError:
+        return "31"
+
+
 def _now():
     return time.monotonic()
+
+
+MEASURED_CPU = _measured_cpu()
 
 
 def _swallow(_error, _request):
@@ -582,7 +598,7 @@ class Session:
             log = open(self.log_path, "wb")
             self.t_launch = _now()
             self.process = subprocess.Popen(
-                ["taskset", "-c", "31", *self.command],
+                ["taskset", "-c", _measured_cpu(), *self.command],
                 cwd=self.app["cwd"], env=env,
                 stdout=log, stderr=subprocess.STDOUT)
             self.stamps.append(("launch", 0.0, self.process.pid))

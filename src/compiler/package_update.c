@@ -610,7 +610,7 @@ static ZxValue install_package(Project *p, const char *name, const char *version
   if (plus) {
     ZxValue toolchain = get(p, manifest, "toolchain");
     if (toolchain.type != ZX_OBJECT ||
-        strcmp(plus + 1, member(p, toolchain, "toolchain commit"))) {
+        strcmp(plus + 1, member(p, toolchain, "commit"))) {
       zx_error("registry manifest build differs from %s@%s", name, version);
     }
   }

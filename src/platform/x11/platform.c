@@ -985,21 +985,31 @@ static void open_display(void *payload) {
   x11.w = a->w;
   x11.h = a->h;
   x11_clipboard_open(x11.d, x11.win);
-  x11.im = XOpenIM(x11.d, NULL, NULL, NULL);
-  if (!x11.im) {
-    die_x11("cannot open text input method");
-  }
-  x11.ic = XCreateIC(x11.im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing,
-                     XNClientWindow, x11.win, XNFocusWindow, x11.win, NULL);
-  if (!x11.ic) {
-    die_x11("cannot create text input context");
-  }
+  /* An input method is an optional system service: a missing or wedged IM
+   * server must not stop the window from opening. Degrade to direct keysym
+   * lookup in read_key and keep running without IME. */
   long filter_events = 0;
-  if (XGetICValues(x11.ic, XNFilterEvents, &filter_events, NULL)) {
-    die_x11("cannot query text input events");
+  x11.im = XOpenIM(x11.d, NULL, NULL, NULL);
+  if (x11.im) {
+    x11.ic = XCreateIC(x11.im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing,
+                       XNClientWindow, x11.win, XNFocusWindow, x11.win, NULL);
+    if (x11.ic && XGetICValues(x11.ic, XNFilterEvents, &filter_events, NULL)) {
+      XDestroyIC(x11.ic);
+      x11.ic = NULL;
+      filter_events = 0;
+    }
+    if (!x11.ic) {
+      XCloseIM(x11.im);
+      x11.im = NULL;
+    }
+  }
+  if (!x11.ic) {
+    fprintf(stderr, "x11: text input method unavailable; typing without IME\n");
   }
   XSelectInput(x11.d, x11.win, swa.event_mask | filter_events);
-  XSetICFocus(x11.ic);
+  if (x11.ic) {
+    XSetICFocus(x11.ic);
+  }
   set_title(a->title);
   x11.wm_delete = XInternAtom(x11.d, "WM_DELETE_WINDOW", False);
   XSetWMProtocols(x11.d, x11.win, &x11.wm_delete, 1);
@@ -1331,23 +1341,35 @@ static void read_key(XEvent *e) {
       die_x11("out of memory");
     }
   }
-  int n = Xutf8LookupString(x11.ic, &e->xkey, x11.committed_text,
-                            x11.committed_capacity - 1, &symbol, &status);
-  if (status == XBufferOverflow) {
-    if (n < 0 || n == INT_MAX) {
-      die_x11("invalid text input length");
-    }
-    x11.committed_capacity = n + 1;
-    char *grown = realloc(x11.committed_text, (size_t)x11.committed_capacity);
-    if (!grown) {
-      die_x11("out of memory");
-    }
-    x11.committed_text = grown;
-    n = Xutf8LookupString(x11.ic, &e->xkey, grown, x11.committed_capacity - 1, &symbol,
-                          &status);
+  int n;
+  if (x11.ic) {
+    n = Xutf8LookupString(x11.ic, &e->xkey, x11.committed_text,
+                          x11.committed_capacity - 1, &symbol, &status);
     if (status == XBufferOverflow) {
-      die_x11("text input changed during lookup");
+      if (n < 0 || n == INT_MAX) {
+        die_x11("invalid text input length");
+      }
+      x11.committed_capacity = n + 1;
+      char *grown = realloc(x11.committed_text, (size_t)x11.committed_capacity);
+      if (!grown) {
+        die_x11("out of memory");
+      }
+      x11.committed_text = grown;
+      n = Xutf8LookupString(x11.ic, &e->xkey, grown, x11.committed_capacity - 1,
+                            &symbol, &status);
+      if (status == XBufferOverflow) {
+        die_x11("text input changed during lookup");
+      }
     }
+  } else {
+    /* Without an input method the keyboard encoding still resolves plain
+     * typing, so the window stays usable until an IM server returns. */
+    n = XLookupString(&e->xkey, x11.committed_text, x11.committed_capacity - 1, &symbol,
+                      NULL);
+    if (n < 0) {
+      n = 0;
+    }
+    status = XLookupKeySym;
   }
   x11.committed_text[n] = 0;
   if (drag.active && symbol == XK_Escape) {
@@ -1432,9 +1454,13 @@ static void read_event(XEvent *e) {
     modifiers(e->xmotion.state);
     emit(PlatformMove, e->xmotion.x, e->xmotion.y, 0, NULL);
   } else if (e->type == FocusIn) {
-    XSetICFocus(x11.ic);
+    if (x11.ic) {
+      XSetICFocus(x11.ic);
+    }
   } else if (e->type == FocusOut) {
-    XUnsetICFocus(x11.ic);
+    if (x11.ic) {
+      XUnsetICFocus(x11.ic);
+    }
   } else if (e->type == KeyPress) {
     read_key(e);
   } else if (e->type == ButtonPress) {

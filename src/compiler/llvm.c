@@ -8,6 +8,7 @@
 #include "../zx/sha256.h"
 #include <inttypes.h>
 #include <math.h>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -2055,8 +2056,47 @@ static unsigned char *typed_functions(const ZxProgram *p,
   return typed;
 }
 
+/* Growable in-memory text for an emitted body. Bodies are formatted before
+ * the entry block is known, and open_memstream does not exist on Windows, so
+ * the typed emitter formats into this buffer on every host. */
 typedef struct {
-  FILE *out;
+  char *text;
+  size_t used, size;
+} TypedText;
+
+static void typed_printf(TypedText *out, const char *format, ...) {
+  va_list args, again;
+  va_start(args, format);
+  va_copy(again, args);
+  int needed = vsnprintf(NULL, 0, format, args);
+  va_end(args);
+  if (needed < 0) {
+    zx_error("cannot format emitted text");
+  }
+  if (out->used + (size_t)needed + 1 > out->size) {
+    size_t size = out->size ? out->size * 2 : 256;
+    char *grown;
+    while (size < out->used + (size_t)needed + 1) {
+      size *= 2;
+    }
+    grown = realloc(out->text, size);
+    if (!grown) {
+      zx_error("out of memory");
+    }
+    out->text = grown;
+    out->size = size;
+  }
+  vsnprintf(out->text + out->used, (size_t)needed + 1, format, again);
+  va_end(again);
+  out->used += (size_t)needed;
+}
+
+static void typed_puts(TypedText *out, const char *text) {
+  typed_printf(out, "%s", text);
+}
+
+typedef struct {
+  TypedText *out;
   const ZxFunction *f;
   const ZxProgram *p;
   unsigned char *slots; /* bit per type for each register */
@@ -2066,13 +2106,15 @@ typedef struct {
 static uint32_t typed_load(TypedEmitter *t, uint32_t reg, uint32_t type) {
   uint32_t v = t->next++;
   t->slots[reg] |= (unsigned char)(1u << type);
-  fprintf(t->out, "  %%t%u = load %s, ptr %%r%u_%u\n", v, typed_ir(type), reg, type);
+  typed_printf(t->out, "  %%t%u = load %s, ptr %%r%u_%u\n", v, typed_ir(type), reg,
+               type);
   return v;
 }
 
 static void typed_store(TypedEmitter *t, uint32_t reg, uint32_t type, uint32_t v) {
   t->slots[reg] |= (unsigned char)(1u << type);
-  fprintf(t->out, "  store %s %%t%u, ptr %%r%u_%u\n", typed_ir(type), v, reg, type);
+  typed_printf(t->out, "  store %s %%t%u, ptr %%r%u_%u\n", typed_ir(type), v, reg,
+               type);
 }
 
 static uint32_t typed_temp(TypedEmitter *t) {
@@ -2083,7 +2125,7 @@ static uint32_t typed_temp(TypedEmitter *t) {
 static void typed_constant(TypedEmitter *t, uint32_t reg, uint32_t type,
                            uint64_t bits) {
   t->slots[reg] |= (unsigned char)(1u << type);
-  fprintf(t->out, "  store %s ", typed_ir(type));
+  typed_printf(t->out, "  store %s ", typed_ir(type));
   if (type == V3_F32 || type == V3_F64) {
     double value;
     if (type == V3_F32) {
@@ -2096,21 +2138,22 @@ static void typed_constant(TypedEmitter *t, uint32_t reg, uint32_t type,
     }
     uint64_t exact;
     memcpy(&exact, &value, sizeof exact);
-    fprintf(t->out, "0x%016" PRIX64, exact);
+    typed_printf(t->out, "0x%016" PRIX64, exact);
   } else if (type == V3_BOOL) {
-    fputs(bits ? "true" : "false", t->out);
+    typed_puts(t->out, bits ? "true" : "false");
   } else {
-    fprintf(t->out, "%" PRIu64, type == V3_I32 ? (uint64_t)(uint32_t)bits : bits);
+    typed_printf(t->out, "%" PRIu64, type == V3_I32 ? (uint64_t)(uint32_t)bits : bits);
   }
-  fprintf(t->out, ", ptr %%r%u_%u\n", reg, type);
+  typed_printf(t->out, ", ptr %%r%u_%u\n", reg, type);
 }
 
 static void typed_trap(TypedEmitter *t, uint32_t condition, uint32_t code) {
-  fprintf(t->out,
-          "  br i1 %%t%u, label %%trap%u_%u, label %%ok%u_%u\n"
-          "trap%u_%u:\n  call void @zx_ir_typed_trap(ptr %%mem, i32 %u, i32 %u)\n"
-          "  unreachable\nok%u_%u:\n",
-          condition, t->pc, code, t->pc, code, t->pc, code, code, t->line, t->pc, code);
+  typed_printf(t->out,
+               "  br i1 %%t%u, label %%trap%u_%u, label %%ok%u_%u\n"
+               "trap%u_%u:\n  call void @zx_ir_typed_trap(ptr %%mem, i32 %u, i32 %u)\n"
+               "  unreachable\nok%u_%u:\n",
+               condition, t->pc, code, t->pc, code, t->pc, code, code, t->line, t->pc,
+               code);
 }
 
 /* Integer division traps on zero. The minimum value divided by minus one
@@ -2119,25 +2162,26 @@ static uint32_t typed_divide(TypedEmitter *t, uint32_t type, uint32_t op, uint32
                              uint32_t y) {
   const char *ir = typed_ir(type);
   uint32_t zero = typed_temp(t);
-  fprintf(t->out, "  %%t%u = icmp eq %s %%t%u, 0\n", zero, ir, y);
+  typed_printf(t->out, "  %%t%u = icmp eq %s %%t%u, 0\n", zero, ir, y);
   typed_trap(t, zero, type == V3_I64 ? 2 : 1);
   uint32_t result = typed_temp(t);
   if (op == V3_UDIV || op == V3_UREM) {
-    fprintf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result,
-            op == V3_UDIV ? "udiv" : "urem", ir, x, y);
+    typed_printf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result,
+                 op == V3_UDIV ? "udiv" : "urem", ir, x, y);
     return result;
   }
   const char *minimum = type == V3_I64 ? "-9223372036854775808" : "-2147483648";
   uint32_t low = typed_temp(t), minus = typed_temp(t), both = typed_temp(t),
            safe = typed_temp(t), raw = typed_temp(t);
-  fprintf(t->out,
-          "  %%t%u = icmp eq %s %%t%u, %s\n  %%t%u = icmp eq %s %%t%u, -1\n"
-          "  %%t%u = and i1 %%t%u, %%t%u\n  %%t%u = select i1 %%t%u, %s 1, %s %%t%u\n"
-          "  %%t%u = %s %s %%t%u, %%t%u\n",
-          low, ir, x, minimum, minus, ir, y, both, low, minus, safe, both, ir, ir, y,
-          raw, op == V3_SDIV ? "sdiv" : "srem", ir, x, safe);
-  fprintf(t->out, "  %%t%u = select i1 %%t%u, %s %s, %s %%t%u\n", result, both, ir,
-          op == V3_SDIV ? minimum : "0", ir, raw);
+  typed_printf(
+      t->out,
+      "  %%t%u = icmp eq %s %%t%u, %s\n  %%t%u = icmp eq %s %%t%u, -1\n"
+      "  %%t%u = and i1 %%t%u, %%t%u\n  %%t%u = select i1 %%t%u, %s 1, %s %%t%u\n"
+      "  %%t%u = %s %s %%t%u, %%t%u\n",
+      low, ir, x, minimum, minus, ir, y, both, low, minus, safe, both, ir, ir, y, raw,
+      op == V3_SDIV ? "sdiv" : "srem", ir, x, safe);
+  typed_printf(t->out, "  %%t%u = select i1 %%t%u, %s %s, %s %%t%u\n", result, both, ir,
+               op == V3_SDIV ? minimum : "0", ir, raw);
   return result;
 }
 
@@ -2153,20 +2197,20 @@ static uint32_t typed_integer_op(TypedEmitter *t, uint32_t type, uint32_t op,
     t->next--;
     return typed_divide(t, type, op, x, y);
   case V3_NEG:
-    fprintf(t->out, "  %%t%u = sub %s 0, %%t%u\n", result, ir, x);
+    typed_printf(t->out, "  %%t%u = sub %s 0, %%t%u\n", result, ir, x);
     return result;
   case V3_SHL:
   case V3_LSHR:
   case V3_ASHR: {
     uint32_t count = typed_temp(t);
-    fprintf(t->out, "  %%t%u = and %s %%t%u, %u\n", count, ir, y,
-            type == V3_I64 ? 63 : 31);
+    typed_printf(t->out, "  %%t%u = and %s %%t%u, %u\n", count, ir, y,
+                 type == V3_I64 ? 63 : 31);
     result = typed_temp(t);
-    fprintf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result,
-            op == V3_SHL    ? "shl"
-            : op == V3_LSHR ? "lshr"
-                            : "ashr",
-            ir, x, count);
+    typed_printf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result,
+                 op == V3_SHL    ? "shl"
+                 : op == V3_LSHR ? "lshr"
+                                 : "ashr",
+                 ir, x, count);
     return result;
   }
   default: {
@@ -2180,7 +2224,7 @@ static uint32_t typed_integer_op(TypedEmitter *t, uint32_t type, uint32_t op,
     if (!name) {
       zx_error("unknown typed integer operation");
     }
-    fprintf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result, name, ir, x, y);
+    typed_printf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result, name, ir, x, y);
     return result;
   }
   }
@@ -2191,7 +2235,7 @@ static uint32_t typed_float_op(TypedEmitter *t, uint32_t type, uint32_t op, uint
   const char *ir = typed_ir(type);
   uint32_t result = typed_temp(t);
   if (op == V3_NEG) {
-    fprintf(t->out, "  %%t%u = fneg %s %%t%u\n", result, ir, x);
+    typed_printf(t->out, "  %%t%u = fneg %s %%t%u\n", result, ir, x);
     return result;
   }
   const char *name = op == V3_ADD   ? "fadd"
@@ -2199,7 +2243,7 @@ static uint32_t typed_float_op(TypedEmitter *t, uint32_t type, uint32_t op, uint
                      : op == V3_MUL ? "fmul"
                      : op == V3_DIV ? "fdiv"
                                     : "frem";
-  fprintf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result, name, ir, x, y);
+  typed_printf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result, name, ir, x, y);
   return result;
 }
 
@@ -2213,11 +2257,11 @@ static uint32_t typed_compare(TypedEmitter *t, uint32_t type, uint32_t predicate
     const char *name = predicate == 0   ? "oeq"
                        : predicate == 1 ? "une"
                                         : floating[predicate - 10];
-    fprintf(t->out, "  %%t%u = fcmp %s %s %%t%u, %%t%u\n", result, name, typed_ir(type),
-            x, y);
+    typed_printf(t->out, "  %%t%u = fcmp %s %s %%t%u, %%t%u\n", result, name,
+                 typed_ir(type), x, y);
   } else {
-    fprintf(t->out, "  %%t%u = icmp %s %s %%t%u, %%t%u\n", result, integer[predicate],
-            typed_ir(type), x, y);
+    typed_printf(t->out, "  %%t%u = icmp %s %s %%t%u, %%t%u\n", result,
+                 integer[predicate], typed_ir(type), x, y);
   }
   return result;
 }
@@ -2228,7 +2272,7 @@ static uint32_t typed_float_integer(TypedEmitter *t, uint32_t from, uint32_t x,
   uint32_t wide = x;
   if (from == V3_F32) {
     wide = typed_temp(t);
-    fprintf(t->out, "  %%t%u = fpext float %%t%u to double\n", wide, x);
+    typed_printf(t->out, "  %%t%u = fpext float %%t%u to double\n", wide, x);
   }
   const char *low =
       is_signed ? (to == V3_I64 ? "0xC3E0000000000000" : "0xC1E0000000000000") : "0.0";
@@ -2237,15 +2281,16 @@ static uint32_t typed_float_integer(TypedEmitter *t, uint32_t from, uint32_t x,
                          : (is_signed ? "0x41E0000000000000" : "0x41F0000000000000");
   uint32_t whole = typed_temp(t), above = typed_temp(t), below = typed_temp(t),
            valid = typed_temp(t), invalid = typed_temp(t), result = typed_temp(t);
-  fprintf(t->out,
-          "  %%t%u = call double @llvm.trunc.f64(double %%t%u)\n"
-          "  %%t%u = fcmp oge double %%t%u, %s\n  %%t%u = fcmp olt double %%t%u, %s\n"
-          "  %%t%u = and i1 %%t%u, %%t%u\n  %%t%u = xor i1 %%t%u, true\n",
-          whole, wide, above, whole, low, below, whole, high, valid, above, below,
-          invalid, valid);
+  typed_printf(
+      t->out,
+      "  %%t%u = call double @llvm.trunc.f64(double %%t%u)\n"
+      "  %%t%u = fcmp oge double %%t%u, %s\n  %%t%u = fcmp olt double %%t%u, %s\n"
+      "  %%t%u = and i1 %%t%u, %%t%u\n  %%t%u = xor i1 %%t%u, true\n",
+      whole, wide, above, whole, low, below, whole, high, valid, above, below, invalid,
+      valid);
   typed_trap(t, invalid, code);
-  fprintf(t->out, "  %%t%u = %s double %%t%u to %s\n", result,
-          is_signed ? "fptosi" : "fptoui", whole, typed_ir(to));
+  typed_printf(t->out, "  %%t%u = %s double %%t%u to %s\n", result,
+               is_signed ? "fptosi" : "fptoui", whole, typed_ir(to));
   return result;
 }
 
@@ -2257,8 +2302,8 @@ static uint32_t typed_convert(TypedEmitter *t, uint32_t mode, uint32_t from,
   static const char *const casts[] = {"trunc", "sext", "zext",  "sitofp",  "uitofp",
                                       "",      "",     "fpext", "fptrunc", "bitcast"};
   uint32_t result = typed_temp(t);
-  fprintf(t->out, "  %%t%u = %s %s %%t%u to %s\n", result, casts[mode], typed_ir(from),
-          x, typed_ir(to));
+  typed_printf(t->out, "  %%t%u = %s %s %%t%u to %s\n", result, casts[mode],
+               typed_ir(from), x, typed_ir(to));
   return result;
 }
 
@@ -2267,29 +2312,31 @@ static uint32_t typed_convert(TypedEmitter *t, uint32_t mode, uint32_t from,
    LLVM keep it across ordinary loads and stores of C data. */
 static uint32_t typed_pointer(TypedEmitter *t, uint32_t address) {
   uint32_t base = typed_temp(t), offset = typed_temp(t), pointer = typed_temp(t);
-  fprintf(t->out,
-          "  %%t%u = load ptr, ptr %%mem, !tbaa !2\n  %%t%u = zext i32 %%t%u to i64\n"
-          "  %%t%u = getelementptr i8, ptr %%t%u, i64 %%t%u\n",
-          base, offset, address, pointer, base, offset);
+  typed_printf(
+      t->out,
+      "  %%t%u = load ptr, ptr %%mem, !tbaa !2\n  %%t%u = zext i32 %%t%u to i64\n"
+      "  %%t%u = getelementptr i8, ptr %%t%u, i64 %%t%u\n",
+      base, offset, address, pointer, base, offset);
   return pointer;
 }
 
 /* The address of a field of a module slot. The runtime owning %mem keeps
    its module table fixed while code runs. */
-static uint32_t typed_slot(TypedEmitter *t, uint32_t module, uint32_t slot, size_t field) {
+static uint32_t typed_slot(TypedEmitter *t, uint32_t module, uint32_t slot,
+                           size_t field) {
   uint32_t table = typed_temp(t), modules = typed_temp(t), entry = typed_temp(t);
   uint32_t globals = typed_temp(t), at = typed_temp(t);
   long long program = (long long)offsetof(ZxRuntime, program.modules) -
                       (long long)offsetof(ZxRuntime, memory);
-  fprintf(t->out,
-          "  %%t%u = getelementptr i8, ptr %%mem, i64 %lld\n"
-          "  %%t%u = load ptr, ptr %%t%u, !tbaa !6\n"
-          "  %%t%u = getelementptr i8, ptr %%t%u, i64 %zu\n"
-          "  %%t%u = load ptr, ptr %%t%u, !tbaa !6\n"
-          "  %%t%u = getelementptr i8, ptr %%t%u, i64 %zu\n",
-          table, program, modules, table, entry, modules,
-          (size_t)module * sizeof(ZxModule) + offsetof(ZxModule, globals), globals, entry,
-          at, globals, (size_t)slot * sizeof(ZxValue) + field);
+  typed_printf(t->out,
+               "  %%t%u = getelementptr i8, ptr %%mem, i64 %lld\n"
+               "  %%t%u = load ptr, ptr %%t%u, !tbaa !6\n"
+               "  %%t%u = getelementptr i8, ptr %%t%u, i64 %zu\n"
+               "  %%t%u = load ptr, ptr %%t%u, !tbaa !6\n"
+               "  %%t%u = getelementptr i8, ptr %%t%u, i64 %zu\n",
+               table, program, modules, table, entry, modules,
+               (size_t)module * sizeof(ZxModule) + offsetof(ZxModule, globals), globals,
+               entry, at, globals, (size_t)slot * sizeof(ZxValue) + field);
   return at;
 }
 
@@ -2297,30 +2344,31 @@ static uint32_t typed_load_memory(TypedEmitter *t, uint32_t kind, uint32_t addre
   static const char *const stored[] = {"i8",  "i8",    "i16",    "i16", "i32",
                                        "i64", "float", "double", "i32"};
   uint32_t pointer = typed_pointer(t, address), raw = typed_temp(t);
-  fprintf(t->out, "  %%t%u = load %s, ptr %%t%u, align 1, !tbaa !4\n", raw, stored[kind],
-          pointer);
+  typed_printf(t->out, "  %%t%u = load %s, ptr %%t%u, align 1, !tbaa !4\n", raw,
+               stored[kind], pointer);
   if (kind > ZX_LOAD_S16) {
     return raw;
   }
   uint32_t value = typed_temp(t);
-  fprintf(t->out, "  %%t%u = %s %s %%t%u to i32\n", value,
-          kind == ZX_LOAD_U8 || kind == ZX_LOAD_U16 ? "zext" : "sext", stored[kind], raw);
+  typed_printf(t->out, "  %%t%u = %s %s %%t%u to i32\n", value,
+               kind == ZX_LOAD_U8 || kind == ZX_LOAD_U16 ? "zext" : "sext",
+               stored[kind], raw);
   return value;
 }
 
 static void typed_store_memory(TypedEmitter *t, uint32_t kind, uint32_t address,
                                uint32_t value) {
-  static const char *const stored[] = {"i8", "i16", "i32", "i64", "float", "double", "i64"};
+  static const char *const stored[] = {"i8",    "i16",    "i32", "i64",
+                                       "float", "double", "i64"};
   uint32_t pointer = typed_pointer(t, address), raw = value;
   if (kind == ZX_STORE_I8 || kind == ZX_STORE_I16 || kind == ZX_STORE_POINTER) {
     raw = typed_temp(t);
-    fprintf(t->out, "  %%t%u = %s i32 %%t%u to %s\n", raw,
-            kind == ZX_STORE_POINTER ? "zext" : "trunc", value, stored[kind]);
+    typed_printf(t->out, "  %%t%u = %s i32 %%t%u to %s\n", raw,
+                 kind == ZX_STORE_POINTER ? "zext" : "trunc", value, stored[kind]);
   }
-  fprintf(t->out, "  store %s %%t%u, ptr %%t%u, align 1, !tbaa !4\n", stored[kind], raw,
-          pointer);
+  typed_printf(t->out, "  store %s %%t%u, ptr %%t%u, align 1, !tbaa !4\n", stored[kind],
+               raw, pointer);
 }
-
 
 static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
                        uint32_t id) {
@@ -2342,13 +2390,8 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
     }
   }
   /* Emit the body to memory first: the entry block declares every slot. */
-  char *text = NULL;
-  size_t size = 0;
-  FILE *body = open_memstream(&text, &size);
-  if (!body) {
-    zx_error("out of memory");
-  }
-  TypedEmitter t = {.out = body, .f = f, .p = p, .slots = slots};
+  TypedText body = {.text = NULL, .used = 0, .size = 0};
+  TypedEmitter t = {.out = &body, .f = f, .p = p, .slots = slots};
   int terminated = 0;
   for (uint32_t pc = 0; pc < f->length; pc++) {
     const ZxInstruction *op = f->code + pc;
@@ -2357,9 +2400,9 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
     t.pc = pc;
     if (label[pc]) {
       if (!terminated) {
-        fprintf(body, "  br label %%L%u\n", pc);
+        typed_printf(&body, "  br label %%L%u\n", pc);
       }
-      fprintf(body, "L%u:\n", pc);
+      typed_printf(&body, "L%u:\n", pc);
     }
     terminated = 0;
     switch (op->op) {
@@ -2391,8 +2434,8 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
     case ZX_OP_I32_ARGUMENT:
     case ZX_OP_TYPED_ARGUMENT:
       t.slots[a[0]] |= (unsigned char)(1u << types[a[1]]);
-      fprintf(body, "  store %s %%a%u, ptr %%r%u_%u\n", typed_ir(types[a[1]]), a[1],
-              a[0], types[a[1]]);
+      typed_printf(&body, "  store %s %%a%u, ptr %%r%u_%u\n", typed_ir(types[a[1]]),
+                   a[1], a[0], types[a[1]]);
       break;
     case ZX_OP_MOVE:
       if (!type) {
@@ -2439,8 +2482,8 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       uint32_t c = typed_load(&t, a[1], V3_BOOL);
       uint32_t x = typed_load(&t, a[2], type), y = typed_load(&t, a[3], type);
       uint32_t v = typed_temp(&t);
-      fprintf(body, "  %%t%u = select i1 %%t%u, %s %%t%u, %s %%t%u\n", v, c,
-              typed_ir(type), x, typed_ir(type), y);
+      typed_printf(&body, "  %%t%u = select i1 %%t%u, %s %%t%u, %s %%t%u\n", v, c,
+                   typed_ir(type), x, typed_ir(type), y);
       typed_store(&t, a[0], type, v);
       break;
     }
@@ -2460,9 +2503,9 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       uint32_t operand = a[1] == 1 ? V3_F64 : V3_BOOL;
       uint32_t x = typed_load(&t, a[2], operand), v = typed_temp(&t);
       if (a[1] == 1) {
-        fprintf(body, "  %%t%u = fneg double %%t%u\n", v, x);
+        typed_printf(&body, "  %%t%u = fneg double %%t%u\n", v, x);
       } else {
-        fprintf(body, "  %%t%u = xor i1 %%t%u, true\n", v, x);
+        typed_printf(&body, "  %%t%u = xor i1 %%t%u, true\n", v, x);
       }
       typed_store(&t, a[0], operand, v);
       break;
@@ -2472,12 +2515,13 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       uint32_t slot = typed_slot(&t, a[1], a[2], offsetof(ZxValue, number));
       uint32_t raw = typed_temp(&t);
       const char *stored = type == V3_I64 ? "i64" : "double";
-      fprintf(body, "  %%t%u = load %s, ptr %%t%u, !tbaa !6\n", raw, stored, slot);
+      typed_printf(&body, "  %%t%u = load %s, ptr %%t%u, !tbaa !6\n", raw, stored,
+                   slot);
       uint32_t v = raw;
       if (type == V3_I32 || type == V3_F32) {
         v = typed_temp(&t);
-        fprintf(body, "  %%t%u = %s double %%t%u to %s\n", v,
-                type == V3_I32 ? "fptoui" : "fptrunc", raw, typed_ir(type));
+        typed_printf(&body, "  %%t%u = %s double %%t%u to %s\n", v,
+                     type == V3_I32 ? "fptoui" : "fptrunc", raw, typed_ir(type));
       } else if (type != V3_I64 && type != V3_F64) {
         zx_error("unsupported typed global");
       }
@@ -2491,16 +2535,19 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       const char *stored = slot_type == V3_I64 ? "i64" : "double";
       if (slot_type == V3_I32 || slot_type == V3_F32) {
         raw = typed_temp(&t);
-        fprintf(body, "  %%t%u = %s %s %%t%u to double\n", raw,
-                slot_type == V3_I32 ? "uitofp" : "fpext", typed_ir(slot_type), value);
+        typed_printf(&body, "  %%t%u = %s %s %%t%u to double\n", raw,
+                     slot_type == V3_I32 ? "uitofp" : "fpext", typed_ir(slot_type),
+                     value);
       } else if (slot_type != V3_I64 && slot_type != V3_F64) {
         zx_error("unsupported typed global");
       }
       uint32_t tag = typed_slot(&t, a[0], a[1], offsetof(ZxValue, type));
       uint32_t payload = typed_slot(&t, a[0], a[1], offsetof(ZxValue, number));
-      fprintf(body,
-              "  store i32 %d, ptr %%t%u, !tbaa !6\n  store %s %%t%u, ptr %%t%u, !tbaa !6\n",
-              slot_type == V3_I64 ? ZX_WORD : ZX_NUMBER, tag, stored, raw, payload);
+      typed_printf(&body,
+                   "  store i32 %d, ptr %%t%u, !tbaa !6\n  store %s %%t%u, ptr %%t%u, "
+                   "!tbaa !6\n",
+                   slot_type == V3_I64 ? ZX_WORD : ZX_NUMBER, tag, stored, raw,
+                   payload);
       break;
     }
     case ZX_OP_TYPED_LOAD:
@@ -2509,7 +2556,8 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       break;
     case ZX_OP_TYPED_STORE: {
       uint32_t address = typed_load(&t, a[1], V3_I32);
-      typed_store_memory(&t, a[0], address, typed_load(&t, a[2], zx03_store_type(a[0])));
+      typed_store_memory(&t, a[0], address,
+                         typed_load(&t, a[2], zx03_store_type(a[0])));
       break;
     }
     case ZX_OP_TYPED_MEMORY: {
@@ -2519,10 +2567,11 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
         operands[k] = k < count ? typed_load(&t, a[k + 2], V3_I32) : operands[0];
       }
       uint32_t v = typed_temp(&t);
-      fprintf(body,
-              "  %%t%u = call i32 @zx_ir_memory(ptr %%mem, i32 %u, i32 %%t%u, i32 %%t%u, "
-              "i32 %%t%u)\n",
-              v, a[1], operands[0], operands[1], operands[2]);
+      typed_printf(
+          &body,
+          "  %%t%u = call i32 @zx_ir_memory(ptr %%mem, i32 %u, i32 %%t%u, i32 %%t%u, "
+          "i32 %%t%u)\n",
+          v, a[1], operands[0], operands[1], operands[2]);
       if (result) {
         typed_store(&t, a[0], V3_I32, v);
       }
@@ -2537,36 +2586,36 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       uint32_t callee_result = callee->types[callee->arity];
       uint32_t v = typed_temp(&t);
       if (callee_result) {
-        fprintf(body, "  %%t%u = call %s @zx_t%u(i32 %%depth1, ptr %%mem", v,
-                typed_ir(callee_result), a[1]);
+        typed_printf(&body, "  %%t%u = call %s @zx_t%u(i32 %%depth1, ptr %%mem", v,
+                     typed_ir(callee_result), a[1]);
       } else {
-        fprintf(body, "  call void @zx_t%u(i32 %%depth1, ptr %%mem", a[1]);
+        typed_printf(&body, "  call void @zx_t%u(i32 %%depth1, ptr %%mem", a[1]);
       }
       for (uint32_t k = 0; k < callee->arity; k++) {
-        fprintf(body, ", %s %%t%u", typed_ir(callee->types[k]), args[k]);
+        typed_printf(&body, ", %s %%t%u", typed_ir(callee->types[k]), args[k]);
       }
-      fputs(")\n", body);
+      typed_puts(&body, ")\n");
       if (callee_result) {
         typed_store(&t, a[0], callee_result, v);
       }
       break;
     }
     case ZX_OP_JUMP:
-      fprintf(body, "  br label %%L%u\n", a[0]);
+      typed_printf(&body, "  br label %%L%u\n", a[0]);
       terminated = 1;
       break;
     case ZX_OP_BRANCH: {
       uint32_t c = typed_load(&t, a[0], V3_BOOL);
-      fprintf(body, "  br i1 %%t%u, label %%L%u, label %%L%u\n", c, pc + 1, a[1]);
+      typed_printf(&body, "  br i1 %%t%u, label %%L%u, label %%L%u\n", c, pc + 1, a[1]);
       terminated = 1;
       break;
     }
     case ZX_OP_RETURN:
       if (result_type) {
         uint32_t v = typed_load(&t, a[0], result_type);
-        fprintf(body, "  ret %s %%t%u\n", typed_ir(result_type), v);
+        typed_printf(&body, "  ret %s %%t%u\n", typed_ir(result_type), v);
       } else {
-        fputs("  ret void\n", body);
+        typed_puts(&body, "  ret void\n");
       }
       terminated = 1;
       break;
@@ -2575,10 +2624,10 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
     }
   }
   if (!terminated) {
-    fputs("  call void @zx_ir_missing_return()\n  unreachable\n", body);
+    typed_puts(&body, "  call void @zx_ir_missing_return()\n  unreachable\n");
   }
-  fclose(body);
-  fprintf(out, "define internal %s @zx_t%u(i32 %%depth, ptr %%mem", typed_ir(result_type), id);
+  fprintf(out, "define internal %s @zx_t%u(i32 %%depth, ptr %%mem",
+          typed_ir(result_type), id);
   for (uint32_t k = 0; k < f->arity; k++) {
     fprintf(out, ", %s %%a%u", typed_ir(types[k]), k);
   }
@@ -2602,9 +2651,11 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       "  br i1 %%deep, label %%overflow, label %%L0\noverflow:\n"
       "  call void @zx_ir_typed_trap(ptr %%mem, i32 0, i32 %u)\n  unreachable\nL0:\n",
       first_line);
-  fwrite(text, 1, size, out);
+  if (body.used) {
+    fwrite(body.text, 1, body.used, out);
+  }
   fputs("}\n", out);
-  free(text);
+  free(body.text);
   free(label);
   free(slots);
 }
@@ -2648,7 +2699,8 @@ static void typed_entry(FILE *out, const ZxFunction *f, uint32_t id) {
     }
   }
   if (result) {
-    fprintf(out, "  %%v = call %s @zx_t%u(i32 %%depth, ptr %%mem", typed_ir(result), id);
+    fprintf(out, "  %%v = call %s @zx_t%u(i32 %%depth, ptr %%mem", typed_ir(result),
+            id);
   } else {
     fprintf(out, "  call void @zx_t%u(i32 %%depth, ptr %%mem", id);
   }

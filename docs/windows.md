@@ -80,6 +80,10 @@ python3 tests/windows/run.py --cc /tmp/ziran-windows-gcc/w64devkit/bin/gcc.exe \
   --clang /tmp/ziran-windows-gcc/llvm/bin/clang.exe
 ```
 
+`make -j1 test-windows` performs the fetch, the build and this run in one
+step, keeping the toolchain in the cache directory (`~/.cache` unless
+`XDG_CACHE_HOME` is set) and the tools in `BUILD_DIR`.
+
 Both downloads are pinned by version and SHA-256. The test creates an isolated
 Wine prefix and removes it on completion. It runs the actual Windows compiler,
 runner, Clang and GCC, including Unicode paths, binary streams, source

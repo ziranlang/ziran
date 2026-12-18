@@ -30,13 +30,15 @@ def main():
                         help='Windows-native GCC executable, also when testing under Wine')
     parser.add_argument('--clang', default=os.getenv('ZIRAN_CLANG', 'clang.exe'),
                         help='Windows-native Clang for LLVM IR compilation')
+    parser.add_argument('--build-dir', type=Path, default=ROOT / 'build',
+                        help='directory holding the Windows ziran-compile.exe and ziran-run.exe')
     parser.add_argument('--contracts', action='store_true',
                         help='only build and run the platform contract test binaries')
     args = parser.parse_args()
     wine = os.name != 'nt'
     if not args.contracts:
         for name in ('ziran-compile.exe', 'ziran-run.exe'):
-            if not (ROOT / 'build' / name).is_file():
+            if not (args.build_dir / name).is_file():
                 parser.error(f'Build {name} with make windows first')
     if wine and not shutil.which('wine'):
         parser.error('Wine is required on non-Windows hosts')
@@ -58,6 +60,9 @@ def main():
         env['CC'] = cc
         env['ZIRAN_CLANG'] = path(args.clang) if Path(args.clang).is_file() else args.clang
         env['ZIRAN_ROOT'] = path(ROOT)
+        # The compiler's run command spawns the runner beside ZIRAN_ROOT's
+        # build directory; keep that inside the selected build directory.
+        env['BUILD_DIR'] = path(args.build_dir)
         env['XDG_CACHE_HOME'] = path(work / 'cache')
         for key in ('LOCALAPPDATA', 'APPDATA'):
             directory = work / key.lower()
@@ -74,8 +79,8 @@ def main():
                                      f'{result.stdout[-2000:]!r}\n{result.stderr[-2000:]!r}')
             return result.stdout.decode('utf-8').replace('\r\n', '\n')
 
-        compiler, runner = (ROOT / 'build' / name for name in
-                                       ('ziran-compile.exe', 'ziran-run.exe'))
+        compiler, runner = (args.build_dir / name for name in
+                            ('ziran-compile.exe', 'ziran-run.exe'))
         session = None
         try:
             if wine:

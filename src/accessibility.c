@@ -487,6 +487,15 @@ static void build_node(Bundle *b, int idx, int parent, int ax, int ay, int aw, i
     return;
   }
 
+  /* The portal wrapper itself is not content: its children hang directly
+   * off the portal target, as they would off a document body. */
+  if (src->portal_body) {
+    for (int i = 0; i < src->nkids; i++) {
+      build_node(b, src->kids[i], parent, ax, ay, aw, ah);
+    }
+    return;
+  }
+
   if (!visible(b, src)) {
     return;
   }

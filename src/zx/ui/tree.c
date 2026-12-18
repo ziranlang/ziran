@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../events.h"
 #include "../styles.h"
 #include "../../ui/svg.h"
 #include "../../ui/scene3d.h"
@@ -56,6 +57,14 @@ static UiBinding bindings[BUNDLE_MAX_NODE];
 static ZxValue binding_values;
 static int binding_base;
 static int building_bindings;
+static int building_tree;
+
+/* Host element handles. ref_state survives across builds; its entries hold
+ * {ref, cleanup, handle, mounted}. ref_seen and transition_watch are rebuilt
+ * on every build pass. binding_roots keeps all of them reachable. */
+static ZxValue ref_state, ref_seen, transition_watch;
+static char **error_fired;
+static size_t error_fired_count, error_fired_capacity;
 
 typedef struct {
   Node node;
@@ -626,11 +635,15 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
 
 /* Keep retained JSX out of the finite event-slot number space. */
 static void binding_roots(int keep_prior) {
-  ZxValue values[] = {zx_ui.events, binding_values, region_tokens,
-                      keep_prior ? prior_roots : zx_void()};
-  ZxRoots roots = {zx_ui.runtime->roots, values, 4};
+  ZxValue values[] = {zx_ui.events,
+                      binding_values,
+                      region_tokens,
+                      keep_prior ? prior_roots : zx_void(),
+                      ref_state,
+                      transition_watch};
+  ZxRoots roots = {zx_ui.runtime->roots, values, 6};
   zx_ui.runtime->roots = &roots;
-  zx_ui.runtime->retained = zx_array(zx_ui.runtime, values, 4);
+  zx_ui.runtime->retained = zx_array(zx_ui.runtime, values, 6);
   zx_ui.runtime->roots = roots.parent;
 }
 
@@ -1045,7 +1058,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   node->arg = id;
   node->parent = parent->arg;
   node->pinch_event = node->wheel_event = node->context_event = node->blur_event =
-      0xffff;
+      node->dismiss_event = node->error_event = 0xffff;
   node->scroll_event = node->scroll_layout_event = EVENT_ENTRY;
   for (int i = 0; i < 6; i++) {
     node->pointer_event[i] = 0xffff;
@@ -1205,6 +1218,24 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     node->popover_above = !strncmp(placement, "top", 3);
     free(placement);
   }
+  if (!building_bindings) {
+    zx_ui_ref_attach(id, zx_ui_get(props, "ref"));
+    ZxValue portal = zx_ui_get(props, "portal");
+    if (portal.type != ZX_VOID && portal.type != ZX_NULL) {
+      char *target = zx_ui_text_value(portal);
+      node->portal_body = !strcmp(target, "body");
+      free(target);
+    }
+    ZxValue transition = zx_ui_get(props, "viewTransition");
+    if (transition.type == ZX_OBJECT) {
+      ZxValue on_update =
+          zx_get(zx_ui.runtime, transition, zx_utf8(zx_ui.runtime, "onUpdate"));
+      if (on_update.type == ZX_FUNCTION) {
+        ZxValue name = zx_get(zx_ui.runtime, transition, zx_utf8(zx_ui.runtime, "name"));
+        zx_ui_transition_watch(id, on_update, name);
+      }
+    }
+  }
   zx_ui_bind_events(node, props, id);
   bindings[id].end = zx_ui.events.heap->length;
   if (node->tag == UI_TAG_select && zx_ui_numeric(props, "size", 1) > 1) {
@@ -1264,6 +1295,9 @@ static void dispose_node(Node *node) {
   if (node->text != empty_text) {
     free(node->text);
   }
+  /* image_url comes from the CSS text cache inside the storage frame; the
+     pool frees it when the frame advances. */
+  node->image_url = NULL;
   free(node->option_label);
   free(node->option_value);
   free(node->range);
@@ -1383,6 +1417,443 @@ static void clear_tree(int keep) {
   }
 }
 
+/* ---- Host element handles: refs, lookups, transitions, image errors ---- */
+
+static ZxValue handle_focus(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                            size_t count) {
+  (void)r;
+  (void)args;
+  (void)count;
+  Bundle *b = zx_ui.bundle;
+  int id = (int)self.heap->items[0].number;
+  if (!b || id < 0 || id >= b->nnode) {
+    return zx_void();
+  }
+  const Node *node = &b->node[id];
+  ui_dialog_focus(&zx_ui.dialogs, b, id, 1);
+  if (node->tag == UI_TAG_textarea ||
+      (node->tag == UI_TAG_input && !choice_kind(node) && !range_kind(node))) {
+    zx_ui_input_focus(id);
+  } else {
+    zx_ui_input_focus(-1);
+  }
+  zx_ui_update();
+  return zx_void();
+}
+
+static const char *attribute_text(const Node *node, int key) {
+  const SemAttr *a = ui_node_attribute(node, key);
+  return a && a->type == SEM_STRING ? a->str : NULL;
+}
+
+/* One fresh handle per element per build. The guest may hold older handles
+ * across a rebuild; id stays valid while value and focus follow the node. */
+static ZxValue element_handle(int id) {
+  ZxRuntime *r = zx_ui.runtime;
+  const Node *node = &zx_ui.bundle->node[id];
+  const char *name = attribute_text(node, SEM_ID);
+  /* Text fields publish their live value through the field store; the input
+   * being edited carries the newest text in the native editor. Other
+   * elements expose their text content. */
+  const char *value = NULL;
+  if (text_field(node)) {
+    if (zx_ui_input_node() == node && zx_ui.editor.value) {
+      value = zx_ui.editor.value;
+    } else {
+      value = attribute_text(node, SEM_VALUE);
+    }
+  }
+  if (!value) {
+    value = node->text;
+  }
+  ZxValue capture[] = {zx_number(id)};
+  ZxValue keys[] = {zx_utf8(r, "id"), zx_utf8(r, "value"), zx_utf8(r, "focus")};
+  ZxValue values[] = {zx_utf8(r, name ? name : ""),
+                      zx_utf8(r, value ? value : ""),
+                      zx_native_closure(r, handle_focus, capture, 1)};
+  return zx_object(r, keys, values, 3);
+}
+
+static ZxValue ref_entry(ZxRuntime *r, ZxValue ref) {
+  if (ref_state.type != ZX_ARRAY) {
+    ref_state = zx_array(r, NULL, 0);
+    binding_roots(0);
+  }
+  for (size_t i = 0; i < ref_state.heap->length; i++) {
+    ZxValue held = zx_get(r, ref_state.heap->items[i], zx_utf8(r, "ref"));
+    if (held.type == ref.type && held.heap == ref.heap) {
+      return ref_state.heap->items[i];
+    }
+  }
+  ZxValue keys[] = {zx_utf8(r, "ref"), zx_utf8(r, "cleanup"), zx_utf8(r, "handle"),
+                    zx_utf8(r, "node"), zx_utf8(r, "key"), zx_utf8(r, "mounted")};
+  ZxValue values[] = {ref, zx_void(), zx_void(), zx_number(-1), zx_number(-1),
+                      zx_boolean(0)};
+  ZxValue entry = zx_object(r, keys, values, 6);
+  zx_set(r, ref_state, zx_number((double)ref_state.heap->length), entry);
+  return entry;
+}
+
+void zx_ui_refs_begin(void) {
+  ZxRuntime *r = zx_ui.runtime;
+  if (!r || building_bindings) {
+    return;
+  }
+  ref_seen = zx_array(r, NULL, 0);
+  transition_watch = zx_array(r, NULL, 0);
+}
+
+/* A ref whose element this pass dropped detaches now: React commits run
+ * before the next event dispatch, so later handlers see the cleared ref. */
+/* Ref handles are snapshots; a text field's live text moves under them as
+ * the native editor takes edits between rebuilds. Refresh mounted object-ref
+ * snapshots, optionally only one node's, so reads between rebuilds see the
+ * newest value. */
+void zx_ui_refs_refresh(int id) {
+  ZxRuntime *r = zx_ui.runtime;
+  if (!r || building_bindings || ref_state.type != ZX_ARRAY) {
+    return;
+  }
+  for (size_t i = 0; i < ref_state.heap->length; i++) {
+    ZxValue entry = ref_state.heap->items[i];
+    ZxValue ref = zx_get(r, entry, zx_utf8(r, "ref"));
+    if (ref.type != ZX_OBJECT) {
+      continue;
+    }
+    ZxValue node_id = zx_get(r, entry, zx_utf8(r, "node"));
+    if (node_id.type != ZX_NUMBER || node_id.number < 0 ||
+        (id >= 0 && node_id.number != id)) {
+      continue;
+    }
+    ZxValue stored = zx_get(r, entry, zx_utf8(r, "handle"));
+    if (stored.type != ZX_OBJECT) {
+      continue;
+    }
+    ZxValue fresh = element_handle((int)node_id.number);
+    zx_set(r, stored, zx_utf8(r, "id"), zx_get(r, fresh, zx_utf8(r, "id")));
+    zx_set(r, stored, zx_utf8(r, "value"), zx_get(r, fresh, zx_utf8(r, "value")));
+  }
+}
+
+/* A ref whose element this pass dropped detaches now: React commits run
+ * before the next event dispatch, so later handlers see the cleared ref. */
+void zx_ui_refs_end(void) {
+  ZxRuntime *r = zx_ui.runtime;
+  if (!r || building_bindings || ref_state.type != ZX_ARRAY) {
+    return;
+  }
+  for (size_t i = ref_state.heap->length; i-- > 0;) {
+    ZxValue entry = ref_state.heap->items[i];
+    ZxValue ref = zx_get(r, entry, zx_utf8(r, "ref"));
+    int seen = 0;
+    if (ref_seen.type == ZX_ARRAY) {
+      for (size_t j = 0; j < ref_seen.heap->length && !seen; j++) {
+        ZxValue prior = ref_seen.heap->items[j];
+        seen = prior.type == ref.type && prior.heap == ref.heap;
+      }
+    }
+    if (seen) {
+      continue;
+    }
+    if (ref.type == ZX_OBJECT) {
+      zx_set(r, ref, zx_utf8(r, "current"), zx_null());
+    } else if (ref.type == ZX_FUNCTION) {
+      ZxValue cleanup = zx_get(r, entry, zx_utf8(r, "cleanup"));
+      if (cleanup.type == ZX_FUNCTION) {
+        zx_call(r, cleanup, NULL, 0);
+      } else {
+        ZxValue none = zx_null();
+        zx_call(r, ref, &none, 1);
+      }
+    }
+    memmove(ref_state.heap->items + i, ref_state.heap->items + i + 1,
+            (ref_state.heap->length - i - 1) * sizeof *ref_state.heap->items);
+    ref_state.heap->length--;
+  }
+}
+
+void zx_ui_ref_attach(int id, ZxValue ref) {
+  ZxRuntime *r = zx_ui.runtime;
+  if (building_bindings) {
+    return;
+  }
+  if (ref.type != ZX_OBJECT && ref.type != ZX_FUNCTION) {
+    if (ref.type != ZX_VOID && ref.type != ZX_NULL) {
+      zx_error("ref requires an object or a function");
+    }
+    return;
+  }
+  ZxValue guard[] = {ref, zx_void()};
+  ZxRoots roots = {r->roots, guard, 2};
+  r->roots = &roots;
+  if (ref_seen.type != ZX_ARRAY) {
+    ref_seen = zx_array(r, NULL, 0);
+  }
+  int seen = 0;
+  for (size_t j = 0; j < ref_seen.heap->length && !seen; j++) {
+    ZxValue prior = ref_seen.heap->items[j];
+    seen = prior.type == ref.type && prior.heap == ref.heap;
+  }
+  if (!seen) {
+    zx_set(r, ref_seen, zx_number((double)ref_seen.heap->length), ref);
+  }
+  ZxValue entry = ref_entry(r, ref);
+  ZxValue handle = element_handle(id);
+  guard[1] = handle;
+  zx_set(r, entry, zx_utf8(r, "handle"), handle);
+  /* Node ids survive keyed replacement (the builder reuses the slot), so the
+   * entry also carries the element key: a different key on the same node
+   * means the old element was replaced. */
+  const char *key_text = zx_ui.bundle->node[id].key;
+  if (ref.type == ZX_OBJECT) {
+    zx_set(r, ref, zx_utf8(r, "current"), handle);
+    zx_set(r, entry, zx_utf8(r, "mounted"), zx_boolean(1));
+  } else {
+    int mounted = zx_truth(zx_get(r, entry, zx_utf8(r, "mounted")));
+    ZxValue prior_node = zx_get(r, entry, zx_utf8(r, "node"));
+    /* Key internees reuse arena slots across builds, so compare the key's
+     * text rather than its pointer. */
+    int same_key = 0;
+    ZxValue prior_key = zx_get(r, entry, zx_utf8(r, "key"));
+    if (prior_key.type == ZX_STRING && key_text) {
+      char *prior = zx_to_utf8(r, prior_key);
+      same_key = prior && !strcmp(prior, key_text);
+      free(prior);
+    } else {
+      same_key = prior_key.type != ZX_STRING && !key_text;
+    }
+    int replaced = mounted &&
+                   (prior_node.type != ZX_NUMBER || prior_node.number != id ||
+                    !same_key);
+    if (replaced) {
+      /* The keyed element this ref mounted is gone; a different node now
+       * carries the same callback, so the old cleanup runs first. */
+      ZxValue cleanup = zx_get(r, entry, zx_utf8(r, "cleanup"));
+      if (cleanup.type == ZX_FUNCTION) {
+        zx_call(r, cleanup, NULL, 0);
+      } else {
+        ZxValue none = zx_null();
+        zx_call(r, ref, &none, 1);
+      }
+    }
+    if (!mounted || replaced) {
+      ZxValue result = zx_call(r, ref, &handle, 1);
+      zx_set(r, entry, zx_utf8(r, "cleanup"),
+             result.type == ZX_FUNCTION ? result : zx_void());
+      zx_set(r, entry, zx_utf8(r, "mounted"), zx_boolean(1));
+    }
+  }
+  zx_set(r, entry, zx_utf8(r, "node"), zx_number(id));
+  zx_set(r, entry, zx_utf8(r, "key"),
+         key_text ? zx_utf8(r, key_text) : zx_void());
+  r->roots = roots.parent;
+}
+
+void zx_ui_transition_watch(int id, ZxValue handler, ZxValue name) {
+  ZxRuntime *r = zx_ui.runtime;
+  if (building_bindings || handler.type != ZX_FUNCTION) {
+    return;
+  }
+  if (transition_watch.type != ZX_ARRAY) {
+    transition_watch = zx_array(r, NULL, 0);
+    binding_roots(0);
+  }
+  ZxValue keys[] = {zx_utf8(r, "node"), zx_utf8(r, "handler"), zx_utf8(r, "name")};
+  ZxValue values[] = {zx_number(id), handler,
+                      name.type == ZX_STRING ? name : zx_void()};
+  ZxValue entry = zx_object(r, keys, values, 3);
+  zx_set(r, transition_watch, zx_number((double)transition_watch.heap->length),
+         entry);
+}
+
+/* View transitions report the frame's collected types to the onUpdate
+ * handlers the current tree registered. */
+void zx_ui_view_transition_end(ZxValue types) {
+  ZxRuntime *r = zx_ui.runtime;
+  if (types.type != ZX_ARRAY || !types.heap->length ||
+      transition_watch.type != ZX_ARRAY) {
+    return;
+  }
+  ZxValue guard[] = {types};
+  ZxRoots roots = {r->roots, guard, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i < transition_watch.heap->length; i++) {
+    ZxValue entry = transition_watch.heap->items[i];
+    ZxValue handler = zx_get(r, entry, zx_utf8(r, "handler"));
+    ZxValue name = zx_get(r, entry, zx_utf8(r, "name"));
+    ZxValue args[] = {name, types};
+    zx_call(r, handler, args, 2);
+  }
+  r->roots = roots.parent;
+}
+
+/* The last completed tree's ids, kept while the next tree builds: document
+ * queries made mid-render resolve against the previous frame, as they would
+ * against a live DOM. */
+static struct LookupSnapshot {
+  char **ids;
+  char **values;
+  size_t count;
+} lookup_names;
+
+/* A snapshot handle cannot focus: its element belongs to the previous frame
+ * and the walk-time lookup handles anything still mounted. */
+static ZxValue snapshot_focus(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                              size_t count) {
+  (void)r;
+  (void)self;
+  (void)args;
+  (void)count;
+  return zx_void();
+}
+
+static void lookup_snapshot(void) {
+  for (size_t i = 0; i < lookup_names.count; i++) {
+    free(lookup_names.ids[i]);
+    free(lookup_names.values[i]);
+  }
+  lookup_names.count = 0;
+  Bundle *b = zx_ui.bundle;
+  if (!b || !b->nnode) {
+    return;
+  }
+  size_t count = 0;
+  for (int i = 0; i < b->nnode; i++) {
+    if (attribute_text(&b->node[i], SEM_ID)) {
+      count++;
+    }
+  }
+  if (!count) {
+    return;
+  }
+  char **ids = malloc(count * sizeof *ids);
+  char **values = malloc(count * sizeof *values);
+  if (!ids || !values) {
+    free(ids);
+    free(values);
+    zx_error("out of memory");
+  }
+  size_t kept = 0;
+  for (int i = 0; i < b->nnode; i++) {
+    const Node *node = &b->node[i];
+    const char *id = attribute_text(node, SEM_ID);
+    if (!id) {
+      continue;
+    }
+    const char *value = text_field(node) ? attribute_text(node, SEM_VALUE) : NULL;
+    if (!value) {
+      value = node->text;
+    }
+    ids[kept] = strdup(id);
+    values[kept] = strdup(value ? value : "");
+    if (!ids[kept] || !values[kept]) {
+      zx_error("out of memory");
+    }
+    kept++;
+  }
+  lookup_names.ids = ids;
+  lookup_names.values = values;
+  lookup_names.count = kept;
+}
+
+/* document.querySelector resolves ids; class and compound selectors have no
+ * host representation and return null, like a missing element. */
+ZxValue zx_ui_lookup_element(ZxRuntime *r, const char *query, int by_id) {
+  (void)r;
+  Bundle *b = zx_ui.bundle;
+  if (!b || !query) {
+    return zx_null();
+  }
+  const char *want = query;
+  if (!by_id && *query == '#') {
+    want = query + 1;
+  } else if (!by_id &&
+             (!*query || strcspn(query, "[.> :#") != strlen(query))) {
+    return zx_null();
+  }
+  if (!*want) {
+    return zx_null();
+  }
+  for (int i = 0; i < b->nnode; i++) {
+    const char *id = attribute_text(&b->node[i], SEM_ID);
+    if (id && !strcmp(id, want)) {
+      return element_handle(i);
+    }
+  }
+  /* Renders run mid-walk, before their own nodes exist; resolve against the
+   * previous frame, as a query would against a live DOM. */
+  for (size_t i = 0; i < lookup_names.count; i++) {
+    if (!strcmp(lookup_names.ids[i], want)) {
+      ZxRuntime *r = zx_ui.runtime;
+      ZxValue keys[] = {zx_utf8(r, "id"), zx_utf8(r, "value"), zx_utf8(r, "focus")};
+      ZxValue values[] = {zx_utf8(r, lookup_names.ids[i]),
+                          zx_utf8(r, lookup_names.values[i]),
+                          zx_native_closure(r, snapshot_focus, NULL, 0)};
+      return zx_object(r, keys, values, 3);
+    }
+  }
+  /* A miss during a build usually means the queried element appears later
+   * in this same walk. Registering it as a bounds read makes the next
+   * commit schedule the rebuild that lets the render see it, the way a
+   * popper resolves an anchor that mounts in the same pass. */
+  if (building_tree) {
+    UiBox box;
+    ui_bounds_read(&zx_ui.measurements, want, &box);
+  }
+  return zx_null();
+}
+
+void zx_ui_dispatch_image_errors(void) {
+  Bundle *b = zx_ui.bundle;
+  ZxRuntime *r = zx_ui.runtime;
+  if (!b || !r) {
+    return;
+  }
+  for (int i = 0; i < b->nnode; i++) {
+    Node *node = &b->node[i];
+    if (!node->image_failed || node->error_event == 0xffff ||
+        !ui_node_rendered(b, i)) {
+      continue;
+    }
+    const char *id = attribute_text(node, SEM_ID);
+    const char *url = node->image_url ? node->image_url : "";
+    size_t length = strlen(id ? id : "") + strlen(url) + 2;
+    char *key = malloc(length);
+    if (!key) {
+      zx_error("out of memory");
+    }
+    snprintf(key, length, "%s\x1f%s", id ? id : "", url);
+    int fired = 0;
+    for (size_t j = 0; j < error_fired_count && !fired; j++) {
+      fired = !strcmp(error_fired[j], key);
+    }
+    if (fired) {
+      free(key);
+      continue;
+    }
+    if (error_fired_count == error_fired_capacity) {
+      size_t capacity = error_fired_capacity ? error_fired_capacity * 2 : 8;
+      char **kept = realloc(error_fired, capacity * sizeof *kept);
+      if (!kept) {
+        zx_error("out of memory");
+      }
+      error_fired = kept;
+      error_fired_capacity = capacity;
+    }
+    error_fired[error_fired_count++] = key;
+    ZxValue keys[] = {zx_utf8(r, "type")};
+    ZxValue values[] = {zx_utf8(r, "error")};
+    ZxValue payload = zx_object(r, keys, values, 1);
+    ZxRoots roots = {r->roots, &payload, 1};
+    r->roots = &roots;
+    zx_call(r, zx_ui.events.heap->items[node->error_event], &payload, 1);
+    r->roots = roots.parent;
+    /* The handler may have set state; this refresh cannot re-render, so the
+     * next frame must rebuild before the host idles. */
+    zx_ui.refresh_pending = 1;
+  }
+}
+
 void zx_ui_tree_clear(void) {
   free(document_css);
   document_css = NULL;
@@ -1401,6 +1872,13 @@ void zx_ui_tree_clear(void) {
   free(binding_backup);
   binding_backup = NULL;
   binding_capacity = 0;
+  ref_state = ref_seen = transition_watch = zx_void();
+  for (size_t i = 0; i < error_fired_count; i++) {
+    free(error_fired[i]);
+  }
+  free(error_fired);
+  error_fired = NULL;
+  error_fired_count = error_fired_capacity = 0;
 }
 
 /* Count each canonical tag within one sibling list for :nth-of-type and
@@ -1612,6 +2090,7 @@ void zx_ui_tree_refresh(void) {
   ZxValue gesture = zx_ui_pinch_handler();
   ZxRoots gesture_root = {zx_ui.runtime->roots, &gesture, 1};
   zx_ui.runtime->roots = &gesture_root;
+  zx_ui_refs_begin();
 
   // Paint offsets belong to a mounted, identified image. A refresh caused by
   // another control must not paint one unshifted frame between callbacks.
@@ -1642,6 +2121,7 @@ void zx_ui_tree_refresh(void) {
     forget_prior_tree();
     save_prior_tree();
   }
+  lookup_snapshot();
   clear_tree(keep);
   if (keep) {
     zx_css_storage_advance();
@@ -1662,13 +2142,24 @@ void zx_ui_tree_refresh(void) {
   region_tokens = zx_void();
   binding_values = zx_array(zx_ui.runtime, NULL, 0);
   binding_roots(0);
-  zx_ui_evaluations_open();
   css_cache_tree(1);
+  building_tree = 1;
   build(zx_ui.runtime->root, NULL, 0, NULL);
+  building_tree = 0;
   css_cache_tree(0);
   zx_ui_evaluations_close();
   zx_ui.runtime->jsx_generation++;
-  if (sync_document_styles()) {
+  int restyle_all = sync_document_styles();
+  sync_stylesheets();
+  if (styles_before != zx_ui.stylesheet_count) {
+    restyle_all = 1;
+  }
+  if (zx_ui.viewport_w <= 0 && zx_ui.viewport_h <= 0 &&
+      zx_ui.bundle->scene.w > 0 && zx_ui.bundle->scene.h > 0) {
+    css_viewport(zx_ui.bundle->scene.w, zx_ui.bundle->scene.h);
+    restyle_all = 1;
+  }
+  if (restyle_all) {
     css_cache_tree(1);
     compute_document_styles(0);
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
@@ -1740,5 +2231,8 @@ void zx_ui_tree_refresh(void) {
   range_end(&zx_ui.ranges);
   field_end(&zx_ui.fields);
   select_prepare(&zx_ui.dropdown, zx_ui.bundle);
+  zx_ui_dispatch_image_errors();
+  zx_ui_refs_refresh(-1);
+  zx_ui_refs_end();
   zx_safepoint(zx_ui.runtime);
 }

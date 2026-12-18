@@ -166,6 +166,75 @@ static void input_display(const Node *focused) {
   input_display_selection();
 }
 
+/* Byte offset after `units` UTF-16 code units of `text`. */
+static size_t compose_offset(const char *text, int units) {
+  size_t byte = 0;
+  for (int unit = 0; text[byte] && unit < units; unit++) {
+    unsigned char lead = (unsigned char)text[byte];
+    size_t step = lead >= 0xf0 ? 4 : lead >= 0xe0 ? 3 : lead >= 0xc0 ? 2 : 1;
+    if (lead >= 0xf0) {
+      unit++; /* Astral characters occupy two UTF-16 units. */
+    }
+    byte += step;
+  }
+  return byte;
+}
+
+/* Draw the platform's active input-method composition inside the display
+ * text: it appears at the caret, the caret and the underlined (converted)
+ * run sit inside it, and password fields keep it hidden. */
+static void input_display_compose(void) {
+  AppEditor *view = &zx_ui.bundle->scene.editor;
+  view->comp_start = view->comp_end = 0;
+  free(zx_ui.editor_compose);
+  zx_ui.editor_compose = NULL;
+  const char *composition = platform_composition_text();
+  if (!*composition || zx_ui.editor_display) {
+    return;
+  }
+  int caret_units = 0, start_units = 0, end_units = -1;
+  platform_composition_caret(&caret_units, &start_units, &end_units);
+  size_t at = zx_ui.editor.cursor, length = strlen(view->text);
+  if (at > length) {
+    at = length;
+  }
+  size_t composition_length = strlen(composition);
+  if (end_units < 0) {
+    end_units = 0x7fffffff;
+  }
+  size_t start = compose_offset(composition, start_units),
+         end = compose_offset(composition, end_units),
+         caret = compose_offset(composition, caret_units);
+  if (start > composition_length) {
+    start = composition_length;
+  }
+  if (end < start) {
+    end = start;
+  } else if (end > composition_length) {
+    end = composition_length;
+  }
+  if (caret > composition_length) {
+    caret = composition_length;
+  }
+  char *merged = malloc(length + composition_length + 1);
+  if (!merged) {
+    zx_error("out of memory");
+  }
+  memcpy(merged, view->text, at);
+  memcpy(merged + at, composition, composition_length);
+  memcpy(merged + at + composition_length, view->text + at, length - at + 1);
+  zx_ui.editor_compose = merged;
+  view->text = merged;
+  view->cursor = at + caret;
+  view->anchor = view->cursor;
+  view->comp_start = at + start;
+  view->comp_end = at + end;
+  /* Run byte offsets index the stored value, not the display with the
+     composition inserted; plain styling keeps the display consistent. */
+  view->runs = NULL;
+  view->run_count = 0;
+}
+
 static void place_selection(Node *node, int anchor, int caret) {
   if (anchor > caret) {
     int swap = anchor;
@@ -204,6 +273,9 @@ void zx_ui_selection(int anchor, int caret) {
 
 static void input_publish(Node *node) {
   field_store(&zx_ui.fields, node, zx_ui.editor.value);
+  /* Refs read through the editor must see this edit; refresh their handle
+   * snapshots before the input handler dispatches. */
+  zx_ui_refs_refresh((int)(node - zx_ui.bundle->node));
   if (node->input_event == 0xffff) {
     return;
   }
@@ -257,6 +329,11 @@ void zx_ui_input_key(unsigned long key, const char *typed) {
   unsigned modifiers = platform_modifiers();
   int shift = (modifiers & PlatformShift) != 0,
       control = (modifiers & PlatformControl) != 0;
+  /* The input method owns the keyboard while a composition is visible;
+     committed text and events arrive once it clears. */
+  if (*platform_composition_text()) {
+    return;
+  }
   if (key == 0xff09 || key == 0xfe20) {
     input_tab(shift || key == 0xfe20);
     return;
@@ -481,6 +558,7 @@ void zx_ui_input_paint(void) {
       zx_ui.bundle->scene.editor.selection_color =
           (focused->selection_style & 2) ? focused->selection_color : 0xffffff;
       input_display(focused);
+      input_display_compose();
 #ifdef __ANDROID__
       // EditText owns wrapping, scrolling and caret visibility. The Android
       // bridge needs the metrics and styled runs above, not a second layout.

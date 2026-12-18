@@ -2,7 +2,6 @@
 #include "zx/distribution.h"
 #include "service.h"
 #include "../window.h"
-#include "../../ui/pinch.h"
 #include <emscripten.h>
 #include <limits.h>
 #include <math.h>
@@ -724,12 +723,8 @@ static ZxValue find_export(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return *zx_global(r, module, r->program.modules[module].exports[index].slot);
 }
 
-EMSCRIPTEN_KEEPALIVE int zx_web_view(void) {
-  return put(runtime.root);
-}
-
-EMSCRIPTEN_KEEPALIVE int zx_web_styles(void) {
-  return put(runtime.styles);
+ZxRuntime *zx_web_runtime(void) {
+  return &runtime;
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_export(unsigned module, unsigned index) {
@@ -952,6 +947,45 @@ static void track_rejection(ZxRuntime *r, ZxValue promise, int handled) {
   }
 }
 
+/* The UI adapter supplies element lookups; plain natives have no document. */
+ZxValue zx_ui_lookup_element(ZxRuntime *, const char *, int) __attribute__((weak));
+
+static ZxValue doc_query_selector(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                                  size_t count) {
+  (void)self;
+  if (!zx_ui_lookup_element) {
+    return zx_null();
+  }
+  if (count != 1 || args[0].type != ZX_STRING) {
+    zx_error("document.querySelector requires a selector string");
+  }
+  char *query = zx_to_utf8(r, args[0]);
+  if (!query) {
+    zx_error("out of memory");
+  }
+  ZxValue found = zx_ui_lookup_element(r, query, 0);
+  free(query);
+  return found;
+}
+
+static ZxValue doc_element_by_id(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                                 size_t count) {
+  (void)self;
+  if (!zx_ui_lookup_element) {
+    return zx_null();
+  }
+  if (count != 1 || args[0].type != ZX_STRING) {
+    zx_error("document.getElementById requires a name string");
+  }
+  char *name = zx_to_utf8(r, args[0]);
+  if (!name) {
+    zx_error("out of memory");
+  }
+  ZxValue found = zx_ui_lookup_element(r, name, 1);
+  free(name);
+  return found;
+}
+
 static ZxValue timer_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
   (void)r;
@@ -972,11 +1006,22 @@ static void install_timers(ZxRuntime *r) {
                          zx_native_closure(r, clear_timer, NULL, 0),
                          zx_native_closure(r, queue_microtask, NULL, 0)};
   ZxValue window = zx_object(r, names, functions, 5);
-  ZxValue view = zx_utf8(r, "defaultView");
+  ZxValue document_keys[] = {zx_utf8(r, "querySelector"), zx_utf8(r, "getElementById"),
+                             zx_utf8(r, "defaultView")};
+  ZxValue document_values[] = {zx_native_closure(r, doc_query_selector, NULL, 0),
+                               zx_native_closure(r, doc_element_by_id, NULL, 0),
+                               window};
+  ZxValue document = zx_object(r, document_keys, document_values, 3);
   ZxValue state[] = {zx_array(r, NULL, 0), zx_number(0), zx_array(r, NULL, 0),
-                     zx_array(r, NULL, 0), zx_object(r, &view, &window, 1)};
+                     zx_array(r, NULL, 0), document};
   timers = add(&retained, zx_array(r, state, 5));
   r->builtins[ZX_BUILTIN_DOCUMENT] = zx_native_closure(r, timer_document, NULL, 0);
+  /* The compiler lowers document.querySelector(...) and document.getElementById(...)
+   * to these builtins directly, so both forms need host implementations. */
+  r->builtins[ZX_BUILTIN_QUERY_SELECTOR] =
+      zx_native_closure(r, doc_query_selector, NULL, 0);
+  r->builtins[ZX_BUILTIN_ELEMENT_BY_ID] =
+      zx_native_closure(r, doc_element_by_id, NULL, 0);
   r->promise_rejection = track_rejection;
 }
 #endif
@@ -1109,20 +1154,4 @@ EMSCRIPTEN_KEEPALIVE void zx_web_dispose(void) {
 #ifndef ZX_NO_ASYNC
   timers = 0;
 #endif
-}
-
-EMSCRIPTEN_KEEPALIVE void *zx_web_pinch_new(void) {
-  return calloc(1, sizeof(UiPinch));
-}
-
-EMSCRIPTEN_KEEPALIVE int zx_web_pinch_update(UiPinch *s, double *points, int count,
-                                             int changed, int phase, double *out) {
-  UiPinchEvent e = ui_pinch_update(s, points, count, changed, phase);
-  out[0] = e.phase;
-  out[1] = e.x;
-  out[2] = e.y;
-  out[3] = e.scale;
-  out[4] = e.dx;
-  out[5] = e.dy;
-  return e.phase;
 }

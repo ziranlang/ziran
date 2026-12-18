@@ -286,12 +286,18 @@ void zx_ui_open(ZxRuntime *r) {
 #ifndef __ANDROID__
   r->window_close = ui_window_close;
 #endif
+  ui_bounds_begin(&zx_ui.measurements, zx_ui.scroll_y);
+  if (zx_ui.viewport_w > 0 && zx_ui.viewport_h > 0) {
+    css_viewport(zx_ui.viewport_w, zx_ui.viewport_h);
+  }
   zx_ui_tree_refresh();
   platform_window_options(&zx_ui.window_options);
   if (!platform_open(&zx_ui.bundle->scene)) {
     zx_error("cannot open UI platform");
   }
-  zx_ui_update();
+  double now = zx_frame_clock();
+  zx_ui_motion_refresh(now);
+  zx_ui_update_frame(now, 0);
 }
 
 enum { QUIET_FRAMES = 30, QUIET_INTERVAL = 250 };
@@ -312,7 +318,7 @@ int zx_ui_frame_delay(int unchanged) {
   }
   // Animations and ready tasks run at display cadence even when their last
   // sample didn't change a pixel. Only idle application polling can wait.
-  if (zx_ui.page.snapping || ui_work_pending()) {
+  if (zx_ui.page.snapping || ui_work_pending() || zx_ui.refresh_pending) {
     return 0;
   }
   int delay = zx_frames_pending(&zx_ui.frames, zx_ui.bundle)
@@ -341,18 +347,33 @@ int zx_ui_frame(double time) {
       return result;
     }
   }
-  int changed =
-      zx_frames_call(&zx_ui.frames, zx_ui.bundle, zx_ui.runtime, zx_ui.events, time);
+  /* Frame callbacks publish the transition types they saw; the root keeps
+   * the collected list alive across the rebuild that follows. */
+  ZxValue types;
+  ZxRoots types_root = {zx_ui.runtime->roots, &types, 1};
+  zx_ui.runtime->roots = &types_root;
+  int changed = zx_frames_call_with_types(&zx_ui.frames, zx_ui.bundle, zx_ui.runtime,
+                                          zx_ui.events, time, &types);
 #ifndef ZX_NO_ASYNC
   if (zx_async_step(zx_ui.runtime, ZX_FRAME_TASK_LIMIT)) {
     changed = ZX_FRAME_REBUILD;
   }
 #endif
+  if (zx_ui.refresh_pending) {
+    zx_ui.refresh_pending = 0;
+    changed = ZX_FRAME_REBUILD;
+  }
   if (changed == ZX_FRAME_REBUILD ||
       (zx_ui.editor_refresh_at && zx_frame_clock() >= zx_ui.editor_refresh_at)) {
     zx_ui_update_frame(time, 1);
+    zx_ui_view_transition_end(types);
+    /* The transition consumed its frame; work queued by onUpdate still needs
+     * a refresh to schedule the frame that applies it. */
+    zx_ui_update();
+    zx_ui.runtime->roots = types_root.parent;
     return ZX_UI_CHANGED;
   }
+  zx_ui.runtime->roots = types_root.parent;
   if (zx_ui_motion_sample(time) || changed == ZX_FRAME_LAYOUT) {
     zx_ui_update_frame(time, 0);
     return ZX_UI_CHANGED;
@@ -426,8 +447,10 @@ void zx_ui_close(void) {
   zx_ui.paste_target = NULL;
   free(zx_ui.editor_display);
   free(zx_ui.editor_runs);
+  free(zx_ui.editor_compose);
   zx_ui.editor_runs = NULL;
   zx_ui.editor_display = NULL;
+  zx_ui.editor_compose = NULL;
   free(zx_ui.document_id);
   zx_ui.document_id = NULL;
   zx_ui.scroll_y = zx_ui.scroll_max = zx_ui.viewport_w = zx_ui.viewport_h =
@@ -526,6 +549,11 @@ int zx_ui_run(ZxRuntime *r) {
       }
       free(zx_ui.paste_target);
       zx_ui.paste_target = NULL;
+    }
+    if (event & PlatformCompose) {
+      /* The editor draws the composition during capture; schedule the
+         refresh the next frame needs. */
+      zx_ui_update();
     }
     double now = zx_frame_clock();
     if (now >= next_frame && zx_ui_frame_delay(quiet) >= 0) {

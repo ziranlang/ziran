@@ -7,9 +7,9 @@ export const overlays = [
     `<Backdrop id="probe" open invisible />`,
     (node) =>
       [
-        getComputedStyle(node).top,
-        getComputedStyle(node).position,
-        getComputedStyle(node).backgroundColor
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).top,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).position,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).backgroundColor
       ].join("/"),
     "0px/fixed/rgba(0, 0, 0, 0)"
   ),
@@ -29,7 +29,7 @@ export const overlays = [
     "Collapse",
     "collapsed-size",
     `<Collapse id="probe" in={false} collapsedSize="12px"><p>Hidden</p></Collapse>`,
-    (node) => [node.offsetHeight, getComputedStyle(node).overflow].join("/"),
+    (node) => [node.offsetHeight, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).overflow].join("/"),
     "12/hidden"
   ),
   view(
@@ -50,7 +50,7 @@ export const overlays = [
     "dialog-action-alignment",
     `<DialogActions id="probe"><button>OK</button></DialogActions>`,
     (node) =>
-      [getComputedStyle(node).justifyContent, getComputedStyle(node).padding].join("/"),
+      [((globalThis as any).ziranStyle ?? getComputedStyle)(node).justifyContent, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).padding].join("/"),
     "flex-end/8px"
   ),
   view(
@@ -59,8 +59,8 @@ export const overlays = [
     `<DialogContent id="probe" dividers>Body</DialogContent>`,
     (node) =>
       [
-        getComputedStyle(node).borderTopStyle,
-        getComputedStyle(node).borderBottomStyle
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).borderTopStyle,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).borderBottomStyle
       ].join("/"),
     "solid/solid"
   ),
@@ -85,8 +85,8 @@ export const overlays = [
     (node) => {
       const panel = node.querySelector("b")!.parentElement!;
       return [
-        getComputedStyle(panel).position,
-        getComputedStyle(panel).right,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(panel).position,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(panel).right,
         panel.textContent
       ].join("/");
     },
@@ -97,7 +97,7 @@ export const overlays = [
       feature,
       feature.toLowerCase() + "-enter-exit",
       `<div><button id="toggle" onClick={()=>set(!open)}>Toggle</button><${feature} in={open} timeout={0}><div id="probe">Panel</div></${feature}></div>`,
-      (node) => getComputedStyle(node).visibility,
+      (node) => ((globalThis as any).ziranStyle ?? getComputedStyle)(node).visibility,
       ["hidden", "visible", "hidden"],
       {
         setup: "const [open,set]=useState(false);",
@@ -198,9 +198,9 @@ export const overlays = [
     `<Snackbar id="probe" open message="Saved" anchorOrigin={{horizontal:"right",vertical:"top"}} />`,
     (node) =>
       [
-        getComputedStyle(node).position,
-        getComputedStyle(node).top,
-        getComputedStyle(node).right,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).position,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).top,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).right,
         node.textContent
       ].join("/"),
     "fixed/24px/24px/Saved"

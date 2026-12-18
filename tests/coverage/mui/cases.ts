@@ -75,8 +75,8 @@ export const cases: Probe[] = [
       [
         node.tagName,
         node.textContent,
-        getComputedStyle(node).borderTopStyle,
-        getComputedStyle(node).borderTopWidth
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).borderTopStyle,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).borderTopWidth
       ].join("/"),
     expected: ["DIV/Balance/solid/1px"]
   },
@@ -89,8 +89,8 @@ export const cases: Probe[] = [
     read: (node) =>
       [
         node.textContent,
-        getComputedStyle(node).borderRadius,
-        getComputedStyle(node).boxShadow
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).borderRadius,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).boxShadow
       ].join("/"),
     expected: ["Sheet/0px/none"]
   },
@@ -105,8 +105,8 @@ export const cases: Probe[] = [
         child.getBoundingClientRect()
       );
       return [
-        getComputedStyle(node).display,
-        getComputedStyle(node).flexDirection,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).display,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).flexDirection,
         Math.round(b.left - a.right)
       ].join("/");
     },
@@ -119,7 +119,7 @@ export const cases: Probe[] = [
       return <Typography id="probe" variant="h6" component="h1">Reports</Typography>;
     }`,
     read: (node) =>
-      [node.tagName, node.textContent, getComputedStyle(node).fontSize].join("/"),
+      [node.tagName, node.textContent, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).fontSize].join("/"),
     expected: ["H1/Reports/20px"]
   },
   {
@@ -143,7 +143,7 @@ export const cases: Probe[] = [
       [
         node.getAttribute("role"),
         node.textContent,
-        getComputedStyle(node).borderTopWidth
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).borderTopWidth
       ].join("/"),
     expected: ["alert/Low battery/1px"]
   },
@@ -169,7 +169,7 @@ export const cases: Probe[] = [
     feature: "ListItem",
     source: `function App() {return <ul><ListItem id="probe">February</ListItem></ul>;}`,
     read: (node) =>
-      [node.tagName, node.textContent, getComputedStyle(node).display].join("/"),
+      [node.tagName, node.textContent, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).display].join("/"),
     expected: ["LI/February/flex"]
   },
   {

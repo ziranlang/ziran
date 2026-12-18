@@ -15,8 +15,8 @@ export const components: Probe[] = [
         <Activity mode={hidden ? "hidden" : "visible"}><Counter /></Activity></div>;
     }`,
     read: (node) => {
-      const button = node.querySelector<HTMLElement>("#count")!;
-      return button.offsetWidth > 0 ? button.textContent! : "hidden";
+      const button = node.querySelector<HTMLElement>("#count");
+      return button && button.offsetWidth > 0 ? button.textContent! : "hidden";
     },
     steps: ["#count", "#toggle", "#toggle"],
     expected: ["1", "2", "hidden", "2"]

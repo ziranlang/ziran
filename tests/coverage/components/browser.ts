@@ -52,7 +52,8 @@ export function launchBrowser(env: NodeJS.ProcessEnv) {
     executablePath:
       env.CHROMIUM ?? execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
     headless: !headed,
-    env: clean
+    env: clean,
+    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
 }
 
@@ -64,7 +65,9 @@ export function compileWeb(input: string, dir: string, env: NodeJS.ProcessEnv) {
       cwd: root,
       env: { ...env, ZIRAN_ROOT: root, BUILD_DIR: path.join(root, "build") },
       stdio: "pipe",
-      timeout: 30000
+      /* A full emcc web build needs well over 30 s whenever other lanes are
+         building alongside; the timeout only bounds the wait, not the test. */
+      timeout: 120000
     }
   );
 }

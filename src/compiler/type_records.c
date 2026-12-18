@@ -2011,6 +2011,12 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
     decl_sign(&d.shim, e->name, cdecl_type(&d, t, var->line));
   }
   free(d.done);
+  /* One walk consumes each annotation once (two members may share a line),
+     but the annotations belong to the C99 parse, not to this walk: clear
+     the flags so a second walk of the same unit sees them all again. */
+  for (CAnnotation *a = c->annotations; a; a = a->next) {
+    a->used = 0;
+  }
 }
 
 uint32_t type_records_signature(TypeRecorder *r, const char *name) {

@@ -282,3 +282,49 @@ pass. Requested from the coordinator: route to that owner.
 This lane's gates proceed meanwhile: coverage typescript started solo with
 the full-tree compiler (the corpus does not cross project roots). Next:
 coverage javascript, then the four-app build+launch gate, then landing.
+
+## Gate results on the current tree (2026-12-18 ~00:15)
+
+- coverage typescript PASS: 2144/2144 behavior cases, 0 fail, 1966/1966
+  inventory features (100%), exit 0 (attempt 2; attempt 1 was freeze-
+  invalidated by another lane's mid-run source edits — llvm.c, value.c,
+  runtime.h, c99/lower.c, ziran_value.h all moved during measurement).
+- coverage javascript PASS: 256/256 behavior cases, 0 fail, Test262
+  250/256, exit 0.
+- Breeze build+launch PASS with the isolated HEAD+patch compiler
+  (tmp/ts-dev/build/ziran-compile): image app-iso.zx alive on a private
+  display with a full UI render (screenshot, 168k unique colors).
+- Practice build+launch PASS with the isolated compiler, run from source
+  per docs/technical.md (the image-run route needs the practice provider
+  package installed; the source route sets app_root so the native module
+  resolves). UI renders (screenshot, 115k colors), alive past 2 minutes.
+- Studio (harmony cockpit) build PASS with the isolated compiler
+  (build/cockpit-iso.zx). Launch not reachable from this lane: plain
+  `ziran run` (image or source) dies compiling the cockpit native
+  provider — provider/lan.c:1 fatal error: ziran/host/services.h not
+  found, "native provider build exited with status 1" — the desktop
+  provider-build plumbing belongs to the harmony host flow; additionally
+  `ziran install` in the studio dir fails on a corrupt published camera
+  bundle ("invalid ZX01 package image header" on a fresh download temp,
+  twice) — the zx01-republish lane's area.
+- Diary build fails pre-existing: duplicate ui_scroll_frame via the
+  zx-load lane's arch2 local link (work/zx-load/arch2/.../modules/ui AND
+  shared modules/ui both linked). Identical with the HEAD-only compiler.
+- Shovey build fails pre-existing at the current module state:
+  modules/lua/lua.c:1453 invalid ZX value operation 'as_bytes' —
+  identical with the HEAD-only compiler; module source ahead of the
+  committed runtime (value.c/runtime.h in-flight edits).
+- armv7 qemu (unshare -Urpf qemu-arm, static NDK zx-core built from the
+  isolated sources, -lm logstub for __android_log_write): the WIP Breeze
+  image verifies, decodes and lists exports (["default","App",
+  "appearance"]) with no crash; the UI itself is unreachable headless —
+  the minimal runner refuses UI programs ("this runner has no graphical
+  host") before interpreter start, and a full ARM runner would need ARM
+  X11 client libs which the NDK lacks. The interpreter+native path to
+  the UI therefore still needs the Moto once the insets lane hands it
+  over.
+- make check: first run failed in bindings:check on an in-flight
+  modules.c strict-import hunk; isolated HEAD+patch compiler passed the
+  same bindings call (149 lines, exit 0), proving the failure unrelated
+  to this patch. The module side has since healed (bindings exit 0 at
+  00:12); make check re-running now.

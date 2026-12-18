@@ -141,6 +141,48 @@ make check clean. First drive found three web-switch gaps:
   6fc4cacfb/a009ff75d harness commits landed mid-run while their
   inspect.c WIP sits in the shared tree.
 
+## Input-wake assignment (2026-12-18 ~11:00, landed 2856ff6a9 + 411287267)
+
+Assignment main-gpu-input-wake-1218-1: input must wake the render path
+immediately, no poll grid, ≤15 ms click-to-frame on account-forms and
+counter with the GUI harness, load stated, before/after.
+
+- **X11 input already presents synchronously** — no poll grid to remove on
+  the input path. Evidence: instrumented hosts (HEAD vs this lane's fix,
+  stderr timelines in build/gui/work/pair/logs/inst-*.log) show zero
+  frame-block frames around clicks; the path is press → `zx_ui_press` →
+  `zx_ui_update()` → `platform_apply` + `platform_redraw` inside the
+  handler (src/zx/ui/view.c). The frame loop only drives motions.
+- **The measured 44 ms was the harness's own grid**: the whole-window grab
+  needs ~49 ms at 1000×782, so every stamp quantized onto it. Fixed in
+  2856ff6a9: after a click the harness polls a 140×140 box at the click
+  point every ~3 ms and stamps the first pixel change; Xvfb delivers no
+  DamageNotify (count 0 on every probe) so damage stays diagnostic.
+- **411287267 unlocks the motion tail**: input response is unchanged (it
+  was already synchronous); discrete input and service events now zero
+  `next_frame`, so a transition's first step resumes on the next loop pass
+  instead of waiting out the 16 ms tick. Pointer motion keeps the tick as
+  its pacing.
+- **Numbers** (fixed harness, 4 interleaved reps per cell, identical
+  packaged images — forms 056ad748…, counter 5d0cca45… — app pinned to
+  CPU 31 per harness, host HEAD a2d526fe vs fix 624db5d1 build):
+  counter click medians 4.66/4.61 ms (before/after; steady-state 3.5–5 ms),
+  forms 17.13/19.36 ms (13.7–24.5 ms range). Before ≈ after is the
+  expected outcome given the synchronous-present mechanism; both cells
+  carry the same llvmpipe render cost. Counter's first click of each
+  session is 28–37 ms in both cells (cold input path, pre-existing).
+- **Load statement**: 1-min load 22–34 all morning (other lanes
+  compiling); no idle window yet. An idle re-run is queued behind a load
+  watcher (threshold 10) and its numbers will land in this file.
+- **Gates**: opcodes, source types, examples tsc and web tsc green with
+  both changes. make check's bindings:check fails at shared HEAD for a
+  foreign reason: the app submodule carries another lane's in-flight
+  links-core.c WIP, and its committed links.d.ts predates the current
+  generator's output (typed endpoint consts; drift confirmed by running
+  tools/module-bindings.py, then reverted — not this lane's hunk).
+- Android and Windows lanes notified to verify their input→present paths
+  the same way (assignment routing).
+
 ## Commit prep notes (2026-12-18 ~02:00)
 
 - The CHANGELOG web-switch entry and the reader.ts WASI stubs already landed

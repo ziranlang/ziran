@@ -777,7 +777,8 @@ static uint32_t decl_record(DeclParser *d, const char *name, const char **fields
 }
 
 static uint32_t decl_signature(DeclParser *d, uint32_t *params, size_t count,
-                               uint32_t result, uint32_t optional_mask) {
+                               uint32_t result, uint32_t optional_mask,
+                               int variadic) {
   uint32_t mark = d->r->pending_count;
   emit(d->r, ZX_TYPE_FUNCTION);
   emit(d->r, (uint32_t)count);
@@ -785,7 +786,10 @@ static uint32_t decl_signature(DeclParser *d, uint32_t *params, size_t count,
     emit(d->r, params[i]);
   }
   emit(d->r, result);
-  emit(d->r, optional_mask ? ZX_TYPE_FN_PARAM_FLAGS : 0u);
+  /* The flags word: bit 4 announces the per-parameter optional bits right
+     behind it; bit 1 is the packed rest (C varargs). */
+  emit(d->r, (optional_mask ? ZX_TYPE_FN_PARAM_FLAGS : 0u) |
+                 (variadic ? 2u : 0u));
   if (optional_mask) {
     emit(d->r, optional_mask);
   }
@@ -957,8 +961,8 @@ static void decl_members(DeclParser *d, const char ***fields, uint32_t **types,
       size_t params_count = decl_params(d, params, 64, &optional_mask);
       decl_expect(d, ')');
       decl_expect(d, ':');
-      (*types)[*count] =
-          decl_signature(d, params, params_count, decl_union(d), optional_mask);
+      (*types)[*count] = decl_signature(d, params, params_count,
+                                        decl_union(d), optional_mask, 0);
       (*fields)[*count] = name;
       (*optional)[*count] = member_readonly ? 3 : 0;
       (*count)++;
@@ -1097,7 +1101,7 @@ static uint32_t decl_primary(DeclParser *d) {
       decl_expect(d, '>');
       /* The arrow's return type extends as far as TypeScript's: a `|`
          after it belongs to the return union, not the enclosing one. */
-      return decl_signature(d, params, count, decl_union(d), optional_mask);
+      return decl_signature(d, params, count, decl_union(d), optional_mask, 0);
     }
     /* A parenthesized type. */
     d->p = save + 1;
@@ -1318,7 +1322,8 @@ static void decl_declaration(DeclParser *d) {
     if (*d->p == ';') {
       d->p++;
     }
-    decl_sign(d, name, decl_signature(d, params, count, result, optional_mask));
+    decl_sign(d, name,
+              decl_signature(d, params, count, result, optional_mask, 0));
     return;
   }
   if (decl_accept(d, "const")) {
@@ -1428,6 +1433,9 @@ static int cdecl_scalar_kind(CDecl *d, size_t line) {
   if (cdecl_annotation(d, line, "ZX_UNKNOWN")) {
     return (int)ZX_TYPE_TOP;
   }
+  if (cdecl_annotation(d, line, "ZX_BYTES")) {
+    return (int)ZX_TYPE_BYTES; /* the runtime bytes type; C has no word for it */
+  }
   return -1;
 }
 
@@ -1498,16 +1506,18 @@ static uint32_t cdecl_type(CDecl *d, CType *t, size_t line);
 
 /* A function type: the result first (its spelling shares the declaration
    line with the parameters', and token order decides), then parameters
-   with their optional mask, then an array-of-any rest for C varargs. */
+   with their optional mask. C varargs set the packed-rest bit: the view
+   prints `...args: any[]` behind the named parameters, and the callable
+   reads as accepting extras, which is what a rest callable is. */
 static uint32_t cdecl_function(CDecl *d, CType *t, size_t result_line) {
   if (t->param_count > 63) {
     cdecl_fail(d, "has too many parameters");
     return scalar(d->r, ZX_TYPE_UNKNOWN);
   }
   uint32_t result = cdecl_type(d, t->base, result_line);
-  /* ZX_ARRAY on the declaration line reads the return as an array of its
-     declared element type, the same rule parameters follow. */
-  if (cdecl_annotation(d, result_line, "ZX_ARRAY")) {
+  /* Each ZX_ARRAY on the declaration line adds one nesting level, so
+     `ZX_ARRAY ZX_ARRAY double` reads number[][]. */
+  while (cdecl_annotation(d, result_line, "ZX_ARRAY")) {
     uint32_t mark = d->r->pending_count;
     emit(d->r, ZX_TYPE_ARRAY);
     emit(d->r, result);
@@ -1519,8 +1529,8 @@ static uint32_t cdecl_function(CDecl *d, CType *t, size_t result_line) {
     size_t pline = t->param_lines ? t->param_lines[i] : 0;
     params[i] = cdecl_type(d, t->params[i], pline);
     /* ZX_ARRAY on the parameter's line reads the parameter as an array of
-       its declared element type, the same rule members follow. */
-    if (cdecl_annotation(d, pline, "ZX_ARRAY")) {
+       its declared element type, one nesting level per instance. */
+    while (cdecl_annotation(d, pline, "ZX_ARRAY")) {
       uint32_t mark = d->r->pending_count;
       emit(d->r, ZX_TYPE_ARRAY);
       emit(d->r, params[i]);
@@ -1530,14 +1540,8 @@ static uint32_t cdecl_function(CDecl *d, CType *t, size_t result_line) {
       optional_mask |= 1u << i;
     }
   }
-  uint32_t count = (uint32_t)t->param_count;
-  if (t->variadic) {
-    uint32_t mark = d->r->pending_count;
-    emit(d->r, ZX_TYPE_ARRAY);
-    emit(d->r, scalar(d->r, ZX_TYPE_UNKNOWN));
-    params[count++] = intern_at(d->r, mark);
-  }
-  return decl_signature(&d->shim, params, count, result, optional_mask);
+  return decl_signature(&d->shim, params, (uint32_t)t->param_count, result,
+                        optional_mask, t->variadic);
 }
 
 /* An enum reads as a union of its enumerators' string literals, each
@@ -1672,16 +1676,23 @@ static uint32_t cdecl_record(CDecl *d, CType *t, const char *name) {
     } else if (cdecl_annotation(d, line, "ZX_NUMBER_INDEX")) {
       key = "number";
     }
-    int is_array = cdecl_annotation(d, line, "ZX_ARRAY");
     unsigned char opt =
         (unsigned char)(cdecl_annotation(d, line, "ZX_OPTIONAL") |
                         2 * cdecl_annotation(d, line, "ZX_READONLY"));
     uint32_t mt = cdecl_type(d, memb->type, line);
-    if (is_array) {
+    while (cdecl_annotation(d, line, "ZX_ARRAY")) {
       uint32_t mark = d->r->pending_count;
       emit(d->r, ZX_TYPE_ARRAY);
       emit(d->r, mt);
       mt = intern_at(d->r, mark);
+    }
+    /* Boolean-literal members: C has no literal types, so ZX_TRUE and
+       ZX_FALSE name the literal the way the one-enumerator enum names a
+       string literal. */
+    if (cdecl_annotation(d, line, "ZX_TRUE")) {
+      mt = decl_literal(&d->shim, 2, "true");
+    } else if (cdecl_annotation(d, line, "ZX_FALSE")) {
+      mt = decl_literal(&d->shim, 2, "false");
     }
     if (key) {
       field = cdecl_indexer(d, memb->name, key);
@@ -1946,8 +1957,9 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
     if (!var || !var->type) {
       continue;
     }
-    if (bound && bound != var && var->type->kind == C_FUNCTION) {
-      continue;
+    if (bound && bound != var && var->type->kind == C_FUNCTION &&
+        var->storage == 1) {
+      continue; /* a static body of the same name is an internal helper */
     }
     CType *t = var->type;
     if (t->kind == C_VALUE) {
@@ -1955,7 +1967,16 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
       if (kind < 0) {
         continue; /* bare zx_value, no declared kind: inference keeps it */
       }
-      decl_sign(&d.shim, e->name, scalar(d.r, (uint32_t)kind));
+      uint32_t at = scalar(d.r, (uint32_t)kind);
+      /* ZX_ARRAY on the declaration line reads the constant as an array
+         of its declared element type, one nesting level per instance. */
+      while (cdecl_annotation(&d, var->line, "ZX_ARRAY")) {
+        uint32_t mark = d.r->pending_count;
+        emit(d.r, ZX_TYPE_ARRAY);
+        emit(d.r, at);
+        at = intern_at(d.r, mark);
+      }
+      decl_sign(&d.shim, e->name, at);
       continue;
     }
     decl_sign(&d.shim, e->name, cdecl_type(&d, t, var->line));

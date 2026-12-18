@@ -235,6 +235,9 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define ZX_STRING
 #define ZX_NUMBER
 #define ZX_BOOLEAN
+#define ZX_BYTES
+#define ZX_TRUE
+#define ZX_FALSE
 
 /* Decode a counted UTF-8 range to a ZX string, replacing malformed
  * sequences with U+FFFD. ZX strings store UTF-16 units on every runner.

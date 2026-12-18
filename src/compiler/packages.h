@@ -38,10 +38,10 @@ ZxValue package_json(ZxRuntime *runtime, Arena *arena, const char *path);
 ZxValue package_manifest_dependencies(ZxRuntime *runtime, ZxValue manifest,
                                       const char *name);
 ZxValue package_map(ZxRuntime *, Arena *, const char *root, const char *table);
-void package_validate_imports(ZxRuntime *, Arena *, ZxValue imports, ZxValue records,
-                              ZxValue links);
-void package_validate_globals(ZxRuntime *, Arena *, ZxValue globals, ZxValue records,
-                              ZxValue links);
+void package_validate_imports(ZxRuntime *, Arena *, const char *root, ZxValue imports,
+                              ZxValue records, ZxValue links);
+void package_validate_globals(ZxRuntime *, Arena *, const char *root, ZxValue globals,
+                              ZxValue records, ZxValue links);
 ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root);
 ZxValue package_android_entries(ZxRuntime *, Arena *, const char *lock);
 /* The [entries] table of a project's ziran.toml: output name to source path. */
@@ -67,8 +67,8 @@ ZxValue package_links(ZxRuntime *runtime, Arena *arena, const char *root);
 int package_local_record(ZxRuntime *runtime, ZxValue record);
 ZxValue package_link_manifest(ZxRuntime *runtime, Arena *arena, const char *name,
                               const char *path);
-char *package_link_path(ZxRuntime *runtime, Arena *arena, ZxValue links,
-                        const char *name);
+char *package_link_path(ZxRuntime *runtime, Arena *arena, const char *root,
+                        ZxValue links, const char *name);
 void package_check(ZxRuntime *runtime, Arena *arena, const char *root, int announce);
 
 typedef enum { PACKAGE_RESOURCE, PACKAGE_SOURCE, PACKAGE_TYPES } PackageImport;

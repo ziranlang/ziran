@@ -47,9 +47,12 @@ with tempfile.TemporaryDirectory(prefix="ziran-local-links-") as directory:
         b"modules/OWNER/NAME.zx-or-directory;cached-hosts-v2\n" + lock_path.read_bytes()
     ).hexdigest()
     (modules / ".ziran-installed").write_text(stamp)
-    # Match the normal project cache location, including XDG overrides.
+    # Match the normal project cache location, including XDG overrides. The
+    # compiler hashes the resolved root, so resolve here too: temporary
+    # directories may sit behind a symlink.
     cache_root = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache")))
-    project_cache = cache_root / "ziran/projects" / hashlib.sha256(str(root).encode()).hexdigest()
+    project_cache = cache_root / "ziran/projects" / hashlib.sha256(
+        os.path.realpath(root).encode()).hexdigest()
     cache = project_cache / "packages" / stamp / "test/linked"
     cache.mkdir(parents=True)
     (cache / "manifest.json").write_bytes(encoded)

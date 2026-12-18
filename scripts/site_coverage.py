@@ -404,6 +404,9 @@ def capture(name):
              "tests/coverage/run.ts", "tests/coverage/compiler.ts",
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
              "scripts/site_coverage.py", "modules/crypto/sha256.h"}
+    # The shared runtime core links PCRE2, so every suite needs its headers.
+    paths.update(f"modules/pcre2/ziran/{file}" for file in ("config.h", "pcre2.c", "pcre2.h"))
+    paths.update(f"modules/pcre2/src/{file}" for file in ("config.h.generic", "pcre2.h.generic"))
     directories = [f"tests/coverage/{name}"]
     if name in SPREADSHEET_FORMATS:
         directories += ["tests/coverage/standards", "modules/gnumeric"]

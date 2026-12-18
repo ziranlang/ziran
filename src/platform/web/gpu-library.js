@@ -187,8 +187,5 @@ addToLibrary({
   },
   web_wake: () => {
     Module.zxUiWake?.();
-  },
-  web_editor: (visible, x, y, width, height) => {
-    Module.zxUiEditor?.(visible, x, y, width, height);
   }
 });

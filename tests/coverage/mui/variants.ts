@@ -50,7 +50,7 @@ export const variants = [
       feature,
       `${feature.toLowerCase()}-disable-spacing`,
       `<${feature} id="probe" disableSpacing><button>Save</button><button>Cancel</button></${feature}>`,
-      (node) => getComputedStyle(node.lastElementChild!).marginLeft,
+      (node) => ((globalThis as any).ziranStyle ?? getComputedStyle)(node.lastElementChild!).marginLeft,
       "0px"
     )
   ),
@@ -159,7 +159,7 @@ export const variants = [
     "media-background-image",
     `<CardMedia id="probe" image="/art.png" title="Art" />`,
     (node) =>
-      [node.tagName, getComputedStyle(node).backgroundImage.includes("/art.png")].join(
+      [node.tagName, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).backgroundImage.includes("/art.png")].join(
         "/"
       ),
     "DIV/true"
@@ -182,8 +182,8 @@ export const variants = [
     `<div><CssBaseline /><div id="probe"><span>Body</span></div></div>`,
     (node) =>
       [
-        getComputedStyle(node).boxSizing,
-        getComputedStyle(node.firstElementChild!).boxSizing
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).boxSizing,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node.firstElementChild!).boxSizing
       ].join("/"),
     "border-box/border-box"
   ),
@@ -195,7 +195,7 @@ export const variants = [
       [
         node.getAttribute("role"),
         node.getAttribute("aria-orientation"),
-        getComputedStyle(node).alignSelf
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).alignSelf
       ].join("/"),
     "separator/vertical/stretch"
   ),
@@ -203,14 +203,14 @@ export const variants = [
     "Icon",
     "inherit-icon-size",
     `<div style={{fontSize:"31px"}}><Icon id="probe" fontSize="inherit">alarm</Icon></div>`,
-    (node) => getComputedStyle(node).getPropertyValue("font-size"),
+    (node) => ((globalThis as any).ziranStyle ?? getComputedStyle)(node).getPropertyValue("font-size"),
     "31px"
   ),
   view(
     "ImageList",
     "quilted-row-height",
     `<ImageList id="probe" variant="quilted" rowHeight={60} gap={4}><ImageListItem rows={2}>A</ImageListItem></ImageList>`,
-    (node) => getComputedStyle(node.firstElementChild!).height,
+    (node) => ((globalThis as any).ziranStyle ?? getComputedStyle)(node.firstElementChild!).height,
     "124px"
   ),
   view(
@@ -220,7 +220,7 @@ export const variants = [
     (node) =>
       [
         node.querySelector("img")?.alt,
-        getComputedStyle(node.querySelector("img")!).objectFit
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node.querySelector("img")!).objectFit
       ].join("/"),
     "Forest/cover"
   ),
@@ -229,7 +229,7 @@ export const variants = [
     "top-caption-action",
     `<ImageListItemBar id="probe" position="top" title="Photo" actionIcon={<button>Share</button>} />`,
     (node) =>
-      [getComputedStyle(node).top, node.querySelector("button")?.textContent].join("/"),
+      [((globalThis as any).ziranStyle ?? getComputedStyle)(node).top, node.querySelector("button")?.textContent].join("/"),
     "0px/Share"
   ),
   ...["ListItemAvatar", "ListItemIcon"].map((feature) =>
@@ -237,7 +237,7 @@ export const variants = [
       feature,
       `${feature.toLowerCase()}-align-start`,
       `<ListItem alignItems="flex-start"><${feature} id="probe"><span>A</span></${feature}><ListItemText primary="One" secondary="Two"/></ListItem>`,
-      (node) => getComputedStyle(node).getPropertyValue("margin-top"),
+      (node) => ((globalThis as any).ziranStyle ?? getComputedStyle)(node).getPropertyValue("margin-top"),
       "8px"
     )
   ),
@@ -245,7 +245,7 @@ export const variants = [
     "ListItemSecondaryAction",
     "trailing-action-without-gutters",
     `<ListItem disableGutters><ListItemText primary="Read"/><ListItemSecondaryAction id="probe"><button>X</button></ListItemSecondaryAction></ListItem>`,
-    (node) => getComputedStyle(node).getPropertyValue("right"),
+    (node) => ((globalThis as any).ziranStyle ?? getComputedStyle)(node).getPropertyValue("right"),
     "0px"
   ),
   view(
@@ -261,8 +261,8 @@ export const variants = [
     `<div id="probe"><ScopedCssBaseline><span>Inside</span></ScopedCssBaseline><b>Outside</b></div>`,
     (node) =>
       [
-        getComputedStyle(node.querySelector("span")!).boxSizing,
-        getComputedStyle(node.querySelector("b")!).boxSizing
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node.querySelector("span")!).boxSizing,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node.querySelector("b")!).boxSizing
       ].join("/"),
     "border-box/content-box"
   ),
@@ -270,7 +270,7 @@ export const variants = [
     "Skeleton",
     "skeleton-hides-measuring-child",
     `<Skeleton id="probe" variant="rectangular"><button>Measure</button></Skeleton>`,
-    (node) => getComputedStyle(node.querySelector("button")!).visibility,
+    (node) => ((globalThis as any).ziranStyle ?? getComputedStyle)(node.querySelector("button")!).visibility,
     "hidden"
   ),
   view(
@@ -281,7 +281,7 @@ export const variants = [
       [
         node.getAttribute("aria-hidden"),
         node.querySelectorAll("title").length,
-        getComputedStyle(node).fontSize
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).fontSize
       ].join("/"),
     "true/0/20px"
   ),
@@ -289,7 +289,7 @@ export const variants = [
     "GlobalStyles",
     "remove-global-style-on-unmount",
     `<div>{show ? <GlobalStyles styles={{"#probe":{wordSpacing:"9px"}}} /> : null}<button id="probe" onClick={() => set(false)}>Clear</button></div>`,
-    (node) => getComputedStyle(node).getPropertyValue("word-spacing"),
+    (node) => ((globalThis as any).ziranStyle ?? getComputedStyle)(node).getPropertyValue("word-spacing"),
     ["9px", "0px"],
     {
       imports: ["useState"],

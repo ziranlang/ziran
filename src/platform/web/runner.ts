@@ -1,5 +1,6 @@
 import { decode, hasMountedService, type ZxProgram } from "../../zx/format.ts";
-import { Runtime, mount, settle, serviceHost } from "./runtime.ts";
+import { Runtime, settle, serviceHost } from "./runtime.ts";
+import type { SceneView } from "./ui.ts";
 import { useCExecutor, webBindings } from "./execution.ts";
 import { prepareNatives } from "./native.ts";
 
@@ -12,7 +13,8 @@ interface Service {
   attach?(
     runtime: Runtime,
     bytes: Uint8Array,
-    view: ReturnType<typeof mount>
+    view: SceneView,
+    exportAt: (module: number, index: number) => unknown
   ): Promise<void>;
   call?(request: string): ReturnType<NonNullable<Runtime["callService"]>>;
   callValue?(request: unknown, runtime: Runtime): unknown;
@@ -42,7 +44,7 @@ export async function openImage(
   const program = decode(bytes, bindings);
   const root = program.modules[program.root];
   const names = root.exports.map((e) => program.strings[e.name]);
-  const cExecutor = useCExecutor(program, bindings);
+  const cExecutor = useCExecutor(program, bindings, program.view >= 0);
   const services = new Map<string, Service>();
   let wasm: NativeHost | undefined;
   const resources = cExecutor
@@ -75,7 +77,7 @@ export async function openImage(
   }
   const host = serviceHost(program, () => runtime, lookup);
   const library = bindings.library;
-  let view: ReturnType<typeof mount> | undefined;
+  let view: SceneView | undefined;
   let closed = false;
   function dispose() {
     if (!closed) {
@@ -83,7 +85,7 @@ export async function openImage(
       view?.dispose();
       detachDocument?.();
       for (const service of services.values()) {
-        service.dispose();
+        service.dispose?.();
       }
       wasm?.dispose();
     }
@@ -105,7 +107,6 @@ export async function openImage(
       );
       Object.assign(runtime, {
         native: wasm.native,
-        pinch: wasm.pinch,
         nativeResource: wasm.resource,
         rgbaImage: wasm.rgbaImage,
         guestNative: wasm.guestNative
@@ -166,9 +167,12 @@ export async function openImage(
       }
     }
     if (program.view >= 0) {
-      view = mount(runtime);
+      view = wasm.ui(document.body, (error) => {
+        dispose();
+        reportError(error);
+      });
       if (mounted) {
-        await services.get("apps").attach(runtime, bytes, view);
+        await services.get("apps").attach(runtime, bytes, view, lookup);
       }
     }
   } catch (error) {

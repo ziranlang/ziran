@@ -46,7 +46,6 @@ struct Label {
 
 typedef struct {
   int parent;
-  size_t debug_count;
 } Block;
 
 typedef struct Emit Emit;
@@ -63,15 +62,12 @@ struct Emit {
   Loop *loop;
   Label *labels, *gotos;
   Block *scopes;
-  Words debug_locals;
   int block, blocks, block_capacity;
-  const size_t *lines;
-  size_t line_count;
 };
 
 static void lower_block(Emit *, LuaNode *);
 static uint32_t expression(Emit *, LuaNode *);
-static void mark_line(Emit *, size_t offset);
+static uint32_t entry(Emit *, int);
 
 static void *resize(void *p, size_t count, size_t size) {
   p = realloc(p, (count ? count : 1) * size);
@@ -173,7 +169,10 @@ static uint32_t string_index(Emit *e, const char *text, size_t length, int *asci
 static uint32_t string(Emit *e, const char *text, size_t length) {
   int ascii;
   uint32_t index = string_index(e, text, length, &ascii);
-  return ascii ? TEMP(e, STRING, index) : TEMP(e, LUA_STRING, index);
+  uint32_t value = TEMP(e, STRING, index);
+  /* Non-ASCII text needs the Lua byte string now; plain text converts when
+     a module entry first needs its bytes. */
+  return ascii ? value : TEMP(e, CALL, entry(e, LUA_LIB_LITERAL), value);
 }
 
 static uint32_t name_index(Emit *e, const char *text) {
@@ -197,14 +196,12 @@ static void enter_block(Emit *e) {
     e->scopes =
         scratch_array(e, e->scopes, e->blocks, e->block_capacity, sizeof *e->scopes);
   }
-  e->scopes[e->blocks] = (Block){e->block, e->debug_locals.count};
+  e->scopes[e->blocks] = (Block){e->block};
   e->block = e->blocks++;
 }
 
 static void leave_block(Emit *e) {
-  const Block *scope = &e->scopes[e->block];
-  e->debug_locals.count = scope->debug_count;
-  e->block = scope->parent;
+  e->block = e->scopes[e->block].parent;
 }
 
 static int block_visible(Emit *e, int label_block, int from) {
@@ -234,11 +231,6 @@ static void resolve_gotos(Emit *e) {
 
 /* Variables */
 
-static void debug_local(Emit *e, LuaVar *var) {
-  push(e, &e->debug_locals, name_index(e, var->name));
-  push(e, &e->debug_locals, (var->slot << 1) | (unsigned)var->captured);
-}
-
 static void declare(Emit *e, LuaVar *var, uint32_t value) {
   if (var->captured) {
     var->slot = e->locals++;
@@ -247,7 +239,6 @@ static void declare(Emit *e, LuaVar *var, uint32_t value) {
     var->slot = fresh(e);
     move(e, var->slot, value);
   }
-  debug_local(e, var);
 }
 
 /* The environment table rides in the closure's last capture as a cell, so
@@ -307,43 +298,56 @@ static uint32_t describe(Emit *e, LuaNode *n) {
   return index;
 }
 
-static uint32_t named_flags(Emit *e, LuaNode *callee, unsigned flags) {
-  uint32_t name = describe(e, callee);
-  return name == UINT32_MAX ? flags : ((name + 1) << 2) | flags;
+/* The slot of a ziran/lua module entry, as a value for CALL. */
+static uint32_t entry(Emit *e, int which) {
+  LuaModule *lua = e->module->lua;
+  return TEMP(e, GLOBAL_GET, (uint32_t)lua->library->index,
+              (uint32_t)lua->entries[which]->slot);
 }
 
+/* Error-message operand names travel as text values; none means the
+   module reports the value without a name. */
+static uint32_t name_value(Emit *e, LuaNode *n) {
+  uint32_t index = describe(e, n);
+  return index == UINT32_MAX ? nil(e) : TEMP(e, STRING, index);
+}
+
+/* Lowers a call as a ziran/lua module entry call. The plain entries hand
+   back the call's first result and the keep entries its whole pack; the
+   module expands a trailing pack argument, so multi-value adjustments stay
+   exact. */
 static uint32_t call(Emit *e, LuaNode *n, unsigned flags) {
-  Words args = {0};
+  int keep = flags & ZX_LUA_KEEP;
   uint32_t callee = 0, object = 0;
   if (n->kind == LUA_METHOD) {
     object = expression(e, n->a);
   } else {
     callee = expression(e, n->a);
   }
+  Words args = {0};
   for (LuaNode *arg = n->list; arg; arg = arg->next) {
     if (!arg->next && is_multiple(arg)) {
-      flags |= ZX_LUA_EXPAND;
       push(e, &args, arg->kind == LUA_VARARG ? e->varargs : call(e, arg, ZX_LUA_KEEP));
     } else {
       push(e, &args, expression(e, arg));
     }
   }
   Words all = {0};
-  uint32_t result = fresh(e);
-  push(e, &all, result);
-  push(e, &all, n->kind == LUA_METHOD ? flags : named_flags(e, n->a, flags));
+  push(e, &all, entry(e, keep ? (n->kind == LUA_METHOD ? LUA_LIB_METHOD_KEEP
+                                                       : LUA_LIB_CALL_KEEP)
+                              : (n->kind == LUA_METHOD ? LUA_LIB_METHOD
+                                                       : LUA_LIB_CALL)));
   if (n->kind == LUA_METHOD) {
     push(e, &all, object);
-    push(e, &all, name_index(e, n->text));
+    push(e, &all, string(e, n->text, n->length));
   } else {
     push(e, &all, callee);
+    push(e, &all, name_value(e, n->a));
   }
   for (size_t i = 0; i < args.count; i++) {
     push(e, &all, args.data[i]);
   }
-  emit_words(e, n->kind == LUA_METHOD ? ZX_OP_LUA_METHOD : ZX_OP_LUA_CALL, all.data,
-             all.count);
-  return result;
+  return temporary(e, ZX_OP_CALL, all.data, all.count);
 }
 
 /* Evaluates an expression that may produce several values. */
@@ -362,7 +366,7 @@ static void values(Emit *e, LuaNode *list, size_t count, uint32_t *out) {
     if (!n->next && is_multiple(n) && i + 1 < count) {
       uint32_t pack = multiple(e, n);
       for (size_t k = i; k < count; k++) {
-        out[k] = TEMP(e, LUA_SELECT, pack, (uint32_t)(k - i));
+        out[k] = TEMP(e, CALL, entry(e, LUA_LIB_SELECT), pack, number(e, (double)(k - i)));
       }
       return;
     }
@@ -380,33 +384,31 @@ static uint32_t function_value(Emit *e, LuaFunction *function);
 
 static uint32_t table(Emit *e, LuaNode *n) {
   Words items = {0}, pairs = {0};
-  unsigned flags = 0;
+  uint32_t positional = 0;
   for (LuaNode *field = n->list; field; field = field->next) {
     if (field->kind == LUA_ITEM) {
       if (!field->next && is_multiple(field->a)) {
-        flags |= ZX_LUA_EXPAND;
+        /* The pack rides in the argument list; the module expands it. */
         push(e, &items, multiple(e, field->a));
       } else {
         push(e, &items, expression(e, field->a));
       }
+      positional++;
     } else {
       push(e, &pairs, expression(e, field->a));
       push(e, &pairs, expression(e, field->b));
     }
   }
   Words all = {0};
-  uint32_t result = fresh(e);
-  push(e, &all, result);
-  push(e, &all, flags);
-  push(e, &all, (uint32_t)items.count);
+  push(e, &all, entry(e, LUA_LIB_TABLE));
+  push(e, &all, number(e, (double)positional));
   for (size_t i = 0; i < items.count; i++) {
     push(e, &all, items.data[i]);
   }
   for (size_t i = 0; i < pairs.count; i++) {
     push(e, &all, pairs.data[i]);
   }
-  emit_words(e, ZX_OP_LUA_TABLE, all.data, all.count);
-  return result;
+  return temporary(e, ZX_OP_CALL, all.data, all.count);
 }
 
 static void concat_operands(Emit *e, LuaNode *n, Words *out) {
@@ -463,9 +465,10 @@ static void logical_chain(Emit *e, LuaNode *n, uint32_t result, Words *exits) {
   }
   uint32_t test = result;
   if (n->kind == LUA_OR) {
-    test = TEMP(e, LUA_UNARY, ZX_LUA_NOT, result);
+    test = TEMP(e, CALL, entry(e, LUA_LIB_UNARY), number(e, (double)ZX_LUA_NOT),
+                result);
   } else if (!boolean_expression(n->a)) {
-    test = TEMP(e, LUA_TEST, result);
+    test = TEMP(e, CALL, entry(e, LUA_LIB_TEST), result);
   }
   push(e, exits, EMIT(e, BRANCH, test, 0));
   expression_into(e, n->b, result);
@@ -514,7 +517,7 @@ static uint32_t expression(Emit *e, LuaNode *n) {
   case LUA_STRING:
     return string(e, n->text, n->length);
   case LUA_VARARG:
-    return TEMP(e, LUA_SELECT, e->varargs, 0);
+    return TEMP(e, CALL, entry(e, LUA_LIB_SELECT), e->varargs, number(e, 0));
   case LUA_FUNCTION:
     return function_value(e, n->function);
   case LUA_TABLE:
@@ -524,24 +527,26 @@ static uint32_t expression(Emit *e, LuaNode *n) {
       Words operands = {0};
       concat_operands(e, n, &operands);
       Words all = {0};
-      uint32_t result = fresh(e);
-      push(e, &all, result);
+      push(e, &all, entry(e, LUA_LIB_CONCAT));
       for (size_t i = 0; i < operands.count; i++) {
         push(e, &all, operands.data[i]);
       }
-      emit_words(e, ZX_OP_LUA_CONCAT, all.data, all.count);
-      return result;
+      return temporary(e, ZX_OP_CALL, all.data, all.count);
     } else {
       uint32_t a = expression(e, n->a), b = expression(e, n->b);
       if (n->op >= LUA_COMPARE_BASE) {
-        return TEMP(e, LUA_COMPARE, (uint32_t)(n->op - LUA_COMPARE_BASE), a, b);
+        /* The op number rides as an argument so condition() can flip
+           equality and inequality by rewriting it in place. */
+        uint32_t op = number(e, (double)(n->op - LUA_COMPARE_BASE));
+        return TEMP(e, CALL, entry(e, LUA_LIB_COMPARE), op, a, b);
       }
-      return TEMP(e, LUA_ARITH, (uint32_t)n->op, a, b, describe(e, n->a),
-                  describe(e, n->b));
+      uint32_t left = name_value(e, n->a), right = name_value(e, n->b);
+      return TEMP(e, CALL, entry(e, LUA_LIB_ARITH), number(e, (double)n->op), a, b,
+                  left, right);
     }
   case LUA_UNARY: {
     uint32_t a = expression(e, n->a);
-    return TEMP(e, LUA_UNARY, (uint32_t)n->op, a);
+    return TEMP(e, CALL, entry(e, LUA_LIB_UNARY), number(e, (double)n->op), a);
   }
   case LUA_AND:
   case LUA_OR:
@@ -552,11 +557,11 @@ static uint32_t expression(Emit *e, LuaNode *n) {
     return TEMP(e, CAPTURE_GET, (uint32_t)n->upvalue);
   case LUA_GLOBAL: {
     uint32_t key = string(e, n->text, n->length);
-    return TEMP(e, LUA_INDEX, environment(e), key, UINT32_MAX);
+    return TEMP(e, CALL, entry(e, LUA_LIB_INDEX), environment(e), key, nil(e));
   }
   case LUA_INDEX: {
     uint32_t object = expression(e, n->a), key = expression(e, n->b);
-    return TEMP(e, LUA_INDEX, object, key, describe(e, n->a));
+    return TEMP(e, CALL, entry(e, LUA_LIB_INDEX), object, key, name_value(e, n->a));
   }
   case LUA_CALL:
   case LUA_METHOD:
@@ -591,16 +596,27 @@ static void condition(Emit *e, LuaNode *n, int when_true, Words *exits) {
   }
   uint32_t test = expression(e, n);
   if (when_true) {
-    /* Only equality has an exact inverse even with NaN and metamethods. */
+    /* Only equality has an exact inverse even with NaN and metamethods.
+       The compare's op number is the NUMBER instruction right before the
+       call; flip its bits between the two outcomes. */
     if (n->kind == LUA_BINARY && (n->op == LUA_COMPARE_BASE + ZX_LUA_EQ ||
                                   n->op == LUA_COMPARE_BASE + ZX_LUA_NE)) {
-      ZxInstruction *compare = &output(e)->code[here(e) - 1];
-      compare->args[1] = n->op == LUA_COMPARE_BASE + ZX_LUA_EQ ? ZX_LUA_NE : ZX_LUA_EQ;
+      ZxInstruction *call = &output(e)->code[here(e) - 1];
+      /* The compare's op number is the NUMBER [register, low, high] right
+         before the call, referenced by the call's third operand. */
+      ZxInstruction *op = &output(e)->code[here(e) - 2];
+      if (call->op != ZX_OP_CALL || op->op != ZX_OP_NUMBER ||
+          op->args[0] != call->args[2]) {
+        zx_error("Lua compare lowering invariant broken");
+      }
+      /* 0.0 selects equality and 1.0 inequality. */
+      op->args[2] = n->op == LUA_COMPARE_BASE + ZX_LUA_EQ ? 0x3FF00000 : 0;
     } else {
-      test = TEMP(e, LUA_UNARY, ZX_LUA_NOT, test);
+      test = TEMP(e, CALL, entry(e, LUA_LIB_UNARY), number(e, (double)ZX_LUA_NOT),
+                  test);
     }
   } else if (!boolean_expression(n)) {
-    test = TEMP(e, LUA_TEST, test);
+    test = TEMP(e, CALL, entry(e, LUA_LIB_TEST), test);
   }
   push(e, exits, EMIT(e, BRANCH, test, 0));
 }
@@ -622,7 +638,7 @@ static void assign(Emit *e, LuaNode *target, uint32_t object, uint32_t key,
     break;
   case LUA_GLOBAL:
   case LUA_INDEX:
-    EMIT(e, LUA_SET_INDEX, object, key, value);
+    TEMP(e, CALL, entry(e, LUA_LIB_SET_INDEX), object, key, value, nil(e));
     break;
   default:
     error_at(e, target->start, "%s", "cannot assign here");
@@ -688,7 +704,6 @@ static void local_statement(Emit *e, LuaNode *n) {
   if (n->vars && !n->vars->next && !n->vars->captured && n->list && !n->list->next) {
     n->vars->slot = fresh(e);
     expression_into(e, n->list, n->vars->slot);
-    debug_local(e, n->vars);
     return;
   }
   size_t count = 0;
@@ -708,7 +723,6 @@ static void local_statement(Emit *e, LuaNode *n) {
       declare(e, v, results[i]);
     } else {
       move(e, v->slot, results[i]);
-      debug_local(e, v);
     }
   }
 }
@@ -738,54 +752,49 @@ static void local_function(Emit *e, LuaNode *n) {
     var->slot = fresh(e);
     move(e, var->slot, function_value(e, n->list->function));
   }
-  debug_local(e, var);
 }
 
-/* return f(...) reuses the caller's C stack: the callee becomes a tail-call
-   request that zx_call_values follows. */
+/* return f(...) reuses the caller's C stack: the module entry returns a
+   tail-call request that zx_call_values follows. */
 static void tail_call(Emit *e, LuaNode *n) {
-  Words all = {0};
-  unsigned flags = 0;
-  uint32_t callee, result = 0;
-  uint32_t object = 0;
+  Words args = {0};
+  uint32_t object = 0, callee = 0;
   if (n->kind == LUA_METHOD) {
     object = expression(e, n->a);
-    callee =
-        TEMP(e, LUA_INDEX, object, string(e, n->text, n->length), describe(e, n->a));
   } else {
     callee = expression(e, n->a);
   }
-  Words args = {0};
-  if (n->kind == LUA_METHOD) {
-    push(e, &args, object);
-  }
   for (LuaNode *arg = n->list; arg; arg = arg->next) {
     if (!arg->next && is_multiple(arg)) {
-      flags |= ZX_LUA_EXPAND;
       push(e, &args, multiple(e, arg));
     } else {
       push(e, &args, expression(e, arg));
     }
   }
-  result = fresh(e);
-  push(e, &all, result);
-  push(e, &all,
-       n->kind == LUA_METHOD ? named_flags(e, n, flags | ZX_LUA_RECEIVER)
-                             : named_flags(e, n->a, flags));
-  push(e, &all, callee);
+  Words all = {0};
+  push(e, &all, entry(e, n->kind == LUA_METHOD ? LUA_LIB_METHOD_TAIL : LUA_LIB_TAIL));
+  if (n->kind == LUA_METHOD) {
+    push(e, &all, object);
+    push(e, &all, string(e, n->text, n->length));
+  } else {
+    push(e, &all, callee);
+    push(e, &all, name_value(e, n->a));
+  }
   for (size_t i = 0; i < args.count; i++) {
     push(e, &all, args.data[i]);
   }
-  emit_words(e, ZX_OP_LUA_TAILCALL, all.data, all.count);
+  uint32_t result = temporary(e, ZX_OP_CALL, all.data, all.count);
   EMIT(e, RETURN, result);
 }
 
 static void return_statement(Emit *e, LuaNode *n) {
   if (e->is_chunk && !e->runtime_chunk) {
     if (n->list) {
-      uint32_t value = is_multiple(n->list) && n->list->kind != LUA_VARARG
-                           ? TEMP(e, LUA_SELECT, multiple(e, n->list), 0)
-                           : expression(e, n->list);
+      uint32_t value =
+          is_multiple(n->list) && n->list->kind != LUA_VARARG
+              ? TEMP(e, CALL, entry(e, LUA_LIB_SELECT), multiple(e, n->list),
+                     number(e, 0))
+              : expression(e, n->list);
       for (LuaNode *rest = n->list->next; rest; rest = rest->next) {
         expression(e, rest);
       }
@@ -797,7 +806,7 @@ static void return_statement(Emit *e, LuaNode *n) {
     return;
   }
   if (!n->list) {
-    EMIT(e, RETURN, TEMP(e, LUA_VALUES, 0));
+    EMIT(e, RETURN, TEMP(e, CALL, entry(e, LUA_LIB_VALUES)));
     return;
   }
   if (!n->list->next && (n->list->kind == LUA_CALL || n->list->kind == LUA_METHOD)) {
@@ -811,24 +820,15 @@ static void return_statement(Emit *e, LuaNode *n) {
     return;
   }
   Words all = {0};
-  unsigned flags = 0;
-  uint32_t result = fresh(e);
-  Words items = {0};
+  push(e, &all, entry(e, LUA_LIB_VALUES));
   for (LuaNode *v = n->list; v; v = v->next) {
     if (!v->next && is_multiple(v)) {
-      flags |= ZX_LUA_EXPAND;
-      push(e, &items, multiple(e, v));
+      push(e, &all, multiple(e, v));
     } else {
-      push(e, &items, expression(e, v));
+      push(e, &all, expression(e, v));
     }
   }
-  push(e, &all, result);
-  push(e, &all, flags);
-  for (size_t i = 0; i < items.count; i++) {
-    push(e, &all, items.data[i]);
-  }
-  emit_words(e, ZX_OP_LUA_VALUES, all.data, all.count);
-  EMIT(e, RETURN, result);
+  EMIT(e, RETURN, temporary(e, ZX_OP_CALL, all.data, all.count));
 }
 
 static void enter_loop(Emit *e, Loop *loop) {
@@ -880,7 +880,6 @@ static void if_statement(Emit *e, LuaNode *n) {
 static void while_statement(Emit *e, LuaNode *n) {
   Loop loop;
   uint32_t start = here(e);
-  mark_line(e, n->a->start);
   Words exits = {0};
   condition(e, n->a, 0, &exits);
   enter_loop(e, &loop);
@@ -896,7 +895,6 @@ static void repeat_statement(Emit *e, LuaNode *n) {
   enter_loop(e, &loop);
   enter_block(e);
   lower_block(e, n->b->a);
-  mark_line(e, n->a->start);
   Words repeat = {0};
   condition(e, n->a, 0, &repeat);
   leave_block(e);
@@ -912,10 +910,7 @@ static uint32_t for_number(Emit *e, LuaNode *n, uint32_t operand) {
     return number(e, n->number);
   }
   uint32_t value = expression(e, n);
-  LuaModule *lua = e->module->lua;
-  uint32_t function = TEMP(e, GLOBAL_GET, (uint32_t)lua->library->index,
-                           (uint32_t)lua->for_number->slot);
-  return TEMP(e, LUA_CALL, ZX_LUA_KEEP, function, value, number(e, operand));
+  return TEMP(e, CALL, entry(e, LUA_LIB_FOR_NUMBER), value, number(e, operand));
 }
 
 static void numeric_for(Emit *e, LuaNode *n) {
@@ -956,11 +951,12 @@ static void generic_for(Emit *e, LuaNode *n) {
   move(e, control, state[2]);
   Loop loop;
   uint32_t top = here(e);
-  mark_line(e, n->start);
-  uint32_t results = fresh(e);
-  EMIT(e, LUA_CALL, results, ZX_LUA_KEEP, state[0], state[1], control);
-  uint32_t first = TEMP(e, LUA_SELECT, results, 0);
-  uint32_t more = TEMP(e, LUA_COMPARE, ZX_LUA_NE, first, nil(e));
+  uint32_t results = TEMP(e, CALL, entry(e, LUA_LIB_CALL_KEEP), state[0], nil(e),
+                          state[1], control);
+  uint32_t first = TEMP(e, CALL, entry(e, LUA_LIB_SELECT), results, number(e, 0));
+  uint32_t more =
+      TEMP(e, CALL, entry(e, LUA_LIB_COMPARE), number(e, (double)ZX_LUA_NE), first,
+           nil(e));
   uint32_t exit = EMIT(e, BRANCH, more, 0);
   move(e, control, first);
   enter_loop(e, &loop);
@@ -978,36 +974,7 @@ static void generic_for(Emit *e, LuaNode *n) {
   leave_loop(e, &loop, here(e));
 }
 
-static uint32_t source_line(Emit *e, size_t offset) {
-  size_t low = 0, high = e->line_count;
-  while (high - low > 1) {
-    size_t middle = (low + high) / 2;
-    if (e->lines[middle] <= offset) {
-      low = middle;
-    } else {
-      high = middle;
-    }
-  }
-  return (uint32_t)(low + 1);
-}
-
-static void debug_scope(Emit *e, uint32_t line) {
-  uint32_t scope[e->debug_locals.count + 2];
-  scope[0] = line;
-  scope[1] = here(e);
-  if (e->debug_locals.count) {
-    memcpy(scope + 2, e->debug_locals.data,
-           e->debug_locals.count * sizeof *e->debug_locals.data);
-  }
-  emit_words(e, ZX_OP_LUA_DEBUG_SCOPE, scope, e->debug_locals.count + 2);
-}
-
-static void mark_line(Emit *e, size_t offset) {
-  debug_scope(e, source_line(e, offset));
-}
-
 static void statement(Emit *e, LuaNode *n) {
-  mark_line(e, n->start);
   switch (n->kind) {
   case LUA_LOCAL_STATEMENT:
     local_statement(e, n);
@@ -1120,7 +1087,7 @@ static void finish_function(Emit *e) {
   if (e->is_chunk && !e->runtime_chunk) {
     EMIT(e, RETURN, nil(e));
   } else {
-    EMIT(e, RETURN, TEMP(e, LUA_VALUES, 0));
+    EMIT(e, RETURN, TEMP(e, CALL, entry(e, LUA_LIB_VALUES)));
   }
   resolve_gotos(e);
   ZxFunction *fn = output(e);
@@ -1128,16 +1095,6 @@ static void finish_function(Emit *e) {
   fn->locals = e->locals;
   /* One extra capture: the environment cell every function shares. */
   fn->captures = (uint32_t)e->source->nupvalues + 1;
-}
-
-static void function_debug_info(Emit *e) {
-  Words info = {0};
-  push(e, &info, e->is_chunk ? 0 : source_line(e, e->source->start));
-  push(e, &info, e->is_chunk ? 0 : source_line(e, e->source->end));
-  for (LuaUpvalue *upvalue = e->source->upvalues; upvalue; upvalue = upvalue->next) {
-    push(e, &info, name_index(e, upvalue->var->name));
-  }
-  emit_words(e, ZX_OP_LUA_DEBUG_INFO, info.data, info.count);
 }
 
 static void prologue(Emit *e) {
@@ -1148,21 +1105,16 @@ static void prologue(Emit *e) {
       declare(e, param, argument);
     } else {
       param->slot = argument;
-      debug_local(e, param);
     }
   }
   if (e->source->vararg) {
     e->varargs = TEMP(e, VARARGS, (uint32_t)e->source->nparams);
   }
-  debug_scope(e, 0);
 }
 
 static uint32_t function_value(Emit *e, LuaFunction *function) {
   Emit child;
   start_function(&child, e->frontend, e->module, function, 0, e->scratch);
-  child.lines = e->lines;
-  child.line_count = e->line_count;
-  function_debug_info(&child);
   prologue(&child);
   lower_block(&child, function->body);
   finish_function(&child);
@@ -1236,20 +1188,6 @@ void lua_lower(Frontend *f, SourceModule *m, int runtime_chunk) {
   Arena scratch = {0};
   start_function(&e, f, m, lua->chunk, 1, runtime_chunk ? &f->arena : &scratch);
   e.runtime_chunk = runtime_chunk;
-  size_t capacity = 1, count = 1;
-  for (size_t i = 0; i < m->source.length; i++) {
-    capacity += m->source.text[i] == '\n';
-  }
-  size_t *lines = scratch_array(&e, NULL, 0, capacity, sizeof *lines);
-  lines[0] = 0;
-  for (size_t i = 0; i < m->source.length; i++) {
-    if (m->source.text[i] == '\n') {
-      lines[count++] = i + 1;
-    }
-  }
-  e.lines = lines;
-  e.line_count = count;
-  function_debug_info(&e);
   ZxModule *module = &p->modules[m->index];
   module->init = e.index;
   module->slots = MODULE_SLOTS;

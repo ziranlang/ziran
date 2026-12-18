@@ -1,361 +1,563 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Projects, ziran.toml manifests, locks, packages and per-target builds.">
-  <title>Packaging — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/packaging"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="Packaging — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
-<link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218">
-<link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="description"
+      content="Projects, ziran.toml manifests, locks, packages and per-target builds."
+    />
+    <title>Packaging — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/packaging" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Packaging — Ziran docs" />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
-<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
-  <div class="site-header-inner">
-    <a class="site-brand" href="../index.html" aria-label="Ziran home">
-      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-      <span>Ziran</span>
-    </a>
-    <button
-      type="button"
-      class="menu-button"
-      aria-expanded="false"
-      aria-controls="primary-nav"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 6h18M3 12h18M3 18h18" />
-      </svg>
-      Menu
-    </button>
-    <nav class="header-nav" id="primary-nav" aria-label="Primary">
-      <a href="../index.html">Home</a>
-      <a href="../get-started.html">Get started</a>
-      <a href="../examples.html">Examples</a>
-      <a href="../ui.html">UI</a>
-      <a href="../docs.html" aria-current="page">Docs</a>
-      <a href="../coverage.html">Coverage</a>
-      <a href="../core.html">Core</a>
-      <a href="../benchmarks.html">Benchmarks</a>
-      <a href="../showcase.html">Showcase</a>
-      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-        >Gitea <span aria-hidden="true">↗</span></a
-      >
-    </nav>
-    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-      <label title="Light theme">
-        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="4" />
-          <path
-            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-          />
-        </svg>
-      </label>
-      <label title="Use system theme">
-        <input
-          type="radio"
-          name="site-theme"
-          value="system"
-          aria-label="System theme"
-          checked
-        />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="2.5" y="4" width="19" height="13" rx="2" />
-          <path d="M12 17v3m-4 0h8" />
-        </svg>
-      </label>
-      <label title="Dark theme">
-        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-        </svg>
-      </label>
-    </div>
-  </div>
-</header>
-<main id="main" class="article-layout">
-  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="packaging">Packaging</h1><p>Projects, ziran.toml manifests, locks, packages and per-target builds.</p></div>
-  <div class="article-grid"><article class="article-body">
-<p>Declare the entry point, identity and dependencies in <code>ziran.toml</code>.
-Build one image for <a href="architecture.html#native-compilation">native</a>, web and Android.</p>
-<pre><code class="language-sh">./ziran build examples/counter.tsx -o build/counter.zx
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html" aria-current="page">Docs</a>
+          <a href="../zx.html">Specification</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1 id="packaging">Packaging</h1>
+        <p>Projects, ziran.toml manifests, locks, packages and per-target builds.</p>
+      </div>
+      <div class="article-grid">
+        <article class="article-body">
+          <p>
+            Declare the entry point, identity and dependencies in
+            <code>ziran.toml</code>. Build one image for
+            <a href="architecture.html#native-compilation">native</a>, web and Android.
+          </p>
+          <pre><code class="language-sh">./ziran build examples/counter.tsx -o build/counter.zx
 ./ziran build build/counter.zx --target native -o build/counter
 ./ziran build build/counter.zx --target web -o build/counter-web
 ./android/build.sh build build/counter.zx
 </code></pre>
-<p>The Android script uses the SDK and NDK, builds the native providers listed by
-the linked app and signs a development APK by default. Projects can supply an
-Android manifest and resources through <code>ZIRAN_ANDROID_MANIFEST</code> and
-<code>ZIRAN_ANDROID_RES</code>. Use the app's own Android build script when it has one.
-Rebuild previously generated scene images from their original source on the
-current compiler. Keep the package ID, Android application ID and app signing
-identity when upgrading an existing installation.</p>
-<p>Direct and F-Droid builds support <code>ZIRAN_ANDROID_COMPRESSION=maximum</code>, which
-uses <code>7z</code> for stronger compression of the app image, DEX and native libraries.
-The default is <code>ZIRAN_ANDROID_COMPRESSION=standard</code>.</p>
-<p>Set <code>ZIRAN_ANDROID_EDITION=gplay</code> to build with Google Play Billing using
-Gradle 8.13. Set <code>ZIRAN_ANDROID_GRADLE</code> to the Gradle executable if needed.
-For an unsigned Play bundle, use build mode with <code>ZIRAN_ANDROID_SIGNING=unsigned</code>
-and set <code>ZIRAN_ANDROID_BUNDLE</code> to the output <code>.aab</code> path.</p>
-<p>An optional <code>ZIRAN_ANDROID_RECEIPT</code> names a JSON file relative to the staged
-assets directory. The builder adds the linked <code>app.zx</code> file name, byte count
-and SHA-256 under <code>runtime</code> and preserves the other receipt fields.</p>
-<h2 id="project-dependencies">Project dependencies</h2>
-<p>Add <code>[dependencies]</code> to the project's <code>ziran.toml</code>. The table maps published
-names to <code>latest</code> or an exact 40-character Git commit from the registry.</p>
-<pre><code class="language-toml">[dependencies]
+          <p>
+            The Android script uses the SDK and NDK, builds the native providers listed
+            by the linked app and signs a development APK by default. Projects can
+            supply an Android manifest and resources through
+            <code>ZIRAN_ANDROID_MANIFEST</code> and <code>ZIRAN_ANDROID_RES</code>. Use
+            the app's own Android build script when it has one. Rebuild previously
+            generated scene images from their original source on the current compiler.
+            Keep the package ID, Android application ID and app signing identity when
+            upgrading an existing installation.
+          </p>
+          <p>
+            Direct and F-Droid builds support
+            <code>ZIRAN_ANDROID_COMPRESSION=maximum</code>, which uses
+            <code>7z</code> for stronger compression of the app image, DEX and native
+            libraries. The default is <code>ZIRAN_ANDROID_COMPRESSION=standard</code>.
+          </p>
+          <p>
+            Set <code>ZIRAN_ANDROID_EDITION=gplay</code> to build with Google Play
+            Billing using Gradle 8.13. Set <code>ZIRAN_ANDROID_GRADLE</code> to the
+            Gradle executable if needed. For an unsigned Play bundle, use build mode
+            with <code>ZIRAN_ANDROID_SIGNING=unsigned</code> and set
+            <code>ZIRAN_ANDROID_BUNDLE</code> to the output <code>.aab</code> path.
+          </p>
+          <p>
+            An optional <code>ZIRAN_ANDROID_RECEIPT</code> names a JSON file relative to
+            the staged assets directory. The builder adds the linked
+            <code>app.zx</code> file name, byte count and SHA-256 under
+            <code>runtime</code> and preserves the other receipt fields.
+          </p>
+          <h2 id="project-dependencies">Project dependencies</h2>
+          <p>
+            Add <code>[dependencies]</code> to the project's <code>ziran.toml</code>.
+            The table maps published names to <code>latest</code> or an exact
+            40-character Git commit from the registry.
+          </p>
+          <pre><code class="language-toml">[dependencies]
 &quot;ziran/mui&quot; = &quot;latest&quot;
 &quot;ziran/i18n&quot; = &quot;7d8816d636f35eaf903d95f0052de232c8756167&quot;
 </code></pre>
-<p><code>[imports]</code> maps exact source specifiers to SDK packages or individual entries.
-Each target must exist in the locked graph. A bare name does not cover its
-subpaths. The compiler, linker and installed declaration checker use the same
-mapping for imports, re-exports, type references and literal <code>import()</code> calls.</p>
-<pre><code class="language-toml">[imports]
+          <p>
+            <code>[imports]</code> maps exact source specifiers to SDK packages or
+            individual entries. Each target must exist in the locked graph. A bare name
+            does not cover its subpaths. The compiler, linker and installed declaration
+            checker use the same mapping for imports, re-exports, type references and
+            literal <code>import()</code> calls.
+          </p>
+          <pre><code class="language-toml">[imports]
 react = &quot;ziran/react&quot;
 &quot;react-dom&quot; = &quot;ziran/react/dom&quot;
 &quot;react-dom/client&quot; = &quot;ziran/react/client&quot;
 </code></pre>
-<p><code>[globals]</code> supplies names that existing code uses without importing them.
-Each name maps to the package entry that exports it. A project source that
-uses the name and does not declare it receives that export, together with a
-type or namespace types exported under the same name. A local declaration
-takes precedence. Sources inside installed packages always import explicitly.</p>
-<pre><code class="language-toml">[globals]
+          <p>
+            <code>[globals]</code> supplies names that existing code uses without
+            importing them. Each name maps to the package entry that exports it. A
+            project source that uses the name and does not declare it receives that
+            export, together with a type or namespace types exported under the same
+            name. A local declaration takes precedence. Sources inside installed
+            packages always import explicitly.
+          </p>
+          <pre><code class="language-toml">[globals]
 homedir = &quot;ziran/process/os&quot;
 </code></pre>
-<p>For an SDK under development, <code>[sources]</code> can name Git repositories relative to
-the project, for example <code>"ziran/react" = "../../../modules/react"</code>. Supply exact
-commits in <code>[dependencies]</code> for these packages and for any of their peers marked
-<code>latest</code>. Transitive exact pins come from <code>zx-package.json</code>. Both <code>update</code> and
-<code>install</code> read committed files at those revisions into the managed package cache.
-The lock records their SHA-256 hashes. A fully source-pinned graph installs
-offline when the specified Git objects are available. Use published dependencies
-for projects that will themselves be published to the registry.</p>
-<p>Run <code>ziran update</code> from the app directory. It takes one snapshot of the
-registry’s latest index per package owner. Each index entry names an
-exact commit and the SHA-256 of that commit’s manifest. Published packages
-specify exact transitive commits.
-If two packages request incompatible commits of the same module, update
-reports the conflict and preserves the previous installation.</p>
-<p>When a module changes its package name, pass <code>--retire-latest OWNER/OLD-NAME</code>
-to <code>tools/packages/cohort.py publish</code> for the cohort with the new name. The
-same latest index generation adds the new package and removes the old entry.
-Existing lockfiles can still install their exact old versions. Use <code>--dry-run</code>
-to check the current cohort and see the planned retirement.</p>
-<p>Commit <code>ziran.toml</code> and <code>ziran.lock</code>. The project's <code>.gitignore</code> should contain
-these entries.</p>
-<pre><code class="language-gitignore">/modules/
+          <p>
+            For an SDK under development, <code>[sources]</code> can name Git
+            repositories relative to the project, for example
+            <code>"ziran/react" = "../../../modules/react"</code>. Supply exact commits
+            in <code>[dependencies]</code> for these packages and for any of their peers
+            marked <code>latest</code>. Transitive exact pins come from
+            <code>zx-package.json</code>. Both <code>update</code> and
+            <code>install</code> read committed files at those revisions into the
+            managed package cache. The lock records their SHA-256 hashes. A fully
+            source-pinned graph installs offline when the specified Git objects are
+            available. Use published dependencies for projects that will themselves be
+            published to the registry.
+          </p>
+          <p>
+            Run <code>ziran update</code> from the app directory. It takes one snapshot
+            of the registry’s latest index per package owner. Each index entry names an
+            exact commit and the SHA-256 of that commit’s manifest. Published packages
+            specify exact transitive commits. If two packages request incompatible
+            commits of the same module, update reports the conflict and preserves the
+            previous installation.
+          </p>
+          <p>
+            When a module changes its package name, pass
+            <code>--retire-latest OWNER/OLD-NAME</code> to
+            <code>tools/packages/cohort.py publish</code> for the cohort with the new
+            name. The same latest index generation adds the new package and removes the
+            old entry. Existing lockfiles can still install their exact old versions.
+            Use <code>--dry-run</code> to check the current cohort and see the planned
+            retirement.
+          </p>
+          <p>
+            Commit <code>ziran.toml</code> and <code>ziran.lock</code>. The project's
+            <code>.gitignore</code> should contain these entries.
+          </p>
+          <pre><code class="language-gitignore">/modules/
 /ziran.local.toml
 </code></pre>
-<p>Run <code>ziran install</code> after cloning or changing branches. CI should run the same
-command before compilation. Ziran downloads the exact locked revisions and
-checks each manifest, ZX image, declaration, host file and asset with SHA-256
-before replacing <code>modules/</code>. A package with a single entry image installs as
-<code>modules/OWNER/NAME.zx</code>, such as <code>modules/ziran/audio.zx</code>. A package with
-multiple images keeps its own folder, for example <code>modules/ziran/love/love.zx</code>
-and <code>modules/ziran/love/ui.zx</code>. Imports keep their published names, including
-<code>ziran/audio</code> and <code>ziran/love/ui</code>.
-Declarations, manifests, assets and platform provider inputs live in the
-lock-addressed project cache. The compiler links the installed ZX images
-directly; it resolves language declarations and host build inputs from that
-cache. The inspector presents language-agnostic ZX identities such as
-<code>modules/ziran/audio.zx</code>, with C source origins or C host bindings when recorded.
-Stored linker IDs and language declarations are compatibility metadata, not
-module implementation labels.
-A <code>modules/</code> installed with another
-layout reads as out of date until <code>ziran install</code> replaces it. Build and run use
-the installed files offline.
-Downloads stage under the project’s external cache in
-<code>${XDG_CACHE_HOME:-$HOME/.cache}/ziran/projects/</code>.
-<code>ziran clean</code> preserves installed package inputs while removing build output.
-The package commands need <code>curl</code> and <code>tar</code>. For private packages, set
-<code>ZIRAN_GITEA_TOKEN</code> or put a read token in
-<code>${XDG_CONFIG_HOME:-$HOME/.config}/ziran/package-token</code>.</p>
-<p>Import core UI bindings and host calls such as <code>focus</code>, <code>KeyEvent</code>, <code>service</code>
-and <code>native</code> from <code>ziran</code>. The <code>ziran/ui</code> and <code>ziran/host</code> names identify
-published packages. Use an explicit entry such as <code>ziran/ui/popover</code> if a
-package has no default entry.</p>
-<p>Compiled entries share dependencies by their module paths within the installed
-package layout. A shared module initializes once, preserving its exported state,
-function and resource identities. Linking conflicting compiled copies fails.</p>
-<p>When building an application, the linker follows its entry exports, initializer
-side effects and live references through source and compiled modules. It drops
-unused declarations and compacts the module, function, string and resource
-tables. A regular library keeps its public interfaces for future importers.</p>
-<p>Build a library with <code>./ziran build feature.tsx --external-packages -o feature.zx</code>
-to leave package implementations to the importing app. Distribute <code>feature.zx</code>
-with <code>feature.zx.d.ts</code>. The library retains relative imports and resources and
-records the names and types of the package exports it needs. The host resolves
-those entries using its own package configuration at link time. Missing or
-incompatible exports fail the build. This form requires a source entry with
-named exports and cannot run independently.</p>
-<p>Import a published entry as <code>ziran/mui/checkbox</code>. A package name by itself
-selects its <code>index</code> entry, an entry named after the package slug, or its only
-entry. A published resource keeps its path and extension, for example
-<code>import "ziran/mui/foundation.css"</code>. A published type source can be imported
-with <code>import type</code>. The Ziran compiler resolves declarations from the managed
-cache; standalone TypeScript tooling needs declaration paths mapped to that
-cache rather than the image-only <code>modules/</code> directory.</p>
-<h2 id="local-module-development">Local module development</h2>
-<p>Run <code>ziran link ziran/mui /path/to/ziran/modules/mui</code> to use an unpublished
-checkout locally. Links live in <code>[links]</code> in <code>ziran.local.toml</code>, and build and
-run print each active link. Linking an already locked package preserves its
-published lock entry, which <code>ziran unlink ziran/mui</code> can use again.</p>
-<p>When you run <code>ziran update</code>, directly declared <code>latest</code> dependencies with an
-active link are resolved from their <code>zx-package.json</code> and marked as local in
-<code>ziran.lock</code>. Use this to pick up new dependencies in a linked checkout. For a
-package that has yet to be published, declare it as <code>latest</code> in <code>[dependencies]</code>
-and link its checkout to resolve it immediately. <code>ziran install</code> rejects locks
-with local entries. Before committing a lock, unlink the package and run
-<code>ziran update</code> against its published version.</p>
-<h2 id="c-providers-in-packages">C providers in packages</h2>
-<p>Linux, Android and web builds resolve C providers from the project lock.
-The compiler verifies the provider descriptor and its bundled host files.
-Publish reusable app entries and their host providers through the app’s
-Gitea namespace. Installed application services use their public app IDs.
-For a prebuilt ZX image outside the project, pass <code>--sdk-from SOURCE</code> to
-locate the original project's lock. The Android wrapper supplies this path
-when it builds from application source.</p>
-<p>Use <code>[entries.android]</code> in <code>ziran.toml</code> to select an Android-only service
-descriptor from an installed dependency. The path starts with <code>owner/package</code>.
-The compiler verifies the descriptor and its sources against the package lock.
-Other targets leave this service unavailable.</p>
-<pre><code class="language-toml">[entries.android]
+          <p>
+            Run <code>ziran install</code> after cloning or changing branches. CI should
+            run the same command before compilation. Ziran downloads the exact locked
+            revisions and checks each manifest, ZX image, declaration, host file and
+            asset with SHA-256 before replacing <code>modules/</code>. A package with a
+            single entry image installs as <code>modules/OWNER/NAME.zx</code>, such as
+            <code>modules/ziran/audio.zx</code>. A package with multiple images keeps
+            its own folder, for example <code>modules/ziran/love/love.zx</code> and
+            <code>modules/ziran/love/ui.zx</code>. Imports keep their published names,
+            including <code>ziran/audio</code> and <code>ziran/love/ui</code>.
+            Declarations, manifests, assets and platform provider inputs live in the
+            lock-addressed project cache. The compiler links the installed ZX images
+            directly; it resolves language declarations and host build inputs from that
+            cache. The inspector presents language-agnostic ZX identities such as
+            <code>modules/ziran/audio.zx</code>, with C source origins or C host
+            bindings when recorded. Stored linker IDs and language declarations are
+            compatibility metadata, not module implementation labels. A
+            <code>modules/</code> installed with another layout reads as out of date
+            until <code>ziran install</code> replaces it. Build and run use the
+            installed files offline. Downloads stage under the project’s external cache
+            in <code>${XDG_CACHE_HOME:-$HOME/.cache}/ziran/projects/</code>.
+            <code>ziran clean</code> preserves installed package inputs while removing
+            build output. The package commands need <code>curl</code> and
+            <code>tar</code>. For private packages, set
+            <code>ZIRAN_GITEA_TOKEN</code> or put a read token in
+            <code>${XDG_CONFIG_HOME:-$HOME/.config}/ziran/package-token</code>.
+          </p>
+          <p>
+            Import core UI bindings and host calls such as <code>focus</code>,
+            <code>KeyEvent</code>, <code>service</code> and <code>native</code> from
+            <code>ziran</code>. The <code>ziran/ui</code> and
+            <code>ziran/host</code> names identify published packages. Use an explicit
+            entry such as <code>ziran/ui/popover</code> if a package has no default
+            entry.
+          </p>
+          <p>
+            Compiled entries share dependencies by their module paths within the
+            installed package layout. A shared module initializes once, preserving its
+            exported state, function and resource identities. Linking conflicting
+            compiled copies fails.
+          </p>
+          <p>
+            When building an application, the linker follows its entry exports,
+            initializer side effects and live references through source and compiled
+            modules. It drops unused declarations and compacts the module, function,
+            string and resource tables. A regular library keeps its public interfaces
+            for future importers.
+          </p>
+          <p>
+            Build a library with
+            <code>./ziran build feature.tsx --external-packages -o feature.zx</code> to
+            leave package implementations to the importing app. Distribute
+            <code>feature.zx</code> with <code>feature.zx.d.ts</code>. The library
+            retains relative imports and resources and records the names and types of
+            the package exports it needs. The host resolves those entries using its own
+            package configuration at link time. Missing or incompatible exports fail the
+            build. This form requires a source entry with named exports and cannot run
+            independently.
+          </p>
+          <p>
+            Import a published entry as <code>ziran/mui/checkbox</code>. A package name
+            by itself selects its <code>index</code> entry, an entry named after the
+            package slug, or its only entry. A published resource keeps its path and
+            extension, for example <code>import "ziran/mui/foundation.css"</code>. A
+            published type source can be imported with <code>import type</code>. The
+            Ziran compiler resolves declarations from the managed cache; standalone
+            TypeScript tooling needs declaration paths mapped to that cache rather than
+            the image-only <code>modules/</code> directory.
+          </p>
+          <h2 id="local-module-development">Local module development</h2>
+          <p>
+            Run <code>ziran link ziran/mui /path/to/ziran/modules/mui</code> to use an
+            unpublished checkout locally. Links live in <code>[links]</code> in
+            <code>ziran.local.toml</code>, and build and run print each active link.
+            Linking an already locked package preserves its published lock entry, which
+            <code>ziran unlink ziran/mui</code> can use again.
+          </p>
+          <p>
+            When you run <code>ziran update</code>, directly declared
+            <code>latest</code> dependencies with an active link are resolved from their
+            <code>zx-package.json</code> and marked as local in <code>ziran.lock</code>.
+            Use this to pick up new dependencies in a linked checkout. For a package
+            that has yet to be published, declare it as <code>latest</code> in
+            <code>[dependencies]</code> and link its checkout to resolve it immediately.
+            <code>ziran install</code> rejects locks with local entries. Before
+            committing a lock, unlink the package and run
+            <code>ziran update</code> against its published version.
+          </p>
+          <h2 id="c-providers-in-packages">C providers in packages</h2>
+          <p>
+            Linux, Android and web builds resolve C providers from the project lock. The
+            compiler verifies the provider descriptor and its bundled host files.
+            Publish reusable app entries and their host providers through the app’s
+            Gitea namespace. Installed application services use their public app IDs.
+            For a prebuilt ZX image outside the project, pass
+            <code>--sdk-from SOURCE</code> to locate the original project's lock. The
+            Android wrapper supplies this path when it builds from application source.
+          </p>
+          <p>
+            Use <code>[entries.android]</code> in <code>ziran.toml</code> to select an
+            Android-only service descriptor from an installed dependency. The path
+            starts with <code>owner/package</code>. The compiler verifies the descriptor
+            and its sources against the package lock. Other targets leave this service
+            unavailable.
+          </p>
+          <pre><code class="language-toml">[entries.android]
 &quot;alarms&quot; = &quot;ziran/host/alarms/service.json&quot;
 </code></pre>
-<p>Android C providers can declare NDK system libraries by name in the <code>android</code>
-block of a native or service descriptor. For example, <code>"libraries": ["z"]</code>
-links <code>libz.so</code> for each selected ABI. Providers with a nested <code>load</code> block
-can declare <code>libraries</code> there. Dependency names for <code>pkg-config</code> go in
-<code>packages</code>. Windows providers declare <code>libraries</code> the same way. They name the
-folders of prebuilt libraries in <code>includePaths</code> and <code>libraryPaths</code>, extra
-executable link flags in <code>linkFlags</code> and a provider that opens its own window
-with <code>windowed</code>; see
-<a href="windows.html#prebuilt-c-libraries">Windows compiler hosts</a>.</p>
-<h2 id="app-owned-host-services">App-owned host services</h2>
-<p>An app that provides its own host service declares it under <code>[services]</code>.
-Each entry names the service and the provider folder inside the project that
-holds its <code>service.json</code>, in the same descriptor format as a module provider:</p>
-<pre><code class="language-toml">[services]
+          <p>
+            Android C providers can declare NDK system libraries by name in the
+            <code>android</code> block of a native or service descriptor. For example,
+            <code>"libraries": ["z"]</code> links <code>libz.so</code> for each selected
+            ABI. Providers with a nested <code>load</code> block can declare
+            <code>libraries</code> there. Dependency names for
+            <code>pkg-config</code> go in <code>packages</code>. Windows providers
+            declare <code>libraries</code> the same way. They name the folders of
+            prebuilt libraries in <code>includePaths</code> and
+            <code>libraryPaths</code>, extra executable link flags in
+            <code>linkFlags</code> and a provider that opens its own window with
+            <code>windowed</code>; see
+            <a href="windows.html#prebuilt-c-libraries">Windows compiler hosts</a>.
+          </p>
+          <h2 id="app-owned-host-services">App-owned host services</h2>
+          <p>
+            An app that provides its own host service declares it under
+            <code>[services]</code>. Each entry names the service and the provider
+            folder inside the project that holds its <code>service.json</code>, in the
+            same descriptor format as a module provider:
+          </p>
+          <pre><code class="language-toml">[services]
 dew-host = &quot;host/dew-host&quot;
 </code></pre>
-<p>The compiler checks every declaration when it reads the project: a provider
-folder outside the project or without <code>service.json</code> is an error. An app
-provider and a package provider cannot supply the same service. Provider
-sources can include headers from installed packages by owner and name, such
-as <code>"ziran/host/services.h"</code>.</p>
-<p>Browser providers receive a host with <code>portable(name)</code>, which returns a callable
-for one uniquely named function exported by the linked ZX program. Resolve it
-during preparation and call it while handling requests. The function runs in the
-active JavaScript or C executor and shares the program's module state. Missing,
-ambiguous and non-callable exports fail explicitly. This lets a browser provider
-reuse portable C validation without a native binding or a JavaScript copy.</p>
-<p>A package with <code>hosts.service</code> pointing to a <code>service.json</code> containing only
-<code>{ "external": true }</code> declares an external service. Use this when the app's
-<code>[services]</code>, another package's provider, or the embedding supplies the
-named service. The build leaves the service unbound when no provider is
-linked, and a call returns <code>undefined</code> when the runtime has no binding.
-Without an external contract, locked builds require a provider. An external
-contract can coexist with a provider and omits <code>hosts.link_service</code>.</p>
-<p>For a service that intentionally runs only on native platforms, declare
-<code>"web": null</code>. The browser leaves that service unavailable to the app.
-An app-owned Android-only service can also declare <code>"native": null</code> to leave
-it unavailable on Linux.</p>
-<p>A JavaScript <code>web</code> provider can list native module names in <code>webNatives</code>.
-The browser build resolves them through the project's native package providers
-and links their WebAssembly code. While handling a request, the provider can
-look up a registered function with <code>host.native(name)</code>, using the <code>host</code>
-argument passed to its <code>prepare</code> function.</p>
-<p>A <code>web</code> provider can instead be C that runs in the app's WebAssembly:
-<code>"web": {"sources": [...], "adapter": "adapter.js", "register": "name"}</code>.
-This object can also declare <code>"packages": ["openssl"]</code> for libraries needed by
-its C sources. The build merges these Emscripten ports with the app's native
-libraries; the service does not need a native module shim to supply them.
-A C <code>webExecutor</code> descriptor accepts the same optional <code>packages</code> array.
-A C <code>web</code> provider can also list <code>files</code>. Each record supplies a <code>source</code>
-relative to the descriptor and a <code>path</code> under <code>/ziran/&lt;module&gt;/</code> in the
-browser filesystem. The package keeps these files in its host bundle.
-The compiler checks the paths and passes the files to the WebAssembly build.</p>
-<p>The browser build compiles the sources with the app's native module and
-links the adapter as an Emscripten JavaScript library for the browser calls
-the C makes. The <code>register</code> function runs when natives register and calls
-<code>zx_web_register_service(name, call, dispose, state)</code> from
-<code>platform/web/service.h</code>. <code>call</code> receives the request's length, or a
-negative length when the request is not a string, and reads only the UTF-16
-units it needs with <code>zx_web_request_units</code>. Text it keeps, such as document
-contents, stays a JavaScript string held by handle: <code>zx_web_text_slice</code> and
-<code>zx_web_text_parse</code> make handles from parts of the request without copying
-them into WebAssembly, and the adapter reads and creates handles with
-<code>Module.zxTextGet</code> and <code>Module.zxTextNew</code>. Every handle is released with
-<code>zx_web_text_release</code>, and the table refuses to grow past about a million
-live handles. A reply is either units the service owns until its next call,
-returned with their length, or a list of handle parts set with
-<code>zx_web_reply_texts</code>, each raw, JSON-quoted or a number. <code>dispose</code>, when it is
-not <code>NULL</code>, runs once, when the app disposes the service or the page unloads.</p>
-<h2 id="build-entries">Build entries</h2>
-<p><code>[entries]</code> names the programs a project builds. Each key is an output name,
-each value a source path inside the project. <code>ziran build PROJECT_FOLDER</code>
-builds every entry into the project's flat <code>build/</code> folder. The default output
-is <code>NAME.zx</code>. The native target writes <code>NAME</code>, and the web target writes
-<code>NAME.html</code> and its accompanying assets in the same folder.</p>
-<pre><code class="language-toml">[entries]
+          <p>
+            The compiler checks every declaration when it reads the project: a provider
+            folder outside the project or without <code>service.json</code> is an error.
+            An app provider and a package provider cannot supply the same service.
+            Provider sources can include headers from installed packages by owner and
+            name, such as <code>"ziran/host/services.h"</code>.
+          </p>
+          <p>
+            Browser providers receive a host with <code>portable(name)</code>, which
+            returns a callable for one uniquely named function exported by the linked ZX
+            program. Resolve it during preparation and call it while handling requests.
+            The function runs in the active JavaScript or C executor and shares the
+            program's module state. Missing, ambiguous and non-callable exports fail
+            explicitly. This lets a browser provider reuse portable C validation without
+            a native binding or a JavaScript copy.
+          </p>
+          <p>
+            A package with <code>hosts.service</code> pointing to a
+            <code>service.json</code> containing only
+            <code>{ "external": true }</code> declares an external service. Use this
+            when the app's <code>[services]</code>, another package's provider, or the
+            embedding supplies the named service. The build leaves the service unbound
+            when no provider is linked, and a call returns <code>undefined</code> when
+            the runtime has no binding. Without an external contract, locked builds
+            require a provider. An external contract can coexist with a provider and
+            omits <code>hosts.link_service</code>.
+          </p>
+          <p>
+            For a service that intentionally runs only on native platforms, declare
+            <code>"web": null</code>. The browser leaves that service unavailable to the
+            app. An app-owned Android-only service can also declare
+            <code>"native": null</code> to leave it unavailable on Linux.
+          </p>
+          <p>
+            A JavaScript <code>web</code> provider can list native module names in
+            <code>webNatives</code>. The browser build resolves them through the
+            project's native package providers and links their WebAssembly code. While
+            handling a request, the provider can look up a registered function with
+            <code>host.native(name)</code>, using the <code>host</code> argument passed
+            to its <code>prepare</code> function.
+          </p>
+          <p>
+            A <code>web</code> provider can instead be C that runs in the app's
+            WebAssembly:
+            <code
+              >"web": {"sources": [...], "adapter": "adapter.js", "register":
+              "name"}</code
+            >. This object can also declare <code>"packages": ["openssl"]</code> for
+            libraries needed by its C sources. The build merges these Emscripten ports
+            with the app's native libraries; the service does not need a native module
+            shim to supply them. A C <code>webExecutor</code> descriptor accepts the
+            same optional <code>packages</code> array. A C <code>web</code> provider can
+            also list <code>files</code>. Each record supplies a
+            <code>source</code> relative to the descriptor and a <code>path</code> under
+            <code>/ziran/&lt;module&gt;/</code> in the browser filesystem. The package
+            keeps these files in its host bundle. The compiler checks the paths and
+            passes the files to the WebAssembly build.
+          </p>
+          <p>
+            The browser build compiles the sources with the app's native module and
+            links the adapter as an Emscripten JavaScript library for the browser calls
+            the C makes. The <code>register</code> function runs when natives register
+            and calls
+            <code>zx_web_register_service(name, call, dispose, state)</code> from
+            <code>platform/web/service.h</code>. <code>call</code> receives the
+            request's length, or a negative length when the request is not a string, and
+            reads only the UTF-16 units it needs with <code>zx_web_request_units</code>.
+            Text it keeps, such as document contents, stays a JavaScript string held by
+            handle: <code>zx_web_text_slice</code> and
+            <code>zx_web_text_parse</code> make handles from parts of the request
+            without copying them into WebAssembly, and the adapter reads and creates
+            handles with <code>Module.zxTextGet</code> and
+            <code>Module.zxTextNew</code>. Every handle is released with
+            <code>zx_web_text_release</code>, and the table refuses to grow past about a
+            million live handles. A reply is either units the service owns until its
+            next call, returned with their length, or a list of handle parts set with
+            <code>zx_web_reply_texts</code>, each raw, JSON-quoted or a number.
+            <code>dispose</code>, when it is not <code>NULL</code>, runs once, when the
+            app disposes the service or the page unloads.
+          </p>
+          <h2 id="build-entries">Build entries</h2>
+          <p>
+            <code>[entries]</code> names the programs a project builds. Each key is an
+            output name, each value a source path inside the project.
+            <code>ziran build PROJECT_FOLDER</code> builds every entry into the
+            project's flat <code>build/</code> folder. The default output is
+            <code>NAME.zx</code>. The native target writes <code>NAME</code>, and the
+            web target writes <code>NAME.html</code> and its accompanying assets in the
+            same folder.
+          </p>
+          <pre><code class="language-toml">[entries]
 workbook = &quot;src/app.tsx&quot;
 cell = &quot;src/cell.ts&quot;
 </code></pre>
-<p>Keys in <code>ziran.toml</code> tables may be bare (letters, digits, <code>_</code> and <code>-</code>) or
-quoted; package names contain <code>/</code> and stay quoted.</p>
-<h2 id="editor-previews">Editor previews</h2>
-<p>Build a single source entry with <code>--overlay-stdin</code> to preview unsaved buffers.
-For <code>--target zx</code> and <code>--target web</code>, stdin is a JSON object mapping absolute
-paths of existing files to their replacement text. Imports, includes, resource
-paths and diagnostics still refer to the original files. The compiler leaves
-them untouched. During live edits, <code>ziran encode SOURCE --overlay-stdin</code>
-accepts the same input and writes the portable ZX image directly to stdout.
-It skips generating declaration files and intermediate image files.</p>
-<p><code>ZIRAN_WEB_PREVIEW=1</code> enables live updates in an editor web build. The preview
-can replace Lua entry callbacks in the running game or load a new ZX image in
-the same page. Mounted views reuse their DOM and matching scalar signals with
-unchanged initial values. Changing a game dependency or configuration starts
-a new game instance. Changes to host bindings require a new web build. Leave
-the variable unset for distribution builds.</p>
-<h2 id="installed-application-services-on-linux">Installed application services on Linux</h2>
-<p><code>tools/install-app &lt;application-directory&gt; [artifact.zx]</code> publishes one numbered
-revision into the local application registry. The <code>[app]</code> table in <code>ziran.toml</code>
-identifies the app, API, sequence and entry source. Consumers use
-<code>requestInstalledApp</code> from <code>modules/app/installed.ts</code> to resolve that revision at
-each call. See the <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/app/README.md">app module</a> for the protocol.</p>
-<p>For <code>ui = true</code>, the installer builds the native UI from the same checked
-image and records the executable digest. <code>tools/open-app &lt;id&gt;</code> opens that
-revision. A UI without a service export or advertised capabilities records
-<code>ui_service: false</code> and opens without a request listener. An app advertising
-capabilities must still export its service.</p>
-<p>For a UI with a service, requests go to the running process while its window is open. A
-background request to a closed window starts the same installed executable
-without a display. That invocation reserves the same per-revision socket
-address until its runtime closes, which serializes service activation for
-that revision. The runtime verifies the provider's identity and finishes
-accepted storage writes before releasing the address. Calls that require a
-foreground window use the live UI.</p>
-<p>When an app needs its own native host services, the same manifest can select a
-prebuilt <code>service</code> executable with a path relative to the application directory.
-The installer stages the portable image and the Linux ELF in the same revision
-and records both SHA-256 digests. A change to either artifact requires a new
-sequence. Consumers verify the recorded digests and query the executable with
-<code>api</code> before forwarding a request. Only the owning app supplies the executable.</p>
-<p>The executable runs as the current user and inherits the current environment.
-It reads a single UTF-8 request from stdin to EOF and writes one UTF-8 reply to
-stdout, optionally followed by a final newline. <code>api</code> returns a JSON object with
-the installed <code>id</code> and integer <code>api</code>. Use stderr for diagnostics. Requests and
-replies are limited to 1 MiB and each invocation has a 15-second deadline.</p>
-<h3 id="browser-application-files">Browser application files</h3>
-<p>Set <code>ZIRAN_WEB_ASSETS</code> to an explicit staging directory when building a web
-application with native providers. Its contents are packaged at <code>/app</code>, the
-LÖVE source directory, and loaded before the program starts. Only files placed
-in that directory are included; build a public asset set there rather than
-pointing at a development checkout. Publish the generated <code>.data</code> file alongside
-the HTML, JavaScript, Wasm and ZX outputs. Native provider resources remain in
-<code>/ziran</code> and cannot be replaced by this application package.</p>
-<pre><code class="language-sh">ZIRAN_WEB_ASSETS=/absolute/path/to/staged-assets ./ziran build game/main.lua --target web -o build/game
-</code></pre>  </article></div>
-</main>
-<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="../showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
+          <p>
+            Keys in <code>ziran.toml</code> tables may be bare (letters, digits,
+            <code>_</code> and <code>-</code>) or quoted; package names contain
+            <code>/</code> and stay quoted.
+          </p>
+          <h2 id="editor-previews">Editor previews</h2>
+          <p>
+            Build a single source entry with <code>--overlay-stdin</code> to preview
+            unsaved buffers. For <code>--target zx</code> and <code>--target web</code>,
+            stdin is a JSON object mapping absolute paths of existing files to their
+            replacement text. Imports, includes, resource paths and diagnostics still
+            refer to the original files. The compiler leaves them untouched. During live
+            edits, <code>ziran encode SOURCE --overlay-stdin</code> accepts the same
+            input and writes the portable ZX image directly to stdout. It skips
+            generating declaration files and intermediate image files.
+          </p>
+          <p>
+            <code>ZIRAN_WEB_PREVIEW=1</code> enables live updates in an editor web
+            build. The preview can replace Lua entry callbacks in the running game or
+            load a new ZX image in the same page. Mounted views reuse their DOM and
+            matching scalar signals with unchanged initial values. Changing a game
+            dependency or configuration starts a new game instance. Changes to host
+            bindings require a new web build. Leave the variable unset for distribution
+            builds.
+          </p>
+          <h2 id="installed-application-services-on-linux">
+            Installed application services on Linux
+          </h2>
+          <p>
+            <code>tools/install-app &lt;application-directory&gt; [artifact.zx]</code>
+            publishes one numbered revision into the local application registry. The
+            <code>[app]</code> table in <code>ziran.toml</code>
+            identifies the app, API, sequence and entry source. Consumers use
+            <code>requestInstalledApp</code> from
+            <code>modules/app/installed.ts</code> to resolve that revision at each call.
+            See the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/app/README.md"
+              >app module</a
+            >
+            for the protocol.
+          </p>
+          <p>
+            For <code>ui = true</code>, the installer builds the native UI from the same
+            checked image and records the executable digest.
+            <code>tools/open-app &lt;id&gt;</code> opens that revision. A UI without a
+            service export or advertised capabilities records
+            <code>ui_service: false</code> and opens without a request listener. An app
+            advertising capabilities must still export its service.
+          </p>
+          <p>
+            For a UI with a service, requests go to the running process while its window
+            is open. A background request to a closed window starts the same installed
+            executable without a display. That invocation reserves the same per-revision
+            socket address until its runtime closes, which serializes service activation
+            for that revision. The runtime verifies the provider's identity and finishes
+            accepted storage writes before releasing the address. Calls that require a
+            foreground window use the live UI.
+          </p>
+          <p>
+            When an app needs its own native host services, the same manifest can select
+            a prebuilt <code>service</code> executable with a path relative to the
+            application directory. The installer stages the portable image and the Linux
+            ELF in the same revision and records both SHA-256 digests. A change to
+            either artifact requires a new sequence. Consumers verify the recorded
+            digests and query the executable with <code>api</code> before forwarding a
+            request. Only the owning app supplies the executable.
+          </p>
+          <p>
+            The executable runs as the current user and inherits the current
+            environment. It reads a single UTF-8 request from stdin to EOF and writes
+            one UTF-8 reply to stdout, optionally followed by a final newline.
+            <code>api</code> returns a JSON object with the installed
+            <code>id</code> and integer <code>api</code>. Use stderr for diagnostics.
+            Requests and replies are limited to 1 MiB and each invocation has a
+            15-second deadline.
+          </p>
+          <h3 id="browser-application-files">Browser application files</h3>
+          <p>
+            Set <code>ZIRAN_WEB_ASSETS</code> to an explicit staging directory when
+            building a web application with native providers. Its contents are packaged
+            at <code>/app</code>, the LÖVE source directory, and loaded before the
+            program starts. Only files placed in that directory are included; build a
+            public asset set there rather than pointing at a development checkout.
+            Publish the generated <code>.data</code> file alongside the HTML,
+            JavaScript, Wasm and ZX outputs. Native provider resources remain in
+            <code>/ziran</code> and cannot be replaced by this application package.
+          </p>
+          <pre><code class="language-sh">ZIRAN_WEB_ASSETS=/absolute/path/to/staged-assets ./ziran build game/main.lua --target web -o build/game
+</code></pre>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
+          ><a href="../index.html#support">Support</a
+          ><a href="../showcase.html">Showcase</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
 </html>

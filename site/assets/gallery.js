@@ -138,7 +138,11 @@ function mount(stage, configure) {
       selector.dispatchEvent(new Event("input", { bubbles: true }));
     }
     configure(doc);
-    const view = doc.querySelector(stage.dataset.view === "love" ? "canvas" : "main");
+    // Canvas runtimes paint a window scene; the sizing element is the first
+    // laid-out mirror node when the document has no flow content.
+    const view =
+      doc.querySelector(stage.dataset.view === "love" ? "canvas" : "main") ??
+      doc.querySelector("[data-ziran-node]");
     const resize = () => {
       frame.style.height = view.offsetHeight + "px";
     };

@@ -167,15 +167,39 @@ typedef struct {
   const char *name, *open, *run;
 } LuaGlobal;
 
+/* Slots of the ziran/lua semantics module. Every Lua operation lowers to a
+   call into one of these entries; the module is a plain C99 compatibility
+   module reached through shared ZX instructions. */
+typedef enum {
+  LUA_LIB_INDEX,
+  LUA_LIB_SET_INDEX,
+  LUA_LIB_ARITH,
+  LUA_LIB_UNARY,
+  LUA_LIB_COMPARE,
+  LUA_LIB_TEST,
+  LUA_LIB_LITERAL,
+  LUA_LIB_SELECT,
+  LUA_LIB_CALL,
+  LUA_LIB_CALL_KEEP,
+  LUA_LIB_TAIL,
+  LUA_LIB_METHOD,
+  LUA_LIB_METHOD_KEEP,
+  LUA_LIB_METHOD_TAIL,
+  LUA_LIB_TABLE,
+  LUA_LIB_VALUES,
+  LUA_LIB_CONCAT,
+  LUA_LIB_FOR_NUMBER,
+  LUA_LIB_COUNT
+} LuaEntry;
+
 typedef struct {
   LuaFunction *chunk;
   LuaRequire *dependencies;
   LuaGlobal *globals;
   size_t global_count, global_capacity;
-  /* The implicit ziran/lua import and its for_number export when the
-     program runs a numeric for loop. */
+  /* The implicit ziran/lua import and the slots of its entries. */
   SourceModule *library;
-  Symbol *for_number;
+  Symbol *entries[LUA_LIB_COUNT];
 } LuaModule;
 
 LuaModule *lua_parse_file(Frontend *, SourceModule *);

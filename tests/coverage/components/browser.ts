@@ -52,7 +52,8 @@ export function launchBrowser(env: NodeJS.ProcessEnv) {
     executablePath:
       env.CHROMIUM ?? execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
     headless: !headed,
-    env: clean
+    env: clean,
+    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
 }
 

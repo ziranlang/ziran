@@ -46,7 +46,7 @@ export const overlayStates = [
     "DialogActions",
     "dialog-actions-without-spacing",
     `<DialogActions id="probe" disableSpacing><button>Cancel</button><button>Confirm</button></DialogActions>`,
-    (node) => getComputedStyle(node.lastElementChild!).marginLeft,
+    (node) => ((globalThis as any).ziranStyle ?? getComputedStyle)(node.lastElementChild!).marginLeft,
     "0px"
   ),
   view(
@@ -54,7 +54,7 @@ export const overlayStates = [
     "dialog-content-scroll-without-dividers",
     `<DialogContent id="probe">Details</DialogContent>`,
     (node) =>
-      [getComputedStyle(node).overflowY, getComputedStyle(node).borderTopWidth].join(
+      [((globalThis as any).ziranStyle ?? getComputedStyle)(node).overflowY, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).borderTopWidth].join(
         "/"
       ),
     "auto/0px"
@@ -108,7 +108,7 @@ export const overlayStates = [
     "Modal",
     "closed-modal-keeps-hidden-content",
     `<Modal open={false} keepMounted><div id="probe">Draft</div></Modal>`,
-    (node) => [node.textContent, getComputedStyle(node).visibility].join("/"),
+    (node) => [node.textContent, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).visibility].join("/"),
     "Draft/hidden"
   ),
   view(
@@ -135,7 +135,7 @@ export const overlayStates = [
     "Popper",
     "popper-closed-keep-mounted",
     `<Popper open={false} keepMounted id="probe"><span>Draft</span></Popper>`,
-    (node) => [getComputedStyle(node).display, node.textContent].join("/"),
+    (node) => [((globalThis as any).ziranStyle ?? getComputedStyle)(node).display, node.textContent].join("/"),
     "none/Draft"
   ),
   view(
@@ -173,7 +173,7 @@ export const overlayStates = [
     "SwipeableDrawer",
     "closed-drawer-keeps-hidden-panel",
     `<SwipeableDrawer open={false} onOpen={() => {}} onClose={() => {}}><button id="probe">Inbox</button></SwipeableDrawer>`,
-    (node) => [node.textContent, getComputedStyle(node).visibility].join("/"),
+    (node) => [node.textContent, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).visibility].join("/"),
     "Inbox/hidden"
   ),
   view(

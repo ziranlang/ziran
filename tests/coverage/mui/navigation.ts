@@ -102,8 +102,8 @@ export const navigation = [
     `<Stepper orientation="vertical" connector={<StepConnector id="probe"/>}><Step/><Step/></Stepper>`,
     (node) =>
       [
-        getComputedStyle(node.firstElementChild!).borderLeftStyle,
-        getComputedStyle(node.firstElementChild!).minHeight
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node.firstElementChild!).borderLeftStyle,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node.firstElementChild!).minHeight
       ].join("/"),
     "solid/24px"
   ),
@@ -133,7 +133,7 @@ export const navigation = [
     "Stepper",
     "stepper-orientation",
     `<Stepper id="probe" orientation="vertical"><Step><StepLabel>A</StepLabel></Step><Step><StepLabel>B</StepLabel></Step></Stepper>`,
-    (node) => [getComputedStyle(node).flexDirection, node.textContent].join("/"),
+    (node) => [((globalThis as any).ziranStyle ?? getComputedStyle)(node).flexDirection, node.textContent].join("/"),
     "column/1A2B"
   ),
   view(
@@ -167,7 +167,7 @@ export const navigation = [
     `<TabScrollButton id="probe" orientation="horizontal" direction="left" disabled/>`,
     (node) =>
       [
-        getComputedStyle(node).opacity,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).opacity,
         node.querySelectorAll("svg").length,
         node.offsetWidth
       ].join("/"),
@@ -212,7 +212,7 @@ export const navigation = [
         node.tagName,
         node.getAttribute("scope"),
         node.getAttribute("aria-sort"),
-        getComputedStyle(node).textAlign
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).textAlign
       ].join("/"),
     "TH/col/descending/right"
   ),
@@ -221,7 +221,7 @@ export const navigation = [
     "table-scroll",
     `<TableContainer id="probe"><Table/></TableContainer>`,
     (node) =>
-      [getComputedStyle(node).overflowX, node.querySelector("table") !== null].join(
+      [((globalThis as any).ziranStyle ?? getComputedStyle)(node).overflowX, node.querySelector("table") !== null].join(
         "/"
       ),
     "auto/true"

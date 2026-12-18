@@ -26,7 +26,8 @@
 // installations. Live installations route to the mounted browser runtime.
 import { decode, isCurrentZxImage } from "../../zx/format.ts";
 import { LiveApps, liveUnavailable, type LiveTarget } from "./live-apps.ts";
-import { Runtime, type MountedView } from "./runtime.ts";
+import { Runtime } from "./runtime.ts";
+import type { SceneView } from "./ui.ts";
 
 const CACHE_NAME = "ziran-apps";
 const CHANNEL_NAME = "ziran-apps";
@@ -91,7 +92,7 @@ let storeNoted = false;
 let refreshGeneration = 0;
 let prepareProviders = false;
 type ServedView = Pick<
-  MountedView,
+  SceneView,
   "signal" | "refresh" | "setServing" | "advanceServiceFrames"
 >;
 type ExportAt = (module: number, index: number) => unknown;

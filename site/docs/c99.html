@@ -1,112 +1,163 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
-  <meta name="description" content="The portable C99 language: source modules, supported constructs and documented limits.">
-  <title>C99 sources — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/c99"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="C99 sources — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
-<link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218">
-<link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="description"
+      content="The portable C99 language: source modules, supported constructs and documented limits."
+    />
+    <title>C99 sources — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/c99" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="C99 sources — Ziran docs" />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
-<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
-  <div class="site-header-inner">
-    <a class="site-brand" href="../index.html" aria-label="Ziran home">
-      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-      <span>Ziran</span>
-    </a>
-    <button
-      type="button"
-      class="menu-button"
-      aria-expanded="false"
-      aria-controls="primary-nav"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 6h18M3 12h18M3 18h18" />
-      </svg>
-      Menu
-    </button>
-    <nav class="header-nav" id="primary-nav" aria-label="Primary">
-      <a href="../index.html">Home</a>
-      <a href="../get-started.html">Get started</a>
-      <a href="../examples.html">Examples</a>
-      <a href="../ui.html">UI</a>
-      <a href="../docs.html" aria-current="page">Docs</a>
-      <a href="../coverage.html">Coverage</a>
-      <a href="../core.html">Core</a>
-      <a href="../benchmarks.html">Benchmarks</a>
-      <a href="../showcase.html">Showcase</a>
-      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-        >Gitea <span aria-hidden="true">↗</span></a
-      >
-    </nav>
-    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-      <label title="Light theme">
-        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="4" />
-          <path
-            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-          />
-        </svg>
-      </label>
-      <label title="Use system theme">
-        <input
-          type="radio"
-          name="site-theme"
-          value="system"
-          aria-label="System theme"
-          checked
-        />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="2.5" y="4" width="19" height="13" rx="2" />
-          <path d="M12 17v3m-4 0h8" />
-        </svg>
-      </label>
-      <label title="Dark theme">
-        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-        </svg>
-      </label>
-    </div>
-  </div>
-</header>
-<main id="main" class="article-layout">
-  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="c99-sources">C99 sources</h1><p>The portable C99 language: source modules, supported constructs and documented limits.</p></div>
-  <div class="article-grid"><article class="article-body">
-<p>Ziran compiles a portable C99 subset directly into ZX, next to TypeScript,
-TSX and Lua. The compiler parses and lowers each <code>.c</code> file to ZX instructions;
-no C interpreter or WebAssembly sandbox is involved in the portable target.
-Hosts that build the same C source into a native provider (Linux, Android) or
-a WebAssembly module (browser) keep doing so; the portable ZX module and the
-target-specific provider can coexist in one program.</p>
-<pre><code class="language-sh">./ziran build main.c --target zx -o build/main.zx
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html" aria-current="page">Docs</a>
+          <a href="../zx.html">Specification</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1 id="c99-sources">C99 sources</h1>
+        <p>
+          The portable C99 language: source modules, supported constructs and documented
+          limits.
+        </p>
+      </div>
+      <div class="article-grid">
+        <article class="article-body">
+          <p>
+            Ziran compiles a portable C99 subset directly into ZX, next to TypeScript,
+            TSX and Lua. The compiler parses and lowers each <code>.c</code> file to ZX
+            instructions; no C interpreter or WebAssembly sandbox is involved in the
+            portable target. Hosts that build the same C source into a native provider
+            (Linux, Android) or a WebAssembly module (browser) keep doing so; the
+            portable ZX module and the target-specific provider can coexist in one
+            program.
+          </p>
+          <pre><code class="language-sh">./ziran build main.c --target zx -o build/main.zx
 ./ziran check main.c
 </code></pre>
-<h2 id="modules">Modules</h2>
-<p>Each <code>.c</code> file is one ZX module. Every non-static function definition is an
-export with a <code>function</code> type; static functions and <code>static</code> data stay
-module-private. TypeScript imports name the module's exports directly:</p>
-<pre><code class="language-ts">import { add, scale } from &quot;./cmod.c&quot;;
+          <h2 id="modules">Modules</h2>
+          <p>
+            Each <code>.c</code> file is one ZX module. Every non-static function
+            definition is an export with a <code>function</code> type; static functions
+            and <code>static</code> data stay module-private. TypeScript imports name
+            the module's exports directly:
+          </p>
+          <pre><code class="language-ts">import { add, scale } from &quot;./cmod.c&quot;;
 
 export function main(): void {
   print(String(add(2, 3)));
 }
 </code></pre>
-<p>Lua accepts <code>require("./cmod")</code> or <code>require("./cmod.c")</code> and receives
-an object of its exports, like TypeScript modules. C modules initialize before
-the requiring module, and their static data lives in linear memory.
-A C entry can use <code>main(void)</code> or <code>main(int argc, char **argv)</code>. ZX starts it
-without application arguments, with <code>argc</code> equal to zero and <code>argv[0]</code> null.</p>
-<p>For a UI entry, include <code>&lt;zx.h&gt;</code>, export <code>Value zx_view(void)</code> and return the root element.
-The runner creates the root once. Attach render callbacks for dynamic children.
-See the <a href="https://ziran-lang.org/cui/button">CUI button</a> and
-<a href="https://ziran-lang.org/mui/button">Material UI button</a> examples under the C tab.</p>
-<p>Use <code>zx_import("./widgets", "Button")</code> to read a named export and
-<code>zx_load("./preview.css")</code> to load a stylesheet. Both take string literals,
-use the TypeScript module resolver and initialize dependencies before the
-importing module runs.</p>
-<pre><code class="language-c">#include &lt;zx.h&gt;
+          <p>
+            Lua accepts <code>require("./cmod")</code> or
+            <code>require("./cmod.c")</code> and receives an object of its exports, like
+            TypeScript modules. C modules initialize before the requiring module, and
+            their static data lives in linear memory. A C entry can use
+            <code>main(void)</code> or <code>main(int argc, char **argv)</code>. ZX
+            starts it without application arguments, with <code>argc</code> equal to
+            zero and <code>argv[0]</code> null.
+          </p>
+          <p>
+            For a UI entry, include <code>&lt;zx.h&gt;</code>, export
+            <code>Value zx_view(void)</code> and return the root element. The runner
+            creates the root once. Attach render callbacks for dynamic children. See the
+            <a href="https://ziran-lang.org/cui/button">CUI button</a> and
+            <a href="https://ziran-lang.org/mui/button">Material UI button</a> examples
+            under the C tab.
+          </p>
+          <p>
+            Use <code>zx_import("./widgets", "Button")</code> to read a named export and
+            <code>zx_load("./preview.css")</code> to load a stylesheet. Both take string
+            literals, use the TypeScript module resolver and initialize dependencies
+            before the importing module runs.
+          </p>
+          <pre><code class="language-c">#include &lt;zx.h&gt;
 
 static double speed = 1;
 
@@ -118,29 +169,40 @@ static void register_controls(Value love) {
   zx_set(love, &quot;mousepressed&quot;, reverse);
 }
 </code></pre>
-<p>C function declarations link to compatible non-static definitions in other
-C units included in the same source graph. Import each unit from TS, Lua or C.
-Including a header alone does not add another source file. Duplicate definitions,
-incompatible declarations and unresolved references fail compilation. Static
-functions remain private. Function-pointer initializers can reference a function
-whose unit initializes later without changing pointer identity.</p>
-<p>File-scope objects with external linkage are shared by the C units in the
-same source graph. Use <code>extern</code> declarations in a header and define each object
-in one C unit. A tentative definition such as <code>int count;</code> supplies zero-initialized
-storage if its unit has no initialized definition. Repeated tentative declarations
-in the same unit refer to one object. Each unit's <code>static</code> objects remain private.
-Every reference to a shared object uses the definition's storage and address,
-including pointers stored in file-scope initializers. Incompatible declarations,
-multiple definitions and referenced objects without a definition fail compilation.
-Use a C function to expose file-scope state to TypeScript or Lua.
-String literals and character-array initializers retain their exact bytes,
-including embedded zeroes. They use a shared ZX copy loop; aggregate
-initializers reuse temporary registers between fields and elements.</p>
-<h3 id="typed-exports-and-generated-bindings">Typed exports and generated bindings</h3>
-<p>A module can also publish values once, after its static data is initialized.
-Use a private initializer with literal export names and signatures. For example,
-this module exports a callable value and a string.</p>
-<pre><code class="language-c">#include &lt;zx.h&gt;
+          <p>
+            C function declarations link to compatible non-static definitions in other C
+            units included in the same source graph. Import each unit from TS, Lua or C.
+            Including a header alone does not add another source file. Duplicate
+            definitions, incompatible declarations and unresolved references fail
+            compilation. Static functions remain private. Function-pointer initializers
+            can reference a function whose unit initializes later without changing
+            pointer identity.
+          </p>
+          <p>
+            File-scope objects with external linkage are shared by the C units in the
+            same source graph. Use <code>extern</code> declarations in a header and
+            define each object in one C unit. A tentative definition such as
+            <code>int count;</code> supplies zero-initialized storage if its unit has no
+            initialized definition. Repeated tentative declarations in the same unit
+            refer to one object. Each unit's <code>static</code> objects remain private.
+            Every reference to a shared object uses the definition's storage and
+            address, including pointers stored in file-scope initializers. Incompatible
+            declarations, multiple definitions and referenced objects without a
+            definition fail compilation. Use a C function to expose file-scope state to
+            TypeScript or Lua. String literals and character-array initializers retain
+            their exact bytes, including embedded zeroes. They use a shared ZX copy
+            loop; aggregate initializers reuse temporary registers between fields and
+            elements.
+          </p>
+          <h3 id="typed-exports-and-generated-bindings">
+            Typed exports and generated bindings
+          </h3>
+          <p>
+            A module can also publish values once, after its static data is initialized.
+            Use a private initializer with literal export names and signatures. For
+            example, this module exports a callable value and a string.
+          </p>
+          <pre><code class="language-c">#include &lt;zx.h&gt;
 
 static double twice(double x) {
   return 2 * x;
@@ -151,86 +213,145 @@ static void zx_module_init(void) {
   zxv_export(&quot;unit&quot;, zx(&quot;cells&quot;), &quot;string&quot;);
 }
 </code></pre>
-<p>Place <code>zxv_export</code> calls directly in <code>zx_module_init</code>. The compiler allocates
-one export slot per name. C imports, Lua <code>require</code> and TypeScript imports all
-read those same slots. To define names used by signatures, call
-<code>zxv_type_source("export type Unit = string;")</code> directly in the initializer.
-Each literal argument can supply interfaces, type aliases or type-only imports.
-The compiler reads them at compile time and emits them in editor bindings.
-Modules with separate declaration files use <code>zxv_types("./example.types.d.ts")</code>.
-Use one source of type information per entry.</p>
-<p><code>./ziran bindings example.c</code> prints the editor declarations. In the SDK,
-<code>npm run bindings</code> regenerates declarations for the C entries listed in module
-manifests. <code>npm run bindings:check</code> reports stale generated files. For a single
-package use <code>npm run bindings -- modules/text</code>.</p>
-<h2 id="portable-semantics">Portable semantics</h2>
-<ul>
-<li>C memory is one little-endian linear memory per runtime, as in Wasm. A
-  pointer is a 32-bit byte offset into it and <code>NULL</code> is zero. Loads and stores
-  are not checked: an access outside an object has undefined behavior as in C.
-  <code>malloc</code>, <code>free</code>, statics, string literals and addressable locals all live in
-  that memory.</li>
-<li>Integer arithmetic supports the exact-width <code>stdint.h</code> types through 64
-  bits. <code>int</code> is 32-bit, and <code>long</code> and <code>long long</code> are 64-bit. Division
-  truncates toward zero and division by zero throws.</li>
-<li>Structs are value types: assignment, parameter passing and returns copy the
-  bytes; compound literals and brace initializers with designators work.</li>
-<li>Bit-fields of integer types up to 32 bits pack from the low bit into aligned
-  units of their declared width. A zero-width unnamed field starts a new unit.
-  Signed reads extend the field sign; writes preserve neighboring fields.
-  Their layout belongs to ZX and is independent of a host compiler ABI.</li>
-<li>Function pointers are ZX closures; calling through them and passing them as
-  arguments match C semantics. Their null value is zero.</li>
-<li>A <code>zx_value</code> or function pointer stored in memory keeps the value itself
-  in a table owned by the runtime and visible to the collector. Overwriting
-  its bytes releases it. <code>memcpy</code> and <code>memmove</code> carry such values with their
-  bytes.</li>
-<li><code>assert</code> raises a runtime error with the expression text, file and line;
-  <code>zx_print("text")</code> prints a string literal in the portable target.</li>
-<li>Static objects initialize once at module load, before importers run.</li>
-</ul>
-<h2 id="included-headers">Included headers</h2>
-<p>The compiler supplies <code>stdint.h</code>, <code>inttypes.h</code>, <code>stddef.h</code>, <code>stdbool.h</code>,
-<code>limits.h</code>, <code>float.h</code>, <code>iso646.h</code>, <code>assert.h</code>, <code>errno.h</code>, <code>ziran_value.h</code> and
-<code>ziran.h</code>. Both <code>size_t</code> and <code>ptrdiff_t</code> are 32-bit. <code>uintptr_t</code> and <code>intptr_t</code>
-hold the linear memory address, which is never a host address.</p>
-<p><code>stdarg.h</code> provides <code>va_start</code>, <code>va_arg</code>, <code>va_copy</code> and <code>va_end</code>. C callers
-promote the trailing arguments and pack them into eight-byte-aligned slots.
-<code>setjmp.h</code> supports nonlocal jumps between active C call frames. <code>signal.h</code>
-handles synchronous <code>raise</code> calls within the program.</p>
-<p><code>stdlib.h</code> includes allocation, numeric conversions, multibyte conversions,
-sorting, searching, pseudorandom numbers and exit callbacks. <code>calloc</code> rejects
-byte counts that overflow <code>size_t</code>. <code>realloc</code> preserves the common prefix.
-<code>realloc(p, 0)</code> frees a non-null pointer and returns <code>NULL</code>.</p>
-<p><code>ziran_value.h</code> provides <code>zxv_copy_words(source, count)</code>, which copies <code>count</code>
-32-bit words into a new allocation. Release it with <code>free</code>.</p>
-<p><code>stdio.h</code> supports byte streams, file positions, pushback and formatted
-integer, character and string I/O, including literal or argument-supplied
-field widths and precisions. Both narrow and wide output support <code>%f</code> and
-<code>%F</code> for fixed-point decimal numbers. The default precision is six places.
-<code>%.0f</code> rounds to a whole number using the current <code>fesetround</code> mode. For
-example, <code>snprintf(buf, sizeof buf, "%.0f of %d", 2.5, 4)</code> writes <code>2 of 4</code>
-with the default ties-to-even rounding when the buffer is large enough.</p>
-<p>Named files live in an in-memory namespace
-for the duration of the ZX program. Removing or renaming a file preserves
-existing open handles. Use the files service to access persistent host files.
-<code>wchar.h</code>, <code>wctype.h</code>, <code>string.h</code> and <code>ctype.h</code> cover narrow and wide string
-operations, character classification and UTF-8 conversion. <code>locale.h</code> uses
-the C locale. <code>time.h</code> provides Gregorian calendar conversion, local time,
-clock readings and date formatting.</p>
-<p><code>math.h</code> includes real arithmetic and special functions. <code>complex.h</code> uses
-pairs of real components for float and double complex arithmetic. <code>tgmath.h</code>
-selects unary math functions by argument type. <code>fenv.h</code> records explicitly
-raised exception flags and controls <code>rint</code> and related rounding functions.
-Ordinary ZX arithmetic continues to use round-to-nearest.</p>
-<p>Angle includes under <code>&lt;ziran/dependencies/...&gt;</code> resolve in the <code>dependencies/</code>
-directory of the SDK project cache. Prepare and version the dependency before
-compiling a source package that uses this include path.</p>
-<h2 id="zx-values-in-c">ZX values in C</h2>
-<p><code>&lt;zx.h&gt;</code> gives the shared <code>zx_value</code> type the shorter name <code>Value</code>. Use ordinary
-C types for your own data. Use <code>Value</code> for objects, arrays, functions and other
-values shared with TypeScript and Lua.</p>
-<pre><code class="language-c">#include &lt;zx.h&gt;
+          <p>
+            Place <code>zxv_export</code> calls directly in <code>zx_module_init</code>.
+            The compiler allocates one export slot per name. C imports, Lua
+            <code>require</code> and TypeScript imports all read those same slots. To
+            define names used by signatures, call
+            <code>zxv_type_source("export type Unit = string;")</code> directly in the
+            initializer. Each literal argument can supply interfaces, type aliases or
+            type-only imports. The compiler reads them at compile time and emits them in
+            editor bindings. Modules with separate declaration files use
+            <code>zxv_types("./example.types.d.ts")</code>. Use one source of type
+            information per entry.
+          </p>
+          <p>
+            <code>./ziran bindings example.c</code> prints the editor declarations. In
+            the SDK, <code>npm run bindings</code> regenerates declarations for the C
+            entries listed in module manifests.
+            <code>npm run bindings:check</code> reports stale generated files. For a
+            single package use <code>npm run bindings -- modules/text</code>.
+          </p>
+          <h2 id="portable-semantics">Portable semantics</h2>
+          <ul>
+            <li>
+              C memory is one little-endian linear memory per runtime, as in Wasm. A
+              pointer is a 32-bit byte offset into it and <code>NULL</code> is zero.
+              Loads and stores are not checked: an access outside an object has
+              undefined behavior as in C. <code>malloc</code>, <code>free</code>,
+              statics, string literals and addressable locals all live in that memory.
+            </li>
+            <li>
+              Integer arithmetic supports the exact-width <code>stdint.h</code> types
+              through 64 bits. <code>int</code> is 32-bit, and <code>long</code> and
+              <code>long long</code> are 64-bit. Division truncates toward zero and
+              division by zero throws.
+            </li>
+            <li>
+              Structs are value types: assignment, parameter passing and returns copy
+              the bytes; compound literals and brace initializers with designators work.
+            </li>
+            <li>
+              Bit-fields of integer types up to 32 bits pack from the low bit into
+              aligned units of their declared width. A zero-width unnamed field starts a
+              new unit. Signed reads extend the field sign; writes preserve neighboring
+              fields. Their layout belongs to ZX and is independent of a host compiler
+              ABI.
+            </li>
+            <li>
+              Function pointers are ZX closures; calling through them and passing them
+              as arguments match C semantics. Their null value is zero.
+            </li>
+            <li>
+              A <code>zx_value</code> or function pointer stored in memory keeps the
+              value itself in a table owned by the runtime and visible to the collector.
+              Overwriting its bytes releases it. <code>memcpy</code> and
+              <code>memmove</code> carry such values with their bytes.
+            </li>
+            <li>
+              <code>assert</code> raises a runtime error with the expression text, file
+              and line; <code>zx_print("text")</code> prints a string literal in the
+              portable target.
+            </li>
+            <li>
+              Static objects initialize once at module load, before importers run.
+            </li>
+          </ul>
+          <h2 id="included-headers">Included headers</h2>
+          <p>
+            The compiler supplies <code>stdint.h</code>, <code>inttypes.h</code>,
+            <code>stddef.h</code>, <code>stdbool.h</code>, <code>limits.h</code>,
+            <code>float.h</code>, <code>iso646.h</code>, <code>assert.h</code>,
+            <code>errno.h</code>, <code>ziran_value.h</code> and <code>ziran.h</code>.
+            Both <code>size_t</code> and <code>ptrdiff_t</code> are 32-bit.
+            <code>uintptr_t</code> and <code>intptr_t</code> hold the linear memory
+            address, which is never a host address.
+          </p>
+          <p>
+            <code>stdarg.h</code> provides <code>va_start</code>, <code>va_arg</code>,
+            <code>va_copy</code> and <code>va_end</code>. C callers promote the trailing
+            arguments and pack them into eight-byte-aligned slots.
+            <code>setjmp.h</code> supports nonlocal jumps between active C call frames.
+            <code>signal.h</code> handles synchronous <code>raise</code> calls within
+            the program.
+          </p>
+          <p>
+            <code>stdlib.h</code> includes allocation, numeric conversions, multibyte
+            conversions, sorting, searching, pseudorandom numbers and exit callbacks.
+            <code>calloc</code> rejects byte counts that overflow <code>size_t</code>.
+            <code>realloc</code> preserves the common prefix.
+            <code>realloc(p, 0)</code> frees a non-null pointer and returns
+            <code>NULL</code>.
+          </p>
+          <p>
+            <code>ziran_value.h</code> provides
+            <code>zxv_copy_words(source, count)</code>, which copies
+            <code>count</code> 32-bit words into a new allocation. Release it with
+            <code>free</code>.
+          </p>
+          <p>
+            <code>stdio.h</code> supports byte streams, file positions, pushback and
+            formatted integer, character and string I/O, including literal or
+            argument-supplied field widths and precisions. Both narrow and wide output
+            support <code>%f</code> and <code>%F</code> for fixed-point decimal numbers.
+            The default precision is six places. <code>%.0f</code> rounds to a whole
+            number using the current <code>fesetround</code> mode. For example,
+            <code>snprintf(buf, sizeof buf, "%.0f of %d", 2.5, 4)</code> writes
+            <code>2 of 4</code> with the default ties-to-even rounding when the buffer
+            is large enough.
+          </p>
+          <p>
+            Named files live in an in-memory namespace for the duration of the ZX
+            program. Removing or renaming a file preserves existing open handles. Use
+            the files service to access persistent host files. <code>wchar.h</code>,
+            <code>wctype.h</code>, <code>string.h</code> and <code>ctype.h</code> cover
+            narrow and wide string operations, character classification and UTF-8
+            conversion. <code>locale.h</code> uses the C locale.
+            <code>time.h</code> provides Gregorian calendar conversion, local time,
+            clock readings and date formatting.
+          </p>
+          <p>
+            <code>math.h</code> includes real arithmetic and special functions.
+            <code>complex.h</code> uses pairs of real components for float and double
+            complex arithmetic. <code>tgmath.h</code> selects unary math functions by
+            argument type. <code>fenv.h</code> records explicitly raised exception flags
+            and controls <code>rint</code> and related rounding functions. Ordinary ZX
+            arithmetic continues to use round-to-nearest.
+          </p>
+          <p>
+            Angle includes under <code>&lt;ziran/dependencies/...&gt;</code> resolve in
+            the <code>dependencies/</code> directory of the SDK project cache. Prepare
+            and version the dependency before compiling a source package that uses this
+            include path.
+          </p>
+          <h2 id="zx-values-in-c">ZX values in C</h2>
+          <p>
+            <code>&lt;zx.h&gt;</code> gives the shared <code>zx_value</code> type the
+            shorter name <code>Value</code>. Use ordinary C types for your own data. Use
+            <code>Value</code> for objects, arrays, functions and other values shared
+            with TypeScript and Lua.
+          </p>
+          <pre><code class="language-c">#include &lt;zx.h&gt;
 
 static void increment(Value state) {
   double count = zx_number(zx_get(state, 0));
@@ -242,132 +363,212 @@ static Value button_props(Value state) {
                   &quot;children&quot;, zx_list(&quot;Votes: &quot;, zx_get(state, 0)));
 }
 </code></pre>
-<p><code>zx_call(fn, ...)</code> accepts any number of arguments. <code>zx_method(receiver, "push", item)</code>
-looks up and calls a method on the receiver. The method name must be a string
-literal. The compiler stores its image string index and evaluates the receiver
-and each argument once. It skips allocating a C pointer for the name. Native
-and service names use the same literal representation.</p>
-<p><code>zx_props</code> pairs literal keys with values and <code>zx_list</code>
-creates a nonempty array. Use <code>zx_object()</code> and <code>zx_array()</code> for empty containers.
-<code>zx_get</code> and <code>zx_set</code> accept string keys or numeric indices. <code>zx_join("Page ", page)</code>
-combines text and numbers into a string.</p>
-<p>These calls accept <code>Value</code>, real C numbers, NUL-terminated UTF-8 strings and
-function names directly. Use <code>zx_bool(flag)</code> for a boolean, since C integers
-become numbers. Use <code>zx(x)</code> to store a C argument in a <code>Value</code> variable.
-<code>zx_number(value)</code> converts back to <code>double</code> for C arithmetic.</p>
-<p>Callbacks take positional <code>Value</code> or <code>double</code> parameters and return <code>void</code>,
-<code>Value</code> or <code>double</code>. A <code>void</code> function returns <code>undefined</code> to ZX. Extra event
-arguments are ignored. With <code>zx_bind(frame, scene)</code>, a callback declared as
-<code>void frame(Value scene, double now)</code> receives the captured scene first and the
-frame time second. Each callback keeps its own captured value.</p>
-<h3 id="explicit-value-api">Explicit value API</h3>
-<p><code>&lt;ziran_value.h&gt;</code> remains available on its own and is included by <code>&lt;zx.h&gt;</code>.
-Its opaque <code>zx_value</code> scalar preserves objects, arrays, strings and functions
-in C arrays and structs. It is distinct from C pointers and the native
-runtime's <code>ZxValue</code> struct. Use <code>zxv_import</code> and <code>zxv_load</code> for imports,
-<code>zxv_invoke</code> to pass individual ZX values, <code>zxv_record</code> for literal key and
-value pairs and <code>zxv_list</code> for arrays.</p>
-<p>The API exposes array/object creation, property access, length, numeric and
-boolean values, type predicates, equality, string concatenation and UTF-16 code
-units, object keys, text conversion, calls and methods with zero through three
-arguments, exceptions and printing. Method names and host service names are
-string literals; <code>zxv_service</code> accesses the existing explicit host service ABI.
-<code>zxv_random_id()</code> calls the shared <code>randomId</code> builtin to return 16 bytes of host
-entropy as 32 lowercase hexadecimal characters.
-<code>zxv_string</code> converts a NUL-terminated UTF-8 C string to a ZX string, and
-<code>zxv_string_from_utf8</code> decodes an explicit byte count, replacing malformed
-sequences with U+FFFD. <code>zxv_array_from</code> builds one array from count
-consecutive <code>zx_value</code> slots in C storage. These bulk operations lower to
-shared ZX instructions, so codecs pay no per-unit interpreter round-trip.
-Native provider builds and ZX images of the same source run the one shared
-runner decoder, so both produce identical strings.
-Other operations lower to existing shared ZX instructions and builtins; pure
-modules need no native provider or Emscripten build. <code>zxv_call</code> calls a
-function with an argument array, including calls with more than three
-arguments. The JSON helpers expose
-the shared stringify and safe-parse builtins; safe parsing returns the existing
-<code>{ok, value, error}</code> result. <code>zxv_value_service</code> binds the explicit runtime-value
-host service ABI. A module's TS entry imports its C functions and provides the
-public types, using a type assertion for opaque results.</p>
-<p>Use <code>zxv_callback(name)</code> for a positional callback in the explicit API.
-For example, <code>zxv_set(love, zxv_string("mousepressed"), zxv_callback(reverse))</code>
-registers the same function as <code>zx_set(love, "mousepressed", reverse)</code>.</p>
-<p><code>zxv_bind(function, context)</code> creates a portable callback that captures a ZX
-value. The C function takes two <code>zx_value</code> parameters: the captured context and
-an array containing all callback arguments. The callback accepts any argument
-count and keeps its context alive after the creating C call returns. Store
-mutable state in the captured object or array. This supports stateful UI
-properties and handlers without native closures or a provider.</p>
-<p><code>zxv_new_map(entries)</code> builds a portable <code>Map</code> from an iterable of key-value
-pairs. Each key keeps its first position and its last value. With <code>&lt;zx.h&gt;</code>,
-this example produces the keys <code>red</code>, <code>blue</code> in that order and a count of
-<code>3</code> for <code>red</code>.</p>
-<pre><code class="language-c">Value entries = zx_list(zx_list(&quot;red&quot;, 1), zx_list(&quot;blue&quot;, 2), zx_list(&quot;red&quot;, 3));
+          <p>
+            <code>zx_call(fn, ...)</code> accepts any number of arguments.
+            <code>zx_method(receiver, "push", item)</code> looks up and calls a method
+            on the receiver. The method name must be a string literal. The compiler
+            stores its image string index and evaluates the receiver and each argument
+            once. It skips allocating a C pointer for the name. Native and service names
+            use the same literal representation.
+          </p>
+          <p>
+            <code>zx_props</code> pairs literal keys with values and
+            <code>zx_list</code> creates a nonempty array. Use
+            <code>zx_object()</code> and <code>zx_array()</code> for empty containers.
+            <code>zx_get</code> and <code>zx_set</code> accept string keys or numeric
+            indices. <code>zx_join("Page ", page)</code> combines text and numbers into
+            a string.
+          </p>
+          <p>
+            These calls accept <code>Value</code>, real C numbers, NUL-terminated UTF-8
+            strings and function names directly. Use <code>zx_bool(flag)</code> for a
+            boolean, since C integers become numbers. Use <code>zx(x)</code> to store a
+            C argument in a <code>Value</code> variable.
+            <code>zx_number(value)</code> converts back to <code>double</code> for C
+            arithmetic.
+          </p>
+          <p>
+            Callbacks take positional <code>Value</code> or
+            <code>double</code> parameters and return <code>void</code>,
+            <code>Value</code> or <code>double</code>. A <code>void</code> function
+            returns <code>undefined</code> to ZX. Extra event arguments are ignored.
+            With <code>zx_bind(frame, scene)</code>, a callback declared as
+            <code>void frame(Value scene, double now)</code> receives the captured scene
+            first and the frame time second. Each callback keeps its own captured value.
+          </p>
+          <h3 id="explicit-value-api">Explicit value API</h3>
+          <p>
+            <code>&lt;ziran_value.h&gt;</code> remains available on its own and is
+            included by <code>&lt;zx.h&gt;</code>. Its opaque
+            <code>zx_value</code> scalar preserves objects, arrays, strings and
+            functions in C arrays and structs. It is distinct from C pointers and the
+            native runtime's <code>ZxValue</code> struct. Use
+            <code>zxv_import</code> and <code>zxv_load</code> for imports,
+            <code>zxv_invoke</code> to pass individual ZX values,
+            <code>zxv_record</code> for literal key and value pairs and
+            <code>zxv_list</code> for arrays.
+          </p>
+          <p>
+            The API exposes array/object creation, property access, length, numeric and
+            boolean values, type predicates, equality, string concatenation and UTF-16
+            code units, object keys, text conversion, calls and methods with zero
+            through three arguments, exceptions and printing. Method names and host
+            service names are string literals; <code>zxv_service</code> accesses the
+            existing explicit host service ABI. <code>zxv_random_id()</code> calls the
+            shared <code>randomId</code> builtin to return 16 bytes of host entropy as
+            32 lowercase hexadecimal characters. <code>zxv_string</code> converts a
+            NUL-terminated UTF-8 C string to a ZX string, and
+            <code>zxv_string_from_utf8</code> decodes an explicit byte count, replacing
+            malformed sequences with U+FFFD. <code>zxv_array_from</code> builds one
+            array from count consecutive <code>zx_value</code> slots in C storage. These
+            bulk operations lower to shared ZX instructions, so codecs pay no per-unit
+            interpreter round-trip. Native provider builds and ZX images of the same
+            source run the one shared runner decoder, so both produce identical strings.
+            Other operations lower to existing shared ZX instructions and builtins; pure
+            modules need no native provider or Emscripten build.
+            <code>zxv_call</code> calls a function with an argument array, including
+            calls with more than three arguments. The JSON helpers expose the shared
+            stringify and safe-parse builtins; safe parsing returns the existing
+            <code>{ok, value, error}</code> result. <code>zxv_value_service</code> binds
+            the explicit runtime-value host service ABI. A module's TS entry imports its
+            C functions and provides the public types, using a type assertion for opaque
+            results.
+          </p>
+          <p>
+            Use <code>zxv_callback(name)</code> for a positional callback in the
+            explicit API. For example,
+            <code
+              >zxv_set(love, zxv_string("mousepressed"), zxv_callback(reverse))</code
+            >
+            registers the same function as
+            <code>zx_set(love, "mousepressed", reverse)</code>.
+          </p>
+          <p>
+            <code>zxv_bind(function, context)</code> creates a portable callback that
+            captures a ZX value. The C function takes two
+            <code>zx_value</code> parameters: the captured context and an array
+            containing all callback arguments. The callback accepts any argument count
+            and keeps its context alive after the creating C call returns. Store mutable
+            state in the captured object or array. This supports stateful UI properties
+            and handlers without native closures or a provider.
+          </p>
+          <p>
+            <code>zxv_new_map(entries)</code> builds a portable <code>Map</code> from an
+            iterable of key-value pairs. Each key keeps its first position and its last
+            value. With <code>&lt;zx.h&gt;</code>, this example produces the keys
+            <code>red</code>, <code>blue</code> in that order and a count of
+            <code>3</code> for <code>red</code>.
+          </p>
+          <pre><code class="language-c">Value entries = zx_list(zx_list(&quot;red&quot;, 1), zx_list(&quot;blue&quot;, 2), zx_list(&quot;red&quot;, 3));
 Value counts = zxv_new_map(entries);
 Value red = zx_method(counts, &quot;get&quot;, &quot;red&quot;);
 </code></pre>
-<p>Mark a bound JSON decoder when attaching it to an object. For example,
-<code>zx_set(response, "json", zxv_mark_json_function(zxv_bind(parse_body, response)))</code>
-lets Python convert plain records to dictionaries, including records nested
-in arrays. Keys such as <code>$type</code>, <code>kind</code> and <code>items</code> stay ordinary data.
-Other languages receive the original values.</p>
-<p>If the decoder calls a Python object hook, build dictionaries from the
-innermost object out with <code>zxv_new_map</code> before passing each one to the hook.
-Pass the original pairs to a pairs hook so it can see duplicate keys.
-Python keeps the identity of dictionaries, lists, tuples, sets, bytes and
-class instances returned by hooks. Leave methods that return SDK objects
-or byte buffers directly unmarked.</p>
-<p><code>zxv_promise_with_resolvers()</code> returns <code>{promise, resolve, reject}</code> for a
-pending promise. Capture the object in a bound callback and call either function
-once the result is known. <code>zxv_promise_resolve(value)</code> returns a settled promise.</p>
-<p><code>zxv_async_run(key, value, callback, arguments)</code> calls a function with an array
-of positional arguments. Use a fresh <code>zxv_object()</code> as the key. Within the
-call and its asynchronous descendants <code>zxv_async_get(key)</code> returns the value.
-A missing binding returns <code>undefined</code>. Work scheduled before the call retains
-its previous bindings, including when its promise settles inside the call.</p>
-<p><code>zxv_error(message)</code>, <code>zxv_type_error(message)</code> and <code>zxv_range_error(message)</code>
-create the corresponding JavaScript errors for use with <code>zxv_throw</code>.</p>
-<p><code>zxv_define_property(object, key, descriptor)</code> defines a property like
-<code>Reflect.defineProperty</code>. A descriptor with <code>get</code> and <code>set</code> functions lets the
-module observe reads and writes of that property.</p>
-<p><code>zxv_delete_property(object, key)</code> removes a property like
-<code>Reflect.deleteProperty</code>, returning a boolean value. An absent property returns
-true; a non-configurable property returns false and remains present. Deletion
-does not invoke an accessor's getter or setter. For example:</p>
-<pre><code class="language-c">zx_value record = zxv_record(&quot;temporary&quot;, zxv_number(1));
+          <p>
+            Mark a bound JSON decoder when attaching it to an object. For example,
+            <code
+              >zx_set(response, "json", zxv_mark_json_function(zxv_bind(parse_body,
+              response)))</code
+            >
+            lets Python convert plain records to dictionaries, including records nested
+            in arrays. Keys such as <code>$type</code>, <code>kind</code> and
+            <code>items</code> stay ordinary data. Other languages receive the original
+            values.
+          </p>
+          <p>
+            If the decoder calls a Python object hook, build dictionaries from the
+            innermost object out with <code>zxv_new_map</code> before passing each one
+            to the hook. Pass the original pairs to a pairs hook so it can see duplicate
+            keys. Python keeps the identity of dictionaries, lists, tuples, sets, bytes
+            and class instances returned by hooks. Leave methods that return SDK objects
+            or byte buffers directly unmarked.
+          </p>
+          <p>
+            <code>zxv_promise_with_resolvers()</code> returns
+            <code>{promise, resolve, reject}</code> for a pending promise. Capture the
+            object in a bound callback and call either function once the result is
+            known. <code>zxv_promise_resolve(value)</code> returns a settled promise.
+          </p>
+          <p>
+            <code>zxv_async_run(key, value, callback, arguments)</code> calls a function
+            with an array of positional arguments. Use a fresh
+            <code>zxv_object()</code> as the key. Within the call and its asynchronous
+            descendants <code>zxv_async_get(key)</code> returns the value. A missing
+            binding returns <code>undefined</code>. Work scheduled before the call
+            retains its previous bindings, including when its promise settles inside the
+            call.
+          </p>
+          <p>
+            <code>zxv_error(message)</code>, <code>zxv_type_error(message)</code> and
+            <code>zxv_range_error(message)</code> create the corresponding JavaScript
+            errors for use with <code>zxv_throw</code>.
+          </p>
+          <p>
+            <code>zxv_define_property(object, key, descriptor)</code> defines a property
+            like <code>Reflect.defineProperty</code>. A descriptor with
+            <code>get</code> and <code>set</code> functions lets the module observe
+            reads and writes of that property.
+          </p>
+          <p>
+            <code>zxv_delete_property(object, key)</code> removes a property like
+            <code>Reflect.deleteProperty</code>, returning a boolean value. An absent
+            property returns true; a non-configurable property returns false and remains
+            present. Deletion does not invoke an accessor's getter or setter. For
+            example:
+          </p>
+          <pre><code class="language-c">zx_value record = zxv_record(&quot;temporary&quot;, zxv_number(1));
 int removed = zxv_truth(zxv_delete_property(record, zxv_string(&quot;temporary&quot;)));
 </code></pre>
-<p><code>zxv_new_bytes(length)</code> creates a zeroed <code>Uint8Array</code>, and an array or another
-view as the argument copies its bytes. <code>zxv_new_data_view(buffer)</code> shares an
-existing <code>ArrayBuffer</code>. For example, <code>zxv_new_data_view(zx_get(bytes, "buffer"))</code>
-creates a <code>DataView</code> over the entire backing buffer. The offset is relative
-to the buffer start, even when <code>bytes</code> is a subarray. Use <code>zx_method(view,
-"getFloat32", offset, 1)</code> for a little-endian read at any byte offset.</p>
-<p><code>zxv_get_prototype(value)</code> and
-<code>zxv_set_prototype(value, object)</code> expose <code>Reflect.getPrototypeOf</code> and
-<code>Reflect.setPrototypeOf</code>. A module can give a view further methods by setting
-a prototype object of functions bound to that view. TypeScript declares them
-on an interface that extends <code>Uint8Array</code>.</p>
-<p><code>zxv_truth</code> uses the runner's ordinary value truth rules. Event handlers receive
-the event payload and array-map callbacks receive the item, index and source
-array, including when the callback accepts a variable number of arguments.</p>
-<p>The platform boundary exposes <code>zxv_now</code> (epoch milliseconds), <code>zxv_local_time</code>
-(epoch seconds to local calendar fields), <code>zxv_bounds</code>, <code>zxv_viewport</code>,
-<code>zxv_focus</code> and <code>zxv_focus_caret</code>. These use the same host builtins as TS code.
-<code>zxv_host_locale</code> reads the raw platform locale: the native locale environment,
-Android's asset configuration or the browser's language. Locale matching and
-translation remain module logic in the portable image.
-<code>zxv_ui_capabilities</code> returns <code>{bounds, viewport, focus}</code> booleans for explicit
-capability checks; a UI host installs these capabilities when it mounts a view.
-Calling an unavailable UI capability reports the existing host error.</p>
-<p>Memory copies preserve stored ZX values. Inspecting or modifying the
-individual bytes of an opaque value is outside this interface.</p>
-<h3 id="text-and-byte-strings">Text and byte strings</h3>
-<p>Lua can pass a byte string to a C callback. For an API that takes Unicode
-text, check the argument type before calling <code>zxv_to_string</code>. This decodes
-UTF-8 bytes once and leaves an existing ZX text string unchanged. Read the
-length and character codes from the converted value.</p>
-<pre><code class="language-c">static zx_value utf16_length(zx_value input) {
+          <p>
+            <code>zxv_new_bytes(length)</code> creates a zeroed <code>Uint8Array</code>,
+            and an array or another view as the argument copies its bytes.
+            <code>zxv_new_data_view(buffer)</code> shares an existing
+            <code>ArrayBuffer</code>. For example,
+            <code>zxv_new_data_view(zx_get(bytes, "buffer"))</code> creates a
+            <code>DataView</code> over the entire backing buffer. The offset is relative
+            to the buffer start, even when <code>bytes</code> is a subarray. Use
+            <code>zx_method(view, "getFloat32", offset, 1)</code> for a little-endian
+            read at any byte offset.
+          </p>
+          <p>
+            <code>zxv_get_prototype(value)</code> and
+            <code>zxv_set_prototype(value, object)</code> expose
+            <code>Reflect.getPrototypeOf</code> and <code>Reflect.setPrototypeOf</code>.
+            A module can give a view further methods by setting a prototype object of
+            functions bound to that view. TypeScript declares them on an interface that
+            extends <code>Uint8Array</code>.
+          </p>
+          <p>
+            <code>zxv_truth</code> uses the runner's ordinary value truth rules. Event
+            handlers receive the event payload and array-map callbacks receive the item,
+            index and source array, including when the callback accepts a variable
+            number of arguments.
+          </p>
+          <p>
+            The platform boundary exposes <code>zxv_now</code> (epoch milliseconds),
+            <code>zxv_local_time</code> (epoch seconds to local calendar fields),
+            <code>zxv_bounds</code>, <code>zxv_viewport</code>,
+            <code>zxv_focus</code> and <code>zxv_focus_caret</code>. These use the same
+            host builtins as TS code. <code>zxv_host_locale</code> reads the raw
+            platform locale: the native locale environment, Android's asset
+            configuration or the browser's language. Locale matching and translation
+            remain module logic in the portable image.
+            <code>zxv_ui_capabilities</code> returns
+            <code>{bounds, viewport, focus}</code> booleans for explicit capability
+            checks; a UI host installs these capabilities when it mounts a view. Calling
+            an unavailable UI capability reports the existing host error.
+          </p>
+          <p>
+            Memory copies preserve stored ZX values. Inspecting or modifying the
+            individual bytes of an opaque value is outside this interface.
+          </p>
+          <h3 id="text-and-byte-strings">Text and byte strings</h3>
+          <p>
+            Lua can pass a byte string to a C callback. For an API that takes Unicode
+            text, check the argument type before calling <code>zxv_to_string</code>.
+            This decodes UTF-8 bytes once and leaves an existing ZX text string
+            unchanged. Read the length and character codes from the converted value.
+          </p>
+          <pre><code class="language-c">static zx_value utf16_length(zx_value input) {
   if (!zxv_is_string(input)) {
     zxv_throw(zxv_string(&quot;expected a string&quot;));
   }
@@ -375,16 +576,23 @@ length and character codes from the converted value.</p>
   return zxv_number(zxv_length(text));
 }
 </code></pre>
-<p>For <code>"café"</code> this returns 4 UTF-16 units. The same string takes 5 bytes in
-UTF-8. For <code>"😀"</code> the counts are 2 and 4. Document which unit an offset or
-length uses. Conversion replaces malformed UTF-8 with U+FFFD, so keep the
-original bytes for binary data and for decoders that must reject invalid input.</p>
-<h2 id="linux-host-calls">Linux host calls</h2>
-<p><code>&lt;ziran_linux.h&gt;</code> exposes the Linux host's syscall boundary to C99 programs.
-The same ZX image can run interpreted or as a native executable. Call
-<code>zx_linux_abi()</code> to read <code>architecture</code>, <code>pointerBytes</code>, <code>longBytes</code> and
-<code>byteOrder</code>; C99's portable pointer size does not describe kernel structures.</p>
-<pre><code class="language-c">#include &lt;ziran_linux.h&gt;
+          <p>
+            For <code>"café"</code> this returns 4 UTF-16 units. The same string takes 5
+            bytes in UTF-8. For <code>"😀"</code> the counts are 2 and 4. Document which
+            unit an offset or length uses. Conversion replaces malformed UTF-8 with
+            U+FFFD, so keep the original bytes for binary data and for decoders that
+            must reject invalid input.
+          </p>
+          <h2 id="linux-host-calls">Linux host calls</h2>
+          <p>
+            <code>&lt;ziran_linux.h&gt;</code> exposes the Linux host's syscall boundary
+            to C99 programs. The same ZX image can run interpreted or as a native
+            executable. Call <code>zx_linux_abi()</code> to read
+            <code>architecture</code>, <code>pointerBytes</code>,
+            <code>longBytes</code> and <code>byteOrder</code>; C99's portable pointer
+            size does not describe kernel structures.
+          </p>
+          <pre><code class="language-c">#include &lt;ziran_linux.h&gt;
 #include &lt;zx.h&gt;
 
 int main(void) {
@@ -397,43 +605,103 @@ int main(void) {
   return 0;
 }
 </code></pre>
-<p>Pass a syscall name or native syscall number and up to six arguments. Names use
-the host Linux ABI definitions, including calls newer than glibc's name list.
-Integers within the exact numeric range pass directly. <code>[low, high]</code> passes an exact
-64-bit word. Results contain <code>error</code> (Linux errno, zero on success), <code>low</code>,
-<code>high</code> and <code>value</code>; <code>value</code> is undefined when the result needs more than 53 bits.</p>
-<p>Strings become temporary NUL-terminated input buffers. Use <code>Uint8Array</code> values
-for mutable kernel buffers. <code>{buffer, offset}</code> points inside a byte view. For
-structures with pointers, add <code>pointers: [[byteOffset, targetArgument], ...]</code>;
-targets accept the same argument forms, including nested structures. The host
-patches these fields for the syscall and restores their original bytes before
-returning. Other output bytes remain visible. Descriptor offsets refer to the
-whole view, including when the descriptor selects an offset into that view.</p>
-<p>Structure layouts, lengths, flags and resource lifetimes follow the native
-Linux ABI. This is an explicit kernel capability, separate from the portable C
-library; it does not make arbitrary host headers or C99 block pointers usable
-by the kernel. Other platform hosts report the Linux provider as unavailable.
-<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master//coverage/linux">Linux coverage</a> records the specific behavior exercised in
-both execution paths, with the other ABIs and operations left untested.</p>
-<h2 id="documented-limitations">Documented limitations</h2>
-<ul>
-<li>Variadic calls use a C-specific ABI. Call them from C.</li>
-<li>Conversions between function pointers and integers or data pointers are
-  unsupported, except for the null pointer.</li>
-<li>An aggregate can be zero-initialized with <code>{0}</code>. Other nested aggregate
-  initializers require explicit inner braces.</li>
-<li>A block-scope <code>extern</code> needs a visible file-scope declaration.</li>
-<li><code>zx_print</code> accepts one string literal in the portable target.</li>
-<li>Static objects initialize at module load, not lazily at first use.</li>
-<li>Floating-point format directives and user-provided stream buffers are
-  unsupported. The portable floating environment does not trap exceptions.</li>
-<li>Standard input, process termination, environment access and shell execution
-  depend on the command-line host. A browser has no command processor.</li>
-<li>Calendar formatting supports the common C locale fields. Time zone names
-  and daylight saving indicators are unavailable.</li>
-<li>External functions must resolve to compatible definitions in the imported
-  C source graph; host services use the explicit <code>ziran.h</code> interface.</li>
-</ul>  </article></div>
-</main>
-<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="../showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
+          <p>
+            Pass a syscall name or native syscall number and up to six arguments. Names
+            use the host Linux ABI definitions, including calls newer than glibc's name
+            list. Integers within the exact numeric range pass directly.
+            <code>[low, high]</code> passes an exact 64-bit word. Results contain
+            <code>error</code> (Linux errno, zero on success), <code>low</code>,
+            <code>high</code> and <code>value</code>; <code>value</code> is undefined
+            when the result needs more than 53 bits.
+          </p>
+          <p>
+            Strings become temporary NUL-terminated input buffers. Use
+            <code>Uint8Array</code> values for mutable kernel buffers.
+            <code>{buffer, offset}</code> points inside a byte view. For structures with
+            pointers, add <code>pointers: [[byteOffset, targetArgument], ...]</code>;
+            targets accept the same argument forms, including nested structures. The
+            host patches these fields for the syscall and restores their original bytes
+            before returning. Other output bytes remain visible. Descriptor offsets
+            refer to the whole view, including when the descriptor selects an offset
+            into that view.
+          </p>
+          <p>
+            Structure layouts, lengths, flags and resource lifetimes follow the native
+            Linux ABI. This is an explicit kernel capability, separate from the portable
+            C library; it does not make arbitrary host headers or C99 block pointers
+            usable by the kernel. Other platform hosts report the Linux provider as
+            unavailable.
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master//coverage/linux"
+              >Linux coverage</a
+            >
+            records the specific behavior exercised in both execution paths, with the
+            other ABIs and operations left untested.
+          </p>
+          <h2 id="documented-limitations">Documented limitations</h2>
+          <ul>
+            <li>Variadic calls use a C-specific ABI. Call them from C.</li>
+            <li>
+              Conversions between function pointers and integers or data pointers are
+              unsupported, except for the null pointer.
+            </li>
+            <li>
+              An aggregate can be zero-initialized with <code>{0}</code>. Other nested
+              aggregate initializers require explicit inner braces.
+            </li>
+            <li>
+              A block-scope <code>extern</code> needs a visible file-scope declaration.
+            </li>
+            <li>
+              <code>zx_print</code> accepts one string literal in the portable target.
+            </li>
+            <li>Static objects initialize at module load, not lazily at first use.</li>
+            <li>
+              Floating-point format directives and user-provided stream buffers are
+              unsupported. The portable floating environment does not trap exceptions.
+            </li>
+            <li>
+              Standard input, process termination, environment access and shell
+              execution depend on the command-line host. A browser has no command
+              processor.
+            </li>
+            <li>
+              Calendar formatting supports the common C locale fields. Time zone names
+              and daylight saving indicators are unavailable.
+            </li>
+            <li>
+              External functions must resolve to compatible definitions in the imported
+              C source graph; host services use the explicit
+              <code>ziran.h</code> interface.
+            </li>
+          </ul>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
+          ><a href="../index.html#support">Support</a
+          ><a href="../showcase.html">Showcase</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
 </html>

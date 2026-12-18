@@ -18,7 +18,12 @@ const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",
   headless: true,
   env,
-  args: ["--no-sandbox"]
+  args: [
+      "--no-sandbox",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader"
+    ]
 });
 try {
   const page = await browser.newPage({ viewport: { width: 600, height: 480 } });
@@ -35,8 +40,8 @@ try {
   await player.waitFor();
   async function above(dialog) {
     assert.equal(
-      await page.locator("#" + dialog).evaluate((node) => node.matches(":modal")),
-      true
+      await page.locator("#" + dialog).getAttribute("aria-modal"),
+      "true"
     );
     assert.equal(
       await player.evaluate((node) => {
@@ -70,7 +75,7 @@ try {
   await page.keyboard.press("Escape");
   await above("first");
   await page.keyboard.press("Escape");
-  assert.equal(await page.locator("dialog:modal").count(), 0);
+  assert.equal(await page.locator("[aria-modal=true]").count(), 0);
   await page.locator("#background").click();
   await player.click();
   assert.equal(await player.textContent(), "Player 3");

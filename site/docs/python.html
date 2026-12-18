@@ -1,117 +1,231 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Compile Python programs into ZX, import modules and understand the measured language subset.">
-  <title>Python on ZX — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/python"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="Python on ZX — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
-<link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218">
-<link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="description"
+      content="Compile Python programs into ZX, import modules and understand the measured language subset."
+    />
+    <title>Python on ZX — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/python" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Python on ZX — Ziran docs" />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
-<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
-  <div class="site-header-inner">
-    <a class="site-brand" href="../index.html" aria-label="Ziran home">
-      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-      <span>Ziran</span>
-    </a>
-    <button
-      type="button"
-      class="menu-button"
-      aria-expanded="false"
-      aria-controls="primary-nav"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 6h18M3 12h18M3 18h18" />
-      </svg>
-      Menu
-    </button>
-    <nav class="header-nav" id="primary-nav" aria-label="Primary">
-      <a href="../index.html">Home</a>
-      <a href="../get-started.html">Get started</a>
-      <a href="../examples.html">Examples</a>
-      <a href="../ui.html">UI</a>
-      <a href="../docs.html" aria-current="page">Docs</a>
-      <a href="../coverage.html">Coverage</a>
-      <a href="../core.html">Core</a>
-      <a href="../benchmarks.html">Benchmarks</a>
-      <a href="../showcase.html">Showcase</a>
-      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-        >Gitea <span aria-hidden="true">↗</span></a
-      >
-    </nav>
-    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-      <label title="Light theme">
-        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="4" />
-          <path
-            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-          />
-        </svg>
-      </label>
-      <label title="Use system theme">
-        <input
-          type="radio"
-          name="site-theme"
-          value="system"
-          aria-label="System theme"
-          checked
-        />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="2.5" y="4" width="19" height="13" rx="2" />
-          <path d="M12 17v3m-4 0h8" />
-        </svg>
-      </label>
-      <label title="Dark theme">
-        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-        </svg>
-      </label>
-    </div>
-  </div>
-</header>
-<main id="main" class="article-layout">
-  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="python-on-zx">Python on ZX</h1><p>Compile Python programs into ZX, import modules and understand the measured language subset.</p></div>
-  <div class="article-grid"><article class="article-body">
-<p>Ziran compiles <code>.py</code> source files into ordinary ZX images. Python support is experimental. Put CPython 3.13 on <code>PATH</code> as <code>python3</code> for compilation. Saved images and native executables run without Python, Cython or a Python environment.</p>
-<h2 id="run-a-program">Run a program</h2>
-<p>Save this as <code>main.py</code>.</p>
-<pre><code class="language-python">def squares(limit):
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html" aria-current="page">Docs</a>
+          <a href="../zx.html">Specification</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1 id="python-on-zx">Python on ZX</h1>
+        <p>
+          Compile Python programs into ZX, import modules and understand the measured
+          language subset.
+        </p>
+      </div>
+      <div class="article-grid">
+        <article class="article-body">
+          <p>
+            Ziran compiles <code>.py</code> source files into ordinary ZX images. Python
+            support is experimental. Put CPython 3.13 on <code>PATH</code> as
+            <code>python3</code> for compilation. Saved images and native executables
+            run without Python, Cython or a Python environment.
+          </p>
+          <h2 id="run-a-program">Run a program</h2>
+          <p>Save this as <code>main.py</code>.</p>
+          <pre><code class="language-python">def squares(limit):
     return [n * n for n in range(limit) if n % 2]
 
 if __name__ == '__main__':
     print(squares(8))
 </code></pre>
-<p>From the SDK checkout, run the program directly or save an image and reopen it.</p>
-<pre><code class="language-sh">./ziran check main.py
+          <p>
+            From the SDK checkout, run the program directly or save an image and reopen
+            it.
+          </p>
+          <pre><code class="language-sh">./ziran check main.py
 ./ziran run main.py
 ./ziran build main.py --target zx -o build/squares.zx
 ./ziran run build/squares.zx
 </code></pre>
-<p>Both runs print <code>[1, 9, 25, 49]</code>. The entry runs the module body once. A function named <code>main</code> runs only when Python code calls it. Directory discovery recognizes <code>main.py</code>, <code>app.py</code> and <code>index.py</code>.</p>
-<h2 id="imports-and-execution">Imports and execution</h2>
-<p>Use <code>import helper</code> or <code>from helper import scale</code> for a sibling <code>helper.py</code> or a portable C99 <code>helper.c</code> that publishes exports with <code>zxv_export</code>. When both files exist, the Python source takes precedence. Use <code>from ziran.i18n.i18n import createI18n</code> to import the <code>i18n</code> entry of a locked <code>ziran/i18n</code> package. The usual <a href="packaging.html">package workflow</a> applies. The linker resolves these imports while building the image.</p>
-<p>CPython supplies the abstract syntax tree and validates the source without running the program. The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/src/compiler/python/parser.c">C parser</a> translates Python operations, functions and control flow into the shared dynamic syntax tree. The linker includes the required operations in the image. There is no runtime source evaluation.</p>
-<p>Repeated builds can reuse CPython’s syntax tree for each unchanged file in the project cache. The key covers the source bytes, grammar driver and installed Python executable’s path, size, change time and file identity on POSIX. Source with parser warnings or errors and unsaved edits stay out of the cache. Compilation still requires <code>python3</code> on <code>PATH</code>.</p>
-<p>On Linux, <code>./ziran run file.py</code> can also reuse a verified image for an unchanged standalone script. This includes direct imports of sibling Python files and standard library modules linked from fixed C99 paths in the SDK. Ziran checks the compiler, Python interpreter and SDK location, then compares the contents of the script, imported files and included headers. The launch records the image's digest on the first checked run and later launches of the same image skip the checks. Imports that require a package search, native providers, separate UI hosts and embedded resources require a fresh link.</p>
-<h2 id="portable-library-imports">Portable library imports</h2>
-<p>The compiler links each import to its <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/README.md">C99 package</a>. <code>ziran/python</code> supplies intrinsic buffers, built-in streams, JSON strings, exceptions and Python argument handling. Library packages own their public signatures, types and errors. They call shared Ziran modules for reusable operations.</p>
-<p><a href="https://git.waozi.xyz/ziran/numpy">NumPy</a> uses <code>math</code> for dense linear algebra, <code>statistics</code> for covariance, <code>time</code> for Gregorian dates and <code>bytes</code> for floating-point storage. The same kernels serve the Python <code>statistics</code>, <code>datetime</code> and <code>struct</code> adapters. The <code>re</code> adapter translates Python flags and errors around the <code>text</code> matching engine.</p>
-<p>For example, <code>csv.reader</code> uses the shared CSV parser. <code>zlib</code> and <code>gzip</code> use the ZIP module’s DEFLATE codec. Integer seeds in <code>random</code> initialize MT19937. <code>calendar</code> shares Gregorian arithmetic with <code>datetime</code> and returns numeric weekdays. <code>html.escape</code>, <code>keyword</code>, <code>genericpath.commonprefix</code>, <code>stat</code> and <code>_stat</code> provide portable text, path and file-mode operations.</p>
-<pre><code class="language-python">import csv
+          <p>
+            Both runs print <code>[1, 9, 25, 49]</code>. The entry runs the module body
+            once. A function named <code>main</code> runs only when Python code calls
+            it. Directory discovery recognizes <code>main.py</code>,
+            <code>app.py</code> and <code>index.py</code>.
+          </p>
+          <h2 id="imports-and-execution">Imports and execution</h2>
+          <p>
+            Use <code>import helper</code> or <code>from helper import scale</code> for
+            a sibling <code>helper.py</code> or a portable C99
+            <code>helper.c</code> that publishes exports with <code>zxv_export</code>.
+            When both files exist, the Python source takes precedence. Use
+            <code>from ziran.i18n.i18n import createI18n</code> to import the
+            <code>i18n</code> entry of a locked <code>ziran/i18n</code> package. The
+            usual <a href="packaging.html">package workflow</a> applies. The linker
+            resolves these imports while building the image.
+          </p>
+          <p>
+            CPython supplies the abstract syntax tree and validates the source without
+            running the program. The
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/src/compiler/python/parser.c"
+              >C parser</a
+            >
+            translates Python operations, functions and control flow into the shared
+            dynamic syntax tree. The linker includes the required operations in the
+            image. There is no runtime source evaluation.
+          </p>
+          <p>
+            Repeated builds can reuse CPython’s syntax tree for each unchanged file in
+            the project cache. The key covers the source bytes, grammar driver and
+            installed Python executable’s path, size, change time and file identity on
+            POSIX. Source with parser warnings or errors and unsaved edits stay out of
+            the cache. Compilation still requires <code>python3</code> on
+            <code>PATH</code>.
+          </p>
+          <p>
+            On Linux, <code>./ziran run file.py</code> can also reuse a verified image
+            for an unchanged standalone script. This includes direct imports of sibling
+            Python files and standard library modules linked from fixed C99 paths in the
+            SDK. Ziran checks the compiler, Python interpreter and SDK location, then
+            compares the contents of the script, imported files and included headers.
+            The launch records the image's digest on the first checked run and later
+            launches of the same image skip the checks. Imports that require a package
+            search, native providers, separate UI hosts and embedded resources require a
+            fresh link.
+          </p>
+          <h2 id="portable-library-imports">Portable library imports</h2>
+          <p>
+            The compiler links each import to its
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/README.md"
+              >C99 package</a
+            >. <code>ziran/python</code> supplies intrinsic buffers, built-in streams,
+            JSON strings, exceptions and Python argument handling. Library packages own
+            their public signatures, types and errors. They call shared Ziran modules
+            for reusable operations.
+          </p>
+          <p>
+            <a href="https://git.waozi.xyz/ziran/numpy">NumPy</a> uses
+            <code>math</code> for dense linear algebra, <code>statistics</code> for
+            covariance, <code>time</code> for Gregorian dates and <code>bytes</code> for
+            floating-point storage. The same kernels serve the Python
+            <code>statistics</code>, <code>datetime</code> and
+            <code>struct</code> adapters. The <code>re</code> adapter translates Python
+            flags and errors around the <code>text</code> matching engine.
+          </p>
+          <p>
+            For example, <code>csv.reader</code> uses the shared CSV parser.
+            <code>zlib</code> and <code>gzip</code> use the ZIP module’s DEFLATE codec.
+            Integer seeds in <code>random</code> initialize MT19937.
+            <code>calendar</code> shares Gregorian arithmetic with
+            <code>datetime</code> and returns numeric weekdays.
+            <code>html.escape</code>, <code>keyword</code>,
+            <code>genericpath.commonprefix</code>, <code>stat</code> and
+            <code>_stat</code> provide portable text, path and file-mode operations.
+          </p>
+          <pre><code class="language-python">import csv
 import gzip
 
 rows = csv.reader(['name,count', '&quot;red, blue&quot;,2'])
 print(list(rows))
 print(list(gzip.decompress(gzip.compress(b'ZX', mtime=0))))
 </code></pre>
-<p><code>dataclasses.dataclass</code> builds an initializer from annotated fields. It supports
-single inheritance, keyword-only fields, default factories, <code>InitVar</code>,
-<code>__post_init__</code>, comparisons, frozen fields and generated <code>__match_args__</code>.
-<code>fields()</code>, <code>replace()</code>, <code>asdict()</code> and <code>astuple()</code> use the same field records.
-<code>ClassVar</code> entries stay out of the constructor and field list.</p>
-<pre><code class="language-python">from dataclasses import dataclass, field, replace
+          <p>
+            <code>dataclasses.dataclass</code> builds an initializer from annotated
+            fields. It supports single inheritance, keyword-only fields, default
+            factories, <code>InitVar</code>, <code>__post_init__</code>, comparisons,
+            frozen fields and generated <code>__match_args__</code>.
+            <code>fields()</code>, <code>replace()</code>, <code>asdict()</code> and
+            <code>astuple()</code> use the same field records.
+            <code>ClassVar</code> entries stay out of the constructor and field list.
+          </p>
+          <pre><code class="language-python">from dataclasses import dataclass, field, replace
 from typing import ClassVar
 
 @dataclass
@@ -125,249 +239,392 @@ match replace(order, number=5):
     case Order(number, [item]):
         print(number, item)  # 5 tea
 </code></pre>
-<p><code>types.MappingProxyType</code> exposes a live, read-only view of a dictionary.
-<code>types.SimpleNamespace</code> shares its attributes with <code>__dict__</code>. <code>typing.get_args</code>
-and <code>typing.get_origin</code> inspect built-in generics, unions and selected typing
-forms. <code>get_type_hints</code> supports evaluated annotations and simple names in
-explicit namespaces. It cannot evaluate arbitrary strings. These runtime
-operations do not enforce annotations. Slots restrict assignments on supported
-dataclasses. Native slot layout and weak references remain unsupported.</p>
-<p>Type parameters in <code>class Entry[K, V = str]</code> and <code>def first[T](items: list[T])</code>
-are local to the definition. Function argument defaults use the enclosing
-scope. A <code>type</code> statement creates a <code>TypeAliasType</code>. Reading <code>__value__</code>
-evaluates its expression and caches a successful result. Bounds and type
-parameter defaults are also lazy. For example, the class below can be defined
-after the alias.</p>
-<pre><code class="language-python">type Rows[T] = list[tuple[Key, T]]
+          <p>
+            <code>types.MappingProxyType</code> exposes a live, read-only view of a
+            dictionary. <code>types.SimpleNamespace</code> shares its attributes with
+            <code>__dict__</code>. <code>typing.get_args</code> and
+            <code>typing.get_origin</code> inspect built-in generics, unions and
+            selected typing forms. <code>get_type_hints</code> supports evaluated
+            annotations and simple names in explicit namespaces. It cannot evaluate
+            arbitrary strings. These runtime operations do not enforce annotations.
+            Slots restrict assignments on supported dataclasses. Native slot layout and
+            weak references remain unsupported.
+          </p>
+          <p>
+            Type parameters in <code>class Entry[K, V = str]</code> and
+            <code>def first[T](items: list[T])</code> are local to the definition.
+            Function argument defaults use the enclosing scope. A
+            <code>type</code> statement creates a <code>TypeAliasType</code>. Reading
+            <code>__value__</code> evaluates its expression and caches a successful
+            result. Bounds and type parameter defaults are also lazy. For example, the
+            class below can be defined after the alias.
+          </p>
+          <pre><code class="language-python">type Rows[T] = list[tuple[Key, T]]
 
 class Key:
     pass
 
 print(Rows.__value__.__args__[0].__args__[0] is Key)  # True
 </code></pre>
-<p>Generic classes accept positional type arguments and defaults. Nested aliases
-substitute type variables in order of first appearance. Variadic specialization
-and arbitrary forward-reference expressions in strings remain incomplete.</p>
-<p><code>enum.Enum</code> supports class definitions and the functional API. Name and
-value lookup return the same member for aliases. Iteration omits aliases,
-while <code>__members__</code> includes them. Members support <code>auto()</code>, <code>@unique</code>,
-<code>_missing_</code>, <code>_add_alias_</code> and <code>_add_value_alias_</code>. Integer and string mixins,
-flag combinations and custom member allocation remain unsupported.</p>
-<p><code>pprint.pformat()</code> returns formatted text. <code>pprint.pp()</code> preserves dictionary
-order by default, while <code>pprint.pprint()</code> sorts keys. <code>PrettyPrinter</code> accepts
-an output stream, line width, depth limit and indentation. Formatting handles
-recursive containers, dataclass fields and simple namespaces. Custom display
-hooks and specialized container layouts remain incomplete.</p>
-<p><code>configparser.ConfigParser</code> reads INI text, dictionaries, streams and files.
-Section views share edits with the parser. Default values, basic and extended
-interpolation, custom converters and multiline values also work through those
-views. Use <code>RawConfigParser</code> to read literal values. Custom dictionary classes
-and user-defined interpolation hooks remain unsupported.</p>
-<p><code>tomllib.loads()</code> accepts TOML text and <code>tomllib.load()</code> reads UTF-8 from a
-binary stream. Dotted keys, inline tables and arrays of tables produce nested
-dictionaries and lists. Dates and times use the same <code>datetime</code> module as a
-direct Python import. Pass <code>parse_float</code> to control decimal conversion.</p>
-<p><code>ipaddress</code> parses IPv4 and IPv6 addresses, interfaces and networks from
-text, integers and packed bytes. Network iteration, <code>hosts()</code> and <code>subnets()</code>
-produce addresses or networks on demand. <code>summarize_address_range()</code> and
-<code>collapse_addresses()</code> work on integer bounds, including IPv6 ranges larger
-than the machine word size. Use <code>strict=False</code> to clear host bits when
-constructing a network. Address objects as dictionary keys and custom
-subclasses remain incomplete.</p>
-<p><code>_statistics._normal_dist_inv_cdf</code> uses the same inverse normal calculation
-as <code>statistics.NormalDist</code>. <code>_py_abc.ABCMeta</code> uses the same abstract method
-checks as <code>abc.ABCMeta</code> and keeps separate virtual subclass registrations
-and cache tokens.</p>
-<p><code>collections.abc</code> and <code>_collections_abc</code> share the same classes. Use
-<code>isinstance</code> and <code>issubclass</code> to check collection protocols. Inheriting
-from <code>Sequence</code> supplies iteration, reverse iteration, membership, <code>index</code>
-and <code>count</code> once a class provides <code>__getitem__</code> and <code>__len__</code>. Registering
-a virtual subclass affects the checks without adding methods to that class.
-Dictionary views reflect changes to their mapping. Custom iterators can
-return themselves from <code>__iter__</code> and raise <code>StopIteration</code> in <code>__next__</code>.
-Multiple inheritance and the full set of asynchronous and set mixins remain
-unsupported.</p>
-<p>Built-in iterators keep a stable type for each collection kind. For example,
-<code>type(iter([])).__name__</code> is <code>"list_iterator"</code>, and separate list iterators
-share that type. Iterators return themselves from <code>iter</code>, retain their position
-and satisfy the <code>collections.abc.Iterator</code> protocol.</p>
-<pre><code class="language-python">items = iter([3, 4])
+          <p>
+            Generic classes accept positional type arguments and defaults. Nested
+            aliases substitute type variables in order of first appearance. Variadic
+            specialization and arbitrary forward-reference expressions in strings remain
+            incomplete.
+          </p>
+          <p>
+            <code>enum.Enum</code> supports class definitions and the functional API.
+            Name and value lookup return the same member for aliases. Iteration omits
+            aliases, while <code>__members__</code> includes them. Members support
+            <code>auto()</code>, <code>@unique</code>, <code>_missing_</code>,
+            <code>_add_alias_</code> and <code>_add_value_alias_</code>. Integer and
+            string mixins, flag combinations and custom member allocation remain
+            unsupported.
+          </p>
+          <p>
+            <code>pprint.pformat()</code> returns formatted text.
+            <code>pprint.pp()</code> preserves dictionary order by default, while
+            <code>pprint.pprint()</code> sorts keys. <code>PrettyPrinter</code> accepts
+            an output stream, line width, depth limit and indentation. Formatting
+            handles recursive containers, dataclass fields and simple namespaces. Custom
+            display hooks and specialized container layouts remain incomplete.
+          </p>
+          <p>
+            <code>configparser.ConfigParser</code> reads INI text, dictionaries, streams
+            and files. Section views share edits with the parser. Default values, basic
+            and extended interpolation, custom converters and multiline values also work
+            through those views. Use <code>RawConfigParser</code> to read literal
+            values. Custom dictionary classes and user-defined interpolation hooks
+            remain unsupported.
+          </p>
+          <p>
+            <code>tomllib.loads()</code> accepts TOML text and
+            <code>tomllib.load()</code> reads UTF-8 from a binary stream. Dotted keys,
+            inline tables and arrays of tables produce nested dictionaries and lists.
+            Dates and times use the same <code>datetime</code> module as a direct Python
+            import. Pass <code>parse_float</code> to control decimal conversion.
+          </p>
+          <p>
+            <code>ipaddress</code> parses IPv4 and IPv6 addresses, interfaces and
+            networks from text, integers and packed bytes. Network iteration,
+            <code>hosts()</code> and <code>subnets()</code> produce addresses or
+            networks on demand. <code>summarize_address_range()</code> and
+            <code>collapse_addresses()</code> work on integer bounds, including IPv6
+            ranges larger than the machine word size. Use <code>strict=False</code> to
+            clear host bits when constructing a network. Address objects as dictionary
+            keys and custom subclasses remain incomplete.
+          </p>
+          <p>
+            <code>_statistics._normal_dist_inv_cdf</code> uses the same inverse normal
+            calculation as <code>statistics.NormalDist</code>.
+            <code>_py_abc.ABCMeta</code> uses the same abstract method checks as
+            <code>abc.ABCMeta</code> and keeps separate virtual subclass registrations
+            and cache tokens.
+          </p>
+          <p>
+            <code>collections.abc</code> and <code>_collections_abc</code> share the
+            same classes. Use <code>isinstance</code> and <code>issubclass</code> to
+            check collection protocols. Inheriting from <code>Sequence</code> supplies
+            iteration, reverse iteration, membership, <code>index</code> and
+            <code>count</code> once a class provides <code>__getitem__</code> and
+            <code>__len__</code>. Registering a virtual subclass affects the checks
+            without adding methods to that class. Dictionary views reflect changes to
+            their mapping. Custom iterators can return themselves from
+            <code>__iter__</code> and raise <code>StopIteration</code> in
+            <code>__next__</code>. Multiple inheritance and the full set of asynchronous
+            and set mixins remain unsupported.
+          </p>
+          <p>
+            Built-in iterators keep a stable type for each collection kind. For example,
+            <code>type(iter([])).__name__</code> is <code>"list_iterator"</code>, and
+            separate list iterators share that type. Iterators return themselves from
+            <code>iter</code>, retain their position and satisfy the
+            <code>collections.abc.Iterator</code> protocol.
+          </p>
+          <pre><code class="language-python">items = iter([3, 4])
 print(type(items).__name__)  # list_iterator
 print(iter(items) is items, next(items), list(items))  # True 3 [4]
 </code></pre>
-<p><code>time.gmtime()</code> converts timestamps to UTC for years 1 through 9999.
-<code>time.struct_time</code> exposes nine tuple elements plus <code>tm_zone</code> and
-<code>tm_gmtoff</code> as named attributes. Pass an explicit tuple to <code>time.strftime()</code>.
-<code>time.strptime()</code> and <code>_strptime</code> handle English month and weekday names,
-ISO week dates, UTC, GMT and numeric offsets. <code>time.ctime()</code> uses the host's
-local time. The wall clock has millisecond resolution, including when
-<code>time.time_ns()</code> returns a count in nanoseconds. Other locales, <code>sleep()</code>
-and monotonic clocks remain unsupported.</p>
-<p><code>float()</code> accepts signed infinity and NaN spellings, Unicode decimal digits
-and underscores between digits. Invalid numeric strings raise <code>ValueError</code>.</p>
-<p><code>gettext.GNUTranslations(fp)</code> reads a binary GNU message catalog from a
-stream. Both byte orders are supported. <code>gettext()</code>, <code>pgettext()</code>,
-<code>ngettext()</code> and <code>npgettext()</code> use the catalog's character set, context and
-plural rules. <code>NullTranslations</code> returns the original messages. Load the
-catalog explicitly. System catalog discovery and global installation are
-unsupported.</p>
-<p><code>sched.scheduler(timefunc, delayfunc)</code> accepts a clock and a delay function.
-The heap orders events by time, priority and insertion sequence. Callbacks
-can schedule or cancel events, and <code>run(blocking=False)</code> returns the delay
-until the next event. The default monotonic clock and sleep functions and
-cross-thread scheduling are unsupported. Saved built-in methods such as
-<code>items.append</code> retain their receiver when used as callbacks.</p>
-<p><code>print()</code> writes each argument, separator and ending separately when a
-file is supplied or <code>contextlib.redirect_stdout()</code> is active. A redirected
-stream can be nested and reused. <code>flush=True</code> calls the destination's
-<code>flush()</code> method. Direct console output requires a newline ending.</p>
-<p><code>xml.etree.ElementTree</code> builds, searches and serializes XML trees. Use
-<code>XMLPullParser</code> to read events as input arrives or <code>iterparse()</code> to read a
-file in chunks. <code>_elementtree</code> shares the same element and parser types.
-<code>xml.parsers.expat</code> and <code>pyexpat</code> expose callbacks for elements, character
-data, comments, processing instructions and namespace bindings. The parser
-accepts text and UTF-8 bytes. It does not resolve external resources.
-DTD subsets, full XPath, canonicalization and other XML encodings remain
-unsupported. <code>bytes.join()</code> accepts bytes, byte arrays and memory views.</p>
-<p><code>wsgiref.util</code> builds request URIs from WSGI environment dictionaries,
-shifts path segments into <code>SCRIPT_NAME</code> and wraps file streams for iteration.
-<code>wsgiref.headers.Headers</code> keeps duplicate response headers in order and
-shares updates with the original list. <code>bytes(headers)</code> encodes the fields
-as Latin-1 with CRLF line endings. Server and handler classes remain
-unsupported.</p>
-<p><code>xmlrpc.client.dumps()</code> and <code>loads()</code> exchange XML-RPC calls, responses
-and faults. Feed partial messages to the parser returned by <code>getparser()</code>.
-<code>use_builtin_types=True</code> decodes binary values and dates as <code>bytes</code> and
-<code>datetime</code> objects. <code>xmlrpc.client.DateTime</code> uses local time for numeric
-timestamps and accepts tuples with six date and time fields. Whole-valued
-floats can serialize as integers. The message codec does not implement HTTP
-transport or remote proxies.</p>
-<p><code>plistlib</code> reads and writes XML and binary property lists. The binary format
-preserves repeated containers, cycles and <code>UID</code> values. <code>aware_datetime=True</code>
-normalizes dates to UTC. Whole-valued floats can serialize as integers.
-Property lists are buffered in memory.</p>
-<p><code>uuid.UUID</code> converts hexadecimal strings, integers, six-field tuples and
-16-byte values. Use <code>bytes_le</code> when the first three fields use little-endian
-byte order. The four namespace constants and <code>SafeUUID</code> are available.
-<code>uuid3</code> and <code>uuid5</code> hash the namespace and a byte string or UTF-8 text name.
-<code>uuid4()</code> uses 16 bytes from the host random source and sets the RFC 4122
-variant and version bits. Time-based UUID generation and hardware address lookup
-remain unsupported.</p>
-<p><code>secrets</code> uses <code>random.SystemRandom</code> for sequence choices, bounded integers and
-byte, hexadecimal and URL-safe tokens. The token functions default to 32 bytes
-of entropy. <code>randbits</code> supports up to 53 bits and <code>randbelow</code> accepts positive
-bounds up to 2⁵³. Both reject requests that exceed exact integer precision.
-The host must provide a random source. <code>secrets.compare_digest</code> is the same
-function as <code>hmac.compare_digest</code>.</p>
-<p><code>hashlib</code> and <code>hmac</code> support MD5, SHA-1, SHA-224, SHA-256, SHA-384 and SHA-512
-through the shared C99 crypto routines. Hashes accept incremental buffer updates,
-independent copies and repeated binary or hexadecimal digests. <code>file_digest</code>
-accepts binary streams and digest factories. <code>_hashlib</code>, <code>_md5</code>, <code>_sha1</code> and
-<code>_sha2</code> expose the corresponding constructors. <code>compare_digest</code> examines all
-bytes or ASCII characters. Timing guarantees across runtimes are unverified.
-<code>usedforsecurity</code> does not select a host cryptographic policy. SHA-3, SHAKE,
-BLAKE2 and key derivation are outside this implementation.</p>
-<p><code>zipfile.ZipFile</code> reads and writes stored and DEFLATE members on seekable
-streams and file paths. <code>ZipInfo</code> exposes member metadata. <code>zipfile.Path</code>
-can list implicit directories and read their contents. <code>zipapp</code> packages
-directories and copies existing archives with an optional interpreter line.
-<code>str.splitlines()</code> recognizes Unicode line separators. The bytes method
-splits only at CR, LF and CRLF.</p>
-<p>Members are buffered in memory. ZIP64, encryption, extraction to disk,
-bytecode compilation and compression methods beyond DEFLATE remain
-unsupported. Compare decoded contents and CRCs across compressors, since
-valid DEFLATE streams can encode the same bytes differently.</p>
-<p><code>tarfile.open()</code> reads and writes USTAR, GNU and PAX archives, including
-long paths, UTF-8 metadata and gzip compression. Use <code>getmembers()</code> to
-inspect entries and <code>extractfile()</code> to read a member or resolve a link
-inside the archive. Append mode accepts uncompressed archives. Archives
-are buffered in memory. Sparse files, streaming modes, extraction to disk
-and other compression formats remain unsupported.</p>
-<p><code>shutil</code> copies streams, files and directory trees on the portable
-filesystem. Use <code>ignore_patterns()</code> to exclude names from <code>copytree()</code>.
-<code>copy()</code> preserves permission bits. <code>move()</code> renames entries within the
-filesystem, and <code>rmtree()</code> removes a directory without following symlinks.
-Preserving owner and timestamp metadata, cross-device moves and custom
-removal error handlers remain unsupported.</p>
-<p><code>wave.open()</code> reads PCM data and writes RIFF/WAVE streams with sample widths
-of one to four bytes. Use <code>readframes()</code> and <code>setpos()</code> with frame numbers,
-including on multichannel recordings. The reader also recognizes the PCM
-subtype in extensible WAVE headers. Opening a stream leaves its ownership
-with the caller. Compressed audio and marker operations remain unsupported.</p>
-<p>Use <code>pickle.dumps()</code> and <code>pickle.loads()</code> for binary data or <code>dump()</code> and
-<code>load()</code> with a binary stream. <code>pickle</code> and <code>_pickle</code> share the same readers
-and writers. Protocols 3 through 5 support numbers, strings, bytes, lists,
-tuples and dictionaries. Sets require protocol 4 or later and byte arrays
-require protocol 5. Shared containers and cycles retain their identity.
-<code>pickletools.genops()</code> yields the opcode, argument and byte position.</p>
-<p>Use only trusted pickle input. Custom classes, global lookups, reduction
-callbacks and out-of-band buffers are unsupported. Whole-valued floats
-can serialize as integers because ZX uses a common number representation.
-Equal strings can share a memo entry even when CPython stores them separately.</p>
-<p>To create a portable database, use <code>dbm.dumb.open(path, 'c')</code>. The <code>r</code>, <code>w</code>,
-<code>c</code> and <code>n</code> flags select read-only access, updates, creation if missing and
-replacement. Keys and values are bytes. The reader accepts the Latin-1
-index entries written by <code>dbm.dumb</code>, with quoted keys and pairs of offsets
-and lengths. <code>dbm.whichdb()</code> identifies existing files. <code>dbm.open()</code> and
-<code>shelve.open()</code> can reopen a <code>dbm.dumb</code> database. Other storage engines,
-including CPython 3.13's default SQLite backend, are unsupported.</p>
-<p>Wrap a byte mapping or an open database in <code>shelve.Shelf</code> to store pickled
-values under string keys. Only open trusted shelves. With <code>writeback=True</code>,
-<code>sync()</code> and <code>close()</code> save in-place changes to cached values.</p>
-<p><code>decimal.Decimal</code> keeps an integer coefficient, a sign and a decimal exponent.
-Use strings when trailing zeros matter. <code>Decimal.from_float()</code> preserves
-the exact binary value. <code>Fraction(value)</code> and <code>Fraction.from_decimal(value)</code>
-convert a finite decimal to an exact ratio. <code>math.trunc()</code> honors <code>__trunc__</code>.</p>
-<pre><code class="language-python">from decimal import Decimal, ROUND_HALF_UP, localcontext
+          <p>
+            <code>time.gmtime()</code> converts timestamps to UTC for years 1 through
+            9999. <code>time.struct_time</code> exposes nine tuple elements plus
+            <code>tm_zone</code> and <code>tm_gmtoff</code> as named attributes. Pass an
+            explicit tuple to <code>time.strftime()</code>.
+            <code>time.strptime()</code> and <code>_strptime</code> handle English month
+            and weekday names, ISO week dates, UTC, GMT and numeric offsets.
+            <code>time.ctime()</code> uses the host's local time. The wall clock has
+            millisecond resolution, including when <code>time.time_ns()</code> returns a
+            count in nanoseconds. Other locales, <code>sleep()</code> and monotonic
+            clocks remain unsupported.
+          </p>
+          <p>
+            <code>float()</code> accepts signed infinity and NaN spellings, Unicode
+            decimal digits and underscores between digits. Invalid numeric strings raise
+            <code>ValueError</code>.
+          </p>
+          <p>
+            <code>gettext.GNUTranslations(fp)</code> reads a binary GNU message catalog
+            from a stream. Both byte orders are supported. <code>gettext()</code>,
+            <code>pgettext()</code>, <code>ngettext()</code> and
+            <code>npgettext()</code> use the catalog's character set, context and plural
+            rules. <code>NullTranslations</code> returns the original messages. Load the
+            catalog explicitly. System catalog discovery and global installation are
+            unsupported.
+          </p>
+          <p>
+            <code>sched.scheduler(timefunc, delayfunc)</code> accepts a clock and a
+            delay function. The heap orders events by time, priority and insertion
+            sequence. Callbacks can schedule or cancel events, and
+            <code>run(blocking=False)</code> returns the delay until the next event. The
+            default monotonic clock and sleep functions and cross-thread scheduling are
+            unsupported. Saved built-in methods such as <code>items.append</code> retain
+            their receiver when used as callbacks.
+          </p>
+          <p>
+            <code>print()</code> writes each argument, separator and ending separately
+            when a file is supplied or <code>contextlib.redirect_stdout()</code> is
+            active. A redirected stream can be nested and reused.
+            <code>flush=True</code> calls the destination's <code>flush()</code> method.
+            Direct console output requires a newline ending.
+          </p>
+          <p>
+            <code>xml.etree.ElementTree</code> builds, searches and serializes XML
+            trees. Use <code>XMLPullParser</code> to read events as input arrives or
+            <code>iterparse()</code> to read a file in chunks.
+            <code>_elementtree</code> shares the same element and parser types.
+            <code>xml.parsers.expat</code> and <code>pyexpat</code> expose callbacks for
+            elements, character data, comments, processing instructions and namespace
+            bindings. The parser accepts text and UTF-8 bytes. It does not resolve
+            external resources. DTD subsets, full XPath, canonicalization and other XML
+            encodings remain unsupported. <code>bytes.join()</code> accepts bytes, byte
+            arrays and memory views.
+          </p>
+          <p>
+            <code>wsgiref.util</code> builds request URIs from WSGI environment
+            dictionaries, shifts path segments into <code>SCRIPT_NAME</code> and wraps
+            file streams for iteration. <code>wsgiref.headers.Headers</code> keeps
+            duplicate response headers in order and shares updates with the original
+            list. <code>bytes(headers)</code> encodes the fields as Latin-1 with CRLF
+            line endings. Server and handler classes remain unsupported.
+          </p>
+          <p>
+            <code>xmlrpc.client.dumps()</code> and <code>loads()</code> exchange XML-RPC
+            calls, responses and faults. Feed partial messages to the parser returned by
+            <code>getparser()</code>. <code>use_builtin_types=True</code> decodes binary
+            values and dates as <code>bytes</code> and <code>datetime</code> objects.
+            <code>xmlrpc.client.DateTime</code> uses local time for numeric timestamps
+            and accepts tuples with six date and time fields. Whole-valued floats can
+            serialize as integers. The message codec does not implement HTTP transport
+            or remote proxies.
+          </p>
+          <p>
+            <code>plistlib</code> reads and writes XML and binary property lists. The
+            binary format preserves repeated containers, cycles and
+            <code>UID</code> values. <code>aware_datetime=True</code> normalizes dates
+            to UTC. Whole-valued floats can serialize as integers. Property lists are
+            buffered in memory.
+          </p>
+          <p>
+            <code>uuid.UUID</code> converts hexadecimal strings, integers, six-field
+            tuples and 16-byte values. Use <code>bytes_le</code> when the first three
+            fields use little-endian byte order. The four namespace constants and
+            <code>SafeUUID</code> are available. <code>uuid3</code> and
+            <code>uuid5</code> hash the namespace and a byte string or UTF-8 text name.
+            <code>uuid4()</code> uses 16 bytes from the host random source and sets the
+            RFC 4122 variant and version bits. Time-based UUID generation and hardware
+            address lookup remain unsupported.
+          </p>
+          <p>
+            <code>secrets</code> uses <code>random.SystemRandom</code> for sequence
+            choices, bounded integers and byte, hexadecimal and URL-safe tokens. The
+            token functions default to 32 bytes of entropy.
+            <code>randbits</code> supports up to 53 bits and
+            <code>randbelow</code> accepts positive bounds up to 2⁵³. Both reject
+            requests that exceed exact integer precision. The host must provide a random
+            source. <code>secrets.compare_digest</code> is the same function as
+            <code>hmac.compare_digest</code>.
+          </p>
+          <p>
+            <code>hashlib</code> and <code>hmac</code> support MD5, SHA-1, SHA-224,
+            SHA-256, SHA-384 and SHA-512 through the shared C99 crypto routines. Hashes
+            accept incremental buffer updates, independent copies and repeated binary or
+            hexadecimal digests. <code>file_digest</code> accepts binary streams and
+            digest factories. <code>_hashlib</code>, <code>_md5</code>,
+            <code>_sha1</code> and <code>_sha2</code> expose the corresponding
+            constructors. <code>compare_digest</code> examines all bytes or ASCII
+            characters. Timing guarantees across runtimes are unverified.
+            <code>usedforsecurity</code> does not select a host cryptographic policy.
+            SHA-3, SHAKE, BLAKE2 and key derivation are outside this implementation.
+          </p>
+          <p>
+            <code>zipfile.ZipFile</code> reads and writes stored and DEFLATE members on
+            seekable streams and file paths. <code>ZipInfo</code> exposes member
+            metadata. <code>zipfile.Path</code> can list implicit directories and read
+            their contents. <code>zipapp</code> packages directories and copies existing
+            archives with an optional interpreter line.
+            <code>str.splitlines()</code> recognizes Unicode line separators. The bytes
+            method splits only at CR, LF and CRLF.
+          </p>
+          <p>
+            Members are buffered in memory. ZIP64, encryption, extraction to disk,
+            bytecode compilation and compression methods beyond DEFLATE remain
+            unsupported. Compare decoded contents and CRCs across compressors, since
+            valid DEFLATE streams can encode the same bytes differently.
+          </p>
+          <p>
+            <code>tarfile.open()</code> reads and writes USTAR, GNU and PAX archives,
+            including long paths, UTF-8 metadata and gzip compression. Use
+            <code>getmembers()</code> to inspect entries and
+            <code>extractfile()</code> to read a member or resolve a link inside the
+            archive. Append mode accepts uncompressed archives. Archives are buffered in
+            memory. Sparse files, streaming modes, extraction to disk and other
+            compression formats remain unsupported.
+          </p>
+          <p>
+            <code>shutil</code> copies streams, files and directory trees on the
+            portable filesystem. Use <code>ignore_patterns()</code> to exclude names
+            from <code>copytree()</code>. <code>copy()</code> preserves permission bits.
+            <code>move()</code> renames entries within the filesystem, and
+            <code>rmtree()</code> removes a directory without following symlinks.
+            Preserving owner and timestamp metadata, cross-device moves and custom
+            removal error handlers remain unsupported.
+          </p>
+          <p>
+            <code>wave.open()</code> reads PCM data and writes RIFF/WAVE streams with
+            sample widths of one to four bytes. Use <code>readframes()</code> and
+            <code>setpos()</code> with frame numbers, including on multichannel
+            recordings. The reader also recognizes the PCM subtype in extensible WAVE
+            headers. Opening a stream leaves its ownership with the caller. Compressed
+            audio and marker operations remain unsupported.
+          </p>
+          <p>
+            Use <code>pickle.dumps()</code> and <code>pickle.loads()</code> for binary
+            data or <code>dump()</code> and <code>load()</code> with a binary stream.
+            <code>pickle</code> and <code>_pickle</code> share the same readers and
+            writers. Protocols 3 through 5 support numbers, strings, bytes, lists,
+            tuples and dictionaries. Sets require protocol 4 or later and byte arrays
+            require protocol 5. Shared containers and cycles retain their identity.
+            <code>pickletools.genops()</code> yields the opcode, argument and byte
+            position.
+          </p>
+          <p>
+            Use only trusted pickle input. Custom classes, global lookups, reduction
+            callbacks and out-of-band buffers are unsupported. Whole-valued floats can
+            serialize as integers because ZX uses a common number representation. Equal
+            strings can share a memo entry even when CPython stores them separately.
+          </p>
+          <p>
+            To create a portable database, use <code>dbm.dumb.open(path, 'c')</code>.
+            The <code>r</code>, <code>w</code>, <code>c</code> and <code>n</code> flags
+            select read-only access, updates, creation if missing and replacement. Keys
+            and values are bytes. The reader accepts the Latin-1 index entries written
+            by <code>dbm.dumb</code>, with quoted keys and pairs of offsets and lengths.
+            <code>dbm.whichdb()</code> identifies existing files.
+            <code>dbm.open()</code> and <code>shelve.open()</code> can reopen a
+            <code>dbm.dumb</code> database. Other storage engines, including CPython
+            3.13's default SQLite backend, are unsupported.
+          </p>
+          <p>
+            Wrap a byte mapping or an open database in <code>shelve.Shelf</code> to
+            store pickled values under string keys. Only open trusted shelves. With
+            <code>writeback=True</code>, <code>sync()</code> and
+            <code>close()</code> save in-place changes to cached values.
+          </p>
+          <p>
+            <code>decimal.Decimal</code> keeps an integer coefficient, a sign and a
+            decimal exponent. Use strings when trailing zeros matter.
+            <code>Decimal.from_float()</code> preserves the exact binary value.
+            <code>Fraction(value)</code> and
+            <code>Fraction.from_decimal(value)</code> convert a finite decimal to an
+            exact ratio. <code>math.trunc()</code> honors <code>__trunc__</code>.
+          </p>
+          <pre><code class="language-python">from decimal import Decimal, ROUND_HALF_UP, localcontext
 
 with localcontext(prec=8, rounding=ROUND_HALF_UP):
     total = Decimal('2.25') * Decimal('1.10')
     print(total.quantize(Decimal('0.01')))  # 2.48
 </code></pre>
-<p><code>decimal</code> and <code>_decimal</code> share a context. <code>_pydecimal</code> has its own context.
-Nested <code>localcontext()</code> blocks restore precision, rounding, flags and traps
-on exit. Contexts are module-local. Isolation between concurrent tasks,
-non-integral powers, transcendental functions, the full set of signal
-subclasses and locale-aware formatting remain unsupported.</p>
-<p><code>fractions.Fraction</code> stores normalized ratios of integers. Pass a string to
-preserve a decimal value exactly. Passing a float instead captures its binary
-value. <code>cmath</code> accepts numeric objects and respects signed zero when choosing
-the side of a complex branch cut.</p>
-<pre><code class="language-python">from fractions import Fraction
+          <p>
+            <code>decimal</code> and <code>_decimal</code> share a context.
+            <code>_pydecimal</code> has its own context. Nested
+            <code>localcontext()</code> blocks restore precision, rounding, flags and
+            traps on exit. Contexts are module-local. Isolation between concurrent
+            tasks, non-integral powers, transcendental functions, the full set of signal
+            subclasses and locale-aware formatting remain unsupported.
+          </p>
+          <p>
+            <code>fractions.Fraction</code> stores normalized ratios of integers. Pass a
+            string to preserve a decimal value exactly. Passing a float instead captures
+            its binary value. <code>cmath</code> accepts numeric objects and respects
+            signed zero when choosing the side of a complex branch cut.
+          </p>
+          <pre><code class="language-python">from fractions import Fraction
 from cmath import sqrt
 
 print(Fraction('0.1') + Fraction(1, 5))  # 3/10
 print(sqrt(complex(-4, -0.0)))          # -2j
 </code></pre>
-<p><code>array.array</code> stores elements using the pinned Linux widths and little-endian
-byte order on every target. Use <code>tobytes()</code> and <code>frombytes()</code> to exchange raw
-bytes. <code>byteswap()</code> reverses the bytes within each element. Native buffer
-addresses and typed <code>memoryview</code> exports from arrays remain unsupported.</p>
-<p>Bytes, lists and tuples compare element by element. <code>sorted()</code> and <code>list.sort()</code>
-call <code>key</code> once for each input and preserve the order of equal keys, including
-when <code>reverse=True</code>.</p>
-<p><code>bytes.fromhex</code> and <code>bytearray.fromhex</code> decode hexadecimal pairs with optional
-ASCII whitespace between pairs and report the position of invalid input.
-<code>bytes</code>, <code>bytearray</code> and <code>memoryview</code> support <code>hex(sep, bytes_per_sep)</code>.
-Positive group sizes count from the right, negative sizes from the left.
-<code>bytearray</code> accepts an integer length or an iterable of bytes. <code>memoryview</code>
-shares byte storage, including for reversed and strided slices. Use <code>release()</code>
-or a <code>with</code> statement for each live view before resizing a bytearray. Codecs
-accept contiguous views. Other element formats and multidimensional casts are
-unsupported. Class definitions support <code>@staticmethod</code>, <code>@classmethod</code>,
-<code>@property</code> and matching property setters.</p>
-<p>These libraries implement subsets of the Python APIs. <code>PIL.Image</code> supports in-memory L, LA, RGB and RGBA pixels. <code>yaml.safe_load</code> reads nested block and flow collections and basic scalars. Tags, anchors and aliases are unsupported. The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs">comparison programs</a> show the specific calls measured against CPython.</p>
-<p><code>ntpath</code> handles drive letters, UNC shares, reserved names and Windows path
-normalization for strings and bytes. It uses the portable filesystem for file
-queries. <code>glob.glob()</code> and <code>glob.iglob()</code> search this filesystem with <code>root_dir</code>,
-recursive <code>**</code> patterns and optional hidden files. <code>glob.translate()</code> converts
-a pathname pattern into a regular expression. Directory descriptors (<code>dir_fd</code>)
-are unsupported.</p>
-<p>Pass an explicit list of arguments to <a href="https://ziran-lang.org/coverage/argparse"><code>argparse</code></a>.
-<a href="https://ziran-lang.org/coverage/pathlib"><code>Path</code> and <code>os.path</code></a> share the in-memory
-filesystem with <code>open()</code>. This example writes two characters. The file takes
-three bytes because UTF-8 encodes <code>π</code> in two bytes.</p>
-<pre><code class="language-python">import argparse
+          <p>
+            <code>array.array</code> stores elements using the pinned Linux widths and
+            little-endian byte order on every target. Use <code>tobytes()</code> and
+            <code>frombytes()</code> to exchange raw bytes.
+            <code>byteswap()</code> reverses the bytes within each element. Native
+            buffer addresses and typed <code>memoryview</code> exports from arrays
+            remain unsupported.
+          </p>
+          <p>
+            Bytes, lists and tuples compare element by element.
+            <code>sorted()</code> and <code>list.sort()</code> call
+            <code>key</code> once for each input and preserve the order of equal keys,
+            including when <code>reverse=True</code>.
+          </p>
+          <p>
+            <code>bytes.fromhex</code> and <code>bytearray.fromhex</code> decode
+            hexadecimal pairs with optional ASCII whitespace between pairs and report
+            the position of invalid input. <code>bytes</code>,
+            <code>bytearray</code> and <code>memoryview</code> support
+            <code>hex(sep, bytes_per_sep)</code>. Positive group sizes count from the
+            right, negative sizes from the left. <code>bytearray</code> accepts an
+            integer length or an iterable of bytes. <code>memoryview</code> shares byte
+            storage, including for reversed and strided slices. Use
+            <code>release()</code> or a <code>with</code> statement for each live view
+            before resizing a bytearray. Codecs accept contiguous views. Other element
+            formats and multidimensional casts are unsupported. Class definitions
+            support <code>@staticmethod</code>, <code>@classmethod</code>,
+            <code>@property</code> and matching property setters.
+          </p>
+          <p>
+            These libraries implement subsets of the Python APIs.
+            <code>PIL.Image</code> supports in-memory L, LA, RGB and RGBA pixels.
+            <code>yaml.safe_load</code> reads nested block and flow collections and
+            basic scalars. Tags, anchors and aliases are unsupported. The
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs"
+              >comparison programs</a
+            >
+            show the specific calls measured against CPython.
+          </p>
+          <p>
+            <code>ntpath</code> handles drive letters, UNC shares, reserved names and
+            Windows path normalization for strings and bytes. It uses the portable
+            filesystem for file queries. <code>glob.glob()</code> and
+            <code>glob.iglob()</code> search this filesystem with <code>root_dir</code>,
+            recursive <code>**</code> patterns and optional hidden files.
+            <code>glob.translate()</code> converts a pathname pattern into a regular
+            expression. Directory descriptors (<code>dir_fd</code>) are unsupported.
+          </p>
+          <p>
+            Pass an explicit list of arguments to
+            <a href="https://ziran-lang.org/coverage/argparse"><code>argparse</code></a
+            >.
+            <a href="https://ziran-lang.org/coverage/pathlib"
+              ><code>Path</code> and <code>os.path</code></a
+            >
+            share the in-memory filesystem with <code>open()</code>. This example writes
+            two characters. The file takes three bytes because UTF-8 encodes
+            <code>π</code> in two bytes.
+          </p>
+          <pre><code class="language-python">import argparse
 import os.path
 from pathlib import Path
 
@@ -378,91 +635,170 @@ file = Path(args.output)
 file.write_text('π\n')
 print(file.name, os.path.getsize(file), file.read_text().strip())
 </code></pre>
-<pre><code class="language-text">log.txt 3 π
+          <pre><code class="language-text">log.txt 3 π
 </code></pre>
-<p><code>shlex.split</code> handles quoted words, escapes, comments and POSIX or non-POSIX
-splitting. <code>shlex.quote</code> and <code>shlex.join</code> produce shell-quoted text. The
-<code>shlex.shlex</code> class and source inclusion are unsupported.</p>
-<p><code>difflib.get_close_matches</code> ranks strings by similarity. <code>SequenceMatcher</code>
-compares strings and sequences of string or numeric elements. It supports junk
-predicates, automatic filtering of frequent elements, matching blocks, grouped
-and ungrouped edit operations, all three ratios and changing either sequence.
-Matches are triples with <code>a</code>, <code>b</code> and <code>size</code> fields. Their printed form is a
-plain tuple. Custom equality, named tuple metadata and the text and HTML diff
-formatters are unsupported.</p>
-<p><code>_string.formatter_parser</code> and <code>_string.formatter_field_name_split</code> return
-iterators that parse one field or lookup at a time. Numeric keys use ZX numbers
-and can lose precision above 2⁵³ − 1. <code>_json</code> provides <code>encode_basestring</code>,
-<code>encode_basestring_ascii</code> and <code>scanstring</code>. <code>json.dumps</code> uses the same encoders.
-<code>scanstring</code> counts Unicode characters for its cursor and <code>JSONDecodeError</code>
-locations. The <code>_json</code> encoder and scanner factories are unsupported.</p>
-<p><code>json.JSONDecodeError(msg, doc, pos)</code> preserves <code>msg</code>, <code>doc</code>, <code>pos</code>, <code>lineno</code>,
-<code>colno</code> and a single formatted message in <code>args</code>. Positions count Unicode
-characters, so an emoji before the error counts as one character. The constructor
-also accepts named arguments. Invalid <code>json.loads</code> input uses the shared C99
-JSON scanner for its location.</p>
-<pre><code class="language-python">import json
+          <p>
+            <code>shlex.split</code> handles quoted words, escapes, comments and POSIX
+            or non-POSIX splitting. <code>shlex.quote</code> and
+            <code>shlex.join</code> produce shell-quoted text. The
+            <code>shlex.shlex</code> class and source inclusion are unsupported.
+          </p>
+          <p>
+            <code>difflib.get_close_matches</code> ranks strings by similarity.
+            <code>SequenceMatcher</code> compares strings and sequences of string or
+            numeric elements. It supports junk predicates, automatic filtering of
+            frequent elements, matching blocks, grouped and ungrouped edit operations,
+            all three ratios and changing either sequence. Matches are triples with
+            <code>a</code>, <code>b</code> and <code>size</code> fields. Their printed
+            form is a plain tuple. Custom equality, named tuple metadata and the text
+            and HTML diff formatters are unsupported.
+          </p>
+          <p>
+            <code>_string.formatter_parser</code> and
+            <code>_string.formatter_field_name_split</code> return iterators that parse
+            one field or lookup at a time. Numeric keys use ZX numbers and can lose
+            precision above 2⁵³ − 1. <code>_json</code> provides
+            <code>encode_basestring</code>, <code>encode_basestring_ascii</code> and
+            <code>scanstring</code>. <code>json.dumps</code> uses the same encoders.
+            <code>scanstring</code> counts Unicode characters for its cursor and
+            <code>JSONDecodeError</code> locations. The <code>_json</code> encoder and
+            scanner factories are unsupported.
+          </p>
+          <p>
+            <code>json.JSONDecodeError(msg, doc, pos)</code> preserves <code>msg</code>,
+            <code>doc</code>, <code>pos</code>, <code>lineno</code>,
+            <code>colno</code> and a single formatted message in <code>args</code>.
+            Positions count Unicode characters, so an emoji before the error counts as
+            one character. The constructor also accepts named arguments. Invalid
+            <code>json.loads</code> input uses the shared C99 JSON scanner for its
+            location.
+          </p>
+          <pre><code class="language-python">import json
 error = json.JSONDecodeError(&quot;bad value&quot;, &quot;😀\nx&quot;, 2)
 print(error.lineno, error.colno)  # 2 1
 print(error.msg, error.doc == &quot;😀\nx&quot;, error.pos)  # bad value True 2
 </code></pre>
-<p><code>io</code> and <code>_io</code> provide <code>StringIO</code> and <code>BytesIO</code> for in-memory reads, writes,
-seeking, truncation and context management. Text streams count Unicode characters
-and use the default newline mode. <code>_pyio</code> provides <code>BytesIO</code>. Its <code>StringIO</code>
-wrapper uses a different position format and remains unsupported.</p>
-<p><code>open()</code>, <code>io.open</code>, <code>_io.open</code> and <code>_pyio.open</code> share the portable C99
-filesystem. A path names a file in memory for the lifetime of the running image.
-Files on the host are inaccessible. String paths support read, write, append,
-exclusive creation and update modes. Binary reads return bytes. Text streams
-use UTF-8 and universal newline conversion, count characters for reads and
-writes, and use byte positions for seeking. Use <code>with</code> or <code>close()</code> to release
-a stream. Only the default buffering and newline policies are supported.</p>
-<p><code>linecache</code> retrieves source lines from the portable filesystem or a module
-loader. <code>getlines()</code> retains the first read. Use <code>checkcache()</code> to discard
-changed files or <code>updatecache()</code> to reload a particular file. Source encoding
-comments use the encodings supported by <code>codecs</code>.</p>
-<p><code>tokenize.generate_tokens()</code> reads text a line at a time. <code>tokenize.tokenize()</code>
-reads bytes and emits the detected encoding first. Both report Unicode column
-positions, comments, indentation, operators and nested f-string fields. Pass
-those records to <code>untokenize()</code> to reconstruct source, or use two-item pairs
-when only token types and values matter. <code>_tokenize.TokenizerIter</code> exposes the
-underlying tuples and can omit comments and non-significant newlines.</p>
-<p><code>tokenize.open()</code> reads source files using the supported <code>codecs</code> encodings
-and recognizes a UTF-8 byte-order mark. <code>tabnanny.process_tokens()</code> detects
-ambiguous indentation. <code>tabnanny.check()</code> checks files and directories. File
-and syntax errors propagate to callers. The command-line interface and full
-CPython syntax diagnostics remain outside this implementation.</p>
-<p><code>filecmp.cmp()</code> checks file type, size and modification time. Pass
-<code>shallow=False</code> to compare contents even when the signatures match.
-<code>filecmp.dircmp()</code> lists differences and visits subdirectories on demand.</p>
-<p><code>fileinput.FileInput</code> reads a sequence of explicit file paths. It tracks line
-numbers across file boundaries, supports custom open hooks and reads gzip
-streams through <code>hook_compressed</code>. Standard input and bzip2 streams remain
-unsupported. With <code>inplace=True</code>, <code>print()</code> writes into the current file.
-Use an explicit backup suffix such as <code>backup=".orig"</code> to keep the original
-file, including if opening the replacement fails.</p>
-<p>On command-line hosts, <code>input()</code> writes an optional prompt and reads a UTF-8
-line from standard input. It raises <code>EOFError</code> when no more data is available.
-Browser pages have no standard input. A comparison program can supply input
-with a JSON string on its second line, as in the
-<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs/builtin_input.py"><code>input()</code> fixture</a>.</p>
-<p><code>codecs</code> and <code>_codecs</code> convert UTF-8, ASCII and Latin-1 data. <code>str.encode()</code>,
-<code>bytes.decode()</code> and <code>bytearray.decode()</code> use the same codecs. The UTF-8 decoder
-accepts incomplete trailing sequences when <code>final</code> is false. Strict and replacement
-error handling are available. Ignoring errors during UTF-8 decoding is unsupported.
-<code>encodings.normalize_encoding</code> normalizes ASCII names.</p>
-<p><code>contextvars</code> and <code>_contextvars</code> support <code>ContextVar</code> defaults, set and reset
-tokens, context copies and <code>Context.run</code>. <code>queue</code> supports FIFO, LIFO, priority
-and simple queues, including nonblocking operations, task accounting and shutdown.
-<code>_queue</code> provides <code>SimpleQueue</code> and <code>Empty</code>. Operations that would have to wait for
-another task raise <code>NotImplementedError</code>.</p>
-<h2 id="names-and-identity">Names and identity</h2>
-<p><code>import builtins</code> and <code>from builtins import name</code> expose the implemented constructors, functions and exception classes even if a local name shadows one of them. Scope-dependent calls such as <code>locals()</code> currently require a direct call by name.</p>
-<p>At module scope, <code>globals()</code>, <code>locals()</code> and <code>vars()</code> share a mapping of initialized bindings. In functions, <code>locals()</code> and <code>vars()</code> take snapshots of arguments and local variables. <code>dir()</code> sorts the visible names. Only the zero-argument forms are supported. Dynamically adding names to a namespace does not create new compiler bindings.</p>
-<p><code>id()</code> assigns integer identities within a compiled module. Primitive values use the execution engine’s identity rules. <code>hash()</code> supports numeric values including complex numbers, tuples, frozen sets, custom <code>__hash__</code> methods and rejection of mutable containers. String and byte hashes are implementation-specific. Do not persist them or compare them across runtimes.</p>
-<h2 id="tk-windows-on-linux">Tk windows on Linux</h2>
-<p>Tkinter programs can create real Tk 8.6 windows from a saved ZX image or a native executable. Install the Tcl and Tk 8.6 shared libraries and provide an X display. The host opens the libraries when the first interpreter is created. Headless programs that do not use Tk need neither library. Browser, Android and Windows hosts do not provide this binding.</p>
-<pre><code class="language-python">import tkinter as tk
+          <p>
+            <code>io</code> and <code>_io</code> provide <code>StringIO</code> and
+            <code>BytesIO</code> for in-memory reads, writes, seeking, truncation and
+            context management. Text streams count Unicode characters and use the
+            default newline mode. <code>_pyio</code> provides <code>BytesIO</code>. Its
+            <code>StringIO</code> wrapper uses a different position format and remains
+            unsupported.
+          </p>
+          <p>
+            <code>open()</code>, <code>io.open</code>, <code>_io.open</code> and
+            <code>_pyio.open</code> share the portable C99 filesystem. A path names a
+            file in memory for the lifetime of the running image. Files on the host are
+            inaccessible. String paths support read, write, append, exclusive creation
+            and update modes. Binary reads return bytes. Text streams use UTF-8 and
+            universal newline conversion, count characters for reads and writes, and use
+            byte positions for seeking. Use <code>with</code> or <code>close()</code> to
+            release a stream. Only the default buffering and newline policies are
+            supported.
+          </p>
+          <p>
+            <code>linecache</code> retrieves source lines from the portable filesystem
+            or a module loader. <code>getlines()</code> retains the first read. Use
+            <code>checkcache()</code> to discard changed files or
+            <code>updatecache()</code> to reload a particular file. Source encoding
+            comments use the encodings supported by <code>codecs</code>.
+          </p>
+          <p>
+            <code>tokenize.generate_tokens()</code> reads text a line at a time.
+            <code>tokenize.tokenize()</code> reads bytes and emits the detected encoding
+            first. Both report Unicode column positions, comments, indentation,
+            operators and nested f-string fields. Pass those records to
+            <code>untokenize()</code> to reconstruct source, or use two-item pairs when
+            only token types and values matter.
+            <code>_tokenize.TokenizerIter</code> exposes the underlying tuples and can
+            omit comments and non-significant newlines.
+          </p>
+          <p>
+            <code>tokenize.open()</code> reads source files using the supported
+            <code>codecs</code> encodings and recognizes a UTF-8 byte-order mark.
+            <code>tabnanny.process_tokens()</code> detects ambiguous indentation.
+            <code>tabnanny.check()</code> checks files and directories. File and syntax
+            errors propagate to callers. The command-line interface and full CPython
+            syntax diagnostics remain outside this implementation.
+          </p>
+          <p>
+            <code>filecmp.cmp()</code> checks file type, size and modification time.
+            Pass <code>shallow=False</code> to compare contents even when the signatures
+            match. <code>filecmp.dircmp()</code> lists differences and visits
+            subdirectories on demand.
+          </p>
+          <p>
+            <code>fileinput.FileInput</code> reads a sequence of explicit file paths. It
+            tracks line numbers across file boundaries, supports custom open hooks and
+            reads gzip streams through <code>hook_compressed</code>. Standard input and
+            bzip2 streams remain unsupported. With <code>inplace=True</code>,
+            <code>print()</code> writes into the current file. Use an explicit backup
+            suffix such as <code>backup=".orig"</code> to keep the original file,
+            including if opening the replacement fails.
+          </p>
+          <p>
+            On command-line hosts, <code>input()</code> writes an optional prompt and
+            reads a UTF-8 line from standard input. It raises <code>EOFError</code> when
+            no more data is available. Browser pages have no standard input. A
+            comparison program can supply input with a JSON string on its second line,
+            as in the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs/builtin_input.py"
+              ><code>input()</code> fixture</a
+            >.
+          </p>
+          <p>
+            <code>codecs</code> and <code>_codecs</code> convert UTF-8, ASCII and
+            Latin-1 data. <code>str.encode()</code>, <code>bytes.decode()</code> and
+            <code>bytearray.decode()</code> use the same codecs. The UTF-8 decoder
+            accepts incomplete trailing sequences when <code>final</code> is false.
+            Strict and replacement error handling are available. Ignoring errors during
+            UTF-8 decoding is unsupported.
+            <code>encodings.normalize_encoding</code> normalizes ASCII names.
+          </p>
+          <p>
+            <code>contextvars</code> and <code>_contextvars</code> support
+            <code>ContextVar</code> defaults, set and reset tokens, context copies and
+            <code>Context.run</code>. <code>queue</code> supports FIFO, LIFO, priority
+            and simple queues, including nonblocking operations, task accounting and
+            shutdown. <code>_queue</code> provides <code>SimpleQueue</code> and
+            <code>Empty</code>. Operations that would have to wait for another task
+            raise <code>NotImplementedError</code>.
+          </p>
+          <h2 id="names-and-identity">Names and identity</h2>
+          <p>
+            <code>import builtins</code> and
+            <code>from builtins import name</code> expose the implemented constructors,
+            functions and exception classes even if a local name shadows one of them.
+            Scope-dependent calls such as <code>locals()</code> currently require a
+            direct call by name.
+          </p>
+          <p>
+            At module scope, <code>globals()</code>, <code>locals()</code> and
+            <code>vars()</code> share a mapping of initialized bindings. In functions,
+            <code>locals()</code> and <code>vars()</code> take snapshots of arguments
+            and local variables. <code>dir()</code> sorts the visible names. Only the
+            zero-argument forms are supported. Dynamically adding names to a namespace
+            does not create new compiler bindings.
+          </p>
+          <p>
+            <code>id()</code> assigns integer identities within a compiled module.
+            Primitive values use the execution engine’s identity rules.
+            <code>hash()</code> supports numeric values including complex numbers,
+            tuples, frozen sets, custom <code>__hash__</code> methods and rejection of
+            mutable containers. String and byte hashes are implementation-specific. Do
+            not persist them or compare them across runtimes.
+          </p>
+          <h2 id="tk-windows-on-linux">Tk windows on Linux</h2>
+          <p>
+            Tkinter programs can create real Tk 8.6 windows from a saved ZX image or a
+            native executable. Install the Tcl and Tk 8.6 shared libraries and provide
+            an X display. The host opens the libraries when the first interpreter is
+            created. Headless programs that do not use Tk need neither library. Browser,
+            Android and Windows hosts do not provide this binding.
+          </p>
+          <pre><code class="language-python">import tkinter as tk
 from tkinter import ttk
 
 root = tk.Tk()
@@ -476,32 +812,198 @@ ttk.Label(root, textvariable=value).pack()
 ttk.Button(root, text='Advance', command=advance).pack()
 root.mainloop()
 </code></pre>
-<p>Save the example as <code>counter.py</code>. Run <code>./ziran run counter.py</code> to use ZX.</p>
-<p>For repeated launches, build once with <code>./ziran build counter.py -o build/counter.zx</code> and use <code>./ziran run build/counter.zx</code>. To measure packaged native code, run <code>./ziran package build/counter.zx -o build/counter-player</code> and launch <code>build/counter-player/ziran-run --config build/counter-player/launch.json</code>.</p>
-<p>The Linux Python adapter compiles to ZX and calls the system Tcl/Tk 8.6 libraries. Widget calls pass Tcl object arguments, including lists and Unicode text. Python callbacks execute in ZX. Programs can also use <code>root.tk.call</code> and <code>root.tk.eval</code>.</p>
-<p>The <a href="https://ziran-lang.org/coverage/tkinter">Tkinter report</a> compares <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/tkinter/behavior.py">the same Python program</a> on CPython, the ZX interpreter and a native Linux executable. It exercises public exports of <code>tkinter</code>, <code>tkinter.ttk</code> and <code>tkinter.messagebox</code>, plus the public methods of 14 selected classes. Inherited methods run on each listed class. Dialog cases invoke real Tk buttons on a private display. The smaller cross-language examples exercise the portable C99 modules separately.</p>
-<p>A passing case covers its inputs. Other Tk submodules, option combinations and platform behavior can differ. <code>readprofile</code> loads Tcl profiles and reports an error for dynamic Python profiles. <code>report_callback_exception</code> writes the exception name and message without a Python traceback.</p>
-<h2 id="compare-python-core-performance">Compare Python core performance</h2>
-<p>Build the Linux compiler and runner, then compare the <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/python">six programs</a> with CPython in isolated mode, direct ZX execution, the opt-in ZX loop JIT and a packaged ZX ahead-of-time build.</p>
-<pre><code class="language-sh">python3 tests/benchmarks/python/run.py --jit --runs 9 --output /tmp/python-benchmarks.json
+          <p>
+            Save the example as <code>counter.py</code>. Run
+            <code>./ziran run counter.py</code> to use ZX.
+          </p>
+          <p>
+            For repeated launches, build once with
+            <code>./ziran build counter.py -o build/counter.zx</code> and use
+            <code>./ziran run build/counter.zx</code>. To measure packaged native code,
+            run
+            <code>./ziran package build/counter.zx -o build/counter-player</code> and
+            launch
+            <code
+              >build/counter-player/ziran-run --config
+              build/counter-player/launch.json</code
+            >.
+          </p>
+          <p>
+            The Linux Python adapter compiles to ZX and calls the system Tcl/Tk 8.6
+            libraries. Widget calls pass Tcl object arguments, including lists and
+            Unicode text. Python callbacks execute in ZX. Programs can also use
+            <code>root.tk.call</code> and <code>root.tk.eval</code>.
+          </p>
+          <p>
+            The
+            <a href="https://ziran-lang.org/coverage/tkinter">Tkinter report</a>
+            compares
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/tkinter/behavior.py"
+              >the same Python program</a
+            >
+            on CPython, the ZX interpreter and a native Linux executable. It exercises
+            public exports of <code>tkinter</code>, <code>tkinter.ttk</code> and
+            <code>tkinter.messagebox</code>, plus the public methods of 14 selected
+            classes. Inherited methods run on each listed class. Dialog cases invoke
+            real Tk buttons on a private display. The smaller cross-language examples
+            exercise the portable C99 modules separately.
+          </p>
+          <p>
+            A passing case covers its inputs. Other Tk submodules, option combinations
+            and platform behavior can differ. <code>readprofile</code> loads Tcl
+            profiles and reports an error for dynamic Python profiles.
+            <code>report_callback_exception</code> writes the exception name and message
+            without a Python traceback.
+          </p>
+          <h2 id="compare-python-core-performance">Compare Python core performance</h2>
+          <p>
+            Build the Linux compiler and runner, then compare the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/python"
+              >six programs</a
+            >
+            with CPython in isolated mode, direct ZX execution, the opt-in ZX loop JIT
+            and a packaged ZX ahead-of-time build.
+          </p>
+          <pre><code class="language-sh">python3 tests/benchmarks/python/run.py --jit --runs 9 --output /tmp/python-benchmarks.json
 </code></pre>
-<p>The <a href="https://ziran-lang.org/coverage/python#python-benchmark">results</a> measure fresh processes from launch to exit. <strong>ZX01 first</strong> times <code>./ziran run file.py</code> with an empty compiler cache. <strong>ZX01 repeat</strong> runs the same command with the verified image cached. Both include launcher checks. The first run also includes compilation and linking. The <strong>ZX01</strong> and <strong>ZX01 AOT</strong> columns time prebuilt programs and exclude compilation and packaging.</p>
-<p>On Linux x86-64 with SSE4.1, use <code>ZIRAN_ZX01_JIT=1 ./ziran run file.py</code> to enable native compilation of hot numeric loops. Use <code>ZIRAN_ZX01_JIT=profile</code> to see compiled loops, compilation time and native iteration counts on standard error. The <strong>ZX01 JIT first</strong> and <strong>ZX01 JIT repeat</strong> columns include the same launcher and cache checks as the direct source runs. In the prebuilt table, <strong>ZX01 JIT</strong> opens the same saved image as <strong>ZX01</strong>. Every JIT measurement includes compiling loops in the fresh process. A zero native iteration count means no iterations ran through the JIT. Omit <code>--jit</code> to run the other comparisons on a Linux host without JIT support.</p>
-<p>Each round rotates launch order and compares every program’s output with CPython. Separate profiling runs record compiled and interpreted calls, allocations and garbage collection. The object benchmark updates a position through two methods and reads the new coordinates through a third. Compare each workload separately. The cost of creating a window and drawing widgets appears in the Tk results below.</p>
-<h2 id="compare-tk-performance">Compare Tk performance</h2>
-<p>Run the <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/tk">benchmark</a> on Linux with CPython 3.13, Cython, Python development headers, <code>cc</code>, Xvfb, xauth, xwininfo, ImageMagick and DejaVu Sans installed.</p>
-<pre><code class="language-sh">python3 tests/benchmarks/tk/run.py --output /tmp/tk-benchmarks.json
+          <p>
+            The
+            <a href="https://ziran-lang.org/coverage/python#python-benchmark"
+              >results</a
+            >
+            measure fresh processes from launch to exit.
+            <strong>ZX01 first</strong> times <code>./ziran run file.py</code> with an
+            empty compiler cache. <strong>ZX01 repeat</strong> runs the same command
+            with the verified image cached. Both include launcher checks. The first run
+            also includes compilation and linking. The <strong>ZX01</strong> and
+            <strong>ZX01 AOT</strong> columns time prebuilt programs and exclude
+            compilation and packaging.
+          </p>
+          <p>
+            On Linux x86-64 with SSE4.1, use
+            <code>ZIRAN_ZX01_JIT=1 ./ziran run file.py</code> to enable native
+            compilation of hot numeric loops. Use <code>ZIRAN_ZX01_JIT=profile</code> to
+            see compiled loops, compilation time and native iteration counts on standard
+            error. The <strong>ZX01 JIT first</strong> and
+            <strong>ZX01 JIT repeat</strong> columns include the same launcher and cache
+            checks as the direct source runs. In the prebuilt table,
+            <strong>ZX01 JIT</strong> opens the same saved image as
+            <strong>ZX01</strong>. Every JIT measurement includes compiling loops in the
+            fresh process. A zero native iteration count means no iterations ran through
+            the JIT. Omit <code>--jit</code> to run the other comparisons on a Linux
+            host without JIT support.
+          </p>
+          <p>
+            Each round rotates launch order and compares every program’s output with
+            CPython. Separate profiling runs record compiled and interpreted calls,
+            allocations and garbage collection. The object benchmark updates a position
+            through two methods and reads the new coordinates through a third. Compare
+            each workload separately. The cost of creating a window and drawing widgets
+            appears in the Tk results below.
+          </p>
+          <h2 id="compare-tk-performance">Compare Tk performance</h2>
+          <p>
+            Run the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/tk"
+              >benchmark</a
+            >
+            on Linux with CPython 3.13, Cython, Python development headers,
+            <code>cc</code>, Xvfb, xauth, xwininfo, ImageMagick and DejaVu Sans
+            installed.
+          </p>
+          <pre><code class="language-sh">python3 tests/benchmarks/tk/run.py --output /tmp/tk-benchmarks.json
 </code></pre>
-<p>The harness runs the same source with CPython, an executable compiled by Cython with embedded CPython, the ZX interpreter reading a saved ZX image, and a native package built from that same image. It creates a private X display and verifies identical widget state and RGB pixels before timing. It rotates launch order over nine repetitions per runtime. The <a href="https://ziran-lang.org/coverage/python#tk-benchmark">results</a> separate time to first window, 120 button callbacks with 2,400 rectangle updates, and complete process time. Compilation is excluded.</p>
-<h2 id="scope-and-limits">Scope and limits</h2>
-<p>The <a href="https://ziran-lang.org/coverage/python">coverage report</a> includes all 92 syntax alternatives in the pinned Python 3.13 abstract grammar, public builtins, standard library module names, Tkinter and ttk exports, and four selected packages. One passing <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs">example</a> demonstrates only the behavior exercised. The score gives equal weight to each entry, including individual constants and entire module names. Inspect the category breakdown for a more useful view of support.</p>
-<ul>
-<li>The import system resolves sibling modules, explicit Ziran package entries and selected library operations. A local CPython installation does not make arbitrary Python packages or extension modules available in ZX. Dynamic imports remain unsupported.</li>
-<li>Classes support bound methods, single inheritance, class decorators and zero-argument <code>super()</code> in derived methods. <code>abc.ABCMeta</code> supports abstract methods and virtual subclass registration. Multiple inheritance, user-defined metaclasses and the complete descriptor protocol remain unsupported.</li>
-<li>Numbers use ZX numbers and large integers use BigInt operations. Integer and floating-point type distinctions, identity, formatting and conversions can differ from CPython. Complex literals and basic arithmetic are available. Complex powers, some string conversions and exact floating-point output remain incomplete.</li>
-<li>List slice assignment supports resizing and extended slices. Class patterns use positional and named fields. Mapping patterns can capture remaining dictionary entries with <code>**rest</code>. General mapping protocols and exception chaining remain unsupported.</li>
-</ul>
-<p>Run <code>npm run coverage:python</code> to reproduce the comparison. The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/README.md#python">coverage workflow</a> lists its dependencies.</p>  </article></div>
-</main>
-<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="../showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
+          <p>
+            The harness runs the same source with CPython, an executable compiled by
+            Cython with embedded CPython, the ZX interpreter reading a saved ZX image,
+            and a native package built from that same image. It creates a private X
+            display and verifies identical widget state and RGB pixels before timing. It
+            rotates launch order over nine repetitions per runtime. The
+            <a href="https://ziran-lang.org/coverage/python#tk-benchmark">results</a>
+            separate time to first window, 120 button callbacks with 2,400 rectangle
+            updates, and complete process time. Compilation is excluded.
+          </p>
+          <h2 id="scope-and-limits">Scope and limits</h2>
+          <p>
+            The
+            <a href="https://ziran-lang.org/coverage/python">coverage report</a>
+            includes all 92 syntax alternatives in the pinned Python 3.13 abstract
+            grammar, public builtins, standard library module names, Tkinter and ttk
+            exports, and four selected packages. One passing
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs"
+              >example</a
+            >
+            demonstrates only the behavior exercised. The score gives equal weight to
+            each entry, including individual constants and entire module names. Inspect
+            the category breakdown for a more useful view of support.
+          </p>
+          <ul>
+            <li>
+              The import system resolves sibling modules, explicit Ziran package entries
+              and selected library operations. A local CPython installation does not
+              make arbitrary Python packages or extension modules available in ZX.
+              Dynamic imports remain unsupported.
+            </li>
+            <li>
+              Classes support bound methods, single inheritance, class decorators and
+              zero-argument <code>super()</code> in derived methods.
+              <code>abc.ABCMeta</code> supports abstract methods and virtual subclass
+              registration. Multiple inheritance, user-defined metaclasses and the
+              complete descriptor protocol remain unsupported.
+            </li>
+            <li>
+              Numbers use ZX numbers and large integers use BigInt operations. Integer
+              and floating-point type distinctions, identity, formatting and conversions
+              can differ from CPython. Complex literals and basic arithmetic are
+              available. Complex powers, some string conversions and exact
+              floating-point output remain incomplete.
+            </li>
+            <li>
+              List slice assignment supports resizing and extended slices. Class
+              patterns use positional and named fields. Mapping patterns can capture
+              remaining dictionary entries with <code>**rest</code>. General mapping
+              protocols and exception chaining remain unsupported.
+            </li>
+          </ul>
+          <p>
+            Run <code>npm run coverage:python</code> to reproduce the comparison. The
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/README.md#python"
+              >coverage workflow</a
+            >
+            lists its dependencies.
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
+          ><a href="../index.html#support">Support</a
+          ><a href="../showcase.html">Showcase</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
 </html>

@@ -1,415 +1,689 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Type checking, ZX modules and native builds with LLVM.">
-  <title>Checked TypeScript sources — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/typescript"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="Checked TypeScript sources — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
-<link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218">
-<link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="description"
+      content="Type checking, ZX modules and native builds with LLVM."
+    />
+    <title>Checked TypeScript sources — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/typescript" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Checked TypeScript sources — Ziran docs" />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
   </head>
-<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
-  <div class="site-header-inner">
-    <a class="site-brand" href="../index.html" aria-label="Ziran home">
-      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-      <span>Ziran</span>
-    </a>
-    <button
-      type="button"
-      class="menu-button"
-      aria-expanded="false"
-      aria-controls="primary-nav"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 6h18M3 12h18M3 18h18" />
-      </svg>
-      Menu
-    </button>
-    <nav class="header-nav" id="primary-nav" aria-label="Primary">
-      <a href="../index.html">Home</a>
-      <a href="../get-started.html">Get started</a>
-      <a href="../examples.html">Examples</a>
-      <a href="../ui.html">UI</a>
-      <a href="../docs.html" aria-current="page">Docs</a>
-      <a href="../coverage.html">Coverage</a>
-      <a href="../core.html">Core</a>
-      <a href="../benchmarks.html">Benchmarks</a>
-      <a href="../showcase.html">Showcase</a>
-      <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-        >Gitea <span aria-hidden="true">↗</span></a
-      >
-    </nav>
-    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-      <label title="Light theme">
-        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="4" />
-          <path
-            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-          />
-        </svg>
-      </label>
-      <label title="Use system theme">
-        <input
-          type="radio"
-          name="site-theme"
-          value="system"
-          aria-label="System theme"
-          checked
-        />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="2.5" y="4" width="19" height="13" rx="2" />
-          <path d="M12 17v3m-4 0h8" />
-        </svg>
-      </label>
-      <label title="Dark theme">
-        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-        </svg>
-      </label>
-    </div>
-  </div>
-</header>
-<main id="main" class="article-layout">
-  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="checked-typescript-sources">Checked TypeScript sources</h1><p>Type checking, ZX modules and native builds with LLVM.</p></div>
-  <div class="article-grid"><article class="article-body">
-<p>Ziran checks TypeScript and TSX, then links the modules into ZX.
-<a href="architecture.html#native-compilation">Native builds</a> compile ZX through LLVM and Clang.
-Browser packaging and editor checks use Node 22.18+ and <code>npm ci</code>.
-The pinned TypeScript checker supplies the editor and reference diagnostics.</p>
-<pre><code class="language-sh">./ziran check examples/greetings/main.ts
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html" aria-current="page">Docs</a>
+          <a href="../zx.html">Specification</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1 id="checked-typescript-sources">Checked TypeScript sources</h1>
+        <p>Type checking, ZX modules and native builds with LLVM.</p>
+      </div>
+      <div class="article-grid">
+        <article class="article-body">
+          <p>
+            Ziran checks TypeScript and TSX, then links the modules into ZX.
+            <a href="architecture.html#native-compilation">Native builds</a> compile ZX
+            through LLVM and Clang. Browser packaging and editor checks use Node 22.18+
+            and <code>npm ci</code>. The pinned TypeScript checker supplies the editor
+            and reference diagnostics.
+          </p>
+          <pre><code class="language-sh">./ziran check examples/greetings/main.ts
 ./ziran run examples/greetings/main.ts
 ./ziran build examples/greetings/functions.ts -o build/functions.zx
 ./ziran build build/functions.zx --target native -o build/functions
 ./ziran build examples/two-counters/main.tsx --target native -o build/counters
 ./ziran build examples/two-counters/main.tsx --target web -o build/counters-web
 </code></pre>
-<p>Words after the source in <code>ziran run</code> are passed to the program as its
-arguments (<code>process.argv</code> in the <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/process/README.md">process module</a>).
-Put <code>--</code> first when the first argument starts with a dash.</p>
-<p>Serve web output over HTTP. Its runtime needs a browser, not Node or npm.
-Building a library as a native executable initializes it and exits; exports
-are available for reuse through the ZX image and the C embedding API.</p>
-<h2 id="temporal-dates-and-times">Temporal dates and times</h2>
-<p><code>Temporal</code> is available without a document or window. ZX and native programs
-use the C runtime. The web interpreter bundles <code>@js-temporal/polyfill</code> and
-keeps its constructors local to the runtime.</p>
-<pre><code class="language-ts">const date = Temporal.PlainDate.from(&quot;2024-02-29&quot;);
+          <p>
+            Words after the source in <code>ziran run</code> are passed to the program
+            as its arguments (<code>process.argv</code> in the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/process/README.md"
+              >process module</a
+            >). Put <code>--</code> first when the first argument starts with a dash.
+          </p>
+          <p>
+            Serve web output over HTTP. Its runtime needs a browser, not Node or npm.
+            Building a library as a native executable initializes it and exits; exports
+            are available for reuse through the ZX image and the C embedding API.
+          </p>
+          <h2 id="temporal-dates-and-times">Temporal dates and times</h2>
+          <p>
+            <code>Temporal</code> is available without a document or window. ZX and
+            native programs use the C runtime. The web interpreter bundles
+            <code>@js-temporal/polyfill</code> and keeps its constructors local to the
+            runtime.
+          </p>
+          <pre><code class="language-ts">const date = Temporal.PlainDate.from(&quot;2024-02-29&quot;);
 const start = new Temporal.Instant(0n).toZonedDateTimeISO(&quot;+01:30&quot;);
 const elapsed = Temporal.Duration.from(&quot;PT1H30M&quot;);
 // date.dayOfYear is 60, start.minute is 30, elapsed.total(&quot;minutes&quot;) is 90.
 </code></pre>
-<p>The shared subset includes ISO date and time fields, comparisons, duration
-strings and totals, nanosecond instants, and rounding in UTC or fixed offsets.
-<code>Date.toTemporalInstant()</code> and <code>Temporal.Now.instant()</code> produce the same
-instant type. Native support is partial. Named regional time zones, non-ISO
-calendars and the full set of arithmetic and formatting options are outside
-this subset. Type declarations cover more operations than the runtime.</p>
-<h2 id="supported-source-constructs">Supported source constructs</h2>
-<ul>
-<li>Static relative TypeScript/TSX imports and <code>.zx</code> imports. A <code>.zx</code> import is
-  typed by the <code>.zx.d.ts</code> file that the build writes beside the image; the image
-  carries no source-language types. Named exports and default values. Dependency initialization is
-  ordered; cyclic initialization and external package runtimes are rejected.</li>
-<li>Source <code>import type</code> bindings are checked without initializing or emitting the
-  type-only dependency. Cycles between source type declarations are allowed.
-  <code>export type {Name}</code> and <code>export type {Name as Alias} from "./module"</code> expose
-  types to importers without introducing local names or binding host services.</li>
-<li><code>const</code>, <code>let</code>, <code>var</code>, typed parameters, return types, interfaces, aliases and
-  destructured parameters/bindings. Types are checked before code generation.
-  Optional properties accept explicit <code>undefined</code> under the checker's strict
-  non-exact-optional rules, while other supplied values retain their field type.</li>
-<li>An interface can extend <code>Uint8Array</code> or another array type with further
-  methods, as Node's <code>Buffer</code> does. Values keep their element access and
-  built-in methods, and the declared methods are properties that the module
-  creating the value supplies. Overloaded call signatures and repeated method
-  declarations are selected by argument count and type.</li>
-<li><code>var</code> binds in the enclosing function or module. The binding starts as
-  <code>undefined</code>. Initializers run in source order and repeating <code>var x</code> leaves
-  the current value intact. Closures created in a <code>for (var i …)</code> loop share
-  one <code>i</code>. Use <code>let</code> for a separate binding on each iteration.</li>
-<li>Indexed property types such as <code>Records["habits"][number]</code>, optional fields,
-  unions of literal property names, and numeric tuple indices. The checker also
-  handles generic calls and aliases, mapped types, conditional types and
-  template literal types within the supported subset.</li>
-<li>Functions, closures, recursion, default and optional parameters, local
-  mutation, <code>if</code>, conditional expressions, <code>while</code>, and <code>for</code> loops with
-  labelled or unlabelled <code>break</code> and <code>continue</code>.</li>
-<li>Classes with fields, accessors, static blocks and inherited constructors.
-  Functions support explicit receivers, <code>arguments</code>, <code>call</code>, <code>apply</code> and <code>bind</code>.</li>
-<li>Synchronous and asynchronous generators with <code>yield</code>, <code>next</code>, <code>return</code> and
-  <code>throw</code>. Each iterator retains its own local variables between calls.</li>
-<li><code>DisposableStack</code> and <code>AsyncDisposableStack</code> run registered cleanup actions
-  in reverse order. Multiple cleanup failures use <code>SuppressedError</code>.</li>
-<li>Type predicates preserve known object fields, including a following broader
-  object guard. Array checks retain known element types and exclude array
-  branches when false. Compound guards join their possible types; narrowed const
-  initializers remain available in declared closures. Flow analysis is partial.</li>
-<li>Numbers, booleans, strings, null, undefined, arrays and record objects.
-  Arithmetic uses doubles, including fractional division, NaN and infinities.
-  Strict equality, comparisons, short-circuit and nullish operators work.
-  Bitwise operators use JavaScript's signed/unsigned 32-bit conversions.</li>
-<li>String templates, indexing, <code>length</code>, <code>charAt</code>, <code>charCodeAt</code>, <code>slice</code>,
-  <code>indexOf</code>, <code>includes</code> and primitive <code>toString</code>. Tagged templates receive
-  a frozen <code>TemplateStringsArray</code> with a <code>raw</code> property. <code>String.raw</code> keeps
-  escape sequences intact while substituting expressions.</li>
-<li>Array indexing, <code>length</code>, <code>push</code>, <code>map</code>, and record field reads and writes.
-  In <code>[1, , 3]</code> the length is three, <code>1 in array</code> is false and <code>map</code> skips
-  the empty slot. An explicit <code>undefined</code> occupies its slot. Array unions
-  and conditional arrays preserve the item type in map callbacks, indexing and
-  destructuring. Push checks each possible array branch.</li>
-<li><code>Number</code> for primitive values: decimal/exponent and unsigned binary/octal/hex
-  strings, Unicode whitespace, signed zero, NaN and infinity. Numeric separators
-  and invalid string grammar yield NaN. Object-to-primitive conversion is not
-  implemented.</li>
-<li><code>String</code>, <code>String.fromCharCode</code>, <code>typeof</code>, <code>Array.isArray</code>, <code>Object.keys</code>
-  for record objects, <code>Date.now</code>,
-  <code>Math.floor/ceil/trunc/round/abs/sign/sqrt/cbrt/min/max/hypot</code>,
-  <code>Math.sin/cos/tan/asin/acos/atan/atan2</code>, <code>Math.pow/exp/log/log2/log10</code> and the
-  <code>Math.PI/E/LN2/LN10/LOG2E/LOG10E/SQRT1_2/SQRT2</code> constants.</li>
-<li><code>JSON.parse</code> and <code>JSON.stringify</code> for JSON values without revivers/replacers.
-  <code>parseJson</code> from <code>ziran</code> returns <code>{ok,value,error}</code> for untrusted input without
-  throwing. Serialization rejects cycles; parsing preserves Unicode escapes,
-  embedded NULs and unknown object fields. Parsed objects have own fields only.</li>
-<li><code>print</code>, <code>today</code>, <code>signal</code> from <code>ziran</code>.</li>
-<li>Side-effect <code>.css</code> imports and default <code>.txt</code> imports. PNG, WebP and AVIF
-  imports are image resources; Opus and WAV imports are sound resources for the
-  <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/audio/README.md">audio module</a>. Default <code>.bin</code> imports carry
-  opaque binary resources with MIME type <code>application/octet-stream</code>. Resource
-  contents are embedded in the module image; deployed apps do not read source files.
-  Reusable translation lookup is in <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/i18n/README.md">modules/i18n</a>.</li>
-<li><code>readData(namespace, key, initial)</code> and <code>writeData(namespace, key, value)</code>
-  from <code>ziran</code>, for strings and signed 32-bit integers.</li>
-<li>Optional <code>modules/storage/documents</code> supplies namespaced UTF-8 document reads,
-  atomic native writes and removal through an explicit service provider. It is
-  excluded from applications that do not import it; see
-  <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/storage/README.md">document storage</a>.</li>
-<li><code>localTime(epochSeconds)</code> for local calendar fields and offset minutes;
-  <code>randomId()</code> for 128 random bits as hexadecimal, supplied by the system host.
-  The 32-bit native time host currently rejects timestamps outside 1901–2038.</li>
-<li>Function components, intrinsic TSX nodes, conditional/dynamic child values,
-  CSS classes, inline styles, <code>onClick</code>, <code>onContextMenu</code>, <code>onKeyDown</code>, <code>onWheel</code>, pointer down/move/up/cancel
-  handlers and single-string <code>onInput</code> handlers. Single-select controls also
-  support <code>onChange(value)</code>. The element pressed keeps the pointer: its move,
-  up and cancel handlers receive the drag until release. Give a dragged element
-  an <code>id</code> when the drag changes the tree's shape before it, since an element
-  without one is followed by its place in the tree.</li>
-</ul>
-<p>Components are ordinary function calls that construct nodes. Dynamic child
-expressions, including <code>array.map</code>, run again during an update. Keep persistent
-interaction state outside those expressions and pass it into shared components;
-there is no implicit component-instance or hook storage.</p>
-<p><code>onClick(event)</code> handlers on native block containers, images, buttons and inputs
-receive clicks in descendant-to-ancestor order, matching the browser host.
-Returning true consumes the click and prevents its default action, as with
-keyboard and wheel handlers. False or void allows propagation. A container's
-click surface sits behind its child controls and does not add a tab stop.
-Native inline spans do not yet have independent click surfaces.</p>
-<p><code>onContextMenu(event)</code> follows the same order and hit surfaces for a secondary
-click. The Linux and Android (API 23 and later) hosts send it when the right
-mouse button is pressed, with <code>button</code> 2 and <code>pointerType</code> <code>"mouse"</code>. It closes
-open selects and popovers like a primary press, skips disabled targets and leaves
-focus and captured primary drags unchanged. Browsers deliver their <code>contextmenu</code>
-event, which can also come from touch long-press or the keyboard. Check <code>button</code>
-and <code>pointerType</code> when only a pointer's secondary button should act. Returning
-true consumes the event and suppresses the browser menu.</p>
-<p>The native UI host supports rectangular <code>overflow:clip</code> on boxes, with nested
-clip intersections for descendant scene paint and pointer hit testing. Clipped
-overflow does not enlarge document scrolling. <code>visible</code> is the default;
-<code>inherit</code>, <code>initial</code> and <code>unset</code> are supported for this property. This follows
-the non-scrollable clipping model in <a href="https://drafts.csswg.org/css-overflow-3/#valdef-overflow-clip">CSS Overflow 3</a>.
-Active text editors and focus outlines retain ancestor clipping; dialogs,
-popovers and native select popups escape ancestor clips in their top layer.
-Axis-specific overflow, clip margins, rounded overflow clips and scroll
-containers are not implemented yet.</p>
-<p><code>onWheel(event)</code> receives viewport coordinates, <code>deltaX</code>, <code>deltaY</code>, <code>deltaZ</code>,
-<code>deltaMode</code> and Shift/Control/Alt flags. Returning true consumes the event;
-false or void allows it to bubble and then scroll normally. Native wheel input
-currently supplies vertical pixel deltas (<code>deltaMode=0</code>), with horizontal and
-Z deltas zero. Controlled modals limit wheel handlers to their active subtree.
-Wheel dispatch belongs to the optional UI host and adds no ZX instruction.</p>
-<p>Ziran supports async functions, <code>await</code>, optional chaining, array, object and
-call spreads, and <code>try</code>/<code>catch</code>/<code>finally</code> with <code>throw</code>. Async calls schedule a
-task and return a promise. Awaiting a pending promise suspends the task until
-it settles. The browser can run an async <code>main</code>, and event updates render as
-async tasks progress. The browser TypeScript executor supports these
-tasks. The browser C executor used for Lua bindings still rejects async code.</p>
-<p>Standalone programs can use <code>eval</code> and <code>Function</code> with literal source strings.
-The compiler parses those strings when it builds the program. It cannot compile
-source assembled at runtime. Other limits include delegation through <code>yield*</code>,
-destructured generator locals and some implicit type conversions.
-Declarations alone do not supply runtime implementations.</p>
-<p>The <a href="https://ziran-lang.org/coverage/typescript">coverage report</a> measures a pinned
-set of syntax, library, execution and diagnostic cases. A passing case establishes
-only the behavior exercised by that program. For a local measurement, run
-<code>npm run coverage:typescript -- --require-complete</code>.</p>
-<p>Native text editing supports Unicode typing, caret movement, selection, word
-deletion, undo/redo, clipboard transfers and length limits. Desktop textareas
-wrap words and long words, preserve explicit line breaks, select across lines,
-move vertically while retaining the horizontal position, and scroll the caret
-into view. Home/End move within a visual line; Ctrl+Home/End move through the
-whole value. Clicking or dragging uses both coordinates. Field text follows
-the configured padding on desktop and Android.
-The browser preserves input elements through redraws and IME composition;
-Android uses system EditText controls. Native documents scroll with the mouse
-wheel/Page Up/Page Down on desktop and by dragging on Android; focus is revealed
-when typing or changing the viewport. The desktop editor and X11 clipboard are
-separate modules in <code>src/ui/</code> and <code>src/platform/x11/</code>.
-Single-select fields support options, labelled/disabled option groups, controlled
-values, initial <code>selected</code> options and persistent uncontrolled selections.
-Desktop and Android share the optional <code>src/ui/select.c</code> popup module. It handles
-scrolling, disabled choices, keyboard navigation, type-ahead and accessible
-combobox/option roles. Escape, outside clicks and Android Back dismiss the popup.
-The browser uses HTML select elements; both selection callbacks receive the
-option value as a string, with <code>onInput</code> before <code>onChange</code> for a changed choice.
-This is not yet the full HTML form API: multiple selections, listboxes,
-specialized pickers, constraint validation and additional form events remain
-to be implemented. Native multiple/listbox controls fail explicitly.
-The optional image host decodes PNG and WebP resources; the
-<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/avif/README.md">avif module</a> adds AVIF;
-audio and video hosts remain unimplemented.
-The optional <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/mui/README.md">mui theme</a> supplies light/dark palettes,
-thirteen configurable type variants, spacing, density, shapes, control states,
-navigation surfaces and 25 elevations. Its separately imported <code>theme</code> and
-<code>colors</code> helpers also run headlessly. Checkbox/radio <code>onInput</code> and <code>onChange</code>
-callbacks receive booleans. Controlled <code>checked</code> and uncontrolled <code>defaultChecked</code>
-inputs support label activation, Space and named radio arrow navigation. The
-optional <code>mui/switch</code> component uses the existing button input/focus behavior.
-Range inputs support controlled <code>value</code> and uncontrolled <code>defaultValue</code>, finite
-decimal bounds and steps, continuous <code>step="any"</code>, pointer capture, arrow keys,
-Home/End, Page Up/Down and associated labels. <code>onInput</code> reports live numeric
-strings and <code>onChange</code> reports commits. The optional <code>mui/slider</code> component uses
-that shared control; its <code>onChange</code> and <code>onCommit</code> callbacks expose those two
-stages. Android exposes range accessibility information and adjustment actions.
-The native CSS engine is separated into
-stylesheets, selectors and values under <code>src/ui/css</code>. It supports hover, active,
-focus, focus-visible, focus-within, enabled, disabled and checked states,
-attribute selectors, scoped custom
-properties, width constraints, fractional flex factors, cursors and focus
-outlines, line height, letter spacing, text alignment, numeric font weights,
-three-layer box shadows and viewport width/height media queries. These are
-partial CSS implementations; the opt-in coverage suite
-records missing behavior separately.</p>
-<p>Native text blocks also support inherited <code>white-space: nowrap</code> and
-<code>text-overflow: clip | ellipsis</code>. No-wrap text collapses ASCII spaces and line
-breaks and retains inline font/color runs; ellipsis requires horizontal overflow
-clipping and leaves the full node value available to accessibility. <code>normal</code>
-restores the existing wrapping model. Other white-space modes, custom overflow
-strings, two-sided overflow markers and bidirectional text overflow remain
-unimplemented, as does whitespace collapsing in <code>normal</code> mode.</p>
-<p>Use <code>array.map</code> for repeated children. Do not use the scene compiler's custom
-<code>each</code> element or app-specific hooks in checked sources.</p>
-<p>The optional native data host uses SQLite in <code>$XDG_DATA_HOME/ziran/&lt;namespace&gt;</code>
-or <code>$HOME/.local/share/ziran/&lt;namespace&gt;</code>, keeping the existing <code>main</code> instance
-and keys. The browser uses local storage. Embedded hosts supply <code>read_data</code> and
-<code>write_data</code> callbacks; a missing data host fails explicitly. Core execution
-does not link SQLite or the UI.</p>
-<p>The two-counter folder retains <code>host.tsx</code>/<code>ziran.toml</code> for the existing packaged
-scene example; <code>main.tsx</code> and <code>counter.tsx</code> exercise the checked module compiler.</p>
-<p><code>viewport()</code> from <code>ziran</code> returns the current logical <code>{width,height}</code> during
-rendering. Native windows reflow on resize; Android uses density-independent
-coordinates and reflows when the keyboard changes the available height. The
-optional UI host supplies this capability; calling it without that host fails.
-<code>bounds(id)</code> from the same module returns an element's <code>{x,y,width,height}</code> in
-viewport coordinates, or <code>undefined</code> when it is absent. On the first render a
-new element has no bounds yet. Bindings that measure an element are evaluated
-again after layout settles; changing its own size based on its bounds must
-converge. The hosts reject a layout that still changes after eight passes.
-Native measurements live in the optional <code>src/ui/bounds.c</code> module. Browser
-measurements use DOM rectangles from a completed layout, so expressions never
-read a partially updated dialog or popover. Both hosts refresh measured bindings
-when scrolling.</p>
-<p>For a stable, uniquely identified sizing element, <code>data-ziran-measure="retain"</code>
-lets the native renderer start with its previous rectangle when the element
-mounts again. Place the element before any binding that measures it. An absent
-ID still returns <code>undefined</code>. The renderer compares the estimate with the new
-layout before painting and reruns bindings if the size or position changed.
-Use this only for geometry that converges from either an estimate or an empty
-measurement. Cached rectangles are bounded and can be discarded at any time.</p>
-<p>The shared <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/ui/README.md">virtual list</a> uses these measurements to
-keep long, fixed-height lists within the native scene's node limit.</p>
-<p>Checkbox inputs accept an <code>indeterminate</code> boolean binding for their independent
-mixed visual state. This is the HTML DOM property, not a content attribute.
-It does not change boolean <code>checked</code> or boolean input/change payloads. The app
-owns the binding; an activation's refresh applies its current value. Removing
-the property resets it to false. Native checkbox CSS supports <code>:indeterminate</code>
-and native accessibility exposes mixed state. Other HTML meanings of that
-selector remain unimplemented.</p>
-<p><code>focus(id)</code> requests keyboard focus after an event's state changes have updated
-the view, including newly created controls. Missing, hidden, disabled and
-background modal targets do not receive focus. It requires the optional UI
-host. <code>tabIndex={0}</code> includes ordinary elements in sequential focus;
-<code>tabIndex={-1}</code> allows programmatic focus without a Tab stop. Positive values
-precede zero/default stops in ascending order. The optional Material tabs module
-uses this shared focus behavior without adding a component API to the runtime.</p>
-<p>Button contents participate in layout and paint in document order, including
-image children. Their foreground and focused input colors follow their styles.</p>
-<p>The optional UI host supports SVG <code>svg</code>, <code>g</code>, <code>line</code>, <code>rect</code>, <code>circle</code>,
-<code>polyline</code>, <code>polygon</code> and <code>path</code> elements with numeric geometry, <code>points</code>, <code>viewBox</code>
-(default <code>xMidYMid meet</code>), inherited <code>fill</code>/<code>stroke</code>, stroke widths, caps/joins,
-and separate fill/stroke opacity. Paint attributes accept <code>#rgb</code>, <code>#rrggbb</code>,
-<code>none</code> and <code>currentColor</code>. These are SVG attributes, not CSS paint declarations.
-Path data supports every SVG 1.1 command, absolute and relative: <code>M</code>, <code>L</code>,
-<code>H</code>, <code>V</code>, cubic <code>C</code>/<code>S</code>, quadratic <code>Q</code>/<code>T</code>, elliptical <code>A</code> and <code>Z</code>, including
-repeated arguments and separate contours. Arcs support rotation,
-large-arc/sweep flags, zero/negative radii and radius correction following the
-<a href="https://www.w3.org/TR/SVG2/implnote.html#ArcImplementationNotes">SVG endpoint conversion</a>.
-Native layout flattens curves and arcs with a 0.2 CSS-pixel error bound in
-scene geometry.
-Rectangles support <code>rx</code>/<code>ry</code> as unitless pixels, <code>px</code>, percentages or <code>auto</code>;
-omitted radii derive from the other axis, with each axis clamped to half its
-rectangle dimension according to <a href="https://svgwg.org/svg2-draft/shapes.html#RectElement">SVG 2</a>.
-An explicit zero on either axis produces square corners.
-Transforms, group opacity and other aspect-ratio modes are not implemented;
-the native host rejects them explicitly.
-Shape lifecycle lives in <code>src/ui/svg.c</code>; path parsing lives in <code>src/ui/svg_path.c</code>.
-Cairo stays in the optional
-<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/graphics/README.md">graphics module</a>. Native SVG rendering uses the
-existing image placement, scrolling and embedding boundary; it adds no ZX
-instructions or builtins. Chart geometry and presentation live separately in
-<code>modules/charts/</code>. Clickable chart points expose button semantics and support
-Enter/Space as well as pointer and accessibility activation.</p>
-<p><code>threeCanvas</code> and the lowercase three.js elements (<code>mesh</code>, <code>group</code>,
-<code>boxGeometry</code>, <code>meshStandardMaterial</code>, <code>directionalLight</code> and others) describe
-retained 3D scenes in the react-three-fiber vocabulary. Applications use the
-<code>Canvas</code> component from the <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/three/README.md">three module</a>.
-<code>src/ui/scene3d*.c</code> validates properties, builds world matrices and raycasts
-pointer events against the rendered geometry; the OpenGL ES 3 renderer lives
-in the module and is linked only into programs that use <code>threeCanvas</code>. Linux
-renders today; browser and Android 3D hosts are not implemented yet.</p>
-<p>Click handlers may take no arguments or one <code>ClickEvent</code> from <code>ziran</code>
-(<code>clientX</code>, <code>clientY</code>, <code>button</code>, <code>detail</code>, <code>shiftKey</code>, <code>ctrlKey</code>, <code>altKey</code>).
-Pointer coordinates use the same viewport as <code>bounds</code>; keyboard and accessibility
-activation have <code>detail: 0</code>. <code>onKeyDown</code> receives a <code>KeyEvent</code> with <code>key</code> and
-modifier flags; <code>key</code> uses the DOM names, including <code>F1</code> to <code>F12</code>. Return
-<code>true</code> to consume a key before normal control handling.
-When a handler only forwards input and has no immediate visual change, set
-<code>event.refresh = false</code> before returning <code>true</code> to skip its view rebuild.
-The key stays consumed. Pending focus requests still take effect, and later
-updates such as an <code>onFrame</code> response render normally.
-Android forwards hardware keys and touch modifiers through the same host;
-unconsumed text-editor keys retain the system editor behavior. These event
-objects are ordinary values created by the optional UI host.</p>
-<p><code>onFrame</code> is an optional UI-host callback, not an HTML event. It receives a
-monotonic timestamp in milliseconds. All callbacks in a frame see the same
-timestamp, then the host updates the view once. Removing the element with
-<code>when</code>, closing its dialog/popover, or setting <code>display:none</code> on an ancestor
-stops its callbacks. <code>aria-hidden</code> does not stop visual animation. Static views
-request no animation frames; desktop scheduling runs at up to 60 frames/second,
-while Android and browser hosts use their display frame scheduling. The
-<code>window</code> wrapper does not accept this event. Handlers may omit the timestamp;
-an <code>undefined</code> handler requests no frames.</p>
-<p>On a native <code>&lt;img&gt;</code> with a live <code>ImageHandle</code> source, <code>onFrame</code> can return
-its next handle from the same provider. The host repaints only when the
-handle changes and reuses the existing geometry. Keep <code>src</code> in sync for
-future renders. Return <code>true</code> for changes to geometry or other UI state.
-A full update from any other callback takes precedence in the same frame.</p>
-<p><code>modules/charts/lines.tsx</code> renders independently normalized measurement series,
-with nearest-point/segment selection, exact or percentage axes, and keyboard
-navigation. Shared selection and stroke batching live in <code>charts/series.ts</code>;
-series of the same color share SVG paths with separate contours. Applications
-provide labels, records, selection persistence and legend controls.</p>  </article></div>
-</main>
-<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="../showcase.html">Showcase</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
+          <p>
+            The shared subset includes ISO date and time fields, comparisons, duration
+            strings and totals, nanosecond instants, and rounding in UTC or fixed
+            offsets. <code>Date.toTemporalInstant()</code> and
+            <code>Temporal.Now.instant()</code> produce the same instant type. Native
+            support is partial. Named regional time zones, non-ISO calendars and the
+            full set of arithmetic and formatting options are outside this subset. Type
+            declarations cover more operations than the runtime.
+          </p>
+          <h2 id="supported-source-constructs">Supported source constructs</h2>
+          <ul>
+            <li>
+              Static relative TypeScript/TSX imports and <code>.zx</code> imports. A
+              <code>.zx</code> import is typed by the <code>.zx.d.ts</code> file that
+              the build writes beside the image; the image carries no source-language
+              types. Named exports and default values. Dependency initialization is
+              ordered; cyclic initialization and external package runtimes are rejected.
+            </li>
+            <li>
+              Source <code>import type</code> bindings are checked without initializing
+              or emitting the type-only dependency. Cycles between source type
+              declarations are allowed. <code>export type {Name}</code> and
+              <code>export type {Name as Alias} from "./module"</code> expose types to
+              importers without introducing local names or binding host services.
+            </li>
+            <li>
+              <code>const</code>, <code>let</code>, <code>var</code>, typed parameters,
+              return types, interfaces, aliases and destructured parameters/bindings.
+              Types are checked before code generation. Optional properties accept
+              explicit <code>undefined</code> under the checker's strict
+              non-exact-optional rules, while other supplied values retain their field
+              type.
+            </li>
+            <li>
+              An interface can extend <code>Uint8Array</code> or another array type with
+              further methods, as Node's <code>Buffer</code> does. Values keep their
+              element access and built-in methods, and the declared methods are
+              properties that the module creating the value supplies. Overloaded call
+              signatures and repeated method declarations are selected by argument count
+              and type.
+            </li>
+            <li>
+              <code>var</code> binds in the enclosing function or module. The binding
+              starts as <code>undefined</code>. Initializers run in source order and
+              repeating <code>var x</code> leaves the current value intact. Closures
+              created in a <code>for (var i …)</code> loop share one <code>i</code>. Use
+              <code>let</code> for a separate binding on each iteration.
+            </li>
+            <li>
+              Indexed property types such as <code>Records["habits"][number]</code>,
+              optional fields, unions of literal property names, and numeric tuple
+              indices. The checker also handles generic calls and aliases, mapped types,
+              conditional types and template literal types within the supported subset.
+            </li>
+            <li>
+              Functions, closures, recursion, default and optional parameters, local
+              mutation, <code>if</code>, conditional expressions, <code>while</code>,
+              and <code>for</code> loops with labelled or unlabelled
+              <code>break</code> and <code>continue</code>.
+            </li>
+            <li>
+              Classes with fields, accessors, static blocks and inherited constructors.
+              Functions support explicit receivers, <code>arguments</code>,
+              <code>call</code>, <code>apply</code> and <code>bind</code>.
+            </li>
+            <li>
+              Synchronous and asynchronous generators with <code>yield</code>,
+              <code>next</code>, <code>return</code> and <code>throw</code>. Each
+              iterator retains its own local variables between calls.
+            </li>
+            <li>
+              <code>DisposableStack</code> and <code>AsyncDisposableStack</code> run
+              registered cleanup actions in reverse order. Multiple cleanup failures use
+              <code>SuppressedError</code>.
+            </li>
+            <li>
+              Type predicates preserve known object fields, including a following
+              broader object guard. Array checks retain known element types and exclude
+              array branches when false. Compound guards join their possible types;
+              narrowed const initializers remain available in declared closures. Flow
+              analysis is partial.
+            </li>
+            <li>
+              Numbers, booleans, strings, null, undefined, arrays and record objects.
+              Arithmetic uses doubles, including fractional division, NaN and
+              infinities. Strict equality, comparisons, short-circuit and nullish
+              operators work. Bitwise operators use JavaScript's signed/unsigned 32-bit
+              conversions.
+            </li>
+            <li>
+              String templates, indexing, <code>length</code>, <code>charAt</code>,
+              <code>charCodeAt</code>, <code>slice</code>, <code>indexOf</code>,
+              <code>includes</code> and primitive <code>toString</code>. Tagged
+              templates receive a frozen <code>TemplateStringsArray</code> with a
+              <code>raw</code> property. <code>String.raw</code> keeps escape sequences
+              intact while substituting expressions.
+            </li>
+            <li>
+              Array indexing, <code>length</code>, <code>push</code>, <code>map</code>,
+              and record field reads and writes. In <code>[1, , 3]</code> the length is
+              three, <code>1 in array</code> is false and <code>map</code> skips the
+              empty slot. An explicit <code>undefined</code> occupies its slot. Array
+              unions and conditional arrays preserve the item type in map callbacks,
+              indexing and destructuring. Push checks each possible array branch.
+            </li>
+            <li>
+              <code>Number</code> for primitive values: decimal/exponent and unsigned
+              binary/octal/hex strings, Unicode whitespace, signed zero, NaN and
+              infinity. Numeric separators and invalid string grammar yield NaN.
+              Object-to-primitive conversion is not implemented.
+            </li>
+            <li>
+              <code>String</code>, <code>String.fromCharCode</code>,
+              <code>typeof</code>, <code>Array.isArray</code>,
+              <code>Object.keys</code> for record objects, <code>Date.now</code>,
+              <code>Math.floor/ceil/trunc/round/abs/sign/sqrt/cbrt/min/max/hypot</code>,
+              <code>Math.sin/cos/tan/asin/acos/atan/atan2</code>,
+              <code>Math.pow/exp/log/log2/log10</code> and the
+              <code>Math.PI/E/LN2/LN10/LOG2E/LOG10E/SQRT1_2/SQRT2</code> constants.
+            </li>
+            <li>
+              <code>JSON.parse</code> and <code>JSON.stringify</code> for JSON values
+              without revivers/replacers. <code>parseJson</code> from
+              <code>ziran</code> returns <code>{ok,value,error}</code> for untrusted
+              input without throwing. Serialization rejects cycles; parsing preserves
+              Unicode escapes, embedded NULs and unknown object fields. Parsed objects
+              have own fields only.
+            </li>
+            <li>
+              <code>print</code>, <code>today</code>, <code>signal</code> from
+              <code>ziran</code>.
+            </li>
+            <li>
+              Side-effect <code>.css</code> imports and default
+              <code>.txt</code> imports. PNG, WebP and AVIF imports are image resources;
+              Opus and WAV imports are sound resources for the
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/audio/README.md"
+                >audio module</a
+              >. Default <code>.bin</code> imports carry opaque binary resources with
+              MIME type <code>application/octet-stream</code>. Resource contents are
+              embedded in the module image; deployed apps do not read source files.
+              Reusable translation lookup is in
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/i18n/README.md"
+                >modules/i18n</a
+              >.
+            </li>
+            <li>
+              <code>readData(namespace, key, initial)</code> and
+              <code>writeData(namespace, key, value)</code> from <code>ziran</code>, for
+              strings and signed 32-bit integers.
+            </li>
+            <li>
+              Optional <code>modules/storage/documents</code> supplies namespaced UTF-8
+              document reads, atomic native writes and removal through an explicit
+              service provider. It is excluded from applications that do not import it;
+              see
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/storage/README.md"
+                >document storage</a
+              >.
+            </li>
+            <li>
+              <code>localTime(epochSeconds)</code> for local calendar fields and offset
+              minutes; <code>randomId()</code> for 128 random bits as hexadecimal,
+              supplied by the system host. The 32-bit native time host currently rejects
+              timestamps outside 1901–2038.
+            </li>
+            <li>
+              Function components, intrinsic TSX nodes, conditional/dynamic child
+              values, CSS classes, inline styles, <code>onClick</code>,
+              <code>onContextMenu</code>, <code>onKeyDown</code>, <code>onWheel</code>,
+              pointer down/move/up/cancel handlers and single-string
+              <code>onInput</code> handlers. Single-select controls also support
+              <code>onChange(value)</code>. The element pressed keeps the pointer: its
+              move, up and cancel handlers receive the drag until release. Give a
+              dragged element an <code>id</code> when the drag changes the tree's shape
+              before it, since an element without one is followed by its place in the
+              tree.
+            </li>
+          </ul>
+          <p>
+            Components are ordinary function calls that construct nodes. Dynamic child
+            expressions, including <code>array.map</code>, run again during an update.
+            Keep persistent interaction state outside those expressions and pass it into
+            shared components; there is no implicit component-instance or hook storage.
+          </p>
+          <p>
+            <code>onClick(event)</code> handlers on native block containers, images,
+            buttons and inputs receive clicks in descendant-to-ancestor order, matching
+            the browser host. Returning true consumes the click and prevents its default
+            action, as with keyboard and wheel handlers. False or void allows
+            propagation. A container's click surface sits behind its child controls and
+            does not add a tab stop. Native inline spans do not yet have independent
+            click surfaces.
+          </p>
+          <p>
+            <code>onContextMenu(event)</code> follows the same order and hit surfaces
+            for a secondary click. The Linux and Android (API 23 and later) hosts send
+            it when the right mouse button is pressed, with <code>button</code> 2 and
+            <code>pointerType</code> <code>"mouse"</code>. It closes open selects and
+            popovers like a primary press, skips disabled targets and leaves focus and
+            captured primary drags unchanged. Browsers deliver their
+            <code>contextmenu</code> event, which can also come from touch long-press or
+            the keyboard. Check <code>button</code> and <code>pointerType</code> when
+            only a pointer's secondary button should act. Returning true consumes the
+            event and suppresses the browser menu.
+          </p>
+          <p>
+            The native UI host supports rectangular <code>overflow:clip</code> on boxes,
+            with nested clip intersections for descendant scene paint and pointer hit
+            testing. Clipped overflow does not enlarge document scrolling.
+            <code>visible</code> is the default; <code>inherit</code>,
+            <code>initial</code> and <code>unset</code> are supported for this property.
+            This follows the non-scrollable clipping model in
+            <a href="https://drafts.csswg.org/css-overflow-3/#valdef-overflow-clip"
+              >CSS Overflow 3</a
+            >. Active text editors and focus outlines retain ancestor clipping; dialogs,
+            popovers and native select popups escape ancestor clips in their top layer.
+            Axis-specific overflow, clip margins, rounded overflow clips and scroll
+            containers are not implemented yet.
+          </p>
+          <p>
+            <code>onWheel(event)</code> receives viewport coordinates,
+            <code>deltaX</code>, <code>deltaY</code>, <code>deltaZ</code>,
+            <code>deltaMode</code> and Shift/Control/Alt flags. Returning true consumes
+            the event; false or void allows it to bubble and then scroll normally.
+            Native wheel input currently supplies vertical pixel deltas
+            (<code>deltaMode=0</code>), with horizontal and Z deltas zero. Controlled
+            modals limit wheel handlers to their active subtree. Wheel dispatch belongs
+            to the optional UI host and adds no ZX instruction.
+          </p>
+          <p>
+            Ziran supports async functions, <code>await</code>, optional chaining,
+            array, object and call spreads, and
+            <code>try</code>/<code>catch</code>/<code>finally</code> with
+            <code>throw</code>. Async calls schedule a task and return a promise.
+            Awaiting a pending promise suspends the task until it settles. The browser
+            can run an async <code>main</code>, and event updates render as async tasks
+            progress. The browser TypeScript executor supports these tasks. The browser
+            C executor used for Lua bindings still rejects async code.
+          </p>
+          <p>
+            Standalone programs can use <code>eval</code> and <code>Function</code> with
+            literal source strings. The compiler parses those strings when it builds the
+            program. It cannot compile source assembled at runtime. Other limits include
+            delegation through <code>yield*</code>, destructured generator locals and
+            some implicit type conversions. Declarations alone do not supply runtime
+            implementations.
+          </p>
+          <p>
+            The
+            <a href="https://ziran-lang.org/coverage/typescript">coverage report</a>
+            measures a pinned set of syntax, library, execution and diagnostic cases. A
+            passing case establishes only the behavior exercised by that program. For a
+            local measurement, run
+            <code>npm run coverage:typescript -- --require-complete</code>.
+          </p>
+          <p>
+            Native text editing supports Unicode typing, caret movement, selection, word
+            deletion, undo/redo, clipboard transfers and length limits. Desktop
+            textareas wrap words and long words, preserve explicit line breaks, select
+            across lines, move vertically while retaining the horizontal position, and
+            scroll the caret into view. Home/End move within a visual line;
+            Ctrl+Home/End move through the whole value. Clicking or dragging uses both
+            coordinates. Field text follows the configured padding on desktop and
+            Android. The browser preserves input elements through redraws and IME
+            composition; Android uses system EditText controls. Native documents scroll
+            with the mouse wheel/Page Up/Page Down on desktop and by dragging on
+            Android; focus is revealed when typing or changing the viewport. The desktop
+            editor and X11 clipboard are separate modules in <code>src/ui/</code> and
+            <code>src/platform/x11/</code>. Single-select fields support options,
+            labelled/disabled option groups, controlled values, initial
+            <code>selected</code> options and persistent uncontrolled selections.
+            Desktop and Android share the optional <code>src/ui/select.c</code> popup
+            module. It handles scrolling, disabled choices, keyboard navigation,
+            type-ahead and accessible combobox/option roles. Escape, outside clicks and
+            Android Back dismiss the popup. The browser uses HTML select elements; both
+            selection callbacks receive the option value as a string, with
+            <code>onInput</code> before <code>onChange</code> for a changed choice. This
+            is not yet the full HTML form API: multiple selections, listboxes,
+            specialized pickers, constraint validation and additional form events remain
+            to be implemented. Native multiple/listbox controls fail explicitly. The
+            optional image host decodes PNG and WebP resources; the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/avif/README.md"
+              >avif module</a
+            >
+            adds AVIF; audio and video hosts remain unimplemented. The optional
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/mui/README.md"
+              >mui theme</a
+            >
+            supplies light/dark palettes, thirteen configurable type variants, spacing,
+            density, shapes, control states, navigation surfaces and 25 elevations. Its
+            separately imported <code>theme</code> and <code>colors</code> helpers also
+            run headlessly. Checkbox/radio <code>onInput</code> and
+            <code>onChange</code> callbacks receive booleans. Controlled
+            <code>checked</code> and uncontrolled <code>defaultChecked</code> inputs
+            support label activation, Space and named radio arrow navigation. The
+            optional <code>mui/switch</code> component uses the existing button
+            input/focus behavior. Range inputs support controlled <code>value</code> and
+            uncontrolled <code>defaultValue</code>, finite decimal bounds and steps,
+            continuous <code>step="any"</code>, pointer capture, arrow keys, Home/End,
+            Page Up/Down and associated labels. <code>onInput</code> reports live
+            numeric strings and <code>onChange</code> reports commits. The optional
+            <code>mui/slider</code> component uses that shared control; its
+            <code>onChange</code> and <code>onCommit</code> callbacks expose those two
+            stages. Android exposes range accessibility information and adjustment
+            actions. The native CSS engine is separated into stylesheets, selectors and
+            values under <code>src/ui/css</code>. It supports hover, active, focus,
+            focus-visible, focus-within, enabled, disabled and checked states, attribute
+            selectors, scoped custom properties, width constraints, fractional flex
+            factors, cursors and focus outlines, line height, letter spacing, text
+            alignment, numeric font weights, three-layer box shadows and viewport
+            width/height media queries. These are partial CSS implementations; the
+            opt-in coverage suite records missing behavior separately.
+          </p>
+          <p>
+            Native text blocks also support inherited
+            <code>white-space: nowrap</code> and
+            <code>text-overflow: clip | ellipsis</code>. No-wrap text collapses ASCII
+            spaces and line breaks and retains inline font/color runs; ellipsis requires
+            horizontal overflow clipping and leaves the full node value available to
+            accessibility. <code>normal</code> restores the existing wrapping model.
+            Other white-space modes, custom overflow strings, two-sided overflow markers
+            and bidirectional text overflow remain unimplemented, as does whitespace
+            collapsing in <code>normal</code> mode.
+          </p>
+          <p>
+            Use <code>array.map</code> for repeated children. Do not use the scene
+            compiler's custom <code>each</code> element or app-specific hooks in checked
+            sources.
+          </p>
+          <p>
+            The optional native data host uses SQLite in
+            <code>$XDG_DATA_HOME/ziran/&lt;namespace&gt;</code> or
+            <code>$HOME/.local/share/ziran/&lt;namespace&gt;</code>, keeping the
+            existing <code>main</code> instance and keys. The browser uses local
+            storage. Embedded hosts supply <code>read_data</code> and
+            <code>write_data</code> callbacks; a missing data host fails explicitly.
+            Core execution does not link SQLite or the UI.
+          </p>
+          <p>
+            The two-counter folder retains <code>host.tsx</code>/<code>ziran.toml</code>
+            for the existing packaged scene example; <code>main.tsx</code> and
+            <code>counter.tsx</code> exercise the checked module compiler.
+          </p>
+          <p>
+            <code>viewport()</code> from <code>ziran</code> returns the current logical
+            <code>{width,height}</code> during rendering. Native windows reflow on
+            resize; Android uses density-independent coordinates and reflows when the
+            keyboard changes the available height. The optional UI host supplies this
+            capability; calling it without that host fails. <code>bounds(id)</code> from
+            the same module returns an element's <code>{x,y,width,height}</code> in
+            viewport coordinates, or <code>undefined</code> when it is absent. On the
+            first render a new element has no bounds yet. Bindings that measure an
+            element are evaluated again after layout settles; changing its own size
+            based on its bounds must converge. The hosts reject a layout that still
+            changes after eight passes. Native measurements live in the optional
+            <code>src/ui/bounds.c</code> module. Browser measurements use DOM rectangles
+            from a completed layout, so expressions never read a partially updated
+            dialog or popover. Both hosts refresh measured bindings when scrolling.
+          </p>
+          <p>
+            For a stable, uniquely identified sizing element,
+            <code>data-ziran-measure="retain"</code> lets the native renderer start with
+            its previous rectangle when the element mounts again. Place the element
+            before any binding that measures it. An absent ID still returns
+            <code>undefined</code>. The renderer compares the estimate with the new
+            layout before painting and reruns bindings if the size or position changed.
+            Use this only for geometry that converges from either an estimate or an
+            empty measurement. Cached rectangles are bounded and can be discarded at any
+            time.
+          </p>
+          <p>
+            The shared
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/ui/README.md"
+              >virtual list</a
+            >
+            uses these measurements to keep long, fixed-height lists within the native
+            scene's node limit.
+          </p>
+          <p>
+            Checkbox inputs accept an <code>indeterminate</code> boolean binding for
+            their independent mixed visual state. This is the HTML DOM property, not a
+            content attribute. It does not change boolean <code>checked</code> or
+            boolean input/change payloads. The app owns the binding; an activation's
+            refresh applies its current value. Removing the property resets it to false.
+            Native checkbox CSS supports <code>:indeterminate</code> and native
+            accessibility exposes mixed state. Other HTML meanings of that selector
+            remain unimplemented.
+          </p>
+          <p>
+            <code>focus(id)</code> requests keyboard focus after an event's state
+            changes have updated the view, including newly created controls. Missing,
+            hidden, disabled and background modal targets do not receive focus. It
+            requires the optional UI host. <code>tabIndex={0}</code> includes ordinary
+            elements in sequential focus; <code>tabIndex={-1}</code> allows programmatic
+            focus without a Tab stop. Positive values precede zero/default stops in
+            ascending order. The optional Material tabs module uses this shared focus
+            behavior without adding a component API to the runtime.
+          </p>
+          <p>
+            Button contents participate in layout and paint in document order, including
+            image children. Their foreground and focused input colors follow their
+            styles.
+          </p>
+          <p>
+            The optional UI host supports SVG <code>svg</code>, <code>g</code>,
+            <code>line</code>, <code>rect</code>, <code>circle</code>,
+            <code>polyline</code>, <code>polygon</code> and <code>path</code> elements
+            with numeric geometry, <code>points</code>, <code>viewBox</code> (default
+            <code>xMidYMid meet</code>), inherited
+            <code>fill</code>/<code>stroke</code>, stroke widths, caps/joins, and
+            separate fill/stroke opacity. Paint attributes accept <code>#rgb</code>,
+            <code>#rrggbb</code>, <code>none</code> and <code>currentColor</code>. These
+            are SVG attributes, not CSS paint declarations. Path data supports every SVG
+            1.1 command, absolute and relative: <code>M</code>, <code>L</code>,
+            <code>H</code>, <code>V</code>, cubic <code>C</code>/<code>S</code>,
+            quadratic <code>Q</code>/<code>T</code>, elliptical <code>A</code> and
+            <code>Z</code>, including repeated arguments and separate contours. Arcs
+            support rotation, large-arc/sweep flags, zero/negative radii and radius
+            correction following the
+            <a href="https://www.w3.org/TR/SVG2/implnote.html#ArcImplementationNotes"
+              >SVG endpoint conversion</a
+            >. Native layout flattens curves and arcs with a 0.2 CSS-pixel error bound
+            in scene geometry. Rectangles support <code>rx</code>/<code>ry</code> as
+            unitless pixels, <code>px</code>, percentages or <code>auto</code>; omitted
+            radii derive from the other axis, with each axis clamped to half its
+            rectangle dimension according to
+            <a href="https://svgwg.org/svg2-draft/shapes.html#RectElement">SVG 2</a>. An
+            explicit zero on either axis produces square corners. Transforms, group
+            opacity and other aspect-ratio modes are not implemented; the native host
+            rejects them explicitly. Shape lifecycle lives in <code>src/ui/svg.c</code>;
+            path parsing lives in <code>src/ui/svg_path.c</code>. Cairo stays in the
+            optional
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/graphics/README.md"
+              >graphics module</a
+            >. Native SVG rendering uses the existing image placement, scrolling and
+            embedding boundary; it adds no ZX instructions or builtins. Chart geometry
+            and presentation live separately in <code>modules/charts/</code>. Clickable
+            chart points expose button semantics and support Enter/Space as well as
+            pointer and accessibility activation.
+          </p>
+          <p>
+            <code>threeCanvas</code> and the lowercase three.js elements
+            (<code>mesh</code>, <code>group</code>, <code>boxGeometry</code>,
+            <code>meshStandardMaterial</code>, <code>directionalLight</code> and others)
+            describe retained 3D scenes in the react-three-fiber vocabulary.
+            Applications use the <code>Canvas</code> component from the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/three/README.md"
+              >three module</a
+            >. <code>src/ui/scene3d*.c</code> validates properties, builds world
+            matrices and raycasts pointer events against the rendered geometry; the
+            OpenGL ES 3 renderer lives in the module and is linked only into programs
+            that use <code>threeCanvas</code>. Linux renders today; browser and Android
+            3D hosts are not implemented yet.
+          </p>
+          <p>
+            Click handlers may take no arguments or one <code>ClickEvent</code> from
+            <code>ziran</code> (<code>clientX</code>, <code>clientY</code>,
+            <code>button</code>, <code>detail</code>, <code>shiftKey</code>,
+            <code>ctrlKey</code>, <code>altKey</code>). Pointer coordinates use the same
+            viewport as <code>bounds</code>; keyboard and accessibility activation have
+            <code>detail: 0</code>. <code>onKeyDown</code> receives a
+            <code>KeyEvent</code> with <code>key</code> and modifier flags;
+            <code>key</code> uses the DOM names, including <code>F1</code> to
+            <code>F12</code>. Return <code>true</code> to consume a key before normal
+            control handling. When a handler only forwards input and has no immediate
+            visual change, set <code>event.refresh = false</code> before returning
+            <code>true</code> to skip its view rebuild. The key stays consumed. Pending
+            focus requests still take effect, and later updates such as an
+            <code>onFrame</code> response render normally. Android forwards hardware
+            keys and touch modifiers through the same host; unconsumed text-editor keys
+            retain the system editor behavior. These event objects are ordinary values
+            created by the optional UI host.
+          </p>
+          <p>
+            <code>onFrame</code> is an optional UI-host callback, not an HTML event. It
+            receives a monotonic timestamp in milliseconds. All callbacks in a frame see
+            the same timestamp, then the host updates the view once. Removing the
+            element with <code>when</code>, closing its dialog/popover, or setting
+            <code>display:none</code> on an ancestor stops its callbacks.
+            <code>aria-hidden</code> does not stop visual animation. Static views
+            request no animation frames; desktop scheduling runs at up to 60
+            frames/second, while Android and browser hosts use their display frame
+            scheduling. The <code>window</code> wrapper does not accept this event.
+            Handlers may omit the timestamp; an <code>undefined</code> handler requests
+            no frames.
+          </p>
+          <p>
+            On a native <code>&lt;img&gt;</code> with a live
+            <code>ImageHandle</code> source, <code>onFrame</code> can return its next
+            handle from the same provider. The host repaints only when the handle
+            changes and reuses the existing geometry. Keep <code>src</code> in sync for
+            future renders. Return <code>true</code> for changes to geometry or other UI
+            state. A full update from any other callback takes precedence in the same
+            frame.
+          </p>
+          <p>
+            <code>modules/charts/lines.tsx</code> renders independently normalized
+            measurement series, with nearest-point/segment selection, exact or
+            percentage axes, and keyboard navigation. Shared selection and stroke
+            batching live in <code>charts/series.ts</code>; series of the same color
+            share SVG paths with separate contours. Applications provide labels,
+            records, selection persistence and legend controls.
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
+          ><a href="../index.html#support">Support</a
+          ><a href="../showcase.html">Showcase</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
 </html>

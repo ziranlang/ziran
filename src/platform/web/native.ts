@@ -1,5 +1,6 @@
 import { rgbaCanvas } from "./images.ts";
 import type { Runtime } from "./runtime.ts";
+import { mountScene, type SceneModule } from "./ui.ts";
 
 // These tags are the ZX value tags in runtime.h.
 const enum Kind {
@@ -1229,52 +1230,6 @@ export async function prepareNatives(
     current.result(replied(wasm._zx_web_init(Number(host().program.view >= 0))))
   );
   return {
-    pinch() {
-      const state = wasm._zx_web_pinch_new();
-      const buffer = wasm._zx_web_alloc((96 + 6) * 8);
-      if (!state || !buffer) {
-        if (state) {
-          wasm._zx_web_free(state);
-        }
-        if (buffer) {
-          wasm._zx_web_free(buffer);
-        }
-        throw Error("cannot allocate pinch recognizer");
-      }
-      return {
-        update(points: number[], changed: number, phase: number) {
-          if (points.length < 3 || points.length > 96 || points.length % 3) {
-            throw Error("invalid touch snapshot");
-          }
-          new Float64Array(wasm.HEAPU8.buffer).set(points, buffer / 8);
-          const out = buffer + 96 * 8;
-          const result = wasm._zx_web_pinch_update(
-            state,
-            buffer,
-            points.length / 3,
-            changed,
-            phase,
-            out
-          );
-          if (!result) {
-            return undefined;
-          }
-          const v = new Float64Array(wasm.HEAPU8.buffer, out, 6);
-          return {
-            phase: ["", "start", "move", "end", "cancel"][result],
-            clientX: v[1],
-            clientY: v[2],
-            scale: v[3],
-            deltaX: v[4],
-            deltaY: v[5]
-          };
-        },
-        dispose() {
-          wasm._zx_web_free(state);
-          wasm._zx_web_free(buffer);
-        }
-      };
-    },
     commandFiles() {
       if (!wasm.FS || !wasm.IDBFS) {
         throw Error("browser command filesystem unavailable");
@@ -1306,18 +1261,18 @@ export async function prepareNatives(
           scheduleDisposal();
         }
       });
-      // The Lua executor initializes the complete module graph in Wasm.
-      // Both the standalone browser build and the preview use its live scene.
-      const runtime = host();
-      if (runtime.program.view >= 0) {
-        scope((current) => {
-          const sheets = current.read(wasm._zx_web_styles()) as string[] | undefined;
-          Object.assign(runtime, {
-            root: current.read(wasm._zx_web_view()),
-            styles: sheets ? Array.from(sheets) : []
-          });
-        }, host);
+    },
+    ui(container: HTMLElement, failure: (error: unknown) => void) {
+      if (!started || closed) {
+        throw Error("the ZX view has not started");
       }
+      const runtime = host();
+      const view = mountScene(wasm as unknown as SceneModule, container, failure);
+      runtime.onAsyncProgress = () => view.invalidate();
+      view.signal.addEventListener("abort", () => {
+        runtime.onAsyncProgress = undefined;
+      });
+      return view;
     },
     rgbaImage(id: number, target?: HTMLCanvasElement): HTMLCanvasElement | undefined {
       if (closed) {

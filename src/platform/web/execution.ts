@@ -15,7 +15,6 @@ const nativeOperations = new Set([
   OP.LUA_VALUES,
   OP.LUA_SELECT,
   OP.LUA_CONCAT,
-  OP.LUA_FOR_NUMBER,
   OP.LUA_STRING,
   OP.LUA_TAILCALL,
   OP.LUA_DEBUG_INFO,

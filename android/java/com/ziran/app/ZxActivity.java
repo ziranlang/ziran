@@ -392,7 +392,7 @@ public class ZxActivity extends ResultActivity {
     private KeyListener editorKeys;
     private int configuredType = -1, maximumLength = -2, appliedCaretToken,
                 appliedSelectionToken;
-    private int systemBarBackground = Integer.MIN_VALUE;
+    private boolean systemBarsConfigured;
     private Runnable unregisterBack;
 
     @Override
@@ -1073,29 +1073,20 @@ public class ZxActivity extends ResultActivity {
         paintClipSave = canvas.save();
     }
     private void updateSystemBars(int background) {
+        // The scene repaints its whole content area every frame and the insets
+        // listener keeps that content above every system bar. The activity only
+        // paints black behind the bar areas and keeps the system icons light.
+        // This never depends on the deprecated bar colors Android 15 ignores.
+        if (systemBarsConfigured)
+            return;
         if (Looper.myLooper() != Looper.getMainLooper()) {
             runOnUiThread(() -> updateSystemBars(background));
             return;
         }
-        int color = 0xff000000 | background;
-        if (color == systemBarBackground)
-            return;
-        systemBarBackground = color;
-        root.setBackgroundColor(color);
-        double luminance = 0;
-        int[] channels = {Color.red(color), Color.green(color), Color.blue(color)};
-        double[] weights = {0.2126, 0.7152, 0.0722};
-        for (int i = 0; i < channels.length; i++) {
-            double value = channels[i] / 255.0;
-            luminance += weights[i]
-                * (value <= 0.04045 ? value / 12.92
-                                    : Math.pow((value + 0.055) / 1.055, 2.4));
-        }
-        boolean light = luminance > 0.179;
-        getWindow().setStatusBarColor(
-            Build.VERSION.SDK_INT >= 23 ? color : Color.BLACK);
-        getWindow().setNavigationBarColor(
-            Build.VERSION.SDK_INT >= 26 ? color : Color.BLACK);
+        systemBarsConfigured = true;
+        root.setBackgroundColor(Color.BLACK);
+        getWindow().setStatusBarColor(Color.BLACK);
+        getWindow().setNavigationBarColor(Color.BLACK);
         if (Build.VERSION.SDK_INT >= 29) {
             getWindow().setStatusBarContrastEnforced(false);
             getWindow().setNavigationBarContrastEnforced(false);
@@ -1103,21 +1094,17 @@ public class ZxActivity extends ResultActivity {
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController controller = getWindow().getInsetsController();
             if (controller != null) {
-                int appearance = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                     | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                controller.setSystemBarsAppearance(light ? appearance : 0, appearance);
+                controller.setSystemBarsAppearance(0, light);
             }
         } else {
             View decor = getWindow().getDecorView();
             int flags = decor.getSystemUiVisibility();
-            if (Build.VERSION.SDK_INT >= 23) {
-                flags = light ? flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                              : flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            }
-            if (Build.VERSION.SDK_INT >= 26) {
-                flags = light ? flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-                              : flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            }
+            if (Build.VERSION.SDK_INT >= 23)
+                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26)
+                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
             decor.setSystemUiVisibility(flags);
         }
     }

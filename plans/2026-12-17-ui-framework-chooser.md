@@ -109,3 +109,27 @@ and dark at 390 and 1440 px.
 - Local sweep: 15 cards clean (8 render live previews, 7 static panels),
   9 gallery pages render with ready iframes, zero console errors.
   Screenshots checked at 1440 and 390.
+
+## Docs orphans + PDF drop (2026-12-17 late)
+
+- Landed the orphaned docs lane output as 2bee7e993: all 18 docs pages
+  regenerated from the committed compact generator (site_links: 30351 local
+  links, 0 broken; Chromium render check clean) plus src/zx/reader.ts WASI
+  stubs (clock_time_get/environ) — committed before the later routing note;
+  additive and safe for the web-switch lane to build on.
+- Deployed committed state as 66d4c88d (wrangler pages deploy, branch
+  master). Live hash checks OK via pretty URLs and pinned asset URLs for
+  ui.html, docs.html, docs/* and the restored mui/cui/raylib/raygui runtimes.
+- Custom-domain asset cache oscillates stale objects (SRI digest failures for
+  react/three/mui preview runtimes) while Cloudflare's post-deploy
+  invalidation converges; the deployment host (66d4c88d.ziran-bwc.pages.dev)
+  is fully green including react/three. purge_cache is not available on the
+  deploy token; it self-heals, or anyone with Cache Purge can clear it now.
+- ZX01 spec PDF item dropped per main-ui-drop-pdf-1217-1; the spec lane owns
+  scripts/site_zx.py. Left in the tree for them, uncommitted: the print/PDF
+  build in scripts/site_zx.py (build_sections + PRINT_HEADER + render_pdf,
+  zx01-print.html rendered via node scripts/zx_pdf.mjs — A4, printBackground,
+  footer page numbers; 9-page 281 KB draft produced), print CSS in
+  site/assets/zx01.css, beforeprint expansion in site/assets/zx01.js, new
+  scripts/zx_pdf.mjs, and untracked site/zx01-specification.pdf. site/zx.html
+  restored to HEAD so deploys stay clean.

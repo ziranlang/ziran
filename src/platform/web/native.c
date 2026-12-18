@@ -807,6 +807,72 @@ static int random_bytes(void *host, unsigned char *bytes, size_t length) {
   return host_random(bytes, length);
 }
 
+/* The host page tags its document element and body with the selected view
+   and palette; gallery bundles read those ids before anything renders. */
+EM_JS(int, host_root_id, (int body, char *buffer, int capacity),
+      { return Module.zxRootId(body, buffer, capacity); });
+
+/* The UI adapter supplies element lookups; plain natives have no document. */
+ZxValue zx_ui_lookup_element(ZxRuntime *, const char *, int) __attribute__((weak));
+
+static ZxValue root_element(ZxRuntime *r, int body) {
+  char id[128];
+  int length = host_root_id(body, id, (int)sizeof id);
+  if (length < 0) {
+    return zx_null();
+  }
+  id[sizeof id - 1] = '\0';
+  ZxValue keys[] = {zx_utf8(r, "id")};
+  ZxValue values[] = {zx_utf8(r, id)};
+  return zx_object(r, keys, values, 1);
+}
+
+static ZxValue doc_query_selector(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                                  size_t count) {
+  (void)self;
+  if (!zx_ui_lookup_element) {
+    return zx_null();
+  }
+  if (count != 1 || args[0].type != ZX_STRING) {
+    zx_error("document.querySelector requires a selector string");
+  }
+  char *query = zx_to_utf8(r, args[0]);
+  if (!query) {
+    zx_error("out of memory");
+  }
+  if (!strcmp(query, "html") || !strcmp(query, ":root")) {
+    ZxValue found = root_element(r, 0);
+    free(query);
+    return found;
+  }
+  if (!strcmp(query, "body")) {
+    ZxValue found = root_element(r, 1);
+    free(query);
+    return found;
+  }
+  ZxValue found = zx_ui_lookup_element(r, query, 0);
+  free(query);
+  return found;
+}
+
+static ZxValue doc_element_by_id(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                                 size_t count) {
+  (void)self;
+  if (!zx_ui_lookup_element) {
+    return zx_null();
+  }
+  if (count != 1 || args[0].type != ZX_STRING) {
+    zx_error("document.getElementById requires a name string");
+  }
+  char *name = zx_to_utf8(r, args[0]);
+  if (!name) {
+    zx_error("out of memory");
+  }
+  ZxValue found = zx_ui_lookup_element(r, name, 1);
+  free(name);
+  return found;
+}
+
 #ifndef ZX_NO_ASYNC
 /* Without a DOM host, document.defaultView carries the timer globals. They
    run on the ZX scheduler after every job queued before them, as in the
@@ -947,45 +1013,6 @@ static void track_rejection(ZxRuntime *r, ZxValue promise, int handled) {
   }
 }
 
-/* The UI adapter supplies element lookups; plain natives have no document. */
-ZxValue zx_ui_lookup_element(ZxRuntime *, const char *, int) __attribute__((weak));
-
-static ZxValue doc_query_selector(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                                  size_t count) {
-  (void)self;
-  if (!zx_ui_lookup_element) {
-    return zx_null();
-  }
-  if (count != 1 || args[0].type != ZX_STRING) {
-    zx_error("document.querySelector requires a selector string");
-  }
-  char *query = zx_to_utf8(r, args[0]);
-  if (!query) {
-    zx_error("out of memory");
-  }
-  ZxValue found = zx_ui_lookup_element(r, query, 0);
-  free(query);
-  return found;
-}
-
-static ZxValue doc_element_by_id(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                                 size_t count) {
-  (void)self;
-  if (!zx_ui_lookup_element) {
-    return zx_null();
-  }
-  if (count != 1 || args[0].type != ZX_STRING) {
-    zx_error("document.getElementById requires a name string");
-  }
-  char *name = zx_to_utf8(r, args[0]);
-  if (!name) {
-    zx_error("out of memory");
-  }
-  ZxValue found = zx_ui_lookup_element(r, name, 1);
-  free(name);
-  return found;
-}
-
 static ZxValue timer_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
   (void)r;
@@ -1024,6 +1051,21 @@ static void install_timers(ZxRuntime *r) {
       zx_native_closure(r, doc_element_by_id, NULL, 0);
   r->promise_rejection = track_rejection;
 }
+#else
+/* Gallery pages read the host document before any timers exist, so a sync
+   build still carries the document host. */
+static void install_document(ZxRuntime *r) {
+  ZxValue keys[] = {zx_utf8(r, "querySelector"), zx_utf8(r, "getElementById"),
+                    zx_utf8(r, "defaultView")};
+  ZxValue values[] = {zx_native_closure(r, doc_query_selector, NULL, 0),
+                      zx_native_closure(r, doc_element_by_id, NULL, 0),
+                      zx_null()};
+  r->builtins[ZX_BUILTIN_DOCUMENT] = zx_object(r, keys, values, 3);
+  r->builtins[ZX_BUILTIN_QUERY_SELECTOR] =
+      zx_native_closure(r, doc_query_selector, NULL, 0);
+  r->builtins[ZX_BUILTIN_ELEMENT_BY_ID] =
+      zx_native_closure(r, doc_element_by_id, NULL, 0);
+}
 #endif
 
 static ZxValue register_modules(ZxRuntime *r, ZxValue self, const ZxValue *args,
@@ -1037,6 +1079,10 @@ static ZxValue register_modules(ZxRuntime *r, ZxValue self, const ZxValue *args,
 #ifndef ZX_NO_ASYNC
   if (program_loaded) {
     install_timers(r);
+  }
+#else
+  if (program_loaded) {
+    install_document(r);
   }
 #endif
   zx_web_register(r);

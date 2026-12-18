@@ -97,7 +97,9 @@ int package_version(const char *text) {
   if (length == 40) {
     return package_hex(text, 40);
   }
-  return length == 81 && text[40] == '+' && package_hex(text, 40) &&
+  /* package_hex requires the whole string; the head of a cohort version is
+     only a prefix of it, so count its leading hex run directly. */
+  return length == 81 && text[40] == '+' && strspn(text, "0123456789abcdef") == 40 &&
          package_hex(text + 41, 40);
 }
 

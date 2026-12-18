@@ -164,6 +164,16 @@ def install_sqlite(include, library, cache, dlltool):
     return runtime
 
 
+def cache_home():
+    """The Makefile's CACHE_HOME: an absolute XDG_CACHE_HOME wins over
+    ~/.cache. The cross overlay must land exactly where the Makefile's
+    -I/-L read it, and CI hosts set XDG_CACHE_HOME for jobs."""
+    override = os.environ.get('XDG_CACHE_HOME', '')
+    if override.startswith('/'):
+        return Path(override)
+    return Path.home() / '.cache'
+
+
 def install_angle_cross():
     """Provision a cache-local Windows cross sysroot with the same pinned
     ANGLE headers and dlltool-built import libraries the fetched toolchain
@@ -176,7 +186,7 @@ def install_angle_cross():
     if not dlltool:
         raise ValueError('the ANGLE cross provisioning needs '
                          'x86_64-w64-mingw32-dlltool on the build host')
-    cache = Path(os.environ.get('CACHE_HOME', Path.home() / '.cache')) / 'ziran/windows-angle'
+    cache = cache_home() / 'ziran/windows-angle'
     sysroot = cache / 'sysroot'
     include = sysroot / 'include'
     library = sysroot / 'lib'

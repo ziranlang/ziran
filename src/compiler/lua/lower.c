@@ -386,10 +386,9 @@ static uint32_t call(Emit *e, LuaNode *n, unsigned flags) {
     }
   }
   Words all = {0};
-  push(e, &all, entry(e, keep ? (n->kind == LUA_METHOD ? LUA_LIB_METHOD_KEEP
-                                                       : LUA_LIB_CALL_KEEP)
-                              : (n->kind == LUA_METHOD ? LUA_LIB_METHOD
-                                                       : LUA_LIB_CALL)));
+  push(e, &all,
+       entry(e, keep ? (n->kind == LUA_METHOD ? LUA_LIB_METHOD_KEEP : LUA_LIB_CALL_KEEP)
+                     : (n->kind == LUA_METHOD ? LUA_LIB_METHOD : LUA_LIB_CALL)));
   if (n->kind == LUA_METHOD) {
     push(e, &all, object);
     push(e, &all, string(e, n->text, n->length));
@@ -419,7 +418,8 @@ static void values(Emit *e, LuaNode *list, size_t count, uint32_t *out) {
     if (!n->next && is_multiple(n) && i + 1 < count) {
       uint32_t pack = multiple(e, n);
       for (size_t k = i; k < count; k++) {
-        out[k] = TEMP(e, CALL, entry(e, LUA_LIB_SELECT), pack, number(e, (double)(k - i)));
+        out[k] =
+            TEMP(e, CALL, entry(e, LUA_LIB_SELECT), pack, number(e, (double)(k - i)));
       }
       return;
     }
@@ -518,8 +518,8 @@ static void logical_chain(Emit *e, LuaNode *n, uint32_t result, Words *exits) {
   }
   uint32_t test = result;
   if (n->kind == LUA_OR) {
-    test = TEMP(e, CALL, entry(e, LUA_LIB_UNARY), number(e, (double)ZX_LUA_NOT),
-                result);
+    test =
+        TEMP(e, CALL, entry(e, LUA_LIB_UNARY), number(e, (double)ZX_LUA_NOT), result);
   } else if (!boolean_expression(n->a)) {
     test = TEMP(e, CALL, entry(e, LUA_LIB_TEST), result);
   }
@@ -665,8 +665,8 @@ static void condition(Emit *e, LuaNode *n, int when_true, Words *exits) {
       /* 0.0 selects equality and 1.0 inequality. */
       op->args[2] = n->op == LUA_COMPARE_BASE + ZX_LUA_EQ ? 0x3FF00000 : 0;
     } else {
-      test = TEMP(e, CALL, entry(e, LUA_LIB_UNARY), number(e, (double)ZX_LUA_NOT),
-                  test);
+      test =
+          TEMP(e, CALL, entry(e, LUA_LIB_UNARY), number(e, (double)ZX_LUA_NOT), test);
     }
   } else if (!boolean_expression(n)) {
     test = TEMP(e, CALL, entry(e, LUA_LIB_TEST), test);
@@ -845,11 +845,10 @@ static void tail_call(Emit *e, LuaNode *n) {
 static void return_statement(Emit *e, LuaNode *n) {
   if (e->is_chunk && !e->runtime_chunk) {
     if (n->list) {
-      uint32_t value =
-          is_multiple(n->list) && n->list->kind != LUA_VARARG
-              ? TEMP(e, CALL, entry(e, LUA_LIB_SELECT), multiple(e, n->list),
-                     number(e, 0))
-              : expression(e, n->list);
+      uint32_t value = is_multiple(n->list) && n->list->kind != LUA_VARARG
+                           ? TEMP(e, CALL, entry(e, LUA_LIB_SELECT),
+                                  multiple(e, n->list), number(e, 0))
+                           : expression(e, n->list);
       for (LuaNode *rest = n->list->next; rest; rest = rest->next) {
         expression(e, rest);
       }
@@ -1009,12 +1008,11 @@ static void generic_for(Emit *e, LuaNode *n) {
   Loop loop;
   uint32_t top = here(e);
   mark_line(e, n->start);
-  uint32_t results = TEMP(e, CALL, entry(e, LUA_LIB_CALL_KEEP), state[0], nil(e),
-                          state[1], control);
+  uint32_t results =
+      TEMP(e, CALL, entry(e, LUA_LIB_CALL_KEEP), state[0], nil(e), state[1], control);
   uint32_t first = TEMP(e, CALL, entry(e, LUA_LIB_SELECT), results, number(e, 0));
-  uint32_t more =
-      TEMP(e, CALL, entry(e, LUA_LIB_COMPARE), number(e, (double)ZX_LUA_NE), first,
-           nil(e));
+  uint32_t more = TEMP(e, CALL, entry(e, LUA_LIB_COMPARE), number(e, (double)ZX_LUA_NE),
+                       first, nil(e));
   uint32_t exit = EMIT(e, BRANCH, more, 0);
   move(e, control, first);
   enter_loop(e, &loop);
@@ -1022,9 +1020,10 @@ static void generic_for(Emit *e, LuaNode *n) {
   uint32_t mark = e->registers;
   uint32_t index = 0;
   for (LuaVar *var = n->vars; var; var = var->next, index++) {
-    declare(e, var, index ? TEMP(e, CALL, entry(e, LUA_LIB_SELECT), results,
-                                 number(e, (double)index))
-                          : first);
+    declare(e, var,
+            index ? TEMP(e, CALL, entry(e, LUA_LIB_SELECT), results,
+                         number(e, (double)index))
+                  : first);
   }
   lower_block(e, n->d->a);
   clear_registers(e, mark);

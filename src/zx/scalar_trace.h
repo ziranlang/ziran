@@ -617,9 +617,9 @@ static inline void zx_trace_hoist(ZxScalarTrace *t) {
                             op == ZX_TRACE_JS_ITEM || op == ZX_TRACE_INDEX_LENGTH ||
                             op == ZX_GUARD_INDEX || op == ZX_TRACE_KEY_AT ||
                             op == ZX_GUARD_MAP_GET || op == ZX_GUARD_MAP_GET_DEFAULT);
-    if (op == ZX_TRACE_CONSTANT || ((pure || load) && stable[s->left] &&
-                                    (op == ZX_TRACE_LEN || op == ZX_TRACE_NOT ||
-                                     stable[s->right]))) {
+    if (op == ZX_TRACE_CONSTANT ||
+        ((pure || load) && stable[s->left] &&
+         (op == ZX_TRACE_LEN || op == ZX_TRACE_NOT || stable[s->right]))) {
       stable[ZX_TRACE_REGS + i] = 1;
       ++n;
     }
@@ -649,7 +649,8 @@ static inline void zx_trace_hoist(ZxScalarTrace *t) {
 }
 
 static inline int zx_trace_plan_length(ZxScalarTrace *t, const ZxTraceList *lists,
-                                       ZxTraceStep *step, unsigned *left, unsigned *op) {
+                                       ZxTraceStep *step, unsigned *left,
+                                       unsigned *op) {
   unsigned id = *left;
   if (id >= ZX_TRACE_FIRST_LIST && id != 255) {
     const ZxTraceList *list = lists + id - ZX_TRACE_FIRST_LIST;
@@ -1151,9 +1152,9 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
           return 0;
         }
         unsigned id = t->alias[a[i]];
-        if (id == 255 || !(t->type[id] == ZX_TRACE_FLEX_ITEM ||
-                           t->type[id] == ZX_TRACE_BOXED_KEY ||
-                           zx_trace_expect(t, id, ZX_NUMBER))) {
+        if (id == 255 ||
+            !(t->type[id] == ZX_TRACE_FLEX_ITEM || t->type[id] == ZX_TRACE_BOXED_KEY ||
+              zx_trace_expect(t, id, ZX_NUMBER))) {
           return 0;
         }
         if (id < ZX_TRACE_REGS) {

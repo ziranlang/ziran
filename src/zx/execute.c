@@ -109,8 +109,7 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
           declined_loops = 0;
         }
       } else {
-        int batch =
-            zx_loop_batch(r, &frame, r->program.functions[index].code, a[0], pc);
+        int batch = zx_loop_batch(r, &frame, a[0], pc);
         if (batch == ZX_TRACE_COMMITTED) {
           hot_top = a[0];
           hot_tail = pc;

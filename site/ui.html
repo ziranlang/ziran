@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="Choose a UI framework for your Ziran app: live examples, code in six languages and coverage results for React, MUI, CUI, three.js and more." />
+    <meta name="description" content="Choose a way to build a UI with Ziran: a live example and code for React, MUI, CUI, Three.js, LÖVE, raylib and more." />
     <title>Ziran UI frameworks</title>
     <link rel="canonical" href="https://ziran-lang.org/ui" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
@@ -15,13 +15,7 @@
     <script defer src="assets/ui.js?v=132c9afdaa61"></script>
   <style>
     :root {
-      --good: #12633b;
-      --bad: #a12e32;
       --tint: color-mix(in srgb, var(--site-accent) 9%, var(--site-surface));
-    }
-    :root[data-theme="dark"] {
-      --good: #9ee1b8;
-      --bad: #ffb1b4;
     }
     .ui-page {
       width: min(1160px, calc(100% - 32px));
@@ -34,16 +28,14 @@
     }
     .ui-chooser {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
       gap: 10px;
     }
     .ui-card {
       display: grid;
-      grid-template-columns: auto 1fr;
-      grid-template-areas: "ring text" "counts counts";
-      align-items: center;
-      gap: 0.1rem 0.7rem;
-      padding: 0.75rem 0.85rem;
+      align-content: center;
+      gap: 0.1rem;
+      padding: 0.7rem 0.85rem;
       text-align: left;
       background: var(--surface);
       border: 1px solid var(--line);
@@ -58,32 +50,6 @@
       background: var(--tint);
       border-color: var(--accent);
       box-shadow: 0 1px 6px color-mix(in srgb, var(--site-ink) 12%, transparent);
-    }
-    .ui-ring {
-      grid-area: ring;
-      width: 52px;
-      height: 52px;
-      overflow: visible;
-    }
-    .ui-ring circle {
-      fill: none;
-      stroke-width: 4;
-    }
-    .ring-track {
-      stroke: var(--line);
-    }
-    .ring-pass {
-      stroke: var(--good);
-    }
-    .ring-fail {
-      stroke: var(--bad);
-    }
-    .ring-value {
-      fill: var(--ink);
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: -0.04em;
-      font-variant-numeric: tabular-nums;
     }
     .ui-card-text {
       display: grid;
@@ -102,38 +68,6 @@
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
-    }
-    .ui-card-counts {
-      grid-area: counts;
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-      margin-top: 0.45rem;
-      color: var(--muted);
-      font-size: 0.8rem;
-      font-variant-numeric: tabular-nums;
-    }
-    .ui-card-counts .swatch {
-      margin-inline-start: 0.35rem;
-    }
-    .ui-card-counts .swatch:first-child {
-      margin-inline-start: 0;
-    }
-    .swatch {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 2px;
-    }
-    .swatch.pass {
-      background: var(--good);
-    }
-    .swatch.fail {
-      background: var(--bad);
-    }
-    .swatch.untested {
-      background: var(--line);
-      border: 1px solid var(--muted);
     }
     .ui-detail {
       margin-top: 1.6rem;
@@ -326,27 +260,6 @@
       color: var(--muted);
       max-width: 44rem;
     }
-    .ui-about {
-      margin-top: 1.1rem;
-      border-top: 1px solid var(--line);
-      padding-top: 0.8rem;
-    }
-    .ui-about summary {
-      cursor: pointer;
-      color: var(--muted);
-      font-size: 0.88rem;
-      width: fit-content;
-    }
-    .ui-about summary:hover {
-      color: var(--accent);
-    }
-    .ui-about p {
-      margin: 0.7rem 0 0.2rem;
-      color: var(--muted);
-      font-size: 0.9rem;
-      line-height: 1.6;
-      max-width: 52rem;
-    }
     .ui-builtin {
       margin: 2.4rem 0 3rem;
       padding: 1.1rem 1.4rem;
@@ -443,249 +356,129 @@
       <div class="ui-hero">
         <p class="eyebrow">Ziran UI</p>
         <h1>Pick a <em>UI framework</em>.</h1>
-        <p>Every framework Ziran supports, live on this page and measured on
-          <a href="/coverage#ui">Coverage</a>. Each example ships in six languages.</p>
+        <p>Every way to build a UI with Ziran, live on this page. Choose one to see
+          its running example and its code.</p>
       </div>
       <div class="ui-chooser" role="tablist" aria-label="UI frameworks">
 <button type="button" role="tab" id="ui-tab-react" class="ui-card" data-framework="react"
   aria-selected="true" aria-controls="ui-panel-react" tabindex="0"
-  aria-label="React: 40 passed, 0 failing, 0 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="react-ring-title">
-  <title id="react-ring-title">React · 40 passed, 0 failing, 0 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="React: React API">
+  <span class="ui-card-text">
     <span class="ui-card-name">React</span>
     <span class="ui-card-scope">React API</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>40<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
 </button>
 <button type="button" role="tab" id="ui-tab-react-dom" class="ui-card" data-framework="react-dom"
   aria-selected="false" aria-controls="ui-panel-react-dom" tabindex="-1"
-  aria-label="React DOM: 14 passed, 0 failing, 0 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="react-dom-ring-title">
-  <title id="react-dom-ring-title">React DOM · 14 passed, 0 failing, 0 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="React DOM: Browser DOM exports">
+  <span class="ui-card-text">
     <span class="ui-card-name">React DOM</span>
     <span class="ui-card-scope">Browser DOM exports</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>14<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
 </button>
 <button type="button" role="tab" id="ui-tab-react-native" class="ui-card" data-framework="react-native"
   aria-selected="false" aria-controls="ui-panel-react-native" tabindex="-1"
-  aria-label="React Native: 84 passed, 0 failing, 0 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="react-native-ring-title">
-  <title id="react-native-ring-title">React Native · 84 passed, 0 failing, 0 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="React Native: Native component exports">
+  <span class="ui-card-text">
     <span class="ui-card-name">React Native</span>
     <span class="ui-card-scope">Native component exports</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>84<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
 </button>
 <button type="button" role="tab" id="ui-tab-mui" class="ui-card" data-framework="mui"
   aria-selected="false" aria-controls="ui-panel-mui" tabindex="-1"
-  aria-label="MUI: 129 passed, 0 failing, 0 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="mui-ring-title">
-  <title id="mui-ring-title">MUI · 129 passed, 0 failing, 0 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="MUI: Material UI components">
+  <span class="ui-card-text">
     <span class="ui-card-name">MUI</span>
     <span class="ui-card-scope">Material UI components</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>129<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
 </button>
 <button type="button" role="tab" id="ui-tab-cui" class="ui-card" data-framework="cui"
   aria-selected="false" aria-controls="ui-panel-cui" tabindex="-1"
-  aria-label="CUI: 12 passed, 0 failing, 0 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="cui-ring-title">
-  <title id="cui-ring-title">CUI · 12 passed, 0 failing, 0 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="CUI: Ziran CUI binding">
+  <span class="ui-card-text">
     <span class="ui-card-name">CUI</span>
     <span class="ui-card-scope">Ziran CUI binding</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>12<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
 </button>
 <button type="button" role="tab" id="ui-tab-three" class="ui-card" data-framework="three"
   aria-selected="false" aria-controls="ui-panel-three" tabindex="-1"
-  aria-label="Three.js: 422 passed, 0 failing, 0 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="three-ring-title">
-  <title id="three-ring-title">Three.js · 422 passed, 0 failing, 0 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="Three.js: Three.js API">
+  <span class="ui-card-text">
     <span class="ui-card-name">Three.js</span>
     <span class="ui-card-scope">Three.js API</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>422<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
 </button>
 <button type="button" role="tab" id="ui-tab-love" class="ui-card" data-framework="love"
   aria-selected="false" aria-controls="ui-panel-love" tabindex="-1"
-  aria-label="LÖVE: 1,774 passed, 0 failing, 0 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="love-ring-title">
-  <title id="love-ring-title">LÖVE · 1,774 passed, 0 failing, 0 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="LÖVE: LÖVE API">
+  <span class="ui-card-text">
     <span class="ui-card-name">LÖVE</span>
     <span class="ui-card-scope">LÖVE API</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>1,774<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
 </button>
 <button type="button" role="tab" id="ui-tab-tkinter" class="ui-card" data-framework="tkinter"
   aria-selected="false" aria-controls="ui-panel-tkinter" tabindex="-1"
-  aria-label="Tkinter: 2,501 passed, 0 failing, 0 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="tkinter-ring-title">
-  <title id="tkinter-ring-title">Tkinter · 2,501 passed, 0 failing, 0 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="Tkinter: Tkinter &amp; ttk">
+  <span class="ui-card-text">
     <span class="ui-card-name">Tkinter</span>
     <span class="ui-card-scope">Tkinter &amp; ttk</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>2,501<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
 </button>
 <button type="button" role="tab" id="ui-tab-xterm" class="ui-card" data-framework="xterm"
   aria-selected="false" aria-controls="ui-panel-xterm" tabindex="-1"
-  aria-label="xterm.js: 478 passed, 0 failing, 0 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="xterm-ring-title">
-  <title id="xterm-ring-title">xterm.js · 478 passed, 0 failing, 0 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="xterm.js: xterm.js terminal API">
+  <span class="ui-card-text">
     <span class="ui-card-name">xterm.js</span>
     <span class="ui-card-scope">xterm.js terminal API</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>478<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
 </button>
 <button type="button" role="tab" id="ui-tab-libgdx" class="ui-card" data-framework="libgdx"
   aria-selected="false" aria-controls="ui-panel-libgdx" tabindex="-1"
-  aria-label="libGDX: 3,030 passed, 0 failing, 11,956 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="libgdx-ring-title">
-  <title id="libgdx-ring-title">libGDX · 3,030 passed, 0 failing, 11,956 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="20.22 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-20.22" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">20.2%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="libGDX: libGDX core API">
+  <span class="ui-card-text">
     <span class="ui-card-name">libGDX</span>
     <span class="ui-card-scope">libGDX core API</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>3,030<i class="swatch fail"></i>0<i class="swatch untested"></i>11,956</span>
 </button>
 <button type="button" role="tab" id="ui-tab-raylib" class="ui-card" data-framework="raylib"
   aria-selected="false" aria-controls="ui-panel-raylib" tabindex="-1"
-  aria-label="raylib: 612 passed, 0 failing, 7 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="raylib-ring-title">
-  <title id="raylib-ring-title">raylib · 612 passed, 0 failing, 7 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="98.87 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-98.87" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">98.9%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="raylib: raylib C API">
+  <span class="ui-card-text">
     <span class="ui-card-name">raylib</span>
     <span class="ui-card-scope">raylib C API</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>612<i class="swatch fail"></i>0<i class="swatch untested"></i>7</span>
 </button>
 <button type="button" role="tab" id="ui-tab-raygui" class="ui-card" data-framework="raygui"
   aria-selected="false" aria-controls="ui-panel-raygui" tabindex="-1"
-  aria-label="raygui: 61 passed, 0 failing, 0 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="raygui-ring-title">
-  <title id="raygui-ring-title">raygui · 61 passed, 0 failing, 0 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="raygui: raygui C API">
+  <span class="ui-card-text">
     <span class="ui-card-name">raygui</span>
     <span class="ui-card-scope">raygui C API</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>61<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
 </button>
 <button type="button" role="tab" id="ui-tab-direct2d" class="ui-card" data-framework="direct2d"
   aria-selected="false" aria-controls="ui-panel-direct2d" tabindex="-1"
-  aria-label="Direct2D: 76 passed, 0 failing, 290 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="direct2d-ring-title">
-  <title id="direct2d-ring-title">Direct2D · 76 passed, 0 failing, 290 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="20.77 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-20.77" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">20.8%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="Direct2D: Direct2D and DirectWrite C API">
+  <span class="ui-card-text">
     <span class="ui-card-name">Direct2D</span>
     <span class="ui-card-scope">Direct2D and DirectWrite C API</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>76<i class="swatch fail"></i>0<i class="swatch untested"></i>290</span>
 </button>
 <button type="button" role="tab" id="ui-tab-html" class="ui-card" data-framework="html"
   aria-selected="false" aria-controls="ui-panel-html" tabindex="-1"
-  aria-label="HTML: 1,718 passed, 0 failing, 0 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="html-ring-title">
-  <title id="html-ring-title">HTML · 1,718 passed, 0 failing, 0 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="HTML: HTML engine">
+  <span class="ui-card-text">
     <span class="ui-card-name">HTML</span>
     <span class="ui-card-scope">HTML engine</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>1,718<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
 </button>
 <button type="button" role="tab" id="ui-tab-css" class="ui-card" data-framework="css"
   aria-selected="false" aria-controls="ui-panel-css" tabindex="-1"
-  aria-label="CSS: 1,786 passed, 0 failing, 0 untested">
-  <svg class="ui-ring" viewBox="0 0 36 36" role="img" aria-labelledby="css-ring-title">
-  <title id="css-ring-title">CSS · 1,786 passed, 0 failing, 0 untested</title>
-  <circle class="ring-track" cx="18" cy="18" r="15.92" pathLength="100" />
-  <circle class="ring-pass" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 18 18)" />
-  <circle class="ring-fail" cx="18" cy="18" r="15.92" pathLength="100" stroke-dasharray="0 100" stroke-dashoffset="-100" transform="rotate(-90 18 18)" />
-  <text class="ring-value" x="18" y="21.5" text-anchor="middle">100%</text>
-</svg>
-  <span class="ui-card-text" aria-hidden="true">
+  aria-label="CSS: CSS engine">
+  <span class="ui-card-text">
     <span class="ui-card-name">CSS</span>
     <span class="ui-card-scope">CSS engine</span>
   </span>
-  <span class="ui-card-counts" aria-hidden="true"><i class="swatch pass"></i>1,786<i class="swatch fail"></i>0<i class="swatch untested"></i>0</span>
 </button>
       </div>
 <section class="ui-detail" role="tabpanel" id="ui-panel-react" aria-labelledby="ui-tab-react">
@@ -694,7 +487,7 @@
       <h2>React</h2>
       <p class="ui-scope">React API</p>
     </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/react">Open the live example <span aria-hidden="true">→</span></a><a href="/coverage/react">Test results</a><a class="card-reference" href="https://react.dev/reference/react" title="reference: pinned 19.3.1">19.3.1<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a class="ui-action" href="/examples/react">Open the live example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://react.dev/reference/react" title="reference: pinned 19.3.1">19.3.1<span aria-hidden="true">↗</span></a></div>
   </div>
   <div class="ui-detail-grid"><div class="ui-stage">
   <div class="preview" data-view="react" data-runtime="/assets/framework-runtime/react-tsx-gallery.js?v=d5a69666b75c" data-title="React">
@@ -847,10 +640,6 @@ Value zx_view(void) {
   return element(&quot;window&quot;, zx_props(&quot;title&quot;, &quot;Morning poll&quot;, &quot;w&quot;, 520, &quot;h&quot;, 260), root);
 }</code></pre></div></div>
 </div></div>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>The inventory covers stable public exports of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-react-dom" aria-labelledby="ui-tab-react-dom" hidden>
   <div class="ui-detail-head">
@@ -858,13 +647,9 @@ Value zx_view(void) {
       <h2>React DOM</h2>
       <p class="ui-scope">Browser DOM exports</p>
     </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/react">Live in the React example <span aria-hidden="true">→</span></a><a href="/coverage#ui">Test results</a><a class="card-reference" href="https://react.dev/reference/react-dom" title="reference: pinned 19.3.1">19.3.1<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a class="ui-action" href="/examples/react">Live in the React example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://react.dev/reference/react-dom" title="reference: pinned 19.3.1">19.3.1<span aria-hidden="true">↗</span></a></div>
   </div>
   <p class="ui-blurb">Renders React views to the browser DOM. The React example runs through it on the web.</p>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>Renders React views to the browser DOM. The React example runs through it on the web.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-react-native" aria-labelledby="ui-tab-react-native" hidden>
   <div class="ui-detail-head">
@@ -872,13 +657,9 @@ Value zx_view(void) {
       <h2>React Native</h2>
       <p class="ui-scope">Native component exports</p>
     </div>
-    <div class="ui-links"><a href="/coverage#ui">Test results</a><a class="card-reference" href="https://reactnative.dev/docs/components-and-apis" title="reference: pinned 0.88.1">0.88.1<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a class="card-reference" href="https://reactnative.dev/docs/components-and-apis" title="reference: pinned 0.88.1">0.88.1<span aria-hidden="true">↗</span></a></div>
   </div>
   <p class="ui-blurb">React components and APIs on native platforms, through the modules/react native bindings.</p>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>React components and APIs on native platforms, through the modules/react native bindings.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-mui" aria-labelledby="ui-tab-mui" hidden>
   <div class="ui-detail-head">
@@ -886,7 +667,7 @@ Value zx_view(void) {
       <h2>MUI</h2>
       <p class="ui-scope">Material UI components</p>
     </div>
-    <div class="ui-links"><a class="ui-action" href="/mui#showcase">Open Material live <span aria-hidden="true">→</span></a><a href="/mui">Component pages</a><a href="/coverage/mui">Test results</a><a class="card-reference" href="https://mui.com/material-ui/all-components/" title="reference: pinned 9.6.0">9.6.0<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a class="ui-action" href="/mui#showcase">Open Material live <span aria-hidden="true">→</span></a><a href="/mui">Component pages</a><a class="card-reference" href="https://mui.com/material-ui/all-components/" title="reference: pinned 9.6.0">9.6.0<span aria-hidden="true">↗</span></a></div>
   </div>
   <div class="ui-detail-grid"><div class="ui-stage">
   <div class="preview" data-view="Showcase" data-runtime="/assets/mui-runtime/mui-gallery.js?v=32cb6c2a97a3" data-title="MUI">
@@ -1019,10 +800,6 @@ Value zx_view(void) {
               zx_list(html(&quot;main&quot;, zx_props(&quot;className&quot;, &quot;mui preview&quot;), root)));
 }</code></pre></div></div>
 </div></div>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>The inventory covers stable PascalCase default re-exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-cui" aria-labelledby="ui-tab-cui" hidden>
   <div class="ui-detail-head">
@@ -1030,7 +807,7 @@ Value zx_view(void) {
       <h2>CUI</h2>
       <p class="ui-scope">Ziran CUI binding</p>
     </div>
-    <div class="ui-links"><a class="ui-action" href="/cui/playground">Open the playground <span aria-hidden="true">→</span></a><a href="/cui">Function reference</a><a href="/coverage/cui">Test results</a><a class="card-reference" href="https://yappologistic.github.io/CUI/#/" title="reference: pinned 28f933b6">28f933b6<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a class="ui-action" href="/cui/playground">Open the playground <span aria-hidden="true">→</span></a><a href="/cui">Function reference</a><a class="card-reference" href="https://yappologistic.github.io/CUI/#/" title="reference: pinned 28f933b6">28f933b6<span aria-hidden="true">↗</span></a></div>
   </div>
   <div class="ui-detail-grid"><div class="ui-stage">
   <div class="preview" data-view="Wave" data-runtime="/assets/cui-runtime/cui-gallery.js?v=3d5da74da5e6" data-title="CUI">
@@ -1164,10 +941,6 @@ Value zx_view(void) {
                            zx_list(cui(view, chart, draw)))));
 }</code></pre></div></div>
 </div></div>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>The inventory includes every public function in the pinned ziran/cui binding. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. It excludes unbound upstream functions and other platforms.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-three" aria-labelledby="ui-tab-three" hidden>
   <div class="ui-detail-head">
@@ -1175,7 +948,7 @@ Value zx_view(void) {
       <h2>Three.js</h2>
       <p class="ui-scope">Three.js API</p>
     </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/three">Open the live example <span aria-hidden="true">→</span></a><a href="/coverage/three">Test results</a><a class="card-reference" href="https://threejs.org/docs/" title="reference: pinned 0.180.0">0.180.0<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a class="ui-action" href="/examples/three">Open the live example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://threejs.org/docs/" title="reference: pinned 0.180.0">0.180.0<span aria-hidden="true">↗</span></a></div>
   </div>
   <div class="ui-detail-grid"><div class="ui-stage">
   <div class="preview" data-view="three" data-runtime="/assets/framework-runtime/three-tsx-gallery.js?v=a7e486a6bd1d" data-title="Three.js">
@@ -1357,10 +1130,6 @@ Value zx_view(void) {
                   zx_list(canvas));
 }</code></pre></div></div>
 </div></div>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>Every named export of the pinned Three.js r180 module is in the inventory, including constants. Cases compare specific constructors, transforms, geometry and material settings with the upstream implementation. Ziran runs the C-backed API in the ZX interpreter and a compiled native executable. Passing a case describes just that operation. Pixel equivalence, add-ons and full class behavior are outside this measurement.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-love" aria-labelledby="ui-tab-love" hidden>
   <div class="ui-detail-head">
@@ -1368,7 +1137,7 @@ Value zx_view(void) {
       <h2>LÖVE</h2>
       <p class="ui-scope">LÖVE API</p>
     </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/love">Open the live example <span aria-hidden="true">→</span></a><a href="/coverage/love">Test results</a><a class="card-reference" href="https://love2d.org/wiki/love" title="reference: pinned 11.5 / 447486c14b7a">11.5 / 447486c14b7a<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a class="ui-action" href="/examples/love">Open the live example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://love2d.org/wiki/love" title="reference: pinned 11.5">11.5<span aria-hidden="true">↗</span></a></div>
   </div>
   <div class="ui-detail-grid"><div class="ui-stage">
   <div class="preview" data-view="love" data-runtime="/assets/framework-runtime/love-ts-gallery.js?v=9f3c915fda17" data-title="LÖVE">
@@ -1521,10 +1290,6 @@ int main(void) {
   return 0;
 }</code></pre></div></div>
 </div></div>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-tkinter" aria-labelledby="ui-tab-tkinter" hidden>
   <div class="ui-detail-head">
@@ -1532,13 +1297,9 @@ int main(void) {
       <h2>Tkinter</h2>
       <p class="ui-scope">Tkinter &amp; ttk</p>
     </div>
-    <div class="ui-links"><a href="/coverage/tkinter">Test results</a><a class="card-reference" href="https://docs.python.org/3.13/library/tkinter.html" title="reference: pinned CPython 3.13.5">CPython 3.13.5<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a class="card-reference" href="https://docs.python.org/3.13/library/tkinter.html" title="reference: pinned CPython 3.13.5">CPython 3.13.5<span aria-hidden="true">↗</span></a></div>
   </div>
   <p class="ui-blurb">Desktop windows and controls from Python, through the Tkinter and ttk bindings.</p>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>The inventory counts public exports of tkinter, tkinter.ttk and tkinter.messagebox in CPython 3.13.5 and public members of 14 selected classes. Inherited methods run on each listed class. The ZX interpreter and a native Linux executable run the same Python program against Tcl/Tk 8.6. Each result is compared with CPython on a private display. Dialog cases invoke real Tk buttons. Other languages run ten separate C99 probes. The score covers the listed inputs and excludes other submodules, platforms and untested option combinations.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-xterm" aria-labelledby="ui-tab-xterm" hidden>
   <div class="ui-detail-head">
@@ -1546,7 +1307,7 @@ int main(void) {
       <h2>xterm.js</h2>
       <p class="ui-scope">xterm.js terminal API</p>
     </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/xterm">Open the live example <span aria-hidden="true">→</span></a><a href="/coverage/xterm">Test results</a><a class="card-reference" href="https://xtermjs.org/docs/api/terminal/classes/terminal/" title="reference: pinned 6.0.0">6.0.0<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a class="ui-action" href="/examples/xterm">Open the live example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://xtermjs.org/docs/api/terminal/classes/terminal/" title="reference: pinned 6.0.0">6.0.0<span aria-hidden="true">↗</span></a></div>
   </div>
   <div class="ui-detail-grid"><div class="ui-stage">
   <div class="preview" data-view="xterm" data-runtime="/assets/framework-runtime/xterm-tsx-gallery.js?v=35ecb7e9c7f1" data-title="xterm.js">
@@ -1831,10 +1592,6 @@ Value zx_view(void) {
                  zx_list(section));
 }</code></pre></div></div>
 </div></div>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>The inventory combines the public declarations of the pinned browser and headless packages with the VT sequences registered by xterm.js. The same C terminal engine handles C, TypeScript and Lua calls. Probes compare buffer cells, control sequences, events, options and interaction results with the upstream terminal in Node or Chromium. Reading an option back measures its value. These tests do not establish visual equivalence or compatibility with every add-on.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-libgdx" aria-labelledby="ui-tab-libgdx" hidden>
   <div class="ui-detail-head">
@@ -1842,13 +1599,9 @@ Value zx_view(void) {
       <h2>libGDX</h2>
       <p class="ui-scope">libGDX core API</p>
     </div>
-    <div class="ui-links"><a href="/coverage/libgdx">Test results</a><a class="card-reference" href="https://javadoc.io/doc/com.badlogicgames.gdx/gdx/1.14.2/index.html" title="reference: pinned 1.14.2">1.14.2<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a class="card-reference" href="https://javadoc.io/doc/com.badlogicgames.gdx/gdx/1.14.2/index.html" title="reference: pinned 1.14.2">1.14.2<span aria-hidden="true">↗</span></a></div>
   </div>
   <p class="ui-blurb">Java game scenes and UI through the libGDX core module.</p>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>The inventory counts declared public classes, nested types, constructors, fields and method signatures in libGDX core. Each case compares Java and TypeScript compiled through the ZX interpreter, native, portable and Chromium paths against upstream Java. Passing cases exercise the listed inputs only. The API score excludes rendering, platform backends, Java language conformance and extensions.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-raylib" aria-labelledby="ui-tab-raylib" hidden>
   <div class="ui-detail-head">
@@ -1856,7 +1609,7 @@ Value zx_view(void) {
       <h2>raylib</h2>
       <p class="ui-scope">raylib C API</p>
     </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/raylib">Open the live example <span aria-hidden="true">→</span></a><a href="/coverage/raylib">Test results</a><a class="card-reference" href="https://www.raylib.com/cheatsheet/cheatsheet.html" title="reference: pinned 6.2">6.2<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a class="ui-action" href="/examples/raylib">Open the live example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://www.raylib.com/cheatsheet/cheatsheet.html" title="reference: pinned 6.2">6.2<span aria-hidden="true">↗</span></a></div>
   </div>
   <div class="ui-detail-grid"><div class="ui-stage">
   <div class="preview" data-view="raylib" data-runtime="/assets/framework-runtime/raylib-ts-gallery.js?v=5c9ab15874ca" data-title="raylib">
@@ -1893,10 +1646,6 @@ public class Sample {
 def sample(step):
     return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0)</code></pre></div></div>
 </div></div>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>The inventory counts every RLAPI function in raylib 6.2. C99 programs run against the official Linux x86-64 release and the portable Ziran module. Graphics cases must agree on the ZX interpreter, portable JavaScript interpreter, packaged Chromium and native executable. Separate audio cases use the real Audio service on ZX and native, and a packaged application in private Chromium with trusted keyboard activation and the real AudioContext. Audio cases also compare final-mix callback order and removal of duplicate processors. Vector components are rounded to thousandths. Image cases compare dimensions, format and pixel checksums. Rotation compares channel totals within a rounding tolerance. Offscreen drawings compare nonempty pixel bounds, coverage, centroid and mean color with a private X11 reference. Input cases use automation events on a private 1280 × 1024 X11 display and compare keyboard labels, cursor transitions and presented pixels with packaged Chromium and Linux windows. Managed-window cases use a private 480 × 320 Xfwm display and packaged Chromium to compare maximize, minimize, restore, fullscreen and borderless behavior, including the browser fullscreen element and drawing buffer. OpenURL compares real loopback requests from isolated native Chromium launches and packaged web tabs, including the absence of a tab opener. Window cases also compare controller mappings, monitor names and UTF-8 clipboard text with independent readback. These cases do not verify physical speaker output or GPU acceleration. Each passing case covers only its listed inputs.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-raygui" aria-labelledby="ui-tab-raygui" hidden>
   <div class="ui-detail-head">
@@ -1904,7 +1653,7 @@ def sample(step):
       <h2>raygui</h2>
       <p class="ui-scope">raygui C API</p>
     </div>
-    <div class="ui-links"><a class="ui-action" href="/examples/raygui">Open the live example <span aria-hidden="true">→</span></a><a href="/coverage/raygui">Test results</a><a class="card-reference" href="https://github.com/raysan5/raygui/blob/5.0/src/raygui.h" title="reference: pinned 5.0">5.0<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a class="ui-action" href="/examples/raygui">Open the live example <span aria-hidden="true">→</span></a><a class="card-reference" href="https://github.com/raysan5/raygui/blob/5.0/src/raygui.h" title="reference: pinned 5.0">5.0<span aria-hidden="true">↗</span></a></div>
   </div>
   <div class="ui-detail-grid"><div class="ui-stage">
   <div class="preview" data-view="raygui" data-runtime="/assets/framework-runtime/raygui-ts-gallery.js?v=a9ce897ba651" data-title="raygui">
@@ -1970,10 +1719,6 @@ def sample(step):
     Raygui.GuiSetState(step)
     return Raygui.GuiGetStyle(2, 1 + 3 * Raygui.GuiGetState())</code></pre></div></div>
 </div></div>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>The inventory counts every public RAYGUIAPI function in raygui 5.0. A C99 program compares style, state, controls and offscreen rendering against the official header and raylib 6.2. The same program compiles to one ZX image and runs on the interpreter, portable JavaScript, packaged Chromium and native executable. Browser controls compare state and rendered pixels against the pinned reference. Each passing case covers its listed inputs.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-direct2d" aria-labelledby="ui-tab-direct2d" hidden>
   <div class="ui-detail-head">
@@ -1981,13 +1726,9 @@ def sample(step):
       <h2>Direct2D</h2>
       <p class="ui-scope">Direct2D and DirectWrite C API</p>
     </div>
-    <div class="ui-links"><a href="/coverage/direct2d">Test results</a><a class="card-reference" href="https://learn.microsoft.com/en-us/windows/win32/direct2d/reference" title="reference: pinned 14.0.0">14.0.0<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a class="card-reference" href="https://learn.microsoft.com/en-us/windows/win32/direct2d/reference" title="reference: pinned 14.0.0">14.0.0<span aria-hidden="true">↗</span></a></div>
   </div>
   <p class="ui-blurb">Direct2D and DirectWrite drawing on Windows through the portable module.</p>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>The inventory counts exported functions and methods declared by the Direct2D 1.0 and DirectWrite 1.0 C interfaces in the pinned MinGW-w64 headers. Inherited methods count once, under their declaring interface. One C99 program runs against the system Direct2D on Windows, whose observations are recorded and pinned by hash, and against the portable Ziran module. Each result must agree on the ZX interpreter, portable JavaScript interpreter and native executable. Geometry areas and lengths are rounded to whole units and other floating-point values to thousandths. Drawings into WIC bitmaps compare nonempty pixel bounds, coverage, centroid and mean color. These cases do not verify windows, text layout or glyph rendering. Each passing case covers only its listed inputs.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-html" aria-labelledby="ui-tab-html" hidden>
   <div class="ui-detail-head">
@@ -1995,13 +1736,9 @@ def sample(step):
       <h2>HTML</h2>
       <p class="ui-scope">HTML engine</p>
     </div>
-    <div class="ui-links"><a href="/docs/ui-components">Component guide</a><a href="/coverage/html">Test results</a><a class="card-reference" href="https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/" title="reference: pinned 11 December 2026 / 1c556c5897b7">11 December 2026 / 1c556c5897b7<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a href="/docs/ui-components">Component guide</a><a class="card-reference" href="https://html.spec.whatwg.org/" title="reference: pinned Living Standard">Living Standard<span aria-hidden="true">↗</span></a></div>
   </div>
   <p class="ui-blurb">The native HTML engine the frameworks above render through on the web.</p>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>Cases exercise the native HTML parser, form rules, input models and web APIs. A missing browser global fails its program before dependent calls run. Ten informational sections use document parsing only, with case IDs starting with reference-fragment-. These results do not establish browser conformance.</p>
-  </details>
 </section>
 <section class="ui-detail" role="tabpanel" id="ui-panel-css" aria-labelledby="ui-tab-css" hidden>
   <div class="ui-detail-head">
@@ -2009,13 +1746,9 @@ def sample(step):
       <h2>CSS</h2>
       <p class="ui-scope">CSS engine</p>
     </div>
-    <div class="ui-links"><a href="/docs/ui-components">Component guide</a><a href="/coverage/css">Test results</a><a class="card-reference" href="https://www.w3.org/TR/css/" title="reference: pinned Webref 8.8.2">Webref 8.8.2<span aria-hidden="true">↗</span></a></div>
+    <div class="ui-links"><a href="/docs/ui-components">Component guide</a><a class="card-reference" href="https://www.w3.org/TR/css/" title="reference: pinned CSS 2.2">CSS 2.2<span aria-hidden="true">↗</span></a></div>
   </div>
   <p class="ui-blurb">The CSS engine behind layouts, themes and painting on every target.</p>
-  <details class="ui-about">
-    <summary>About this measurement</summary>
-    <p>Native computed declarations, logical box mappings, selectors, conditions, tokenization, numeric values, animation timing, gradient sampling, border painting and bounded grid track sizing/placement. Paired @supports queries test valid and invalid declarations and selectors. Media queries check recognition independently of device settings. Query results do not establish rendering support.</p>
-  </details>
 </section>
       <section class="ui-builtin">
         <h2>Built into the engine</h2>

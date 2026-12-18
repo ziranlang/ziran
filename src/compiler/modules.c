@@ -1281,6 +1281,15 @@ static Type *exported_value_type(Frontend *f, C99 *c, CExpr *expr) {
   if (expr->kind == CX_NAME) {
     return exported_name_type(f, c, expr->text);
   }
+  if (expr->kind == CX_CALL && expr->import && expr->a && expr->a->kind == CX_NAME &&
+      !strcmp(expr->a->text, "__zxv_import") && expr->args && expr->args->next) {
+    /* An imported sibling export keeps the type its module publishes: the
+       descriptor of a binary import, the inference of a source one. */
+    Symbol *s = frontend_find(expr->import->scope, expr->args->next->text, 0);
+    if (s && s->type) {
+      return s->type;
+    }
+  }
   return frontend_primitive(f, TYPE_UNKNOWN);
 }
 

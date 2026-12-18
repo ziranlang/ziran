@@ -238,3 +238,26 @@ clean HEAD + only my patch. Whoever continues typed direct calls in llvm.c
 State: assignment step 1 structurally holds in the patch; gates that need
 the shared tree (make check, coverage) wait on the packages.c hunk; app
 builds/launches proceed with private binaries bypassing the ziran wrapper.
+
+## Cross-check results and tightened gating (2026-12-17 ~23:30)
+
+HEAD-only compiler (git archive HEAD, no patches): Shovey fails with the
+same "ZX01 register 21 enters a block as 1 without that value" and Diary
+fails with "multiple definitions of ui_scroll_frame" via a
+work/zx-load/arch2/ziran lock reference. Both failures are therefore
+pre-existing committed-HEAD breakage owned by other lanes (Lua/verifier and
+packages/zx-load respectively), not this lane's patch. The four-app gate
+stands at: Breeze builds and runs alive (WIP image 3ae36891), Practice
+builds, Shovey and Diary blocked at HEAD before the patch matters.
+
+Gating tightened in the patch (now /mnt/storage/Projects/tmp/ts-direct-calls.patch,
+sha256 fb310f0f7fa3277bbf1e…, 274 lines): direct_arguments rejects any
+non-optional parameter whose signature kind is not number or boolean — a
+callee without a fully typed signature takes no direct path (boxed dynamic
+call), per the coordinator's rule — and the parameter scan runs before any
+TYPED_UNBOX wrap so a rejected site never mutates its arguments. Untyped
+Lua callees therefore stay dynamic; typed TS callees keep the direct path.
+
+Still owed before landing: make check and solo coverage once the shared
+tree compiles again (packages.c/package_link_path callers are another
+lane's in-flight hunk), then a clean-export build check.

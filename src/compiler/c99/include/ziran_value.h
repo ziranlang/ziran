@@ -227,8 +227,10 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define ZX_NUMBER_INDEX
 #define ZX_UNDEFINED
 #define ZX_NULL
+#define ZX_VOID
 #define ZX_ANY
 #define ZX_UNKNOWN
+#define ZX_READONLY
 /* The declared scalar aliases: an annotated typedef names a scalar. */
 #define ZX_STRING
 #define ZX_NUMBER

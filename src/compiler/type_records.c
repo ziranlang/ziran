@@ -936,7 +936,10 @@ static void decl_members(DeclParser *d, const char ***fields, uint32_t **types,
       }
       continue;
     }
-    if (decl_accept(d, "readonly")) {
+    /* The readonly bit rides the member word (bit 1) beside the optional
+       bit, and the view printers render it again. */
+    int member_readonly = decl_accept(d, "readonly");
+    if (member_readonly) {
       decl_skip(d);
     }
     const char *begin;
@@ -957,7 +960,7 @@ static void decl_members(DeclParser *d, const char ***fields, uint32_t **types,
       (*types)[*count] =
           decl_signature(d, params, params_count, decl_union(d), optional_mask);
       (*fields)[*count] = name;
-      (*optional)[*count] = 0;
+      (*optional)[*count] = member_readonly ? 3 : 0;
       (*count)++;
       decl_skip(d);
       if (*d->p == ';') {
@@ -975,7 +978,8 @@ static void decl_members(DeclParser *d, const char ***fields, uint32_t **types,
     decl_expect(d, ':');
     (*types)[*count] = decl_union(d);
     (*fields)[*count] = name;
-    (*optional)[*count] = (unsigned char)optional_member;
+    (*optional)[*count] =
+        (unsigned char)(optional_member | (member_readonly ? 2 : 0));
     (*count)++;
     decl_skip(d);
     if (*d->p == ';') {
@@ -1415,6 +1419,9 @@ static int cdecl_scalar_kind(CDecl *d, size_t line) {
   if (cdecl_annotation(d, line, "ZX_NULL")) {
     return 7; /* the null scalar kind, beside number and boolean */
   }
+  if (cdecl_annotation(d, line, "ZX_VOID")) {
+    return 0; /* void spelled as a member or alternative, not a return */
+  }
   if (cdecl_annotation(d, line, "ZX_ANY")) {
     return (int)ZX_TYPE_UNKNOWN;
   }
@@ -1526,9 +1533,9 @@ static uint32_t cdecl_function(CDecl *d, CType *t, size_t result_line) {
 }
 
 /* An enum reads as a union of its enumerators' string literals, each
-   stripped of the enum-name prefix the C spelling carries. */
-static uint32_t cdecl_enum(CDecl *d, CType *t) {
-  const char *name = cdecl_type_name(d, t);
+   stripped of the enum-name prefix the C spelling carries. The caller
+   resolves the name: the typedef registrar passes the typedef's own name. */
+static uint32_t cdecl_enum(CDecl *d, CType *t, const char *name) {
   if (name && cdecl_done(d, name)) {
     return named(d->r, d->f, name);
   }
@@ -1617,10 +1624,10 @@ static uint32_t cdecl_union(CDecl *d, CType *t, const char *name) {
 }
 
 /* A struct reads as a named object record; members carry the annotations
-   recorded on their lines. An anonymous struct stays inline, unnamed. */
-static uint32_t cdecl_record(CDecl *d, CType *t) {
+   recorded on their lines. An anonymous struct stays inline, unnamed. The
+   caller resolves the name: a typedef's own name, else the struct tag. */
+static uint32_t cdecl_record(CDecl *d, CType *t, const char *name) {
   CRecord *rec = t->record;
-  const char *name = cdecl_type_name(d, t);
   if (!name && rec && rec->tag && !rec->is_union) {
     name = rec->tag;
   }
@@ -1658,7 +1665,9 @@ static uint32_t cdecl_record(CDecl *d, CType *t) {
       key = "number";
     }
     int is_array = cdecl_annotation(d, line, "ZX_ARRAY");
-    unsigned char opt = (unsigned char)cdecl_annotation(d, line, "ZX_OPTIONAL");
+    unsigned char opt =
+        (unsigned char)(cdecl_annotation(d, line, "ZX_OPTIONAL") |
+                        2 * cdecl_annotation(d, line, "ZX_READONLY"));
     uint32_t mt = cdecl_type(d, memb->type, line);
     if (is_array) {
       uint32_t mark = d->r->pending_count;
@@ -1714,9 +1723,9 @@ static uint32_t cdecl_type(CDecl *d, CType *t, size_t line) {
   case C_VOID:
     return scalar(d->r, 0);
   case C_ENUM:
-    return cdecl_enum(d, t);
+    return cdecl_enum(d, t, cdecl_type_name(d, t));
   case C_RECORD:
-    return cdecl_record(d, t);
+    return cdecl_record(d, t, cdecl_type_name(d, t));
   case C_ARRAY: {
     if (t->base && t->base->kind == C_CHAR) {
       return scalar(d->r, 3); /* a C character buffer reads as text */
@@ -1767,8 +1776,10 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
   d.c = c;
   d.shim.r = r;
   d.shim.f = f;
-  /* Declared scalar aliases: an annotated typedef registers under its own
-     name, the shape the views print. */
+  /* Named typedefs register in source order, the order the views print:
+     annotated scalars first, then enums, unions, records, and typedefs of
+     already-named types. The file keeps declarations newest-first, so walk
+     the collected list backward. */
   static const struct {
     const char *name;
     uint32_t kind;
@@ -1779,8 +1790,35 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
                             {"ZX_NULL", 7},
                             {"ZX_ANY", ZX_TYPE_UNKNOWN},
                             {"ZX_UNKNOWN", ZX_TYPE_TOP}};
+  size_t typedef_count = 0;
   for (CVar *v = c->file_scope->vars; v; v = v->next) {
-    if (v->storage != 3 || !v->name || cdecl_done(&d, v->name)) {
+    if (v->storage == 3 && v->name && v->type) {
+      typedef_count++;
+    }
+  }
+  CVar **typedefs =
+      grow(NULL, typedef_count ? typedef_count : 1, sizeof *typedefs);
+  size_t at = 0;
+  for (CVar *v = c->file_scope->vars; v; v = v->next) {
+    if (v->storage == 3 && v->name && v->type) {
+      typedefs[at++] = v;
+    }
+  }
+  /* Cores already named, to chain typedefs of typedefs onto them. */
+  typedef struct {
+    const void *key; /* the shared node, record, or enumeration pointer */
+    const char *name;
+    unsigned char scalar; /* the entry is a scalar alias */
+  } CoreName;
+  /* Each typedef registers up to three keys: its node plus its record or
+     enumeration core. */
+  CoreName *cores =
+      grow(NULL, typedef_count ? typedef_count * 3 + 1 : 1, sizeof *cores);
+  size_t core_count = 0;
+  for (size_t i = typedef_count; i-- > 0;) {
+    CVar *v = typedefs[i];
+    const char *name = v->name;
+    if (cdecl_done(&d, name)) {
       continue;
     }
     int found = -1;
@@ -1791,15 +1829,84 @@ void type_records_c99(TypeRecorder *r, Frontend *f, SourceModule *m, C99 *c) {
         break;
       }
     }
-    if (found < 0) {
-      continue;
+    uint32_t target;
+    unsigned char scalar_alias = 0;
+    if (found >= 0) {
+      target = scalar(d.r, scalar_annotations[found].kind);
+      scalar_alias = 1;
+      cdecl_done_add(&d, name);
+      decl_mark(&d.shim, name);
+      uint32_t alias = decl_alias(d.r, name, target);
+      decl_register(&d.shim, name, alias);
+    } else if (v->type->kind == C_ENUM) {
+      target = cdecl_enum(&d, v->type, name);
+    } else if (v->type->kind == C_RECORD) {
+      if (v->type->record && v->type->record->is_union) {
+        target = cdecl_union(&d, v->type, name);
+      } else {
+        target = cdecl_record(&d, v->type, name);
+      }
+    } else if (v->type->kind == C_FUNCTION ||
+               (v->type->kind == C_POINTER && v->type->base &&
+                v->type->base->kind == C_FUNCTION)) {
+      /* A function-type typedef registers under its own name so signatures
+         the views name as aliases keep their alias. */
+      uint32_t fn = cdecl_function(&d, v->type->kind == C_FUNCTION
+                                           ? v->type
+                                           : v->type->base,
+                                   v->line);
+      cdecl_done_add(&d, name);
+      decl_mark(&d.shim, name);
+      uint32_t alias = decl_alias(d.r, name, fn);
+      decl_register(&d.shim, name, alias);
+    } else {
+      /* A typedef of another typedef: alias onto the earlier name. */
+      const void *keys[3] = {v->type, NULL, NULL};
+      size_t key_count = 1;
+      if (v->type->kind == C_RECORD && v->type->record) {
+        keys[key_count++] = v->type->record;
+      }
+      if (v->type->kind == C_ENUM && v->type->enumeration) {
+        keys[key_count++] = v->type->enumeration;
+      }
+      const char *existing = NULL;
+      unsigned char existing_scalar = 0;
+      for (size_t k = 0; k < key_count && !existing; k++) {
+        for (size_t e = 0; e < core_count; e++) {
+          if (cores[e].key == keys[k] && (!cores[e].scalar || v->type->kind == C_VALUE)) {
+            existing = cores[e].name;
+            existing_scalar = cores[e].scalar;
+            break;
+          }
+        }
+      }
+      if (!existing) {
+        continue;
+      }
+      cdecl_done_add(&d, name);
+      decl_mark(&d.shim, name);
+      uint32_t alias = decl_alias(d.r, name, named(d.r, d.f, existing));
+      decl_register(&d.shim, name, alias);
+      scalar_alias = existing_scalar;
     }
-    cdecl_done_add(&d, v->name);
-    decl_mark(&d.shim, v->name);
-    uint32_t at =
-        decl_alias(d.r, v->name, scalar(d.r, scalar_annotations[found].kind));
-    decl_register(&d.shim, v->name, at);
+    /* Remember what this typedef named so later typedefs chain onto it. */
+    const void *reg_keys[3] = {v->type, NULL, NULL};
+    size_t reg_count = 1;
+    if (v->type->kind == C_RECORD && v->type->record) {
+      reg_keys[reg_count++] = v->type->record;
+    }
+    if (v->type->kind == C_ENUM && v->type->enumeration) {
+      reg_keys[reg_count++] = v->type->enumeration;
+    }
+    for (size_t k = 0; k < reg_count; k++) {
+      cores[core_count].key = reg_keys[k];
+      cores[core_count].name = name;
+      cores[core_count].scalar = scalar_alias;
+      core_count++;
+    }
   }
+  free(typedefs);
+  free(cores);
   for (CExport *e = c->exports; e; e = e->next) {
     /* The export's own file-scope declaration carries its declared type;
        an export bound to a bare expression keeps what inference reached. */

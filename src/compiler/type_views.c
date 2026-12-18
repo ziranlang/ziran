@@ -283,6 +283,9 @@ static void ts_type(Views *v, uint32_t at, FILE *out) {
                       (p->descriptors[member] & TYPE_RECORD_TAG_MASK) ==
                           ZX_TYPE_FUNCTION;
       int indexer = field[0] == '[';
+      if (!indexer && (p->descriptors[at2 + 2] & 2)) {
+        fputs("readonly ", out);
+      }
       fputs(field, out);
       free(field);
       if (construct) {
@@ -430,8 +433,8 @@ void type_views_ts_roots(ZxRuntime *runtime, FILE *out, const uint32_t *roots,
         fprintf(out, "new ");
         ts_construct(&v, member, out);
       } else {
-        fprintf(out, "%s%s", field,
-                indexer ? "" : p->descriptors[at2 + 2] & 1 ? "?" : "");
+        fprintf(out, "%s%s%s", p->descriptors[at2 + 2] & 2 ? "readonly " : "",
+                field, indexer ? "" : p->descriptors[at2 + 2] & 1 ? "?" : "");
         fputs(": ", out);
         ts_type(&v, member, out);
       }

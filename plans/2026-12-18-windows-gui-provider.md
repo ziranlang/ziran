@@ -225,3 +225,25 @@ get PATH from the prefix registry (HKLM + HKCU Environment), never the
 caller's unix PATH; `wine reg add HKCU\Environment /v PATH /f` puts git
 (PortableGit) and w64devkit bins on the in-Wine search for git/curl/gcc
 spawns. The registry curl dependency is the same ZX04 wall.
+
+## 2026-12-18 late: export gate passed; be94186fe + plan pushed
+
+Shared-index landing of be94186fe plus this plan (7e07d7ad6) went through
+clean: 1298a4525..7e07d7ad6 on origin/master, no rejection. Export gate
+on the committed tree: archive-gate.sh be94186fe, make windows into
+work/windows/archive/build (runner link carries -ld2d1 -lwindowscodecs
+-lole32), then both suites from the export tree. CLI (run.py): full pass
+— contracts, check/imports/declarations/encode/inspect/LLVM emission/
+run/native GCC/parallel/relocated package/Unicode/errors. GUI (gui.py):
+"GUI checks passed (Wine-observed) for: native, runner"; expose frames
+pixel-identical (0 beyond tolerance, worst delta 0).
+
+Runbook notes: run.py needs --cc/--clang pointed at the toolchain
+binaries when invoked by hand (bare `gcc.exe` does not resolve under
+Wine's ShellExecute; the suite dies instantly at `gcc --version`);
+gui.py sets CC itself. Smoke screenshots (capture3.png, capture4-crop.png
+under work/windows/tmp/imgcheck/, both viewed before sending) went to the
+owner thread via send_image. The coordinator report could not queue — no
+live `main` target at report time — so this section plus the session
+summary is the landing record; Diary stays held until the app side is
+unblocked, then runs immediately under Wine.

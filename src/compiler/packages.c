@@ -157,7 +157,9 @@ void package_verify(const char *path, const char *expected) {
 
 int package_exists(const char *path) {
   HostFileInfo status;
-  return !host_stat(path, 0, &status);
+  /* SDK builds resolve with no project lock; an absent path argument
+     means the package file does not exist (POSIX stat reports EFAULT). */
+  return path && !host_stat(path, 0, &status);
 }
 
 static const char *horizontal_space(const char *text) {

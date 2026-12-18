@@ -3693,8 +3693,170 @@ static uint32_t typed_functions(C99 *c, uint32_t first) {
   return count;
 }
 
+/* Like any C compiler, a unit keeps only the internal-linkage functions that
+ * something can reach. Header libraries define their routines as static
+ * inline functions; lowering every one of them would decode, compile and
+ * allocate an initializer closure for code no body calls, in each image that
+ * carries the unit. The walk mirrors prescan_expr and prescan_stmt. */
+typedef struct {
+  C99 *c;
+  CFn **pending;
+  size_t count, capacity;
+} Reach;
+
+static void reach_stmt(Reach *r, CStmt *s);
+
+static void reach_function(Reach *r, CFn *fn) {
+  if (!fn || !fn->defined || fn->reached) {
+    return;
+  }
+  fn->reached = 1;
+  if (r->count == r->capacity) {
+    r->capacity = r->capacity ? r->capacity * 2 : 64;
+    r->pending = resize_array(r->pending, r->capacity, sizeof *r->pending);
+  }
+  r->pending[r->count++] = fn;
+}
+
+/* A block-scope or forward declaration may name the definition without
+   carrying it; resolve the name in the unit as the lowering would. */
+static CFn *named_function(C99 *c, CVar *var) {
+  if (var->function) {
+    return var->function;
+  }
+  if (var->definition && var->definition->function) {
+    return var->definition->function;
+  }
+  for (CFn *fn = c->functions; fn; fn = fn->next) {
+    if (fn->defined && !strcmp(fn->name, var->name)) {
+      return fn;
+    }
+  }
+  return NULL;
+}
+
+static void reach_expr(Reach *r, CExpr *e) {
+  if (!e) {
+    return;
+  }
+  switch (e->kind) {
+  case CX_NAME: {
+    CVar *var = (CVar *)e->cast;
+    if (var->type->kind == C_FUNCTION) {
+      reach_function(r, named_function(r->c, var));
+    }
+    return;
+  }
+  case CX_STRING:
+  case CX_INT:
+  case CX_FLOAT:
+  case CX_SIZEOF_TYPE:
+  case CX_ALIGNOF_TYPE:
+    return;
+  case CX_COMPOUND:
+    reach_expr(r, e->b);
+    return;
+  case CX_INITIALIZER:
+    for (CExpr *item = e->args; item; item = item->next) {
+      reach_expr(r, item);
+    }
+    return;
+  case CX_DESIGNATED:
+    reach_expr(r, e->c);
+    return;
+  case CX_MEMBER:
+    reach_expr(r, e->a);
+    return;
+  default:
+    reach_expr(r, e->a);
+    reach_expr(r, e->b);
+    reach_expr(r, e->c);
+    for (CExpr *arg = e->args; arg; arg = arg->next) {
+      reach_expr(r, arg);
+    }
+    return;
+  }
+}
+
+static void reach_stmt(Reach *r, CStmt *s) {
+  if (!s) {
+    return;
+  }
+  switch (s->kind) {
+  case CS_BLOCK:
+    for (CStmt *n = s->list; n; n = n->next) {
+      reach_stmt(r, n);
+    }
+    break;
+  case CS_DECL:
+    for (CStmt *n = s->list; n; n = n->next) {
+      CVar *var = (CVar *)n->expr;
+      if (var) {
+        reach_expr(r, var->init);
+      }
+    }
+    break;
+  case CS_EXPR:
+  case CS_RETURN:
+    reach_expr(r, s->expr);
+    break;
+  case CS_IF:
+  case CS_WHILE:
+  case CS_DO:
+  case CS_SWITCH:
+    reach_expr(r, s->expr);
+    reach_stmt(r, s->body);
+    reach_stmt(r, s->else_body);
+    break;
+  case CS_FOR:
+    reach_stmt(r, s->list);
+    reach_expr(r, s->expr);
+    if (s->else_body) {
+      reach_expr(r, s->else_body->expr);
+    }
+    reach_stmt(r, s->body);
+    break;
+  case CS_LABEL:
+  case CS_CASE:
+  case CS_DEFAULT:
+    reach_stmt(r, s->body);
+    break;
+  default:
+    break;
+  }
+}
+
+/* Roots: external functions, the module initializer, main, the runtime hooks
+   the lowering finds by name and every file-scope initializer. An unreached
+   function is dropped as if never defined: no ID, slot, closure or body. */
+static void drop_unreachable(C99 *c) {
+  Reach r = {.c = c};
+  for (CFn *fn = c->functions; fn; fn = fn->next) {
+    if (!fn->is_static || fn == c->initializer || !strcmp(fn->name, "main") ||
+        !strcmp(fn->name, "__c_run_exit_handlers") ||
+        !strcmp(fn->name, "__zxv_c_setjmp")) {
+      reach_function(&r, fn);
+    }
+  }
+  for (CVar *var = c->file_scope->vars; var; var = var->next) {
+    if (var->type->kind != C_FUNCTION) {
+      reach_expr(&r, var->init);
+    }
+  }
+  while (r.count) {
+    reach_stmt(&r, r.pending[--r.count]->body);
+  }
+  free(r.pending);
+  for (CFn *fn = c->functions; fn; fn = fn->next) {
+    if (fn->defined && !fn->reached) {
+      fn->defined = 0;
+    }
+  }
+}
+
 void c99_prepare(C99 *c) {
   ZxProgram *p = &c->frontend->runtime->program;
+  drop_unreachable(c);
   for (CVar *var = c->file_scope->vars; var; var = var->next) {
     if (var->type->kind == C_FUNCTION || (var->storage != 1 && var->storage != 2)) {
       continue;
@@ -3763,7 +3925,7 @@ void c99_lower(C99 *c) {
     }
   }
   for (CFn *fn = c->functions; fn; fn = fn->next) {
-    if (fn->body) {
+    if (fn->defined && fn->body) {
       prescan_stmt(mod, fn->body);
     }
   }

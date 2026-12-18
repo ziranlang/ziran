@@ -128,7 +128,7 @@ function mount(stage, configure) {
       console.error(error);
     }
   </script></body></html>`;
-  frame.addEventListener("preview-ready", () => {
+  frame.addEventListener("preview-ready", async () => {
     const doc = frame.contentDocument;
     // The C and Lua gallery bundles receive the selected view through the
     // portable input event. This also works in the Wasm executor without DOM APIs.
@@ -139,10 +139,24 @@ function mount(stage, configure) {
     }
     configure(doc);
     // Canvas runtimes paint a window scene; the sizing element is the first
-    // laid-out mirror node when the document has no flow content.
-    const view =
-      doc.querySelector(stage.dataset.view === "love" ? "canvas" : "main") ??
-      doc.querySelector("[data-ziran-node]");
+    // laid-out mirror node when the document has no flow content. Mirror
+    // nodes appear on the first update, which can land after preview-ready,
+    // so wait for one briefly and fall back to the runtime canvas.
+    const wanted = stage.dataset.view === "love" ? "canvas" : "main";
+    const find = () =>
+      doc.querySelector(wanted) ?? doc.querySelector("[data-ziran-node]");
+    let view = find();
+    for (let tries = 0; !view && tries < 50; tries++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      view = find();
+    }
+    if (!view) {
+      view = doc.querySelector("#ziran-ui");
+    }
+    if (!view) {
+      status.textContent = "Preview failed to load. Select Reset to retry.";
+      return;
+    }
     const resize = () => {
       frame.style.height = view.offsetHeight + "px";
     };

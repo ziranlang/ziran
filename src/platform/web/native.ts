@@ -486,6 +486,14 @@ export async function prepareNatives(
         );
       }
       return 1;
+    },
+    zxRootId(body: number, buffer: number, capacity: number) {
+      const id = (body ? document.body : document.documentElement).id;
+      const bytes = new TextEncoder().encode(id);
+      const length = Math.min(bytes.length, capacity - 1);
+      wasm.HEAPU8.set(bytes.subarray(0, length), buffer);
+      wasm.HEAPU8[buffer + length] = 0;
+      return bytes.length;
     }
   });
 

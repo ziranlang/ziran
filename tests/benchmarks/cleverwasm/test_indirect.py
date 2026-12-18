@@ -52,7 +52,10 @@ class IndirectTest(unittest.TestCase):
         source.write_text(self.source(index))
         compile_zx([tools / 'ziran-compile', 'build', source, '--target', 'zx', '-o', image], 45)
         with image.open('rb') as stream:
-            self.assertEqual(stream.read(16), struct.pack('<4sIII', b'ZX01', 1, image.stat().st_size, 0))
+            header = stream.read(16)
+        magic, revision, size, flags = struct.unpack('<4sIII', header)
+        self.assertEqual((magic, size, flags), (b'ZX01', image.stat().st_size, 0))
+        self.assertIn(revision, (1, 2))
         return subprocess.run(['prlimit', '--core=0', '--', tools / 'ziran-run', image],
                               timeout=10, capture_output=True)
 

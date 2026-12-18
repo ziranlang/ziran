@@ -407,6 +407,25 @@ int web_gpu_capture_editor(void *user, GpuBuilder *b, const AppEditor *editor) {
       at = end;
     }
   }
+  if (ok && editor->comp_start != editor->comp_end && layout.count) {
+    /* The input-method composition underlines inside the line that holds
+     * its start. */
+    size_t row = text_layout_row(&layout, editor->comp_start, 0);
+    TextLine line = layout.lines[row];
+    size_t a = editor->comp_start < line.start ? line.start : editor->comp_start;
+    size_t z = editor->comp_end < line.next ? editor->comp_end : line.next;
+    if (z > line.end) {
+      z = line.end;
+    }
+    if (z > a) {
+      int left = text_layout_width(&layout, line.start, a);
+      int right = text_layout_width(&layout, line.start, z);
+      int top = y + (int)row * line_height +
+                (editor->multiline ? (line_height - font_height) / 2 : 0);
+      ok = gpu_builder_rect(b, x + left, top + font_height - 1, right - left, 1, 0, 0,
+                            editor->color, 0);
+    }
+  }
   if (ok && layout.count) {
     size_t row = text_layout_row(&layout, editor->cursor, editor->upstream);
     TextLine line = layout.lines[row];

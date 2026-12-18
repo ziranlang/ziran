@@ -140,6 +140,7 @@ let output: string | undefined;
 let formatInventoryOnly = false;
 let javascriptLimit = 256;
 let javascriptSeed = 262;
+let only: string[] | undefined;
 for (let i = 0; i < args.length; i++) {
   if (args[i] === "--output" && args[i + 1]) {
     output = path.resolve(args[++i]);
@@ -148,6 +149,8 @@ for (let i = 0; i < args.length; i++) {
     (formatSuites.includes(selected) || selected === "formats")
   ) {
     formatInventoryOnly = true;
+  } else if (args[i] === "--only" && args[i + 1]) {
+    only = args[++i].split(",");
   } else if (
     selected === "javascript" &&
     ["--limit", "--seed"].includes(args[i]) &&
@@ -1008,7 +1011,11 @@ async function lua(reference: Inventory): Promise<Result[]> {
     environment: NodeJS.ProcessEnv;
     variables?: Record<string, string>;
   }[] = [];
-  for (const { id, feature, source, environment: variables } of luaCases) {
+  const luaSelected = only ? luaCases.filter(({ id }) => only.includes(id)) : luaCases;
+  if (!luaSelected.length) {
+    throw Error(`No Lua case matches ${only!.join(", ")}`);
+  }
+  for (const { id, feature, source, environment: variables } of luaSelected) {
     const caseDirectory = path.join(directory, id);
     fs.mkdirSync(caseDirectory);
     const filename = path.join(caseDirectory, id + ".lua");

@@ -638,7 +638,7 @@ def run_fixture(workspace, registry):
         fake_toolchain["commit"] = toolchain_one
         zxpm("build", "--root", text_root, "--ziran", ZIRAN)
         build_one = staged_dir(text_root, text_commit_three, toolchain_one)
-        zxpm("publish", "--root", text_root)
+        zxpm("publish", "--root", text_root, "--out", build_one)
         check(
             registry.get("ziran", "text",
                          text_commit_three + "+" + toolchain_one, "manifest.json") is not None,
@@ -661,13 +661,13 @@ def run_fixture(workspace, registry):
         ), "each build installs into its own SDK cache tree")
 
         # The same build republishes as verified bytes, never a second copy.
-        stdout, _ = zxpm("publish", "--root", text_root)
+        stdout, _ = zxpm("publish", "--root", text_root, "--out", build_one)
         check("verified" in stdout, "an identical build republication verifies")
         manifest_path = os.path.join(build_one, "manifest.json")
         staged_bytes = open(manifest_path, "rb").read()
         write_text(manifest_path, json.dumps(
             dict(json.loads(staged_bytes), description="tampered")) + "\n")
-        _, stderr = zxpm("publish", "--root", text_root, expect_fail=True)
+        _, stderr = zxpm("publish", "--root", text_root, "--out", build_one, expect_fail=True)
         check("already holds different bytes" in stderr,
               "one build is immutable, whatever restaged: " + stderr)
         write_text(manifest_path, staged_bytes.decode("utf-8"))
@@ -675,7 +675,8 @@ def run_fixture(workspace, registry):
         # A second build of the same version moves latest again.
         fake_toolchain["commit"] = toolchain_two
         zxpm("build", "--root", text_root, "--ziran", ZIRAN)
-        zxpm("publish", "--root", text_root)
+        zxpm("publish", "--root", text_root, "--out",
+             staged_dir(text_root, text_commit_three, toolchain_two))
         row = json.loads(registry.generic[registry.index_key("ziran")])["packages"]["text"]
         check(row["build"] == toolchain_two, "the pointer follows the newer build")
 

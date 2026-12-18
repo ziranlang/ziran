@@ -674,11 +674,30 @@ def command_publish(options):
     if options.out:
         output = options.out
     else:
-        ziran_path = find_ziran(options.ziran, root)
-        output = os.path.join(
-            root, "build", "packages",
-            pkg_manifest.build_id(commit, repository_commit(os.path.dirname(ziran_path))),
-        )
+        # The build staged one directory per (commit, toolchain) build.
+        # Publish reads what build left behind instead of re-resolving the
+        # toolchain, so no launcher is needed to find the staging directory.
+        base = os.path.join(root, "build", "packages")
+        prefix = commit + "+"
+        staged = []
+        if os.path.isdir(base):
+            staged = sorted(
+                entry for entry in os.listdir(base)
+                if entry.startswith(prefix)
+                and os.path.isfile(os.path.join(base, entry, MANIFEST_NAME))
+            )
+        if len(staged) == 1:
+            output = os.path.join(base, staged[0])
+        elif len(staged) > 1:
+            raise CommandError(
+                "several staged builds of %s: %s; pass --out to choose one"
+                % (commit[:12], ", ".join(staged))
+            )
+        else:
+            raise CommandError(
+                "no staged build of %s under %s; run zxpm build first"
+                % (commit[:12], base)
+            )
     data, publication = load_staged_publication(root, output)
     if publication["name"] != package["name"]:
         raise CommandError("staged manifest belongs to another package")

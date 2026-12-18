@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-18T00:55:24-0300",
+ "generated": "2026-12-18T12:12:27-0300",
  "apps": [
   {
    "id": "counter",
@@ -836,6 +836,334 @@
      "app": "breeze",
      "step": "build web",
      "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[16059 characters omitted]\u2026\n/web/inspect.c --js-library /mnt/storage/Projects/ziran/modules/graphics/web-adapter.js --js-library /mnt/storage/Projects/ziran/modules/http/web-adapter.js --js-library /mnt/storage/Projects/ziran/modules/print/web.js --js-library /mnt/storage/Projects/ziran/modules/storage/web-adapter.js --js-library /mnt/storage/Projects/ziran/src/platform/web/gpu-library.js --use-port=sqlite3 --use-port=libpng -isystem /home/wao/.cache/ziran/web-openssl/openssl-3.5.10-3e3c02edb5e9748b018f1e90acb3e9a7d78a6213fceebc546446ad601579052f/include /home/wao/.cache/ziran/web-openssl/openssl-3.5.10-3e3c02edb5e9748b018f1e90acb3e9a7d78a6213fceebc546446ad601579052f/libcrypto.a -o /home/wao/.cache/ziran/projects/d66ad0219014bfabcb4fadc6e593b499f4be8963a9caf1aa9a9bbeeff1d51c08/build/operation-0gWP81/native-module.mjs"
+    }
+   ]
+  },
+  {
+   "id": "gui-era-baseline-20261218",
+   "measured": "2026-12-18T11:53:55-0300",
+   "commit": "a662aa73624abd5ef8a709afca28a64599952e59",
+   "baseline_commit": "d78951a817b7edc2060c60016397f9f3c6de4970",
+   "measured_cpu": "31",
+   "machine": {
+    "model": ": AMD Ryzen 9 9950X 16-Core Processor",
+    "kernel": "7.2.12+deb13-amd64"
+   },
+   "hosts": {
+    "baseline": {
+     "sha256": "3c37b6a246df9bfe40ab7953f3446d539fd8536b7c2925ba1f5b460718eb26fc"
+    }
+   },
+   "summary": "failed steps in breeze, diary, practice",
+   "apps": {
+    "counter": {
+     "native": {
+      "current": null,
+      "baseline": {
+       "sessions": 4,
+       "cold_start_ms": {
+        "samples": [
+         68.691,
+         53.241,
+         54.336,
+         56.675
+        ],
+        "median": 55.505
+       },
+       "click_latency_ms": null,
+       "typing_latency_ms": null,
+       "scroll_latency_ms": null,
+       "frames": null,
+       "cpu_ms_per_frame": null,
+       "peak_rss_kib": 32890.0,
+       "peak_rss_max_kib": 34852,
+       "image_bytes": 5760,
+       "image_sha256": "bf197327ea060920d87a16b34354d4f3670b4c4a0064b44f6c93935394102d02"
+      }
+     },
+     "web": null,
+     "failures": []
+    },
+    "account-forms": {
+     "native": {
+      "current": null,
+      "baseline": {
+       "sessions": 4,
+       "cold_start_ms": {
+        "samples": [
+         62.953,
+         58.679,
+         62.615,
+         61.089
+        ],
+        "median": 61.852
+       },
+       "click_latency_ms": 18.778,
+       "typing_latency_ms": 2.056,
+       "scroll_latency_ms": null,
+       "frames": {
+        "count": 33,
+        "p50_ms": 252.1,
+        "p90_ms": 413.666,
+        "p99_ms": 545.256
+       },
+       "cpu_ms_per_frame": 0.8108,
+       "peak_rss_kib": 47658.0,
+       "peak_rss_max_kib": 50124,
+       "image_bytes": 212540,
+       "image_sha256": "15d7a36b4b4792b38d0ca52246cd36a4f20601ee235b180919829a58dea20cca",
+       "typing_frames": {
+        "frames": 33,
+        "p50_ms": 252.1,
+        "p90_ms": 413.666,
+        "p99_ms": 545.256
+       }
+      }
+     },
+     "web": null,
+     "failures": []
+    },
+    "diary": {
+     "native": {
+      "current": null,
+      "baseline": {
+       "sessions": 4,
+       "cold_start_ms": {
+        "samples": [
+         430.346,
+         185.745,
+         157.57,
+         159.236
+        ],
+        "median": 172.49
+       },
+       "click_latency_ms": null,
+       "typing_latency_ms": 2.675,
+       "scroll_latency_ms": null,
+       "frames": {
+        "count": 36,
+        "p50_ms": 111.255,
+        "p90_ms": 215.951,
+        "p99_ms": 219.044
+       },
+       "cpu_ms_per_frame": 7.75,
+       "peak_rss_kib": 139072.0,
+       "peak_rss_max_kib": 141396,
+       "image_bytes": 9141116,
+       "image_sha256": "1960b78743734f6730ee8de08bb9ab117e09bae390f2fa5f80b0a4d683028681",
+       "typing_frames": {
+        "frames": 36,
+        "p50_ms": 111.255,
+        "p90_ms": 215.951,
+        "p99_ms": 219.044
+       }
+      }
+     },
+     "web": null,
+     "failures": [
+      {
+       "app": "diary",
+       "step": "build current",
+       "reason": "ziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/argon2id -> /mnt/storage/Projects/ziran/modules/argon2id\nziran: local package link ziran/crypto -> /mnt/storage/Projects/ziran/modules/crypto\nziran: local package link ziran/bytes -> /mnt/storage/Projects/ziran/modules/bytes\nziran: local package link ziran/clipboard -> /mnt/storage/Projects/ziran/modules/clipboard\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/host -> /mnt/storage/Projects/ziran/modules/host\nziran: local package link ziran/http -> /mnt/storage/Projects/ziran/modules/http\nziran: local package link ziran/i18n -> /mnt/storag\n\u2026[1391 characters omitted]\u2026\ntistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/icons -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/ui\nziran: local package link ziran/text -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/text\nziran: local package link ziran/mesh -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/mesh\n/mnt/storage/Projects/waozi/diary/journal.tsx:6:15: module does not export LinkProvider"
+      },
+      {
+       "app": "diary",
+       "step": "build web",
+       "reason": "ziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/argon2id -> /mnt/storage/Projects/ziran/modules/argon2id\nziran: local package link ziran/crypto -> /mnt/storage/Projects/ziran/modules/crypto\nziran: local package link ziran/bytes -> /mnt/storage/Projects/ziran/modules/bytes\nziran: local package link ziran/clipboard -> /mnt/storage/Projects/ziran/modules/clipboard\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/host -> /mnt/storage/Projects/ziran/modules/host\nziran: local package link ziran/http -> /mnt/storage/Projects/ziran/modules/http\nziran: local package link ziran/i18n -> /mnt/storag\n\u2026[1391 characters omitted]\u2026\ntistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/icons -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/ui\nziran: local package link ziran/text -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/text\nziran: local package link ziran/mesh -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/mesh\n/mnt/storage/Projects/waozi/diary/journal.tsx:6:15: module does not export LinkProvider"
+      },
+      {
+       "step": "diary-scroll",
+       "reason": "no pixel change after wheel scrolling",
+       "variant": "baseline",
+       "session": 1
+      },
+      {
+       "step": "diary-scroll",
+       "reason": "no pixel change after wheel scrolling",
+       "variant": "baseline",
+       "session": 2
+      },
+      {
+       "step": "diary-scroll",
+       "reason": "no pixel change after wheel scrolling",
+       "variant": "baseline",
+       "session": 3
+      },
+      {
+       "step": "diary-scroll",
+       "reason": "no pixel change after wheel scrolling",
+       "variant": "baseline",
+       "session": 4
+      },
+      {
+       "step": "build current",
+       "reason": "ziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/argon2id -> /mnt/storage/Projects/ziran/modules/argon2id\nziran: local package link ziran/crypto -> /mnt/storage/Projects/ziran/modules/crypto\nziran: local package link ziran/bytes -> /mnt/storage/Projects/ziran/modules/bytes\nziran: local package link ziran/clipboard -> /mnt/storage/Projects/ziran/modules/clipboard\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/host -> /mnt/storage/Projects/ziran/modules/host\nziran: local package link ziran/http -> /mnt/storage/Projects/ziran/modules/http\nziran: local package link ziran/i18n -> /mnt/storag\n\u2026[1391 characters omitted]\u2026\ntistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/icons -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/ui\nziran: local package link ziran/text -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/text\nziran: local package link ziran/mesh -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/mesh\n/mnt/storage/Projects/waozi/diary/journal.tsx:6:15: module does not export LinkProvider"
+      },
+      {
+       "step": "build web",
+       "reason": "ziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/argon2id -> /mnt/storage/Projects/ziran/modules/argon2id\nziran: local package link ziran/crypto -> /mnt/storage/Projects/ziran/modules/crypto\nziran: local package link ziran/bytes -> /mnt/storage/Projects/ziran/modules/bytes\nziran: local package link ziran/clipboard -> /mnt/storage/Projects/ziran/modules/clipboard\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/host -> /mnt/storage/Projects/ziran/modules/host\nziran: local package link ziran/http -> /mnt/storage/Projects/ziran/modules/http\nziran: local package link ziran/i18n -> /mnt/storag\n\u2026[1391 characters omitted]\u2026\ntistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/icons -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/ui\nziran: local package link ziran/text -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/text\nziran: local package link ziran/mesh -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/mesh\n/mnt/storage/Projects/waozi/diary/journal.tsx:6:15: module does not export LinkProvider"
+      }
+     ]
+    },
+    "practice": {
+     "native": {
+      "current": null,
+      "baseline": {
+       "sessions": 4,
+       "cold_start_ms": {
+        "samples": [
+         1345.695,
+         322.319,
+         424.625,
+         380.305
+        ],
+        "median": 402.465
+       },
+       "click_latency_ms": null,
+       "typing_latency_ms": null,
+       "scroll_latency_ms": 123.66,
+       "frames": {
+        "count": 493,
+        "p50_ms": 34.563,
+        "p90_ms": 36.859,
+        "p99_ms": 259.236
+       },
+       "cpu_ms_per_frame": 13.513,
+       "peak_rss_kib": 184500.0,
+       "peak_rss_max_kib": 187112,
+       "image_bytes": 44054312,
+       "image_sha256": "7f4fe5bf27673e098a5aaea90d0098a8a5b28013d24e42b472c3f8e5e0b60774",
+       "scroll_frames": {
+        "frames": 36,
+        "p50_ms": 131.364,
+        "p90_ms": 260.262,
+        "p99_ms": 263.864
+       },
+       "animation_frames": {
+        "frames": 457,
+        "p50_ms": 34.543,
+        "p90_ms": 35.397,
+        "p99_ms": 38.441
+       }
+      }
+     },
+     "web": null,
+     "failures": [
+      {
+       "app": "practice",
+       "step": "build current",
+       "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1803 characters omitted]\u2026\nrojects/ziran/modules/qr\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/state.ts:21:3: module does not export LinkEdit"
+      },
+      {
+       "app": "practice",
+       "step": "build web",
+       "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1803 characters omitted]\u2026\nrojects/ziran/modules/qr\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/state.ts:21:3: module does not export LinkEdit"
+      },
+      {
+       "step": "build current",
+       "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1803 characters omitted]\u2026\nrojects/ziran/modules/qr\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/state.ts:21:3: module does not export LinkEdit"
+      },
+      {
+       "step": "build web",
+       "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1803 characters omitted]\u2026\nrojects/ziran/modules/qr\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/state.ts:21:3: module does not export LinkEdit"
+      }
+     ]
+    },
+    "breeze": {
+     "native": {
+      "current": null,
+      "baseline": {
+       "sessions": 4,
+       "cold_start_ms": {
+        "samples": [
+         4166.381,
+         569.305,
+         545.592,
+         487.73
+        ],
+        "median": 557.448
+       },
+       "click_latency_ms": null,
+       "typing_latency_ms": null,
+       "scroll_latency_ms": 126.738,
+       "frames": {
+        "count": 120,
+        "p50_ms": 56.42,
+        "p90_ms": 132.379,
+        "p99_ms": 282.388
+       },
+       "cpu_ms_per_frame": 25.0781,
+       "peak_rss_kib": 217868.0,
+       "peak_rss_max_kib": 218516,
+       "image_bytes": 59750628,
+       "image_sha256": "6ca5658e76c1b65f0d5157ab899bfa0967f5afa6771cf1e58a19ed39f030f81e",
+       "scroll_frames": {
+        "frames": 8,
+        "p50_ms": 138.182,
+        "p90_ms": 176.772,
+        "p99_ms": 268.411
+       },
+       "start-idle_frames": {
+        "frames": 112,
+        "p50_ms": 56.391,
+        "p90_ms": 58.083,
+        "p99_ms": 282.388
+       }
+      }
+     },
+     "web": null,
+     "failures": [
+      {
+       "app": "breeze",
+       "step": "build current",
+       "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2682 characters omitted]\u2026\nhics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/habits/links/contracts.ts:4:3: unknown type export LinkView"
+      },
+      {
+       "app": "breeze",
+       "step": "build web",
+       "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2682 characters omitted]\u2026\nhics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/habits/links/contracts.ts:4:3: unknown type export LinkView"
+      },
+      {
+       "step": "build current",
+       "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2682 characters omitted]\u2026\nhics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/habits/links/contracts.ts:4:3: unknown type export LinkView"
+      },
+      {
+       "step": "build web",
+       "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2682 characters omitted]\u2026\nhics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/habits/links/contracts.ts:4:3: unknown type export LinkView"
+      }
+     ]
+    }
+   },
+   "failures": [
+    {
+     "app": "diary",
+     "step": "build current",
+     "reason": "ziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/argon2id -> /mnt/storage/Projects/ziran/modules/argon2id\nziran: local package link ziran/crypto -> /mnt/storage/Projects/ziran/modules/crypto\nziran: local package link ziran/bytes -> /mnt/storage/Projects/ziran/modules/bytes\nziran: local package link ziran/clipboard -> /mnt/storage/Projects/ziran/modules/clipboard\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/host -> /mnt/storage/Projects/ziran/modules/host\nziran: local package link ziran/http -> /mnt/storage/Projects/ziran/modules/http\nziran: local package link ziran/i18n -> /mnt/storag\n\u2026[1391 characters omitted]\u2026\ntistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/icons -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/ui\nziran: local package link ziran/text -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/text\nziran: local package link ziran/mesh -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/mesh\n/mnt/storage/Projects/waozi/diary/journal.tsx:6:15: module does not export LinkProvider"
+    },
+    {
+     "app": "diary",
+     "step": "build web",
+     "reason": "ziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/argon2id -> /mnt/storage/Projects/ziran/modules/argon2id\nziran: local package link ziran/crypto -> /mnt/storage/Projects/ziran/modules/crypto\nziran: local package link ziran/bytes -> /mnt/storage/Projects/ziran/modules/bytes\nziran: local package link ziran/clipboard -> /mnt/storage/Projects/ziran/modules/clipboard\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/host -> /mnt/storage/Projects/ziran/modules/host\nziran: local package link ziran/http -> /mnt/storage/Projects/ziran/modules/http\nziran: local package link ziran/i18n -> /mnt/storag\n\u2026[1391 characters omitted]\u2026\ntistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/icons -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/ui\nziran: local package link ziran/text -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/text\nziran: local package link ziran/mesh -> /mnt/storage/Projects/waozi/diary/../../ziran/modules/mesh\n/mnt/storage/Projects/waozi/diary/journal.tsx:6:15: module does not export LinkProvider"
+    },
+    {
+     "app": "practice",
+     "step": "build current",
+     "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1803 characters omitted]\u2026\nrojects/ziran/modules/qr\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/state.ts:21:3: module does not export LinkEdit"
+    },
+    {
+     "app": "practice",
+     "step": "build web",
+     "reason": "ziran: local package link ziran/text -> /mnt/storage/Projects/ziran/modules/text\nziran: local package link ziran/icons -> /mnt/storage/Projects/ziran/modules/icons\nziran: local package link ziran/ui -> /mnt/storage/Projects/ziran/modules/ui\nziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link ziran/mesh -> /mnt/storage/Projects/ziran/modules/mesh\nziran: local package link ziran/mui -> /mnt/storage/Projects/ziran/modules/mui\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/zip -> /mnt/storage/Projects/ziran/modules/zip\n\n\u2026[1803 characters omitted]\u2026\nrojects/ziran/modules/qr\nziran: local package link ziran/graphics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/formula -> /mnt/storage/Projects/ziran/modules/formula\nziran: local package link ziran/records -> /mnt/storage/Projects/ziran/modules/records\nziran: local package link ziran/sqlite -> /mnt/storage/Projects/ziran/modules/sqlite\nziran: local package link ziran/statistics -> /mnt/storage/Projects/ziran/modules/statistics\nziran: local package link ziran/websocket -> /mnt/storage/Projects/ziran/modules/websocket\nziran: local package link ziran/math -> /mnt/storage/Projects/ziran/modules/math\n/mnt/storage/Projects/waozi/practice/state.ts:21:3: module does not export LinkEdit"
+    },
+    {
+     "app": "breeze",
+     "step": "build current",
+     "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2682 characters omitted]\u2026\nhics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/habits/links/contracts.ts:4:3: unknown type export LinkView"
+    },
+    {
+     "app": "breeze",
+     "step": "build web",
+     "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2682 characters omitted]\u2026\nhics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/habits/links/contracts.ts:4:3: unknown type export LinkView"
     }
    ]
   }

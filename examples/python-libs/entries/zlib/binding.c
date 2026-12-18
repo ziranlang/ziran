@@ -6,5 +6,5 @@ static void zx_module_init(void) {
          zx_import("../../../../modules/python-compression/zlib.c", "compress"));
   zx_set(api, "decompress",
          zx_import("../../../../modules/python-compression/zlib.c", "decompress"));
-  zxv_export("Library", api, "{ compress: any; decompress: any }");
+  zxv_export("Library", api);
 }

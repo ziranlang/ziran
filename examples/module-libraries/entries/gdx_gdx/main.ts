@@ -5,7 +5,7 @@ import * as m from "../../../../modules/gdx/gdx.c";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
-  const vector: any = new m.Vector2(3, 4);
+  const vector: any = m.Vector2(3, 4);
   if (!((vector as any).len() == 5)) {
     throw new Error("vector.len()");
   }
@@ -13,14 +13,14 @@ export function main() {
   if (!((vector as any).x == 6)) {
     throw new Error("vector.x");
   }
-  const rectangle: any = new m.Rectangle(1, 2, 6, 7);
+  const rectangle: any = m.Rectangle(1, 2, 6, 7);
   if (!((rectangle as any).area() == 42)) {
     throw new Error("rectangle.area()");
   }
   if (!((rectangle as any).contains(2, 3) == true)) {
     throw new Error("rectangle.contains(2, 3)");
   }
-  const limited: any = new m.Vector2(0, 4);
+  const limited: any = m.Vector2(0, 4);
   if (!(((limited as any).limit(2) == limited) == true)) {
     throw new Error("equal(limited.limit(2), limited)");
   }
@@ -34,7 +34,7 @@ export function main() {
   if (!((limited as any).y == 0)) {
     throw new Error("limited.y");
   }
-  if (!((limited as any).isPerpendicular(new m.Vector2(0, 3)) == true)) {
+  if (!((limited as any).isPerpendicular(m.Vector2(0, 3)) == true)) {
     throw new Error("limited.isPerpendicular(construct(m.Vector2, 0, 3))");
   }
   if (!((limited as any).epsilonEquals(2, 0) == true)) {
@@ -47,7 +47,7 @@ export function main() {
   if (!((rectangle as any).height == 10)) {
     throw new Error("rectangle.height");
   }
-  const out: any = new m.Vector2();
+  const out: any = m.Vector2();
   if (!(((rectangle as any).getSize(out) == out) == true)) {
     throw new Error("equal(rectangle.getSize(out), out)");
   }

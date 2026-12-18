@@ -12,7 +12,5 @@ static void zx_module_init(void) {
          zx_import("../../../../modules/python-random/secrets.c", "token_hex"));
   zx_set(api, "token_urlsafe",
          zx_import("../../../../modules/python-random/secrets.c", "token_urlsafe"));
-  zxv_export("Library", api,
-             "{ choice: any; compare_digest: any; randbelow: any; token_hex: any; "
-             "token_urlsafe: any }");
+  zxv_export("Library", api);
 }

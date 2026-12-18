@@ -14,7 +14,5 @@ static void zx_module_init(void) {
       zx_import("../../../../modules/python/opcode_metadata.c", "_specialized_opmap"));
   zx_set(api, "opmap",
          zx_import("../../../../modules/python/opcode_metadata.c", "opmap"));
-  zxv_export("Library", api,
-             "{ HAVE_ARGUMENT: any; MIN_INSTRUMENTED_OPCODE: any; _specializations: "
-             "any; _specialized_opmap: any; opmap: any }");
+  zxv_export("Library", api);
 }

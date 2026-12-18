@@ -5,11 +5,11 @@ import * as m from "../../../../modules/gdx/records.c";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
-  const palette: any = new m.ListStyle();
+  const palette: any = m.ListStyle();
   const color: any = (palette as any).fontColorSelected;
   (color as any).set(1, 0.5, 0, 1);
-  const style: any = new m.LabelStyle(null, color);
-  const copy: any = new m.LabelStyle(style);
+  const style: any = m.LabelStyle(null, color);
+  const copy: any = m.LabelStyle(style);
   if (!(((copy as any).fontColor == (style as any).fontColor) == false)) {
     throw new Error("equal(copy.fontColor, style.fontColor)");
   }
@@ -17,18 +17,18 @@ export function main() {
   if (!(((copy as any).fontColor as any).r == 1)) {
     throw new Error("copy.fontColor.r");
   }
-  const drawable: any = new m.BaseDrawable();
+  const drawable: any = m.BaseDrawable();
   (drawable as any).setMinWidth(42);
-  const button: any = new m.ButtonStyle(drawable, null, null);
-  const buttonCopy: any = new m.ButtonStyle(button);
+  const button: any = m.ButtonStyle(drawable, null, null);
+  const buttonCopy: any = m.ButtonStyle(button);
   if (!(((buttonCopy as any).up == drawable) == true)) {
     throw new Error("equal(buttonCopy.up, drawable)");
   }
   if (!(((buttonCopy as any).up as any).getMinWidth() == 42)) {
     throw new Error("buttonCopy.up.getMinWidth()");
   }
-  const model: any = new m.ModelData();
-  ((model as any).nodes as any).add(new m.ModelNode());
+  const model: any = m.ModelData();
+  ((model as any).nodes as any).add(m.ModelNode());
   if (!(((model as any).nodes as any).size == 1)) {
     throw new Error("model.nodes.size");
   }

@@ -6,6 +6,5 @@ static Value subscribe(Value promise, Value completed) {
 }
 
 static void zx_module_init(void) {
-  zxv_export("subscribe", zxv_callback(subscribe),
-             "(promise: any, completed: any) => any");
+  zxv_export("subscribe", zxv_callback(subscribe));
 }

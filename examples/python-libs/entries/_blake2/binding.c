@@ -8,7 +8,5 @@ static void zx_module_init(void) {
          zx_import("../../../../modules/python/blake2.c", "BLAKE2S_SALT_SIZE"));
   zx_set(api, "blake2b", zx_import("../../../../modules/python/blake2.c", "blake2b"));
   zx_set(api, "blake2s", zx_import("../../../../modules/python/blake2.c", "blake2s"));
-  zxv_export("Library", api,
-             "{ BLAKE2B_MAX_DIGEST_SIZE: any; BLAKE2S_SALT_SIZE: any; blake2b: any; "
-             "blake2s: any }");
+  zxv_export("Library", api);
 }

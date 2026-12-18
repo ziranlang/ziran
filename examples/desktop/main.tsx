@@ -8,7 +8,7 @@ import {
   tickDirectory,
   type Directory
 } from "ziran/namespace/directory";
-import { filesystem, type FileEntry } from "ziran/namespace/filesystem";
+import { filesystem } from "ziran/namespace/filesystem";
 import "./screen.css";
 
 const appearance = systemTheme();
@@ -16,8 +16,8 @@ const appearance = systemTheme();
 // Keep the mutable subscription out of render. Publish only the rows the
 // example can show. Each page and watch event is owned by the ZX model.
 function useDirectory(path: string, hidden: boolean) {
-  const subscription = useRef<Directory | null>(null);
-  const [rows, setRows] = useState<FileEntry[]>([]);
+  const subscription = useRef(null);
+  const [rows, setRows] = useState([]);
   const [status, setStatus] = useState("Opening folder…");
 
   function publish(folder: Directory) {

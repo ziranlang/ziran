@@ -6,5 +6,5 @@ static void zx_module_init(void) {
          zx_import("../../../../modules/python/buffers.c", "bytearray"));
   zx_set(api, "memoryview",
          zx_import("../../../../modules/python/buffers.c", "memoryview"));
-  zxv_export("Library", api, "{ bytearray: any; memoryview: any }");
+  zxv_export("Library", api);
 }

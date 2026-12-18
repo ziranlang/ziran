@@ -13,7 +13,6 @@ static Value raise_value(Value context, Value args) {
 }
 
 static void zx_module_init(void) {
-  zxv_export("attempt", zxv_bind(attempt, zx_null()),
-             "(callback: () => any) => [boolean, any]");
-  zxv_export("raiseValue", zxv_bind(raise_value, zx_null()), "(value: any) => any");
+  zxv_export("attempt", zxv_bind(attempt, zx_null()));
+  zxv_export("raiseValue", zxv_bind(raise_value, zx_null()));
 }

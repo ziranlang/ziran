@@ -27,12 +27,13 @@ SPEC = ROOT / 'plans/zx/image.md'
 DEFS = ROOT / 'src/zx/instructions.def'
 TITLE = 'ZX01 specification'
 
-TABLES = ['Header', 'Text', 'Bytes', 'Signatures', 'Imports', 'Modules',
-          'Functions', 'Resources', 'Entry', 'Locations']
+TABLES = ['Header', 'Text', 'Bytes', 'Signatures', 'Descriptors', 'Imports',
+          'Modules', 'Functions', 'Resources', 'Entry', 'Locations']
 # Field that starts a new record inside each table.
 RECORD_FIELD = {
-    'Text': 'units', 'Bytes': 'length', 'Signatures': 'parameters', 'Imports': 'interface',
-    'Modules': 'identity', 'Functions': 'owner', 'Resources': 'mime', 'Locations': 'function',
+    'Text': 'units', 'Bytes': 'length', 'Signatures': 'parameters', 'Descriptors': 'count',
+    'Imports': 'interface', 'Modules': 'identity', 'Functions': 'owner', 'Resources': 'mime',
+    'Locations': 'function',
 }
 
 
@@ -236,7 +237,7 @@ def record_count(image: Page, name: str) -> int:
 
 
 def layout_svg(image: Page) -> str:
-    """Diagram 1: the header and the ten tables, sized by hello.zx's real bytes."""
+    """Diagram 1: the header and the eleven tables, sized by hello.zx's real bytes."""
     total = len(image.data) - 16
     top = 30
     header = ('<g class="zx01-seg t-header" data-t="Header" tabindex="0" role="button" '
@@ -261,7 +262,8 @@ def layout_svg(image: Page) -> str:
         top += height + 4
     return svg(360, top, ''.join(bars),
                'File layout of hello.zx: the 16-byte header, then Text, Bytes, '
-               'Signatures, Imports, Modules, Functions, Resources, Entry and Locations')
+               'Signatures, Descriptors, Imports, Modules, Functions, Resources, '
+               'Entry and Locations')
 
 
 def references_svg(image: Page, import_example: Page) -> str:

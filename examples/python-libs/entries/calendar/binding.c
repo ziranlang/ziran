@@ -6,5 +6,5 @@ static void zx_module_init(void) {
          zx_import("../../../../modules/python-datetime/calendar.c", "isleap"));
   zx_set(api, "weekday",
          zx_import("../../../../modules/python-datetime/calendar.c", "weekday"));
-  zxv_export("Library", api, "{ isleap: any; weekday: any }");
+  zxv_export("Library", api);
 }

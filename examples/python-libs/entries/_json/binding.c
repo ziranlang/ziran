@@ -10,6 +10,5 @@ static void zx_module_init(void) {
   zx_set(api, "scanstring",
          zx_import("../../../../modules/python/json_strings.c", "scanstring"));
   zxv_export(
-      "Library", api,
-      "{ encode_basestring: any; encode_basestring_ascii: any; scanstring: any }");
+      "Library", api);
 }

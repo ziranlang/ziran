@@ -13,10 +13,10 @@ import flower from "../account-forms/flower.png";
 import "./garden.css";
 
 let round = new Catch();
-const camera = new FitViewport(320, 480);
-const petals = new Texture(flower, 128, 128);
-const batch = new SpriteBatch(camera);
-const pointer = new Vector2();
+const camera = FitViewport(320, 480);
+const petals = Texture(flower, 128, 128);
+const batch = SpriteBatch(camera);
+const pointer = Vector2();
 const paused = signal(false);
 const score = signal(0);
 const misses = signal(0);
@@ -24,23 +24,32 @@ const basket = signal("");
 let elapsed = 0;
 
 function draw() {
+  // The java fields hold the gdx module's dynamic handles; these are the
+  // members the layout reads from them each frame.
+  const drop = round.drop as { x: number; y: number };
+  const player = round.player as {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
   batch.begin();
-  batch.draw(petals, round.drop.x - 22, round.drop.y - 22, 44, 44);
+  batch.draw(petals, drop.x - 22, drop.y - 22, 44, 44);
   batch.end();
   const scale = camera.getScreenWidth() / 320;
   const top =
     Gdx.graphics.getHeight() -
     camera.getScreenY() -
-    ((round.player.y + round.player.height) * camera.getScreenHeight()) / 480;
+    ((player.y + player.height) * camera.getScreenHeight()) / 480;
   basket.value =
     "left:" +
-    (camera.getScreenX() + round.player.x * scale) +
+    (camera.getScreenX() + player.x * scale) +
     "px;top:" +
     top +
     "px;width:" +
-    round.player.width * scale +
+    player.width * scale +
     "px;height:" +
-    round.player.height * scale +
+    player.height * scale +
     "px";
 }
 

@@ -5,7 +5,7 @@ import * as m from "../../../../modules/gdx/collections.c";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
-  const map: any = new m.ObjectIntMap();
+  const map: any = m.ObjectIntMap();
   (map as any).put("red", 3);
   if (!((map as any).getAndIncrement("red", 0, 4) == 3)) {
     throw new Error('map.getAndIncrement("red", 0, 4)');
@@ -13,7 +13,7 @@ export function main() {
   if (!((map as any).get("red", -1) == 7)) {
     throw new Error('map.get("red", -1)');
   }
-  const copy: any = new m.ObjectIntMap(map);
+  const copy: any = m.ObjectIntMap(map);
   if (!((map as any).remove("red", -1) == 7)) {
     throw new Error('map.remove("red", -1)');
   }
@@ -27,7 +27,7 @@ export function main() {
   if (!((values as any).get(0) == 7)) {
     throw new Error("values.get(0)");
   }
-  const objects: any = new m.Array();
+  const objects: any = m.Array();
   (objects as any).add("one", "two");
   if (!((objects as any).removeIndex(0) == "one")) {
     throw new Error("objects.removeIndex(0)");

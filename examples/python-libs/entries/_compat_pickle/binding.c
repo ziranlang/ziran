@@ -23,9 +23,5 @@ static void zx_module_init(void) {
   zx_set(
       api, "REVERSE_NAME_MAPPING",
       zx_import("../../../../modules/python/compat_pickle.c", "REVERSE_NAME_MAPPING"));
-  zxv_export("Library", api,
-             "{ IMPORT_MAPPING: any; MULTIPROCESSING_EXCEPTIONS: any; NAME_MAPPING: "
-             "any; PYTHON2_EXCEPTIONS: any; PYTHON3_IMPORTERROR_EXCEPTIONS: any; "
-             "PYTHON3_OSERROR_EXCEPTIONS: any; REVERSE_IMPORT_MAPPING: any; "
-             "REVERSE_NAME_MAPPING: any }");
+  zxv_export("Library", api);
 }

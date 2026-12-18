@@ -5,7 +5,7 @@ import * as m from "../../../../modules/gdx/arrays.c";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
-  const numbers: any = new m.IntArray(false, 2);
+  const numbers: any = m.IntArray(false, 2);
   (numbers as any).add(3, 7);
   (numbers as any).add(9);
   if (!((numbers as any).removeIndex(0) == 3)) {
@@ -32,7 +32,7 @@ export function main() {
   if (!((snapshot as any)[0] == 7)) {
     throw new Error("snapshot[0]");
   }
-  const flags: any = new m.BooleanArray(false, 2);
+  const flags: any = m.BooleanArray(false, 2);
   (flags as any).add(true, false);
   if (!((flags as any).size == 2)) {
     throw new Error("flags.size");
@@ -40,7 +40,7 @@ export function main() {
   if (!((flags as any).get(0) == true)) {
     throw new Error("flags.get(0)");
   }
-  const text: any = new m.CharArray("á😀Z");
+  const text: any = m.CharArray("á😀Z");
   if (!((text as any).length() == 4)) {
     throw new Error("text.length()");
   }

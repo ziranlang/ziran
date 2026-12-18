@@ -5,5 +5,5 @@ static void zx_module_init(void) {
   zx_set(
       api, "normalize_encoding",
       zx_import("../../../../modules/python-codecs/encodings.c", "normalize_encoding"));
-  zxv_export("Library", api, "{ normalize_encoding: any }");
+  zxv_export("Library", api);
 }

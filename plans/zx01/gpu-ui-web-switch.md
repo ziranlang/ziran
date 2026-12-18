@@ -216,6 +216,65 @@ Alpha bench rules. Same interleaved before/after design as the Omega pair,
   Alpha bench checkout is untouched; the private clone lives at
   ~/ziran-gpuui-bench with the patch uncommitted.
 
+## Scene retention wrap-up (2026-12-18 ~14:30, assignment main-gpu-alpha-bench-1218-1 part 2)
+
+Main consolidated the lane set (feedback main-consolidate-1218-4): the GPU
+thread moves to claude-ziran-neutral-isa-no-lua-ops-3. Wrap-up state:
+
+- Landed-verified slice: examples/mui/main.tsx now carries a native Dialog
+  section (open/Escape/reopen/Cancel/Save plus an "Also copy me" checkbox;
+  tsc green; probe-verified open/close/reopen on the Xvfb host with correct
+  pixels — tmp/ziran-bisect-1217/mui-after-open.png) and the GUI harness has a
+  mui app + script (tests/benchmarks/gui/apps.json, run.py script_mui).
+  script_mui's probe clicks were re-anchored to the button column (x=90) and
+  the cancel probes to the measured button row (w/2+89 / w/2+178, h/2+51) —
+  the previous x=width/2 clicks never touch the button (probe evidence:
+  mui-scrolled.png). Needs one harness rerun by the receiver.
+- Working-tree slice, compile-verified only: retained dialog scroll
+  (src/ui/dialog.h, src/ui/dialog.c, src/zx/ui/view.c). DialogLayer records
+  the overlay's paint range (dialog.c ui_dialog_layout marks paint_from
+  before the backdrop append and paint_to after the scroll clamp); a wheel
+  tick the layer consumed (scroll_target else-if branch) calls
+  retain_dialog_scroll, which translates the layer's paint range + subtree
+  nodes in place and presents through the existing retained path. The
+  keyboard focus ring paints exactly one paint past the layer range when the
+  surface is stable (update_frame computes DialogState.ring_paint), so the
+  keyboard=1 case translates the ring too instead of bailing. Guards:
+  laid_out, stable_surface, layout_sticky. NOT yet exercised: no tall-dialog
+  probe ran (wrap-up stopped it); the receiver should verify `RET dialog`
+  with the recipe below before trusting the path.
+- Probe recipe (instrumented host, UPD/DRAW/RET stderr lines):
+  1. Back up src/zx/ui/view.c + src/platform/x11/gpu_view.c to /tmp, add
+     zx_bench_now() timing in update_frame plus fprintf lines "UPD refresh=…
+     tree=… pass=… present=…" (pass = present0 − pass0), "RET doc/pan/port/
+     dialog dy=", "DRAW result=… ms=…" at the end of draw_render in
+     platform/x11/gpu_view.c.
+  2. `make BUILD_DIR=work/web-switch/build work/web-switch/build/ziran-ui`,
+     cp to build/gui/work/packages/<app>-current/ziran-ui.
+  3. Package: `cd examples && BUILD_DIR=work/web-switch ../ziran build
+     mui/main.tsx --target zx -o ../build/gui/work/packages/mui-current/
+     mui-current.zx`.
+  4. Probe scripts: tmp/ziran-bisect-1217/mui_dialog_probe.py (960×800,
+     open/close costs + screenshots) and mui_dialog_tall.py (960×260, wheel
+     inside the dialog — expects "RET dialog dy=" lines; corner 40×40 hash
+     detects the modal backdrop; dialog open at dialogs=1 costs tree 0.01 ms,
+     paints 143 vs 133, DRAW ~26–34 ms full-window raster on Xvfb/llvmpipe).
+  5. RESTORE the two src files before committing (instrumentation must not
+     land; the working tree is already restored — sha256 view.c 4d5b474… is
+     the orig baseline and the committed file adds the feature hunks only).
+- Evidence recorded this segment: MUI document wheel scroll already retains
+  (RET doc dy=-48 per tick, tree 0.01 ms, 133 paints); the ~26–34 ms DRAW on
+  Xvfb is llvmpipe full-window rasterization on the async zx-render thread,
+  not scene rebuild. The dialog-open rebuild is the remaining unretained
+  cost (Candidate C, not started). Alpha numbers for the synchronous-present
+  pair are in the section above (before≈after within noise).
+- Handoff: claude-ziran-neutral-isa-no-lua-ops-3 owns the retained-dialog
+  verification, the Diary leg, dialog open/close retention (Candidate C),
+  and the Alpha A/B for this slice. build/gui/work/packages/mui-current was
+  wiped by a concurrent lane mid-probe (package dir gone at ~14:15), so the
+  receiver must repackage; the bench private clone ~/ziran-gpuui-bench still
+  holds the Alpha recipe (573bfae19 + avif-stub patch, /tmp/Makefile.bench).
+
 ## Commit prep notes (2026-12-18 ~02:00)
 
 - The CHANGELOG web-switch entry and the reader.ts WASI stubs already landed

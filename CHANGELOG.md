@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Start Linux windows without a text input method. XIM is an optional system
+  service: when `XOpenIM` fails or the input context cannot be created, the
+  window now opens with a warning on stderr and typing resolves through the
+  keyboard encoding directly instead of aborting the application. Composed
+  input keeps using the input method whenever one is available.
+
 - Launch applications without re-verifying their image. The launcher maps the
   `.zx` file, checks its sha256 against the digest recorded at install or the
   first checked launch, and decodes each function the first time it runs;

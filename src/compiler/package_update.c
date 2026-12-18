@@ -730,6 +730,34 @@ static void require_version(Project *p, const char *name, const char *commit,
   }
 }
 
+/* A pinned bare commit whose bare publication is gone resolves to the
+   published build of the same commit that the latest index records. */
+static const char *resolve_pinned_build(Project *p, const char *name,
+                                        const char *commit) {
+  if (strchr(commit, '+')) {
+    return NULL;
+  }
+  const char *slug = package_slug(name);
+  const char *owner = source_text(&p->arena, name, (size_t)(slug - name - 1));
+  ZxValue snapshot = get(p, p->latest_indexes, owner);
+  if (snapshot.type == ZX_VOID) {
+    snapshot = latest_index(p, owner);
+    set(p, p->latest_indexes, owner, snapshot);
+  }
+  ZxValue pointer = get(p, snapshot, slug);
+  if (pointer.type != ZX_OBJECT ||
+      strcmp(member(p, pointer, "commit"), commit)) {
+    return NULL;
+  }
+  ZxValue build = get(p, pointer, "build");
+  if (build.type == ZX_VOID) {
+    return NULL;
+  }
+  char *version = source_alloc(&p->arena, 82);
+  snprintf(version, 82, "%s+%s", commit, text(p, build, "index build"));
+  return version;
+}
+
 static void resolve(Project *p, const char *name, const char *selector,
                     const char *parent) {
   package_slug(name);
@@ -763,6 +791,12 @@ static void resolve(Project *p, const char *name, const char *selector,
   const char *commit = track_latest ? latest(p, name, digest) : selector;
   if (!package_version(commit)) {
     zx_error("invalid published version for %s: %s", name, commit);
+  }
+  if (!track_latest) {
+    const char *published_build = resolve_pinned_build(p, name, commit);
+    if (published_build) {
+      commit = published_build;
+    }
   }
   if (prior.type == ZX_OBJECT) {
     const char *plus = strchr(commit, '+');

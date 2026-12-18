@@ -978,3 +978,20 @@ was ruled out: it maps records to unknown and carries no annotations —
 it serves export values, not declared shapes. React's conversion lands
 together with this bridge (converting alone would silently drop the
 form-event contract for source-level consumers).
+
+Night V progress: the bridge landed. The synthetic "#types" module a
+declared-public C module loads now generates from the module's own
+declared walk (type_views_ts over type_records_c99, declared roots
+only), replacing the hand-written zxv_type_source input; the walk
+clears the line annotations when it ends so the bindings-side walk
+sees them all again, and the descriptor count rolls back after the
+text prints so the early walk leaves no copies in the shared table.
+React's JSX contract converted (one enumerator carries the namespace
+literal, FormEvent is a struct of C's own scalars, JSXFormEvent a
+typedef alias — the alias lookup now covers record renames too), and
+all tsx examples type-check through the generated synthetic. Left in
+the old path: text/marked.c and text/format.c (coordinator's text
+freeze), so type_records_source and zxv_type_source deletion waits
+for the text release. Held locally pending a quiet CI window:
+92b563776 (bridge), b6fc0583d (alias), c83b00fc5 (react pin), plus
+the two earlier plan reports.

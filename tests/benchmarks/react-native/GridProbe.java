@@ -11,11 +11,13 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.PixelCopy;
+import android.view.SurfaceView;
 import android.view.View;
+import android.view.ViewGroup;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-/** Identical instrumentation for both apps. Read only the test activity's window. */
+/** Identical instrumentation for both apps. Read only the test activity's own content. */
 public class GridProbe extends Instrumentation {
     private Activity activity;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -23,6 +25,11 @@ public class GridProbe extends Instrumentation {
     private final Bitmap pixels =
         Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888);
     private Rect grid;
+    // A renderer that draws into a SurfaceView composites a separate surface;
+    // the window surface alone never contains that content, so the grid is
+    // read from the SurfaceView whenever the activity hosts one that covers it.
+    private SurfaceView renderer;
+    private Rect read;
 
     @Override
     public void onCreate(Bundle args) {
@@ -65,12 +72,24 @@ public class GridProbe extends Instrumentation {
         return true;
     }
 
+    private void request() {
+        runOnMainSync(() -> {
+            try {
+                if (renderer == null)
+                    PixelCopy.request(activity.getWindow(), read, pixels,
+                        copies::add, main);
+                else
+                    PixelCopy.request(renderer, read, pixels, copies::add, main);
+            } catch (RuntimeException invalid) {
+                copies.add(PixelCopy.ERROR_SOURCE_INVALID);
+            }
+        });
+    }
+
     private void awaitGrid(int pattern) throws Exception {
         long end = SystemClock.uptimeMillis() + 10000;
         do {
-            runOnMainSync(()
-                              -> PixelCopy.request(activity.getWindow(), new Rect(grid),
-                                  pixels, copies::add, main));
+            request();
             Integer status = copies.poll(2, TimeUnit.SECONDS);
             if (status == null)
                 throw new IllegalStateException("Readback timed out");
@@ -100,6 +119,26 @@ public class GridProbe extends Instrumentation {
         return (System.nanoTime() - start) / 1000000.0;
     }
 
+    private SurfaceView covering(View view) {
+        if (view instanceof SurfaceView) {
+            int[] at = new int[2];
+            view.getLocationInWindow(at);
+            Rect bounds = new Rect(at[0], at[1], at[0] + view.getWidth(),
+                at[1] + view.getHeight());
+            if (bounds.contains(grid))
+                return (SurfaceView) view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                SurfaceView found = covering(group.getChildAt(i));
+                if (found != null)
+                    return found;
+            }
+        }
+        return null;
+    }
+
     @Override
     public void onStart() {
         Bundle result = new Bundle();
@@ -118,6 +157,13 @@ public class GridProbe extends Instrumentation {
                     288 * content.getResources().getDisplayMetrics().density);
                 grid =
                     new Rect(origin[0], origin[1], origin[0] + side, origin[1] + side);
+                renderer = covering(content);
+                read = new Rect(grid);
+                if (renderer != null) {
+                    int[] at = new int[2];
+                    renderer.getLocationInWindow(at);
+                    read.offset(-at[0], -at[1]);
+                }
             });
             awaitGrid(-1);
             StringBuilder times = new StringBuilder();

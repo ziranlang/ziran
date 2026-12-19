@@ -468,8 +468,9 @@ static uint32_t entry_next(ZxProgram *p, uint32_t at) {
    so the linker can rebase them and imports can remap them without
    parsing descriptors again. UINT32_MAX positions (anonymous records)
    pass through their callers. */
-static void walk_string_refs(ZxProgram *p, void *ctx, void (*visit)(void *, uint32_t)) {
-  uint32_t at = 0;
+static void walk_string_refs(ZxProgram *p, uint32_t start, void *ctx,
+                             void (*visit)(void *, uint32_t)) {
+  uint32_t at = start;
   for (;;) {
     if (at + 2 > p->descriptor_words) {
       return;
@@ -514,7 +515,7 @@ void type_records_refresh_string_refs(ZxProgram *p) {
   if (!p->descriptor_words) {
     return;
   }
-  walk_string_refs(p, p, record_ref);
+  walk_string_refs(p, 0, p, record_ref);
 }
 
 /* The descriptor offsets of every named type the declared text captured
@@ -2228,15 +2229,13 @@ void type_records_print(ZxRuntime *runtime, uint32_t descriptor, FILE *out) {
 
 typedef struct {
   ZxProgram *p;
-  uint32_t base;
   uint32_t (*resolve)(void *, uint32_t);
   void *ctx;
 } MergeRefs;
 
 static void merge_ref(void *ctx, uint32_t pos) {
   MergeRefs *w = ctx;
-  uint32_t at = w->base + pos;
-  uint32_t *word = &w->p->descriptors[at];
+  uint32_t *word = &w->p->descriptors[pos];
   *word = w->resolve(w->ctx, *word);
 }
 
@@ -2255,8 +2254,10 @@ void type_records_merge(ZxProgram *p, ZxProgram *q,
          q->descriptor_words * sizeof *q->descriptors);
   p->descriptor_count += q->descriptor_count;
   p->descriptor_words = base + q->descriptor_words;
-  MergeRefs w = {p, base, resolve, ctx};
-  walk_string_refs(p, &w, merge_ref);
+  MergeRefs w = {p, resolve, ctx};
+  /* Only the appended input words carry input-table indices; rebasing the
+     host's own entries through the input's string map would corrupt them. */
+  walk_string_refs(p, base, &w, merge_ref);
 }
 
 /* ---------- descriptor reading: import-time type binding ---------- */

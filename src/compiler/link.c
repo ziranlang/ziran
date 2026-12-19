@@ -602,6 +602,10 @@ static uint32_t linked_index(IndexMap map, uint32_t old) {
 /* Both normal linking and executable subsets must relocate exactly the same
  * operands. All indices in code and exports still refer to the original image. */
 static void relocate(Arena *arena, ZxProgram *p, IndexMap modules, IndexMap functions) {
+  /* Binary imports merge their descriptor tables during package resolution,
+     after the frontend's own refresh, so the recorded positions must be
+     rebuilt here to cover what linking appended. */
+  type_records_refresh_string_refs(p);
   uint32_t *strings = source_alloc(arena, p->string_count * sizeof *strings);
   uint32_t *resources = source_alloc(arena, p->resource_count * sizeof *resources);
   uint32_t nm = p->module_count, nf = p->function_count, ns = 0;

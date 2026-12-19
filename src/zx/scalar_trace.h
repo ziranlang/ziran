@@ -91,7 +91,7 @@ typedef struct {
 } ZxTraceCallee;
 
 typedef struct {
-  unsigned object, marker, name, receiver, prepend, id;
+  unsigned object, marker, name, receiver, prepend, id, arity;
   uint64_t captures;
 } ZxTraceMethod;
 
@@ -862,6 +862,9 @@ static inline int zx_trace_mapping(ZxScalarTrace *t, const ZxProgram *p,
   return 1;
 }
 
+static inline unsigned zx_trace_binder_target(const ZxProgram *p, const ZxValue *fn,
+                                              const ZxValue *self, unsigned *receiver);
+
 static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
                                   const ZxInstruction *call, unsigned module,
                                   unsigned regs, const ZxValue *live, unsigned name,
@@ -876,7 +879,18 @@ static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
     return 0;
   }
   ZxPackedLeaf leaf;
-  unsigned id = zx_trace_target(p, fn, module, name, arity, 1, &leaf);
+  unsigned receiver = 1;
+  unsigned id = zx_trace_target(p, fn, module, name, arity, receiver, &leaf);
+  if (id == UINT32_MAX) {
+    /* Python's guarded member call carries the same private rest binder as
+       its ordinary member path. Resolve it against the traced object before
+       declining a scalar method. */
+    id = fn ? zx_trace_binder_target(p, fn, live + object, &receiver) : UINT32_MAX;
+    if (id == UINT32_MAX || id >= p->function_count ||
+        !zx_analyze_call(p, p->functions + id, receiver, &leaf)) {
+      return 0;
+    }
+  }
   if (id == UINT32_MAX || t->count + leaf.count > ZX_TRACE_STEPS) {
     return 0;
   }
@@ -900,8 +914,53 @@ static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
     return 0;
   }
   t->methods[t->method_count++] = (ZxTraceMethod){
-      object, marker, name, leaf.receiver - 1, leaf.prepend, id, leaf.captures};
+      object, marker, name, leaf.receiver, leaf.prepend, id, leaf.arity, leaf.captures};
   return 1;
+}
+
+/* Python publishes bound members through its private rest binder: the
+   public wrapper dispatches to a generated spread body that forwards the
+   captured self plus the call arguments onto the definition wrapper.
+   Resolve that protocol to the real body and receiver flag. The captured
+   self must be exactly the traced object, and only a member field may take
+   this route because a direct callable has no register holding `self`. */
+static inline unsigned zx_trace_binder_target(const ZxProgram *p, const ZxValue *fn,
+                                              const ZxValue *self, unsigned *receiver) {
+  if (fn->type != ZX_FUNCTION || fn->heap->builtin != ZX_HEAP_NATIVE ||
+      fn->heap->length != 4 || fn->heap->items[1].type != ZX_NUMBER ||
+      fn->heap->items[1].number != 0 || fn->heap->items[2].type != ZX_NUMBER ||
+      fn->heap->items[2].number != ZX_WRAP_REST ||
+      fn->heap->items[3].type != ZX_NUMBER || fn->heap->items[3].number != 0) {
+    return UINT32_MAX;
+  }
+  const ZxValue dispatcher = fn->heap->items[0];
+  if (dispatcher.type != ZX_FUNCTION || dispatcher.heap->builtin != ZX_HEAP_CLOSURE ||
+      dispatcher.heap->length != 2 || dispatcher.heap->function >= p->function_count ||
+      !zx_rest_binder(p->functions + dispatcher.heap->function) ||
+      dispatcher.heap->items[1].type != ZX_CELL || !dispatcher.heap->items[1].heap ||
+      dispatcher.heap->items[1].heap->items[0].type != ZX_OBJECT ||
+      self->type != ZX_OBJECT ||
+      dispatcher.heap->items[1].heap->items[0].heap != self->heap) {
+    return UINT32_MAX;
+  }
+  const ZxValue bound = dispatcher.heap->items[0];
+  if (bound.type != ZX_CELL || !bound.heap) {
+    return UINT32_MAX;
+  }
+  const ZxValue inner = bound.heap->items[0];
+  if (inner.type != ZX_FUNCTION || inner.heap->builtin != ZX_HEAP_NATIVE ||
+      inner.heap->length != 4 || inner.heap->items[0].type != ZX_FUNCTION ||
+      inner.heap->items[0].heap->builtin != ZX_HEAP_CLOSURE ||
+      inner.heap->items[0].heap->function >= p->function_count ||
+      inner.heap->items[1].type != ZX_NUMBER ||
+      inner.heap->items[2].type != ZX_NUMBER ||
+      (inner.heap->items[2].number != 0 &&
+       inner.heap->items[2].number != ZX_WRAP_REST) ||
+      inner.heap->items[3].type != ZX_NUMBER || inner.heap->items[3].number != 0) {
+    return UINT32_MAX;
+  }
+  *receiver = inner.heap->items[1].number == 1;
+  return inner.heap->items[0].heap->function;
 }
 
 /* A live callable predicts a pure ordinary body. No name, assignment order or
@@ -930,7 +989,16 @@ static inline unsigned zx_trace_call_method(ZxScalarTrace *t, const ZxProgram *p
   ZxPackedLeaf leaf;
   if (id >= p->function_count ||
       !zx_analyze_call(p, p->functions + id, receiver, &leaf)) {
-    return 0;
+    /* A miss may be Python's private rest binder. Only a member field may
+       resolve it: a direct callable has no register holding `self`, so the
+       captured object could not be pinned to a traced slot. */
+    if (name == UINT32_MAX) {
+      return 0;
+    }
+    id = zx_trace_binder_target(p, fn, live + object, &receiver);
+    if (id == UINT32_MAX || !zx_analyze_call(p, p->functions + id, receiver, &leaf)) {
+      return 0;
+    }
   }
   for (unsigned i = 0; i < t->method_count; ++i) {
     const ZxTraceMethod *method = t->methods + i;
@@ -943,8 +1011,8 @@ static inline unsigned zx_trace_call_method(ZxScalarTrace *t, const ZxProgram *p
     return 0;
   }
   unsigned index = t->method_count++;
-  t->methods[index] =
-      (ZxTraceMethod){object, UINT32_MAX, name, receiver, leaf.arity, id, 0};
+  t->methods[index] = (ZxTraceMethod){object, UINT32_MAX, name,       receiver,
+                                      0,      id,         leaf.arity, leaf.captures};
   t->read[object] = 1;
   return index + 1;
 }
@@ -1599,11 +1667,21 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         continue;
       }
       /* A read from an invariant container with a planned key uses the same
-         guarded container step as the explicit index instruction. */
+         guarded container step as the explicit index instruction. A proven
+         plain Array with a numeric key reads through the subscript step:
+         a negative index, a hole, an out-of-range index or a non-numeric
+         element fails the step and replays the iteration exactly in the
+         interpreter, so the wrap and coercion semantics stay untouched. A
+         boxed key keeps its guarded container read because only that form
+         can name the borrowed entry. */
       if (!indexed && id < t->slots && index != 255 &&
           zx_trace_expect(t, id, ZX_TRACE_INDEXABLE) && zx_trace_plan_key(t, index)) {
         t->read[id] = 1;
-        *step = (ZxTraceStep){ZX_GUARD_INDEX, id, index, 0};
+        unsigned load = ZX_GUARD_INDEX;
+        if (t->type[id] == ZX_ARRAY && !zx_trace_boxed_key(t, index)) {
+          load = ZX_TRACE_JS_ITEM;
+        }
+        *step = (ZxTraceStep){load, id, index, 0};
         ++t->count;
         t->alias[dst] = result;
         t->type[result] = ZX_NUMBER;
@@ -2467,6 +2545,17 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
           dst = next->args[0];
           op = ZX_TRACE_INDEX_LENGTH;
           ++pc;
+        }
+        /* A proven plain Array with a numeric key reads through the same
+           step as the subscript path. A negative index, a hole, an
+           out-of-range index or a non-numeric element fails the step and
+           replays the iteration exactly in the interpreter, so the wrap
+           and coercion semantics stay untouched. A boxed key keeps its
+           guarded container read because only that form can name the
+           borrowed entry. */
+        if (op == ZX_GUARD_INDEX && t->type[left] == ZX_ARRAY &&
+            !zx_trace_boxed_key(t, right)) {
+          op = ZX_TRACE_JS_ITEM;
         }
       } else {
         if (!zx_trace_expect(t, left, ZX_NUMBER)) {

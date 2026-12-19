@@ -384,13 +384,14 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
           m->name == UINT32_MAX
               ? regs + m->object
               : zx_plain_field(regs[m->object], r->program.strings[m->name]);
-      if (!fn || !zx_call_binding(r, *fn, m->id, m->receiver, m->prepend)) {
+      if (!fn ||
+          !zx_call_binding(r, *fn, regs[m->object], m->id, m->receiver, m->arity)) {
         return 0;
       }
       continue;
     }
     if (!zx_bound_binding(r, regs[m->object], m->marker, m->name, m->id, m->captures,
-                          m->receiver, m->prepend)) {
+                          m->receiver, m->prepend, m->arity)) {
       return 0;
     }
   }

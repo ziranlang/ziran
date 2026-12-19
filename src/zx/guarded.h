@@ -280,9 +280,9 @@ static inline int zx_trace_cells(const ZxFrame *frame, unsigned mask, ZxValue **
 }
 
 int zx_numeric_binding(ZxRuntime *, unsigned, unsigned, unsigned, uint64_t);
-int zx_call_binding(ZxRuntime *, ZxValue, unsigned, unsigned, unsigned);
+int zx_call_binding(ZxRuntime *, ZxValue, ZxValue, unsigned, unsigned, unsigned);
 int zx_bound_binding(ZxRuntime *, ZxValue, unsigned, unsigned, unsigned, uint64_t,
-                     unsigned, unsigned);
+                     unsigned, unsigned, unsigned);
 
 /* The wrapper has already made a private argument vector. When its elements
    match the fixed slots, the binder can give that vector directly to the

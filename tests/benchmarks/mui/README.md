@@ -24,9 +24,10 @@ use an esbuild bundle with automatic JSX, minification and production mode.
 `./ziran build --target web` packages eligible ZX functions in the minified
 web host. The browser preloads the full ZX image, including all functions,
 in the [ZX format](../../../plans/zx/image.md).
-The size table counts the HTML, JavaScript and complete image. Both
-runtimes use their default component styles. The site's surrounding navigation
-and CSS are outside the test.
+The ZX harness mounts each app in a window. The size table counts HTML,
+JavaScript, the complete image and any generated native module and WebAssembly
+binary served to the browser. Both runtimes use their default component
+styles. The site's surrounding navigation and CSS are outside the test.
 
 ## Adding an application
 

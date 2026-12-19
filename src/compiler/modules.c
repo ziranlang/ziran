@@ -2348,8 +2348,20 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
       p->entry = e->slot;
     }
     if (f.entry->c99 && !strcmp(name, "zx_view")) {
-      if (!t || t->kind != ZX_FUNCTION || t->arity || !t->result ||
-          t->result->kind != TYPE_UNKNOWN) {
+      /* The UI entry crosses the view boundary as a dynamic value: the C
+         declaration itself must return zx_value and take nothing, so a
+         void or numeric entry stays rejected no matter how the host type
+         mapping renders the result. */
+      CFn *view = NULL;
+      for (CFn *fn = ((C99 *)f.entry->c99)->functions; fn; fn = fn->next) {
+        if (!strcmp(fn->name, "zx_view")) {
+          view = fn;
+          break;
+        }
+      }
+      if (!view || !view->defined || view->is_static || !view->type ||
+          !view->type->base || view->type->base->kind != C_VALUE ||
+          view->type->param_count || view->type->variadic) {
         source_error(&f.entry->source, 0, "UI entry must be zx_value zx_view(void)");
       }
       p->view = e->slot;

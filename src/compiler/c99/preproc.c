@@ -986,6 +986,14 @@ static char *include_source(C99 *c, const char *spelling, size_t line, const cha
     path = package_path(arena, headers, spelling);
   }
   char *text = read_file(c, path);
+  if (!text && strchr(spelling, '/') && strchr(strchr(spelling, '/') + 1, '/')) {
+    /* A package-quoted include addresses a locked dependency's sources by
+       name, exactly like a dotted import: the owner/package prefix picks
+       the package through the same resolver the imports use, and the rest
+       of the spelling names the published file. */
+    path = package_resolve(c->frontend, spelling, PACKAGE_SOURCE);
+    text = read_file(c, path);
+  }
   if (!text) {
     c99_error(c, line, from,
               dependency ? "cannot find %s in the SDK cache; prepare the dependency"

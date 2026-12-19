@@ -121,6 +121,17 @@ try {
     new RegExp(`2× target ${data.performance.verdict}`)
   );
   const median = (values) => [...values].sort((a, b) => a - b)[3];
+  const costs = await page.textContent("#rendered-costs");
+  for (const side of ["zx", "love"]) {
+    const runs = data.scenarios[0].runs[side];
+    const json = runs.map(
+      ({ startup }) => startup.parts_ms.json + startup.parts_ms.atlasJson
+    );
+    const solve = runs.map((run) => run.solve_ms);
+    for (const values of [json, solve]) {
+      assert.ok(costs.includes(`${median(values).toFixed(3)} ms`));
+    }
+  }
   const table = await page
     .locator("#current-phase-times tr")
     .evaluateAll((rows) =>

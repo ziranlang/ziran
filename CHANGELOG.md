@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Show Shovey’s rendered loading and solve times alongside the seven-pair
+  Linux comparison. Keep campaign phase timings tied to the exact game report.
+
 - Avoid copying Lua arguments twice and preserve the receiver in tail calls
   to methods. Handle zero decimals and eighteen-digit exponent steps without
   reading past the input or dividing by a missing scale factor.

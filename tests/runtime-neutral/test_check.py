@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Positive/negative checks of the policy gate, including real archive imports."""
+
+from collections import Counter
+import importlib.util
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+SPEC = importlib.util.spec_from_file_location("runtime_policy", Path(__file__).with_name("check.py"))
+POLICY = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(POLICY)
+
+
+class PolicyGateTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory(prefix="ziran-policy-test-")
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+
+    def source(self, path, text):
+        full = self.root / path
+        full.parent.mkdir(parents=True, exist_ok=True)
+        full.write_text(text)
+        return full
+
+    def scan(self, inputs=None):
+        return POLICY.inspect_sources(self.root, inputs or {})[0]
+
+    def test_neutral_arithmetic_and_host_syntax_are_allowed(self):
+        self.source("src/zx/scalar.h", "double add(double a, double b) { return a + b; }\n")
+        self.source("src/platform/web/scalar.ts", "export function add(a: number, b: number) { return a + b; }\nconst storage = new Map();\nconst kind = typeof storage;\n")
+        self.assertEqual(self.scan(), Counter())
+        self.assertTrue(POLICY.result(self.scan(), Counter(), True)[0])
+
+    def test_comments_do_not_create_debt_but_literals_do(self):
+        self.source("src/zx/test.c", '// Python attribution only\n/* lua compatible input supplied by caller */\nconst char *policy = "None";\n')
+        hits = self.scan()
+        self.assertEqual({key[0] for key in hits}, {"language-spelling"})
+
+    def test_baseline_is_incomplete_and_new_statement_is_rejected(self):
+        path = self.source("src/zx/guard.h", 'const char *text = "True";\n')
+        before = self.scan()
+        self.assertTrue(POLICY.result(before, before, False)[0])
+        self.assertFalse(POLICY.result(before, before, True)[0])
+        path.write_text('const char *text = "False";\n')
+        self.assertFalse(POLICY.result(self.scan(), before, False)[0])
+        path.unlink()
+        self.assertFalse(POLICY.result(self.scan(), before, False)[0])
+        trimmed = before & self.scan()
+        self.assertTrue(POLICY.result(self.scan(), trimmed, True)[0])
+        path.write_text('const char *text = "True";\n')
+        self.assertFalse(POLICY.result(self.scan(), trimmed, False)[0])
+
+    def test_transitive_language_header_and_build_input(self):
+        self.source("src/zx/entry.c", '#include "../shared.h"\n')
+        self.source("src/shared.h", '#include "compiler/private.h"\n')
+        self.source("src/compiler/private.h", "void python_coerce(void);\n")
+        hits = self.scan()
+        self.assertIn("runtime-language-import", {key[0] for key in hits})
+        self.assertIn("frontend-identity", {key[0] for key in hits})
+        self.source("src/zx/lua.c", "void lua_call(void);\n")
+        hits = self.scan({"ZX_CORE": ["src/zx/lua.c"]})
+        self.assertIn("build-language-input", {key[0] for key in hits})
+
+    def test_instruction_backend_and_web_policies_are_checked(self):
+        self.source("src/zx/instructions.def", "ZX_INSTRUCTION(BINARY, 1)\n")
+        self.source("src/compiler/native_emit.h", "if (frontend_language == LANG_JAVA) emit_call();\n")
+        self.source("src/platform/web/engine.ts", "const dispatch = Reflect.get;\n")
+        self.source("src/platform/web/math.ts", "const dispatch = { 9: Math.sqrt };\n")
+        rules = {key[0] for key in self.scan()}
+        self.assertTrue({"compatibility-selector", "frontend-dispatch", "prototype-policy", "web-math-dispatch"} <= rules)
+
+    def test_new_math_core_cannot_import_runtime_values(self):
+        self.source("modules/math/new/nested/fresh.c", "ZxValue calculate(ZxRuntime *r) { return zxv_number(1); }\n")
+        hits = self.scan()
+        self.assertIn("numeric-core-value-policy", {key[0] for key in hits})
+        self.assertFalse(POLICY.result(hits, Counter(), False)[0])
+        self.assertFalse(POLICY.result(hits, hits, False)[0])
+
+    def test_value_adapters_cannot_hide_language_policy(self):
+        self.source("modules/math/native.c", "double adapt(ZxValue v) { return zx_to_number(v); }\n")
+        self.source("modules/math/range.c", "void adapt(void) { zx_lua_call(); }\n")
+        hits = self.scan()
+        self.assertTrue({"conversion-policy", "frontend-identity"} <= {key[0] for key in hits})
+        self.assertFalse(POLICY.result(hits, Counter(), False)[0])
+
+    def test_value_adapter_cannot_implement_unnamed_tag_coercion(self):
+        self.source("modules/math/native.c", "double adapt(ZxValue value) { return value.type == ZX_NULL ? 0 : value.number; }\n")
+        hits = self.scan()
+        self.assertIn("numeric-adapter-policy-surface", {key[0] for key in hits})
+        self.assertFalse(POLICY.result(hits, hits, False)[0])
+
+    def test_missing_input_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "missing runtime input"):
+            self.scan({"ZX_CORE": ["src/zx/missing.c"]})
+
+    def test_real_linked_archive_detects_renamed_wrapper_import(self):
+        cc = shutil.which("cc")
+        self.assertIsNotNone(cc)
+        source = self.source("neutral.c", "double add(double a, double b) { return a+b; }\n")
+        obj, archive = self.root / "neutral.o", self.root / "runtime.a"
+        subprocess.run([cc, "-c", str(source), "-o", str(obj)], check=True)
+        subprocess.run(["ar", "rcs", str(archive), str(obj)], check=True)
+        self.assertEqual(POLICY.inspect_archive(archive)[0], Counter())
+        # The public wrapper is generically named; its actual imported
+        # compatibility function still makes the archive non-neutral.
+        source.write_text("extern void zx_lua_call(void); void execute(void) { zx_lua_call(); }\n")
+        subprocess.run([cc, "-c", str(source), "-o", str(obj)], check=True)
+        subprocess.run(["ar", "rcs", str(archive), str(obj)], check=True)
+        hits = POLICY.inspect_archive(archive)[0]
+        self.assertIn("archive-language-symbol", {key[0] for key in hits})
+        self.assertFalse(POLICY.result(hits, Counter(), False)[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,33 @@
+name: Runtime language policy
+on:
+  push:
+    branches: [master]
+    paths:
+      - .gitea/workflows/runtime-policy.yml
+      - AGENTS.md
+      - Makefile
+      - package.json
+      - src/**
+      - .gitmodules
+      - modules/**
+      - tools/web/**
+      - tests/runtime-neutral/**
+      - docs/architecture.md
+      - docs/zx/image.md
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  policy:
+    runs-on: build-native
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load runtime and numeric dependencies
+        run: git submodule update --init --recursive -- modules
+      - name: Test the policy gate and build the current archive
+        run: |
+          python3 tests/runtime-neutral/test_check.py
+          python3 tests/runtime-neutral/test_math_core.py
+          make -s -j1 build/libzx.a
+      - name: Reject new debt and expose unfinished conformance
+        run: python3 tests/runtime-neutral/check.py --archive build/libzx.a

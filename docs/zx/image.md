@@ -10,6 +10,23 @@ operation space below. A reader rejects unsupported instructions and required
 features before execution. Target-specific native code and profiling state
 remain outside the portable image.
 
+The runtime must contain zero source-language policy. Frontends lower syntax;
+explicit compatibility modules own language conversions, object models,
+indexing, exceptions and standard APIs. This includes JavaScript/TypeScript,
+Lua, Python, Java, C and other frontends, across interpreter, headers,
+instruction metadata, native/AOT helpers, backend dispatch, build inputs and
+web execution. Shared numeric algorithms belong in the value-free C99 math
+core; adapters own coercion and API coverage. Typed arithmetic, storage and
+explicit calls are neutral mechanisms.
+
+This requirement is **not yet satisfied**. The compatibility operations
+documented below record existing observable behavior and outstanding extraction
+debt; they do not freeze language policy into the neutral standard. See the
+[inventory and strict completion gate](../../tests/runtime-neutral/README.md).
+Conformance requires semantic review and saved-image/behavioral validation,
+including the actual linked runtime. A baseline or a clean name search is
+insufficient. No format or conformance freeze is claimed here.
+
 <!-- zx-figure: pipeline -->
 
 ## Encoding
@@ -208,14 +225,17 @@ instructions that belong to several rows.
 | Indirect calls, host operations and semantic intrinsics                            | Assume reads, writes, allocation, throw, reentry and suspension until safely narrowed by a verified definition                                     |
 | Terminators                                                                        | Preserve control, exception and return dependencies. A tail call also has the effects of its callee                                                |
 
-## Closed semantic operations
+## Current compatibility operations and extraction debt
 
-The operation word of opcode 41 selects a portable semantic primitive. This
-separate number space preserves the established language definitions. Freeze
-operand selectors and observable behavior against the
+The operation word of opcode 41 currently selects a compatibility operation.
+This separate number space records established language behavior that still
+requires extraction into frontend lowering and compatibility modules. The
+following descriptions and the
 [base operation definitions](https://git.waozi.xyz/ziran/ziran/src/commit/ad46fe5524a28bc1b9d9f8ddc1d057576e951293/src/zx/instructions.def)
 and [runtime IDs](https://git.waozi.xyz/ziran/ziran/src/commit/ad46fe5524a28bc1b9d9f8ddc1d057576e951293/src/zx/runtime.h).
-These references define semantics only. The verifier rejects arbitrary symbol
+record the implementation baseline, not completed neutral-runtime conformance.
+Do not relabel these operations or add hidden dispatch in place of extracting
+their policy. The verifier rejects arbitrary symbol
 lookups and calls outside the declared interfaces.
 
 Each `v` is a `dyn` SSA input. `v…` denotes zero or more of them. `s` is a text
@@ -387,8 +407,9 @@ and bitwise complement. Preserve the [base conversion and operator behavior](htt
 
 Service and provider references use declared imports. Use `tail` for typed
 calls. Language semantics such as Lua indexing, metamethods and multiple
-results are calls into that language's C99 compatibility module, never
-instructions. The current
+results must become explicit calls into that language's C99 compatibility
+module. Existing compatibility selectors and runtime implementations remain
+extraction debt until that boundary is verified. The current
 host ABI uses `zx.native`, `zx.service` and `zx.value-service` with version `1`
 and a convention 1 signature. Services explicitly listed under `[entries.android]`
 use `zx.android-service` or `zx.android-value-service` with the same ABI. Validate

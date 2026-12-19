@@ -8,6 +8,17 @@ Follow [Adding a Ziran module](modules/compatibility.md). First research existin
 
 ## Architecture
 
+- The ZX runtime must contain zero source-language policy, including in headers,
+  instruction metadata, interpreter, native/AOT helpers, backend dispatch, build
+  inputs, linked archives and web execution. Frontends lower syntax; explicit
+  compatibility modules own conversions, indexing, object models and standard
+  APIs for every language. Neutral typed arithmetic, memory and calls stay
+  shared. Implement numeric algorithms in the value-free C99 math core first;
+  adapters own coercion and API coverage. Never duplicate that core in runners.
+  Follow [runtime conformance](tests/runtime-neutral/README.md): run the ratchet
+  and gate self-tests for affected changes. Strict completion must fail while
+  policy debt remains; a baseline, renamed helper or passing name search is
+  never proof that extraction is complete.
 - C99 powers the compiler, runtime, UI and all modules. Keep display dependencies out of headless tools and services. See [vision](docs/vision.md) for module boundaries and the Inferno/Limbo-inspired OS goal.
 - Read the [ZX specification](docs/zx/image.md) before compiler, runtime or performance work. Commands and runtime readers support only the current image version; maintain one evolving ZX specification and preserve its wire magic and revision. Report which app and module bodies actually compiled, separately from the host. Use one optimization path across frontends. For [Shovey](tests/benchmarks/applications/shovey/README.md), compare validated Linux launch-to-exit medians against stock LÖVE with LuaJIT in the same run. Keep the 2× goal open until twice Ziran’s median fits within LÖVE’s. Report core suites, phases and regressions separately.
 - Each `modules/` entry publishes typed C exports through `zxv_export` in `zx_module_init` ([C99](docs/c99.md)). UI uses `zx_ui_element` from `src/zx/ui/builder.h`. C99, TypeScript, JavaScript, Lua, Python and Java share one portable implementation. CSS stays CSS. Port touched TS modules to C. No `.zi` files. Share functionality through dependency headers. Generate declarations with `npm run bindings`.

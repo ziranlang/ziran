@@ -453,6 +453,36 @@ static inline int zx_analyze_call(const ZxProgram *p, const ZxFunction *f,
   return 1;
 }
 
+/* Python's $bindMethod helper emits one canonical private rest binder: it
+   reads the definition wrapper and the bound self from two captures, flags
+   the wrapper call as a spread of the private argument array, and returns
+   the wrapped result. Recognize that exact emitted sequence so unrelated
+   spread bodies never take the bound-member protocol. */
+static inline int zx_rest_binder(const ZxFunction *f) {
+  if (!f->code || f->arity != 1 || f->parameters[0] != ZX_ARRAY || f->captures != 2 ||
+      f->result != 255 || f->length != 8) {
+    return 0;
+  }
+  static const unsigned char ops[8] = {
+      ZX_OP_ARGUMENT, ZX_OP_UNDEFINED, ZX_OP_CAPTURE_GET, ZX_OP_CAPTURE_GET,
+      ZX_OP_BOOLEAN,  ZX_OP_BOOLEAN,   ZX_OP_CALL_SPREAD, ZX_OP_RETURN};
+  static const uint32_t counts[8] = {2, 1, 2, 2, 2, 2, 6, 1};
+  static const uint32_t words[8][6] = {
+      {0, 0}, {1}, {2, 0}, {3, 1}, {4, 0}, {5, 1}, {6, 2, 3, 4, 0, 5}, {6}};
+  for (unsigned pc = 0; pc < 8; ++pc) {
+    const ZxInstruction *ins = f->code + pc;
+    if (ins->op != ops[pc] || ins->count != counts[pc]) {
+      return 0;
+    }
+    for (unsigned i = 0; i < counts[pc]; ++i) {
+      if (ins->args[i] != words[pc][i]) {
+        return 0;
+      }
+    }
+  }
+  return 1;
+}
+
 /* A miss can restart ordinary binding because these steps neither allocate
    nor observe any effects. Limit native stack space independently of VM depth. */
 static inline int zx_eval_pack(const ZxPackedLeaf *leaf, const double *args,

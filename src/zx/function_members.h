@@ -399,48 +399,106 @@ int zx_numeric_binding(ZxRuntime *r, unsigned module, unsigned slot, unsigned ta
   return numeric_wrapper(r, *zx_global(r, module, slot), target, captures);
 }
 
-int zx_call_binding(ZxRuntime *r, ZxValue fn, unsigned target, unsigned receiver,
-                    unsigned arity) {
+int zx_call_binding(ZxRuntime *r, ZxValue fn, ZxValue self, unsigned target,
+                    unsigned receiver, unsigned arity) {
   if (r->depth >= 504 || target >= r->program.function_count ||
       !native_function_is(r, fn, call_wrapped_function) || fn.heap->length != 4) {
     return 0;
   }
   const ZxValue *saved = fn.heap->items;
   if (saved[0].type != ZX_FUNCTION || saved[0].heap->builtin != ZX_HEAP_CLOSURE ||
-      saved[0].heap->function != target || saved[1].type != ZX_NUMBER ||
-      saved[1].number != receiver || saved[2].type != ZX_NUMBER) {
+      saved[1].type != ZX_NUMBER || saved[2].type != ZX_NUMBER) {
     return 0;
   }
   const ZxFunction *body = r->program.functions + target;
-  if (saved[2].number == 0) {
-    return body->arity == arity && !body->captures &&
-           zx_numeric_closure(r, saved[0], 0);
+  if (saved[0].heap->function == target && saved[1].number == receiver) {
+    if (saved[2].number == 0) {
+      int ok =
+          body->arity == arity && !body->captures && zx_numeric_closure(r, saved[0], 0);
+      return ok;
+    }
+    /* Exact numeric arguments make the private packed binder unobservable.
+       Re-prove its logical signature; never equate private arity one with the
+       public positional count, or skip the debug/GC/metadata-cell guards. */
+    ZxPackedLeaf leaf;
+    int ok = !receiver && saved[2].number == ZX_WRAP_REST && body->arity == 1 &&
+             body->parameters[0] == ZX_ARRAY &&
+             zx_analyze_call(&r->program, body, 0, &leaf) && leaf.arity == arity &&
+             zx_numeric_closure(r, saved[0], leaf.captures);
+    return ok;
   }
-  /* Exact numeric arguments make the private packed binder unobservable.
-     Re-prove its logical signature; never equate private arity one with the
-     public positional count, or skip the debug/GC/metadata-cell guards. */
+  /* Python bound members dispatch through a generated rest binder that
+     spreads the captured self plus the private argument array onto the
+     definition wrapper. Re-prove that exact protocol, the target binding,
+     the self identity and the metadata cells before any scalar work. */
+  if (saved[1].number != 0 || saved[2].number != ZX_WRAP_REST ||
+      saved[3].type != ZX_NUMBER || saved[3].number != 0 ||
+      saved[0].heap->length != 2 ||
+      saved[0].heap->function >= r->program.function_count ||
+      !zx_rest_binder(r->program.functions + saved[0].heap->function)) {
+    return 0;
+  }
+  const ZxValue *dispatch = saved[0].heap->items;
+  if (dispatch[1].type != ZX_CELL || !dispatch[1].heap ||
+      dispatch[1].heap->length != 1 || dispatch[1].heap->items[0].type != ZX_OBJECT ||
+      self.type != ZX_OBJECT || dispatch[1].heap->items[0].heap != self.heap) {
+    return 0;
+  }
+  if (dispatch[0].type != ZX_CELL || !dispatch[0].heap ||
+      dispatch[0].heap->length != 1) {
+    return 0;
+  }
+  const ZxValue inner = dispatch[0].heap->items[0];
+  if (inner.type != ZX_FUNCTION || inner.heap->builtin != ZX_HEAP_NATIVE ||
+      inner.heap->length != 4 || inner.heap->items[0].type != ZX_FUNCTION ||
+      inner.heap->items[0].heap->builtin != ZX_HEAP_CLOSURE ||
+      inner.heap->items[0].heap->function != target ||
+      inner.heap->items[1].type != ZX_NUMBER ||
+      inner.heap->items[1].number != receiver ||
+      inner.heap->items[2].type != ZX_NUMBER ||
+      (inner.heap->items[2].number != 0 &&
+       inner.heap->items[2].number != ZX_WRAP_REST) ||
+      inner.heap->items[3].type != ZX_NUMBER || inner.heap->items[3].number != 0) {
+    return 0;
+  }
   ZxPackedLeaf leaf;
-  return !receiver && saved[2].number == ZX_WRAP_REST && body->arity == 1 &&
-         body->parameters[0] == ZX_ARRAY &&
-         zx_analyze_call(&r->program, body, 0, &leaf) && leaf.arity == arity &&
-         zx_numeric_closure(r, saved[0], leaf.captures);
+  int ok = zx_analyze_call(&r->program, body, receiver, &leaf) && leaf.arity == arity &&
+           zx_numeric_closure(r, inner.heap->items[0], leaf.captures);
+  return ok;
 }
 
 int zx_bound_binding(ZxRuntime *r, ZxValue self, unsigned marker, unsigned name,
                      unsigned target, uint64_t captures, unsigned receiver,
-                     unsigned prepend) {
+                     unsigned prepend, unsigned arity) {
   if (r->depth >= 504) {
     return 0;
   }
   ZxValue *tag = zx_plain_field(self, r->program.strings[marker]);
   ZxValue *fn = zx_plain_field(self, r->program.strings[name]);
-  if (!tag || tag->type != ZX_FUNCTION || !fn ||
-      !numeric_wrapper(r, *fn, target, captures)) {
+  if (!tag || tag->type != ZX_FUNCTION || !fn) {
     return 0;
   }
-  ZxValue closure = fn->heap->items[0];
-  return equal(closure.heap->items[receiver].heap->items[0], self) &&
-         zx_default_prepend(r, r->program.strings[prepend]);
+  if (numeric_wrapper(r, *fn, target, captures)) {
+    ZxPackedLeaf leaf;
+    const ZxFunction *body = r->program.functions + target;
+    if (!zx_analyze_call(&r->program, body, receiver != 0, &leaf) ||
+        leaf.arity != arity || leaf.captures != captures ||
+        !!leaf.receiver != (receiver != 0) ||
+        (receiver ? leaf.prepend != prepend : leaf.prepend != 0)) {
+      return 0;
+    }
+    ZxValue closure = fn->heap->items[0];
+    if (!receiver || receiver > closure.heap->length ||
+        closure.heap->items[receiver - 1].type != ZX_CELL ||
+        !closure.heap->items[receiver - 1].heap) {
+      return 0;
+    }
+    return equal(closure.heap->items[receiver - 1].heap->items[0], self) &&
+           zx_default_prepend(r, r->program.strings[prepend]);
+  }
+  int ok = zx_call_binding(r, *fn, self, target, receiver, arity) &&
+           (!receiver || zx_default_prepend(r, r->program.strings[prepend]));
+  return ok;
 }
 
 /* A known public wrapper already identifies its calling convention. Do not

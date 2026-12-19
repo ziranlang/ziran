@@ -85,8 +85,8 @@
     },
     "jungle": {
       "report": "tests/benchmarks/applications/jungle/linux.json",
-      "sha256": "caf7ace0a4ecacb0cf7236950a3539af237b3c0c511f62d3c99114fbf9c58a23",
-      "measured": "2026-12-19T23:40:24.959798+00:00",
+      "sha256": "8e11ba4843ddf2f0ef9006fcda2830f1fabbc374a180688f63f1574232140070",
+      "measured": "2026-12-19T23:47:15.408003+00:00",
       "metrics": 3,
       "alternating_pairs": 3,
       "summary": "tests/benchmarks/applications/jungle/README.md"

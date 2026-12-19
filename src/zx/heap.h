@@ -183,6 +183,20 @@ int zx_native_name(const uint16_t *text, size_t length);
 void zx_raise_message(const char *message);
 void zx_raise_runtime(ZxRuntime *);
 
+/* A signature whose every parameter accepts any value (tag 255) needs no
+   argument checks: the shared untyped entry below then builds exactly the
+   frame zx_native_frame would, without its parameter loop or the by-value
+   frame copy. Growth, overflow and argument-count failures still take the
+   checked entry from inside the untyped path. */
+static inline int zx_untyped_signature(const ZxFunction *f) {
+  for (uint32_t i = 0; i < f->arity; i++) {
+    if (f->parameters[i] != 255) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 /* A verified untyped signature needs no parameter checks. The compiler passes
    its compact register count here, while direct execution uses the full set.
    A frame that needs a new chunk or a diagnostic goes through the checked

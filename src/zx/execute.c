@@ -53,9 +53,9 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
 #endif
   const ZxFunction *function = &r->program.functions[index];
   ZxFrame frame;
-  if (!function->arity) {
+  if (zx_untyped_signature(function)) {
     zx_enter_untyped(r, &frame, closure, args, argc, function->registers,
-                     function->locals, 0);
+                     function->locals, function->arity);
   } else {
     frame = zx_native_frame(r, closure, args, argc, function->registers);
   }

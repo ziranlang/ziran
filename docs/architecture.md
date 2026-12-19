@@ -118,8 +118,10 @@ archive or a provider. It checks record framing, selected table references and
 initializer ownership on the published vector, malformed variants and current
 C99/TypeScript images. This is not the semantic verifier: SSA, dominance,
 instruction typing, descriptor references and capabilities remain coupled to
-`read01.h`. The included wire headers still pull in execution IR metadata and
-instruction definitions; their standalone package boundary remains unfinished.
+`read01.h`. The shared `src/zx/wire.h` header contains container/type declarations,
+opcode/type tables and header helpers using only C99 standard headers. Current
+compiler/runtime headers consume it without a second declaration set. Remaining
+semantic metadata, provider interfaces and validation still need separation.
 
 Compiler operation directories live in the owning project's external cache.
 The driver tracks directories it creates independently of frontend arenas,

@@ -1,7 +1,6 @@
 /* Independent framing consumer of the current wire definitions, not an engine
  * or a substitute for the semantic verifier. See wire-framing.md. */
-#include "zx/image.h"
-#include "zx/ops01.h"
+#include "zx/wire.h"
 #include <stdio.h>
 #include <stdlib.h>
 

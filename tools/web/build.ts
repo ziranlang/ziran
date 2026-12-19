@@ -172,7 +172,13 @@ export async function buildWeb(
         return `Promise.resolve(${prepare}).then(service=>[${JSON.stringify(s.name)},service])`;
       })
       .join(",")}]));\n` +
-    `const runtime=new Runtime(program,{callService:(name,request)=>{${cExecutor || nativeAudio ? "syncServiceResources?.(name);" : ""}return services.get(name)?.call?.(request);},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
+    // Line-buffer stdout exactly like native stdio: "line" writes already end a
+    // line, stream bytes carry their own newlines, and a partial trailing line
+    // flushes when the program finishes.
+    `let stdout="";\n` +
+    `const write=(text,mode)=>{stdout+=text+(mode==="line"?"\\n":"");let at;\n` +
+    `while((at=stdout.indexOf("\\n"))>=0){console.log(stdout.slice(0,at));stdout=stdout.slice(at+1);}};\n` +
+    `const runtime=new Runtime(program,{callService:(name,request)=>{${cExecutor || nativeAudio ? "syncServiceResources?.(name);" : ""}return services.get(name)?.call?.(request);},callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id),write});\n` +
     (program.view < 0 ? `const detachDocument=runtime.attachDocument();\n` : "") +
     (factory ? `runtime.installCompiled(${factory});\n` : "") +
     (hasNatives
@@ -205,6 +211,7 @@ export async function buildWeb(
       ? "await natives.start();\n"
       : "const startup=runtime.start();\nif(startup instanceof Promise)await startup;\n") +
     (command ? `}${hasNatives ? ",natives.commandFiles()" : ""});\n` : "") +
+    `if(stdout){console.log(stdout);stdout="";}\n` +
     `}};}\n` +
     (preview
       ? `await launchPreview(bytes,prepare${view ? ",(app,failure)=>app.ui(document.body,failure)" : ""}${hasLiveProvider ? ",attachMountedApp" : ""});\n`
@@ -214,7 +221,9 @@ export async function buildWeb(
         (view
           ? `${hasLiveProvider ? "const view=" : ""}app.ui(document.body,(error)=>{app.dispose();reportError(error);});\n`
           : "") +
-        (hasLiveProvider ? `await attachMountedApp(app.runtime,bytes,view,app.exportAt);\n` : ""));
+        (hasLiveProvider
+          ? `await attachMountedApp(app.runtime,bytes,view,app.exportAt);\n`
+          : ""));
   const entry = runner
     ? runnerEntry(
         hosted,

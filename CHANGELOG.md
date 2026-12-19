@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Serve native-module web resources and line-buffer standalone web stdout.
+  A web build with native providers now loads in Chromium: the core
+  benchmark serves `client.wasm` and `client-native-module.mjs`, and C
+  executor print output reaches the console as whole lines instead of one
+  entry per write, matching native stdio.
+
 - Render the selected MUI and CUI example on the first frame in JavaScript,
   C and Lua. Accept `zx_value` C views and resolve package-qualified includes
   in the framework examples.

@@ -1,6 +1,6 @@
 import { chromium } from "playwright-core";
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, extname } from "node:path";
 import assert from "node:assert/strict";
 
@@ -8,15 +8,22 @@ const [, , directory, ...names] = process.argv;
 const types = {
   ".html": "text/html",
   ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".wasm": "application/wasm",
   ".zx": "application/octet-stream"
 };
+/* Names a web build emits for one client stem: the base trio plus the native
+   module artifacts that appear when the image carries native providers. */
+const clientFiles =
+  /^(client(-web)?\.(html|js|zx)|client\.wasm|client-native-module\.mjs|client-(guest|service-[a-z0-9-]{0,62})\.(js|wasm))$/;
 const server = createServer((req, res) => {
   if (req.url === "/favicon.ico") {
     res.writeHead(204).end();
     return;
   }
   const file = req.url.slice(1);
-  if (!/^[a-z]+\/client(-web)?\.(html|js|zx)$/.test(file)) {
+  const artifact = file.match(/^[a-z]+\/(.+)$/)?.[1];
+  if (!artifact || !clientFiles.test(artifact) || !existsSync(join(directory, file))) {
     res.writeHead(404).end();
     return;
   }

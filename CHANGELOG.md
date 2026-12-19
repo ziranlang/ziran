@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Avoid a second argument array for Lua calls with up to three arguments
+  when no conversion is needed. Preserve nil arguments and multiple returns.
+
 - Share C function bodies between direct calls and callbacks when every
   parameter and the result use `zx_value`. Skip redundant Lua table helpers.
 

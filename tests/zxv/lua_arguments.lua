@@ -8,6 +8,17 @@ check('head', pack(12, nil, 34))
 assert(select('#', pack()) == 0)
 local function tail(...) return pack(...) end
 check(tail('head', 12, nil, 34))
+-- Short calls must preserve both the count and order of expanded arguments.
+local function describe(...) return select('#', ...), ... end
+local empty = describe()
+local single, missing = describe(nil)
+local pair, left, right = describe(pack(1, 2))
+local triple, a, b, c = describe(7, pack(nil, 9))
+assert(empty == 0 and single == 1 and missing == nil)
+assert(pair == 2 and left == 1 and right == 2)
+assert(triple == 3 and a == 7 and b == nil and c == 9)
+assert((describe(7, nil, 9)) == 3 and (pack()) == nil)
+assert((string.find('abc', 'b', 1)) == 2)
 local obj = {value = 5}
 function obj:read(n, ...) return self.value + n, ... end
 local function invoke(receiver, ...) return receiver:read(...) end

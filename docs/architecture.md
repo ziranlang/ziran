@@ -112,6 +112,22 @@ TypeScript interpreter in Node. This checks the second implementation's current
 operation names and numeric IDs; browser compilation and installed platform
 providers require their own target checks.
 
+`python3 tests/zx-image/wire_framing.py` builds a separate C99 consumer of the
+existing image and operation definitions without linking the compiler, runtime
+archive or a provider. It checks record framing, selected table references and
+initializer ownership on the published vector, malformed variants and current
+C99/TypeScript images. This is not the semantic verifier: SSA, dominance,
+instruction typing, descriptor references and capabilities remain coupled to
+`read01.h`. The included wire headers still pull in execution IR metadata and
+instruction definitions; their standalone package boundary remains unfinished.
+
+Compiler operation directories live in the owning project's external cache.
+The driver tracks directories it creates independently of frontend arenas,
+removes them on completion and retires outstanding directories during process
+exit after fatal diagnostics. `python3 tests/compiler/driver_scratch.py` checks
+native compiler startup, compilation and linking failures, successful saved-image
+execution and preservation of an existing output when a build fails.
+
 ### Unfinished separation
 
 The exact finite binary64 accumulator has moved from runtime Math code into

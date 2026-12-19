@@ -131,9 +131,41 @@ const char *driver_project(Driver *d, const char *directory) {
   }
 }
 
+/* Driver scratch survives arena disposal and fatal diagnostic exits. Track
+ * only directories this process successfully created, never an output path. */
+typedef struct BuildScratch {
+  struct BuildScratch *next;
+  char path[];
+} BuildScratch;
+
+static BuildScratch *build_scratch;
+static int scratch_cleanup_registered;
+
+static void remove_build_scratch(void) {
+  while (build_scratch) {
+    BuildScratch *scratch = build_scratch;
+    build_scratch = scratch->next;
+    if (host_remove_tree(scratch->path)) {
+      fprintf(stderr, "cannot remove build path %s: %s\n", scratch->path,
+              strerror(errno));
+    }
+    free(scratch);
+  }
+}
+
 void driver_remove_build(const char *path) {
   if (host_remove_tree(path)) {
     zx_error("cannot remove build path %s: %s", path, strerror(errno));
+  }
+  BuildScratch **link = &build_scratch;
+  while (*link) {
+    BuildScratch *scratch = *link;
+    if (!strcmp(scratch->path, path)) {
+      *link = scratch->next;
+      free(scratch);
+      break;
+    }
+    link = &scratch->next;
   }
 }
 
@@ -142,8 +174,22 @@ char *driver_build_scratch(Driver *d) {
   const char *cache = package_project_cache(&d->arena, project);
   char *scratch = driver_path(d, cache, "build/operation-XXXXXX");
   driver_directory(scratch);
+  if (!scratch_cleanup_registered) {
+    if (atexit(remove_build_scratch)) {
+      zx_error("cannot register build cleanup");
+    }
+    scratch_cleanup_registered = 1;
+  }
+  BuildScratch *owned = malloc(sizeof *owned + strlen(scratch) + 1);
+  if (!owned) {
+    zx_error("out of memory");
+  }
   if (host_temp_dir(scratch)) {
+    free(owned);
     zx_error("cannot create build cache %s: %s", scratch, strerror(errno));
   }
+  strcpy(owned->path, scratch);
+  owned->next = build_scratch;
+  build_scratch = owned;
   return scratch;
 }

@@ -1008,3 +1008,28 @@ superproject merged in the prebuild fix with the react pin folded in
 (package, cascade) and 7769 (core, prebuild) both land; after it
 pushes, package.yml on it is the re-target to verify against the
 published index.
+
+Push window 0b5cfeb06 + 8c6d630e3 (night V, continued): the merge's
+package run failed five ways and all five are accounted for. Four were
+mine: the descriptor rollback let the bindings walk re-intern over the
+declared walk's range, so the four zxv_declared_public modules (app,
+http, react, zip) built images the runtime rejected. Root-caused by a
+local A/B (synthetic off passes; synthetic on with rollback kept
+passes), fixed by keeping the early descriptors interned; all four
+modules now build and load their images locally, all four type gates
+stay green, and react builds its windows image under Wine through the
+tmpfile branch. The fifth was alignment: react's move to 08f4767 left
+the dependents' bare pins (mui's pinned state wants ec3a667) behind -
+that needs the coordinator's commit-tree re-pin wave across the
+cohort, which this lane's hook constraints rule out doing by hand.
+Request: run the wave onto react@08f4767 and mesh@82cb84a (mesh also
+moved: the windows native.json sources are claimed, cross-compiled
+clean under mingw, and pinned locally, waiting to push with this
+window). Also fixed here: the windows compiler cross build broke on a
+strndup implicit declaration from yesterday's annotation commit -
+bounded malloc copies now. Two non-lane items seen in the logs, for
+whoever owns them: react module CI fails before and after the
+conversion with FileNotFoundError build/packages/<sha>/manifest.json
+(runs 7690/7770), and core verify on 3c95a3994 diffs the generated
+app/links docs page against committed site HTML (ordering drift in
+data-api-search and section order).

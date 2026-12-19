@@ -106,27 +106,32 @@ def wrapper_executes_callee(functions, wrapper_id, implementation_id):
     single-edge jumps and returns passing the call's result back. A
     conditional branch, throw, try or await anywhere leaves the executed path
     unproven."""
-    calls = 0
+    blocks = functions[wrapper_id]['blocks']
+    visited = set()
+    current = 0
     call_result = None
-    returns = 0
-    for block in functions[wrapper_id]['blocks']:
-        for instruction in block['instructions']:
-            op = instruction['op']
-            if op == 'call':
-                calls += 1
-                call_result = instruction.get('result')
-            elif op in ('branch', 'throw', 'try', 'await'):
+    while type(current) is int and 0 <= current < len(blocks) and current not in visited:
+        visited.add(current)
+        instructions = blocks[current]['instructions']
+        if not instructions:
+            return None
+        for instruction in instructions[:-1]:
+            if instruction['op'] in ('line', 'undefined'):
+                continue
+            if (instruction['op'] != 'call' or call_result is not None
+                    or instruction['operands'][:1] != [implementation_id]
+                    or instruction.get('result') is None):
                 return None
-            elif op == 'jump':
-                if len(instruction.get('edges', [])) != 1:
-                    return None
-            elif op == 'return':
-                returns += 1
-                if instruction['operands'] != [call_result]:
-                    return None
-    if calls != 1 or returns < 1 or call_result is None:
-        return None
-    return 'unique unconditional wrapper call returning the callee result'
+            call_result = instruction['result']
+        end = instructions[-1]
+        if end['op'] == 'return':
+            if call_result is not None and end['operands'] == [call_result]:
+                return 'unique unconditional wrapper call returning the callee result'
+            return None
+        if end['op'] != 'jump' or len(end.get('edges', [])) != 1:
+            return None
+        current = end['edges'][0]['target']
+    return None
 
 
 def external_bodies(graph, source, entered, calls):
@@ -222,6 +227,8 @@ def profile(work, app, expected, env, contract=None):
             entered = {int(row['function_id']): int(row['compiled']) for row in entries
                        if row['function_id'] != 'loaded'}
             counts.update(external_bodies(graph, source, entered, contract['calls']))
+            if counts['guest_implementation_inlined'] is None:
+                raise ValueError(counts['guest_implementation_proof'])
             totals = re.findall(r'^external_identity_calls=(\d+)$', result['stderr'], re.M)
             expected_calls = contract['calls'] * contract['host_calls_per_sample']
             if len(totals) != 1 or int(totals[0]) != expected_calls:

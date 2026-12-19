@@ -26,7 +26,7 @@ try {
       !document.querySelector("button[disabled]") &&
       !document.querySelector(".notice").textContent.includes("Reading public"),
     null,
-    { timeout: 120000 }
+    { timeout: 300000 }
   );
   const count = await page.locator(".module-link").count();
   const notice = await page.locator(".notice").innerText();

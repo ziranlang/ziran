@@ -383,8 +383,9 @@ static inline unsigned zx_trace_target(const ZxProgram *p, const ZxValue *fn,
     }
   }
   if (id >= p->function_count || (!fn && p->functions[id].module != module) ||
-      !zx_analyze_pack(p, p->functions + id, leaf) || !!leaf->receiver != bound ||
-      leaf->conditional || leaf->arity != arity) {
+      !(fn ? zx_analyze_call(p, p->functions + id, bound, leaf)
+           : zx_analyze_pack(p, p->functions + id, leaf)) ||
+      !!leaf->receiver != bound || leaf->conditional || leaf->arity != arity) {
     return UINT32_MAX;
   }
   return id;
@@ -2274,7 +2275,10 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
          interpreter. */
       if (inner && f->code[a[1]].op == ZX_OP_JUMP && f->code[a[1]].args[0] > tail) {
         exit = 1;
-        op = ZX_TRACE_FALSE;
+        /* BRANCH leaves the span when its condition is falsy, so the traced
+           stay-in-loop arm holds a truthy condition. The leaving iteration
+           replays in the interpreter through the ordinary exit path. */
+        op = ZX_TRACE_TRUE;
         break;
       }
       if (inner) {

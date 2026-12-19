@@ -75,7 +75,7 @@ static inline int zx_analyze_positional_call(const ZxProgram *p, const ZxFunctio
       return 0;
     }
   }
-  ZxPackValue v[ZX_PACK_REGS] = {0};
+  ZxPackValue v[ZX_PACK_REGS] = {0}, fields[ZX_PACK_FIELDS];
   *leaf = (ZxPackedLeaf){.arity = f->arity, .receiver = receiver};
   for (unsigned pc = 0; pc < f->length; ++pc) {
     const ZxInstruction *ins = f->code + pc;
@@ -130,9 +130,33 @@ static inline int zx_analyze_positional_call(const ZxProgram *p, const ZxFunctio
           return 0;
         }
         leaf->keys[leaf->fields++] = key;
+        fields[i] = (ZxPackValue){ZX_NUMBER, ZX_PACK_ARGS + i};
       }
-      out = (ZxPackValue){ZX_NUMBER, ZX_PACK_ARGS + i};
+      out = fields[i];
       break;
+    }
+    case ZX_OP_SET: {
+      /* Receiver-field stores mirror the packed wrapper's proof: the key is
+         a literal string on the receiver and the value stays numeric. A
+         later read of the same field aliases the written value. */
+      if (ins->count != 4 || a[1] >= f->registers || a[2] >= f->registers ||
+          v[a[0]].kind != PACK_RECEIVER || v[a[1]].kind != PACK_STRING ||
+          !zx_pack_numeric(v[a[2]])) {
+        return 0;
+      }
+      unsigned i = 0, key = v[a[1]].id;
+      while (i < leaf->fields && leaf->keys[i] != key) {
+        ++i;
+      }
+      if (i == leaf->fields) {
+        if (i == ZX_PACK_FIELDS) {
+          return 0;
+        }
+        leaf->keys[leaf->fields++] = key;
+      }
+      fields[i] = v[a[2]];
+      leaf->writes[i] = v[a[2]].id + 1;
+      continue;
     }
     case ZX_OP_BINARY: {
       if (ins->count != 4 || a[1] > ZX_GUARD_GE || a[1] == 5 || a[2] >= f->registers ||

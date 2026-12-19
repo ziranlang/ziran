@@ -43,3 +43,12 @@ retained = Cell(37)
 for i in range(25000):
     temporary = Cell(i)
 print(retained.value, temporary.value)
+
+# The kernels compile asynchronously while the batches above run.
+# Identical repeats after publication give the compiled entries their
+# workload without sleeps, forced compilation or unrelated warm-ups,
+# the same solution the replay case documents.
+for repeat in range(16):
+    print(walk(first, 18000), first.value)
+    if repeat % 2:
+        print(apply(plus, 18000), apply(minus, 18000), apply(plus, 18000))

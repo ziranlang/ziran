@@ -85,22 +85,22 @@
     },
     "shovey": {
       "report": "site/assets/shovey-benchmarks-linux.json",
-      "sha256": "d643d8846984608576750de1d4e5f9dc46f26ba0db8cd415a4a0836be2f1d2d8",
-      "measured": "2026-12-17T10:09:15+00:00",
+      "sha256": "1c56b4e79b278725918645b699ce1697e4825183787dcead4efc5f577b5f106b",
+      "measured": "2026-12-19T08:04:49+00:00",
       "metrics": 26,
       "alternating_pairs": 7,
       "levels": 176,
-      "speedup": 2.1460943740887433,
-      "verdict": "met",
-      "summary": "plans/zx01/suites/shovey-current-20261217.md",
-      "configuration": "zx04-aot"
+      "speedup": 0.43303207264256316,
+      "verdict": "missed",
+      "summary": "plans/zx01/suites/shovey-current-20261219.md",
+      "configuration": "zx01-aot"
     },
     "shovey-phases": {
       "report": "site/assets/shovey-phases-linux.json",
-      "sha256": "cf6b26389980846d99a097d2c3fd6d4d786696d56d8bc17bcc33832562d0a8ca",
-      "measured": "2026-12-17T10:09:53+00:00",
+      "sha256": "37a6c14ba6afb05963fbd3b236e0e14446409a16f93b6f018bc00c6889f3263e",
+      "measured": "2026-12-19T08:16:57+00:00",
       "samples_per_runtime": 7,
-      "summary": "plans/zx01/suites/shovey-current-20261217.md"
+      "summary": "plans/zx01/suites/shovey-current-20261219.md"
     },
     "cleverwasm": {
       "report": "site/assets/cleverwasm-benchmarks-linux.json",
@@ -132,7 +132,7 @@
   "open": {
     "cleverwasm": "The full December 17 archive paired 152 of 162 inputs. ZX04 took 219.18 times as long on the geometric mean of warm medians. All paired inputs favored cleverWASM.",
     "wasm4": "ZX01 takes 1.24 times as long as stock WASM-4 across nine paired median ratios and wins three workloads. Monochrome sprites have the largest gap at 1.96 times the stock median.",
-    "shovey": "The archived ZX04 capture reached 2.146094\u00d7 rendered speed. The campaign remained slower. A new seven-pair run is needed to assess ZX01.",
+    "shovey": "ZX01 AOT took 7,529.470 ms versus 3,260.502 ms for stock L\u00d6VE across seven rendered pairs. The 2\u00d7 goal remains open. JSON parsing and campaign actions are the largest measured gaps.",
     "android": "Downloaded ZX01 execution and ARMv7 checks do not establish ARM64 native promotion or Android performance parity."
   }
 }

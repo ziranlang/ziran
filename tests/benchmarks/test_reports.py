@@ -32,8 +32,18 @@ class ReportIndex(unittest.TestCase):
                 if name == 'shovey':
                     for key in ('configuration', 'speedup', 'verdict'):
                         self.assertEqual(report['performance'][key], entry[key])
+                    self.assertTrue(report['validation']['passed'])
+                    self.assertEqual(len(report['campaign_replay']['levels']), entry['levels'])
+                    for side in ('zx', 'love'):
+                        for series in (report['scenarios'][0], report['campaign_replay']):
+                            self.assertEqual(len(series['runs'][side]), entry['alternating_pairs'])
+                    times = report['performance']['median_us']
+                    self.assertEqual(entry['verdict'],
+                                     'met' if 2 * times['zx'] <= times['love'] else 'missed')
                 if name == 'shovey-phases':
                     self.assertEqual(report['report_sha256'], suites['shovey']['sha256'])
+                    for side in ('zx', 'love'):
+                        self.assertEqual(len(report['samples'][side]), entry['samples_per_runtime'])
 
     def test_wasm4_linker_comparison(self):
         original = (SUITES / 'wasm4-attempt2-20261219.json').read_bytes()

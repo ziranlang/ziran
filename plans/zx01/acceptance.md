@@ -14,7 +14,7 @@ separate outcomes. Passing one does not establish the others.
 ## Linux Shovey performance contract
 
 Use the [production harness](../../tests/benchmarks/applications/shovey/README.md)
-and the [archived comparison](suites/shovey-current-20261217.md). The current default
+and the [December 19 comparison](suites/shovey-current-20261219.md). The current default
 Linux player uses ZX01 AOT. An explicit `--zx01-aot` selects the same mode.
 The reference interpreter is a separately labeled measurement.
 

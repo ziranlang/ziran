@@ -60,7 +60,7 @@ to check report hashes, measurement dates and workload counts.
 
 | Workload                                                            | Recorded result                                             | Remaining gap                                                     |
 | ------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
-| [Shovey, seven Linux pairs](suites/shovey-current-20261217.md) | Archived ZX04 716.044 ms vs LÖVE 1,536.698 ms | The 2.146094× result applies to that build. ZX01 needs a fresh comparison. |
+| [Shovey, seven Linux pairs](suites/shovey-current-20261219.md) | ZX01 AOT 7,529.470 ms vs LÖVE 3,260.502 ms | ZX01 takes 2.31× as long. JSON parsing alone adds 2,405 ms. |
 | [cleverWASM, 152 Linux pairs](suites/cleverwasm-full162-20261217.md) | Archived ZX04 took 219.18× as long on warm medians | All 152 pairs favor cleverWASM. Ten inputs remain unpaired. |
 | [WASM-4, nine browser workloads](suites/wasm4-current-20261217.md)  | ZX01 takes 1.24× as long, geometric mean of medians        | ZX01 wins three of nine. Monochrome sprites take 1.96× as long.   |
 

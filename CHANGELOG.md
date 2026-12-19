@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Avoid extra Lua callback frames for calls, method calls and truth tests.
+  Preserve tail calls, multiple results and single evaluation of comparisons.
+- Copy a single spread array directly, preserving missing elements as
+  undefined and keeping callback arguments independent of return packs.
+
 - Verify that each replacement kernel in the native backend benchmark actually
   runs, including kernels that the compiler could otherwise call directly.
 

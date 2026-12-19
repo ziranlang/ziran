@@ -1779,8 +1779,7 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
       if (n != 2 || args[1].type != ZX_ARRAY) {
         zx_error("a tail request requires a function and an argument array");
       }
-      ZxValue request =
-          zx_heap_value(r, ZX_ARRAY, args[1].heap->length + 1);
+      ZxValue request = zx_heap_value(r, ZX_ARRAY, args[1].heap->length + 1);
       request.heap->items[0] = args[0];
       memcpy(request.heap->items + 1, args[1].heap->items,
              args[1].heap->length * sizeof *request.heap->items);
@@ -1791,17 +1790,13 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
       if (n != 2 || args[1].type != ZX_ARRAY) {
         zx_error("a dynamic call requires a function and an argument array");
       }
-      return zx_call_values(r, args[0], args[1].heap->items,
-                            args[1].heap->length);
+      return zx_call_values(r, args[0], args[1].heap->items, args[1].heap->length);
     case ZX_BUILTIN_VALUE_ID: {
-      int identified = n && (args[0].type == ZX_TABLE ||
-                             args[0].type == ZX_FUNCTION ||
+      int identified = n && (args[0].type == ZX_TABLE || args[0].type == ZX_FUNCTION ||
                              args[0].type == ZX_USERDATA ||
-                             args[0].type == ZX_PROMISE ||
-                             args[0].type == ZX_CELL);
-      return zx_number(identified
-                           ? (double)((uint64_t)(uintptr_t)args[0].heap >> 4)
-                           : 0.0);
+                             args[0].type == ZX_PROMISE || args[0].type == ZX_CELL);
+      return zx_number(identified ? (double)((uint64_t)(uintptr_t)args[0].heap >> 4)
+                                  : 0.0);
     }
     case ZX_BUILTIN_IS_CLOSURE:
       return zx_number(n && args[0].type == ZX_FUNCTION &&
@@ -1861,7 +1856,8 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
         return zx_void();
       }
       ZxValue fields;
-      if (args[0].heap->builtin == ZX_HEAP_NATIVE && args[0].heap->function_properties) {
+      if (args[0].heap->builtin == ZX_HEAP_NATIVE &&
+          args[0].heap->function_properties) {
         fields = *args[0].heap->function_properties;
       } else if (args[0].heap->builtin == ZX_HEAP_CLOSURE && args[0].heap->data) {
         fields = (ZxValue){ZX_OBJECT, .heap = args[0].heap->data};
@@ -2824,6 +2820,11 @@ ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) 
   if (fn.type != ZX_FUNCTION) {
     property_error(r, "value is not callable");
   }
+  /* Intrinsics have a dense ID range. Service handles follow that range,
+     while closures and native functions have negative IDs. */
+  if ((unsigned)fn.heap->builtin < ZX_BUILTIN_COUNT) {
+    return builtin_call(r, fn.heap->builtin, args, n);
+  }
 #ifndef ZX_NO_ASYNC
   /* A direct async call runs until its first await before returning. */
   if (fn.heap->builtin == ZX_HEAP_CLOSURE &&
@@ -2860,9 +2861,6 @@ ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) 
       zx_error("service returned a non-string response");
     }
     return result;
-  }
-  if (fn.heap->builtin >= 0) {
-    return builtin_call(r, fn.heap->builtin, args, n);
   }
   if (fn.heap->builtin == ZX_HEAP_NATIVE) {
     return zx_native_call(r, fn, args, n);
@@ -3461,11 +3459,9 @@ void zx_collect(ZxRuntime *r) {
      64 bits and clamps before narrowing, so the factor cannot overflow a
      32-bit size_t, and the count term caps at a quarter of the address
      range the same way. */
-  uint64_t live_bytes =
-      (uint64_t)r->heap_count * sizeof(ZxHeap) + (uint64_t)allowance;
+  uint64_t live_bytes = (uint64_t)r->heap_count * sizeof(ZxHeap) + (uint64_t)allowance;
   uint64_t widened = 1024 * 1024 + 4 * live_bytes;
-  r->next_collection_bytes =
-      widened > (uint64_t)SIZE_MAX ? SIZE_MAX : (size_t)widened;
+  r->next_collection_bytes = widened > (uint64_t)SIZE_MAX ? SIZE_MAX : (size_t)widened;
   uint64_t widened_count =
       (uint64_t)r->heap_count * 4 + 4096 + allowance / sizeof(ZxHeap);
   r->next_collection =
@@ -3689,6 +3685,17 @@ static void spread_into(ZxRuntime *r, ZxValue *out, const ZxValue *entries,
 }
 
 ZxValue zx_spread_array(ZxRuntime *r, const ZxValue *entries, size_t count) {
+  /* A single array spread already has its final length. This includes the
+     fresh argument array a bound C callback receives. Copy by value so the
+     array is independent, holes become undefined and pack tags stay private. */
+  if (count == 2 && entries[0].type == ZX_ARRAY && zx_truth(entries[1])) {
+    const ZxHeap *source = entries[0].heap;
+    ZxValue result = heap(r, ZX_ARRAY, source->length);
+    for (size_t i = 0; i < source->length; i++) {
+      result.heap->items[i] = array_item(source, i);
+    }
+    return result;
+  }
   ZxValue live[] = {spread_iterables(r, &entries, count), zx_void()};
   ZxRoots roots = {r->roots, live, 2};
   r->roots = &roots;

@@ -41,4 +41,14 @@ local z = setmetatable({n = 1}, meta)
 check(x, y, false, true, true, false, false)
 check(x, z, true, false, true, false, true)
 assert('05' + x == 11 and x ~= {n = 1})
+local function truthy(v) if v then return true end return false end
+assert(truthy(0) and truthy('') and truthy({}) and truthy(true))
+assert(not truthy(false) and not truthy(nil))
+local calls = 0
+local function once() calls = calls + 1; return 0, false end
+local handlers = {__eq = once, __lt = once}
+local p, q = setmetatable({}, handlers), setmetatable({}, handlers)
+assert(p == q and calls == 1)
+assert(p < q and calls == 2)
+assert(not (p <= q) and calls == 3)
 print('PASS Lua numeric operators, coercion and metamethods')

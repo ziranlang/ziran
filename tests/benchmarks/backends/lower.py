@@ -29,7 +29,14 @@ def lower(index, fn, sig):
     kind = kinds.index(params)
     blocks = fn['blocks']
     require([p['type'] for p in blocks[0]['parameters']] == params, 'entry signature')
-    require(all(not block['parameters'] for block in blocks[1:]), 'block parameters')
+    # Merge blocks receive their live values as SSA block parameters. The
+    # plan IR carries each one as a cell: created up front, written on
+    # every incoming edge from that edge's argument, read by the body.
+    carry = {}
+    for block in blocks[1:]:
+        for p in block['parameters']:
+            require(p['type'] in ('f64', 'dyn'), 'block parameter types')
+            carry[p['id']] = p['type']
     ops = [i for block in blocks for i in block['instructions']]
     globals_used = {tuple(i['operands']) for i in ops if i['op'] == 'global.get'}
     binding = None
@@ -54,9 +61,25 @@ def lower(index, fn, sig):
     def emit(op, dst=0, a=0, b=0, c=0):
         steps.append((op, dst, a, b, c))
 
+    # Cell reads load into fresh temporaries: one parameter may be read at
+    # several points, and every load must observe the cell's current value.
+    register = max(
+        [p['id'] for block in blocks for p in block['parameters']] +
+        [i.get('result', 0) for block in blocks for i in block['instructions']] +
+        [o for block in blocks for i in block['instructions'] for o in i['operands']] +
+        [o for block in blocks for i in block['instructions']
+         for e in i.get('edges', []) for o in e.get('arguments', [])]) + 1
+
     def read(src, expected='f64'):
-        require(src in values and values[src][0] == expected, f'expected {expected}')
-        return values[src][1]
+        require(src in values, f'expected {expected}')
+        value = values[src]
+        if value[0] == 'cell':
+            nonlocal register
+            emit(33, register, value[1])
+            register += 1
+            return register - 1
+        require(value[0] == expected, f'expected {expected}')
+        return value[1]
 
     for number, block in enumerate(blocks):
         emit(0, number)
@@ -66,6 +89,12 @@ def lower(index, fn, sig):
                 values[key] = (p['type'], key)
                 if p['type'] == 'f64':
                     emit(2, key, key + (4 if kind == 3 else int(binding is not None or kind == 2)))
+            for key in carry:
+                emit(32, key)
+                cells.add(key)
+        else:
+            for p in block['parameters']:
+                values[p['id']] = ('cell', p['id'])
         # Only initialized local numeric cells are admissible. A back edge
         # may not invalidate any incoming definition assumed by this block.
         initialized = set(incoming.get(number, ()))
@@ -77,7 +106,8 @@ def lower(index, fn, sig):
             elif op == 'box' or op == 'unbox':
                 require(args[0] in values, 'forward reference')
                 value = values[args[0]]
-                require(op != 'unbox' or value[0] == i['type'], 'coercion')
+                resolved = ('f64', value[1]) if value[0] == 'cell' else value
+                require(op != 'unbox' or resolved[0] == i['type'], 'coercion')
                 values[dst] = value
                 continue
             elif op == 'const' and i['type'] == 'f64':
@@ -131,6 +161,11 @@ def lower(index, fn, sig):
             elif i.get('intrinsic') == 'CALL' and kind == 1 and len(args) == 4:
                 read(args[1], 'fn')
                 emit(37, dst, read(args[2]), read(args[3]))
+            elif op == 'call' and kind == 1 and binding is not None and len(args) == 3:
+                # A direct call to a module-level target: the operands carry
+                # the static function index plus the two unboxed arguments,
+                # and the image slot binding supplies the checked closure.
+                emit(37, dst, read(args[1]), read(args[2]))
             elif i.get('intrinsic') == 'GET' and kind == 2 and len(args) == 3:
                 read(args[1], 'object')
                 emit(41, dst, read(args[2]))
@@ -144,6 +179,10 @@ def lower(index, fn, sig):
                                 'cell invalidated on back edge')
                     else:
                         incoming.setdefault(target, initialized.copy()).intersection_update(initialized)
+                for edge in i['edges']:
+                    for p, arg in zip(blocks[edge['target']]['parameters'], edge['arguments']):
+                        emit(34, 0, p['id'], read(arg))
+                        initialized.add(p['id'])
                 if op == 'jump':
                     emit(80, 0, *targets)
                 else:

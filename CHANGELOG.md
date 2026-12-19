@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Accept canonical quiet NaN constants in the cleverWASM adapter. This fixes
+  the matrix solver crash while retaining checks for unsupported NaN payloads.
+
 - Verify the saved WASM-4 timings and linker speedup against the original
   framebuffer checks. Correct the sample count to 180 timed samples per runtime
   with 128 repetitions in each sample.

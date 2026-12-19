@@ -4,9 +4,9 @@
   "sources": [
     {
       "name": "ziran/cui public C99 bindings",
-      "version": "45c2c38f2bd443c00d6e3582eff8ab7aa69626b0",
-      "url": "https://git.waozi.xyz/ziran/cui/src/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0/cui.c",
-      "sha256": "e344a5f83fcf1801496f10a4b08cde537ff6cb076f2a85ced3c126e7c41fcb4b",
+      "version": "087944878f42b72751367b1ed2d5c1e6ea5ae1db",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/087944878f42b72751367b1ed2d5c1e6ea5ae1db/cui.c",
+      "sha256": "abeceeb46dab110b665a1debd18952c35a6cf2c57c8ea90704d614513d4bf095",
       "license": "BSD-3-Clause; CUI engine MIT"
     }
   ],
@@ -14,73 +14,73 @@
     {
       "id": "create",
       "name": "create",
-      "url": "https://git.waozi.xyz/ziran/cui/src/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0/cui.c#L6",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/087944878f42b72751367b1ed2d5c1e6ea5ae1db/cui.c#L31",
       "category": "Surface"
     },
     {
       "id": "view",
       "name": "view",
-      "url": "https://git.waozi.xyz/ziran/cui/src/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0/cui.c#L7",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/087944878f42b72751367b1ed2d5c1e6ea5ae1db/cui.c#L32",
       "category": "Surface"
     },
     {
       "id": "column",
       "name": "column",
-      "url": "https://git.waozi.xyz/ziran/cui/src/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0/cui.c#L9",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/087944878f42b72751367b1ed2d5c1e6ea5ae1db/cui.c#L33",
       "category": "Layout"
     },
     {
       "id": "row",
       "name": "row",
-      "url": "https://git.waozi.xyz/ziran/cui/src/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0/cui.c#L12",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/087944878f42b72751367b1ed2d5c1e6ea5ae1db/cui.c#L34",
       "category": "Layout"
     },
     {
       "id": "heading",
       "name": "heading",
-      "url": "https://git.waozi.xyz/ziran/cui/src/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0/cui.c#L15",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/087944878f42b72751367b1ed2d5c1e6ea5ae1db/cui.c#L35",
       "category": "Content"
     },
     {
       "id": "text",
       "name": "text",
-      "url": "https://git.waozi.xyz/ziran/cui/src/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0/cui.c#L17",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/087944878f42b72751367b1ed2d5c1e6ea5ae1db/cui.c#L36",
       "category": "Content"
     },
     {
       "id": "button",
       "name": "button",
-      "url": "https://git.waozi.xyz/ziran/cui/src/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0/cui.c#L19",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/087944878f42b72751367b1ed2d5c1e6ea5ae1db/cui.c#L37",
       "category": "Controls"
     },
     {
       "id": "input",
       "name": "input",
-      "url": "https://git.waozi.xyz/ziran/cui/src/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0/cui.c#L21",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/087944878f42b72751367b1ed2d5c1e6ea5ae1db/cui.c#L38",
       "category": "Controls"
     },
     {
       "id": "textarea",
       "name": "textarea",
-      "url": "https://git.waozi.xyz/ziran/cui/src/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0/cui.c#L24",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/087944878f42b72751367b1ed2d5c1e6ea5ae1db/cui.c#L39",
       "category": "Controls"
     },
     {
       "id": "slider",
       "name": "slider",
-      "url": "https://git.waozi.xyz/ziran/cui/src/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0/cui.c#L27",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/087944878f42b72751367b1ed2d5c1e6ea5ae1db/cui.c#L40",
       "category": "Controls"
     },
     {
       "id": "dialog",
       "name": "dialog",
-      "url": "https://git.waozi.xyz/ziran/cui/src/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0/cui.c#L30",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/087944878f42b72751367b1ed2d5c1e6ea5ae1db/cui.c#L41",
       "category": "Controls"
     },
     {
       "id": "lineChart",
       "name": "lineChart",
-      "url": "https://git.waozi.xyz/ziran/cui/src/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0/cui.c#L33",
+      "url": "https://git.waozi.xyz/ziran/cui/src/commit/087944878f42b72751367b1ed2d5c1e6ea5ae1db/cui.c#L42",
       "category": "Content"
     }
   ],

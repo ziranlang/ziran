@@ -12,6 +12,7 @@ an image with descriptor words must declare revision 2, an image
 without them must declare revision 1 and carry no table, and both must
 re-read cleanly.
 """
+import json
 import os
 import struct
 import subprocess
@@ -61,10 +62,41 @@ def descriptors(project, image):
     return done.stdout
 
 
+def check_field_flags(project):
+    # A native CUI surface exposed this mismatch between declaration capture
+    # and the reader. Exercise both readonly field combinations independently.
+    (project / "fields.c").write_text(r'''#include <zx.h>
+static void zx_module_init(void) {
+  zxv_type_source("export interface Result { readonly id: number; readonly name?: string; }\n"
+                  "export declare function get(): Result;\n");
+  zxv_export("get", zxv_native("test.get"));
+}
+''')
+    image = project / "fields.zx"
+    data = bytearray(encode(project, "fields.c", image))
+    graph = json.loads(descriptors(project, image))["graph"]
+    strings = graph["text"]
+    # Locate the object descriptor by its tag, interned name and field count.
+    header = struct.pack("<4I", 2, strings.index("Result"), 2, strings.index("id"))
+    if data.count(header) != 1:
+        fail("expected one Result record descriptor")
+    at = data.index(header)
+    first, second = struct.unpack_from("<I8xI", data, at + 20)
+    if (first, second) != (2, 3):
+        fail("readonly or optional field flags lost during encoding")
+    struct.pack_into("<I", data, at + 20, first | 4)
+    image.write_bytes(data)
+    done = subprocess.run([str(COMPILER), "inspect", str(image), "--graph"],
+                          cwd=project, capture_output=True, text=True)
+    if done.returncode == 0 or "invalid field flags" not in done.stderr:
+        fail("the reader must reject reserved record field bits")
+
+
 def main():
     if not COMPILER.exists():
         fail(f"missing compiler {COMPILER}; make check builds it first")
     with tempfile.TemporaryDirectory(prefix="ziran-image-tables-") as temporary:
+        check_field_flags(Path(temporary))
         typed = Path(temporary) / "typed"
         typed.mkdir()
         (typed / "lib.ts").write_text(TYPED_LIB)

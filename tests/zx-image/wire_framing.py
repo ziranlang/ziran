@@ -27,7 +27,7 @@ def main():
         env = dict(os.environ, TMPDIR=str(work), ZIRAN_ROOT=str(ROOT))
         executable = work / 'wire-framing'
         cc = os.environ.get('CC', 'cc')
-        run(cc, '-std=c99', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
+        run(cc, '-std=c99', '-pedantic-errors', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
             '-fsanitize=address,undefined', '-fno-omit-frame-pointer', '-fno-pie', '-no-pie',
             '-Isrc', 'tests/zx-image/wire-framing.c', '-o', executable, env=env)
         # This consumer has no libzx, compiler, context or host-provider linkage.
@@ -85,9 +85,10 @@ def main():
             run('build/ziran-compile', 'inspect', saved, env=env)
         # Include closure is evidence for the remaining split, not a runtime link.
         dependencies = run(cc, '-std=c99', '-Isrc', '-MM', 'tests/zx-image/wire-framing.c', env=env)
-        assert 'src/zx/image.h' in dependencies and 'src/zx/ops01.h' in dependencies
-        assert 'src/zx/instructions.def' in dependencies
-        assert 'src/zx/runtime.h' not in dependencies
+        assert 'src/zx/wire.h' in dependencies
+        for forbidden in ('image.h', 'ops01.h', 'opcodes.h', 'guard_ids.h',
+                          'instructions.def', 'runtime.h'):
+            assert 'src/zx/' + forbidden not in dependencies, dependencies
     print(f'PASS independent C99 wire framing: documented vector, {len(malformed)} malformed images, saved C99/TS; ASan/UBSan; no runtime/compiler linkage')
 
 

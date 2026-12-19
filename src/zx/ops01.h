@@ -2,91 +2,9 @@
 #define ZIRAN_OPS01_H
 
 #include "opcodes.h"
+#include "wire.h"
 #include <stdint.h>
 #include <string.h>
-
-/* The shared execution IR has explicit destinations, while the portable
- * graph numbers each non-void result implicitly in definition order. */
-/* Keep the wire ids used by lowering, verification and inspection together.
-   The mnemonic is the spelling in the portable image specification. */
-#define ZX01_TYPES(X)                                                                  \
-  X(VOID, 0, "void")                                                                   \
-  X(BOOL, 1, "bool")                                                                   \
-  X(I32, 4, "i32")                                                                     \
-  X(I64, 5, "i64")                                                                     \
-  X(F32, 6, "f32")                                                                     \
-  X(F64, 7, "f64")                                                                     \
-  X(DYN, 8, "dyn")                                                                     \
-  X(TEXT, 9, "text")                                                                   \
-  X(BYTES, 10, "bytes")                                                                \
-  X(FN, 11, "fn")                                                                      \
-  X(CELL, 12, "cell")                                                                  \
-  X(ARRAY, 15, "array")                                                                \
-  X(OBJECT, 16, "object")                                                              \
-  X(NULL_VALUE, 17, "null")
-
-#define ZX01_OPERATIONS(X)                                                             \
-  X(CONST, 1, "const")                                                                 \
-  X(STRING, 2, "text.const")                                                           \
-  X(UNDEFINED, 4, "undefined")                                                         \
-  X(NULL, 5, "null")                                                                   \
-  X(BOX, 6, "box")                                                                     \
-  X(UNBOX, 7, "unbox")                                                                 \
-  X(CONVERT, 9, "convert")                                                             \
-  X(BITS, 10, "bits")                                                                  \
-  X(SELECT, 11, "select")                                                              \
-  X(ADD, 12, "add")                                                                    \
-  X(SUB, 13, "sub")                                                                    \
-  X(MUL, 14, "mul")                                                                    \
-  X(SDIV, 15, "sdiv")                                                                  \
-  X(UDIV, 16, "udiv")                                                                  \
-  X(SREM, 17, "srem")                                                                  \
-  X(UREM, 18, "urem")                                                                  \
-  X(DIV, 19, "fdiv")                                                                   \
-  X(FREM, 20, "frem")                                                                  \
-  X(BAND, 21, "and")                                                                   \
-  X(BOR, 22, "or")                                                                     \
-  X(XOR, 23, "xor")                                                                    \
-  X(SHL, 24, "shl")                                                                    \
-  X(LSHR, 25, "lshr")                                                                  \
-  X(ASHR, 26, "ashr")                                                                  \
-  X(COMPARE, 27, "compare")                                                            \
-  X(NEG, 28, "neg")                                                                    \
-  X(NOT, 29, "not")                                                                    \
-  X(GLOBAL_GET, 30, "global.get")                                                      \
-  X(GLOBAL_SET, 31, "global.set")                                                      \
-  X(NEW, 32, "cell.new")                                                               \
-  X(GET, 33, "cell.get")                                                               \
-  X(SET, 34, "cell.set")                                                               \
-  X(CAPTURE, 35, "capture")                                                            \
-  X(CLOSURE, 36, "closure")                                                            \
-  X(CALL, 37, "call")                                                                  \
-  X(RESOURCE, 40, "resource")                                                          \
-  X(INTRINSIC, 41, "intrinsic")                                                        \
-  X(LOAD, 47, "load")                                                                  \
-  X(STORE, 48, "store")                                                                \
-  X(MEMORY, 65, "memory")                                                              \
-  X(HOST_BIND, 52, "host.bind")                                                        \
-  X(ARGUMENT, 54, "argument.get")                                                      \
-  X(REST, 55, "argument.rest")                                                         \
-  X(RENEW, 56, "cell.renew")                                                           \
-  X(LINE, 61, "line")                                                                  \
-  X(DEBUG_INFO, 62, "debug.info")                                                      \
-  X(DEBUG_SCOPE, 63, "debug.scope")                                                    \
-  X(ENV_CELL, 64, "env.cell")                                                          \
-  X(JUMP, 80, "jump")                                                                  \
-  X(BRANCH, 81, "branch")                                                              \
-  X(RETURN, 82, "return")                                                              \
-  X(THROW, 83, "throw")                                                                \
-  X(SCOPE_EXIT, 87, "scope.exit")
-
-#define ZX01_ID(symbol, id, mnemonic) ZX01_##symbol = id,
-
-enum { ZX01_TYPES(ZX01_ID) };
-
-enum { ZX01_OPERATIONS(ZX01_ID) };
-
-#undef ZX01_ID
 
 /* Linear C memory addresses are i32 byte offsets. A load or store names
    its width, signedness and register type. A pointer occupies eight bytes

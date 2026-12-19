@@ -23,13 +23,13 @@ if not guards or len(set(guards)) != len(guards):
     raise SystemExit('Unrecognized ZX guard definition')
 text += ('\nexport const GUARD = {\n' +
          ',\n'.join(f'  {name}: {i}' for i, name in enumerate(guards)) + '\n} as const;\n')
-operations = (zx / 'ops01.h').read_text().split('#define ZX01_OPERATIONS(X)')[1].split('#define ZX01_ID')[0]
+operations = (zx / 'wire.h').read_text().split('#define ZX01_OPERATIONS(X)')[1].split('#define ZX01_ID')[0]
 wire = re.findall(r'X\((\w+), (\d+),', operations)
 if not wire or len(set(key for key, _ in wire)) != len(wire):
     raise SystemExit('Unrecognized ZX01 operations')
 text += ('\nexport const ZX01 = {\n' +
          ',\n'.join(f'  {key}: {value}' for key, value in wire) + '\n} as const;\n')
-types = (zx / 'ops01.h').read_text().split('#define ZX01_TYPES(X)')[1].split('#define ZX01_OPERATIONS')[0]
+types = (zx / 'wire.h').read_text().split('#define ZX01_TYPES(X)')[1].split('#define ZX01_OPERATIONS')[0]
 typed = re.findall(r'X\((\w+), (\d+),', types)
 if not typed or len(set(key for key, _ in typed)) != len(typed):
     raise SystemExit('Unrecognized ZX01 types')

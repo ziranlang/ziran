@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
-APPS = {"shovey": HERE / "shovey" / "run.py"}
+APPS = {name: HERE / name / "run.py" for name in ("shovey", "jungle")}
 PLATFORMS = ("linux",)
 
 

@@ -29,6 +29,18 @@ class ReportIndex(unittest.TestCase):
                         self.assertEqual(report[key], entry[key])
                 if 'summary' in entry:
                     self.assertTrue((ROOT / entry['summary']).is_file())
+                if name == 'jungle':
+                    self.assertTrue(report['validation']['progress'])
+                    self.assertEqual(set(report['scenarios']), {'zx01', 'zx01-aot'})
+                    for mode, runs in report['scenarios'].items():
+                        self.assertEqual(len(runs), entry['alternating_pairs'])
+                        metrics = {m['id']: m['samples'][mode] for m in report['metrics']}
+                        for i, run in enumerate(runs):
+                            self.assertEqual(len(run), 17)
+                            self.assertTrue(all(f['maxChannelError'] <= 8 for f in run))
+                            self.assertEqual(metrics['startup'][i], run[0]['ms'])
+                            self.assertEqual(metrics['memory'][i], max(f['peakKiB'] for f in run))
+                            self.assertAlmostEqual(metrics['walk'][i], sum(f['ms'] for f in run[1:]))
                 if name == 'shovey':
                     for key in ('configuration', 'speedup', 'verdict'):
                         self.assertEqual(report['performance'][key], entry[key])

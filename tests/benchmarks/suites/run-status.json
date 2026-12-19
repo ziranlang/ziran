@@ -83,6 +83,14 @@
       "measured": "2026-12-16T13:29:51+00:00",
       "modules": ["marked", "xterm"]
     },
+    "jungle": {
+      "report": "tests/benchmarks/applications/jungle/linux.json",
+      "sha256": "caf7ace0a4ecacb0cf7236950a3539af237b3c0c511f62d3c99114fbf9c58a23",
+      "measured": "2026-12-19T23:40:24.959798+00:00",
+      "metrics": 3,
+      "alternating_pairs": 3,
+      "summary": "tests/benchmarks/applications/jungle/README.md"
+    },
     "shovey": {
       "report": "site/assets/shovey-benchmarks-linux.json",
       "sha256": "1c56b4e79b278725918645b699ce1697e4825183787dcead4efc5f577b5f106b",

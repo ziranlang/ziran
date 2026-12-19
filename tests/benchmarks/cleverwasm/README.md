@@ -21,7 +21,7 @@ little-endian `DataView` over one `Uint8Array`. Integer and float accesses
 share those bytes. Other modules keep C99 byte storage, accessing aligned
 16-bit and 32-bit values in the caller. Odd halfwords use two bytes and
 unaligned words span two adjacent slots. The module can grow
-memory without changing representations. Float accesses use DataView methods
+memory without changing representations. Accesses use DataView methods
 bound once per allocation and rebound after growth. These trusted fixtures do
 not modify their prototypes.
 The adapter still requires trusted
@@ -101,7 +101,7 @@ shared pages per process. Sampling every 50 ms can miss short peaks and can
 overshoot the allowance; this is not a hard kernel memory limit. Over-budget
 commands are terminated as isolated process groups, with observed descendants
 also cleaned up. Image compilation keeps its 45-second timeout, AOT packaging
-300 seconds, and each runtime process 15 seconds. Timeout cleanup permits at
+600 seconds, and each runtime process 15 seconds. Timeout cleanup permits at
 most three seconds before killing surviving descendants. Phase, actual exit
 status, bounded stderr tails, sampled peak, limit and resource failures are
 retained in per-command/per-workload diagnostics, `command-resources.jsonl` and

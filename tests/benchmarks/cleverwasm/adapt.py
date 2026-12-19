@@ -82,10 +82,10 @@ void bench_set_host(zx_value function) { bench_host_identity = function; }
                 if op == 'store':
                     return f'zxv_call3(setf{size}, zx({address}), zx(({scalar}){value}), zx(1))'
                 return f'({result})zxv_as_number(zxv_call2(getf{size}, zx({address}), zx(1)))'
-            typ = 'Int' if sign == '_s' else 'Uint'
+            short = 'i' if sign == '_s' else 'u'
             if op == 'store':
-                return f'zx_method(view, "set{typ}{size}", {address}, ({scalar}){value}, 1)'
-            raw = f'zxv_as_number(zx_method(view, "get{typ}{size}", {address}, 1))'
+                return f'zxv_call3(set{short}{size}, zx({address}), zx(({scalar}){value}), zx(1))'
+            raw = f'zxv_as_number(zxv_call2(get{short}{size}, zx({address}), zx(1)))'
         else:
             if op == 'store':
                 if size == '8':

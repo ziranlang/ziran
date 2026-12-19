@@ -1,7 +1,7 @@
 # Native backend comparison
 
 This optional benchmark compares narrow code generators using one verified
-ZX01 image. The SDK's [native backend](../../../plans/zx01/llvm.md) emits
+ZX01 image. The SDK's [native backend](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/llvm.md) emits
 LLVM IR directly; the benchmark does not restore an earlier image reader or
 production backend. SDK defaults remain separate from these measurements.
 
@@ -74,5 +74,5 @@ visitor protocol does not establish asynchronous retirement safety.
 `--arm` checks the LLVM and Cranelift object ABIs under QEMU. It does not
 establish physical ARM64 or Android execution, input latency or memory use.
 Keep full-app acceptance separate: see the [ZX01 performance
-criteria](../../../plans/zx01/acceptance.md) and the [current measurement
+criteria](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/acceptance.md) and the [current measurement
 index](../../../plans/zx01/suites/run-status.json).

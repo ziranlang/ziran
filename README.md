@@ -8,7 +8,7 @@ and a [Java subset](docs/java.md) into one portable [ZX image](plans/zx/image.md
 Run the image with `ziran run`, [package it](docs/packaging.md) for the web
 or [compile it to native code](docs/architecture.md#native-compilation) with LLVM and Clang.
 
-[ZX optimizations](plans/zx01/README.md), including [shared integer proofs](plans/zx01/word-ranges.md),
+[ZX optimizations](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/README.md), including [shared integer proofs](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/word-ranges.md),
 apply when building from source. Rebuild older images, packages and caches from source for the current ZX format.
 All commands and runtime readers accept only the current ZX image format.
 See the [project vision](docs/vision.md) for the portable OS design inspired by Inferno and Limbo.

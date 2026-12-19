@@ -14,7 +14,7 @@ Generate editor declarations from the entry. During migration, keep any TypeScri
 wrapper thin. Build UI components in C with `zx_ui_element` and keep CSS as resources.
 
 Modules that still contain TS logic are being ported to C (see
-`../plans/2026-12-09-lua-love-shovey.md`, Phase 6b). Modules don't depend on
+`https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/2026-12-09-lua-love-shovey.md`, Phase 6b). Modules don't depend on
 Habits, and UI components use the optional UI host.
 
 | Folder | Purpose |

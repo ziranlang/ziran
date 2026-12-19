@@ -604,6 +604,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   }
   for (; iteration < limit; ++iteration) {
     t = primary;
+    const ZxTraceStep *write = NULL;
     for (unsigned i = iteration ? t->invariant : 0; i < t->count; ++i) {
       const ZxTraceStep *s = &t->steps[i];
       if (i == fork) {
@@ -726,8 +727,8 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
             goto done;
           }
         }
-        ZxValue converted =
-            zx_typed_convert(mode, from, to, (ZxValue){ZX_NUMBER, .number = v[s->left]});
+        ZxValue converted = zx_typed_convert(
+            mode, from, to, (ZxValue){ZX_NUMBER, .number = v[s->left]});
         if (converted.type != ZX_NUMBER) {
           goto done;
         }
@@ -739,16 +740,17 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
            grown or moved block between plan and batch stays correct; an
            out-of-range address replays in the interpreter. */
         static const unsigned char widths[ZX_LOAD_VALUE + 1] = {
-            [ZX_LOAD_U8] = 1,  [ZX_LOAD_S8] = 1,  [ZX_LOAD_U16] = 2,
-            [ZX_LOAD_S16] = 2, [ZX_LOAD_I32] = 4, [ZX_LOAD_F32] = 4,
+            [ZX_LOAD_U8] = 1,  [ZX_LOAD_S8] = 1,      [ZX_LOAD_U16] = 2,
+            [ZX_LOAD_S16] = 2, [ZX_LOAD_I32] = 4,     [ZX_LOAD_F32] = 4,
             [ZX_LOAD_F64] = 8, [ZX_LOAD_POINTER] = 4, [ZX_LOAD_VALUE] = 4};
         uint32_t at = (uint32_t)v[s->left];
-        unsigned width = s->bits < sizeof widths && widths[s->bits] ? widths[s->bits] : 0;
+        unsigned width =
+            s->bits < sizeof widths && widths[s->bits] ? widths[s->bits] : 0;
         if (!width || at >= r->memory.size || width > r->memory.size - at) {
           goto done;
         }
-        ZxValue loaded =
-            zx_typed_load(r, (unsigned)s->bits, (ZxValue){ZX_NUMBER, .number = v[s->left]});
+        ZxValue loaded = zx_typed_load(r, (unsigned)s->bits,
+                                       (ZxValue){ZX_NUMBER, .number = v[s->left]});
         if (loaded.type != ZX_NUMBER) {
           goto done;
         }
@@ -757,16 +759,16 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       }
       case ZX_TRACE_MEM_STORE: {
         static const unsigned char widths[ZX_STORE_VALUE + 1] = {
-            [ZX_STORE_I8] = 1,      [ZX_STORE_I16] = 2, [ZX_STORE_I32] = 4,
-            [ZX_STORE_F32] = 4,     [ZX_STORE_F64] = 8, [ZX_STORE_POINTER] = 4,
+            [ZX_STORE_I8] = 1,   [ZX_STORE_I16] = 2, [ZX_STORE_I32] = 4,
+            [ZX_STORE_F32] = 4,  [ZX_STORE_F64] = 8, [ZX_STORE_POINTER] = 8,
             [ZX_STORE_VALUE] = 4};
         uint32_t at = (uint32_t)v[s->left];
-        unsigned width = s->bits < sizeof widths && widths[s->bits] ? widths[s->bits] : 0;
+        unsigned width =
+            s->bits < sizeof widths && widths[s->bits] ? widths[s->bits] : 0;
         if (!width || at >= r->memory.size || width > r->memory.size - at) {
           goto done;
         }
-        zx_typed_store(r, (unsigned)s->bits, (ZxValue){ZX_NUMBER, .number = v[s->left]},
-                       (ZxValue){ZX_NUMBER, .number = v[s->right]});
+        write = s;
         break;
       }
       case ZX_TRACE_SPLIT:
@@ -864,6 +866,11 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         break;
       }
     }
+    if (write) {
+      zx_typed_store(r, (unsigned)write->bits,
+                     (ZxValue){ZX_NUMBER, .number = v[write->left]},
+                     (ZxValue){ZX_NUMBER, .number = v[write->right]});
+    }
     /* Parallel copy. The previous state is exactly the restart point. */
     for (unsigned j = 0; j < t->carried; ++j) {
       unsigned id = t->carry[j];
@@ -936,6 +943,9 @@ static size_t zx_trace_cache_store(ZxRuntime *r, unsigned function, unsigned top
                                    unsigned tail, const ZxScalarTrace *primary,
                                    const ZxScalarTrace *other, unsigned fork,
                                    unsigned initial) {
+#ifndef ZX_TRACE_LLVM
+  (void)initial;
+#endif
   size_t count = sizeof r->trace_sites / sizeof *r->trace_sites;
   size_t first = zx_trace_slot(r, function, tail), slot = SIZE_MAX;
   for (size_t i = 0; i < count; ++i) {
@@ -1061,6 +1071,12 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
     unsigned fork = zx_trace_fork(&t, &other, &r->program, fn, top, tail, reverse);
     t.byte_source = zx_trace_byte_source(&t, fork);
     t.commit = zx_trace_can_commit(&t, fn, top);
+    /* Replaying a completed iteration would repeat its memory mutation.
+       A fork can also choose an arm with a different write. */
+    if (!t.commit &&
+        (t.memory_store || (fork != ZX_TRACE_STEPS && other.memory_store))) {
+      return 0;
+    }
     unsigned initial = 0;
     int result = zx_trace_run(r, &t, frame, &other, fork, SIZE_MAX, &initial);
     if (result) {

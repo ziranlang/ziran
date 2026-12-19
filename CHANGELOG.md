@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Preserve live registers across typed loop stores and apply memory writes
+  only after all guards pass. This fixes xterm losing its text decoder.
+
 - Avoid a second argument array for Lua calls with up to three arguments
   when no conversion is needed. Preserve nil arguments and multiple returns.
 

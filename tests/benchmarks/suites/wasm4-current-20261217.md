@@ -70,7 +70,7 @@ and checksum counts. The [receipt](wasm4-projections-20261217-receipt.json)
 identifies the exact report. Capture `50d8433ca6e3c99ab313dfdfaac9967690b6`
 and validation `76bb1e0cebca2d9d55c3a2fa080bb8a6a467` both exited 0.
 The retained capture is under `/var/tmp/harmony/wasm4-draw-core-1217/final`.
-See the [reproduction instructions](../../../tests/benchmarks/wasm4/README.md).
+See the [reproduction instructions](../wasm4/README.md).
 
 The earlier single-call attempt `25c2f2b3486ad1a3a2adb135c04ef73c6101` exited 1
 when a stock vertical-line measurement rounded to zero. Its artifacts remain at

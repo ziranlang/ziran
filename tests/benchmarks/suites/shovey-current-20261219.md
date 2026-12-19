@@ -2,7 +2,7 @@
 
 **ZX01 AOT took 7,529.470 ms to launch, win Classic 1 and exit. Stock LÖVE
 11.5 with LuaJIT took 3,260.502 ms.** Ziran took 2.31 times as long. The
-[2× target](../acceptance.md) requires 1,630.251 ms or less for this batch.
+[2× target](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/acceptance.md) requires 1,630.251 ms or less for this batch.
 The [December 17 result](shovey-current-20261217.md) measured an earlier
 ZX04 build. Differences between captures cannot isolate a compiler change.
 
@@ -56,4 +56,4 @@ The [scored report](https://git.waozi.xyz/ziran/ziran/raw/commit/0d9264aea3b635d
 records 26 metrics, all samples, the modified SDK and game checkouts and the
 artifact hashes. The [phase report](https://git.waozi.xyz/ziran/ziran/raw/commit/0d9264aea3b635de4e35a8da72ba0195a4171257/site/assets/shovey-phases-linux.json)
 references that exact score by SHA-256. The [verification record](shovey-current-20261219-verification.json)
-covers 6,029 artifacts. See the [capture and verification instructions](../../../tests/benchmarks/applications/shovey/README.md).
+covers 6,029 artifacts. See the [capture and verification instructions](../applications/shovey/README.md).

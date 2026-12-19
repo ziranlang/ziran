@@ -42,7 +42,7 @@ once per image when entered.
 The [raw expanded report](cleverwasm-expanded.json) retains the other 151
 rows from the [fixed report](../../../site/assets/cleverwasm-benchmarks-linux.json)
 unchanged. The new pairs add 440 warm calls and 264 warmups from 88 fresh
-processes. All returned the expected result. The [same timing protocol](../../../tests/benchmarks/cleverwasm/README.md)
+processes. All returned the expected result. The [same timing protocol](../cleverwasm/README.md)
 applies to both sets. Among the 86 unpaired inputs, 84 have no measurement
 in this campaign and the two interrupted builds remain unknown.
 

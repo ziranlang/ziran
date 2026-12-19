@@ -73,7 +73,7 @@ experiments. The two large integer workloads still need separate optimization.
 
 The [raw samples and profiles](wide-returns.json) retain both experiments,
 including the first under `prototype`. Build the same adapted C99 sources
-for indices 48, 141, 27 and 28 from the [benchmark harness](../../../tests/benchmarks/cleverwasm/README.md)
+for indices 48, 141, 27 and 28 from the [benchmark harness](../cleverwasm/README.md)
 with each compiler. Verify the packaged images and expected i32 results
 using `run.check`. Each comparison used one SDK and one Linux runner.
 Of 567 inputs scanned for the second comparison, only `src/compiler/c99/lower.c`

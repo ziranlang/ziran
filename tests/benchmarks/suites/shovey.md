@@ -26,7 +26,7 @@ SHA-256 `0aa0b3750611bb1bdf9d292cc880c5cf31121d1a761f8ba56a256f00c74dedc3`
 (identical to `5ab6a72a61e0`). Stock LÖVE 11.5 reported `LuaJIT 2.1.1737090214`
 enabled in all 7 runs; ZX04 AOT reported no LuaJIT.
 
-Under the [acceptance decision procedure](../acceptance.md#decision-procedure),
+Under the [acceptance decision procedure](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/acceptance.md#decision-procedure),
 **the 2× target is missed** at **1.704538×** (**1,729.492 ms** ZX04 AOT vs
 **2,947.984 ms** LÖVE, 255.500 ms above half the LÖVE median). ZX04 won 7/7
 pairs and reached 2× in 2/7 pairs (pairs 5 and 7). Host contention and storage

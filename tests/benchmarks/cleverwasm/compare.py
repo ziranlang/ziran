@@ -13,7 +13,7 @@ import subprocess
 BASE = '09ebbe9a75a19d18b8a6eb901bd889a11ab7d06d'
 ASSET = 'site/assets/cleverwasm-benchmarks-linux.json'
 ROOT = Path(__file__).resolve().parents[3]
-ZX01 = ROOT / 'plans/zx01/suites/cleverwasm.json'
+ZX01 = ROOT / 'tests/benchmarks/suites/cleverwasm.json'
 
 
 def duration(value):

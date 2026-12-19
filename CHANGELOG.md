@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Move saved benchmark evidence to `tests/benchmarks/suites/`, guest opens
+  observations to `tests/benchmarks/guest/`, and the ZX image specification
+  to `docs/zx/image.md`. Update readers, generators and live links.
+
 - Build compiled and interpreted frames with the shared untyped entry when a
   function's every parameter accepts any value, skipping the per-call
   parameter loop and by-value frame copy in the checked entry.
@@ -515,7 +519,7 @@
   experiment selectors; commands accept ZX01 only.
 
 - Consolidate the ZX image specification into the single current document
-  `plans/zx/image.md` and render it as `site/docs/zx.html`. Remove the
+  `docs/zx/image.md` and render it as `site/docs/zx.html`. Remove the
   archived specification pages, the version explorer and all archived
   version references from the site and guides.
 
@@ -746,40 +750,40 @@
   medians by 28.9% for 128-bit division and 19.1% for 256-bit arithmetic.
 
 - Pass 64-bit arguments to eligible private C99 functions as two words.
-  In a [four-program check](plans/zx01/suites/wide-arguments.md), warm medians fell
+  In a [four-program check](tests/benchmarks/suites/wide-arguments.md), warm medians fell
   29.5% for 128-bit division and 14.6% for 256-bit arithmetic.
 
-- Add eleven validated pairs to a [separate 76-input comparison](plans/zx01/suites/cleverwasm-expanded.md).
+- Add eleven validated pairs to a [separate 76-input comparison](tests/benchmarks/suites/cleverwasm-expanded.md).
   The original 65 measurements and their score are unchanged. For the eleven
   added workloads alone, the geometric mean of warm median ratios was
   225.21×. The site shows these pairs separately.
 
 - Record first calls, warm calls, process times and ZX01 build stages for the
-  [same 65 paired workloads](plans/zx01/suites/cleverwasm-returns.md). The geometric
+  [same 65 paired workloads](tests/benchmarks/suites/cleverwasm-returns.md). The geometric
   mean of warm median ratios was 211.93×, compared with 238.06× previously.
   cleverWASM remained faster on every warm comparison.
 
 - Keep the two words of a 64-bit C99 result in registers across small static
-  helper calls. In a [four-program comparison](plans/zx01/suites/wide-returns.md),
+  helper calls. In a [four-program comparison](tests/benchmarks/suites/wide-returns.md),
   xxHash64's median time fell 15.4% and its image grew by 7,520 bytes.
 
 - Rebuild all 65 paired workloads after the C99 changes. The geometric mean
-  of warm median ratios was [238.06×](plans/zx01/suites/cleverwasm-wide.md),
+  of warm median ratios was [238.06×](tests/benchmarks/suites/cleverwasm-wide.md),
   compared with 277.79× previously. cleverWASM stayed faster on every pair.
 
 - Keep non-addressed 64-bit C99 locals in two registers and remove unused
-  object allocations. Across [three allocation-heavy programs](plans/zx01/suites/wide-locals.md),
+  object allocations. Across [three allocation-heavy programs](tests/benchmarks/suites/wide-locals.md),
   the geometric mean of warm median times fell 67.3%.
 
 - Remeasure the same 65 valid workloads against cleverWASM. The geometric mean
   of ZX01 to cleverWASM median ratios fell from 509.43× to 277.79×. Keep all
-  97 unpaired cases visible in the [report](plans/zx01/suites/cleverwasm-recheck.md).
+  97 unpaired cases visible in the [report](tests/benchmarks/suites/cleverwasm-recheck.md).
 
 - Reuse primitive Number values in shared numeric-view conversions. Six frozen
   numerical workloads improve 6.4% in warm calls; linked TSX/C99 improves
   10.4% from launch to exit, and adaptive guest warm actions improve 3.8%.
   Preserve live DataView lookup, conversion effects and buffer checks. See
-  `plans/zx01/suites/numeric-conversion.md` for matched evidence and limits.
+  `tests/benchmarks/suites/numeric-conversion.md` for matched evidence and limits.
 
 - Reuse scalar runtime operations and Lua string indices across dynamic compiles.
   Preserve rollback and binary-load invalidation; cover repeated compilation,
@@ -837,10 +841,10 @@
 
 - Preserve unsigned integer ranges through ZX01 loop headers and joins.
   Removing redundant shifts cut AOT time by 3.8% across [three core
-  workloads](plans/zx01/suites/word-loops.md) by geometric mean.
+  workloads](tests/benchmarks/suites/word-loops.md) by geometric mean.
 
 - Reduce integer memory calls in the cleverWASM benchmark adapter. Record
-  [Huffman and LZ4 improvements and four slower core cases](plans/zx01/suites/wasm-integer.md).
+  [Huffman and LZ4 improvements and four slower core cases](tests/benchmarks/suites/wasm-integer.md).
 
 - Make NumPy `ndindex`, `ndenumerate`, `nditer` and `flatiter` stateful and
   preserve bounded `fromiter` consumption. Share slice ranges with Python
@@ -850,13 +854,13 @@
 
 - Skip unused literal allocations in C99 method and service calls. Speed up
   numeric method dispatch and native byte order access in DataView. Record
-  [21 paired ZX01 and cleverWASM measurements](plans/zx01/suites/wasm-core.md).
+  [21 paired ZX01 and cleverWASM measurements](tests/benchmarks/suites/wasm-core.md).
 
 - Support `%f` and `%F` in portable C narrow and wide output. Mixed formats
   such as `%.0f of %d` now include the entire message and its correct length.
 
 - Lower numeric binary32 rounding directly in LLVM and expose shared DataView
-  buffers to C99. Record [16 paired memory workloads](plans/zx01/suites/wasm-views.md)
+  buffers to C99. Record [16 paired memory workloads](tests/benchmarks/suites/wasm-views.md)
   against cleverWASM, including three ZX01 regressions.
 
 - Detect UTF-16/32 and BOM-prefixed JSON in Requests through shared strict
@@ -865,9 +869,9 @@
   unchanged. Expose neutral UTF-16/32 decode errors through the bytes core.
 
 - Use the shared binary32 rounding operation for C99 floats. Correct unaligned
-  reads, writes and float bit patterns in the [Wasm benchmark adapter](plans/zx01/suites/wasm-memory.md).
+  reads, writes and float bit patterns in the [Wasm benchmark adapter](tests/benchmarks/suites/wasm-memory.md).
 
-- Report all 162 [ZX01 and cleverWASM workloads](plans/zx01/suites/cleverwasm.md)
+- Report all 162 [ZX01 and cleverWASM workloads](tests/benchmarks/suites/cleverwasm.md)
   on Linux. Show 65 matched results and 97 unpaired cases, compare the original
   60 separately and reject reports with missing ZX01 execution evidence.
 
@@ -890,7 +894,7 @@
 
 - Reuse numeric and boolean results of Lua byte classifiers that call one
   verified helper. Check live bindings and captured values on every lookup.
-  The [176-level replay](plans/zx01/suites/scalar-calls.md) used 9.5% less CPU
+  The [176-level replay](tests/benchmarks/suites/scalar-calls.md) used 9.5% less CPU
   time for moves across ten alternating pairs.
 
 - Start pinned ZX01 guests portably and allow standard Android debug hosts
@@ -935,7 +939,7 @@
 
 - Check ZX01 integer operations, mutable views, callbacks and an embedded guest
   against independent outputs. Compare native lowering on fixed images and
-  record per-module execution counts in the [typed report](plans/zx01/suites/typed.md).
+  record per-module execution counts in the [typed report](tests/benchmarks/suites/typed.md).
 
 - Defer Unicode classification in Python `repr` until a character needs it.
   Programs that never use this operation can start on the C/Wasm runtime
@@ -990,7 +994,7 @@
 - Render full 480 by 120 styled terminal scenes without exhausting native scene
   storage. Keep large paint indices intact and allocate render scratch by use.
 
-- Make [ZX01](plans/zx/image.md) the default portable image for the SDK.
+- Make [ZX01](docs/zx/image.md) the default portable image for the SDK.
   Compact instruction headers reduce download size. Rebuild ZX03 apps and
   native packages from source. Use `--target zx01` or the default `zx` and
   the `ZIRAN_ZX01_` prefix for JIT, training, profile and AOT cache settings.

@@ -61,5 +61,5 @@ The compiler and runner were built at `376de6d0d` and frozen at
 The compiler, runtime, host pin, Makefile and harness were unchanged between
 these revisions. The checkout contained unrelated ongoing changes. The file
 records the compiler, runner, host, adapter, source, image, AOT library and
-execution profile digests. The [validation command](../../../tests/benchmarks/cleverwasm/README.md#check-the-65-workload-comparison)
+execution profile digests. The [validation command](../cleverwasm/README.md#check-the-65-workload-comparison)
 recomputes the comparison against the earlier report.

@@ -61,5 +61,5 @@ profiles counted distinct image functions entered, including C99 helpers
 and excluding the host. All recorded zero interpreted entries. Portable and
 AOT checks also covered 96 combinations of offsets and values around a page
 boundary, adjacent bytes, the end of memory and successful and refused growth.
-The [adapter](../../../tests/benchmarks/cleverwasm/README.md) remains limited
+The [adapter](../cleverwasm/README.md) remains limited
 to trusted fixtures.

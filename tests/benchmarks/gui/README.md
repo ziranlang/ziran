@@ -97,6 +97,6 @@ execution mode of the other ZX suites and of `ziran run`.
 - `run.py` — builds, session loop, aggregation, the report JSON;
 - `web.mjs` — the Chromium leg, invoked by `run.py` per app.
 
-Results are recorded per commit under `plans/zx01/suites/` and published to
+Results are recorded per commit under `tests/benchmarks/suites/` and published to
 ziran-lang.org/benchmarks, where each app shows current against baseline and
 the web build.

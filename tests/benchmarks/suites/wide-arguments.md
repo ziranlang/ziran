@@ -53,9 +53,9 @@ and total native library size was 2,246,088 → 2,241,992 bytes.
 
 ## Checks and timing
 
-The [regression suite](../../../tests/coverage/behavior/wide_locals.mjs)
+The [regression suite](../../coverage/behavior/wide_locals.mjs)
 checks 791 C99 and 11 TypeScript results on each of the interpreter, portable
-runner and native runner. The [new fixture](../../../tests/coverage/behavior/wide_arguments.c)
+runner and native runner. The [new fixture](../../coverage/behavior/wide_arguments.c)
 covers signed inputs, mutation, recursion, argument evaluation, callbacks and
 addressable parameters. A separate generated test matched 4,160 host C99
 outputs on each interpreter and checked 64 candidate signatures, including

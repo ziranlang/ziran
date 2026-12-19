@@ -25,7 +25,7 @@ from site_header import site_header
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs'
 OUT = ROOT / 'site' / 'docs'
-ZX = ROOT / 'plans' / 'zx' / 'image.md'
+ZX = ROOT / 'docs' / 'zx' / 'image.md'
 BLOB = 'https://git.waozi.xyz/ziran/ziran/src/branch/master'
 
 HEADER = '''<!doctype html>

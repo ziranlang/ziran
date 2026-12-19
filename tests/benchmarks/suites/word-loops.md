@@ -56,7 +56,7 @@ SHA-256 hashes of the compilers, inputs, images and native libraries.
 On logical CPU 31 of an AMD Ryzen 9 9950X, each of 12 rounds ran both ZX01
 packages and the original Wasm in cleverWASM's JIT. The six possible process
 orders each ran twice. Each fresh process had a 15-second limit. The
-[sampler](../../../tests/benchmarks/cleverwasm/run.py) checked all three
+[sampler](../cleverwasm/run.py) checked all three
 warmups and five measured calls against the expected `i32`. Each reported
 median covers 60 warm export calls, excluding startup and compilation.
 The last column compares within-round medians.
@@ -78,7 +78,7 @@ libraries ran in the timed cases.
   probe matched Node on 54 lines including mixed loop inputs, negative zero,
   strings, observable sums and `valueOf` calls. Both ran in portable and AOT
   modes on Linux.
-- The [typed checks](../../../tests/benchmarks/typed/README.md) covered 148
+- The [typed checks](../typed/README.md) covered 148
   reference lines. Changed C99, Lua, embedded guest and TypeScript callback
   cases matched 21 lines in both Linux modes. The JavaScript and TypeScript
   fixtures covering the other 127 lines were byte-identical to the verified

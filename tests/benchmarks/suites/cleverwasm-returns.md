@@ -91,7 +91,7 @@ The 578 scanned inputs stayed stable through the build and capture at
 2026-12-16T21:23:41+00:00. The raw report records 3 source differences from
 that revision. They are the three Python files in the
 [measurement harness update](https://git.waozi.xyz/ziran/ziran/commit/a260ba47852344234fb84cce157745a6fe573262). See the
-[reproduction and validation steps](../../../tests/benchmarks/cleverwasm/README.md).
+[reproduction and validation steps](../cleverwasm/README.md).
 
 ## Related experiments
 
@@ -108,7 +108,7 @@ contribute to the 65 ratios above.
 | [Three allocation-heavy inputs](wide-locals.md) | Keeping 64-bit locals in registers |
 | [Four helper programs](wide-returns.md) | Returning a wide result without boxing it, with three unchanged controls |
 | [Four argument tests](wide-arguments.md) | Passing 64-bit arguments to private functions in a later compiler, with two unchanged controls |
-| [Base64](../scratch-clearing.md) | Bounding scratch clearing in the shared decoder |
+| [Base64](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/scratch-clearing.md) | Bounding scratch clearing in the shared decoder |
 
 The [21 checksum recoveries](https://git.waozi.xyz/ziran/ziran/src/commit/ede7efedb36b20904ecf0f127720ba34ac0c0842/plans/zx04/suites/cleverwasm-unpaired.md) used separate validation runs.
 Their timings were discarded. These are distinct from the 21-workload

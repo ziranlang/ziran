@@ -71,5 +71,5 @@ The checkout also contained edits in two Python frontend files and ten HTML
 files. The 575 scanned source hashes stayed stable through build and capture.
 The data record the changed hashes, compiler, runner, SDK, harness and
 per-package image, native library and profile digests. The [validation
-commands](../../../tests/benchmarks/cleverwasm/README.md#check-the-65-workload-comparison)
+commands](../cleverwasm/README.md#check-the-65-workload-comparison)
 check both runs against the same original ZX01 report.

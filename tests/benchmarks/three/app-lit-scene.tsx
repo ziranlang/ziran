@@ -28,18 +28,18 @@ export function App() {
         camera={{ position: [0, 0.8, 5], fov: 45 }}
         style={{ width: 640, height: 360, display: "block" }}
       >
-        <Driver tick={() => setFrame((f) => Math.min(f + 1, FREEZE))} />
+        <Driver tick={() => setFrame((f: number) => Math.min(f + 1, FREEZE))} />
         <color attach="background" args={["#20232a"]} />
         <ambientLight intensity={0.5} />
         <directionalLight position={[3, 4, 5]} intensity={2.4} />
-        <mesh position={[-1.8, 0, 0]} onClick={() => setClicks((c) => c + 1)}>
+        <mesh position={[-1.8, 0, 0]} onClick={() => setClicks((c: number) => c + 1)}>
           <sphereGeometry args={[0.9, 48, 24]} />
           <meshStandardMaterial color="#4f9dff" metalness={0.2} roughness={0.3} />
         </mesh>
         <mesh
           position={[1.6, 0, 0]}
           rotation={[0.5, move * 0.01, 0]}
-          onClick={() => setClicks((c) => c + 1)}
+          onClick={() => setClicks((c: number) => c + 1)}
         >
           <cylinderGeometry args={[0.55, 0.55, 1.6, 48]} />
           <meshStandardMaterial color="orange" roughness={0.35} />

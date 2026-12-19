@@ -143,7 +143,7 @@ function build(app: App, manifest: Manifest, tmp: string, assets: Map<string, Bu
   });
   fs.writeFileSync(
     path.join(dir, "react.html"),
-    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Benchmark</title><body><div id="root"></div><script src="react.js"></script></body></html>'
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Benchmark</title><style>body{margin:0}</style><body><div id="root"></div><script src="react.js"></script></body></html>'
   );
   return {
     app,
@@ -196,7 +196,11 @@ function probe(manifest: Manifest) {
     window.arm = i => {
       if (times.length !== i || tests[i]()) throw Error('Invalid initial state for step ' + i);
       index = i;
-      window.addEventListener('click', () => { start = performance.now(); }, { capture: true, once: true });
+      // The web scene canvas preventDefaults pointerdown, which suppresses
+      // the derived click; pointerup precedes the click handler on every
+      // runtime, so the raycast, state update and DOM reflection stay inside
+      // the interval.
+      window.addEventListener('pointerup', () => { start = performance.now(); }, { capture: true, once: true });
     };
 
   })()`;
@@ -325,9 +329,12 @@ async function run(tmp: string) {
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium"
   });
   try {
+    // The web runtime renders through one full-viewport scene canvas, so the
+    // page is exactly the manifest canvas box on both runtimes: the ZX canvas
+    // box then matches the React three.js canvas and the manifest.
     const viewport = {
-      width: Math.max(...apps.map((a) => a.manifest.canvas.width)) + 160,
-      height: Math.max(...apps.map((a) => a.manifest.canvas.height)) + 280
+      width: Math.max(...apps.map((a) => a.manifest.canvas.width)),
+      height: Math.max(...apps.map((a) => a.manifest.canvas.height))
     };
     const newPage = () => browser.newPage({ viewport, deviceScaleFactor: 1 });
     interface Row {

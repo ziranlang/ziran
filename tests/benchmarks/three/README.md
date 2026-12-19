@@ -67,8 +67,10 @@ stricter thresholds can be read off the raw output.
 - Startup is navigation start to the first mutation checkpoint where the
   manifest's `ready` expression holds, that is, to the first rendered frame.
 - Each step is a real `page.mouse.click` at the manifest position on the
-  canvas; a window-level capture listener starts the interval, so the raycast,
-  state update and DOM reflection are inside it.
+  canvas; a window-level `pointerup` capture listener starts the interval —
+  the web scene canvas prevents the default pointerdown and with it the
+  derived `click` — so the raycast, state update and DOM reflection are
+  inside it on both runtimes.
 - Frame cost samples every frame number the counter reports through a page-side
   mutation observer, then divides the elapsed time between frames `from` and
   `to` by the number of intervals. That is the delivered frame interval - the

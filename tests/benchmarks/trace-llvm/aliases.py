@@ -23,3 +23,13 @@ print(counts['a'], counts['b'], counts['c'])
 # Parameter maps retain the same observable alias semantics.
 counts = count_into(keys, {'a': 7, 'b': -3, 'c': 11})
 print(counts['a'], counts['b'], counts['c'])
+
+# The kernels compile asynchronously while the batches above run.
+# Identical repeats after publication give the compiled entries their
+# workload without sleeps, forced compilation or unrelated warm-ups,
+# the same solution the replay case documents.
+for repeat in range(16):
+    counts = count(keys, 7, -3, 11)
+    if repeat % 2:
+        counts = count_into(keys, {'a': 7, 'b': -3, 'c': 11})
+    print(counts['a'], counts['b'], counts['c'])

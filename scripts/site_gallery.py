@@ -172,21 +172,20 @@ def gallery_runtimes(library, runtime, variants, styles=None):
             # The JavaScript examples are selected from a JavaScript entry.
             views = 'const views = ' if javascript else 'const views: Record<string, () => any> = '
             state = 'let preview;' if javascript else 'let preview: JSX.Element | undefined;'
-            parameter = 'name' if javascript else 'name: string'
+            assertion = '' if javascript else '!'
             child = '' if javascript else '.children[0]'
             entry = staging / ('gallery.jsx' if javascript else 'gallery.tsx')
             entry.write_text('\n'.join(imports) + f'''
 {views}{{ {', '.join(variants)} }};
 {state}
-function select({parameter}) {{
-  preview = views[name](){child};
+function render() {{
+  if (!preview) {{
+    const name = document.querySelector("html"){assertion}.id;
+    preview = views[name](){child};
+  }}
+  return preview;
 }}
-export default (
-  <div>
-    <input id="gallery-view" type="hidden" onInput={{select}} />
-    {{preview}}
-  </div>
-);
+export default <window title="{library}" bg="#ffffff"><div>{{render()}}</div></window>;
 ''')
             runtimes[language] = compile_preview(f'{library}-{language}', entry, group=library)
     return runtimes

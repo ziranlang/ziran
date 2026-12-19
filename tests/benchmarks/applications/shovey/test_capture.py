@@ -83,6 +83,22 @@ class EvidenceChecks(unittest.TestCase):
                 report['performance']['median_us']['zx'] += 1
             self.reject_changed_report(report, '26 distinct metrics' if change == 'metrics' else 'score field')
 
+    def test_body_attribution(self):
+        for module in ('../../../../ziran/modules/lua/lua.c', '/sdk/modules/lua/lua.c',
+                       'package://ziran/love/love.c'):
+            self.assertEqual(verify.body_group(module), 'dependencies')
+        self.assertEqual(verify.body_group('bench/hooks.lua'), 'harness')
+        self.assertEqual(verify.body_group('game/puzzle/json.lua'), 'game')
+        self.assertEqual(verify.body_group('main.lua'), 'game')
+
+    def test_campaign_order_is_verified(self):
+        report = copy.deepcopy(self.report)
+        report['campaign_replay']['runs']['love'][1]['position'] = 2
+        self.reject_changed_report(report, 'Campaign launch order')
+        report = copy.deepcopy(self.report)
+        report['campaign_replay']['levels'][-1]['level'] = 175
+        self.reject_changed_report(report, 'campaign level order')
+
     def test_implicit_lua_source_is_frozen(self):
         # An empty dependency graph still consumes the compiler's Lua module.
         with tempfile.TemporaryDirectory() as name, patch.object(run, 'APP', Path(name)):

@@ -5,8 +5,18 @@
 - Benchmark Jungle Academy on Linux with the same ZX01 image in the interpreter
   and native AOT runtime, checking illustrated screens and saved progress.
 
+- Retire compiler operation directories after native compiler startup,
+  compilation and linking failures, while preserving any previous executable.
+
 - Keep text composition intact during edits, avoid duplicate input conversion,
   and limit Android editor touches to the visible field above navigation.
+
+- Check current ZX01 wire framing with an independent C99 consumer using the
+  shared definitions, documented vector, malformed images and saved C99/TS
+  programs, without linking compiler or runtime internals. Separate the shared
+  wire declarations into a C99-only header without changing image bytes or IDs.
+  Share neutral memory shape rules and reject malformed selectors/results/counts
+  with both readers; execute the same memory image on core and TypeScript.
 
 - Require a language-neutral ZX runtime across build inputs, linked archives,
   headers, interpreter, native/AOT helpers and web execution. Add a policy-debt

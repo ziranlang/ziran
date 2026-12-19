@@ -437,10 +437,35 @@ def remainder(options):
     print(now(), 'verified', receipt, flush=True)
 
 
+def remeasure_targets(indices, errored):
+    """Validate a --indices selection for a remeasure: a nonempty,
+    duplicate-free subset of the source capture's errored rows. Rows outside
+    the selection keep their original results, so unchanged failures (such as
+    load timeouts with no fix) are neither repeated nor dropped."""
+    targets = sorted(indices)
+    if not targets:
+        raise ValueError('Empty index selection: name the errored rows to remeasure')
+    if len(set(targets)) != len(targets):
+        raise ValueError('Duplicate indices in selection')
+    outside = [str(i) for i in targets if i not in errored]
+    if outside:
+        raise ValueError('Indices not among the errored rows ('
+                         + ','.join(map(str, sorted(errored))) + '): ' + ','.join(outside))
+    return targets
+
+
+def proven_inlined(indices, measured):
+    """Remeasured targets whose profile proves the inlined guest path. An
+    unproven (None) or refuted verdict is never counted as verified."""
+    return [i for i in indices
+            if measured[i]['build'].get('guest_implementation_inlined') is True]
+
+
 def remeasure(options):
-    # Measure exactly the errored rows of a completed full162 capture: its
-    # frozen inputs and driver with the current canonical harness, which
-    # carries the profile validation and adapter fixes those rows predate.
+    # Measure a selected subset of the errored rows of a completed full162
+    # capture: its frozen inputs and driver with the current canonical
+    # harness, which carries the profile validation and adapter fixes those
+    # rows predate. Unselected rows keep their original measured results.
     sys.dont_write_bytecode = True
     source = options.remeasure_errors.resolve()
     work = options.work.resolve()
@@ -460,12 +485,10 @@ def remeasure(options):
     order = selection(baseline, True)[2]
     errored = [i for i in order
                if 'error' in read(source / 'zx' / str(i) / 'measured.json')['build']]
-    if sorted(options.indices) != sorted(errored):
-        raise ValueError('Indices must be exactly the errored rows: '
-                         + ','.join(map(str, sorted(errored))))
+    targets = remeasure_targets(options.indices, errored)
     earlier = {i: digest(source / 'zx' / str(i) / 'measured.json')
-               for i in order if i not in errored}
-    original = {i: digest(source / 'zx' / str(i) / 'measured.json') for i in errored}
+               for i in order if i not in targets}
+    original = {i: digest(source / 'zx' / str(i) / 'measured.json') for i in targets}
     available = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()
                          if line.startswith('MemAvailable:'))) * 1024
     if available < (options.memory_mib + 2048) * 1048576:
@@ -482,7 +505,8 @@ def remeasure(options):
          'memory_allowance_mib': options.memory_mib, 'headroom_mib': 2048,
          'available_memory_bytes': available, 'status': 'running',
          'capture_scope': 'full162-remeasure', 'source': str(source),
-         'source_receipt_sha256': digest(source / 'receipt.json'), 'indices': errored,
+         'source_receipt_sha256': digest(source / 'receipt.json'), 'indices': targets,
+         'source_errored_indices': errored,
          'harness_manifest': manifest(harness), 'driver_sha256': digest(Path(__file__))})
     for name in ['ziran-compile', 'ziran-run', 'cases.json', 'clever-jit', 'baseline.json',
                  'revision.json', 'sdk.json', 'previous-fixed.json', 'previous-expanded.json',
@@ -532,7 +556,7 @@ def remeasure(options):
     (work / 'zx').mkdir()
     print(now(), 'frozen', source, revision['compiler'], revision['runner'], flush=True)
     measured = {}
-    for index in errored:
+    for index in targets:
         case = cases[index]
         folder = work / 'zx' / str(index)
         start = monotonic()
@@ -562,15 +586,15 @@ def remeasure(options):
     composed = dict(revision, composition=dict(
         completed=dict(work=str(source), receipt_sha256=digest(source / 'receipt.json'),
                        indices=order, measured_sha256={str(i): v for i, v in earlier.items()}),
-        remeasure=dict(work=str(work), indices=errored, driver_sha256=digest(Path(__file__)),
+        remeasure=dict(work=str(work), indices=targets, driver_sha256=digest(Path(__file__)),
                        harness_sha256=digest(work / 'submitted.json'),
                        original_measured_sha256={str(i): v for i, v in original.items()})))
     assemble(work / 'full.json', baseline, work / 'baseline.json',
-             {i: combined[i] for i in order}, composed, 'full162')
+             {i: combined[i] for i in order}, composed, 'full162', attempted=targets)
     full = read(work / 'full.json')
     full['extension'] = {'fixed_sha256': digest(work / 'fixed.json'),
                          'expanded_sha256': digest(work / 'expanded.json'),
-                         'added_indices': order[76:], 'remeasured_indices': errored}
+                         'added_indices': order[76:], 'remeasured_indices': targets}
     save(work / 'full.json', full)
     for name in ['fixed', 'expanded', 'full']:
         result = subprocess.check_output([sys.executable, '-B', harness / 'compare.py', '--zx01',
@@ -582,12 +606,19 @@ def remeasure(options):
     receipt.update(status='verified', finished=now(), compiler=revision['compiler'],
         runner=revision['runner'], consumed_inputs_unchanged=True,
         full_sha256=digest(work / 'full.json'),
-        peak_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+        peak_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+        remeasure_outcome=dict(
+            fixed=[i for i in targets if 'error' not in measured[i]['build']],
+            still_errored=[i for i in targets if 'error' in measured[i]['build']],
+            proven_inlined=proven_inlined(targets, measured),
+            inline_verdicts={str(i): {'inlined': measured[i]['build'].get('guest_implementation_inlined'),
+                                      'proof': measured[i]['build'].get('guest_implementation_proof', '')}
+                             for i in targets if 'guest_implementation_inlined' in measured[i]['build']}))
     save(work / 'receipt.json', receipt)
     print(now(), 'verified', receipt, flush=True)
 
 
-def assemble(path, baseline, baseline_path, measured, revision, scope):
+def assemble(path, baseline, baseline_path, measured, revision, scope, attempted=None):
     from compare import medians
     report = {k: copy.deepcopy(v) for k, v in baseline.items() if k not in {'workloads', 'measured', 'ziran'}}
     rows = []
@@ -601,9 +632,11 @@ def assemble(path, baseline, baseline_path, measured, revision, scope):
                        previous_error=original['build']['error'], build={}, zx=[], clever=[])
             rows.append(row)
     matched = sum(medians(row, zx01=True, phases=True) is not None for row in measured.values())
+    if attempted is None:
+        attempted = list(measured)
     report.update(schema=2, ziran=revision, baseline_sha256=digest(baseline_path), workloads=rows,
-                  capture_scope=scope, attempted_indices=list(measured),
-                  attempted=len(measured), matched=matched, unpaired=162-matched,
+                  capture_scope=scope, attempted_indices=list(attempted),
+                  attempted=len(attempted), matched=matched, unpaired=162-matched,
                   unknown=sum(row.get('unavailable') == 'unknown' for row in rows),
                   measured=max(row['measured'] for row in measured.values()))
     save(path, report)
@@ -624,7 +657,7 @@ if __name__ == '__main__':
     parser.add_argument('--remeasure-errors', type=Path,
                         help='Completed verified full162 work directory whose errored rows are remeasured on frozen inputs with the current harness')
     parser.add_argument('--indices', type=lambda text: [int(i) for i in text.split(',')], default=[],
-                        help='With --reuse-frozen or --remeasure-errors, exactly the comma-separated target indices')
+                        help='With --reuse-frozen or --remeasure-errors, a nonempty duplicate-free subset of the errored row indices')
     options = parser.parse_args()
     try:
         if options.reuse_frozen:

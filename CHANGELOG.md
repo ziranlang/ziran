@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Keep the pinned clang-format environment in the external Ziran tool cache
+  for source formatting, gallery generation and Android constants. Ignore
+  local Python analysis caches in the checkout.
+
 - Move saved benchmark evidence to `tests/benchmarks/suites/`, guest opens
   observations to `tests/benchmarks/guest/`, and the ZX image specification
   to `docs/zx/image.md`. Update readers, generators and live links.

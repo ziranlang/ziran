@@ -108,7 +108,10 @@ def language_examples(library, sources):
                             input=json.dumps(dict(library=library, sources=sources)),
                             text=True, stdout=subprocess.PIPE, check=True)
     variants = json.loads(result.stdout)
-    formatter = os.environ.get('CLANG_FORMAT') or ROOT / 'build/format-tools/bin/clang-format'
+    cache_home = Path(os.environ.get('XDG_CACHE_HOME', ''))
+    if not cache_home.is_absolute():
+        cache_home = Path.home() / '.cache'
+    formatter = os.environ.get('CLANG_FORMAT') or str(cache_home / 'ziran/format-tools/bin/clang-format')
     if not Path(formatter).is_file():
         formatter = shutil.which('clang-format-19')
     if not formatter:

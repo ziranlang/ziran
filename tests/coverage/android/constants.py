@@ -106,7 +106,10 @@ def main():
         return
     text = generate(rows, pin)
     # clang-format is part of the checked-in generated representation.
-    formatter = os.environ.get('CLANG_FORMAT') or str(ROOT / 'build/format-tools/bin/clang-format')
+    cache_home = Path(os.environ.get('XDG_CACHE_HOME', ''))
+    if not cache_home.is_absolute():
+        cache_home = Path.home() / '.cache'
+    formatter = os.environ.get('CLANG_FORMAT') or str(cache_home / 'ziran/format-tools/bin/clang-format')
     if not Path(formatter).is_file():
         formatter = shutil.which('clang-format-19')
     if not formatter:

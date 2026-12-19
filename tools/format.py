@@ -4,6 +4,7 @@
 import argparse
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -66,12 +67,18 @@ def main():
 
     if native:
         configured = os.environ.get("CLANG_FORMAT")
-        compiler = configured or str(ROOT / "build/format-tools/bin/clang-format")
+        cache_home = Path(os.environ.get("XDG_CACHE_HOME", ""))
+        if not cache_home.is_absolute():
+            cache_home = Path.home() / ".cache"
+        format_tools = cache_home / "ziran/format-tools"
+        compiler = configured or str(format_tools / "bin/clang-format")
         if not Path(compiler).is_file():
             compiler = shutil.which("clang-format-19")
         if not compiler:
-            print("Install clang-format 19: python3 -m venv build/format-tools", file=sys.stderr)
-            print("build/format-tools/bin/pip install -r tools/format-requirements.txt", file=sys.stderr)
+            print("Install clang-format 19: python3 -m venv " +
+                  shlex.quote(str(format_tools)), file=sys.stderr)
+            print(shlex.quote(str(format_tools / "bin/pip")) +
+                  " install -r tools/format-requirements.txt", file=sys.stderr)
             return 1
         version = subprocess.check_output([compiler, "--version"], text=True)
         if "version 19." not in version:

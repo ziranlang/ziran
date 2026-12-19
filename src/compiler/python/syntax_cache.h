@@ -3,6 +3,7 @@
 #include "../../platform/files.h"
 #include "../../zx/sha256.h"
 #include "../../zx/image.h"
+#include "../distribution.h"
 #include "../packages.h"
 
 /* One atomic entry per source and cache kind bounds growth across edits. */
@@ -284,6 +285,11 @@ static int script_entry(PythonScript *script, PythonCacheEntry *cache, int publi
   zx_sha256_update(&hash, script->compiler_root, strlen(script->compiler_root) + 1);
   zx_sha256_update(&hash, source->path, strlen(source->path));
   python_cache_identity(&hash, &compiler);
+  /* The linked image carries the distribution descriptor, so its build
+     inputs are part of the identity; a changed edition must miss. */
+  const char *edition = distribution_edition();
+  zx_sha256_update(&hash, edition, strlen(edition) + 1);
+  zx_sha256_update(&hash, distribution_capability("waltPay") ? "1" : "0", 2);
   zx_sha256_finish(hash, cache->key);
   char id[65];
   zx_sha256_hex(source->path, strlen(source->path), id);

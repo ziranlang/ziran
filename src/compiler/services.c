@@ -988,7 +988,15 @@ int driver_services(Driver *d, const char *target, const char *output,
 
 int driver_standalone(Driver *d) {
   const ZxProgram *p = &d->runtime->program;
-  return p->view < 0 && !p->resource_count && !service_names(d).heap->length &&
+  /* The distribution descriptor rides in every emitted image and is
+     rebuilt from build inputs alone, so it does not block a cached run. */
+  uint32_t resources = p->resource_count;
+  for (uint32_t i = 0; i < p->resource_count; i++) {
+    if (!strcmp(p->resources[i].mime, "application/vnd.ziran.distribution+json")) {
+      resources--;
+    }
+  }
+  return p->view < 0 && !resources && !service_names(d).heap->length &&
          !driver_has_natives(d);
 }
 

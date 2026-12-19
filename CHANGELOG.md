@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Build compiled and interpreted frames with the shared untyped entry when a
+  function's every parameter accepts any value, skipping the per-call
+  parameter loop and by-value frame copy in the checked entry.
+
 - Keep Lua binary chunks loadable by preserving their module and host-library
   references, and allocate the loaded chunk's globals.
 

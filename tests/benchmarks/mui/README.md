@@ -8,9 +8,10 @@ env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
   HARMONY_DESKTOP_RECOVERY=0 xvfb-run -a npm run bench:mui -- --json /tmp/mui-benchmarks.json
 ```
 
-Use `--parity-only` instead of `--json …` to run every interaction once on both
-runtimes without producing a report. A failed assertion, missing import, page
-error, timeout or invalid sample stops the run.
+Use `--build-only` to stop after both type-checks and every build, without
+starting a browser. Use `--parity-only` instead of `--json …` to run every
+interaction once on both runtimes without producing a report. A failed
+assertion, missing import, page error, timeout or invalid sample stops the run.
 
 ## Shared source
 

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-18",
+  "document": "273096 chars, 120 levels, number-heavy (240 cell triples + 40-element route per level), 5 decode rounds per run",
+  "conditions": "interleaved base/candidate pairs, one run each side per pair, same session; machine load average ~26-28 (miner load inflates both sides equally)",
+  "correctness_gate": "checksum=970 identical base vs candidate every run",
+  "baseline_first_runs_separate": [5737, 5755, 5863, 5524],
+  "cand1_separate": [5218, 5561, 5391, 6109],
+  "interleaved": {
+    "cand1_scan_number_integer_outparam": {
+      "pairs_ms": [[5366, 5503], [5443, 5218], [5669, 5319]],
+      "note": "base vs cand1; -2.3% median, one pair flipped - marginal"
+    },
+    "cand2_short_integer_direct_parse": {
+      "pairs_ms": [[5568, 3230], [5575, 3276], [5573, 3359], [5341, 3266]],
+      "note": "base vs cand2 (cand1 + skip span/rope/as_number for <=15-digit pure-integer literals); -41.3% median, all pairs consistent"
+    }
+  }
+}

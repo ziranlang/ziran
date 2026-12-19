@@ -1,0 +1,104 @@
+diff -ru '--exclude=zx-package.json' '--exclude=build' json-module-base/reader.h json-module/reader.h
+--- json-module-base/reader.h	2026-12-16 14:32:01.905815171 -0300
++++ json-module/reader.h	2026-12-18 22:33:36.147813245 -0300
+@@ -133,21 +133,22 @@
+       /* Extension spellings must precede number parsing, e.g. -Infinity. */
+     } else {
+       double start = at;
+-      if (!zx_json_scan_number(text, length, &at)) {
++      int integer;
++      if (!zx_json_scan_number(text, length, &at, &integer)) {
+         diagnostic = zx_json_scan_error(ZX_JSON_VALUE, at);
+         goto invalid;
+       }
+-      zx_value raw = zx_json_span(text, start, at);
+-      int integer = 1;
+-      for (double i = start; i < at; i++) {
+-        double unit = zxv_char_code(text, i);
+-        if (unit == 46 || unit == 101 || unit == 69) {
+-          integer = 0;
+-        }
++      double number;
++      if (integer && zx_json_simple_integer(text, start, at, &number)) {
++        /* A short pure-integer literal is exactly representable, so its
++           value skips the string round trip through the rope. */
++        value = zxv_number(number);
++      } else {
++        zx_value raw = zx_json_span(text, start, at);
++        value = zx_json_read_callback(options->on_number)
++                    ? zxv_call2(options->on_number, raw, zxv_boolean(integer))
++                    : zxv_number(zxv_as_number(raw));
+       }
+-      value = zx_json_read_callback(options->on_number)
+-                  ? zxv_call2(options->on_number, raw, zxv_boolean(integer))
+-                  : zxv_number(zxv_as_number(raw));
+     }
+     while (depth) {
+       ZxJsonReadFrame *frame = &frames[depth - 1];
+diff -ru '--exclude=zx-package.json' '--exclude=build' json-module-base/scan.h json-module/scan.h
+--- json-module-base/scan.h	2026-12-16 14:03:38.322458931 -0300
++++ json-module/scan.h	2026-12-18 22:33:48.137851700 -0300
+@@ -108,7 +108,37 @@
+   return 1;
+ }
+ 
+-static int zx_json_scan_number(zx_value text, double length, double *at) {
++/* A span of at most fifteen ASCII digits with an optional sign is exactly
++   representable as a double, so callers may accumulate it without the
++   correctly-rounded string conversion. Returns 0 when the span uses any
++   other spelling. */
++static int zx_json_simple_integer(zx_value text, double start, double end,
++                                  double *number) {
++  double cursor = start;
++  int sign = 0;
++  if (cursor < end && zx_json_scan_unit(text, cursor, end) == 45) {
++    sign = 1;
++    cursor++;
++  }
++  double digits = end - cursor;
++  if (digits < 1 || digits > 15) {
++    return 0;
++  }
++  double value = 0;
++  for (; cursor < end; cursor++) {
++    double unit = zx_json_scan_unit(text, cursor, end);
++    if (unit < 48 || unit > 57) {
++      return 0;
++    }
++    value = value * 10 + (unit - 48);
++  }
++  *number = sign ? -value : value;
++  return 1;
++}
++
++static int zx_json_scan_number(zx_value text, double length, double *at,
++                               int *integer) {
++  *integer = 1;
+   double cursor = *at;
+   if (zx_json_scan_unit(text, cursor, length) == 45) {
+     cursor++;
+@@ -125,6 +155,7 @@
+   }
+   if (zx_json_scan_unit(text, cursor, length) == 46 &&
+       zx_json_scan_digit(zx_json_scan_unit(text, cursor + 1, length))) {
++    *integer = 0;
+     cursor += 2;
+     while (zx_json_scan_digit(zx_json_scan_unit(text, cursor, length))) {
+       cursor++;
+@@ -138,6 +169,7 @@
+       exponent++;
+     }
+     if (zx_json_scan_digit(zx_json_scan_unit(text, exponent, length))) {
++      *integer = 0;
+       do {
+         exponent++;
+       } while (zx_json_scan_digit(zx_json_scan_unit(text, exponent, length)));
+@@ -180,7 +212,7 @@
+     } else if (!zx_json_scan_literal(text, length, &at, "true") &&
+                !zx_json_scan_literal(text, length, &at, "false") &&
+                !zx_json_scan_literal(text, length, &at, "null") &&
+-               !zx_json_scan_number(text, length, &at)) {
++               !zx_json_scan_number(text, length, &at, &(int){0})) {
+       return zx_json_scan_error(ZX_JSON_VALUE, at);
+     }
+     while (depth) {

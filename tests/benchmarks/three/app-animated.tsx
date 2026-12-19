@@ -22,11 +22,14 @@ export function App() {
         camera={{ position: [0, 0.6, 4], fov: 50 }}
         style={{ width: 640, height: 360, display: "block" }}
       >
-        <Driver tick={() => setFrame((f) => Math.min(f + 1, FREEZE))} />
+        <Driver tick={() => setFrame((f: number) => Math.min(f + 1, FREEZE))} />
         <color attach="background" args={["#20232a"]} />
         <ambientLight intensity={0.6} />
         <directionalLight position={[2, 3, 4]} intensity={2.2} />
-        <mesh rotation={[0, move * STEP, 0]} onClick={() => setClicks((c) => c + 1)}>
+        <mesh
+          rotation={[0, move * STEP, 0]}
+          onClick={() => setClicks((c: number) => c + 1)}
+        >
           <boxGeometry args={[1.4, 1.4, 1.4]} />
           <meshStandardMaterial
             color={clicks % 2 ? "gold" : "orange"}

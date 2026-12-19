@@ -5,7 +5,9 @@ import { App } from "__APP__";
 
 const render = createRoot(App);
 export default (
-  <main id="root" className="three">
-    {render()}
-  </main>
+  <window>
+    <main id="root" className="three">
+      {render()}
+    </main>
+  </window>
 );

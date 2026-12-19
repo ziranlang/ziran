@@ -452,6 +452,15 @@ def remainder(options, budget):
     print(now(), 'verified', receipt, flush=True)
 
 
+def copy_captured_folder(source, work, folder):
+    """Copy one captured input tree under work, keeping each path relative to
+    the tree's own root so the manifest recorded at capture time still
+    matches after the copy."""
+    for path in sorted((source / folder).rglob('*')):
+        if path.is_file():
+            copy_file(path, work / folder / path.relative_to(source / folder))
+
+
 def remeasure_targets(indices, errored):
     """Validate a --indices selection for a remeasure: a nonempty,
     duplicate-free subset of the source capture's errored rows. Rows outside
@@ -545,9 +554,7 @@ def remeasure(options, budget):
     for case in cases:
         copy_file(source / case['wasm'], work / case['wasm'])
     for folder in ['sdk', 'external-host-inputs']:
-        for path in sorted((source / folder).rglob('*')):
-            if path.is_file():
-                copy_file(path, work / folder / path.relative_to(source))
+        copy_captured_folder(source, work, folder)
     wasm2c = retained / 'tooling/node_modules/.bin/wasm2c'
 
     def verify():

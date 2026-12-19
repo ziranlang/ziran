@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Follow reachable guest calls when checking cleverWASM external workloads.
+  An unproven execution path now excludes the sample from scoring.
+
 - Accept canonical quiet NaN constants in the cleverWASM adapter. This fixes
   the matrix solver crash while retaining checks for unsupported NaN payloads.
 

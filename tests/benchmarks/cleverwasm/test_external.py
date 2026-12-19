@@ -113,6 +113,18 @@ class ResolutionTest(unittest.TestCase):
         self.assertIsNone(result['guest_implementation_inlined'])
         self.assertIn('unproven', result['guest_implementation_proof'])
 
+    def test_unreachable_guest_call_is_unproven(self):
+        for target in (0, 2, -1):
+            with self.subTest(target=target):
+                self.functions[7]['blocks'][0]['instructions'] = [jump(target)]
+                result = self.resolve({2: 8, 7: 8})
+                self.assertIsNone(result['guest_implementation_inlined'])
+
+    def test_call_after_a_terminator_is_unproven(self):
+        self.functions[7]['blocks'][1]['instructions'].insert(0, jump(0))
+        result = self.resolve({2: 8, 7: 8})
+        self.assertIsNone(result['guest_implementation_inlined'])
+
     def test_extra_call_is_unproven(self):
         self.functions[7] = body(7, 'bench_call', 6, calls=[8, 8])
         result = self.resolve({2: 8, 7: 8})
@@ -182,7 +194,7 @@ class RetainedDataTest(unittest.TestCase):
         self.assertEqual(result['external_export_entries'], 8)
         self.assertEqual(result['external_wrapper_entries'], 8)
         if result['original_guest_entries'] == 0:
-            self.assertIn(result['guest_implementation_inlined'], (True, None))
+            self.assertIs(result['guest_implementation_inlined'], True)
         else:
             self.assertFalse(result['guest_implementation_inlined'])
 

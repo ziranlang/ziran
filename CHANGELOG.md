@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Restore the Shovey benchmark charts and campaign breakdown. The December 17
+  report keeps its original bytes and shows which build was measured.
+
 - Mount the Material UI benchmark apps in ZX windows and serve the generated
   native module and WebAssembly files. The download totals now include both
   files when the compiler emits them.

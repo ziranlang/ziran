@@ -83,6 +83,12 @@ try {
   assert.equal(await page.locator("#application-metrics > details").count(), 26);
   assert.equal(await page.locator("#game-profile .pairs button").count(), 7);
   assert.equal(await page.locator("#campaign-level option").count(), 176);
+  const format = data.artifacts.zx.image.format;
+  assert.ok((await page.textContent("#platform-note")).includes(`${format} AOT`));
+  assert.equal(
+    (await page.textContent("#suite")).includes("Archived"),
+    format !== "ZX01"
+  );
   assert.match(
     await page.textContent("#game-result"),
     new RegExp(
@@ -116,6 +122,7 @@ try {
       new RegExp(`Run ${i + 1}`)
     );
   }
+  await page.locator("#gui-apps .gui-app table").first().waitFor({ state: "attached" });
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     assert.ok(

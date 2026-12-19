@@ -18,13 +18,22 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def verify_reports(report_bytes, phase_bytes):
+def verify_reports(report_bytes, phase_bytes, *, saved=False):
     report = json.loads(report_bytes)
     phases = json.loads(phase_bytes)
+    digest = hashlib.sha256(report_bytes).hexdigest()
+    require(phases['report_sha256'] == digest, 'Phase parent SHA does not match scored bytes')
+    # Only the original, immutable December 17 site evidence uses the old name.
+    # Fresh captures and artifact verification always require the current format.
+    archived = saved and digest == 'd643d8846984608576750de1d4e5f9dc46f26ba0db8cd415a4a0836be2f1d2d8'
+    image_format = 'ZX04' if archived else 'ZX01'
     require(report['schema'] == 1 and report['application']['id'] == 'shovey', 'Not a Shovey schema-1 report')
     require(report['validation']['passed'] is True, 'Scored workload did not validate')
     score = report['performance']
-    require(score['pairs'] == 7 and score['configuration'] == 'zx01-aot', 'Expected seven ZX01 AOT pairs')
+    require(score['pairs'] == 7 and score['configuration'] == image_format.lower() + '-aot',
+            f'Expected seven {image_format} AOT pairs')
+    require(all(report['artifacts']['zx'][name]['format'] == image_format for name in ('image', 'bench_image')),
+            'Image format differs from scored configuration')
     metrics = report['metrics']
     require(len(metrics) == len({m['id'] for m in metrics}) == 26, 'Expected 26 distinct metrics')
     runs = report['scenarios'][0]['runs']
@@ -56,7 +65,6 @@ def verify_reports(report_bytes, phase_bytes):
         require(process[side] == [round(row['seconds'] * 1000, 4) for row in runs[side]], 'Process chart samples differ from scored launches')
     execution = report['participants']['zx']['execution']
     require(execution['tier'] == 'compiled' and execution['interpreted'] == 0 and execution['compiled'] > 0, 'Scored code was not fully compiled')
-    require(phases['report_sha256'] == hashlib.sha256(report_bytes).hexdigest(), 'Phase parent SHA does not match scored bytes')
     require(phases['rows_sha256'] == board_hash, 'Phase final boards differ')
     require(phases['harness_sha256'] == report['inputs']['harness']['shovey/phases.py'], 'Phase harness differs')
     require(phases['unit'] == 'ms' and phases['columns'] == ['setup', 'actions', 'encode', 'print', 'other', 'total'], 'Unexpected phase columns')
@@ -71,7 +79,7 @@ def verify_reports(report_bytes, phase_bytes):
         writes[side] = median(sum(move['write'] for move in row['moves_ms']) for row in series)
         without_writes[side] = median(row['seconds'] * 1000 - sum(move['write'] for move in row['moves_ms']) for row in series)
     return {
-        'report_sha256': hashlib.sha256(report_bytes).hexdigest(),
+        'report_sha256': digest,
         'phases_sha256': hashlib.sha256(phase_bytes).hexdigest(),
         'performance': score,
         'move_writes_ms': writes,

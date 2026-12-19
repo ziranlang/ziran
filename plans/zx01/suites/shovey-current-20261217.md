@@ -1,10 +1,12 @@
-# Shovey: current ZX01 AOT versus stock LÖVE, 17 December 2026
+# Shovey: archived ZX04 AOT versus stock LÖVE, 17 December 2026
 
-The new full seven-pair rendered comparison measured **716.044 ms for ZX01 AOT and 1,536.698 ms for stock LÖVE 11.5 with LuaJIT: 2.146094×**. The **2× target is met in this capture**. Twice the ZX01 median is 104.610 ms below the LÖVE median, leaving 52.305 ms of ZX01 headroom against this batch’s 768.349 ms target budget.
+This historical capture predates the ZX01 rename. The raw downloads retain the original image labels, filenames and digests. These timings describe the 17 December build only.
+
+The seven-pair rendered comparison measured **716.044 ms for ZX04 AOT and 1,536.698 ms for stock LÖVE 11.5 with LuaJIT: 2.146094×**. The **2× target is met in this capture**. Twice the ZX04 median is 104.610 ms below the LÖVE median, leaving 52.305 ms of ZX04 headroom against this batch’s 768.349 ms target budget.
 
 The [scored JSON](../../../site/assets/shovey-benchmarks-linux.json) records all 26 metrics and seven alternating pairs. All 14 rendered launches passed the identical checkpoints, completed 51 moves at cell 226, won Classic 1, and drew 75 result frames within 176 total frames. LuaJIT was active in every stock launch. Both participants also won all 176 campaign levels with identical serialized final boards in each of seven separate campaign launches. No pair was discarded; the slower first pair remains included.
 
-| Median per run, milliseconds                | ZX01 AOT | Stock LÖVE |
+| Median per run, milliseconds                | ZX04 AOT | Stock LÖVE |
 | ------------------------------------------- | -------: | ---------: |
 | Launch to exit, scored                      |  716.044 |  1,536.698 |
 | Process CPU                                 |  635.022 |  1,021.649 |
@@ -22,7 +24,7 @@ Subtracting each run’s measured move-write spans before taking medians gives *
 
 The [separate phase JSON](../../../site/assets/shovey-phases-linux.json) links to the scored JSON by its exact SHA-256. Both sides receive the same five monotonic timer reads per level. These launches are separate from the uninstrumented campaign series. Each column has its own median, so column medians need not sum to the total median.
 
-| Phase, milliseconds | ZX01 AOT | Stock LÖVE | Extra time on ZX01 |
+| Phase, milliseconds | ZX04 AOT | Stock LÖVE | Extra time on ZX04 |
 | ------------------- | -------: | ---------: | -----------------: |
 | Board setup         |   44.313 |      9.773 |             34.540 |
 | Actions             |  118.180 |     29.315 |             88.865 |
@@ -31,7 +33,7 @@ The [separate phase JSON](../../../site/assets/shovey-phases-linux.json) links t
 | Other process time  |  130.388 |    168.519 |            -38.130 |
 | Total               |  338.173 |    214.455 |            123.717 |
 
-Actions remain the largest measured CPU gap, followed by encoding and board setup. The unrendered campaign remains slower on ZX01, 340.516 versus 213.230 ms. Campaign and atlas JSON parsing are also slower. The rendered launch-to-exit win does not establish faster game logic, and cleverWASM or native-leaf gains do not predict Shovey speed.
+Actions remain the largest measured CPU gap, followed by encoding and board setup. The unrendered campaign remains slower on ZX04, 340.516 versus 213.230 ms. Campaign and atlas JSON parsing are also slower. The rendered launch-to-exit win does not establish faster game logic, and cleverWASM or native-leaf gains do not predict Shovey speed.
 
 The separate launch-thread CPU diagnostic retained 111 samples and 320 timer overruns: 28 samples were in libc, 27 in the AOT program, 19 in provider `272c2cf784d3ff472c86df9c3f646d183f159261b0a96ed3d989588bc0b0bdb8.so`, 14 in LLVM and 9 in the runner. This sparse profile excludes blocked time, other threads and teardown; it cannot support precise function-time percentages. The diagnostic allocated 127,998 objects and accounted for 26,853,070 bytes; 11 collections took 11.213 ms. These counters describe that replay, not every scored launch.
 
@@ -63,7 +65,7 @@ The capture began at root revision `a4bb7effd60c0920cc308654cd9fe99e65bcc092`; a
 | After-score and after-phase manifests | `16bdbf2fa67fe9c7346c0bfc58d51f622e06e66b8f6425375c26656973b54344` |
 | Compiler                              | `517cb8323c3b001bca0ef0e592227946d0ff98bb1d0093f7f76e33868f59aaae` |
 | Runner                                | `3d02603d2f20d5fde07ddc3f399c57744c1b8f57c6e3ef66eea8e8419bde7a5b` |
-| Scored ZX01 image                     | `3295df8541fae30197023043232984be700df923d5736dfd4eac1c0c0d47ec41` |
+| Scored ZX04 image                     | `3295df8541fae30197023043232984be700df923d5736dfd4eac1c0c0d47ec41` |
 | Scored AOT code                       | `f10352075a7831d54627bd435bf1ca18194f3728acb5ad769caf897988b50a7f` |
 | Stock LÖVE executable                 | `00ad4c630ff3f7c3caff9fa7bf34ebade2f6bcac672afdc2a07a4a5bfe04d28a` |
 | Stock LÖVE game archive               | `880ef253c9271e365e905e678b9675f88dbefa2e522349d6801bd81f729372ab` |

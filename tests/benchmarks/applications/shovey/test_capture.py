@@ -2,6 +2,7 @@
 """Check publication guards against real historical evidence and corruptions."""
 
 import copy
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -24,8 +25,24 @@ class EvidenceChecks(unittest.TestCase):
         cls.report = json.loads(cls.raw)
 
     def test_real_saved_pair(self):
-        result = verify.verify_reports(self.raw, self.phase_raw)
+        result = verify.verify_reports(self.raw, self.phase_raw, saved=True)
         self.assertEqual(result['performance']['pairs'], 7)
+
+    def test_archived_measurements_cannot_be_a_new_capture(self):
+        if self.report['performance']['configuration'] == 'zx04-aot':
+            with self.assertRaisesRegex(ValueError, 'ZX01 AOT'):
+                verify.verify_reports(self.raw, self.phase_raw)
+
+    def reject_changed_report(self, report, reason):
+        # Exercise the semantic checks independently of the exact-byte check.
+        report['performance']['configuration'] = 'zx01-aot'
+        for key in ('image', 'bench_image'):
+            report['artifacts']['zx'][key]['format'] = 'ZX01'
+        raw = json.dumps(report).encode()
+        phases = json.loads(self.phase_raw)
+        phases['report_sha256'] = hashlib.sha256(raw).hexdigest()
+        with self.assertRaisesRegex(ValueError, reason):
+            verify.verify_reports(raw, json.dumps(phases).encode())
 
     def test_real_header_preflight(self):
         headers = run.luajit_headers()
@@ -55,8 +72,7 @@ class EvidenceChecks(unittest.TestCase):
         for side, field, value in [('zx', 'game', {}), ('love', 'jit_enabled', False)]:
             report = copy.deepcopy(self.report)
             report['scenarios'][0]['runs'][side][1][field] = value
-            with self.assertRaises(ValueError):
-                verify.verify_reports(json.dumps(report).encode(), self.phase_raw)
+            self.reject_changed_report(report, 'checkpoint' if side == 'zx' else 'LuaJIT')
 
     def test_partial_metrics_and_wrong_score(self):
         for change in ('metrics', 'score'):
@@ -65,8 +81,7 @@ class EvidenceChecks(unittest.TestCase):
                 report['metrics'].pop()
             else:
                 report['performance']['median_us']['zx'] += 1
-            with self.assertRaises(ValueError):
-                verify.verify_reports(json.dumps(report).encode(), self.phase_raw)
+            self.reject_changed_report(report, '26 distinct metrics' if change == 'metrics' else 'score field')
 
     def test_changed_source_and_tool_are_rejected(self):
         snapshot = {'files': {'x': 'old'}, 'libraries': {}, 'luajit': {}, 'environment': {},

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Mount the Material UI benchmark apps in ZX windows and serve the generated
+  native module and WebAssembly files. The download totals now include both
+  files when the compiler emits them.
+
 - Serve native-module web resources and line-buffer standalone web stdout.
   A web build with native providers now loads in Chromium: the core
   benchmark serves `client.wasm` and `client-native-module.mjs`, and C

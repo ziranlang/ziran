@@ -162,10 +162,14 @@ function build(app: App, manifest: Manifest, tmp: string) {
     path.join(dir, "mui.html"),
     '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Benchmark</title><body><div id="root"></div><script src="mui.js"></script></body></html>'
   );
+  const zxFiles = ["zx.html", "zx.js", "zx-web.zx"];
+  if (fs.existsSync(path.join(dir, "zx-native-module.mjs"))) {
+    zxFiles.push("zx-native-module.mjs", "zx.wasm");
+  }
   return {
     app,
     sha256: sha256(original),
-    zx: artifacts(dir, ["zx.html", "zx.js", "zx-web.zx"], assets),
+    zx: artifacts(dir, zxFiles, assets),
     mui: artifacts(dir, ["mui.html", "mui.js"], assets)
   };
 }

@@ -5,7 +5,9 @@ import { App } from "__APP__";
 
 const render = createRoot(App);
 export default (
-  <main id="root" className="mui">
-    {render()}
-  </main>
+  <window>
+    <main id="root" className="mui">
+      {render()}
+    </main>
+  </window>
 );

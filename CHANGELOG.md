@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Read short Lua argument lists directly, including empty and expanded
+  return values. Keep typed argument conversion and callable tables intact.
+
 - Handle numeric Lua arithmetic and comparisons directly. Preserve numeric
   string conversion, NaN ordering and custom table operators.
 

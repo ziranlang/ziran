@@ -44,6 +44,17 @@ class EvidenceChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, reason):
             verify.verify_reports(raw, json.dumps(phases).encode())
 
+    def test_output_paths_apply_the_same_publication_guards(self):
+        for flag in ('--json', '--output'):
+            for path, reason in ((run.DEFAULT_JSON, 'public report needs seven pairs'),
+                                 ('private.json', '--runs must be positive')):
+                with self.subTest(flag=flag, path=path):
+                    result = subprocess.run(
+                        [sys.executable, '-B', run.__file__, flag, str(path), '--runs', '0'],
+                        capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn(reason, result.stderr)
+
     def test_real_header_preflight(self):
         headers = run.luajit_headers()
         self.assertTrue(headers['headers'])

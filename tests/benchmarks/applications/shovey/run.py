@@ -789,7 +789,7 @@ def performance(runs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=int, default=7)
-    parser.add_argument("--json", type=Path, default=DEFAULT_JSON)
+    parser.add_argument("--json", "--output", type=Path, default=DEFAULT_JSON)
     parser.add_argument("--keep", action="store_true",
                         help="keep the scratch tree under TMPDIR for debugging")
     tier = parser.add_mutually_exclusive_group()

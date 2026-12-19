@@ -14,7 +14,7 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="styles.css?v=f747ff90f05d" />
-    <script defer src="assets/gallery.js?v=5d05a1b9dc8c"></script>
+    <script defer src="assets/gallery.js?v=0600a7e78e29"></script>
     <script defer src="assets/ui.js?v=132c9afdaa61"></script>
     <style>
       :root {
@@ -530,7 +530,7 @@
             <div
               class="preview"
               data-view="react"
-              data-runtime="/assets/framework-runtime/react-tsx-gallery.js?v=d5a69666b75c"
+              data-runtime="/assets/framework-runtime/react-tsx-gallery.js?v=d58e2615c92d"
               data-title="React"
             >
               <span role="status">Loading preview…</span>
@@ -600,7 +600,7 @@
                 aria-labelledby="ui-code-react-tsx"
                 tabindex="0"
               >
-                <pre><code class="language-tsx">import { createRoot, useState } from &quot;../../modules/react&quot;;
+                <pre><code class="language-tsx">import { createRoot, useState } from &quot;ziran/react&quot;;
 
 function Poll() {
   const [tea, setTea] = useState(0);
@@ -687,7 +687,7 @@ export default (
                 hidden
               >
                 <pre><code class="language-lua">--!view
-local react = require(&quot;../../modules/react&quot;)
+local react = require(&quot;ziran/react&quot;)
 local function element(tag, props, ...)
   return react.createElement(tag, table.torecord(props), table.array(...))
 end
@@ -727,7 +727,7 @@ return element(&quot;window&quot;, { title = &quot;Morning poll&quot;, w = 520, 
               >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
-#define REACT(name) zx_import(&quot;../../modules/react&quot;, #name)
+#define REACT(name) zx_import(&quot;ziran/react&quot;, #name)
 #define element(tag, props, children)                                                  \
   zx_call(REACT(createElement), tag, props, children)
 
@@ -804,7 +804,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="Showcase"
-              data-runtime="/assets/mui-runtime/mui-gallery.js?v=32cb6c2a97a3"
+              data-runtime="/assets/mui-runtime/mui-gallery.js?v=42fb1d3c5462"
               data-title="MUI"
             >
               <span role="status">Loading preview…</span>
@@ -1058,7 +1058,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="Wave"
-              data-runtime="/assets/cui-runtime/cui-gallery.js?v=3d5da74da5e6"
+              data-runtime="/assets/cui-runtime/cui-gallery.js?v=d5bd8bf7114d"
               data-title="CUI"
             >
               <span role="status">Loading preview…</span>
@@ -1312,7 +1312,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="three"
-              data-runtime="/assets/framework-runtime/three-tsx-gallery.js?v=a7e486a6bd1d"
+              data-runtime="/assets/framework-runtime/three-tsx-gallery.js?v=ec888428b6f2"
               data-title="Three.js"
             >
               <span role="status">Loading preview…</span>
@@ -1382,8 +1382,8 @@ Value zx_view(void) {
                 aria-labelledby="ui-code-three-tsx"
                 tabindex="0"
               >
-                <pre><code class="language-tsx">import * as THREE from &quot;../../modules/three/three&quot;;
-import { Canvas } from &quot;../../modules/three/fiber&quot;;
+                <pre><code class="language-tsx">import * as THREE from &quot;ziran/three/three&quot;;
+import { Canvas } from &quot;ziran/three/fiber&quot;;
 
 const scene = new THREE.Scene();
 const stack = new THREE.Group();
@@ -1487,8 +1487,8 @@ export default (
                 hidden
               >
                 <pre><code class="language-lua">--!view
-local three = require(&quot;../../modules/three/three&quot;)
-local fiber = require(&quot;../../modules/three/fiber&quot;)
+local three = require(&quot;ziran/three/three&quot;)
+local fiber = require(&quot;ziran/three/fiber&quot;)
 local scene = three.Scene()
 local stack = three.Group()
 local light = three.DirectionalLight(&quot;#fff6e6&quot;, 3)
@@ -1537,7 +1537,7 @@ return table.torecord {
               >
                 <pre><code class="language-c">#include &lt;zx.h&gt;
 
-#define THREE(name) zx_import(&quot;../../modules/three/three&quot;, #name)
+#define THREE(name) zx_import(&quot;ziran/three/three&quot;, #name)
 
 static int spinning = 1;
 static double last, angle;
@@ -1573,7 +1573,7 @@ Value zx_view(void) {
   }
 
   Value camera = zx_props(&quot;position&quot;, zx_list(0, 2.4, 4.5), &quot;fov&quot;, 40);
-  Value canvas = zx_call(zx_import(&quot;../../modules/three/fiber&quot;, &quot;Canvas&quot;),
+  Value canvas = zx_call(zx_import(&quot;ziran/three/fiber&quot;, &quot;Canvas&quot;),
                          zx_props(&quot;style&quot;, &quot;height:320px;display:block&quot;, &quot;camera&quot;,
                                   camera, &quot;onClick&quot;, toggle, &quot;onFrame&quot;,
                                   zx_bind(frame, stack), &quot;children&quot;, zx_list(scene)));
@@ -1614,7 +1614,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="love"
-              data-runtime="/assets/framework-runtime/love-ts-gallery.js?v=9f3c915fda17"
+              data-runtime="/assets/framework-runtime/love-ts-gallery.js?v=f742a7dfb4e5"
               data-title="LÖVE"
             >
               <span role="status">Loading preview…</span>
@@ -1684,7 +1684,7 @@ Value zx_view(void) {
                 aria-labelledby="ui-code-love-ts"
                 tabindex="0"
               >
-                <pre><code class="language-ts">import { graphics, open, run, window } from &quot;../../modules/love/love&quot;;
+                <pre><code class="language-ts">import { graphics, open, run, window } from &quot;ziran/love/love&quot;;
 
 let angle = 0;
 let speed = 1;
@@ -1728,7 +1728,7 @@ export function main() {
                 tabindex="0"
                 hidden
               >
-                <pre><code class="language-js">import { graphics, open, run, window } from &quot;../../modules/love/love&quot;;
+                <pre><code class="language-js">import { graphics, open, run, window } from &quot;ziran/love/love&quot;;
 
 let angle = 0;
 let speed = 1;
@@ -1812,7 +1812,7 @@ end</code></pre>
                 <pre><code class="language-c">#include &lt;math.h&gt;
 #include &lt;zx.h&gt;
 
-#define LOVE(name) zx_import(&quot;../../modules/love/love&quot;, #name)
+#define LOVE(name) zx_import(&quot;ziran/love/love&quot;, #name)
 #define graphics(name, ...) zx_call(zx_get(LOVE(graphics), #name), __VA_ARGS__)
 
 static double angle;
@@ -1887,7 +1887,7 @@ int main(void) {
             <div
               class="preview"
               data-view="xterm"
-              data-runtime="/assets/framework-runtime/xterm-tsx-gallery.js?v=35ecb7e9c7f1"
+              data-runtime="/assets/framework-runtime/xterm-tsx-gallery.js?v=90fd956e4030"
               data-title="xterm.js"
             >
               <span role="status">Loading preview…</span>
@@ -1957,7 +1957,7 @@ int main(void) {
                 aria-labelledby="ui-code-xterm-tsx"
                 tabindex="0"
               >
-                <pre><code class="language-tsx">import { Terminal, unicode15 } from &quot;../../modules/terminal/xterm&quot;;
+                <pre><code class="language-tsx">import { Terminal, unicode15 } from &quot;ziran/terminal/xterm&quot;;
 
 const terminal = new Terminal({
   allowProposedApi: true,
@@ -2110,7 +2110,7 @@ export default (
                 hidden
               >
                 <pre><code class="language-lua">--!view
-local xterm = require(&quot;../../modules/terminal/xterm&quot;)
+local xterm = require(&quot;ziran/terminal/xterm&quot;)
 local terminal = xterm.Terminal(table.torecord({
   allowProposedApi = true,
   cols = 34, rows = 9, scrollback = 80, fontSize = 14,
@@ -2234,14 +2234,14 @@ static Value button(const char *id, const char *label, Value click) {
 }
 
 Value zx_view(void) {
-  Value create = zx_import(&quot;../../modules/terminal/xterm&quot;, &quot;Terminal&quot;);
+  Value create = zx_import(&quot;ziran/terminal/xterm&quot;, &quot;Terminal&quot;);
   Value theme =
       zx_props(&quot;foreground&quot;, &quot;#dfebe8&quot;, &quot;background&quot;, &quot;#101e25&quot;, &quot;cursor&quot;, &quot;#78e8bb&quot;);
   Value terminal =
       zx_call(create, zx_props(&quot;allowProposedApi&quot;, zx_bool(1), &quot;cols&quot;, 34, &quot;rows&quot;, 9,
                                &quot;scrollback&quot;, 80, &quot;fontSize&quot;, 14, &quot;theme&quot;, theme));
   Value unicode = zx_get(terminal, &quot;unicode&quot;);
-  Value provider = zx_import(&quot;../../modules/terminal/xterm&quot;, &quot;unicode15&quot;);
+  Value provider = zx_import(&quot;ziran/terminal/xterm&quot;, &quot;unicode15&quot;);
   zx_method(unicode, &quot;register&quot;, provider);
   zx_set(unicode, &quot;activeVersion&quot;, zx_get(provider, &quot;version&quot;));
   zx_call(zx_get(terminal, &quot;onData&quot;), zx_bind(input, terminal));
@@ -2292,7 +2292,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="raylib"
-              data-runtime="/assets/framework-runtime/raylib-ts-gallery.js?v=5c9ab15874ca"
+              data-runtime="/assets/framework-runtime/raylib-ts-gallery.js?v=f52124ba0a49"
               data-title="raylib"
             >
               <span role="status">Loading preview…</span>
@@ -2382,7 +2382,7 @@ Value zx_view(void) {
                 aria-labelledby="ui-code-raylib-ts"
                 tabindex="0"
               >
-                <pre><code class="language-ts">import { Raylib } from &quot;../../modules/raylib/raylib.c&quot;;
+                <pre><code class="language-ts">import { Raylib } from &quot;ziran/raylib/raylib.c&quot;;
 
 export function sample(step: number) {
   return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0);
@@ -2395,7 +2395,7 @@ export function sample(step: number) {
                 tabindex="0"
                 hidden
               >
-                <pre><code class="language-js">import { Raylib } from &quot;../../modules/raylib/raylib.c&quot;;
+                <pre><code class="language-js">import { Raylib } from &quot;ziran/raylib/raylib.c&quot;;
 
 export function sample(step) {
   return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0);
@@ -2408,7 +2408,7 @@ export function sample(step) {
                 tabindex="0"
                 hidden
               >
-                <pre><code class="language-lua">local Raylib = require(&quot;../../modules/raylib/raylib.c&quot;).Raylib
+                <pre><code class="language-lua">local Raylib = require(&quot;ziran/raylib/raylib.c&quot;).Raylib
 
 return function(step)
   return Raylib.ColorLerpRGBA(0x153967ff, 0x64efbaff, step / 8.0)
@@ -2487,7 +2487,7 @@ def sample(step):
             <div
               class="preview"
               data-view="raygui"
-              data-runtime="/assets/framework-runtime/raygui-ts-gallery.js?v=a9ce897ba651"
+              data-runtime="/assets/framework-runtime/raygui-ts-gallery.js?v=24b733f07290"
               data-title="raygui"
             >
               <span role="status">Loading preview…</span>
@@ -2577,7 +2577,7 @@ def sample(step):
                 aria-labelledby="ui-code-raygui-ts"
                 tabindex="0"
               >
-                <pre><code class="language-ts">import { Raygui } from &quot;../../modules/raylib/raygui.c&quot;;
+                <pre><code class="language-ts">import { Raygui } from &quot;ziran/raylib/raygui.c&quot;;
 
 export function sample(step: number) {
   Raygui.GuiSetStyle(0, 1, 0x315987ff);
@@ -2595,7 +2595,7 @@ export function sample(step: number) {
                 tabindex="0"
                 hidden
               >
-                <pre><code class="language-js">import { Raygui } from &quot;../../modules/raylib/raygui.c&quot;;
+                <pre><code class="language-js">import { Raygui } from &quot;ziran/raylib/raygui.c&quot;;
 
 export function sample(step) {
   Raygui.GuiSetStyle(0, 1, 0x315987ff);
@@ -2613,7 +2613,7 @@ export function sample(step) {
                 tabindex="0"
                 hidden
               >
-                <pre><code class="language-lua">local Raygui = require(&quot;../../modules/raylib/raygui.c&quot;).Raygui
+                <pre><code class="language-lua">local Raygui = require(&quot;ziran/raylib/raygui.c&quot;).Raygui
 
 return function(step)
   Raygui.GuiSetStyle(0, 1, 0x315987ff)

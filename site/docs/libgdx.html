@@ -389,7 +389,7 @@ ZIRAN_ANDROID_APK=&quot;$PWD/build/petal-catch.apk&quot; \
             source directly.
           </p>
           <pre><code class="language-ts">import { print } from &quot;ziran&quot;;
-import { Rectangle, Vector2 } from &quot;../../modules/gdx/gdx.c&quot;;
+import { Rectangle, Vector2 } from &quot;ziran/gdx/gdx.c&quot;;
 
 export function main() {
   const position = new Vector2(3, 4);
@@ -417,9 +417,9 @@ export function main() {
             <a href="java.html">Java source</a> imports
             <code>com.badlogic.gdx.math.Vector2</code> and
             <code>com.badlogic.gdx.math.Rectangle</code>. Lua uses
-            <code>require("../../modules/gdx/gdx.c")</code> and calls
+            <code>require("ziran/gdx/gdx.c")</code> and calls
             <code>gdx.Vector2(3, 4)</code> and <code>v.len()</code> with dot syntax. C
-            uses <code>zxv_import("../../modules/gdx/gdx.c", "Vector2")</code> and
+            uses <code>zxv_import("ziran/gdx/gdx.c", "Vector2")</code> and
             <code>zxv_call2</code>. Each language calls the same typed C exports. See
             the
             <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/gdx.d.ts"

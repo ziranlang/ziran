@@ -110,17 +110,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 28a00532b</p>
+          <p class="eyebrow">C99 module · 558b07924</p>
           <a
-            href="https://git.waozi.xyz/ziran/http/src/commit/28a00532bccc75ee9a1a73ceb60b58d1b7073b33/validation.h"
+            href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/validation.h"
             >validation.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/http/src/commit/28a00532bccc75ee9a1a73ceb60b58d1b7073b33/zx-package.json"
+            href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/http/commit/28a00532bccc75ee9a1a73ceb60b58d1b7073b33"
+            href="https://git.waozi.xyz/ziran/http/commit/558b079242f17d2015f119459605b9c690899a90"
             >Pinned commit ↗</a
           >
         </div>
@@ -439,7 +439,7 @@ public class Main {
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">2 entries · 8 exports · 10 types</span>
+          <span class="muted">2 entries · 8 exports · 8 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -452,7 +452,7 @@ public class Main {
         <details
           class="entry"
           id="api-text"
-          data-api-search="http/text start, poll, cancel, startbytes, pollbytes, readbytes, executebinary set timeout in milliseconds and maxbytes in bytes. call start, then poll the returned id until done or error. check status even on done, since an http 404 completes the transfer. call cancel to release an outstanding id. for binary gets, call startbytes, wait for pollbytes to report the length, then call readbytes until last is true. use executebinary to send integer bytes from 0 to 255 and receive status, headers and raw bytes in one call. get and head require an empty body. on linux this call blocks the calling thread. in chromium, the program pauses while fetch runs and resumes once, leaving the browser event loop free. android device behavior remains unverified."
+          data-api-search="http/text executebinary, readbytes, pollbytes, startbytes, cancel, poll, start set timeout in milliseconds and maxbytes in bytes. call start, then poll the returned id until done or error. check status even on done, since an http 404 completes the transfer. call cancel to release an outstanding id. for binary gets, call startbytes, wait for pollbytes to report the length, then call readbytes until last is true. use executebinary to send integer bytes from 0 to 255 and receive status, headers and raw bytes in one call. get and head require an empty body. on linux this call blocks the calling thread. in chromium, the program pauses while fetch runs and resumes once, leaving the browser event loop free. android device behavior remains unverified."
           open
         >
           <summary>
@@ -460,8 +460,8 @@ public class Main {
               <code>http/text</code><span class="entry-count">7 exports</span>
             </div>
             <span class="entry-symbols"
-              >start, poll, cancel, startBytes, pollBytes, readBytes,
-              executeBinary</span
+              >executeBinary, readBytes, pollBytes, startBytes, cancel, poll,
+              start</span
             >
           </summary>
           <div class="entry-body">
@@ -481,13 +481,13 @@ public class Main {
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">start: (request: Request) =&gt; Result
-poll: (id: number) =&gt; Result
-cancel: (id: number) =&gt; Result
-startBytes: (request: BinaryRequest) =&gt; BinaryResult
-pollBytes: (id: number) =&gt; BinaryResult
-readBytes: (id: number) =&gt; BinaryResult
-executeBinary: (request: ExecuteBinaryRequest) =&gt; BinaryExecuteResult</code></pre>
+              ><code class="language-typescript">executeBinary: (arg0: ExecuteBinaryRequest) =&gt; BinaryExecuteResult
+readBytes: (arg0: number) =&gt; BinaryResult
+pollBytes: (arg0: number) =&gt; BinaryResult
+startBytes: (arg0: BinaryRequest) =&gt; BinaryResult
+cancel: (arg0: number) =&gt; Result
+poll: (arg0: number) =&gt; Result
+start: (arg0: Request) =&gt; Result</code></pre>
             </div>
             <div class="api-sub">
               <h3>Types</h3>
@@ -501,12 +501,20 @@ export interface BinaryRequest {
   timeout: number;
   maxBytes: number;
 }
-export interface Request extends BinaryRequest {
+export interface Request {
+  url: string;
+  headers: Header[];
+  timeout: number;
+  maxBytes: number;
   method: &quot;GET&quot; | &quot;POST&quot; | &quot;PUT&quot; | &quot;PATCH&quot; | &quot;DELETE&quot; | &quot;HEAD&quot; | &quot;OPTIONS&quot;;
   body: string;
 }
-export interface ExecuteBinaryRequest extends BinaryRequest {
-  method: Request[&quot;method&quot;];
+export interface ExecuteBinaryRequest {
+  url: string;
+  headers: Header[];
+  timeout: number;
+  maxBytes: number;
+  method: &quot;GET&quot; | &quot;POST&quot; | &quot;PUT&quot; | &quot;PATCH&quot; | &quot;DELETE&quot; | &quot;HEAD&quot; | &quot;OPTIONS&quot;;
   body: number[];
 }
 export type TransferResult =
@@ -529,34 +537,34 @@ export type BinaryExecuteResult =
               <h3>Errors &amp; failure results</h3>
               <ul class="error-list">
                 <li>
-                  <code>start → { state: &quot;error&quot;; error: string; }</code>
-                </li>
-                <li>
-                  <code>poll → { state: &quot;error&quot;; error: string; }</code>
-                </li>
-                <li>
-                  <code>cancel → { state: &quot;error&quot;; error: string; }</code>
-                </li>
-                <li>
-                  <code>startBytes → { state: &quot;error&quot;; error: string; }</code>
-                </li>
-                <li>
-                  <code>pollBytes → { state: &quot;error&quot;; error: string; }</code>
+                  <code
+                    >executeBinary → { state: &quot;error&quot;; error: string; }</code
+                  >
                 </li>
                 <li>
                   <code>readBytes → { state: &quot;error&quot;; error: string; }</code>
                 </li>
                 <li>
-                  <code
-                    >executeBinary → { state: &quot;error&quot;; error: string; }</code
-                  >
+                  <code>pollBytes → { state: &quot;error&quot;; error: string; }</code>
+                </li>
+                <li>
+                  <code>startBytes → { state: &quot;error&quot;; error: string; }</code>
+                </li>
+                <li>
+                  <code>cancel → { state: &quot;error&quot;; error: string; }</code>
+                </li>
+                <li>
+                  <code>poll → { state: &quot;error&quot;; error: string; }</code>
+                </li>
+                <li>
+                  <code>start → { state: &quot;error&quot;; error: string; }</code>
                 </li>
               </ul>
             </div>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/28a00532bccc75ee9a1a73ceb60b58d1b7073b33/text.c"
+                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/text.c"
                 >Source · text.c ↗</a
               >
               <div class="tags">
@@ -615,27 +623,13 @@ export type BinaryExecuteResult =
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">createMimeDatabase: () =&gt; MimeDatabase</code></pre>
+              ><code class="language-typescript">createMimeDatabase: (...args: any[]) =&gt; any</code></pre>
             </div>
-            <div class="api-sub">
-              <h3>Types</h3>
-              <pre><code class="language-typescript">export interface MimeResult {
-  type: string | null;
-  encoding: string | null;
-}
-export interface MimeDatabase {
-  addType(type: string, extension: string): void;
-  addEncoding(extension: string, encoding: string): void;
-  addAlias(extension: string, replacement: string): void;
-  read(text: string): void;
-  resolve(path: string): MimeResult;
-  extensions(type: string): string[];
-}</code></pre>
-            </div>
+
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/28a00532bccc75ee9a1a73ceb60b58d1b7073b33/mime.c"
+                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/mime.c"
                 >Source · mime.c ↗</a
               >
               <div class="tags">
@@ -722,7 +716,7 @@ int zx_http_utf8(const unsigned char *, size_t);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/28a00532bccc75ee9a1a73ceb60b58d1b7073b33/protocol.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/protocol.h"
                 >Header · protocol.h ↗</a
               >
             </div>
@@ -753,7 +747,7 @@ static inline void zx_multipart_end(ZxMultipart *out, const char *boundary);</co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/28a00532bccc75ee9a1a73ceb60b58d1b7073b33/multipart.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/multipart.h"
                 >Header · multipart.h ↗</a
               >
             </div>
@@ -777,7 +771,7 @@ static inline int http_start_fields_with_url(ZxRuntime *r, ZxValue v, ZxHttpRequ
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/28a00532bccc75ee9a1a73ceb60b58d1b7073b33/request.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/request.h"
                 >Header · request.h ↗</a
               >
             </div>
@@ -814,7 +808,7 @@ static inline int http_valid_header(const char *name, const char *value);</code>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/28a00532bccc75ee9a1a73ceb60b58d1b7073b33/validation.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/validation.h"
                 >Header · validation.h ↗</a
               >
             </div>
@@ -858,7 +852,7 @@ static inline zx_value http_mime_extensions(zx_value inverse, zx_value key);</co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/28a00532bccc75ee9a1a73ceb60b58d1b7073b33/mime.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/558b079242f17d2015f119459605b9c690899a90/mime.h"
                 >Header · mime.h ↗</a
               >
             </div>

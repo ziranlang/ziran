@@ -112,17 +112,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · fdc5ccbd9</p>
+          <p class="eyebrow">C99 module · 9b8bd23d7</p>
           <a
-            href="https://git.waozi.xyz/ziran/app/src/commit/fdc5ccbd950a8936892a6ad268c2104a68db2cf8/links-core.c"
+            href="https://git.waozi.xyz/ziran/app/src/commit/9b8bd23d7ee50482695f82dbe6370a552a3065b6/links-core.c"
             >links-core.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/app/src/commit/fdc5ccbd950a8936892a6ad268c2104a68db2cf8/zx-package.json"
+            href="https://git.waozi.xyz/ziran/app/src/commit/9b8bd23d7ee50482695f82dbe6370a552a3065b6/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/app/commit/fdc5ccbd950a8936892a6ad268c2104a68db2cf8"
+            href="https://git.waozi.xyz/ziran/app/commit/9b8bd23d7ee50482695f82dbe6370a552a3065b6"
             >Pinned commit ↗</a
           >
         </div>
@@ -398,7 +398,7 @@ public class Main {
         <details
           class="entry"
           id="api-links"
-          data-api-search="app/links validlinkname, validlinks, replystatus, decodelinkread, decodelinkreceipt, encodelinkedit, encodelinkopen, createlinkregistry, createlinkservice, linkcapability, linkversion, installedlinkscontract, linkendpoints, installedlinksendpoints, roundseconds, caneditsession, sessionchange, installedlinks, linkstore neutral provider registry, scoped service, receipt replay/polling and exact legacy v1 link wire. numeric source policy belongs to callers. target views must be explicit for generic session edits; unknown views fail closed."
+          data-api-search="app/links linkstore, installedlinks, sessionchange, caneditsession, roundseconds, createlinkservice, createlinkregistry, encodelinkopen, encodelinkedit, decodelinkreceipt, decodelinkread, replystatus, validlinks, validlinkname, installedlinksendpoints, linkendpoints, installedlinkscontract, linkversion, linkcapability neutral provider registry, scoped service, receipt replay/polling and exact legacy v1 link wire. numeric source policy belongs to callers. target views must be explicit for generic session edits; unknown views fail closed."
           open
         >
           <summary>
@@ -406,11 +406,11 @@ public class Main {
               <code>app/links</code><span class="entry-count">19 exports</span>
             </div>
             <span class="entry-symbols"
-              >validLinkName, validLinks, replyStatus, decodeLinkRead,
-              decodeLinkReceipt, encodeLinkEdit, encodeLinkOpen, createLinkRegistry,
-              createLinkService, linkCapability, linkVersion, installedLinksContract,
-              linkEndpoints, installedLinksEndpoints, roundSeconds, canEditSession,
-              sessionChange, installedLinks, linkStore</span
+              >linkStore, installedLinks, sessionChange, canEditSession, roundSeconds,
+              createLinkService, createLinkRegistry, encodeLinkOpen, encodeLinkEdit,
+              decodeLinkReceipt, decodeLinkRead, replyStatus, validLinks, validLinkName,
+              installedLinksEndpoints, linkEndpoints, installedLinksContract,
+              linkVersion, linkCapability</span
             >
           </summary>
           <div class="entry-body">
@@ -424,31 +424,45 @@ public class Main {
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">validLinkName: (value: string) =&gt; boolean
-validLinks: (value: unknown) =&gt; value is Links
-replyStatus: (value: unknown) =&gt; Status
-decodeLinkRead: (text: string | undefined) =&gt; LinkRead
-decodeLinkReceipt: (text: string | undefined) =&gt; LinkReceipt
-encodeLinkEdit: (value: LinkEdit) =&gt; string | undefined
-encodeLinkOpen: (value: LinkOpen) =&gt; string | undefined
-createLinkRegistry: (current: () =&gt; boolean, committed: () =&gt; void) =&gt; LinkRegistry
-createLinkService: (id: string, current: () =&gt; LinkServiceSession | undefined) =&gt; (request: string) =&gt; string
-linkCapability: string
-linkVersion: number
-installedLinksContract: { name: string; version: number; }
-linkEndpoints: { describeLinks: string; links: string; editLink: string; editLinkResult: string; openLink: string; }
+              ><code class="language-typescript">linkStore: (arg0: (arg0: string, arg1: string) =&gt; string | undefined) =&gt; LinkStore
+installedLinks: (arg0: LinkRegistry, arg1: { owner: string; node: string; }, arg2?: (arg0: string) =&gt; number) =&gt; InstalledLinks
+sessionChange: (arg0: Links, arg1: LinkDay, arg2: number, arg3: string, arg4: string, arg5: string) =&gt; LinkEdit | undefined
+canEditSession: (arg0: Links, arg1: LinkDay, arg2: boolean) =&gt; boolean
+roundSeconds: (arg0: string) =&gt; number
+createLinkService: (arg0: string, arg1: () =&gt; LinkServiceSession | undefined) =&gt; (arg0: string) =&gt; string
+createLinkRegistry: (arg0: () =&gt; boolean, arg1: () =&gt; void) =&gt; LinkRegistry
+encodeLinkOpen: (arg0: LinkOpen) =&gt; string | undefined
+encodeLinkEdit: (arg0: LinkEdit) =&gt; string | undefined
+decodeLinkReceipt: (arg0: string | undefined) =&gt; LinkReceipt
+decodeLinkRead: (arg0: string | undefined) =&gt; LinkRead
+replyStatus: (arg0: unknown) =&gt; Status
+validLinks: (arg0: unknown) =&gt; boolean
+validLinkName: (arg0: string) =&gt; boolean
 installedLinksEndpoints: { describeLinks: string; links: string; editLink: string; editLinkResult: string; openLink: string; }
-roundSeconds: (text: string) =&gt; number
-canEditSession: (links: Links, row: LinkDay, round: boolean) =&gt; boolean
-sessionChange: (links: Links, row: LinkDay, round: number, action: string, text: string, id: string) =&gt; LinkEdit | undefined
-installedLinks: (registry: LinkRegistry, scope: { owner: string; node: string; }, sourceForApp?: (id: string) =&gt; number) =&gt; InstalledLinks
-linkStore: (call: (endpoint: string, request: string) =&gt; string | undefined) =&gt; LinkStore</code></pre>
+linkEndpoints: { describeLinks: string; links: string; editLink: string; editLinkResult: string; openLink: string; }
+installedLinksContract: { name: string; version: number; }
+linkVersion: number
+linkCapability: string</code></pre>
             </div>
             <div class="api-sub">
               <h3>Types</h3>
-              <pre><code class="language-typescript">export type Status =
+              <pre><code class="language-typescript">export interface LinkStore {
+  read?: () =&gt; LinkRead;
+  edit?: (arg0: LinkEdit) =&gt; LinkReceipt;
+  open?: (arg0: LinkOpen) =&gt; Status | LinkOpenOperation;
+}
+export interface LinkRead {
+  status: Status;
+  data?: Links;
+}
+export type Status =
   &quot;failed&quot; | &quot;ok&quot; | &quot;missing&quot; | &quot;unavailable&quot; | &quot;conflict&quot; | &quot;invalid&quot;;
-export type LinkView = &quot;open&quot; | &quot;rounds&quot; | &quot;duration&quot; | &quot;repetitions&quot;;
+export interface Links {
+  [field: string]: unknown;
+  revision: string;
+  targets: LinkTarget[];
+  days: LinkDay[];
+}
 export interface LinkTarget {
   [field: string]: unknown;
   source: number;
@@ -464,17 +478,7 @@ export interface LinkTarget {
   editable?: boolean;
   openable?: boolean;
 }
-export interface LinkDetails {
-  [field: string]: unknown;
-  version: number;
-  duration_seconds: number;
-  repetitions: number;
-  start_seconds: number;
-  end_seconds: number;
-  cycles: number;
-  item: string;
-  title: string;
-}
+export type LinkView = &quot;open&quot; | &quot;rounds&quot; | &quot;duration&quot; | &quot;repetitions&quot;;
 export interface LinkDay {
   [field: string]: unknown;
   source: number;
@@ -488,11 +492,16 @@ export interface LinkDay {
   rounds: number[];
   details: LinkDetails;
 }
-export interface Links {
+export interface LinkDetails {
   [field: string]: unknown;
-  revision: string;
-  targets: LinkTarget[];
-  days: LinkDay[];
+  version: number;
+  duration_seconds: number;
+  repetitions: number;
+  start_seconds: number;
+  end_seconds: number;
+  cycles: number;
+  item: string;
+  title: string;
 }
 export interface LinkEdit {
   [field: string]: unknown;
@@ -504,6 +513,15 @@ export interface LinkEdit {
   rounds: number[];
   deleted: boolean;
 }
+export interface LinkReceipt {
+  status: Status;
+  revision: string;
+  poll?: () =&gt; LinkResult | undefined;
+}
+export interface LinkResult {
+  status: Status;
+  revision: string;
+}
 export interface LinkOpen {
   [field: string]: unknown;
   source: number;
@@ -511,51 +529,35 @@ export interface LinkOpen {
   id: string;
   local_date: number;
 }
-export interface SyncState {
-  [field: string]: unknown;
-  pending: boolean;
-  revision: string;
-}
-export interface LinkRead {
-  status: Status;
-  data?: Links;
-}
-export interface LinkResult {
-  status: Status;
-  revision: string;
-}
-export interface LinkReceipt extends LinkResult {
-  poll?: () =&gt; LinkResult | undefined;
-}
 export interface LinkOpenOperation {
   poll: () =&gt; Status | undefined;
 }
-export interface LinkStore {
-  read?: () =&gt; LinkRead;
-  edit?: (change: LinkEdit) =&gt; LinkReceipt;
-  open?: (link: LinkOpen) =&gt; Status | LinkOpenOperation;
+export interface LinkRegistry {
+  register: (arg0: LinkProvider) =&gt; (() =&gt; void) | undefined;
+  store: LinkStore;
 }
 export interface LinkProvider {
   id: string;
   source: number;
   read: () =&gt; LinkRead;
-  edit?: (change: LinkEdit) =&gt; LinkReceipt;
-  open?: (link: LinkOpen) =&gt; Status;
-  openRemote?: (link: LinkOpen) =&gt; LinkOpenOperation;
-}
-export interface LinkServiceSession {
-  scope: { owner: string; node: string };
-  provider: LinkProvider;
-}
-export interface LinkRegistry {
-  register: (provider: LinkProvider) =&gt; (() =&gt; void) | undefined;
-  store: LinkStore;
+  edit?: (arg0: LinkEdit) =&gt; LinkReceipt;
+  open?: (arg0: LinkOpen) =&gt; Status;
+  openRemote?: (arg0: LinkOpen) =&gt; LinkOpenOperation;
 }
 export interface InstalledLinks {
   store: LinkStore;
   frame: () =&gt; boolean;
   refresh: () =&gt; boolean;
   release: () =&gt; void;
+}
+export interface LinkServiceSession {
+  scope: { owner: string; node: string };
+  provider: LinkProvider;
+}
+export interface SyncState {
+  [field: string]: unknown;
+  pending: boolean;
+  revision: string;
 }</code></pre>
             </div>
             <div class="api-sub">
@@ -563,8 +565,7 @@ export interface InstalledLinks {
               <ul class="error-list">
                 <li>
                   <code
-                    >encodeLinkEdit → returns undefined on invalid input or
-                    failure</code
+                    >sessionChange → returns undefined on invalid input or failure</code
                   >
                 </li>
                 <li>
@@ -575,7 +576,8 @@ export interface InstalledLinks {
                 </li>
                 <li>
                   <code
-                    >sessionChange → returns undefined on invalid input or failure</code
+                    >encodeLinkEdit → returns undefined on invalid input or
+                    failure</code
                   >
                 </li>
               </ul>
@@ -583,7 +585,7 @@ export interface InstalledLinks {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/app/src/commit/fdc5ccbd950a8936892a6ad268c2104a68db2cf8/links.c"
+                href="https://git.waozi.xyz/ziran/app/src/commit/9b8bd23d7ee50482695f82dbe6370a552a3065b6/links.c"
                 >Source · links.c ↗</a
               >
               <div class="tags">
@@ -704,7 +706,7 @@ export interface InstalledInvocation {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/app/src/commit/fdc5ccbd950a8936892a6ad268c2104a68db2cf8/installed.ts"
+                href="https://git.waozi.xyz/ziran/app/src/commit/9b8bd23d7ee50482695f82dbe6370a552a3065b6/installed.ts"
                 >Source · installed.ts ↗</a
               >
               <div class="tags">
@@ -792,7 +794,7 @@ export interface Application {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/app/src/commit/fdc5ccbd950a8936892a6ad268c2104a68db2cf8/protocol.ts"
+                href="https://git.waozi.xyz/ziran/app/src/commit/9b8bd23d7ee50482695f82dbe6370a552a3065b6/protocol.ts"
                 >Source · protocol.ts ↗</a
               >
               <div class="tags">

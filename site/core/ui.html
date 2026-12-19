@@ -112,17 +112,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 217c88086</p>
+          <p class="eyebrow">C99 module · d280393d0</p>
           <a
-            href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/components.h"
+            href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/components.h"
             >components.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/zx-package.json"
+            href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/ui/commit/217c880863c13e0d37f5a8179cd841bbb5267db2"
+            href="https://git.waozi.xyz/ziran/ui/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880"
             >Pinned commit ↗</a
           >
         </div>
@@ -391,7 +391,7 @@ h1
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">15 entries · 29 exports · 41 types</span>
+          <span class="muted">15 entries · 29 exports · 33 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -404,7 +404,7 @@ h1
         <details
           class="entry"
           id="api-markdown"
-          data-api-search="ui/markdown markdownlineview, markdownview, markdowndocumentview render full commonmark/gfm source or a parsed document as ordinary zx elements. resolve readme-relative links and supply real image handles for dynamic native images. raw html uses the fragment parser and inert document policy. the editor line view remains available."
+          data-api-search="ui/markdown markdowndocumentview, markdownview, markdownlineview render full commonmark/gfm source or a parsed document as ordinary zx elements. resolve readme-relative links and supply real image handles for dynamic native images. raw html uses the fragment parser and inert document policy. the editor line view remains available."
           open
         >
           <summary>
@@ -412,7 +412,7 @@ h1
               <code>ui/markdown</code><span class="entry-count">3 exports</span>
             </div>
             <span class="entry-symbols"
-              >MarkdownLineView, MarkdownView, MarkdownDocumentView</span
+              >MarkdownDocumentView, MarkdownView, MarkdownLineView</span
             >
           </summary>
           <div class="entry-body">
@@ -426,43 +426,15 @@ h1
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">MarkdownLineView: (props: MarkdownLineViewProps) =&gt; Element
-MarkdownView: (props: MarkdownViewProps) =&gt; Element
-MarkdownDocumentView: (props: MarkdownDocumentViewProps) =&gt; Element</code></pre>
+              ><code class="language-typescript">MarkdownDocumentView: (arg0: any) =&gt; any
+MarkdownView: (arg0: any) =&gt; any
+MarkdownLineView: (arg0: any) =&gt; any</code></pre>
             </div>
-            <div class="api-sub">
-              <h3>Types</h3>
-              <pre><code class="language-typescript">import type { Element, ImageHandle, Resource } from &quot;ziran&quot;;
-import type { MarkdownLine } from &quot;../text/markdown&quot;;
-import type { MarkdownDocument, MarkdownOptions } from &quot;../text/markdown_format&quot;;
-export interface MarkdownLineViewProps {
-  line: MarkdownLine;
-  literal?: boolean;
-}
-export interface MarkdownDocumentViewOptions {
-  id?: string;
-  className?: string;
-  /** Receives the resolved destination. Suppresses the host&#x27;s default action. */
-  onLink?: (href: string) =&gt; void;
-  /** Resolve README-relative destinations using the source document&#x27;s location. */
-  resolveUrl?: (href: string, kind: &quot;link&quot; | &quot;image&quot;) =&gt; string;
-  /** Supply a live or packed image; return null/undefined while loading.
-   * Rerender when ready. Pending results never become host image sources. */
-  resolveImage?: (src: string) =&gt; Resource | ImageHandle | null | undefined;
-}
-export interface MarkdownViewProps extends MarkdownDocumentViewOptions {
-  source: string;
-  /** GFM defaults to true for document views. Other format defaults are retained. */
-  options?: MarkdownOptions;
-}
-export interface MarkdownDocumentViewProps extends MarkdownDocumentViewOptions {
-  document: MarkdownDocument;
-}</code></pre>
-            </div>
+
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/markdown.c"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/markdown.c"
                 >Source · markdown.c ↗</a
               >
               <div class="tags">
@@ -521,7 +493,7 @@ export interface MarkdownDocumentViewProps extends MarkdownDocumentViewOptions {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/animation.ts"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/animation.ts"
                 >Source · animation.ts ↗</a
               >
               <div class="tags">
@@ -595,7 +567,7 @@ interface DialogProps {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/dialog.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/dialog.tsx"
                 >Source · dialog.tsx ↗</a
               >
               <div class="tags">
@@ -682,7 +654,7 @@ interface DragGesture {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/drag.ts"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/drag.ts"
                 >Source · drag.ts ↗</a
               >
               <div class="tags">
@@ -758,7 +730,7 @@ interface PressGesture {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/press.ts"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/press.ts"
                 >Source · press.ts ↗</a
               >
               <div class="tags">
@@ -817,7 +789,7 @@ interface PressGesture {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/grid.ts"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/grid.ts"
                 >Source · grid.ts ↗</a
               >
               <div class="tags">
@@ -893,7 +865,7 @@ export interface PopoverProps {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/popover.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/popover.tsx"
                 >Source · popover.tsx ↗</a
               >
               <div class="tags">
@@ -971,7 +943,7 @@ scrollFrame: (state: ScrollMotion, time: number, maximum: number) =&gt; boolean<
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/scroll-motion.ts"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/scroll-motion.ts"
                 >Source · scroll-motion.ts ↗</a
               >
               <div class="tags">
@@ -1029,7 +1001,7 @@ scrollFrame: (state: ScrollMotion, time: number, maximum: number) =&gt; boolean<
             <div class="api-sub">
               <h3>Types</h3>
               <pre><code class="language-typescript">import type { Element } from &quot;ziran&quot;;
-import type { TextFit } from &quot;../text/fit&quot;;
+type TextFit = ReturnType&lt;typeof chooseTextFit&gt;;
 interface FittedText {
   measurements: Element;
   layout: () =&gt; TextFit;
@@ -1039,7 +1011,7 @@ interface FittedText {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/text-fit.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/text-fit.tsx"
                 >Source · text-fit.tsx ↗</a
               >
               <div class="tags">
@@ -1101,7 +1073,7 @@ interface FittedText {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/text-width.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/text-width.tsx"
                 >Source · text-width.tsx ↗</a
               >
               <div class="tags">
@@ -1177,7 +1149,7 @@ export interface TimePickerState {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/time-picker-state.ts"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/time-picker-state.ts"
                 >Source · time-picker-state.ts ↗</a
               >
               <div class="tags">
@@ -1254,7 +1226,7 @@ interface TimePickerProps {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/time-picker.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/time-picker.tsx"
                 >Source · time-picker.tsx ↗</a
               >
               <div class="tags">
@@ -1325,7 +1297,7 @@ interface TooltipProps {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/tooltip.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/tooltip.tsx"
                 >Source · tooltip.tsx ↗</a
               >
               <div class="tags">
@@ -1411,7 +1383,7 @@ interface ListProps {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/virtual-list.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/virtual-list.tsx"
                 >Source · virtual-list.tsx ↗</a
               >
               <div class="tags">
@@ -1474,7 +1446,6 @@ richEditorHistory: (state: RichEditorState) =&gt; { canUndo: boolean; canRedo: b
             <div class="api-sub">
               <h3>Types</h3>
               <pre><code class="language-typescript">import type { Element } from &quot;ziran&quot;;
-import type { MarkdownLine } from &quot;../text/markdown&quot;;
 export interface RichEditorState {
   readonly editor: true;
 }
@@ -1501,7 +1472,7 @@ export interface RichEditorProps {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/rich-editor.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/rich-editor.tsx"
                 >Source · rich-editor.tsx ↗</a
               >
               <div class="tags">
@@ -1584,7 +1555,7 @@ zx_value ui_popover(zx_value props);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/components.h"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/components.h"
                 >Header · components.h ↗</a
               >
             </div>
@@ -1637,7 +1608,7 @@ u_begin(&amp;scope, r);
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/217c880863c13e0d37f5a8179cd841bbb5267db2/native.h"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/d280393d09c5b5f1a87e9df3377d4b92830a1880/native.h"
                 >Header · native.h ↗</a
               >
             </div>

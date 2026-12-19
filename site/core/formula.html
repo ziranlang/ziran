@@ -110,17 +110,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 1cb04f01b</p>
+          <p class="eyebrow">C99 module · facec075c</p>
           <a
-            href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/reference.c"
+            href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/reference.c"
             >reference.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/zx-package.json"
+            href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/formula/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215"
+            href="https://git.waozi.xyz/ziran/formula/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad"
             >Pinned commit ↗</a
           >
         </div>
@@ -367,7 +367,7 @@ public class Main {
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">3 entries · 8 exports · 2 types</span>
+          <span class="muted">3 entries · 8 exports · 0 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -380,7 +380,7 @@ public class Main {
         <details
           class="entry"
           id="api-reference"
-          data-api-search="formula/reference findreference, relocate, sheetprefix, columnname, rewritesheet, shiftreferences find references by utf-16 offset with zero-based coordinates. relocate respects dollar signs during copy. shiftreferences takes a zero-based start and signed count to insert or remove rows or columns. local includes unqualified cells. rewritesheet renames a sheet or removes references when the new name is null. deleted and out-of-bounds references become #ref!."
+          data-api-search="formula/reference shiftreferences, rewritesheet, columnname, sheetprefix, relocate, findreference find references by utf-16 offset with zero-based coordinates. relocate respects dollar signs during copy. shiftreferences takes a zero-based start and signed count to insert or remove rows or columns. local includes unqualified cells. rewritesheet renames a sheet or removes references when the new name is null. deleted and out-of-bounds references become #ref!."
           open
         >
           <summary>
@@ -388,8 +388,8 @@ public class Main {
               <code>formula/reference</code><span class="entry-count">6 exports</span>
             </div>
             <span class="entry-symbols"
-              >findReference, relocate, sheetPrefix, columnName, rewriteSheet,
-              shiftReferences</span
+              >shiftReferences, rewriteSheet, columnName, sheetPrefix, relocate,
+              findReference</span
             >
           </summary>
           <div class="entry-body">
@@ -404,36 +404,16 @@ public class Main {
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">findReference: (text: string, from: number, sheetNames: string[]) =&gt; CellReference | null
-relocate: (text: string, rows: number, columns: number) =&gt; string
-sheetPrefix: (name: string) =&gt; string
-columnName: (column: number) =&gt; string
-rewriteSheet: (text: string, target: string, name: string | null) =&gt; string
-shiftReferences: (text: string, target: string, edit: AxisEdit) =&gt; string</code></pre>
-            </div>
-            <div class="api-sub">
-              <h3>Types</h3>
-              <pre><code class="language-typescript">export interface CellReference {
-  start: number;
-  end: number;
-  // -1 without a sheet prefix, -2 when the prefix names no listed sheet.
-  sheet: number;
-  firstRow: number;
-  firstColumn: number;
-  lastRow: number;
-  lastColumn: number;
-}
-export interface AxisEdit {
-  local: boolean;
-  rows: boolean;
-  start: number;
-  count: number;
-}</code></pre>
+              ><code class="language-typescript">shiftReferences: (...args: any[]) =&gt; any
+rewriteSheet: (...args: any[]) =&gt; any
+columnName: (...args: any[]) =&gt; any
+sheetPrefix: (...args: any[]) =&gt; any
+relocate: (...args: any[]) =&gt; any
+findReference: (...args: any[]) =&gt; any</code></pre>
             </div>
             <div class="api-sub">
               <h3>Errors &amp; failure results</h3>
               <ul class="error-list">
-                <li><code>findReference → returns null when absent</code></li>
                 <li>
                   <code
                     >throws: formula.findReference requires text, a start offset and
@@ -472,7 +452,7 @@ export interface AxisEdit {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/reference.c"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/reference.c"
                 >Source · reference.c ↗</a
               >
               <div class="tags">
@@ -540,7 +520,7 @@ export interface AxisEdit {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/integer.ts"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/integer.ts"
                 >Source · integer.ts ↗</a
               >
               <div class="tags">
@@ -598,7 +578,7 @@ export interface AxisEdit {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/number.ts"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/number.ts"
                 >Source · number.ts ↗</a
               >
               <div class="tags">
@@ -654,7 +634,7 @@ static inline bool formula_shift_interval(int *first, int *last, int start, int 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/axis.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/axis.h"
                 >Header · axis.h ↗</a
               >
             </div>
@@ -674,7 +654,7 @@ static inline bool formula_decimal_places(const char *pattern, int limit, int *m
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/decimal.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/decimal.h"
                 >Header · decimal.h ↗</a
               >
             </div>
@@ -703,7 +683,7 @@ typedef struct {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/1cb04f01b6c650cd8336932d1ce70d62e6634215/reference.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/facec075cdc9dde9359cd8de2ffdd6831174d5ad/reference.h"
                 >Header · reference.h ↗</a
               >
             </div>

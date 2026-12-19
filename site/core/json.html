@@ -107,17 +107,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 45aaf24e8</p>
+          <p class="eyebrow">C99 module · 12f293fe8</p>
           <a
-            href="https://git.waozi.xyz/ziran/json/src/commit/45aaf24e8b971d2947ad9e93923dbc17542862cb/json.c"
+            href="https://git.waozi.xyz/ziran/json/src/commit/12f293fe81eee7357c384f87f4fb953eb97e6230/json.c"
             >json.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/json/src/commit/45aaf24e8b971d2947ad9e93923dbc17542862cb/zx-package.json"
+            href="https://git.waozi.xyz/ziran/json/src/commit/12f293fe81eee7357c384f87f4fb953eb97e6230/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/json/commit/45aaf24e8b971d2947ad9e93923dbc17542862cb"
+            href="https://git.waozi.xyz/ziran/json/commit/12f293fe81eee7357c384f87f4fb953eb97e6230"
             >Pinned commit ↗</a
           >
         </div>
@@ -475,7 +475,7 @@ dark 16
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">5 entries · 8 exports · 2 types</span>
+          <span class="muted">5 entries · 8 exports · 1 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -514,33 +514,13 @@ dark 16
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">read: (text: string, options?: ReadOptions) =&gt; { ok: boolean; code: string; offset: number; value: any; }</code></pre>
+              ><code class="language-typescript">read: (...args: any[]) =&gt; any</code></pre>
             </div>
-            <div class="api-sub">
-              <h3>Types</h3>
-              <pre><code class="language-typescript">export interface ReadOptions {
-  allowControls?: boolean;
-  onNumber?: (text: string, integer: boolean) =&gt; any;
-  onObject?: (pairs: [string, any][]) =&gt; any;
-  literals?: string[];
-  onLiteral?: (text: string) =&gt; any;
-}</code></pre>
-            </div>
-            <div class="api-sub">
-              <h3>Errors &amp; failure results</h3>
-              <ul class="error-list">
-                <li>
-                  <code
-                    >read → { ok: boolean; code: string; offset: number; value: any;
-                    }</code
-                  >
-                </li>
-              </ul>
-            </div>
+
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/45aaf24e8b971d2947ad9e93923dbc17542862cb/reader.c"
+                href="https://git.waozi.xyz/ziran/json/src/commit/12f293fe81eee7357c384f87f4fb953eb97e6230/reader.c"
                 >Source · reader.c ↗</a
               >
               <div class="tags">
@@ -613,7 +593,7 @@ mergeObject: (before: Record&lt;string, unknown&gt;, patch: Record&lt;string, un
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/45aaf24e8b971d2947ad9e93923dbc17542862cb/json.ts"
+                href="https://git.waozi.xyz/ziran/json/src/commit/12f293fe81eee7357c384f87f4fb953eb97e6230/json.ts"
                 >Source · json.ts ↗</a
               >
               <div class="tags">
@@ -694,7 +674,7 @@ memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/45aaf24e8b971d2947ad9e93923dbc17542862cb/members.ts"
+                href="https://git.waozi.xyz/ziran/json/src/commit/12f293fe81eee7357c384f87f4fb953eb97e6230/members.ts"
                 >Source · members.ts ↗</a
               >
               <div class="tags">
@@ -753,7 +733,7 @@ memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/45aaf24e8b971d2947ad9e93923dbc17542862cb/patch.ts"
+                href="https://git.waozi.xyz/ziran/json/src/commit/12f293fe81eee7357c384f87f4fb953eb97e6230/patch.ts"
                 >Source · patch.ts ↗</a
               >
               <div class="tags">
@@ -810,20 +790,13 @@ memberText: (members: JsonMember[], name: string) =&gt; string | undefined</code
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">validate: (text: string) =&gt; { ok: boolean; code: string; offset: number; }</code></pre>
+              ><code class="language-typescript">validate: (...args: any[]) =&gt; any</code></pre>
             </div>
-            <div class="api-sub">
-              <h3>Errors &amp; failure results</h3>
-              <ul class="error-list">
-                <li>
-                  <code>validate → { ok: boolean; code: string; offset: number; }</code>
-                </li>
-              </ul>
-            </div>
+
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/45aaf24e8b971d2947ad9e93923dbc17542862cb/diagnostics.c"
+                href="https://git.waozi.xyz/ziran/json/src/commit/12f293fe81eee7357c384f87f4fb953eb97e6230/diagnostics.c"
                 >Source · diagnostics.c ↗</a
               >
               <div class="tags">
@@ -884,7 +857,7 @@ int zx_json_string_bytes(ZxRuntime *, const ZxHeap *, size_t, unsigned char *, s
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/45aaf24e8b971d2947ad9e93923dbc17542862cb/ziran_json.h"
+                href="https://git.waozi.xyz/ziran/json/src/commit/12f293fe81eee7357c384f87f4fb953eb97e6230/ziran_json.h"
                 >Header · ziran_json.h ↗</a
               >
             </div>
@@ -914,7 +887,7 @@ static inline ZiranJsonNumber ziran_json_number(const uint16_t *text, size_t len
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/45aaf24e8b971d2947ad9e93923dbc17542862cb/lex.h"
+                href="https://git.waozi.xyz/ziran/json/src/commit/12f293fe81eee7357c384f87f4fb953eb97e6230/lex.h"
                 >Header · lex.h ↗</a
               >
             </div>
@@ -964,7 +937,7 @@ static const char *zx_json_scan_code(ZxJsonCode code);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/45aaf24e8b971d2947ad9e93923dbc17542862cb/scan.h"
+                href="https://git.waozi.xyz/ziran/json/src/commit/12f293fe81eee7357c384f87f4fb953eb97e6230/scan.h"
                 >Header · scan.h ↗</a
               >
             </div>
@@ -985,7 +958,7 @@ static zx_value zx_json_decode_string(zx_value text, double start, double end);<
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/45aaf24e8b971d2947ad9e93923dbc17542862cb/strings.h"
+                href="https://git.waozi.xyz/ziran/json/src/commit/12f293fe81eee7357c384f87f4fb953eb97e6230/strings.h"
                 >Header · strings.h ↗</a
               >
             </div>
@@ -1027,7 +1000,7 @@ static ZxJsonRead zx_json_read(zx_value text, ZxJsonReadOptions *options);</code
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/json/src/commit/45aaf24e8b971d2947ad9e93923dbc17542862cb/reader.h"
+                href="https://git.waozi.xyz/ziran/json/src/commit/12f293fe81eee7357c384f87f4fb953eb97e6230/reader.h"
                 >Header · reader.h ↗</a
               >
             </div>

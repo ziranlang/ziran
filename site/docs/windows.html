@@ -164,8 +164,103 @@
             <code>ZIRAN_RUN_CONFIG</code> for a launch configuration. Packaged image and
             provider paths are relative to that file. Provider DLLs use the runner's
             exported ABI, and the application package can move without rebuilding.
-            Window rendering still requires a Windows graphical provider; the tools
-            report that requirement explicitly.
+          </p>
+          <h2 id="graphics-over-angle">Graphics over ANGLE</h2>
+          <p>
+            Graphical Windows builds draw through the shared GLES3 renderer
+            (<code>src/platform/gpu/</code>) unchanged: the Win32 window provider
+            creates the HWND and EGL surface, and ANGLE translates GLES3 to Direct3D 11.
+            An occlusion reveal reaches the UI loop as <code>PlatformExpose</code>,
+            matching X11, so the revealed frame is drawn fresh instead of re-presented.
+            Headless tools stay display-free — a build selects the window, renderer and
+            clipboard sources only when it has a UI.
+          </p>
+          <p>
+            Graphical builds load <code>libEGL.dll</code>,
+            <code>libGLESv2.dll</code> and the scalar data host's
+            <code>sqlite3.dll</code> at runtime, so those files must sit beside the
+            executable. <code>tests/windows/toolchain.py</code> provisions them with the
+            toolchain: ANGLE headers at a pinned commit into the compiler's
+            <code>include/</code>, the runtime DLLs extracted from a pinned Firefox
+            installer (which ships real ANGLE libraries, unlike Chromium builds that
+            link ANGLE statically) into <code>angle/</code>, and import libraries
+            generated with <code>dlltool</code> — ANGLE's from the committed export
+            lists in <code>tests/windows/angle/</code>, SQLite's from the export list in
+            the pinned <code>sqlite-dll-win-x64</code> archive, with
+            <code>sqlite3.h</code> from the matching amalgamation archive. A Linux cross
+            build needs the same headers and import libraries, so
+            <code>tests/windows/toolchain.py --cross</code> provisions them into a
+            cache-local overlay sysroot — never the host's system directories, which CI
+            runners keep read-only — and <code>make windows</code> provisions it through
+            a stamp and adds its include and library paths before linking the graphical
+            runner.
+          </p>
+          <p>
+            Wine verifies this path as ANGLE over Wine's D3D11. Real Windows uses the
+            vendor's D3D11 driver, so pixel results observed under Wine are
+            Wine-observed and are labeled as such, never as real-Windows rendering.
+          </p>
+          <p>
+            <code>tests/windows/pixels.py</code> compares renderer pixels across hosts.
+            Its fixture (<code>tests/windows/scene_pixels.c</code>) draws one
+            deterministic scene — rounded rect, glyphs, a fixed image, an opacity blend,
+            a circle clip, a nested transform, a shadow, a CSS border box and a gradient
+            — through the shared renderer on an EGL pbuffer and dumps the frame as raw
+            RGBA. The Linux leg runs the same fixture under Mesa plus
+            <code>tests/gpu_scene_test.c</code>, whose batching and damage assertions
+            stay X11-side (PE import thunks cannot carry <code>ld</code>'s symbol
+            wrapping). The comparison is bounded, and the bounds are stated: interior
+            pixels must match within a per-channel tolerance of 4, pixels beyond that
+            are accepted only on antialiased edges (Mesa and ANGLE assign different
+            coverage to rounded corners and circle clips) and only up to 1% of the
+            frame. Geometry shifts or interior color differences fail. Run it with:
+          </p>
+          <pre><code class="language-sh">make test-windows-pixels
+</code></pre>
+          <p>
+            Under Wine the fixture runs on a private X display and reports ANGLE over
+            Wine's D3D11 (Wine-observed). On real Windows the same script runs natively
+            and compares against the same Linux baseline.
+          </p>
+          <h2 id="input-and-text-input">Input and text input</h2>
+          <p>
+            The window provider translates Win32 input into the same events the X11 and
+            web providers deliver: pointer moves, clicks and the wheel in physical
+            pixels, keyboard as X11 keysym plus UTF-8 text pairs, focus-driven resize
+            and close. Typed characters arrive through <code>WM_CHAR</code> with
+            surrogate pairs assembled, so astral characters surface as one key event.
+          </p>
+          <p>
+            IME composition renders inline in the shared editor.
+            <code>WM_IME_SETCONTEXT</code> strips the default composition window,
+            <code>WM_IME_COMPOSITION</code> reads the composition string, its caret and
+            the converted segment through IMM32, and every change surfaces as a
+            <code>PlatformCompose</code> event. The shared UI draws the composition at
+            the caret with the converted segment underlined; keys are ignored while a
+            composition is visible, and the result string commits through the regular
+            text path. X11 keeps its input-method window
+            (<code>XIMPreeditNothing</code>), and the web and Android hosts report no
+            composition, so the contract stays inactive there.
+          </p>
+          <h2 id="gui-checks">GUI checks</h2>
+          <p>
+            <code>--target native</code> builds and the runner
+            (<code>ziran-run.exe</code>) both open real windows on Windows.
+            <code>tests/windows/gui.py</code> (<code>make test-windows-gui</code>)
+            drives both flavors headlessly through the driver in
+            <code>tests/windows/gui.c</code> and a minimal counter fixture
+            (<code>tests/windows/counter/main.tsx</code>) whose window title and label
+            track a signal: the window appears with the reactive title, posted clicks
+            advance it (all input arrives as window messages — there is no real
+            pointer), a click outside the button is ignored, the frame survives a resize
+            and a cover/uncover round trip, closing exits cleanly, and every pixel
+            assertion reads the root window of a private X server. Like the pixel test
+            it runs under Wine on a private display and is Wine-observed. A fresh
+            prefix's first ANGLE draws compile the shader cache and present
+            progressively, so each flavor launches once bare before its driven run and
+            pixel probes wait for settled frames; a driven launch that still loses its
+            window open is retried once. The fixture's absolute geometry keeps the click
+            and pixel assertions exact whatever fonts the host resolves.
           </p>
           <h2 id="prebuilt-c-libraries">Prebuilt C libraries</h2>
           <p>
@@ -220,6 +315,14 @@ make -j1 windows
 python3 tests/windows/run.py --cc /tmp/ziran-windows-gcc/w64devkit/bin/gcc.exe \
   --clang /tmp/ziran-windows-gcc/llvm/bin/clang.exe
 </code></pre>
+          <p>
+            <code>make -j1 test-windows</code> performs the fetch, the build and this
+            run in one step, keeping the toolchain in the cache directory (<code
+              >~/.cache</code
+            >
+            unless <code>XDG_CACHE_HOME</code> is set) and the tools in
+            <code>BUILD_DIR</code>.
+          </p>
           <p>
             Both downloads are pinned by version and SHA-256. The test creates an
             isolated Wine prefix and removes it on completion. It runs the actual

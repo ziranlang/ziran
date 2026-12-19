@@ -65,11 +65,16 @@ headless Chromium at desktop and phone widths:
 node tests/benchmarks/applications/shovey/test_site.mjs /path/to/new-evidence
 ```
 
-This serves the site with the two verified JSON responses from a temporary
-localhost server that exits with the check. It does not modify the site.
-After coordinated asset publication, repeat with
-`SHOVEY_CANONICAL_ASSETS=1` to check the actual canonical site files. Results
-are written beside the capture as `browser-staged.json` or `browser-canonical.json`.
+The default check serves the two verified JSON files on localhost. Set
+`SHOVEY_CANONICAL_ASSETS=1` to test the repository’s site files on localhost.
+Both modes leave the site unchanged and record `published: false`.
+
+After deployment, run the same check with `SHOVEY_LIVE=1`. Chromium opens
+[the public comparison](https://ziran-lang.org/benchmarks?platform=linux&kind=applications&compare=shovey)
+and verifies both downloads against the supplied evidence. Only a successful
+live check records `published: true`. The three modes write `browser-staged.json`,
+`browser-canonical.json` or `browser-live.json` beside the capture, with the
+checked URL and timestamp. Use a fresh evidence directory for each check.
 
 ```sh
 TMPDIR=/mnt/storage/Projects/tmp \

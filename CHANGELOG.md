@@ -108,7 +108,7 @@
   read-only field flags its compiler emits for typed surfaces and continues
   to reject reserved bits.
 
-- Document the [UI component and host migration plan](plans/2026-12-18-ui-boundary-migration.md),
+- Document the [UI component and host migration plan](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/2026-12-18-ui-boundary-migration.md),
   including how to remove private host access from the LÖVE adapter and verify
   native controls across renderers.
 
@@ -875,7 +875,7 @@
   Package HTTP browser providers with their `host-suspension` feature intact.
 
 - Omit unused LLVM helper operands in packaged and in-app ZX01 code. The
-  [Shovey rules library](plans/zx01/llvm.md#zx01-helper-operands) shrank by 80 KiB.
+  [Shovey rules library](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/llvm.md#zx01-helper-operands) shrank by 80 KiB.
 
 - Preserve the supplied argument count when TypeScript calls a bound C99
   export with optional parameters. The callback can distinguish an omitted
@@ -894,7 +894,7 @@
   time for moves across ten alternating pairs.
 
 - Start pinned ZX01 guests portably and allow standard Android debug hosts
-  to opt into [adaptive execution](plans/zx01/adaptive-guest.md). After input,
+  to opt into [adaptive execution](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/adaptive-guest.md). After input,
   compile hot bodies with the shared LLVM backend, publish between calls and
   cancel outstanding work on close or memory pressure. Verify execution and
   signed updates on ARMv7 and cross-link the compiler for ARM64. Keep the
@@ -1130,12 +1130,12 @@
 
 - Add `openPinnedEmbeddedFile` on Linux and Android. Check the guest image
   digest before initialization and its app ID before enabling broker calls.
-  Record the [Android guest measurements](plans/zx01/portable-guest.md).
+  Record the [Android guest measurements](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/portable-guest.md).
 
 - Eliminate redundant 32-bit masks and shifts before writing ZX images
   when signedness and possible bits prove the result unchanged. Preserve
   observable conversions and mixed BigInt errors. Record the C99, TypeScript
-  and Shovey measurements in the [ZX01 plan](plans/zx01/word-ranges.md).
+  and Shovey measurements in the [ZX01 plan](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/word-ranges.md).
 
 - Refresh the full TypeScript diagnostic measurement to 169 exact mismatches,
   down from 176 with no new regressions. Keep all 3,195 corpus inputs,
@@ -1238,7 +1238,7 @@
 - Reuse identical literals and pure typed expressions within a basic block
   when writing portable ZX images. Preserve mutable reads and callback order.
 
-- Document the [ZX01 proposal](plans/zx01/README.md) and the criteria for
+- Document the [ZX01 proposal](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/README.md) and the criteria for
   changing the portable format, choosing native backends and retiring ZX03 code.
 
 - Share URI splitting and path resolution through `text`. Add named URL

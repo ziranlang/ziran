@@ -151,7 +151,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
   const numeric =
     !fn.captures &&
     fn.parameters.every((type) => type === 1) &&
-    code.some(([op]) => op === OP.BINARY) &&
+    code.some(([op]) => op === OP.BINARY || op === OP.I32) &&
     !code.some(
       ([op, , id, ...captures]) =>
         op === OP.METHOD ||

@@ -1,5 +1,7 @@
 // WebAssembly binary encoding for the numeric ZX compiler. Keep the surface
 // small: fixed signatures, direct calls, one memory and structured branches.
+import type { LinearMemory } from "./typed.ts";
+
 export const I32 = 0x7f,
   F64 = 0x7c;
 export const op = {
@@ -16,6 +18,7 @@ export const op = {
   set: 0x21,
   tee: 0x22,
   drop: 0x1a,
+  select: 0x1b,
   load: 0x28,
   loadByte: 0x2d,
   store: 0x36,
@@ -42,6 +45,7 @@ export const op = {
   add: 0x6a,
   sub: 0x6b,
   mul: 0x6c,
+  divu: 0x6e,
   rem: 0x6f,
   remu: 0x70,
   and: 0x71,
@@ -102,9 +106,13 @@ export interface Body {
 const imports = [
   { name: "word", params: [F64], result: I32 },
   { name: "mod", params: [F64, F64], result: F64 },
-  { name: "fail", params: [I32], result: 0 }
+  { name: "fail", params: [I32], result: 0 },
+  { name: "load", params: [I32, I32], result: I32 },
+  { name: "store", params: [I32, I32, I32], result: 0 }
 ];
-export const word = 3,
+export const word = imports.length,
+  load = 3,
+  store = 4,
   mod = 1,
   fail = 2;
 
@@ -148,7 +156,7 @@ export class WasmModule {
     return id;
   }
 
-  instantiate(pages: number, strings: string[]) {
+  instantiate(pages: number, strings: string[], linear?: LinearMemory) {
     const types = [...imports, ...this.bodies].map(({ params, result }) => [
       0x60,
       ...sized(params),
@@ -192,6 +200,11 @@ export class WasmModule {
     const module = new WebAssembly.Module(new Uint8Array(bytes));
     return new WebAssembly.Instance(module, {
       zx: {
+        // Keep guest addresses unsigned and use the same memory as the JS
+        // frames, including after a growth or an exception mid-call.
+        load: (kind: number, address: number) => linear.load(kind, address >>> 0),
+        store: (kind: number, address: number, value: number) =>
+          linear.store(kind, address >>> 0, value >>> 0),
         word: (n: number) => n | 0,
         mod: (x: number, y: number) => x % y,
         fail: (message: number) => {

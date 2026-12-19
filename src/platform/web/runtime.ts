@@ -2695,7 +2695,8 @@ export class Runtime {
         this.globals,
         this.functionIds,
         this.numericCandidates,
-        guestProxies
+        guestProxies,
+        this.linear
       );
     }
   }

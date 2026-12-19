@@ -16,7 +16,17 @@ headroom.
 
 The launcher uses a private display. The driver installs `wasm4@2.7.1` into a temporary directory. Clang builds `cart.c` with the upstream header, and `w4 bundle` creates a stock HTML player. The harness captures that player’s WebAssembly exports so it can invoke one batch at a time. Ziran compiles the identical C source with the [ZX module](../../../modules/wasm4) and loads the image with Ziran’s web runtime. Both run in cross-origin isolated pages under the same Chromium executable.
 
-The normal ZX browser runtime prepares synchronous functions from decoded ZX instructions. After module initialization it compiles eligible numeric call graphs into WebAssembly, including packed integer loads and stores. Each entry checks argument types, function bindings and storage identities before running. Copying the C static data into linear memory and copying back modified blocks are both timed. Other ZX functions use the runtime’s JavaScript compiler or interpreter. The cartridge and drawing implementation both come from the `.zx` image. Browser hosts with a script content security policy need `blob:` modules and WebAssembly compilation enabled.
+The ZX browser runtime compiles eligible numeric call graphs to WebAssembly
+once the modules have initialized. Each entry checks the argument types,
+function bindings, folded global values and storage identities it depends on.
+Typed C loads and stores use the same live linear memory as JavaScript frames,
+including after memory grows. For packed integer arrays, the timer also covers
+copying inputs into WebAssembly memory and copying modified blocks back.
+
+Other functions use the JavaScript compiler or interpreter. The cartridge and
+drawing implementation both come from the `.zx` image. Browser hosts with a
+script content security policy need `blob:` modules and WebAssembly compilation
+enabled.
 
 Each of four pairs runs two fresh browsers, alternating which runtime starts first. Each workload gets two warmups and five timed samples. A timed sample repeats the cartridge’s `draw` call 128 times, each with the same seed and 96 drawing operations. Both runtimes use the same fixed repetition count so short stock calls remain measurable. The report retains each bracket's `elapsed_ms` and divides by 128 for its per-call `ms`. These repeated-call measurements are a different timing protocol from earlier single-call captures; compare the two runtimes within the same capture.
 

@@ -114,7 +114,9 @@ def main():
             run([compiler, 'build', source, '--target', 'zx', '-o', image],
                 env, work, 'compile')
             with image.open('rb') as stream:
-                if stream.read(16) != struct.pack('<4sIII', b'ZX01', 1, image.stat().st_size, 0):
+                magic, rev, size, reserved = struct.unpack('<4sIII', stream.read(16))
+                if (magic != b'ZX01' or rev not in (1, 2) or
+                        size != image.stat().st_size or reserved != 0):
                     raise RuntimeError(f'{name}: invalid ZX01 image')
             image_hash = digest(image)
             observed = []

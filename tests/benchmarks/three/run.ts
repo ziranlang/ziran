@@ -209,7 +209,9 @@ function probe(manifest: Manifest) {
 interface Visit {
   /** Startup, then one duration per step, in page order. */
   times: number[];
-  /** Milliseconds per rendered frame across the manifest's sample window. */
+  /** Milliseconds per observed frame-counter interval across the manifest's
+   *  sample window: the app's render cadence as seen from the page, not the
+   *  compositor's presented frame rate. */
   perFrame: number;
   state: string;
   canvas: { x: number; y: number; width: number; height: number };
@@ -357,7 +359,7 @@ async function run(tmp: string) {
         {
           group: "Frames",
           name: `Animate ${name}`,
-          work: `Delivered frame interval over frames ${manifest.frames.from}-${manifest.frames.to}`
+          work: `DOM frame-counter interval over frames ${manifest.frames.from}-${manifest.frames.to}`
         }
       ];
       return rows.map((row) => ({

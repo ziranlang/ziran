@@ -73,9 +73,12 @@ stricter thresholds can be read off the raw output.
   inside it on both runtimes.
 - Frame cost samples every frame number the counter reports through a page-side
   mutation observer, then divides the elapsed time between frames `from` and
-  `to` by the number of intervals. That is the delivered frame interval - the
-  inverse of the frames per second the compositor actually presented - not the
-  render callback duration alone.
+  `to` by the number of intervals. That is the DOM frame-counter interval - the
+  app's render cadence as observed from the page, not the compositor's
+  presented frame rate: a runtime that renders faster than the display
+  refreshes reports sub-frame intervals, so a median like Ziran's ~2 ms beside
+  React's ~16.7 ms 60 Hz cadence is not proof of compositor-presented FPS on
+  either side.
 - In each of four pairs, each app has two warmup visits followed by five
   measured visits per runtime; starting order alternates between visits and
   between pairs. The report shows medians and nearest-rank p95 of 20 samples

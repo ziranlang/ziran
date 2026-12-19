@@ -1,5 +1,5 @@
 /* ZX C99 stores floating values in tagged slots. Do not alias those slots
- * through an integer pointer. These fixtures do not use NaN payloads. */
+ * through an integer pointer. A tagged NaN cannot attest its original bits. */
 static u64 pack_ieee(double number, int fraction, int bias) {
   if (isnan(number)) {
     abort();
@@ -26,10 +26,12 @@ static double unpack_ieee(u64 bits, int fraction, int bias) {
   u64 tail = bits & (((u64)1 << fraction) - 1);
   double value;
   if (exponent == 2 * bias + 1) {
-    if (tail) {
+    /* A canonical quiet NaN can be used as a numeric sentinel. Other
+     * payloads and signaling NaNs still require exact bit preservation. */
+    if (tail && tail != ((u64)1 << (fraction - 1))) {
       abort();
     }
-    value = INFINITY;
+    value = tail ? NAN : INFINITY;
   } else {
     value = ldexp((exponent ? 1.0 : 0.0) + ldexp((double)tail, -fraction),
                   (exponent ? exponent : 1) - bias);

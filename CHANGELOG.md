@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Accept the documented `--output` option in the Shovey harness and apply
+  the same publication checks as `--json`.
+
 - Avoid extra Lua callback frames for calls, method calls and truth tests.
   Preserve tail calls, multiple results and single evaluation of comparisons.
 - Copy a single spread array directly, preserving missing elements as

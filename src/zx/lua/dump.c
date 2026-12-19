@@ -387,6 +387,9 @@ ZxValue lua_load_binary(ZxRuntime *r, const char *text, size_t length,
   moved.id += strings;
   moved.init = functions;
   moved.globals = allocate(NULL, moved.slots, sizeof *moved.globals);
+  /* The dumped initializer never runs. Unwritten slots must still be void
+     before the module becomes visible to the collector. */
+  memset(moved.globals, 0, moved.slots * sizeof *moved.globals);
   moved.exports = NULL;
   moved.types = NULL;
   p->modules[p->module_count++] = moved;

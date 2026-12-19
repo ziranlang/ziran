@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- Build the standalone ZX archive without OS file mapping or the launch digest
+  store. Keep resident image memory borrowed unless the host supplies a release
+  callback, and check header length before reading the revision. Add focused
+  saved-image checks with an independent archive consumer and document the
+  remaining compiler/runtime/provider boundaries.
+
+- Initialize binary-loaded Lua module globals before publishing them to the
+  collector; exercise collection before invoking loaded closures.
+
 - Keep the pinned clang-format environment in the external Ziran tool cache
   for source formatting, gallery generation and Android constants. Ignore
   local Python analysis caches in the checkout.

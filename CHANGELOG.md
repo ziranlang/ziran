@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Benchmark Jungle Academy on Linux with the same ZX01 image in the interpreter
+  and native AOT runtime, checking illustrated screens and saved progress.
+
 - Keep text composition intact during edits, avoid duplicate input conversion,
   and limit Android editor touches to the visible field above navigation.
 

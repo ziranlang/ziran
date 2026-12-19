@@ -29,7 +29,12 @@ def snapshot():
     root, app = run.ROOT, run.APP
     files, repositories = {}, {}
     packages = json.loads((app / 'ziran.lock').read_text())['packages']
-    modules = [root / 'modules' / name.split('/', 1)[1] for name in packages if name.startswith('ziran/')]
+    # The Lua frontend loads this SDK module even when the application does
+    # not declare it in ziran.lock (src/compiler/lua/modules.c, load_library).
+    modules = sorted({root / 'modules' / name.split('/', 1)[1]
+                      for name in (*packages, 'ziran/lua') if name.startswith('ziran/')})
+    lua = root / 'modules/lua/lua.c'
+    files[str(lua)] = run.sha256(lua)
     for repo in [root, app, *modules]:
         if not (repo / '.git').exists():
             continue

@@ -83,6 +83,18 @@ class EvidenceChecks(unittest.TestCase):
                 report['performance']['median_us']['zx'] += 1
             self.reject_changed_report(report, '26 distinct metrics' if change == 'metrics' else 'score field')
 
+    def test_implicit_lua_source_is_frozen(self):
+        # An empty dependency graph still consumes the compiler's Lua module.
+        with tempfile.TemporaryDirectory() as name, patch.object(run, 'APP', Path(name)):
+            (run.APP / 'ziran.lock').write_text('{"packages": {}}')
+            before = capture.snapshot()
+        lua = str(run.ROOT / 'modules/lua/lua.c')
+        self.assertEqual(before['files'][lua], run.sha256(lua))
+        after = copy.deepcopy(before)
+        after['files'][lua] = 'changed'
+        with self.assertRaisesRegex(ValueError, 'inputs changed'):
+            capture.unchanged(before, after, allow_build=True)
+
     def test_changed_source_and_tool_are_rejected(self):
         snapshot = {'files': {'x': 'old'}, 'libraries': {}, 'luajit': {}, 'environment': {},
                     'tools': {'cc': 'same', 'ziran-compile': 'before'}}

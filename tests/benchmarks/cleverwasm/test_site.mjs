@@ -286,6 +286,12 @@ try {
   await page.locator("#group-results tr").first().waitFor();
   assert.equal(new URL(page.url()).searchParams.has("report"), false);
   assert.equal(await page.getAttribute("#raw", "href"), report);
+  await page.selectOption("#platform", "windows");
+  await page.getByText("Not supported on Desktop Windows.", { exact: true }).waitFor();
+  assert.equal(
+    await page.locator("#platform option:checked").textContent(),
+    "Desktop Windows"
+  );
   await page.selectOption("#platform", "android");
   await page.getByText(/Not supported on Android/).waitFor();
   assert.ok(await page.isHidden("#clever-groups"));
@@ -294,6 +300,15 @@ try {
   await page.selectOption("#framework", "love");
   await page.locator("#rows > details").first().waitFor();
   assert.ok(await page.isHidden("#clever-groups"));
+  await page.selectOption("#platform", "windows");
+  await page.locator("#platform-note").filter({ hasText: "Wine on Linux" }).waitFor();
+  await page.locator("#rows > details").first().waitFor();
+  assert.equal(
+    await page.getAttribute("#raw", "href"),
+    "assets/love-benchmarks-windows-wine.json"
+  );
+  assert.match(await page.textContent("#love-command"), /--wine/);
+  await page.selectOption("#platform", "linux");
   await page.selectOption("#benchmark-kind", "applications");
   await page.locator("#application-results").waitFor();
   assert.ok(await page.isHidden("#clever-groups"));

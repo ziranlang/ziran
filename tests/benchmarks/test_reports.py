@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import math
+from statistics import geometric_mean, median
 from pathlib import Path
 import unittest
 
@@ -32,6 +34,62 @@ class ReportIndex(unittest.TestCase):
                         self.assertEqual(report['performance'][key], entry[key])
                 if name == 'shovey-phases':
                     self.assertEqual(report['report_sha256'], suites['shovey']['sha256'])
+
+    def test_wasm4_linker_comparison(self):
+        original = (SUITES / 'wasm4-attempt2-20261219.json').read_bytes()
+        receipt = json.loads((SUITES / 'wasm4-attempt2-20261219-receipt.json').read_bytes())
+        audit = json.loads((SUITES / 'wasm4-current-20261219-audit.json').read_bytes())
+        comparison = json.loads((SUITES / 'web-numeric-root-20261219.json').read_bytes())
+        self.assertEqual(receipt['status'], 'verified')
+        self.assertEqual(hashlib.sha256(original).hexdigest(), receipt['sha256'])
+        self.assertEqual(receipt['sha256'], audit['report_sha256'])
+        stock = json.loads(original)
+        self.assertEqual(len(stock['workloads']), 9)
+        self.assertEqual(len(comparison['pairs']), 2)
+        timed = warmups = 0
+        ratios, stock_ratios = [], []
+        for i, (work, ratio) in enumerate(zip(stock['workloads'], comparison['ratios'], strict=True)):
+            self.assertEqual(work['name'], ratio['name'])
+            expected = work['wasm4'][0]['hashes']
+            self.assertEqual(len(expected), stock['samples'] + stock['warmups'])
+            medians = {}
+            for side in ('zx', 'wasm4'):
+                samples = []
+                self.assertEqual(len(work[side]), stock['pairs'])
+                for batch in work[side]:
+                    self.assertEqual(batch['hashes'], expected)
+                    self.assertEqual(batch['reference_hashes'], expected)
+                    self.assertEqual(len(batch['ms']), stock['samples'])
+                    self.assertEqual(batch['ms'], [t / stock['timing']['repetitions']
+                                                   for t in batch['elapsed_ms']])
+                    samples.extend(batch['ms'])
+                    timed += len(batch['ms'])
+                    warmups += len(expected) - len(batch['ms'])
+                self.assertTrue(all(math.isfinite(t) and t > 0 for t in samples))
+                medians[side] = median(samples)
+            stock_ratios.append(medians['zx'] / medians['wasm4'])
+            self.assertAlmostEqual(stock_ratios[-1], audit['workloads'][i]['median_ratio'])
+            times = {}
+            for side in ('control', 'candidate'):
+                samples = []
+                for pair in comparison['pairs']:
+                    rows = pair[side]['rows']
+                    self.assertEqual(len(rows), len(stock['workloads']))
+                    self.assertEqual(rows[i]['hashes'], expected)
+                    self.assertEqual(len(rows[i]['ms']), 5)
+                    samples.extend(rows[i]['ms'])
+                self.assertTrue(all(math.isfinite(t) and t > 0 for t in samples))
+                times[side] = median(samples)
+                self.assertAlmostEqual(times[side], ratio[side + '_ms'])
+            ratios.append(times['candidate'] / times['control'])
+            self.assertAlmostEqual(ratios[-1], ratio['candidate_over_control'])
+        self.assertEqual((timed, warmups), (audit['warm_samples'], audit['warmups']))
+        self.assertEqual(timed + warmups, audit['checksum_validated_brackets'])
+        self.assertAlmostEqual(geometric_mean(stock_ratios), audit['median_ratio_geomean'])
+        self.assertAlmostEqual(geometric_mean(ratios), comparison['candidate_over_control'])
+        draw = comparison['draw_only']
+        self.assertEqual(draw['draws'], len(ratios) * (stock['samples'] + stock['warmups']))
+        self.assertEqual(draw['each'], {'attempts': 1, 'success': 1, 'rejected': 0, 'interpreted': 0})
 
     def test_archived_shovey_evidence(self):
         phases = json.loads((SUITES / 'shovey-phases.json').read_bytes())

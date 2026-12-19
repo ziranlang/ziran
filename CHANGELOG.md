@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Verify the saved WASM-4 timings and linker speedup against the original
+  framebuffer checks. Correct the sample count to 180 timed samples per runtime
+  with 128 repetitions in each sample.
+
 - Check the public Shovey charts and both downloads against the verified capture.
   Local browser checks now report that they ran on localhost.
 

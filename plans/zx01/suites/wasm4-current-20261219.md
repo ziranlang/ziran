@@ -19,9 +19,10 @@ artifacts, including its `failed.json`, are retained in
 ## Attempt 2: verified capture under miner load, numeric roots absent
 
 The second run completed the full protocol and passed every internal gate:
-nine workloads, four alternating pairs of fresh Chromium browsers, 360 warm
-samples per side, 504 checksum-validated brackets, and a ninth diagnostic
-browser whose 63 batches matched the stock player. The raw report is
+nine workloads and four alternating pairs of fresh Chromium browsers. Each
+runtime contributed 180 timed samples and 72 warmups. All 504 brackets
+passed the checksum checks. A ninth diagnostic browser matched the stock
+player on all 63 batches. The raw report is
 `/mnt/storage/Projects/tmp/ziran-all-bench.k79NIJpR/games/wasm4-current-20261219.json`
 (SHA-256 `831abd75dc2bdaf2faab58b1e770162ac96bd23d52673555ec9553ca900fa5f6`,
 verified by the harness receipt) and the
@@ -53,20 +54,20 @@ Per-workload medians from this capture:
 | Vertical lines | 0.223340 | 0.005879 | 37.99× |
 | Spokes | 0.792715 | 0.024375 | 32.52× |
 | Rectangles | 0.559570 | 0.045371 | 12.33× |
-| Ovals | 1.002500 | 0.047070 | 21.29× |
+| Ovals | 1.002500 | 0.047070 | 21.30× |
 | Monochrome sprites | 1.172051 | 0.043770 | 26.78× |
 | Four-color sprites | 1.188613 | 0.046641 | 25.48× |
 | Atlas regions | 0.351191 | 0.017578 | 19.98× |
 | Bitmap labels | 0.529395 | 0.082832 | 6.39× |
 
-## Next capture needs
+## Follow-up
 
-A replacement capture needs a quiet window (the miner paused), and the
-numeric-root state that the 17 December capture relied on, or an explicit
-decision to publish the JavaScript-path numbers as current. The 17 December
-capture remains the published score until then. The retained second attempt
-is under
-`/mnt/storage/Projects/tmp/ziran-all-bench.k79NIJpR/games/wasm4-capture-20261219-a2`.
+The [typed linker comparison](web-numeric-root-20261219.md) replayed the
+same nine workloads and checked their framebuffers against the stock player
+from this run. It measures the change between Ziran linkers. A direct stock
+comparison requires timing both runtimes again within the same run. The
+[original report](wasm4-attempt2-20261219.json) and its
+[receipt](wasm4-attempt2-20261219-receipt.json) preserve the pre-fix evidence.
 
 ## Provenance
 

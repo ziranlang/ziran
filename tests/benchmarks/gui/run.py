@@ -25,7 +25,7 @@ Usage (from the repository root, through the managed project command service):
   flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 -B \
     tests/benchmarks/gui/run.py --sessions 8 --output build/gui/report.json
 
-  python3 -B tests/benchmarks/gui/run.py --check          # one quick session
+  python3 -B tests/benchmarks/gui/run.py --check          # one native session and two web visits
 """
 
 import argparse
@@ -745,8 +745,14 @@ def main():
     apps = catalog["apps"]
     if args.apps:
         wanted = set(args.apps.split(","))
+        unknown = wanted - {app["id"] for app in apps}
+        if unknown:
+            parser.error("unknown GUI apps: " + ", ".join(sorted(unknown)))
         apps = [app for app in apps if app["id"] in wanted]
-    variants = args.variants.split(",") if not args.check else ["current"]
+    variants = args.variants.split(",") if not args.check else ["current", "web"]
+    unknown = set(variants) - {"current", "baseline", "web"}
+    if unknown:
+        parser.error("unknown GUI variants: " + ", ".join(sorted(unknown)))
     if args.check:
         apps = apps[:1]
 
@@ -819,7 +825,7 @@ def main():
                      "variant": variant, "session": len(app_entry["failures"]) + 1}
                     for summary_step in summary["failures"])
                 timed.append((app["id"], variant, summary))
-        if "web" in variants and builds.get("web", {}).get("returncode") == 0:
+        if "web" in variants and not builds["web"].get("reason") and builds["web"]["returncode"] == 0:
             web_dir = builds["web"]["directory"]
             web_app = dict(app)
             web_app["web_entry"] = builds["web"].get("entry", f"{app['id']}.html")
@@ -867,7 +873,8 @@ def main():
         {"app": app_id, "step": failure["step"], "reason": failure["reason"]}
         for app_id, entry in report["apps"].items() for failure in entry["failures"]
     ]
-    print(f"apps measured: {len(timed)} sessions; failures: {len(failures)}")
+    visits = sum(entry.get("web", {}).get("visits", 0) for entry in report["apps"].values())
+    print(f"native sessions: {len(timed)}, measured web visits: {visits}, failures: {len(failures)}")
     for failure in failures:
         print(f"  {failure.get('app')}: {failure.get('step')}: {failure.get('reason')[:200]}")
     return 1 if failures else 0

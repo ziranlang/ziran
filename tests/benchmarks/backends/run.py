@@ -257,7 +257,10 @@ def benchmark(work, args):
     source.write_text(reference + '\nmain();\n')
     expected = run('node', source, capture=True).stdout
     report['output'] = expected.splitlines()
-    measure([ROOT / 'build/ziran-run', image], expected)
+    build = Path(os.environ.get('BUILD_DIR') or ROOT / 'build')
+    if not build.is_absolute():
+        build = ROOT / build
+    measure([build / 'ziran-run', image], expected)
     measure(['node', 'tests/coverage/portable.ts', image], expected)
     for mode, command in commands.items():
         profile = work / f'{mode}.tsv'

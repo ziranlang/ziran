@@ -748,6 +748,24 @@ static int register_dead_after(const ZxFunction *f, const unsigned char *label,
         return 1;
       }
       break;
+    case ZX_OP_TYPED_UNBOX:
+      if (a[2] == reg) {
+        return 0;
+      }
+      if (a[0] == reg) {
+        return 1;
+      }
+      break;
+    case ZX_OP_I32:
+    case ZX_OP_TYPED:
+    case ZX_OP_TYPED_COMPARE:
+      if (a[3] == reg || a[4] == reg) {
+        return 0;
+      }
+      if (a[0] == reg) {
+        return 1;
+      }
+      break;
     case ZX_OP_MOVE:
       if (a[1] == reg) {
         return 0;
@@ -769,6 +787,29 @@ static int register_dead_after(const ZxFunction *f, const unsigned char *label,
     }
   }
   return 0;
+}
+
+/* The type intrinsic reads only the signed tag. Load it before writing the
+ * result, since register allocation can reuse the argument slot. Keep the
+ * builtin itself when another instruction can still observe its value. */
+static void value_type_call(Emitter *e, const ZxInstruction *builtin,
+                            const ZxInstruction *call, uint32_t pc, int dead) {
+  FILE *out = e->out;
+  uint32_t dst = call->args[0], src = call->args[2];
+  if (!dead) {
+    flush_line(e);
+    operation(e, builtin);
+  }
+  clear_fact(e, builtin->args[0]);
+  address(out, pc, "a", src);
+  address(out, pc, "d", dst);
+  fprintf(out,
+          "  %%tag%u = load i32, ptr %%a%u\n"
+          "  %%kind%u = sitofp i32 %%tag%u to double\n"
+          "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n"
+          "  store i32 %u, ptr %%d%u\n  store double %%kind%u, ptr %%dx%u\n",
+          pc, pc, pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc);
+  e->facts[dst] = (RegFact){.known = 1, .tag = ZX_NUMBER};
 }
 
 /* Round a numeric argument exactly once. Preserve the original call for
@@ -1758,8 +1799,7 @@ static NativeCalls native_calls(const ZxProgram *p, const unsigned char *selecte
  * convention, so only the remaining compiled bodies enter here. */
 static int direct_body_target(const NativeCalls *calls, uint32_t t) {
   return calls && t < calls->program->function_count && !calls->scalar[t] &&
-         (!calls->selected || calls->selected[t]) &&
-         !(calls->typed && calls->typed[t]);
+         (!calls->selected || calls->selected[t]) && !(calls->typed && calls->typed[t]);
 }
 
 /* Scalar parameters cross this LLVM-only ABI unboxed. A result stays boxed
@@ -2745,9 +2785,8 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
   e.direct_frames = 0;
   for (uint32_t i = 0; i < f->length; i++) {
     const ZxInstruction *pre_op = f->code + i;
-    int fast = pre_op->op == ZX_OP_CALL ||
-               (pre_op->op == ZX_OP_DIRECT &&
-                direct_body_target(calls, pre_op->args[1]));
+    int fast = pre_op->op == ZX_OP_CALL || (pre_op->op == ZX_OP_DIRECT &&
+                                            direct_body_target(calls, pre_op->args[1]));
     if (fast) {
       e.direct_frames = 1;
       uint32_t n = pre_op->count - 2;
@@ -2790,11 +2829,16 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
       }
     }
     terminated = 0;
-    if (op->op == ZX_OP_BUILTIN && a[1] == ZX_BUILTIN_FROUND && i + 1 < f->length &&
-        !label[i + 1] && op[1].op == ZX_OP_CALL && op[1].count == 3 &&
-        op[1].args[1] == a[0] && op[1].args[2] != a[0]) {
+    if (op->op == ZX_OP_BUILTIN &&
+        (a[1] == ZX_BUILTIN_FROUND || a[1] == ZX_BUILTIN_VALUE_TYPE) &&
+        i + 1 < f->length && !label[i + 1] && op[1].op == ZX_OP_CALL &&
+        op[1].count == 3 && op[1].args[1] == a[0] && op[1].args[2] != a[0]) {
       int dead = op[1].args[0] == a[0] || register_dead_after(f, label, i + 2, a[0]);
-      fround_call(&e, op, op + 1, i, dead);
+      if (a[1] == ZX_BUILTIN_VALUE_TYPE) {
+        value_type_call(&e, op, op + 1, i, dead);
+      } else {
+        fround_call(&e, op, op + 1, i, dead);
+      }
       i++;
       continue;
     }
@@ -2982,6 +3026,21 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
     case ZX_OP_BINARY:
       binary(&e, op, i);
       break;
+    case ZX_OP_TYPED_UNBOX: {
+      /* A matching unbox is the identity. Unproven inputs still take the
+       * checked operation so type errors retain their source location. */
+      RegFact input = get_fact(&e, a[2]);
+      if (input.known && ((a[1] == V3_F64 && input.tag == ZX_NUMBER) ||
+                          (a[1] == V3_BOOL && input.tag == ZX_BOOLEAN))) {
+        copy_register(out, i, a[0], a[2]);
+        facts[a[0]] = input;
+      } else {
+        flush_line(&e);
+        operation(&e, op);
+        clear_fact(&e, a[0]);
+      }
+      break;
+    }
     case ZX_OP_I32:
       i32_op(&e, op, i);
       break;
@@ -3006,17 +3065,18 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
                 "  call void @zx_ir_direct_enter_id(ptr %%ctx, ptr %%dctxa, i32 %u, "
                 "ptr %%dbuf, i32 %u, ptr %%drp, ptr %%dlp)\n",
                 rt, n);
-        fprintf(e.out,
-                "  %%d%u_regs_v = load ptr, ptr %%drp\n"
-                "  %%d%u_locv = load ptr, ptr %%dlp\n"
-                "  %%d%u_slot = call i32 @fn_zx_%u(ptr %%dctxa, ptr %%d%u_regs_v, "
-                "ptr %%dbuf, ptr %%d%u_locv, i32 %u)\n"
-                "  %%d%u_res = getelementptr %%Value, ptr %%d%u_regs_v, i32 %%d%u_slot\n"
-                "  %%d%u_val = load %%Value, ptr %%d%u_res\n"
-                "  store %%Value %%d%u_val, ptr %%dres\n"
-                "  call void @zx_ir_direct_leave(ptr %%dctxa, ptr %%dres)\n"
-                "  %%d%u_out = load %%Value, ptr %%dres\n",
-                i, i, i, t, i, i, n, i, i, i, i, i, i, i);
+        fprintf(
+            e.out,
+            "  %%d%u_regs_v = load ptr, ptr %%drp\n"
+            "  %%d%u_locv = load ptr, ptr %%dlp\n"
+            "  %%d%u_slot = call i32 @fn_zx_%u(ptr %%dctxa, ptr %%d%u_regs_v, "
+            "ptr %%dbuf, ptr %%d%u_locv, i32 %u)\n"
+            "  %%d%u_res = getelementptr %%Value, ptr %%d%u_regs_v, i32 %%d%u_slot\n"
+            "  %%d%u_val = load %%Value, ptr %%d%u_res\n"
+            "  store %%Value %%d%u_val, ptr %%dres\n"
+            "  call void @zx_ir_direct_leave(ptr %%dctxa, ptr %%dres)\n"
+            "  %%d%u_out = load %%Value, ptr %%dres\n",
+            i, i, i, t, i, i, n, i, i, i, i, i, i, i);
         address(e.out, i, "d", a[0]);
         fprintf(e.out, "  store %%Value %%d%u_out, ptr %%d%u\n", i, i);
         clear_fact(&e, a[0]);

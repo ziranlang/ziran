@@ -381,6 +381,22 @@ void zx_table_set(ZxRuntime *r, ZxValue table, ZxValue key, ZxValue value) {
   }
 }
 
+/* A fresh dense table can accept a complete consecutive span in one growth.
+   The caller fills every slot before the table escapes; the loop leaves its
+   final iteration to the interpreter, so the reserve includes one extra. */
+ZxValue *zx_table_append_span(ZxRuntime *r, ZxValue table, size_t first,
+                              size_t count) {
+  if (table.type != ZX_TABLE || table.heap->length + 1 != first ||
+      !zx_table_dense_end(table.heap) || table_of(table)->metatable.type != ZX_VOID ||
+      count >= SIZE_MAX - table.heap->length) {
+    return NULL;
+  }
+  zx_reserve_values(r, table.heap, table.heap->length + count + 1);
+  ZxValue *out = table.heap->items + table.heap->length;
+  table.heap->length += count;
+  return out;
+}
+
 size_t zx_table_length(ZxValue table) {
   ZxHeap *heap = table.heap;
   size_t length = heap->length;

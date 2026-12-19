@@ -66,6 +66,8 @@ def main():
             run('build/ziran-compile', 'inspect', image, '--graph')
             if language == 'c':
                 run('build/zx-core', image)
+        print(run('node', '--experimental-transform-types',
+                  'tests/zx-image/portable.ts', work / 'ts.zx', work / 'c.zx').strip())
         print('PASS ZX01: vector, six malformed images, TS/C99 bodies, eager/resident ownership; standalone archive, inspector and core runner')
 
 

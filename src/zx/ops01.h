@@ -1,5 +1,5 @@
-#ifndef ZIRAN_OPS03_H
-#define ZIRAN_OPS03_H
+#ifndef ZIRAN_OPS01_H
+#define ZIRAN_OPS01_H
 
 #include "opcodes.h"
 #include <stdint.h>
@@ -9,7 +9,7 @@
  * graph numbers each non-void result implicitly in definition order. */
 /* Keep the wire ids used by lowering, verification and inspection together.
    The mnemonic is the spelling in the portable image specification. */
-#define ZX03_TYPES(X)                                                                  \
+#define ZX01_TYPES(X)                                                                  \
   X(VOID, 0, "void")                                                                   \
   X(BOOL, 1, "bool")                                                                   \
   X(I32, 4, "i32")                                                                     \
@@ -25,7 +25,7 @@
   X(OBJECT, 16, "object")                                                              \
   X(NULL_VALUE, 17, "null")
 
-#define ZX03_OPERATIONS(X)                                                             \
+#define ZX01_OPERATIONS(X)                                                             \
   X(CONST, 1, "const")                                                                 \
   X(STRING, 2, "text.const")                                                           \
   X(UNDEFINED, 4, "undefined")                                                         \
@@ -80,13 +80,13 @@
   X(THROW, 83, "throw")                                                                \
   X(SCOPE_EXIT, 87, "scope.exit")
 
-#define ZX03_ID(symbol, id, mnemonic) V3_##symbol = id,
+#define ZX01_ID(symbol, id, mnemonic) ZX01_##symbol = id,
 
-enum { ZX03_TYPES(ZX03_ID) };
+enum { ZX01_TYPES(ZX01_ID) };
 
-enum { ZX03_OPERATIONS(ZX03_ID) };
+enum { ZX01_OPERATIONS(ZX01_ID) };
 
-#undef ZX03_ID
+#undef ZX01_ID
 
 /* Linear C memory addresses are i32 byte offsets. A load or store names
    its width, signedness and register type. A pointer occupies eight bytes
@@ -137,86 +137,86 @@ enum {
   ZX_MEMORY_OPERATIONS
 };
 
-static inline uint32_t zx03_load_type(uint32_t kind) {
-  return kind == ZX_LOAD_I64     ? V3_I64
-         : kind == ZX_LOAD_F32   ? V3_F32
-         : kind == ZX_LOAD_F64   ? V3_F64
-         : kind == ZX_LOAD_VALUE ? V3_DYN
-                                 : V3_I32;
+static inline uint32_t zx01_load_type(uint32_t kind) {
+  return kind == ZX_LOAD_I64     ? ZX01_I64
+         : kind == ZX_LOAD_F32   ? ZX01_F32
+         : kind == ZX_LOAD_F64   ? ZX01_F64
+         : kind == ZX_LOAD_VALUE ? ZX01_DYN
+                                 : ZX01_I32;
 }
 
-static inline uint32_t zx03_store_type(uint32_t kind) {
-  return kind == ZX_STORE_I64     ? V3_I64
-         : kind == ZX_STORE_F32   ? V3_F32
-         : kind == ZX_STORE_F64   ? V3_F64
-         : kind == ZX_STORE_VALUE ? V3_DYN
-                                  : V3_I32;
+static inline uint32_t zx01_store_type(uint32_t kind) {
+  return kind == ZX_STORE_I64     ? ZX01_I64
+         : kind == ZX_STORE_F32   ? ZX01_F32
+         : kind == ZX_STORE_F64   ? ZX01_F64
+         : kind == ZX_STORE_VALUE ? ZX01_DYN
+                                  : ZX01_I32;
 }
 
 /* Operand count, operand types and result type of a memory operation. */
-static inline uint32_t zx03_memory_shape(uint32_t op, uint32_t *operands,
+static inline uint32_t zx01_memory_shape(uint32_t op, uint32_t *operands,
                                          uint32_t *result) {
   static const unsigned char counts[] = {1, 1, 2, 3, 3, 3, 2, 1, 1, 1, 1, 2, 1, 2, 2};
   for (int i = 0; i < 3; i++) {
-    operands[i] = V3_I32;
+    operands[i] = ZX01_I32;
   }
   *result =
       op == ZX_MEMORY_FREE || op == ZX_MEMORY_COPY || op == ZX_MEMORY_FILL ||
               op == ZX_MEMORY_LEAVE || op == ZX_MEMORY_DATA
-          ? V3_VOID
+          ? ZX01_VOID
       : op == ZX_MEMORY_TEXT || op == ZX_MEMORY_TEXT_BYTES || op == ZX_MEMORY_ARRAY
-          ? V3_DYN
-          : V3_I32;
+          ? ZX01_DYN
+          : ZX01_I32;
   if (op == ZX_MEMORY_DATA) {
-    operands[1] = V3_DYN;
+    operands[1] = ZX01_DYN;
   }
   if (op == ZX_MEMORY_UTF8) {
-    operands[0] = V3_DYN;
+    operands[0] = ZX01_DYN;
   }
   return op < ZX_MEMORY_OPERATIONS ? counts[op] : 0;
 }
 
 /* Compiler IR functions tag a typed parameter or result as 0x80 | type,
    including a typed void result. Higher tags keep their dynamic meanings. */
-#define ZX03_TYPED_TAG 0x80u
+#define ZX01_TYPED_TAG 0x80u
 
-static inline int zx03_typed_tag(unsigned tag) {
-  return tag >= ZX03_TYPED_TAG && tag < ZX03_TYPED_TAG + 32;
+static inline int zx01_typed_tag(unsigned tag) {
+  return tag >= ZX01_TYPED_TAG && tag < ZX01_TYPED_TAG + 32;
 }
 
-static inline int zx03_scalar(uint32_t type) {
-  return type == V3_BOOL || type == V3_I32 || type == V3_I64 || type == V3_F32 ||
-         type == V3_F64;
+static inline int zx01_scalar(uint32_t type) {
+  return type == ZX01_BOOL || type == ZX01_I32 || type == ZX01_I64 ||
+         type == ZX01_F32 || type == ZX01_F64;
 }
 
 /* Exact successful result tags of closed semantic operations. Coercion and
  * allocation still execute; this proof only removes a later tag check. */
-static inline uint32_t zx03_intrinsic_type(uint32_t op, uint32_t selector) {
+static inline uint32_t zx01_intrinsic_type(uint32_t op, uint32_t selector) {
   switch (op) {
   case ZX_OP_ARRAY:
-    return V3_ARRAY;
+    return ZX01_ARRAY;
   case ZX_OP_OBJECT:
-    return V3_OBJECT;
+    return ZX01_OBJECT;
   case ZX_OP_UNARY:
-    return selector == 0 ? V3_BOOL : selector == 2 ? V3_F64 : 0;
+    return selector == 0 ? ZX01_BOOL : selector == 2 ? ZX01_F64 : 0;
   default:
     return 0;
   }
 }
 
-static const char *const zx03_interfaces[] = {"zx.native", "zx.service",
+static const char *const zx01_interfaces[] = {"zx.native", "zx.service",
                                               "zx.value-service"};
-static const uint32_t zx03_bindings[] = {ZX_OP_NATIVE, ZX_OP_SERVICE,
+static const uint32_t zx01_bindings[] = {ZX_OP_NATIVE, ZX_OP_SERVICE,
                                          ZX_OP_VALUE_SERVICE};
 
 /* [entries.android] is part of the portable import contract. The request
    ABI is unchanged, but only Android must register this provider. */
-static const char *const zx03_android_interfaces[] = {NULL, "zx.android-service",
+static const char *const zx01_android_interfaces[] = {NULL, "zx.android-service",
                                                       "zx.android-value-service"};
 
-static inline int zx03_interface(uint32_t op) {
+static inline int zx01_interface(uint32_t op) {
   for (int i = 0; i < 3; ++i) {
-    if (op == zx03_bindings[i]) {
+    if (op == zx01_bindings[i]) {
       return i;
     }
   }
@@ -225,7 +225,7 @@ static inline int zx03_interface(uint32_t op) {
 
 /* Operand roles after removal of the destination. The final '*' repeats
  * the previous group. v is a value, s text, n optional text, i immediate. */
-static inline const char *zx03_roles(uint32_t op) {
+static inline const char *zx01_roles(uint32_t op) {
   switch (op) {
   case ZX_OP_GUARDED:
     return "ivv*";
@@ -261,11 +261,11 @@ static inline const char *zx03_roles(uint32_t op) {
   }
 }
 
-static inline int zx03_setter(uint32_t op) {
+static inline int zx01_setter(uint32_t op) {
   return op == ZX_OP_SET;
 }
 
-static inline char zx03_role(uint32_t op, const char *roles, uint32_t index) {
+static inline char zx01_role(uint32_t op, const char *roles, uint32_t index) {
   if (op == ZX_OP_OBJECT) {
     return roles[index % 2];
   }

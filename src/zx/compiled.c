@@ -152,7 +152,7 @@ uint32_t zx_ir_typed_i32(const ZxValue *arguments, uint32_t index) {
 }
 
 uint64_t zx_ir_typed_i64(const ZxValue *arguments, uint32_t index) {
-  return zx_typed_argument(V3_I64, arguments[index]).word;
+  return zx_typed_argument(ZX01_I64, arguments[index]).word;
 }
 
 /* The same errors as the executor's typed operations, reported at the

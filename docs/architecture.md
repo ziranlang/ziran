@@ -45,6 +45,8 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
 | --- | --- |
 | `src/compiler/` | Language parsers and lowering, type checking, linking, ZX encoding and build commands |
 | `src/compiler/llvm.c` | Direct lowering from ZX instructions to LLVM IR |
+| `src/compiler/encode.h`, `src/compiler/zx01.c` | Compiler-only encoding interface and ZX01 graph emission |
+| `src/zx/ops01.h`, `src/zx/read01.h` | Shared current operation metadata and checked runtime reader |
 | `src/zx/compiled.c` | Shared operations for native code |
 | `src/zx/compiled_main.c` | Standalone executable startup |
 | `src/zx/` | Image loading, values, execution, exports, closures and garbage collection |
@@ -96,6 +98,11 @@ archive consumer, the SDK inspector and the headless core launcher. The consumer
 checks eager and resident execution, borrowed static/mapped buffers, explicit
 ownership transfer and cleanup after rejected input. This focused gate does not
 establish full instruction or platform conformance.
+
+The same fresh TypeScript and C99 images also execute through the portable
+TypeScript interpreter in Node. This checks the second implementation's current
+operation names and numeric IDs; browser compilation and installed platform
+providers require their own target checks.
 
 ### Unfinished separation
 

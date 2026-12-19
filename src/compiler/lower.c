@@ -2,7 +2,7 @@
 #include "emit.h"
 #include "../zx/heap.h"
 #include "../zx/opcodes.h"
-#include "../zx/ops03.h"
+#include "../zx/ops01.h"
 #include "frontend.h"
 #include "resource_mime.h"
 #include "python/guards.h"
@@ -234,6 +234,7 @@ static Node *private_lookup(Node *member) {
  * value types, optional members) stay dynamic: TypeScript reports those
  * without undefined even when the read misses. */
 static int signature_kind(Type *type);
+
 static uint32_t declared_read(Function *f, Node *member, uint32_t value) {
   if (frontend_javascript(f->module) || (member->flags & F_OPTIONAL)) {
     return value;
@@ -275,9 +276,9 @@ static uint32_t declared_read(Function *f, Node *member, uint32_t value) {
   }
   int kind = signature_kind(type);
   if (kind == ZX_NUMBER) {
-    return TEMP(f, TYPED_UNBOX, V3_F64, value);
+    return TEMP(f, TYPED_UNBOX, ZX01_F64, value);
   }
-  return kind == ZX_BOOLEAN ? TEMP(f, TYPED_UNBOX, V3_BOOL, value) : value;
+  return kind == ZX_BOOLEAN ? TEMP(f, TYPED_UNBOX, ZX01_BOOL, value) : value;
 }
 
 static uint32_t member_read(Function *f, Node *member, uint32_t receiver) {
@@ -316,8 +317,8 @@ static uint32_t chain_call(Function *, Node *, Chain *);
 /* The function id a call can target directly: a plain identifier reading a
    capture-free function declaration that no write in the module tree can
    rebind, in this module, outside an optional chain. Zero when none. */
-static uint32_t direct_callee(Function *f, Symbol *resolved, int method,
-                              int spreads, int optional) {
+static uint32_t direct_callee(Function *f, Symbol *resolved, int method, int spreads,
+                              int optional) {
   if (method || spreads || optional || !resolved || resolved->written) {
     return 0;
   }
@@ -335,8 +336,7 @@ static uint32_t direct_callee(Function *f, Symbol *resolved, int method,
    cleanly when a caller violates the declared contract. Other declared kinds
    have no proving operation, so such sites stay dynamic calls. */
 static int direct_arguments(Function *f, Type *fn, Words *args, uint32_t direct) {
-  if (!direct || fn->rest || fn->takes_arguments ||
-      args->count - 1 != fn->arity) {
+  if (!direct || fn->rest || fn->takes_arguments || args->count - 1 != fn->arity) {
     return 0;
   }
   /* Every parameter needs a proving operation before any argument is
@@ -360,9 +360,9 @@ static int direct_arguments(Function *f, Type *fn, Words *args, uint32_t direct)
     }
     int kind = signature_kind(parameter);
     if (kind == ZX_NUMBER) {
-      args->data[k + 1] = TEMP(f, TYPED_UNBOX, V3_F64, args->data[k + 1]);
+      args->data[k + 1] = TEMP(f, TYPED_UNBOX, ZX01_F64, args->data[k + 1]);
     } else {
-      args->data[k + 1] = TEMP(f, TYPED_UNBOX, V3_BOOL, args->data[k + 1]);
+      args->data[k + 1] = TEMP(f, TYPED_UNBOX, ZX01_BOOL, args->data[k + 1]);
     }
   }
   return 1;
@@ -448,9 +448,8 @@ static uint32_t chain_call(Function *f, Node *original, Chain *chain) {
   /* A plain identifier calling a capture-free function declaration that no
      write can rebind targets the emitted function directly: the runtime
      calls it by id, skipping the binding read and dynamic dispatch. */
-  uint32_t direct =
-      direct_callee(f, n->a->kind == N_NAME ? n->a->symbol : NULL, method, spreads,
-                    (n->flags & F_OPTIONAL) || chain != NULL);
+  uint32_t direct = direct_callee(f, n->a->kind == N_NAME ? n->a->symbol : NULL, method,
+                                  spreads, (n->flags & F_OPTIONAL) || chain != NULL);
   uint32_t receiver;
   if (n->a->kind == N_GET || n->a->kind == N_INDEX) {
     Node *base_node = n->a->a;
@@ -472,7 +471,7 @@ static uint32_t chain_call(Function *f, Node *original, Chain *chain) {
       }
     }
   } else {
-    receiver = direct ? direct
+    receiver = direct               ? direct
                : chain_member(n->a) ? chain_expr(f, n->a, chain)
                                     : expression(f, n->a);
     if (n->flags & F_OPTIONAL) {
@@ -530,9 +529,11 @@ static uint32_t chain_call(Function *f, Node *original, Chain *chain) {
       push(&args, undefined(f));
     }
   }
-  uint32_t result =
-      temporary(f, direct ? ZX_OP_DIRECT : method ? ZX_OP_METHOD : ZX_OP_CALL,
-                args.data, args.count);
+  uint32_t result = temporary(f,
+                              direct   ? ZX_OP_DIRECT
+                              : method ? ZX_OP_METHOD
+                                       : ZX_OP_CALL,
+                              args.data, args.count);
   free(args.data);
   return result;
 }
@@ -1379,8 +1380,8 @@ static unsigned result_kind(Function *f, Node *node, Type *type) {
       !node->annotation) {
     return kind;
   }
-  return kind == ZX_NUMBER    ? ZX03_TYPED_TAG | V3_F64
-         : kind == ZX_BOOLEAN ? ZX03_TYPED_TAG | V3_BOOL
+  return kind == ZX_NUMBER    ? ZX01_TYPED_TAG | ZX01_F64
+         : kind == ZX_BOOLEAN ? ZX01_TYPED_TAG | ZX01_BOOL
                               : kind;
 }
 
@@ -2717,7 +2718,7 @@ static uint32_t expression(Function *f, Node *n) {
       args.data[0] = guard;
     }
     uint32_t result = temporary(f,
-                                direct ? ZX_OP_DIRECT
+                                direct       ? ZX_OP_DIRECT
                                 : guard >= 0 ? ZX_OP_GUARDED
                                 : method     ? ZX_OP_METHOD
                                              : ZX_OP_CALL,
@@ -3713,9 +3714,9 @@ static void lower_script(Function *init, SourceModule *module) {
   EMIT(init, GLOBAL_SET, module->index, module->evaluator, closure);
   if (module->script_entry || module->linked_target) {
     m->exports = resize(m->exports, m->export_count + 1, sizeof *m->exports);
-    m->exports[m->export_count++] = (ZxExport){frontend_name(frontend, "[[evaluate]]"),
-                                               module->evaluator, ZX_FUNCTION,
-                                               UINT32_MAX};
+    m->exports[m->export_count++] =
+        (ZxExport){frontend_name(frontend, "[[evaluate]]"), module->evaluator,
+                   ZX_FUNCTION, UINT32_MAX};
   }
 }
 
@@ -3759,8 +3760,8 @@ static void mark_writes(Node *node) {
       mark_written_names(node->a);
     }
   } else if ((node->kind == N_UNARY || node->kind == N_POSTFIX) &&
-             (!strcmp(node->text, "++") || !strcmp(node->text, "--")) &&
-             node->a && node->a->kind == N_NAME) {
+             (!strcmp(node->text, "++") || !strcmp(node->text, "--")) && node->a &&
+             node->a->kind == N_NAME) {
     mark_written(node->a->symbol);
   } else if ((node->kind == N_FOR_OF || node->kind == N_FOR_IN) && node->a &&
              node->a->kind == N_VARIABLES && (node->a->flags & F_VAR) &&

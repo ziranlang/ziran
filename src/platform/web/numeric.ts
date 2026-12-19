@@ -1,5 +1,5 @@
 import { ASYNC_RESULT, OP, type ZxProgram } from "../../zx/format.ts";
-import { V3, V3_TYPE } from "../../zx/opcodes.ts";
+import { ZX01, ZX01_TYPE } from "../../zx/opcodes.ts";
 import type { LinearMemory } from "./typed.ts";
 import { blocks, type Label } from "./flow.ts";
 import {
@@ -890,21 +890,21 @@ class Frame {
         const x = this.reg(d);
         // A byte read may be undefined outside the array. Only bitwise
         // consumers coerce that result to the same zero as a Wasm i32 import.
-        const bitwise = b >= V3.BAND && b <= V3.ASHR;
+        const bitwise = b >= ZX01.BAND && b <= ZX01.ASHR;
         requireStatic(numeric(x) || (bitwise && x.kind === "byte"));
-        if (b === V3.CONVERT) {
+        if (b === ZX01.CONVERT) {
           requireStatic(c === 3 || (c === 4 && machine(x) === I32));
           this.set(a, c === 3 ? "i32" : x.kind, c === 3 ? asWord(x) : read(x));
           return;
         }
-        if (b === V3.NEG) {
+        if (b === ZX01.NEG) {
           requireStatic(machine(x) === I32);
           this.set(a, "u32", [...integer(0), ...read(x), op.sub]);
           return;
         }
         const y = this.reg(ins[5]);
         requireStatic(numeric(y) || (bitwise && y.kind === "byte"));
-        if (b === V3.COMPARE) {
+        if (b === ZX01.COMPARE) {
           requireStatic(machine(x) === I32 && machine(y) === I32 && c >= 0 && c < 10);
           if (
             (c === 0 || c === 1) &&
@@ -929,31 +929,31 @@ class Frame {
             c < 6 ? signed[c] : unsigned[c - 4]
           ]);
         } else {
-          if (b === V3.SREM || b === V3.UREM || b === V3.UDIV) {
+          if (b === ZX01.SREM || b === ZX01.UREM || b === ZX01.UDIV) {
             // A positive constant divisor cannot trap. Signed division has
             // an additional overflow case and remains outside this subset.
             requireStatic(
               y.constant > 0 &&
                 machine(y) === I32 &&
-                (x.kind === "u32" || (b === V3.SREM && x.kind === "i32"))
+                (x.kind === "u32" || (b === ZX01.SREM && x.kind === "i32"))
             );
             this.set(a, "u32", [
               ...read(x),
               ...read(y),
-              b === V3.UDIV ? op.divu : b === V3.SREM ? op.rem : op.remu
+              b === ZX01.UDIV ? op.divu : b === ZX01.SREM ? op.rem : op.remu
             ]);
             return;
           }
           const operations = new Map<number, number>([
-            [V3.ADD, op.add],
-            [V3.SUB, op.sub],
-            [V3.MUL, op.mul],
-            [V3.BAND, op.and],
-            [V3.BOR, op.or],
-            [V3.XOR, op.xor],
-            [V3.SHL, op.shl],
-            [V3.LSHR, op.shru],
-            [V3.ASHR, op.shr]
+            [ZX01.ADD, op.add],
+            [ZX01.SUB, op.sub],
+            [ZX01.MUL, op.mul],
+            [ZX01.BAND, op.and],
+            [ZX01.BOR, op.or],
+            [ZX01.XOR, op.xor],
+            [ZX01.SHL, op.shl],
+            [ZX01.LSHR, op.shru],
+            [ZX01.ASHR, op.shr]
           ]);
           const operation = operations.get(b);
           requireStatic(
@@ -1010,8 +1010,8 @@ class Frame {
         // check is redundant only if the incoming kind already proves it.
         if (opcode === OP.TYPED_UNBOX) {
           requireStatic(
-            (b === V3_TYPE.F64 && numeric(src)) ||
-              (b === V3_TYPE.BOOL && src.kind === "bool")
+            (b === ZX01_TYPE.F64 && numeric(src)) ||
+              (b === ZX01_TYPE.BOOL && src.kind === "bool")
           );
         }
         if (

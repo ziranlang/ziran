@@ -74,10 +74,10 @@ ZX_HEADERS += src/pcre2.h modules/pcre2/ziran/pcre2.h modules/pcre2/ziran/config
 ZX_HEADERS += modules/pcre2/src/pcre2.h.generic modules/pcre2/src/config.h.generic
 ZX_HEADERS += src/zx/trace_compiler.h src/zx/trace_llvm.h src/zx/llvm_code.h
 ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/trace_reduce.h src/zx/trace_lua.h
-ZX_HEADERS += src/zx/native_abi.h src/zx/aot_profile.h src/zx/closure.h src/zx/ops03.h src/zx/i32.h src/zx/typed.h src/zx/memory.h src/zx/read03.h
+ZX_HEADERS += src/zx/native_abi.h src/zx/aot_profile.h src/zx/closure.h src/zx/ops01.h src/zx/i32.h src/zx/typed.h src/zx/memory.h src/zx/read01.h
 ZX_HEADERS += src/zx/module_import.h src/zx/disposal.h src/zx/function_members.h src/zx/uri.h src/zx/regexp.h src/zx/string_api.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/intl.h src/zx/intl_format.h src/zx/proxy.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/date.h src/zx/temporal.h src/zx/temporal_iso.h src/zx/temporal_duration.h src/zx/date_methods.h src/zx/locale_number.h
 
-COMPILER_SRCS := src/compiler/main.c src/compiler/zx03.c src/compiler/llvm.c
+COMPILER_SRCS := src/compiler/main.c src/compiler/zx01.c src/compiler/llvm.c
 COMPILER_SRCS += src/compiler/native_profile.c src/compiler/native_io.c src/compiler/native_features.c
 COMPILER_SRCS += src/compiler/process.c src/compiler/run_image.c src/compiler/services.c src/compiler/natives.c src/compiler/build.c src/compiler/inspect.c
 COMPILER_SRCS += src/compiler/packages.c src/compiler/package_update.c
@@ -96,7 +96,7 @@ HOST_WINDOWS := src/platform/windows/environment.c src/platform/windows/files.c 
 HOST_HEADERS := src/platform/environment.h src/platform/files.h src/platform/streams.h src/platform/process.h
 COMPILER_SRCS += src/compiler/environment.c $(HOST_COMMON) $(HOST_POSIX)
 COMPILER_GLOBS := src/compiler/*.h src/compiler/java/*.h src/compiler/python/*.h src/compiler/lua/*.h src/compiler/c99/*.h
-COMPILER_FIXED_HEADERS := src/zx/encode.h src/platform/compat.h $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/elements.h src/zx/run_config.h
+COMPILER_FIXED_HEADERS := src/compiler/encode.h src/platform/compat.h $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/elements.h src/zx/run_config.h
 COMPILER_HEADERS := $(wildcard $(COMPILER_GLOBS)) $(COMPILER_FIXED_HEADERS)
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
 $(BUILD_DIR)/ziran-icons: src/compiler/icons.c
@@ -225,7 +225,7 @@ $(BUILD_DIR)/zx-data.so: src/zx/provider_abi.c src/platform/posix/zx_data.c src/
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o $@ $(filter %.c,$^) -lsqlite3 -lm
 
 ZX_PACK_MODULES := src/zx/lua modules/math modules/json modules/host
-ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) $(wildcard src/compiler/lua/*) src/compiler/emit.h src/compiler/zx03.c src/compiler/inline_number.h src/compiler/word_range.h $(ZX_HEADERS)
+ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) $(wildcard src/compiler/lua/*) src/compiler/emit.h src/compiler/zx01.c src/compiler/inline_number.h src/compiler/word_range.h $(ZX_HEADERS)
 
 ZX_SERVICE_NAMES := clipboard desktop namespace process scroll terminal theme
 ZX_SERVICES := $(addprefix $(BUILD_DIR)/zx-,$(addsuffix .so,$(ZX_SERVICE_NAMES)))

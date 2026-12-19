@@ -16,20 +16,20 @@ enum { ZX_WORD = -20 };
 
 static inline uint64_t zx_typed_bits(unsigned type, ZxValue v) {
   switch (type) {
-  case V3_I32:
+  case ZX01_I32:
     return (uint32_t)v.number;
-  case V3_F32: {
+  case ZX01_F32: {
     float f = (float)v.number;
     uint32_t bits;
     memcpy(&bits, &f, sizeof bits);
     return bits;
   }
-  case V3_F64: {
+  case ZX01_F64: {
     uint64_t bits;
     memcpy(&bits, &v.number, sizeof bits);
     return bits;
   }
-  case V3_BOOL:
+  case ZX01_BOOL:
     return v.type == ZX_BOOLEAN && v.number != 0;
   default:
     return v.word;
@@ -38,20 +38,20 @@ static inline uint64_t zx_typed_bits(unsigned type, ZxValue v) {
 
 static inline ZxValue zx_typed_value(unsigned type, uint64_t bits) {
   switch (type) {
-  case V3_I32:
+  case ZX01_I32:
     return (ZxValue){ZX_NUMBER, .number = (uint32_t)bits};
-  case V3_F32: {
+  case ZX01_F32: {
     uint32_t word = (uint32_t)bits;
     float f;
     memcpy(&f, &word, sizeof f);
     return (ZxValue){ZX_NUMBER, .number = f};
   }
-  case V3_F64: {
+  case ZX01_F64: {
     double d;
     memcpy(&d, &bits, sizeof d);
     return (ZxValue){ZX_NUMBER, .number = d};
   }
-  case V3_BOOL:
+  case ZX01_BOOL:
     return zx_boolean(bits != 0);
   default:
     return (ZxValue){ZX_WORD, .word = bits};
@@ -69,42 +69,42 @@ static inline uint64_t zx_i64_ashr(uint64_t x, uint64_t y) {
 
 static inline uint64_t zx_i64_operation(unsigned op, uint64_t x, uint64_t y) {
   switch (op) {
-  case V3_ADD:
+  case ZX01_ADD:
     return x + y;
-  case V3_SUB:
+  case ZX01_SUB:
     return x - y;
-  case V3_MUL:
+  case ZX01_MUL:
     return x * y;
-  case V3_NEG:
+  case ZX01_NEG:
     return UINT64_C(0) - x;
-  case V3_SDIV:
-  case V3_SREM: {
+  case ZX01_SDIV:
+  case ZX01_SREM: {
     if (!y) {
       zx_error("i64 division by zero");
     }
     if (x == UINT64_C(0x8000000000000000) && y == UINT64_MAX) {
-      return op == V3_SDIV ? x : 0;
+      return op == ZX01_SDIV ? x : 0;
     }
     int64_t a = (int64_t)x, b = (int64_t)y;
-    return (uint64_t)(op == V3_SDIV ? a / b : a % b);
+    return (uint64_t)(op == ZX01_SDIV ? a / b : a % b);
   }
-  case V3_UDIV:
-  case V3_UREM:
+  case ZX01_UDIV:
+  case ZX01_UREM:
     if (!y) {
       zx_error("i64 division by zero");
     }
-    return op == V3_UDIV ? x / y : x % y;
-  case V3_BAND:
+    return op == ZX01_UDIV ? x / y : x % y;
+  case ZX01_BAND:
     return x & y;
-  case V3_BOR:
+  case ZX01_BOR:
     return x | y;
-  case V3_XOR:
+  case ZX01_XOR:
     return x ^ y;
-  case V3_SHL:
+  case ZX01_SHL:
     return x << (y & 63);
-  case V3_LSHR:
+  case ZX01_LSHR:
     return x >> (y & 63);
-  case V3_ASHR:
+  case ZX01_ASHR:
     return zx_i64_ashr(x, y);
   default:
     zx_error("invalid i64 operation");
@@ -113,35 +113,35 @@ static inline uint64_t zx_i64_operation(unsigned op, uint64_t x, uint64_t y) {
 
 static inline double zx_float_operation(unsigned type, unsigned op, double x,
                                         double y) {
-  if (type == V3_F32) {
+  if (type == ZX01_F32) {
     float a = (float)x, b = (float)y;
     switch (op) {
-    case V3_ADD:
+    case ZX01_ADD:
       return a + b;
-    case V3_SUB:
+    case ZX01_SUB:
       return a - b;
-    case V3_MUL:
+    case ZX01_MUL:
       return a * b;
-    case V3_DIV:
+    case ZX01_DIV:
       return a / b;
-    case V3_FREM:
+    case ZX01_FREM:
       return fmodf(a, b);
-    case V3_NEG:
+    case ZX01_NEG:
       return -a;
     }
   } else {
     switch (op) {
-    case V3_ADD:
+    case ZX01_ADD:
       return x + y;
-    case V3_SUB:
+    case ZX01_SUB:
       return x - y;
-    case V3_MUL:
+    case ZX01_MUL:
       return x * y;
-    case V3_DIV:
+    case ZX01_DIV:
       return x / y;
-    case V3_FREM:
+    case ZX01_FREM:
       return fmod(x, y);
-    case V3_NEG:
+    case ZX01_NEG:
       return -x;
     }
   }
@@ -150,12 +150,12 @@ static inline double zx_float_operation(unsigned type, unsigned op, double x,
 
 static inline ZxValue zx_typed(unsigned type, unsigned op, ZxValue x, ZxValue y) {
   switch (type) {
-  case V3_I32:
+  case ZX01_I32:
     return zx_i32(op, 0, x, y);
-  case V3_I64:
+  case ZX01_I64:
     return (ZxValue){ZX_WORD, .word = zx_i64_operation(op, x.word, y.word)};
-  case V3_F32:
-  case V3_F64:
+  case ZX01_F32:
+  case ZX01_F64:
     return (ZxValue){ZX_NUMBER,
                      .number = zx_float_operation(type, op, x.number, y.number)};
   default:
@@ -168,7 +168,7 @@ static inline ZxValue zx_typed(unsigned type, unsigned op, ZxValue x, ZxValue y)
 static inline ZxValue zx_typed_compare(unsigned type, unsigned predicate, ZxValue x,
                                        ZxValue y) {
   int result;
-  if (type == V3_F32 || type == V3_F64) {
+  if (type == ZX01_F32 || type == ZX01_F64) {
     double a = x.number, b = y.number;
     switch (predicate) {
     case 0:
@@ -195,7 +195,7 @@ static inline ZxValue zx_typed_compare(unsigned type, unsigned predicate, ZxValu
     return zx_boolean(result);
   }
   uint64_t a = zx_typed_bits(type, x), b = zx_typed_bits(type, y);
-  if (type == V3_I32 && predicate >= 2 && predicate <= 5) {
+  if (type == ZX01_I32 && predicate >= 2 && predicate <= 5) {
     a = (uint64_t)(int64_t)(int32_t)(uint32_t)a;
     b = (uint64_t)(int64_t)(int32_t)(uint32_t)b;
   }
@@ -240,7 +240,7 @@ static inline ZxValue zx_typed_compare(unsigned type, unsigned predicate, ZxValu
 static inline uint64_t zx_float_integer(double value, unsigned to, int is_signed) {
   double t = trunc(value);
   int ok;
-  if (to == V3_I32) {
+  if (to == ZX01_I32) {
     ok = is_signed ? t >= -0x1p31 && t < 0x1p31 : t >= 0 && t < 0x1p32;
   } else {
     ok = is_signed ? t >= -0x1p63 && t < 0x1p63 : t >= 0 && t < 0x1p64;
@@ -272,13 +272,13 @@ static inline ZxValue zx_typed_convert(unsigned mode, unsigned from, unsigned to
     int32_t s32 = (int32_t)(uint32_t)bits;
     uint32_t u32 = (uint32_t)bits;
     double d;
-    if (to == V3_F32) {
-      float f = from == V3_I32 ? (mode == 3 ? (float)s32 : (float)u32)
-                               : (mode == 3 ? (float)(int64_t)bits : (float)bits);
+    if (to == ZX01_F32) {
+      float f = from == ZX01_I32 ? (mode == 3 ? (float)s32 : (float)u32)
+                                 : (mode == 3 ? (float)(int64_t)bits : (float)bits);
       d = f;
     } else {
-      d = from == V3_I32 ? (mode == 3 ? (double)s32 : (double)u32)
-                         : (mode == 3 ? (double)(int64_t)bits : (double)bits);
+      d = from == ZX01_I32 ? (mode == 3 ? (double)s32 : (double)u32)
+                           : (mode == 3 ? (double)(int64_t)bits : (double)bits);
     }
     return (ZxValue){ZX_NUMBER, .number = d};
   }
@@ -299,15 +299,16 @@ static inline ZxValue zx_typed_convert(unsigned mode, unsigned from, unsigned to
 /* A typed caller passes the exact representation. A dynamic caller can
    reach a typed body only through an adapter that converts explicitly. */
 static inline ZxValue zx_typed_argument(unsigned type, ZxValue v) {
-  if (type == V3_I64 ? v.type != ZX_WORD : v.type != ZX_NUMBER) {
+  if (type == ZX01_I64 ? v.type != ZX_WORD : v.type != ZX_NUMBER) {
     zx_error("invalid typed argument");
   }
-  return type == V3_F32 ? (ZxValue){ZX_NUMBER, .number = (float)v.number} : v;
+  return type == ZX01_F32 ? (ZxValue){ZX_NUMBER, .number = (float)v.number} : v;
 }
 
 /* A dynamic value enters typed code only through an exact tag check. */
 static inline ZxValue zx_typed_unbox(unsigned type, ZxValue v) {
-  if (type == V3_BOOL ? v.type != ZX_BOOLEAN : type != V3_F64 || v.type != ZX_NUMBER) {
+  if (type == ZX01_BOOL ? v.type != ZX_BOOLEAN
+                        : type != ZX01_F64 || v.type != ZX_NUMBER) {
     zx_error("unbox type mismatch");
   }
   return v;
@@ -316,8 +317,8 @@ static inline ZxValue zx_typed_unbox(unsigned type, ZxValue v) {
 /* The same rule without raising; the interpreter reports a failing unbox
    with the read, both types and the source position. */
 static inline int zx_unbox_matches(unsigned type, ZxValue v) {
-  return type == V3_BOOL ? v.type == ZX_BOOLEAN
-                         : type == V3_F64 && v.type == ZX_NUMBER;
+  return type == ZX01_BOOL ? v.type == ZX_BOOLEAN
+                           : type == ZX01_F64 && v.type == ZX_NUMBER;
 }
 
 /* ---------- linear C memory ---------- */
@@ -332,26 +333,26 @@ static inline ZxValue zx_typed_load(ZxRuntime *r, unsigned kind, ZxValue address
   const unsigned char *p = m->base + at;
   switch (kind) {
   case ZX_LOAD_U8:
-    return zx_typed_value(V3_I32, p[0]);
+    return zx_typed_value(ZX01_I32, p[0]);
   case ZX_LOAD_S8:
-    return zx_typed_value(V3_I32, (uint32_t)(int32_t)(int8_t)p[0]);
+    return zx_typed_value(ZX01_I32, (uint32_t)(int32_t)(int8_t)p[0]);
   case ZX_LOAD_U16:
   case ZX_LOAD_S16: {
     uint16_t v;
     memcpy(&v, p, sizeof v);
-    return zx_typed_value(V3_I32,
+    return zx_typed_value(ZX01_I32,
                           kind == ZX_LOAD_U16 ? v : (uint32_t)(int32_t)(int16_t)v);
   }
   case ZX_LOAD_I32:
   case ZX_LOAD_POINTER: {
     uint32_t v;
     memcpy(&v, p, sizeof v);
-    return zx_typed_value(V3_I32, v);
+    return zx_typed_value(ZX01_I32, v);
   }
   case ZX_LOAD_I64: {
     uint64_t v;
     memcpy(&v, p, sizeof v);
-    return zx_typed_value(V3_I64, v);
+    return zx_typed_value(ZX01_I64, v);
   }
   case ZX_LOAD_F32: {
     float v;
@@ -377,20 +378,20 @@ static inline void zx_typed_store(ZxRuntime *r, unsigned kind, ZxValue address,
   unsigned char *p = m->base + at;
   switch (kind) {
   case ZX_STORE_I8:
-    p[0] = (unsigned char)zx_typed_bits(V3_I32, value);
+    p[0] = (unsigned char)zx_typed_bits(ZX01_I32, value);
     return;
   case ZX_STORE_I16: {
-    uint16_t v = (uint16_t)zx_typed_bits(V3_I32, value);
+    uint16_t v = (uint16_t)zx_typed_bits(ZX01_I32, value);
     memcpy(p, &v, sizeof v);
     return;
   }
   case ZX_STORE_I32: {
-    uint32_t v = (uint32_t)zx_typed_bits(V3_I32, value);
+    uint32_t v = (uint32_t)zx_typed_bits(ZX01_I32, value);
     memcpy(p, &v, sizeof v);
     return;
   }
   case ZX_STORE_POINTER: {
-    uint64_t v = (uint32_t)zx_typed_bits(V3_I32, value);
+    uint64_t v = (uint32_t)zx_typed_bits(ZX01_I32, value);
     memcpy(p, &v, sizeof v);
     return;
   }
@@ -456,14 +457,14 @@ static inline ZxValue zx_typed_memory(ZxRuntime *r, unsigned op, ZxValue x, ZxVa
       m->base[address + length] = 0;
     }
     free(text);
-    return zx_typed_value(V3_I32, address);
+    return zx_typed_value(ZX01_I32, address);
   }
   default: {
     uint32_t types[3], result;
-    zx03_memory_shape(op, types, &result);
+    zx01_memory_shape(op, types, &result);
     uint32_t value = zx_memory_operation(m, op, zx_typed_address(x),
                                          zx_typed_address(y), zx_typed_address(z));
-    return result ? zx_typed_value(V3_I32, value) : zx_void();
+    return result ? zx_typed_value(ZX01_I32, value) : zx_void();
   }
   }
 }

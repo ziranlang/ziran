@@ -1,6 +1,6 @@
-#ifndef ZX_ENCODE_H
-#define ZX_ENCODE_H
-#include "runtime.h"
+#ifndef ZIRAN_COMPILER_ENCODE_H
+#define ZIRAN_COMPILER_ENCODE_H
+#include "../zx/runtime.h"
 
 typedef struct {
   unsigned char *data;

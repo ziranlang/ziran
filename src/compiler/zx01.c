@@ -1,9 +1,9 @@
 /* Convert the linked frontend IR into the portable, explicitly typed graph.
  * Branches split blocks. Short-lived temporaries cross edges as explicit
  * arguments. Within a block moves are SSA aliases, never copies. */
-#include "../zx/encode.h"
+#include "encode.h"
 #include "../zx/image.h"
-#include "../zx/ops03.h"
+#include "../zx/ops01.h"
 #include "word_range.h"
 #include <stdlib.h>
 #include <string.h>
@@ -117,7 +117,7 @@ static uint32_t value_type(const Lower *l, uint32_t id) {
 }
 
 static void record_type(Lower *l, uint32_t id, uint32_t type) {
-  if (!type || type == V3_DYN) {
+  if (!type || type == ZX01_DYN) {
     return;
   }
   if (id >= l->types.size) {
@@ -132,22 +132,22 @@ static void record_type(Lower *l, uint32_t id, uint32_t type) {
  * Compare literal words exactly, including the sign of zero and NaN bits. */
 static int reusable(uint32_t op, uint32_t type) {
   switch (op) {
-  case V3_CONST:
-  case V3_STRING:
-  case V3_BOX:
-  case V3_BAND:
-  case V3_BOR:
-  case V3_XOR:
-  case V3_SHL:
-  case V3_LSHR:
-  case V3_ASHR:
-  case V3_COMPARE:
+  case ZX01_CONST:
+  case ZX01_STRING:
+  case ZX01_BOX:
+  case ZX01_BAND:
+  case ZX01_BOR:
+  case ZX01_XOR:
+  case ZX01_SHL:
+  case ZX01_LSHR:
+  case ZX01_ASHR:
+  case ZX01_COMPARE:
     return 1;
-  case V3_ADD:
-  case V3_SUB:
-  case V3_MUL:
-  case V3_NEG:
-    return type == V3_F64 || type == V3_I32;
+  case ZX01_ADD:
+  case ZX01_SUB:
+  case ZX01_MUL:
+  case ZX01_NEG:
+    return type == ZX01_F64 || type == ZX01_I32;
   default:
     return 0;
   }
@@ -218,23 +218,23 @@ static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
     *entry = (Expression){(uint32_t)g->size, l->next, hash};
     l->expression_count++;
   }
-  if (type == V3_I32) {
+  if (type == ZX01_I32) {
     WordFact fact = {l->next, WORD_NUMBER | WORD_UNSIGNED, UINT32_MAX, l->next + 1};
-    if (op == V3_CONST) {
+    if (op == ZX01_CONST) {
       fact.flags |= WORD_CONSTANT | (words[0] <= INT32_MAX ? WORD_SIGNED : 0);
       fact.possible = words[0];
     }
     word_record(&l->ranges, fact);
-  } else if (type == V3_F64) {
+  } else if (type == ZX01_F64) {
     word_number(&l->ranges, l->next, op, words);
-  } else if (op == V3_BOX) {
+  } else if (op == ZX01_BOX) {
     WordFact fact = word_fact(&l->ranges, words[0]);
     fact.id = l->next;
     word_record(&l->ranges, fact);
-  } else if (op == V3_INTRINSIC && n == 2 && words[0] == ZX_OP_BUILTIN &&
+  } else if (op == ZX01_INTRINSIC && n == 2 && words[0] == ZX_OP_BUILTIN &&
              words[1] == ZX_BUILTIN_IMUL) {
     word_record(&l->ranges, (WordFact){l->next, WORD_IMUL, UINT32_MAX, 0});
-  } else if (op == V3_INTRINSIC && n == 4 && words[0] == ZX_OP_BINARY &&
+  } else if (op == ZX01_INTRINSIC && n == 4 && words[0] == ZX_OP_BINARY &&
              words[1] >= 12 && words[1] <= 17) {
     uint32_t value = lower_word(l, words[1], words[2], words[3]);
     if (value != NONE) {
@@ -242,10 +242,10 @@ static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
     }
   }
   uint32_t known = type;
-  if (op == V3_BOX) {
+  if (op == ZX01_BOX) {
     known = value_type(l, words[0]);
-  } else if (op == V3_INTRINSIC && n && type == V3_DYN) {
-    known = zx03_intrinsic_type(words[0], n > 1 ? words[1] : 0);
+  } else if (op == ZX01_INTRINSIC && n && type == ZX01_DYN) {
+    known = zx01_intrinsic_type(words[0], n > 1 ? words[1] : 0);
   }
   if (type) {
     record_type(l, l->next, known);
@@ -263,7 +263,7 @@ static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
 }
 
 #define EMIT(op, type, ...)                                                            \
-  instruction(l, V3_##op, V3_##type, sizeof((uint32_t[]){__VA_ARGS__}) / 4,            \
+  instruction(l, ZX01_##op, ZX01_##type, sizeof((uint32_t[]){__VA_ARGS__}) / 4,        \
               (uint32_t[]){__VA_ARGS__})
 
 /* Word operations consume bit patterns. Materialize signed interpretation only
@@ -325,12 +325,13 @@ static uint32_t lower_word(Lower *l, uint32_t selector, uint32_t left, uint32_t 
     word_record(&l->ranges, result);
     return NONE;
   }
-  const uint32_t operations[] = {V3_BAND, V3_BOR, V3_XOR, V3_SHL, V3_ASHR, V3_LSHR};
+  const uint32_t operations[] = {ZX01_BAND, ZX01_BOR,  ZX01_XOR,
+                                 ZX01_SHL,  ZX01_ASHR, ZX01_LSHR};
   uint32_t a = word_bits(l, x), b = word_bits(l, y);
   uint32_t raw =
       selector == 17 && (y.flags & WORD_CONSTANT) && !(y.possible & 31)
           ? a
-          : instruction(l, operations[selector - 12], V3_I32, 2, (uint32_t[]){a, b});
+          : instruction(l, operations[selector - 12], ZX01_I32, 2, (uint32_t[]){a, b});
   return box_word(l, raw, result);
 }
 
@@ -352,8 +353,8 @@ static uint32_t read_value(Lower *l, uint32_t reg) {
     zx_error("ZX01 bad input register");
   }
   if (l->typed[reg]) {
-    if (l->typed[reg] != V3_F64 && l->typed[reg] != V3_BOOL &&
-        l->typed[reg] != V3_I32) {
+    if (l->typed[reg] != ZX01_F64 && l->typed[reg] != ZX01_BOOL &&
+        l->typed[reg] != ZX01_I32) {
       zx_error("ZX01 typed register %u used as a dynamic value", reg);
     }
     return EMIT(BOX, DYN, l->value[reg]);
@@ -395,24 +396,24 @@ static void write_value(Lower *l, uint32_t reg, uint32_t id) {
 
 static uint32_t slot_type(const Lower *l, uint32_t module, uint32_t slot) {
   const ZxModule *m = &l->link->program->modules[module];
-  return m->types && m->types[slot] ? m->types[slot] : V3_DYN;
+  return m->types && m->types[slot] ? m->types[slot] : ZX01_DYN;
 }
 
 /* The typed type of a parameter, from a compiler tag or a decoded image's
    signature, else zero. */
 static uint32_t typed_parameter(const ZxFunction *fn, uint32_t k) {
-  if (zx03_typed_tag(fn->parameters[k])) {
-    return fn->parameters[k] & ~ZX03_TYPED_TAG;
+  if (zx01_typed_tag(fn->parameters[k])) {
+    return fn->parameters[k] & ~ZX01_TYPED_TAG;
   }
   uint32_t type = fn->signature ? fn->signature[k] : 0;
-  return type == V3_I32 || type == V3_I64 || type == V3_F32 ? type : 0;
+  return type == ZX01_I32 || type == ZX01_I64 || type == ZX01_F32 ? type : 0;
 }
 
 static uint32_t typed_result(const ZxFunction *fn) {
   uint32_t type = fn->signature ? fn->signature[fn->arity] : 0;
-  return zx03_typed_tag(fn->result) ? fn->result & ~ZX03_TYPED_TAG
-         : type == V3_I32 || type == V3_I64 || type == V3_F32 ? type
-                                                              : V3_DYN;
+  return zx01_typed_tag(fn->result) ? fn->result & ~ZX01_TYPED_TAG
+         : type == ZX01_I32 || type == ZX01_I64 || type == ZX01_F32 ? type
+                                                                    : ZX01_DYN;
 }
 
 /* A typed value is never boxed to cross a block. Only the operation that
@@ -424,15 +425,15 @@ static uint32_t read_typed(Lower *l, uint32_t reg, uint32_t type) {
   if (l->typed[reg] == type) {
     return l->value[reg];
   }
-  if (type == V3_F64 && !l->typed[reg] && l->numbers[reg]) {
+  if (type == ZX01_F64 && !l->typed[reg] && l->numbers[reg]) {
     return l->numbers[reg] - 1;
   }
-  if ((type == V3_BOOL || type == V3_F64) && !l->typed[reg]) {
+  if ((type == ZX01_BOOL || type == ZX01_F64) && !l->typed[reg]) {
     /* A decoded image carries booleans and Numbers as dynamic values. */
     uint32_t boxed = read_value(l, reg);
-    return type == V3_BOOL ? EMIT(UNBOX, BOOL, boxed) : EMIT(UNBOX, F64, boxed);
+    return type == ZX01_BOOL ? EMIT(UNBOX, BOOL, boxed) : EMIT(UNBOX, F64, boxed);
   }
-  if (type == V3_I32 && !l->typed[reg]) {
+  if (type == ZX01_I32 && !l->typed[reg]) {
     /* A decoded image carries i32 values as proven words or constants. */
     WordFact x =
         l->numbers[reg] ? word_fact(&l->ranges, l->numbers[reg] - 1) : (WordFact){0};
@@ -456,7 +457,7 @@ static uint32_t read_typed(Lower *l, uint32_t reg, uint32_t type) {
 
 /* An i32 word operand: a typed register or a proven dynamic word. */
 static uint32_t word_operand(Lower *l, uint32_t reg) {
-  return l->typed[reg] == V3_I32 ? l->value[reg] : read_typed(l, reg, V3_I32);
+  return l->typed[reg] == ZX01_I32 ? l->value[reg] : read_typed(l, reg, ZX01_I32);
 }
 
 static int word_proven(Lower *l, uint32_t reg) {
@@ -474,7 +475,7 @@ static int word_proven(Lower *l, uint32_t reg) {
 static void write_typed(Lower *l, uint32_t reg, uint32_t id, uint32_t type) {
   l->value[reg] = id;
   l->typed[reg] = (unsigned char)type;
-  l->numbers[reg] = type == V3_F64 ? id + 1 : 0;
+  l->numbers[reg] = type == ZX01_F64 ? id + 1 : 0;
   l->dirty[reg] = 1;
 }
 
@@ -517,7 +518,7 @@ static void live_successors(const Lower *l, uint32_t last, const uint32_t **firs
   *second = l->live + other * l->width;
 }
 
-/* The portable type an instruction gives its destination register: V3_DYN
+/* The portable type an instruction gives its destination register: ZX01_DYN
    for a dynamic value, or 0 where the register keeps no value. */
 static uint32_t defined_type(const Lower *l, const ZxInstruction *op,
                              const unsigned char *state) {
@@ -529,16 +530,16 @@ static uint32_t defined_type(const Lower *l, const ZxInstruction *op,
   case ZX_OP_TYPED_UNBOX:
     return a[1];
   case ZX_OP_TYPED_COMPARE:
-    return V3_BOOL;
+    return ZX01_BOOL;
   case ZX_OP_TYPED_CONVERT:
     return a[3];
   case ZX_OP_TYPED_LOAD:
-    return zx03_load_type(a[1]);
+    return zx01_load_type(a[1]);
   case ZX_OP_GLOBAL_GET:
     return slot_type(l, a[1], a[2]);
   case ZX_OP_TYPED_MEMORY: {
     uint32_t types[3], result;
-    zx03_memory_shape(a[1], types, &result);
+    zx01_memory_shape(a[1], types, &result);
     return result;
   }
   case ZX_OP_TYPED_SELECT:
@@ -551,18 +552,18 @@ static uint32_t defined_type(const Lower *l, const ZxInstruction *op,
   case ZX_OP_ARGUMENT:
     return !l->pack && a[1] < f->arity && typed_parameter(f, a[1])
                ? typed_parameter(f, a[1])
-               : V3_DYN;
+               : ZX01_DYN;
   case ZX_OP_DIRECT: {
     uint32_t type = typed_result(&l->link->program->functions[a[1]]);
     return type ? type : 0;
   }
   default:
-    return l->precise ? inferred_type(l, op, state) : V3_DYN;
+    return l->precise ? inferred_type(l, op, state) : ZX01_DYN;
   }
 }
 
 static int defines_register(uint32_t code) {
-  return !ends_block(code) && !zx03_setter(code) && code != ZX_OP_LINE &&
+  return !ends_block(code) && !zx01_setter(code) && code != ZX_OP_LINE &&
          code != ZX_OP_TYPED_STORE && code != ZX_OP_LOCAL_SET &&
          code != ZX_OP_LOCAL_NEW && code != ZX_OP_CAPTURE_SET &&
          code != ZX_OP_GLOBAL_SET && code != ZX_OP_CLEAR;
@@ -582,15 +583,15 @@ static void typed_flow(Lower *l, uint32_t count, const uint32_t *end) {
        with, so it keeps the function precise; word-level typed ops
        demote it. */
     int unbox = op->op == ZX_OP_TYPED_UNBOX &&
-                (op->args[1] == V3_F64 || op->args[1] == V3_BOOL);
+                (op->args[1] == ZX01_F64 || op->args[1] == ZX01_BOOL);
     int typed = (op->op >= ZX_OP_TYPED && op->op <= ZX_OP_TYPED_MEMORY && !unbox) ||
                 op->op == ZX_OP_I32 || op->op == ZX_OP_I32_ARGUMENT ||
                 op->op == ZX_OP_TYPED_ARGUMENT ||
-                (op->op == ZX_OP_LOCAL_GET && zx03_scalar(defined_type(l, op, NULL))) ||
+                (op->op == ZX_OP_LOCAL_GET && zx01_scalar(defined_type(l, op, NULL))) ||
                 (op->op == ZX_OP_GLOBAL_GET &&
-                 zx03_scalar(slot_type(l, op->args[1], op->args[2])));
+                 zx01_scalar(slot_type(l, op->args[1], op->args[2])));
     l->precise &= !typed;
-    any |= typed || (op->op == ZX_OP_DIRECT && zx03_scalar(defined_type(l, op, NULL)));
+    any |= typed || (op->op == ZX_OP_DIRECT && zx01_scalar(defined_type(l, op, NULL)));
     numbers |=
         op->op == ZX_OP_NUMBER || op->op == ZX_OP_BOOLEAN || op->op == ZX_OP_ARGUMENT;
   }
@@ -629,8 +630,8 @@ static void typed_flow(Lower *l, uint32_t count, const uint32_t *end) {
       if (op->op == ZX_OP_CLEAR) {
         memset(state + op->args[0], l->precise ? 0xff : 0, op->args[1]);
       } else if (defines_register(op->op)) {
-        uint32_t type = l->named[op->args[0]] ? V3_DYN : defined_type(l, op, state);
-        typed |= zx03_scalar(type);
+        uint32_t type = l->named[op->args[0]] ? ZX01_DYN : defined_type(l, op, state);
+        typed |= zx01_scalar(type);
         state[op->args[0]] = (unsigned char)type;
       }
     }
@@ -677,9 +678,9 @@ static void typed_flow(Lower *l, uint32_t count, const uint32_t *end) {
     for (uint32_t r = 0; r < f->registers; ++r) {
       unsigned char *type = in + b * width + r;
       if (*type == 0xff) {
-        *type = V3_DYN;
+        *type = ZX01_DYN;
       }
-      if (zx03_scalar(*type) && word_bit(l->live + b * l->width, r) &&
+      if (zx01_scalar(*type) && word_bit(l->live + b * l->width, r) &&
           l->flow[r] != FLOW_SHARED) {
         l->flow[r] = FLOW_ARGUMENT;
         l->spill[r] = NONE;
@@ -694,12 +695,12 @@ static uint32_t typed_input(const Lower *l, uint32_t block, uint32_t reg) {
     return 0;
   }
   uint32_t type = l->entry_types[(size_t)block * l->fn->registers + reg];
-  return zx03_scalar(type) ? type : 0;
+  return zx01_scalar(type) ? type : 0;
 }
 
 static uint32_t typed_zero(Lower *l, uint32_t type) {
   uint32_t words[2] = {0, 0};
-  return instruction(l, V3_CONST, type, type == V3_I64 || type == V3_F64 ? 2 : 1,
+  return instruction(l, ZX01_CONST, type, type == ZX01_I64 || type == ZX01_F64 ? 2 : 1,
                      words);
 }
 
@@ -790,7 +791,7 @@ static uint32_t *analyze(Lower *l) {
         l->cell[slot] = 1;
       }
     }
-    const char *roles = zx03_roles(code);
+    const char *roles = zx01_roles(code);
     int dest = 1;
 #define READ(r)                                                                        \
   do {                                                                                 \
@@ -808,9 +809,9 @@ static uint32_t *analyze(Lower *l) {
     }                                                                                  \
   } while (0)
     if (roles) {
-      dest = !zx03_setter(code);
+      dest = !zx01_setter(code);
       for (uint32_t k = dest; k < op->count; k++) {
-        if (zx03_role(code, roles, k - dest) == 'v') {
+        if (zx01_role(code, roles, k - dest) == 'v') {
           READ(a[k]);
         }
       }
@@ -960,28 +961,28 @@ static uint32_t *analyze(Lower *l) {
 
 static uint32_t parameter(const ZxFunction *fn, uint32_t k) {
   if (fn->result == ZX_RESULT_PACK || !fn->arity) {
-    return V3_DYN;
+    return ZX01_DYN;
   }
   if (typed_parameter(fn, k)) {
     return typed_parameter(fn, k);
   }
   switch (fn->parameters[k]) {
   case ZX_NUMBER:
-    return V3_F64;
+    return ZX01_F64;
   case ZX_BOOLEAN:
-    return V3_BOOL;
+    return ZX01_BOOL;
   case ZX_STRING:
-    return V3_TEXT;
+    return ZX01_TEXT;
   case ZX_FUNCTION:
-    return V3_FN;
+    return ZX01_FN;
   case ZX_ARRAY:
-    return V3_ARRAY;
+    return ZX01_ARRAY;
   case ZX_OBJECT:
-    return V3_OBJECT;
+    return ZX01_OBJECT;
   case ZX_NULL:
-    return V3_NULL_VALUE;
+    return ZX01_NULL_VALUE;
   case 255:
-    return V3_DYN;
+    return ZX01_DYN;
   default:
     zx_error("ZX01 unsupported argument type %u", fn->parameters[k]);
     return 0;
@@ -1019,11 +1020,11 @@ static void flow_block(Lower *l, uint32_t block) {
     if (block_input(l, block, i)) {
       uint32_t type = typed_input(l, block, i);
       g->words[count]++;
-      push(g, type ? type : word_input(l, block, i) ? V3_I32 : V3_DYN);
+      push(g, type ? type : word_input(l, block, i) ? ZX01_I32 : ZX01_DYN);
       l->value[i] = l->next++;
       if (type) {
         l->typed[i] = (unsigned char)type;
-        l->numbers[i] = type == V3_F64 ? l->value[i] + 1 : 0;
+        l->numbers[i] = type == ZX01_F64 ? l->value[i] + 1 : 0;
         record_type(l, l->value[i], type);
       }
     }
@@ -1097,7 +1098,7 @@ static void transfer(Lower *l, uint32_t op, uint32_t cond, uint32_t first,
       if (type && !entry && l->typed[i] && l->typed[i] != type) {
         zx_error("ZX01 register %u enters a block as %u and %u", i, l->typed[i], type);
       }
-      if (type == V3_F64 && !entry && !l->typed[i] && l->numbers[i]) {
+      if (type == ZX01_F64 && !entry && !l->typed[i] && l->numbers[i]) {
         l->edge_words[i] = l->numbers[i] - 1;
       } else if (type && (entry || l->typed[i] != type)) {
         if (l->precise && !entry) {
@@ -1113,11 +1114,11 @@ static void transfer(Lower *l, uint32_t op, uint32_t cond, uint32_t first,
   g->words[l->instructions]++;
   size_t count = g->size;
   push(g, 0);
-  if (op == V3_BRANCH) {
+  if (op == ZX01_BRANCH) {
     push(g, cond);
   }
   flow_edge(l, first, entry);
-  if (op == V3_BRANCH) {
+  if (op == ZX01_BRANCH) {
     flow_edge(l, second, entry);
   }
   uint32_t n = (uint32_t)(g->size - count - 1);
@@ -1126,7 +1127,7 @@ static void transfer(Lower *l, uint32_t op, uint32_t cond, uint32_t first,
     memmove(g->words + count + 2, g->words + count + 1, n * sizeof(uint32_t));
     g->words[count + 1] = n;
   }
-  g->words[count] = zx_instruction_header(op, V3_VOID, n);
+  g->words[count] = zx_instruction_header(op, ZX01_VOID, n);
 }
 
 /* read_value may emit loads and relocate the output graph while assembling
@@ -1144,7 +1145,7 @@ static uint32_t number_source(const Lower *l, uint32_t reg) {
   uint32_t type = l->typed[reg]           ? l->typed[reg]
                   : l->value[reg] == NONE ? 0
                                           : value_type(l, l->value[reg]);
-  return type == V3_I32 || type == V3_F32 ? type : 0;
+  return type == ZX01_I32 || type == ZX01_F32 ? type : 0;
 }
 
 static uint32_t direct_call(Lower *l, uint32_t id, const ZxInstruction *call) {
@@ -1161,10 +1162,10 @@ static uint32_t direct_call(Lower *l, uint32_t id, const ZxInstruction *call) {
     uint32_t type = parameter(target, k);
     uint32_t reg = call->args[k + 2];
     if (typed_parameter(target, k)
-            ? l->typed[reg] != type && !(type == V3_I32 && word_proven(l, reg))
-            : type != V3_DYN && (type != V3_F64 || !l->numbers[reg]) &&
+            ? l->typed[reg] != type && !(type == ZX01_I32 && word_proven(l, reg))
+            : type != ZX01_DYN && (type != ZX01_F64 || !l->numbers[reg]) &&
                   value_type(l, l->value[reg]) != type &&
-                  !(type == V3_F64 && number_source(l, reg))) {
+                  !(type == ZX01_F64 && number_source(l, reg))) {
       return NONE;
     }
   }
@@ -1175,28 +1176,28 @@ static uint32_t direct_call(Lower *l, uint32_t id, const ZxInstruction *call) {
     uint32_t type = parameter(target, k);
     if (typed_parameter(target, k)) {
       args[k + 1] = read_typed(l, arg, type);
-    } else if (type == V3_DYN) {
+    } else if (type == ZX01_DYN) {
       args[k + 1] = read_value(l, arg);
-    } else if (type == V3_F64 && l->numbers[arg]) {
+    } else if (type == ZX01_F64 && l->numbers[arg]) {
       args[k + 1] = l->numbers[arg] - 1;
-    } else if (type == V3_F64 && number_source(l, arg)) {
+    } else if (type == ZX01_F64 && number_source(l, arg)) {
       /* A decoded parameter takes i32 and f32 values as their Numbers. */
       uint32_t source = number_source(l, arg);
-      uint32_t words[2] = {source == V3_F32 ? 7 : 4, l->value[arg]};
-      args[k + 1] = instruction(l, V3_CONVERT, V3_F64, 2, words);
+      uint32_t words[2] = {source == ZX01_F32 ? 7 : 4, l->value[arg]};
+      args[k + 1] = instruction(l, ZX01_CONVERT, ZX01_F64, 2, words);
     } else {
       uint32_t boxed = read_value(l, arg);
-      args[k + 1] = instruction(l, V3_UNBOX, type, 1, &boxed);
+      args[k + 1] = instruction(l, ZX01_UNBOX, type, 1, &boxed);
     }
   }
   uint32_t result = typed_result(target);
-  uint32_t value = instruction(l, V3_CALL, result, target->arity + 1, args);
+  uint32_t value = instruction(l, ZX01_CALL, result, target->arity + 1, args);
   return result ? value : l->nil;
 }
 
 static uint32_t numeric_binary(Lower *l, uint32_t op, uint32_t x, uint32_t y) {
-  const uint32_t ops[] = {V3_ADD, V3_SUB, V3_MUL, V3_DIV, V3_FREM};
-  return instruction(l, ops[op], V3_F64, 2, (uint32_t[]){x - 1, y - 1});
+  const uint32_t ops[] = {ZX01_ADD, ZX01_SUB, ZX01_MUL, ZX01_DIV, ZX01_FREM};
+  return instruction(l, ops[op], ZX01_F64, 2, (uint32_t[]){x - 1, y - 1});
 }
 
 #include "inline_number.h"
@@ -1282,25 +1283,25 @@ static void lower_function(Lower *l) {
   }
   start_block(l, l->next);
   if (f->debug_info) {
-    instruction(l, V3_DEBUG_INFO, V3_VOID, f->debug_info_count, f->debug_info);
+    instruction(l, ZX01_DEBUG_INFO, ZX01_VOID, f->debug_info_count, f->debug_info);
   }
-  l->nil = instruction(l, V3_UNDEFINED, V3_DYN, 0, NULL);
+  l->nil = instruction(l, ZX01_UNDEFINED, ZX01_DYN, 0, NULL);
   for (uint32_t i = 0; i < f->locals; i++) {
     uint32_t arg = i < f->arity ? i : l->nil;
     int typed = !l->pack && i < f->arity && typed_parameter(f, i);
     if (typed && l->cell[i]) {
       zx_error("ZX01 typed parameter %u cannot be a shared cell", i);
     }
-    if (!typed && i < f->arity && parameter(f, i) != V3_DYN) {
+    if (!typed && i < f->arity && parameter(f, i) != ZX01_DYN) {
       arg = EMIT(BOX, DYN, i);
     }
     l->locals[i] = l->cell[i] ? EMIT(NEW, CELL, arg) : arg;
-    if (i < f->arity && parameter(f, i) == V3_F64) {
+    if (i < f->arity && parameter(f, i) == ZX01_F64) {
       l->local_numbers[i] = i + 1;
     }
   }
   for (uint32_t i = 0; i < f->captures; i++) {
-    l->captures[i] = l->init ? instruction(l, V3_ENV_CELL, V3_CELL, 0, NULL)
+    l->captures[i] = l->init ? instruction(l, ZX01_ENV_CELL, ZX01_CELL, 0, NULL)
                              : EMIT(CAPTURE, CELL, i);
   }
   /* Debug-visible registers spill to cells the entry block defines. */
@@ -1321,9 +1322,9 @@ static void lower_function(Lower *l) {
       scope[k] = f->debug_scope[k];
       scope[k + 1] = (encoding & 1) ? l->locals[slot] : l->spill[slot];
     }
-    instruction(l, V3_DEBUG_SCOPE, V3_VOID, f->debug_scope_len, scope);
+    instruction(l, ZX01_DEBUG_SCOPE, ZX01_VOID, f->debug_scope_len, scope);
   }
-  transfer(l, V3_JUMP, 0, 1, 0, 1);
+  transfer(l, ZX01_JUMP, 0, 1, 0, 1);
   for (uint32_t i = 0; i < f->length; i++) {
     if (!l->blocks[i]) {
       continue;
@@ -1332,9 +1333,9 @@ static void lower_function(Lower *l) {
       if (i && l->blocks[i - 1] && !ends_block(f->code[i - 1].op)) {
         flush_values(l, l->blocks[i], 0);
         if (f->code[i - 1].op == ZX_OP_CLEAR) {
-          transfer(l, V3_SCOPE_EXIT, 0, l->blocks[i], 0, 0);
+          transfer(l, ZX01_SCOPE_EXIT, 0, l->blocks[i], 0, 0);
         } else {
-          transfer(l, V3_JUMP, 0, l->blocks[i], 0, 0);
+          transfer(l, ZX01_JUMP, 0, l->blocks[i], 0, 0);
         }
       }
       flow_block(l, l->blocks[i]);
@@ -1362,8 +1363,8 @@ static void lower_function(Lower *l) {
           (mul || ((x.flags & (WORD_UNSIGNED | WORD_SIGNED)) &&
                    (y.flags & (WORD_UNSIGNED | WORD_SIGNED))))) {
         uint32_t left = word_bits(l, x), right = word_bits(l, y);
-        uint32_t kind = mul ? V3_MUL : a[1] ? V3_SUB : V3_ADD;
-        raw = instruction(l, kind, V3_I32, 2, (uint32_t[]){left, right});
+        uint32_t kind = mul ? ZX01_MUL : a[1] ? ZX01_SUB : ZX01_ADD;
+        raw = instruction(l, kind, ZX01_I32, 2, (uint32_t[]){left, right});
         v = box_word(l, raw,
                      (WordFact){0, WORD_NUMBER | (mul ? WORD_SIGNED : WORD_UNSIGNED),
                                 UINT32_MAX, 0});
@@ -1400,19 +1401,19 @@ static void lower_function(Lower *l) {
           l->spill[reg] == NONE) {
         uint32_t yes = l->blocks[i + 2], no = l->blocks[op[1].args[1]];
         flush_values(l, yes, no);
-        transfer(l, V3_BRANCH, raw, yes, no, 0);
+        transfer(l, ZX01_BRANCH, raw, yes, no, 0);
         ++i;
       } else if (l->named[reg]) {
         write_value(l, reg, EMIT(BOX, DYN, raw));
       } else {
-        write_typed(l, reg, raw, V3_BOOL);
+        write_typed(l, reg, raw, ZX01_BOOL);
       }
       continue;
     }
     /* Logical negation of a proved bool stays typed. */
     if (code == ZX_OP_UNARY && a[1] == 0 && !l->named[a[0]] &&
-        l->typed[a[2]] == V3_BOOL) {
-      write_typed(l, a[0], EMIT(NOT, BOOL, l->value[a[2]]), V3_BOOL);
+        l->typed[a[2]] == ZX01_BOOL) {
+      write_typed(l, a[0], EMIT(NOT, BOOL, l->value[a[2]]), ZX01_BOOL);
       continue;
     }
     if (code == ZX_OP_UNARY && a[1] == 2 && l->numbers[a[2]]) {
@@ -1438,28 +1439,29 @@ static void lower_function(Lower *l) {
       v = l->nil;
       break;
     case ZX_OP_NULL:
-      v = instruction(l, V3_NULL, V3_DYN, 0, NULL);
+      v = instruction(l, ZX01_NULL, ZX01_DYN, 0, NULL);
       break;
     case ZX_OP_I32: {
       /* A binary dependency is decoded to register operations before linking.
        * Restore its typed operands rather than encoding an opaque intrinsic. */
-      if (a[1] == V3_CONVERT && a[2] >= 5) {
+      if (a[1] == ZX01_CONVERT && a[2] >= 5) {
         if (!l->numbers[a[3]]) {
           zx_error("ZX01 missing conversion input");
         }
         raw = EMIT(CONVERT, I32, a[2], l->numbers[a[3]] - 1);
       } else {
         uint32_t x = word_operand(l, a[3]);
-        if (a[1] == V3_CONVERT) {
+        if (a[1] == ZX01_CONVERT) {
           raw = EMIT(CONVERT, F64, a[2], x);
           number = raw + 1;
           v = NONE;
           break;
         }
         uint32_t y = word_operand(l, a[4]);
-        raw = a[1] == V3_COMPARE ? EMIT(COMPARE, BOOL, a[2], x, y)
-                                 : instruction(l, a[1], V3_I32, a[1] == V3_NEG ? 1 : 2,
-                                               (uint32_t[]){x, y});
+        raw = a[1] == ZX01_COMPARE
+                  ? EMIT(COMPARE, BOOL, a[2], x, y)
+                  : instruction(l, a[1], ZX01_I32, a[1] == ZX01_NEG ? 1 : 2,
+                                (uint32_t[]){x, y});
       }
       v = EMIT(BOX, DYN, raw);
       break;
@@ -1472,7 +1474,7 @@ static void lower_function(Lower *l) {
     case ZX_OP_BOOLEAN:
       raw = EMIT(CONST, BOOL, a[1]);
       if (!l->named[a[0]]) {
-        write_typed(l, a[0], raw, V3_BOOL);
+        write_typed(l, a[0], raw, ZX01_BOOL);
         continue;
       }
       v = EMIT(BOX, DYN, raw);
@@ -1484,7 +1486,7 @@ static void lower_function(Lower *l) {
     case ZX_OP_NATIVE:
     case ZX_OP_SERVICE:
     case ZX_OP_VALUE_SERVICE:
-      raw = EMIT(HOST_BIND, FN, l->imports[zx03_interface(code)][a[1]] - 1);
+      raw = EMIT(HOST_BIND, FN, l->imports[zx01_interface(code)][a[1]] - 1);
       v = EMIT(BOX, DYN, raw);
       break;
     case ZX_OP_RESOURCE:
@@ -1501,13 +1503,13 @@ static void lower_function(Lower *l) {
       break;
     case ZX_OP_GLOBAL_GET: {
       uint32_t type = slot_type(l, a[1], a[2]);
-      if (type != V3_DYN) {
+      if (type != ZX01_DYN) {
         if (a[1] != f->module) {
           zx_error("ZX01 typed global %u.%u read from module %u", a[1], a[2],
                    f->module);
         }
         uint32_t words[2] = {a[1], a[2]};
-        write_typed(l, a[0], instruction(l, V3_GLOBAL_GET, type, 2, words), type);
+        write_typed(l, a[0], instruction(l, ZX01_GLOBAL_GET, type, 2, words), type);
         continue;
       }
       number = inline_number(l, &i, &inline_budget);
@@ -1522,13 +1524,13 @@ static void lower_function(Lower *l) {
     }
     case ZX_OP_GLOBAL_SET: {
       uint32_t type = slot_type(l, a[0], a[1]);
-      if (type != V3_DYN) {
+      if (type != ZX01_DYN) {
         if (a[0] != f->module) {
           zx_error("ZX01 typed global %u.%u written from module %u", a[0], a[1],
                    f->module);
         }
         uint32_t words[3] = {a[0], a[1], read_typed(l, a[2], type)};
-        instruction(l, V3_GLOBAL_SET, V3_VOID, 3, words);
+        instruction(l, ZX01_GLOBAL_SET, ZX01_VOID, 3, words);
         continue;
       }
       uint32_t id = accessor(l->link, f->module, a[0], a[1], 1);
@@ -1616,7 +1618,7 @@ static void lower_function(Lower *l) {
             target->arity > 1 ? target->parameters[1] : 0, l->packs[a[1]], f->module);
       }
       uint32_t type = typed_result(&l->link->program->functions[a[1]]);
-      if (zx03_scalar(type)) {
+      if (zx01_scalar(type)) {
         write_typed(l, a[0], v, type);
         continue;
       }
@@ -1635,7 +1637,7 @@ static void lower_function(Lower *l) {
         l->numbers[a[0]] = 0;
         a = f->code[++i].args;
         uint32_t type = typed_result(&l->link->program->functions[op->args[1]]);
-        if (zx03_scalar(type)) {
+        if (zx01_scalar(type)) {
           write_typed(l, a[0], v, type);
           continue;
         }
@@ -1649,7 +1651,7 @@ static void lower_function(Lower *l) {
         }
         args[k - 1] = l->value[a[k]];
       }
-      raw = instruction(l, V3_CLOSURE, V3_FN, op->count - 1, args);
+      raw = instruction(l, ZX01_CLOSURE, ZX01_FN, op->count - 1, args);
       v = EMIT(BOX, DYN, raw);
       break;
     }
@@ -1668,12 +1670,12 @@ static void lower_function(Lower *l) {
           write_typed(l, a[0], a[1], typed);
           continue;
         }
-        if (l->precise && !l->named[a[0]] && type == V3_BOOL) {
-          write_typed(l, a[0], a[1], V3_BOOL);
+        if (l->precise && !l->named[a[0]] && type == ZX01_BOOL) {
+          write_typed(l, a[0], a[1], ZX01_BOOL);
           continue;
         }
-        v = type == V3_DYN ? a[1] : EMIT(BOX, DYN, a[1]);
-        if (type == V3_F64) {
+        v = type == ZX01_DYN ? a[1] : EMIT(BOX, DYN, a[1]);
+        if (type == ZX01_F64) {
           number = a[1] + 1;
         }
         break;
@@ -1692,7 +1694,7 @@ static void lower_function(Lower *l) {
                                  : EMIT(REST, DYN, 0, a[1]);
       break;
     case ZX_OP_TYPED: {
-      int unary = a[2] == V3_NEG;
+      int unary = a[2] == ZX01_NEG;
       uint32_t x = read_typed(l, a[3], a[1]);
       uint32_t y = unary ? x : read_typed(l, a[4], a[1]);
       uint32_t words[2] = {x, y};
@@ -1701,19 +1703,19 @@ static void lower_function(Lower *l) {
     }
     case ZX_OP_TYPED_COMPARE: {
       uint32_t x = read_typed(l, a[3], a[1]), y = read_typed(l, a[4], a[1]);
-      write_typed(l, a[0], EMIT(COMPARE, BOOL, a[2], x, y), V3_BOOL);
+      write_typed(l, a[0], EMIT(COMPARE, BOOL, a[2], x, y), ZX01_BOOL);
       continue;
     }
     case ZX_OP_TYPED_CONVERT: {
       uint32_t words[2] = {a[1], read_typed(l, a[4], a[2])};
-      uint32_t id = a[1] == 9 ? instruction(l, V3_BITS, a[3], 1, words + 1)
-                              : instruction(l, V3_CONVERT, a[3], 2, words);
+      uint32_t id = a[1] == 9 ? instruction(l, ZX01_BITS, a[3], 1, words + 1)
+                              : instruction(l, ZX01_CONVERT, a[3], 2, words);
       write_typed(l, a[0], id, a[3]);
       continue;
     }
     case ZX_OP_TYPED_CONST: {
-      uint32_t n = a[1] == V3_I64 || a[1] == V3_F64 ? 2 : 1;
-      write_typed(l, a[0], instruction(l, V3_CONST, a[1], n, a + 2), a[1]);
+      uint32_t n = a[1] == ZX01_I64 || a[1] == ZX01_F64 ? 2 : 1;
+      write_typed(l, a[0], instruction(l, ZX01_CONST, a[1], n, a + 2), a[1]);
       continue;
     }
     case ZX_OP_TYPED_SELECT: {
@@ -1721,21 +1723,21 @@ static void lower_function(Lower *l) {
       if (!type) {
         zx_error("ZX01 select of an untyped register");
       }
-      uint32_t words[3] = {read_typed(l, a[1], V3_BOOL), read_typed(l, a[2], type),
+      uint32_t words[3] = {read_typed(l, a[1], ZX01_BOOL), read_typed(l, a[2], type),
                            read_typed(l, a[3], type)};
-      write_typed(l, a[0], instruction(l, V3_SELECT, type, 3, words), type);
+      write_typed(l, a[0], instruction(l, ZX01_SELECT, type, 3, words), type);
       continue;
     }
     case ZX_OP_TYPED_UNBOX: {
       uint32_t x = read_value(l, a[2]);
-      write_typed(l, a[0], instruction(l, V3_UNBOX, a[1], 1, &x), a[1]);
+      write_typed(l, a[0], instruction(l, ZX01_UNBOX, a[1], 1, &x), a[1]);
       continue;
     }
     case ZX_OP_TYPED_LOAD: {
-      uint32_t type = zx03_load_type(a[1]);
-      uint32_t words[2] = {a[1], read_typed(l, a[2], V3_I32)};
-      uint32_t id = instruction(l, V3_LOAD, type, 2, words);
-      if (type == V3_DYN) {
+      uint32_t type = zx01_load_type(a[1]);
+      uint32_t words[2] = {a[1], read_typed(l, a[2], ZX01_I32)};
+      uint32_t id = instruction(l, ZX01_LOAD, type, 2, words);
+      if (type == ZX01_DYN) {
         v = id;
         break;
       }
@@ -1743,21 +1745,21 @@ static void lower_function(Lower *l) {
       continue;
     }
     case ZX_OP_TYPED_STORE: {
-      uint32_t type = zx03_store_type(a[0]);
-      uint32_t words[3] = {a[0], read_typed(l, a[1], V3_I32), 0};
-      words[2] = type == V3_DYN ? read_value(l, a[2]) : read_typed(l, a[2], type);
-      instruction(l, V3_STORE, V3_VOID, 3, words);
+      uint32_t type = zx01_store_type(a[0]);
+      uint32_t words[3] = {a[0], read_typed(l, a[1], ZX01_I32), 0};
+      words[2] = type == ZX01_DYN ? read_value(l, a[2]) : read_typed(l, a[2], type);
+      instruction(l, ZX01_STORE, ZX01_VOID, 3, words);
       continue;
     }
     case ZX_OP_TYPED_MEMORY: {
       uint32_t types[3], result, words[4] = {a[1]};
-      uint32_t count = zx03_memory_shape(a[1], types, &result);
+      uint32_t count = zx01_memory_shape(a[1], types, &result);
       for (uint32_t k = 0; k < count; k++) {
-        words[k + 1] = types[k] == V3_DYN ? read_value(l, a[k + 2])
-                                          : read_typed(l, a[k + 2], types[k]);
+        words[k + 1] = types[k] == ZX01_DYN ? read_value(l, a[k + 2])
+                                            : read_typed(l, a[k + 2], types[k]);
       }
-      uint32_t id = instruction(l, V3_MEMORY, result, count + 1, words);
-      if (result == V3_DYN) {
+      uint32_t id = instruction(l, ZX01_MEMORY, result, count + 1, words);
+      if (result == ZX01_DYN) {
         v = id;
         break;
       }
@@ -1770,30 +1772,30 @@ static void lower_function(Lower *l) {
     }
     case ZX_OP_JUMP:
       flush_values(l, l->blocks[a[0]], 0);
-      transfer(l, V3_JUMP, 0, l->blocks[a[0]], 0, 0);
+      transfer(l, ZX01_JUMP, 0, l->blocks[a[0]], 0, 0);
       continue;
     case ZX_OP_BRANCH:
       /* The frontend branches on false; the wire lists the true edge first. */
-      if (l->typed[a[0]] == V3_BOOL) {
+      if (l->typed[a[0]] == ZX01_BOOL) {
         v = l->value[a[0]];
         flush_values(l, l->blocks[a[1]], l->blocks[i + 1]);
-        transfer(l, V3_BRANCH, v, l->blocks[i + 1], l->blocks[a[1]], 0);
+        transfer(l, ZX01_BRANCH, v, l->blocks[i + 1], l->blocks[a[1]], 0);
         continue;
       }
       v = read_value(l, a[0]);
       flush_values(l, l->blocks[a[1]], l->blocks[i + 1]);
       raw = EMIT(INTRINSIC, DYN, ZX_OP_UNARY, 0, v);
       v = EMIT(UNBOX, BOOL, raw);
-      transfer(l, V3_BRANCH, v, l->blocks[a[1]], l->blocks[i + 1], 0);
+      transfer(l, ZX01_BRANCH, v, l->blocks[a[1]], l->blocks[i + 1], 0);
       continue;
     case ZX_OP_THROW:
       v = read_value(l, a[0]);
       EMIT(THROW, VOID, v);
       continue;
     case ZX_OP_RETURN:
-      if (l->init || typed_result(f) == V3_VOID) {
-        instruction(l, V3_RETURN, V3_VOID, 0, NULL);
-      } else if (typed_result(f) != V3_DYN) {
+      if (l->init || typed_result(f) == ZX01_VOID) {
+        instruction(l, ZX01_RETURN, ZX01_VOID, 0, NULL);
+      } else if (typed_result(f) != ZX01_DYN) {
         v = read_typed(l, a[0], typed_result(f));
         EMIT(RETURN, VOID, v);
       } else {
@@ -1802,20 +1804,20 @@ static void lower_function(Lower *l) {
       }
       continue;
     default: {
-      const char *roles = zx03_roles(code);
+      const char *roles = zx01_roles(code);
       if (!roles) {
         zx_error("ZX01 unsupported operation %u in module %u at instruction %u", code,
                  f->module, i);
       }
-      int setter = zx03_setter(code);
+      int setter = zx01_setter(code);
       size_t n = (size_t)op->count + setter;
       uint32_t *args = operands(l, n);
       args[0] = code;
       for (uint32_t k = 1; k < n; k++) {
         uint32_t x = a[k - setter];
-        args[k] = zx03_role(code, roles, k - 1) == 'v' ? read_value(l, x) : x;
+        args[k] = zx01_role(code, roles, k - 1) == 'v' ? read_value(l, x) : x;
       }
-      v = instruction(l, V3_INTRINSIC, setter ? V3_VOID : V3_DYN, n, args);
+      v = instruction(l, ZX01_INTRINSIC, setter ? ZX01_VOID : ZX01_DYN, n, args);
       if (setter) {
         continue;
       }
@@ -1832,31 +1834,31 @@ static void lower_function(Lower *l) {
       uint32_t proof = 0;
       switch (code) {
       case ZX_OP_UNARY:
-        proof = a[1] == 0                            ? V3_BOOL
-                : a[1] == 2                          ? V3_F64
-                : a[1] == 3 && number_operand(l, a[2]) ? V3_F64
+        proof = a[1] == 0                              ? ZX01_BOOL
+                : a[1] == 2                            ? ZX01_F64
+                : a[1] == 3 && number_operand(l, a[2]) ? ZX01_F64
                                                        : 0;
         break;
       case ZX_OP_BINARY:
-        proof = a[1] >= 6 && a[1] <= 11 ? V3_BOOL
+        proof = a[1] >= 6 && a[1] <= 11 ? ZX01_BOOL
                 : a[1] >= 12 && a[1] <= 17 &&
-                          (number_operand(l, a[2]) || number_operand(l, a[3]))
-                    ? V3_F64
+                        (number_operand(l, a[2]) || number_operand(l, a[3]))
+                    ? ZX01_F64
                     : 0;
         break;
       default:
         break;
       }
-      if (proof == V3_BOOL) {
+      if (proof == ZX01_BOOL) {
         uint32_t bool_id = EMIT(UNBOX, BOOL, v);
         if (l->named[a[0]]) {
           write_value(l, a[0], EMIT(BOX, DYN, bool_id));
         } else {
-          write_typed(l, a[0], bool_id, V3_BOOL);
+          write_typed(l, a[0], bool_id, ZX01_BOOL);
         }
         continue;
       }
-      if (proof == V3_F64) {
+      if (proof == ZX01_F64) {
         number = EMIT(UNBOX, F64, v) + 1;
       }
     }
@@ -2060,8 +2062,7 @@ static PrunedProgram *prune_program(const ZxProgram *p) {
     uint32_t rewrites = 0;
     for (uint32_t j = 0; j < f.length; j++) {
       ZxInstruction *op = &f.code[j];
-      if ((op->count >= 2 &&
-               (op->op == ZX_OP_DIRECT || op->op == ZX_OP_CLOSURE)) ||
+      if ((op->count >= 2 && (op->op == ZX_OP_DIRECT || op->op == ZX_OP_CLOSURE)) ||
           (op->op == ZX_OP_GLOBAL_SET && op->count >= 1) ||
           (op->op == ZX_OP_GLOBAL_GET && op->count >= 2)) {
         rewrites++;
@@ -2072,10 +2073,10 @@ static PrunedProgram *prune_program(const ZxProgram *p) {
     uint32_t w = 0;
     for (uint32_t j = 0; j < f.length; j++) {
       ZxInstruction *op = &f.code[j];
-      int rewrite = (op->count >= 2 &&
-                         (op->op == ZX_OP_DIRECT || op->op == ZX_OP_CLOSURE)) ||
-                    (op->op == ZX_OP_GLOBAL_SET && op->count >= 1) ||
-                    (op->op == ZX_OP_GLOBAL_GET && op->count >= 2);
+      int rewrite =
+          (op->count >= 2 && (op->op == ZX_OP_DIRECT || op->op == ZX_OP_CLOSURE)) ||
+          (op->op == ZX_OP_GLOBAL_SET && op->count >= 1) ||
+          (op->op == ZX_OP_GLOBAL_GET && op->count >= 2);
       if (rewrite) {
         uint32_t *args = malloc(op->count * sizeof *args);
         if (!args || !owned->args[remap[i]]) {
@@ -2118,6 +2119,7 @@ static PrunedProgram *prune_program(const ZxProgram *p) {
   free(m_remap);
   return owned;
 }
+
 static void free_pruned_program(PrunedProgram *owned) {
   if (!owned) {
     return;
@@ -2193,7 +2195,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
       if (op->op == ZX_OP_GLOBAL_GET) {
         accessor(&link, fn->module, op->args[1], op->args[2], 0);
       }
-      int id = zx03_interface(fn->code[j].op);
+      int id = zx01_interface(fn->code[j].op);
       if (id >= 0) {
         uint32_t *slot = &imports[id][fn->code[j].args[1]];
         if (!*slot) {
@@ -2217,13 +2219,13 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     abi = intern_ascii(g, p, "1", table);
     for (int i = 0; i < 3; i++) {
       if (interface[i]) {
-        interface[i] = intern_ascii(g, p, zx03_interfaces[i], table);
+        interface[i] = intern_ascii(g, p, zx01_interfaces[i], table);
         if (i && android.type == ZX_OBJECT) {
           for (uint32_t j = 0; j < p->string_count; j++) {
             if (imports[i][j] &&
                 zx_get(runtime, android, p->strings[j]).type != ZX_VOID) {
               if (!scoped[i]) {
-                scoped[i] = intern_ascii(g, p, zx03_android_interfaces[i], table);
+                scoped[i] = intern_ascii(g, p, zx01_android_interfaces[i], table);
               }
               imports[i][j] = 2;
             }
@@ -2268,12 +2270,11 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     for (; j < i; j++) {
       const ZxFunction *other = &p->functions[j];
       int same = init == initializer(p, j) &&
-                 (init ||
-                  ((fn->result == ZX_RESULT_ASYNC) ==
-                       (other->result == ZX_RESULT_ASYNC) &&
-                   packs[j] == (uint32_t)pack && other->arity == fn->arity &&
-                   typed_result(other) == typed_result(fn) &&
-                   !memcmp(other->parameters, fn->parameters, fn->arity)));
+                 (init || ((fn->result == ZX_RESULT_ASYNC) ==
+                               (other->result == ZX_RESULT_ASYNC) &&
+                           packs[j] == (uint32_t)pack && other->arity == fn->arity &&
+                           typed_result(other) == typed_result(fn) &&
+                           !memcmp(other->parameters, fn->parameters, fn->arity)));
       /* The mapped entry and signature types include the exact typed
          parameter member, so two functions share a signature only when that
          member agrees too. */
@@ -2297,14 +2298,14 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     for (uint32_t k = 0; k < n; k++) {
       push(g, parameter(fn, k));
     }
-    push(g, init ? V3_VOID : typed_result(fn));
+    push(g, init ? ZX01_VOID : typed_result(fn));
     push(g, fn->result == ZX_RESULT_ASYNC ? 3 : pack);
   }
   if (import_count && packed == NONE) {
     packed = g->words[sig_count]++;
     push(g, 1);
-    push(g, V3_DYN);
-    push(g, V3_DYN);
+    push(g, ZX01_DYN);
+    push(g, ZX01_DYN);
     push(g, 1);
   }
   uint32_t access_sig[2] = {NONE, NONE};
@@ -2321,9 +2322,9 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
         access_sig[set] = g->words[sig_count]++;
         push(g, set);
         if (set) {
-          push(g, V3_DYN);
+          push(g, ZX01_DYN);
         }
-        push(g, set ? V3_VOID : V3_DYN);
+        push(g, set ? ZX01_VOID : ZX01_DYN);
         push(g, 0);
       }
     }
@@ -2361,7 +2362,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     }
     push(g, m->slots);
     for (uint32_t j = 0; j < m->slots; j++) {
-      push(g, m->types && m->types[j] ? m->types[j] : V3_DYN);
+      push(g, m->types && m->types[j] ? m->types[j] : ZX01_DYN);
     }
     push(g, m->export_count);
     for (uint32_t j = 0; j < m->export_count; j++) {
@@ -2417,17 +2418,17 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
           push(g, 1);
           push(g, set);
           if (set) {
-            push(g, V3_DYN);
+            push(g, ZX01_DYN);
           }
           push(g, 2);
-          push(g, zx_instruction_header(set ? V3_GLOBAL_SET : V3_GLOBAL_GET,
-                                        set ? V3_VOID : V3_DYN, 2 + set));
+          push(g, zx_instruction_header(set ? ZX01_GLOBAL_SET : ZX01_GLOBAL_GET,
+                                        set ? ZX01_VOID : ZX01_DYN, 2 + set));
           push(g, i);
           push(g, k);
           if (set) {
             push(g, 0);
           }
-          push(g, zx_instruction_header(V3_RETURN, V3_VOID, !set));
+          push(g, zx_instruction_header(ZX01_RETURN, ZX01_VOID, !set));
           if (!set) {
             push(g, 0);
           }

@@ -99,7 +99,7 @@ export const GUARD = {
   ABS: 36
 } as const;
 
-export const V3 = {
+export const ZX01 = {
   CONST: 1,
   STRING: 2,
   UNDEFINED: 4,
@@ -155,7 +155,7 @@ export const V3 = {
   SCOPE_EXIT: 87
 } as const;
 
-export const V3_TYPE = {
+export const ZX01_TYPE = {
   VOID: 0,
   BOOL: 1,
   I32: 4,

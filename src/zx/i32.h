@@ -2,7 +2,7 @@
 #define ZIRAN_ZX_I32_H
 
 #include "runtime.h"
-#include "ops03.h"
+#include "ops01.h"
 #include <math.h>
 
 /* Every 32-bit pattern is exact in the runtime's Number payload. Only the
@@ -77,7 +77,7 @@ static inline double zx_bitwise_number(unsigned op, double left, double right) {
 }
 
 static inline ZxValue zx_i32(unsigned op, unsigned mode, ZxValue left, ZxValue right) {
-  if (op == V3_CONVERT && mode >= 5) {
+  if (op == ZX01_CONVERT && mode >= 5) {
     double value = trunc(left.number);
     if (!(mode == 5 ? value >= INT32_MIN && value <= INT32_MAX
                     : value >= 0 && value <= UINT32_MAX)) {
@@ -88,54 +88,54 @@ static inline ZxValue zx_i32(unsigned op, unsigned mode, ZxValue left, ZxValue r
   uint32_t x = left.number, y = right.number;
   uint32_t bits;
   switch (op) {
-  case V3_CONVERT:
+  case ZX01_CONVERT:
     return (ZxValue){ZX_NUMBER, .number = mode == 3 ? zx_i32_signed(x) : (int64_t)x};
-  case V3_ADD:
+  case ZX01_ADD:
     bits = x + y;
     break;
-  case V3_SUB:
+  case ZX01_SUB:
     bits = x - y;
     break;
-  case V3_MUL:
+  case ZX01_MUL:
     bits = x * y;
     break;
-  case V3_NEG:
+  case ZX01_NEG:
     bits = 0u - x;
     break;
-  case V3_SDIV:
-  case V3_UDIV:
-  case V3_SREM:
-  case V3_UREM:
+  case ZX01_SDIV:
+  case ZX01_UDIV:
+  case ZX01_SREM:
+  case ZX01_UREM:
     if (!y) {
       zx_error("i32 division by zero");
     }
     /* Widen before division so INT32_MIN / -1 is defined. */
-    if (op == V3_SDIV || op == V3_SREM) {
+    if (op == ZX01_SDIV || op == ZX01_SREM) {
       int64_t a = zx_i32_signed(x), b = zx_i32_signed(y);
-      bits = (uint32_t)(op == V3_SDIV ? a / b : a % b);
+      bits = (uint32_t)(op == ZX01_SDIV ? a / b : a % b);
     } else {
-      bits = op == V3_UDIV ? x / y : x % y;
+      bits = op == ZX01_UDIV ? x / y : x % y;
     }
     break;
-  case V3_BAND:
+  case ZX01_BAND:
     bits = x & y;
     break;
-  case V3_BOR:
+  case ZX01_BOR:
     bits = x | y;
     break;
-  case V3_XOR:
+  case ZX01_XOR:
     bits = x ^ y;
     break;
-  case V3_SHL:
+  case ZX01_SHL:
     bits = x << (y & 31);
     break;
-  case V3_LSHR:
+  case ZX01_LSHR:
     bits = x >> (y & 31);
     break;
-  case V3_ASHR:
+  case ZX01_ASHR:
     bits = zx_i32_ashr(x, y);
     break;
-  case V3_COMPARE:
+  case ZX01_COMPARE:
     /* Flipping the sign bit maps signed order to unsigned order. */
     if (mode >= 2 && mode < 6) {
       x ^= UINT32_C(0x80000000);

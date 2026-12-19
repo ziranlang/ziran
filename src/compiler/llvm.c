@@ -275,9 +275,9 @@ static void flow_step(const ZxFunction *f, const ZxInstruction *op, FlowFact *st
     kind = FLOW_UNSIGNED;
     break;
   case ZX_OP_I32:
-    kind = a[1] == V3_COMPARE                ? FLOW_BOOL
-           : a[1] == V3_CONVERT && a[2] == 3 ? FLOW_SIGNED
-                                             : FLOW_UNSIGNED;
+    kind = a[1] == ZX01_COMPARE                ? FLOW_BOOL
+           : a[1] == ZX01_CONVERT && a[2] == 3 ? FLOW_SIGNED
+                                               : FLOW_UNSIGNED;
     break;
   case ZX_OP_UNARY:
     if (!a[1]) {
@@ -1003,7 +1003,7 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   FILE *out = e->out;
   uint32_t dst = op->args[0], kind = op->args[1], mode = op->args[2];
   uint32_t left = op->args[3], right = op->args[4];
-  if (kind == V3_CONVERT) {
+  if (kind == ZX01_CONVERT) {
     if (mode == 3 || mode == 4) {
       char lhs[32];
       i32_load_operand(e, pc, 'a', left, lhs);
@@ -1059,7 +1059,7 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t pc) {
     clear_fact(e, dst);
     return;
   }
-  if (kind == V3_COMPARE) {
+  if (kind == ZX01_COMPARE) {
     static const char *const preds[] = {"eq",  "ne",  "slt", "sle", "sgt",
                                         "sge", "ult", "ule", "ugt", "uge"};
     if (mode >= sizeof preds / sizeof *preds) {
@@ -1082,7 +1082,7 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t pc) {
     e->facts[dst] = (RegFact){.known = 1, .tag = ZX_BOOLEAN};
     return;
   }
-  if (kind == V3_NEG) {
+  if (kind == ZX01_NEG) {
     char lhs[32];
     i32_load_operand(e, pc, 'a', left, lhs);
     address(out, pc, "d", dst);
@@ -1097,7 +1097,8 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t pc) {
         .known = 1, .tag = ZX_NUMBER, .word = WORD_U32, .has_i32 = 1, .i32_id = pc};
     return;
   }
-  if (kind == V3_SDIV || kind == V3_UDIV || kind == V3_SREM || kind == V3_UREM) {
+  if (kind == ZX01_SDIV || kind == ZX01_UDIV || kind == ZX01_SREM ||
+      kind == ZX01_UREM) {
     char lhs[32], rhs[32];
     i32_load_operand(e, pc, 'a', left, lhs);
     i32_load_operand(e, pc, 'b', right, rhs);
@@ -1106,17 +1107,18 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t pc) {
             "  %%nz%u = icmp ne i32 %s, 0\n"
             "  br i1 %%nz%u, label %%hit%u, label %%dyn%u\nhit%u:\n",
             pc, rhs, pc, pc, pc, pc);
-    if (kind == V3_SDIV || kind == V3_SREM) {
+    if (kind == ZX01_SDIV || kind == ZX01_SREM) {
       /* Widen to i64 so INT32_MIN / -1 matches zx_i32 without UB. */
       fprintf(out,
               "  %%sx%u = sext i32 %s to i64\n"
               "  %%sy%u = sext i32 %s to i64\n"
               "  %%q%u = %s i64 %%sx%u, %%sy%u\n"
               "  %%res%u = trunc i64 %%q%u to i32\n",
-              pc, lhs, pc, rhs, pc, kind == V3_SDIV ? "sdiv" : "srem", pc, pc, pc, pc);
+              pc, lhs, pc, rhs, pc, kind == ZX01_SDIV ? "sdiv" : "srem", pc, pc, pc,
+              pc);
     } else {
-      fprintf(out, "  %%res%u = %s i32 %s, %s\n", pc, kind == V3_UDIV ? "udiv" : "urem",
-              lhs, rhs);
+      fprintf(out, "  %%res%u = %s i32 %s, %s\n", pc,
+              kind == ZX01_UDIV ? "udiv" : "urem", lhs, rhs);
     }
     fprintf(out,
             "  %%v%u = uitofp i32 %%res%u to double\n"
@@ -1133,16 +1135,16 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t pc) {
     e->facts[dst] = (RegFact){.known = 1, .tag = ZX_NUMBER, .word = WORD_U32};
     return;
   }
-  const char *mnemonic = kind == V3_ADD    ? "add"
-                         : kind == V3_SUB  ? "sub"
-                         : kind == V3_MUL  ? "mul"
-                         : kind == V3_BAND ? "and"
-                         : kind == V3_BOR  ? "or"
-                         : kind == V3_XOR  ? "xor"
-                         : kind == V3_SHL  ? "shl"
-                         : kind == V3_LSHR ? "lshr"
-                         : kind == V3_ASHR ? "ashr"
-                                           : NULL;
+  const char *mnemonic = kind == ZX01_ADD    ? "add"
+                         : kind == ZX01_SUB  ? "sub"
+                         : kind == ZX01_MUL  ? "mul"
+                         : kind == ZX01_BAND ? "and"
+                         : kind == ZX01_BOR  ? "or"
+                         : kind == ZX01_XOR  ? "xor"
+                         : kind == ZX01_SHL  ? "shl"
+                         : kind == ZX01_LSHR ? "lshr"
+                         : kind == ZX01_ASHR ? "ashr"
+                                             : NULL;
   if (!mnemonic) {
     flush_line(e);
     operation(e, op);
@@ -1152,7 +1154,7 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   char lhs[32], rhs[32];
   i32_load_operand(e, pc, 'a', left, lhs);
   i32_load_operand(e, pc, 'b', right, rhs);
-  if (kind == V3_SHL || kind == V3_LSHR || kind == V3_ASHR) {
+  if (kind == ZX01_SHL || kind == ZX01_LSHR || kind == ZX01_ASHR) {
     fprintf(out, "  %%sh%u = and i32 %s, 31\n", pc, rhs);
     snprintf(rhs, sizeof rhs, "%%sh%u", pc);
   }
@@ -1966,15 +1968,15 @@ static int scalar_call(Emitter *e, const ZxInstruction *op, uint32_t pc) {
  * limit and error messages are preserved; nothing here allocates or polls. */
 static const char *typed_ir(uint32_t type) {
   switch (type) {
-  case V3_BOOL:
+  case ZX01_BOOL:
     return "i1";
-  case V3_I32:
+  case ZX01_I32:
     return "i32";
-  case V3_I64:
+  case ZX01_I64:
     return "i64";
-  case V3_F32:
+  case ZX01_F32:
     return "float";
-  case V3_F64:
+  case ZX01_F64:
     return "double";
   default:
     return "void";
@@ -2122,9 +2124,9 @@ static void typed_constant(TypedEmitter *t, uint32_t reg, uint32_t type,
                            uint64_t bits) {
   t->slots[reg] |= (unsigned char)(1u << type);
   typed_printf(t->out, "  store %s ", typed_ir(type));
-  if (type == V3_F32 || type == V3_F64) {
+  if (type == ZX01_F32 || type == ZX01_F64) {
     double value;
-    if (type == V3_F32) {
+    if (type == ZX01_F32) {
       uint32_t word = (uint32_t)bits;
       float single;
       memcpy(&single, &word, sizeof single);
@@ -2135,10 +2137,11 @@ static void typed_constant(TypedEmitter *t, uint32_t reg, uint32_t type,
     uint64_t exact;
     memcpy(&exact, &value, sizeof exact);
     typed_printf(t->out, "0x%016" PRIX64, exact);
-  } else if (type == V3_BOOL) {
+  } else if (type == ZX01_BOOL) {
     typed_puts(t->out, bits ? "true" : "false");
   } else {
-    typed_printf(t->out, "%" PRIu64, type == V3_I32 ? (uint64_t)(uint32_t)bits : bits);
+    typed_printf(t->out, "%" PRIu64,
+                 type == ZX01_I32 ? (uint64_t)(uint32_t)bits : bits);
   }
   typed_printf(t->out, ", ptr %%r%u_%u\n", reg, type);
 }
@@ -2159,14 +2162,14 @@ static uint32_t typed_divide(TypedEmitter *t, uint32_t type, uint32_t op, uint32
   const char *ir = typed_ir(type);
   uint32_t zero = typed_temp(t);
   typed_printf(t->out, "  %%t%u = icmp eq %s %%t%u, 0\n", zero, ir, y);
-  typed_trap(t, zero, type == V3_I64 ? 2 : 1);
+  typed_trap(t, zero, type == ZX01_I64 ? 2 : 1);
   uint32_t result = typed_temp(t);
-  if (op == V3_UDIV || op == V3_UREM) {
+  if (op == ZX01_UDIV || op == ZX01_UREM) {
     typed_printf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result,
-                 op == V3_UDIV ? "udiv" : "urem", ir, x, y);
+                 op == ZX01_UDIV ? "udiv" : "urem", ir, x, y);
     return result;
   }
-  const char *minimum = type == V3_I64 ? "-9223372036854775808" : "-2147483648";
+  const char *minimum = type == ZX01_I64 ? "-9223372036854775808" : "-2147483648";
   uint32_t low = typed_temp(t), minus = typed_temp(t), both = typed_temp(t),
            safe = typed_temp(t), raw = typed_temp(t);
   typed_printf(
@@ -2175,9 +2178,9 @@ static uint32_t typed_divide(TypedEmitter *t, uint32_t type, uint32_t op, uint32
       "  %%t%u = and i1 %%t%u, %%t%u\n  %%t%u = select i1 %%t%u, %s 1, %s %%t%u\n"
       "  %%t%u = %s %s %%t%u, %%t%u\n",
       low, ir, x, minimum, minus, ir, y, both, low, minus, safe, both, ir, ir, y, raw,
-      op == V3_SDIV ? "sdiv" : "srem", ir, x, safe);
+      op == ZX01_SDIV ? "sdiv" : "srem", ir, x, safe);
   typed_printf(t->out, "  %%t%u = select i1 %%t%u, %s %s, %s %%t%u\n", result, both, ir,
-               op == V3_SDIV ? minimum : "0", ir, raw);
+               op == ZX01_SDIV ? minimum : "0", ir, raw);
   return result;
 }
 
@@ -2186,37 +2189,37 @@ static uint32_t typed_integer_op(TypedEmitter *t, uint32_t type, uint32_t op,
   const char *ir = typed_ir(type);
   uint32_t result = typed_temp(t);
   switch (op) {
-  case V3_SDIV:
-  case V3_UDIV:
-  case V3_SREM:
-  case V3_UREM:
+  case ZX01_SDIV:
+  case ZX01_UDIV:
+  case ZX01_SREM:
+  case ZX01_UREM:
     t->next--;
     return typed_divide(t, type, op, x, y);
-  case V3_NEG:
+  case ZX01_NEG:
     typed_printf(t->out, "  %%t%u = sub %s 0, %%t%u\n", result, ir, x);
     return result;
-  case V3_SHL:
-  case V3_LSHR:
-  case V3_ASHR: {
+  case ZX01_SHL:
+  case ZX01_LSHR:
+  case ZX01_ASHR: {
     uint32_t count = typed_temp(t);
     typed_printf(t->out, "  %%t%u = and %s %%t%u, %u\n", count, ir, y,
-                 type == V3_I64 ? 63 : 31);
+                 type == ZX01_I64 ? 63 : 31);
     result = typed_temp(t);
     typed_printf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result,
-                 op == V3_SHL    ? "shl"
-                 : op == V3_LSHR ? "lshr"
-                                 : "ashr",
+                 op == ZX01_SHL    ? "shl"
+                 : op == ZX01_LSHR ? "lshr"
+                                   : "ashr",
                  ir, x, count);
     return result;
   }
   default: {
-    const char *name = op == V3_ADD    ? "add"
-                       : op == V3_SUB  ? "sub"
-                       : op == V3_MUL  ? "mul"
-                       : op == V3_BAND ? "and"
-                       : op == V3_BOR  ? "or"
-                       : op == V3_XOR  ? "xor"
-                                       : NULL;
+    const char *name = op == ZX01_ADD    ? "add"
+                       : op == ZX01_SUB  ? "sub"
+                       : op == ZX01_MUL  ? "mul"
+                       : op == ZX01_BAND ? "and"
+                       : op == ZX01_BOR  ? "or"
+                       : op == ZX01_XOR  ? "xor"
+                                         : NULL;
     if (!name) {
       zx_error("unknown typed integer operation");
     }
@@ -2230,15 +2233,15 @@ static uint32_t typed_float_op(TypedEmitter *t, uint32_t type, uint32_t op, uint
                                uint32_t y) {
   const char *ir = typed_ir(type);
   uint32_t result = typed_temp(t);
-  if (op == V3_NEG) {
+  if (op == ZX01_NEG) {
     typed_printf(t->out, "  %%t%u = fneg %s %%t%u\n", result, ir, x);
     return result;
   }
-  const char *name = op == V3_ADD   ? "fadd"
-                     : op == V3_SUB ? "fsub"
-                     : op == V3_MUL ? "fmul"
-                     : op == V3_DIV ? "fdiv"
-                                    : "frem";
+  const char *name = op == ZX01_ADD   ? "fadd"
+                     : op == ZX01_SUB ? "fsub"
+                     : op == ZX01_MUL ? "fmul"
+                     : op == ZX01_DIV ? "fdiv"
+                                      : "frem";
   typed_printf(t->out, "  %%t%u = %s %s %%t%u, %%t%u\n", result, name, ir, x, y);
   return result;
 }
@@ -2249,7 +2252,7 @@ static uint32_t typed_compare(TypedEmitter *t, uint32_t type, uint32_t predicate
                                         "sge", "ult", "ule", "ugt", "uge"};
   static const char *const floating[] = {"olt", "ole", "ogt", "oge"};
   uint32_t result = typed_temp(t);
-  if (type == V3_F32 || type == V3_F64) {
+  if (type == ZX01_F32 || type == ZX01_F64) {
     const char *name = predicate == 0   ? "oeq"
                        : predicate == 1 ? "une"
                                         : floating[predicate - 10];
@@ -2266,13 +2269,14 @@ static uint32_t typed_compare(TypedEmitter *t, uint32_t type, uint32_t predicate
 static uint32_t typed_float_integer(TypedEmitter *t, uint32_t from, uint32_t x,
                                     uint32_t to, int is_signed, uint32_t code) {
   uint32_t wide = x;
-  if (from == V3_F32) {
+  if (from == ZX01_F32) {
     wide = typed_temp(t);
     typed_printf(t->out, "  %%t%u = fpext float %%t%u to double\n", wide, x);
   }
-  const char *low =
-      is_signed ? (to == V3_I64 ? "0xC3E0000000000000" : "0xC1E0000000000000") : "0.0";
-  const char *high = to == V3_I64
+  const char *low = is_signed
+                        ? (to == ZX01_I64 ? "0xC3E0000000000000" : "0xC1E0000000000000")
+                        : "0.0";
+  const char *high = to == ZX01_I64
                          ? (is_signed ? "0x43E0000000000000" : "0x43F0000000000000")
                          : (is_signed ? "0x41E0000000000000" : "0x41F0000000000000");
   uint32_t whole = typed_temp(t), above = typed_temp(t), below = typed_temp(t),
@@ -2405,18 +2409,18 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       break;
     case ZX_OP_NUMBER: {
       uint64_t bits = (uint64_t)a[1] | ((uint64_t)a[2] << 32);
-      if (type == V3_I32) {
+      if (type == ZX01_I32) {
         double value;
         memcpy(&value, &bits, sizeof value);
         bits = (uint32_t)value;
-      } else if (type != V3_F64) {
+      } else if (type != ZX01_F64) {
         zx_error("untyped native constant");
       }
       typed_constant(&t, a[0], type, bits);
       break;
     }
     case ZX_OP_BOOLEAN:
-      typed_constant(&t, a[0], V3_BOOL, a[1]);
+      typed_constant(&t, a[0], ZX01_BOOL, a[1]);
       break;
     case ZX_OP_TYPED_CONST:
       typed_constant(&t, a[0], a[1], (uint64_t)a[2] | ((uint64_t)a[3] << 32));
@@ -2436,24 +2440,24 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       break;
     case ZX_OP_I32: {
       uint32_t x =
-          typed_load(&t, a[3], a[1] == V3_CONVERT && a[2] >= 5 ? V3_F64 : V3_I32);
+          typed_load(&t, a[3], a[1] == ZX01_CONVERT && a[2] >= 5 ? ZX01_F64 : ZX01_I32);
       uint32_t v;
-      if (a[1] == V3_CONVERT) {
-        v = a[2] >= 5 ? typed_convert(&t, a[2], V3_F64, V3_I32, x, 3)
-                      : typed_convert(&t, a[2], V3_I32, V3_F64, x, 3);
-      } else if (a[1] == V3_COMPARE) {
-        v = typed_compare(&t, V3_I32, a[2], x, typed_load(&t, a[4], V3_I32));
+      if (a[1] == ZX01_CONVERT) {
+        v = a[2] >= 5 ? typed_convert(&t, a[2], ZX01_F64, ZX01_I32, x, 3)
+                      : typed_convert(&t, a[2], ZX01_I32, ZX01_F64, x, 3);
+      } else if (a[1] == ZX01_COMPARE) {
+        v = typed_compare(&t, ZX01_I32, a[2], x, typed_load(&t, a[4], ZX01_I32));
       } else {
-        uint32_t y = a[1] == V3_NEG ? x : typed_load(&t, a[4], V3_I32);
-        v = typed_integer_op(&t, V3_I32, a[1], x, y);
+        uint32_t y = a[1] == ZX01_NEG ? x : typed_load(&t, a[4], ZX01_I32);
+        v = typed_integer_op(&t, ZX01_I32, a[1], x, y);
       }
       typed_store(&t, a[0], type, v);
       break;
     }
     case ZX_OP_TYPED: {
       uint32_t x = typed_load(&t, a[3], a[1]);
-      uint32_t y = a[2] == V3_NEG ? x : typed_load(&t, a[4], a[1]);
-      uint32_t v = a[1] == V3_F32 || a[1] == V3_F64
+      uint32_t y = a[2] == ZX01_NEG ? x : typed_load(&t, a[4], a[1]);
+      uint32_t v = a[1] == ZX01_F32 || a[1] == ZX01_F64
                        ? typed_float_op(&t, a[1], a[2], x, y)
                        : typed_integer_op(&t, a[1], a[2], x, y);
       typed_store(&t, a[0], a[1], v);
@@ -2461,7 +2465,7 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
     }
     case ZX_OP_TYPED_COMPARE: {
       uint32_t x = typed_load(&t, a[3], a[1]), y = typed_load(&t, a[4], a[1]);
-      typed_store(&t, a[0], V3_BOOL, typed_compare(&t, a[1], a[2], x, y));
+      typed_store(&t, a[0], ZX01_BOOL, typed_compare(&t, a[1], a[2], x, y));
       break;
     }
     case ZX_OP_TYPED_CONVERT: {
@@ -2470,7 +2474,7 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       break;
     }
     case ZX_OP_TYPED_SELECT: {
-      uint32_t c = typed_load(&t, a[1], V3_BOOL);
+      uint32_t c = typed_load(&t, a[1], ZX01_BOOL);
       uint32_t x = typed_load(&t, a[2], type), y = typed_load(&t, a[3], type);
       uint32_t v = typed_temp(&t);
       typed_printf(&body, "  %%t%u = select i1 %%t%u, %s %%t%u, %s %%t%u\n", v, c,
@@ -2479,19 +2483,20 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       break;
     }
     case ZX_OP_BINARY: {
-      uint32_t x = typed_load(&t, a[2], V3_F64), y = typed_load(&t, a[3], V3_F64);
+      uint32_t x = typed_load(&t, a[2], ZX01_F64), y = typed_load(&t, a[3], ZX01_F64);
       if (a[1] <= 4) {
-        static const uint32_t ops[] = {V3_ADD, V3_SUB, V3_MUL, V3_DIV, V3_FREM};
-        typed_store(&t, a[0], V3_F64, typed_float_op(&t, V3_F64, ops[a[1]], x, y));
+        static const uint32_t ops[] = {ZX01_ADD, ZX01_SUB, ZX01_MUL, ZX01_DIV,
+                                       ZX01_FREM};
+        typed_store(&t, a[0], ZX01_F64, typed_float_op(&t, ZX01_F64, ops[a[1]], x, y));
       } else {
         static const uint32_t predicates[] = {0, 1, 10, 11, 12, 13};
-        typed_store(&t, a[0], V3_BOOL,
-                    typed_compare(&t, V3_F64, predicates[a[1] - 6], x, y));
+        typed_store(&t, a[0], ZX01_BOOL,
+                    typed_compare(&t, ZX01_F64, predicates[a[1] - 6], x, y));
       }
       break;
     }
     case ZX_OP_UNARY: {
-      uint32_t operand = a[1] == 1 ? V3_F64 : V3_BOOL;
+      uint32_t operand = a[1] == 1 ? ZX01_F64 : ZX01_BOOL;
       uint32_t x = typed_load(&t, a[2], operand), v = typed_temp(&t);
       if (a[1] == 1) {
         typed_printf(&body, "  %%t%u = fneg double %%t%u\n", v, x);
@@ -2505,15 +2510,15 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       /* A scalar function reads only typed slots, kept as Numbers or i64 words. */
       uint32_t slot = typed_slot(&t, a[1], a[2], 1);
       uint32_t raw = typed_temp(&t);
-      const char *stored = type == V3_I64 ? "i64" : "double";
+      const char *stored = type == ZX01_I64 ? "i64" : "double";
       typed_printf(&body, "  %%t%u = load %s, ptr %%t%u, !tbaa !6\n", raw, stored,
                    slot);
       uint32_t v = raw;
-      if (type == V3_I32 || type == V3_F32) {
+      if (type == ZX01_I32 || type == ZX01_F32) {
         v = typed_temp(&t);
         typed_printf(&body, "  %%t%u = %s double %%t%u to %s\n", v,
-                     type == V3_I32 ? "fptoui" : "fptrunc", raw, typed_ir(type));
-      } else if (type != V3_I64 && type != V3_F64) {
+                     type == ZX01_I32 ? "fptoui" : "fptrunc", raw, typed_ir(type));
+      } else if (type != ZX01_I64 && type != ZX01_F64) {
         zx_error("unsupported typed global");
       }
       typed_store(&t, a[0], type, v);
@@ -2521,15 +2526,15 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
     }
     case ZX_OP_GLOBAL_SET: {
       const ZxModule *module = &p->modules[a[0]];
-      uint32_t slot_type = module->types ? module->types[a[1]] : V3_DYN;
+      uint32_t slot_type = module->types ? module->types[a[1]] : ZX01_DYN;
       uint32_t value = typed_load(&t, a[2], slot_type), raw = value;
-      const char *stored = slot_type == V3_I64 ? "i64" : "double";
-      if (slot_type == V3_I32 || slot_type == V3_F32) {
+      const char *stored = slot_type == ZX01_I64 ? "i64" : "double";
+      if (slot_type == ZX01_I32 || slot_type == ZX01_F32) {
         raw = typed_temp(&t);
         typed_printf(&body, "  %%t%u = %s %s %%t%u to double\n", raw,
-                     slot_type == V3_I32 ? "uitofp" : "fpext", typed_ir(slot_type),
+                     slot_type == ZX01_I32 ? "uitofp" : "fpext", typed_ir(slot_type),
                      value);
-      } else if (slot_type != V3_I64 && slot_type != V3_F64) {
+      } else if (slot_type != ZX01_I64 && slot_type != ZX01_F64) {
         zx_error("unsupported typed global");
       }
       uint32_t tag = typed_slot(&t, a[0], a[1], 0);
@@ -2537,25 +2542,25 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       typed_printf(&body,
                    "  store i32 %d, ptr %%t%u, !tbaa !6\n  store %s %%t%u, ptr %%t%u, "
                    "!tbaa !6\n",
-                   slot_type == V3_I64 ? ZX_WORD : ZX_NUMBER, tag, stored, raw,
+                   slot_type == ZX01_I64 ? ZX_WORD : ZX_NUMBER, tag, stored, raw,
                    payload);
       break;
     }
     case ZX_OP_TYPED_LOAD:
-      typed_store(&t, a[0], zx03_load_type(a[1]),
-                  typed_load_memory(&t, a[1], typed_load(&t, a[2], V3_I32)));
+      typed_store(&t, a[0], zx01_load_type(a[1]),
+                  typed_load_memory(&t, a[1], typed_load(&t, a[2], ZX01_I32)));
       break;
     case ZX_OP_TYPED_STORE: {
-      uint32_t address = typed_load(&t, a[1], V3_I32);
+      uint32_t address = typed_load(&t, a[1], ZX01_I32);
       typed_store_memory(&t, a[0], address,
-                         typed_load(&t, a[2], zx03_store_type(a[0])));
+                         typed_load(&t, a[2], zx01_store_type(a[0])));
       break;
     }
     case ZX_OP_TYPED_MEMORY: {
       uint32_t types[3], result, operands[3];
-      uint32_t count = zx03_memory_shape(a[1], types, &result);
+      uint32_t count = zx01_memory_shape(a[1], types, &result);
       for (uint32_t k = 0; k < 3; k++) {
-        operands[k] = k < count ? typed_load(&t, a[k + 2], V3_I32) : operands[0];
+        operands[k] = k < count ? typed_load(&t, a[k + 2], ZX01_I32) : operands[0];
       }
       uint32_t v = typed_temp(&t);
       typed_printf(
@@ -2564,7 +2569,7 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
           "i32 %%t%u)\n",
           v, a[1], operands[0], operands[1], operands[2]);
       if (result) {
-        typed_store(&t, a[0], V3_I32, v);
+        typed_store(&t, a[0], ZX01_I32, v);
       }
       break;
     }
@@ -2596,7 +2601,7 @@ static void typed_body(FILE *out, const ZxProgram *p, const ZxFunction *f,
       terminated = 1;
       break;
     case ZX_OP_BRANCH: {
-      uint32_t c = typed_load(&t, a[0], V3_BOOL);
+      uint32_t c = typed_load(&t, a[0], ZX01_BOOL);
       typed_printf(&body, "  br i1 %%t%u, label %%L%u, label %%L%u\n", c, pc + 1, a[1]);
       terminated = 1;
       break;
@@ -2665,21 +2670,21 @@ static void typed_entry(FILE *out, const ZxFunction *f, uint32_t id) {
       id);
   for (uint32_t k = 0; k < f->arity; k++) {
     switch (types[k]) {
-    case V3_I32:
+    case ZX01_I32:
       fprintf(out, "  %%a%u = call i32 @zx_ir_typed_i32(ptr %%args, i32 %u)\n", k, k);
       break;
-    case V3_I64:
+    case ZX01_I64:
       fprintf(out, "  %%a%u = call i64 @zx_ir_typed_i64(ptr %%args, i32 %u)\n", k, k);
       break;
     default:
       fprintf(out, "  %%p%u = getelementptr %%Value, ptr %%args, i32 %u, i32 1\n", k,
               k);
-      if (types[k] == V3_F32) {
+      if (types[k] == ZX01_F32) {
         fprintf(out,
                 "  %%n%u = load double, ptr %%p%u\n"
                 "  %%a%u = fptrunc double %%n%u to float\n",
                 k, k, k, k);
-      } else if (types[k] == V3_BOOL) {
+      } else if (types[k] == ZX01_BOOL) {
         fprintf(
             out,
             "  %%n%u = load double, ptr %%p%u\n  %%a%u = fcmp une double %%n%u, 0.0\n",
@@ -2702,26 +2707,26 @@ static void typed_entry(FILE *out, const ZxFunction *f, uint32_t id) {
   int tag = ZX_VOID;
   const char *payload = "0.0";
   switch (result) {
-  case V3_I32:
+  case ZX01_I32:
     fputs("  %n = uitofp i32 %v to double\n", out);
     tag = ZX_NUMBER;
     payload = "%n";
     break;
-  case V3_I64:
+  case ZX01_I64:
     fputs("  %n = bitcast i64 %v to double\n", out);
     tag = ZX_WORD;
     payload = "%n";
     break;
-  case V3_F32:
+  case ZX01_F32:
     fputs("  %n = fpext float %v to double\n", out);
     tag = ZX_NUMBER;
     payload = "%n";
     break;
-  case V3_F64:
+  case ZX01_F64:
     tag = ZX_NUMBER;
     payload = "%v";
     break;
-  case V3_BOOL:
+  case ZX01_BOOL:
     fputs("  %n = uitofp i1 %v to double\n", out);
     tag = ZX_BOOLEAN;
     payload = "%n";
@@ -3074,8 +3079,8 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
       /* A matching unbox is the identity. Unproven inputs still take the
        * checked operation so type errors retain their source location. */
       RegFact input = get_fact(&e, a[2]);
-      if (input.known && ((a[1] == V3_F64 && input.tag == ZX_NUMBER) ||
-                          (a[1] == V3_BOOL && input.tag == ZX_BOOLEAN))) {
+      if (input.known && ((a[1] == ZX01_F64 && input.tag == ZX_NUMBER) ||
+                          (a[1] == ZX01_BOOL && input.tag == ZX_BOOLEAN))) {
         copy_register(out, i, a[0], a[2]);
         facts[a[0]] = input;
       } else {

@@ -2,7 +2,7 @@
 #include "../emit.h"
 #include "../../zx/numeric_views.h"
 #include "../../zx/opcodes.h"
-#include "../../zx/ops03.h"
+#include "../../zx/ops01.h"
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1323,13 +1323,13 @@ static uint32_t typed_kind(CType *t) {
   case C_ULONG:
   case C_LLONG:
   case C_ULLONG:
-    return V3_I64;
+    return ZX01_I64;
   case C_FLOAT:
-    return V3_F32;
+    return ZX01_F32;
   case C_DOUBLE:
-    return V3_F64;
+    return ZX01_F64;
   default:
-    return V3_I32;
+    return ZX01_I32;
   }
 }
 
@@ -1365,12 +1365,12 @@ static uint32_t typed_number(Emit *e, CType *t, double value) {
     float f = (float)value;
     uint32_t bits;
     memcpy(&bits, &f, sizeof bits);
-    return typed_const(e, V3_F32, bits);
+    return typed_const(e, ZX01_F32, bits);
   }
   if (t->kind == C_DOUBLE) {
     uint64_t bits;
     memcpy(&bits, &value, sizeof bits);
-    return typed_const(e, V3_F64, bits);
+    return typed_const(e, ZX01_F64, bits);
   }
   return typed_integer(e, t, (uint64_t)(int64_t)value);
 }
@@ -1395,8 +1395,8 @@ static uint32_t typed_convert(Emit *e, uint32_t mode, uint32_t from, uint32_t to
 
 /* A comparison or truth value as the C int 0 or 1. */
 static uint32_t typed_truth(Emit *e, uint32_t condition) {
-  return TEMP(e, TYPED_SELECT, condition, typed_const(e, V3_I32, 1),
-              typed_const(e, V3_I32, 0));
+  return TEMP(e, TYPED_SELECT, condition, typed_const(e, ZX01_I32, 1),
+              typed_const(e, ZX01_I32, 0));
 }
 
 static uint32_t typed_nonzero(Emit *e, uint32_t v, CType *t) {
@@ -1406,7 +1406,8 @@ static uint32_t typed_nonzero(Emit *e, uint32_t v, CType *t) {
 
 static uint32_t typed_narrow(Emit *e, uint32_t v, CType *to) {
   if (to->kind == C_BOOL) {
-    return typed_truth(e, typed_compare(e, V3_I32, 1, v, typed_const(e, V3_I32, 0)));
+    return typed_truth(e,
+                       typed_compare(e, ZX01_I32, 1, v, typed_const(e, ZX01_I32, 0)));
   }
   size_t width = c99_width(to);
   if (width >= 4) {
@@ -1414,11 +1415,12 @@ static uint32_t typed_narrow(Emit *e, uint32_t v, CType *to) {
   }
   uint32_t bits = (uint32_t)width * 8;
   if (to->is_unsigned) {
-    return typed_op(e, V3_I32, V3_BAND, v,
-                    typed_const(e, V3_I32, (UINT32_C(1) << bits) - 1));
+    return typed_op(e, ZX01_I32, ZX01_BAND, v,
+                    typed_const(e, ZX01_I32, (UINT32_C(1) << bits) - 1));
   }
-  uint32_t shift = typed_const(e, V3_I32, 32 - bits);
-  return typed_op(e, V3_I32, V3_ASHR, typed_op(e, V3_I32, V3_SHL, v, shift), shift);
+  uint32_t shift = typed_const(e, ZX01_I32, 32 - bits);
+  return typed_op(e, ZX01_I32, ZX01_ASHR, typed_op(e, ZX01_I32, ZX01_SHL, v, shift),
+                  shift);
 }
 
 /* C conversions between arithmetic types. Out-of-range floating conversions
@@ -1438,24 +1440,24 @@ static uint32_t typed_cast(Emit *e, uint32_t v, CType *from, CType *to) {
     if (typed_float(to)) {
       return source == target
                  ? v
-                 : typed_convert(e, target == V3_F64 ? 7 : 8, source, target, v);
+                 : typed_convert(e, target == ZX01_F64 ? 7 : 8, source, target, v);
     }
-    if (target == V3_I64) {
-      return typed_convert(e, to->is_unsigned ? 6 : 5, source, V3_I64, v);
+    if (target == ZX01_I64) {
+      return typed_convert(e, to->is_unsigned ? 6 : 5, source, ZX01_I64, v);
     }
     int word = to->is_unsigned && c99_width(to) == 4;
-    return typed_narrow(e, typed_convert(e, word ? 6 : 5, source, V3_I32, v), to);
+    return typed_narrow(e, typed_convert(e, word ? 6 : 5, source, ZX01_I32, v), to);
   }
   if (typed_float(to)) {
     return typed_convert(e, typed_signed(from) ? 3 : 4, source, target, v);
   }
-  if (target == V3_I64) {
-    return source == V3_I64
+  if (target == ZX01_I64) {
+    return source == ZX01_I64
                ? v
-               : typed_convert(e, typed_signed(from) ? 1 : 2, V3_I32, V3_I64, v);
+               : typed_convert(e, typed_signed(from) ? 1 : 2, ZX01_I32, ZX01_I64, v);
   }
-  if (source == V3_I64) {
-    return typed_narrow(e, typed_convert(e, 0, V3_I64, V3_I32, v), to);
+  if (source == ZX01_I64) {
+    return typed_narrow(e, typed_convert(e, 0, ZX01_I64, ZX01_I32, v), to);
   }
   if (c99_width(to) < c99_width(from) || to->is_unsigned != from->is_unsigned) {
     return typed_narrow(e, v, to);
@@ -1476,34 +1478,34 @@ static uint32_t typed_binary(Emit *e, int op, uint32_t a, uint32_t b, CType *typ
   uint32_t code;
   switch (op) {
   case '+':
-    code = V3_ADD;
+    code = ZX01_ADD;
     break;
   case '-':
-    code = V3_SUB;
+    code = ZX01_SUB;
     break;
   case '*':
-    code = V3_MUL;
+    code = ZX01_MUL;
     break;
   case '/':
-    code = floating ? V3_DIV : u ? V3_UDIV : V3_SDIV;
+    code = floating ? ZX01_DIV : u ? ZX01_UDIV : ZX01_SDIV;
     break;
   case '%':
-    code = floating ? V3_FREM : u ? V3_UREM : V3_SREM;
+    code = floating ? ZX01_FREM : u ? ZX01_UREM : ZX01_SREM;
     break;
   case '&':
-    code = V3_BAND;
+    code = ZX01_BAND;
     break;
   case '|':
-    code = V3_BOR;
+    code = ZX01_BOR;
     break;
   case '^':
-    code = V3_XOR;
+    code = ZX01_XOR;
     break;
   case C_TOK_SHIFT_LEFT:
-    code = V3_SHL;
+    code = ZX01_SHL;
     break;
   case C_TOK_SHIFT_RIGHT:
-    code = u ? V3_LSHR : V3_ASHR;
+    code = u ? ZX01_LSHR : ZX01_ASHR;
     break;
   default: {
     uint32_t base = floating ? 10 : u ? 6 : 2;
@@ -1527,8 +1529,8 @@ static uint32_t typed_increment(Emit *e, uint32_t v, CType *type, int up) {
   uint32_t kind = typed_kind(type);
   uint32_t one =
       typed_float(type) ? typed_number(e, type, 1.0) : typed_const(e, kind, 1);
-  uint32_t value = typed_op(e, kind, up ? V3_ADD : V3_SUB, v, one);
-  return kind == V3_I32 ? typed_narrow(e, value, type) : value;
+  uint32_t value = typed_op(e, kind, up ? ZX01_ADD : ZX01_SUB, v, one);
+  return kind == ZX01_I32 ? typed_narrow(e, value, type) : value;
 }
 
 static uint32_t typed_value(Emit *e, CExpr *expr);
@@ -1542,11 +1544,11 @@ static uint32_t typed_condition(Emit *e, CExpr *expr) {
   if (c99_is_complex(expr->type)) {
     uint32_t truth =
         typed_cast(e, typed_value(e, expr), expr->type, c99_int_type(C_BOOL));
-    return typed_compare(e, V3_I32, 1, truth, typed_const(e, V3_I32, 0));
+    return typed_compare(e, ZX01_I32, 1, truth, typed_const(e, ZX01_I32, 0));
   }
   if (linear_dynamic(expr->type)) {
     uint32_t truth = linear_dynamic_truth(e, typed_value(e, expr));
-    return typed_compare(e, V3_I32, 1, truth, typed_const(e, V3_I32, 0));
+    return typed_compare(e, ZX01_I32, 1, truth, typed_const(e, ZX01_I32, 0));
   }
   if (expr->kind == CX_BINARY && typed_comparison(expr->op) &&
       (c99_is_complex(expr->a->type) || c99_is_complex(expr->b->type))) {
@@ -1585,11 +1587,11 @@ static uint32_t typed_value(Emit *e, CExpr *expr) {
     uint32_t v = typed_cast(e, typed_value(e, expr->a), expr->a->type, expr->type);
     uint32_t kind = typed_kind(expr->type);
     if (expr->op == '-') {
-      return typed_op(e, kind, V3_NEG, v, v);
+      return typed_op(e, kind, ZX01_NEG, v, v);
     }
     if (expr->op == '~') {
-      uint32_t ones = typed_const(e, kind, kind == V3_I64 ? UINT64_MAX : UINT32_MAX);
-      return typed_narrow(e, typed_op(e, kind, V3_XOR, v, ones), expr->type);
+      uint32_t ones = typed_const(e, kind, kind == ZX01_I64 ? UINT64_MAX : UINT32_MAX);
+      return typed_narrow(e, typed_op(e, kind, ZX01_XOR, v, ones), expr->type);
     }
     return v;
   }
@@ -1607,7 +1609,7 @@ static uint32_t typed_value(Emit *e, CExpr *expr) {
   case CX_LOGICAL: {
     int is_and = expr->op == C_TOK_LOGICAL_AND;
     uint32_t result = fresh(e);
-    move(e, result, typed_const(e, V3_I32, is_and ? 0 : 1));
+    move(e, result, typed_const(e, ZX01_I32, is_and ? 0 : 1));
     uint32_t left = typed_condition(e, expr->a);
     uint32_t left_decides = EMIT(e, BRANCH, left, 0);
     uint32_t done = 0;
@@ -1696,17 +1698,17 @@ static CType *linear_word(void) {
 static uint32_t linear_kind(Emit *e, CType *t) {
   (void)e;
   if (linear_dynamic(t) || c99_is_complex(t)) {
-    return V3_DYN;
+    return ZX01_DYN;
   }
-  return linear_address_type(t) ? V3_I32 : typed_kind(t);
+  return linear_address_type(t) ? ZX01_I32 : typed_kind(t);
 }
 
 static uint32_t linear_word_const(Emit *e, uint32_t value) {
-  return typed_const(e, V3_I32, value);
+  return typed_const(e, ZX01_I32, value);
 }
 
 static uint32_t linear_offset(Emit *e, uint32_t address, size_t offset) {
-  return offset ? typed_op(e, V3_I32, V3_ADD, address,
+  return offset ? typed_op(e, ZX01_I32, ZX01_ADD, address,
                            linear_word_const(e, (uint32_t)offset))
                 : address;
 }
@@ -1802,7 +1804,7 @@ static uint32_t linear_store_kind(Emit *e, CType *t) {
 
 /* The real and imaginary parts as f64 from a complex value. */
 static uint32_t linear_part(Emit *e, uint32_t v, const char *key) {
-  return TEMP(e, TYPED_UNBOX, V3_F64, component(e, v, key));
+  return TEMP(e, TYPED_UNBOX, ZX01_F64, component(e, v, key));
 }
 
 static uint32_t linear_load(Emit *e, uint32_t address, CType *t) {
@@ -1878,10 +1880,11 @@ static int linear_cast(Emit *e, uint32_t v, CType *from, CType *to, uint32_t *ou
       uint32_t x = linear_part(e, v, "real");
       if (to->kind == C_BOOL) {
         uint32_t y = linear_part(e, v, "imag");
-        uint32_t zero = typed_const(e, V3_F64, 0);
-        uint32_t either = typed_op(
-            e, V3_I32, V3_BOR, typed_truth(e, typed_compare(e, V3_F64, 1, x, zero)),
-            typed_truth(e, typed_compare(e, V3_F64, 1, y, zero)));
+        uint32_t zero = typed_const(e, ZX01_F64, 0);
+        uint32_t either =
+            typed_op(e, ZX01_I32, ZX01_BOR,
+                     typed_truth(e, typed_compare(e, ZX01_F64, 1, x, zero)),
+                     typed_truth(e, typed_compare(e, ZX01_F64, 1, y, zero)));
         *out = either;
       } else {
         *out = typed_cast(e, x, real, to);
@@ -1933,7 +1936,7 @@ static uint32_t linear_unbox(Emit *e, uint32_t v, CType *t) {
   if (t->kind == C_VOID || linear_dynamic(t) || c99_is_complex(t)) {
     return v;
   }
-  uint32_t real = TEMP(e, TYPED_UNBOX, V3_F64, v);
+  uint32_t real = TEMP(e, TYPED_UNBOX, ZX01_F64, v);
   CType *target = linear_address_type(t) ? linear_word() : t;
   return typed_cast(e, real, c99_int_type(C_DOUBLE), target);
 }
@@ -1944,10 +1947,10 @@ static uint32_t linear_abi_box(Emit *e, uint32_t v, CType *t) {
     return linear_box(e, v, t);
   }
   CType *real = c99_int_type(C_DOUBLE);
-  uint32_t shift = typed_const(e, V3_I64, 32);
-  uint32_t lo = typed_convert(e, 0, V3_I64, V3_I32, v);
-  uint32_t hi =
-      typed_convert(e, 0, V3_I64, V3_I32, typed_op(e, V3_I64, V3_LSHR, v, shift));
+  uint32_t shift = typed_const(e, ZX01_I64, 32);
+  uint32_t lo = typed_convert(e, 0, ZX01_I64, ZX01_I32, v);
+  uint32_t hi = typed_convert(e, 0, ZX01_I64, ZX01_I32,
+                              typed_op(e, ZX01_I64, ZX01_LSHR, v, shift));
   uint32_t parts[] = {name_index(e, "lo"), typed_cast(e, lo, linear_word(), real),
                       name_index(e, "hi"), typed_cast(e, hi, linear_word(), real)};
   return temporary(e, ZX_OP_OBJECT, parts, 4);
@@ -1959,11 +1962,12 @@ static uint32_t linear_abi_unbox(Emit *e, uint32_t v, CType *t) {
   }
   CType *real = c99_int_type(C_DOUBLE), *word = c99_int_type(C_ULLONG);
   uint32_t lo =
-      typed_cast(e, TEMP(e, TYPED_UNBOX, V3_F64, component(e, v, "lo")), real, word);
+      typed_cast(e, TEMP(e, TYPED_UNBOX, ZX01_F64, component(e, v, "lo")), real, word);
   uint32_t hi =
-      typed_cast(e, TEMP(e, TYPED_UNBOX, V3_F64, component(e, v, "hi")), real, word);
-  uint32_t shift = typed_const(e, V3_I64, 32);
-  return typed_op(e, V3_I64, V3_BOR, lo, typed_op(e, V3_I64, V3_SHL, hi, shift));
+      typed_cast(e, TEMP(e, TYPED_UNBOX, ZX01_F64, component(e, v, "hi")), real, word);
+  uint32_t shift = typed_const(e, ZX01_I64, 32);
+  return typed_op(e, ZX01_I64, ZX01_BOR, lo,
+                  typed_op(e, ZX01_I64, ZX01_SHL, hi, shift));
 }
 
 static uint32_t linear_text(Emit *e, CExpr *arg) {
@@ -2042,12 +2046,12 @@ static uint32_t linear_variable(Emit *e, CVar *var) {
 static uint32_t linear_bits(Emit *e, uint32_t bits, CMember *member) {
   unsigned width = member->bit_width;
   if (width < 32) {
-    bits = typed_op(e, V3_I32, V3_BAND, bits,
+    bits = typed_op(e, ZX01_I32, ZX01_BAND, bits,
                     linear_word_const(e, UINT32_MAX >> (32 - width)));
     if (typed_signed(member->type)) {
       uint32_t shift = linear_word_const(e, 32 - width);
-      bits =
-          typed_op(e, V3_I32, V3_ASHR, typed_op(e, V3_I32, V3_SHL, bits, shift), shift);
+      bits = typed_op(e, ZX01_I32, ZX01_ASHR,
+                      typed_op(e, ZX01_I32, ZX01_SHL, bits, shift), shift);
     }
   }
   CType *source = typed_signed(member->type) ? c99_int_type(C_INT) : linear_word();
@@ -2057,7 +2061,7 @@ static uint32_t linear_bits(Emit *e, uint32_t bits, CMember *member) {
 static uint32_t linear_bit_load(Emit *e, uint32_t address, CMember *member) {
   uint32_t raw = linear_load(e, address, bit_storage(member));
   uint32_t shift = linear_word_const(e, member->bit_offset);
-  return linear_bits(e, typed_op(e, V3_I32, V3_LSHR, raw, shift), member);
+  return linear_bits(e, typed_op(e, ZX01_I32, ZX01_LSHR, raw, shift), member);
 }
 
 static uint32_t linear_bit_store(Emit *e, uint32_t address, uint32_t value,
@@ -2065,19 +2069,19 @@ static uint32_t linear_bit_store(Emit *e, uint32_t address, uint32_t value,
   CType *storage = bit_storage(member);
   uint32_t bits = typed_cast(e, value, member->type, linear_word());
   uint32_t mask = (UINT32_MAX >> (32 - member->bit_width)) << member->bit_offset;
-  uint32_t old = typed_op(e, V3_I32, V3_BAND, linear_load(e, address, storage),
+  uint32_t old = typed_op(e, ZX01_I32, ZX01_BAND, linear_load(e, address, storage),
                           linear_word_const(e, ~mask));
   uint32_t shifted =
-      typed_op(e, V3_I32, V3_SHL, bits, linear_word_const(e, member->bit_offset));
-  shifted = typed_op(e, V3_I32, V3_BAND, shifted, linear_word_const(e, mask));
-  linear_store(e, address, typed_op(e, V3_I32, V3_BOR, old, shifted), storage);
+      typed_op(e, ZX01_I32, ZX01_SHL, bits, linear_word_const(e, member->bit_offset));
+  shifted = typed_op(e, ZX01_I32, ZX01_BAND, shifted, linear_word_const(e, mask));
+  linear_store(e, address, typed_op(e, ZX01_I32, ZX01_BOR, old, shifted), storage);
   return linear_bits(e, bits, member);
 }
 
 static uint32_t linear_scale(Emit *e, uint32_t index, CType *from, size_t stride) {
   index = typed_cast(e, index, from, linear_word());
   return stride == 1 ? index
-                     : typed_op(e, V3_I32, V3_MUL, index,
+                     : typed_op(e, ZX01_I32, ZX01_MUL, index,
                                 linear_word_const(e, (uint32_t)stride));
 }
 
@@ -2135,7 +2139,7 @@ static uint32_t linear_address(Emit *e, CExpr *x) {
     uint32_t base = linear_value(e, pointer);
     uint32_t delta = linear_value(e, index);
     return typed_op(
-        e, V3_I32, V3_ADD, base,
+        e, ZX01_I32, ZX01_ADD, base,
         linear_scale(e, delta, index->type, linear_stride(e, pointer->type)));
   }
   case CX_MEMBER: {
@@ -2170,7 +2174,7 @@ static uint32_t linear_compare(Emit *e, CExpr *x) {
     b = linear_dynamic(x->b->type) ? b : number(e, 0.0);
     uint32_t equal = TEMP(e, BINARY, BIN_EQ, a, b);
     uint32_t truth = linear_dynamic_truth(e, equal);
-    return typed_compare(e, V3_I32, x->op == C_TOK_EQUAL ? 1 : 0, truth,
+    return typed_compare(e, ZX01_I32, x->op == C_TOK_EQUAL ? 1 : 0, truth,
                          linear_word_const(e, 0));
   }
   uint32_t a = typed_cast(e, linear_value(e, x->a), x->a->type, linear_word());
@@ -2190,10 +2194,10 @@ static uint32_t linear_binary(Emit *e, CExpr *x) {
   int pa = linear_address_type(x->a->type), pb = linear_address_type(x->b->type);
   if (x->op == '-' && pa && pb) {
     uint32_t a = linear_value(e, x->a), b = linear_value(e, x->b);
-    uint32_t difference = typed_op(e, V3_I32, V3_SUB, a, b);
+    uint32_t difference = typed_op(e, ZX01_I32, ZX01_SUB, a, b);
     size_t stride = linear_stride(e, x->a->type);
     if (stride != 1) {
-      difference = typed_op(e, V3_I32, V3_SDIV, difference,
+      difference = typed_op(e, ZX01_I32, ZX01_SDIV, difference,
                             linear_word_const(e, (uint32_t)stride));
     }
     return typed_cast(e, difference, c99_int_type(C_INT), x->type);
@@ -2203,7 +2207,7 @@ static uint32_t linear_binary(Emit *e, CExpr *x) {
     uint32_t base = linear_value(e, pointer);
     uint32_t delta =
         linear_scale(e, linear_value(e, index), index->type, linear_stride(e, x->type));
-    return typed_op(e, V3_I32, x->op == '-' ? V3_SUB : V3_ADD, base, delta);
+    return typed_op(e, ZX01_I32, x->op == '-' ? ZX01_SUB : ZX01_ADD, base, delta);
   }
   linear_unsupported(e, x, "this pointer operation");
 }
@@ -2216,7 +2220,7 @@ static uint32_t linear_combine(Emit *e, CExpr *x, uint32_t old, CType *type) {
   if (linear_address_type(type)) {
     uint32_t delta =
         linear_scale(e, linear_value(e, x->b), x->b->type, linear_stride(e, type));
-    return typed_op(e, V3_I32, x->op == '-' ? V3_SUB : V3_ADD, old, delta);
+    return typed_op(e, ZX01_I32, x->op == '-' ? ZX01_SUB : ZX01_ADD, old, delta);
   }
   if (c99_is_complex(type) || c99_is_complex(x->b->type)) {
     CType *operation = c99_is_complex(x->b->type) ? x->b->type : type;
@@ -2276,7 +2280,7 @@ static uint32_t linear_step(Emit *e, uint32_t v, CType *type, int up) {
     return complex_increment(e, v, type, up);
   }
   if (linear_address_type(type)) {
-    return typed_op(e, V3_I32, up ? V3_ADD : V3_SUB, v,
+    return typed_op(e, ZX01_I32, up ? ZX01_ADD : ZX01_SUB, v,
                     linear_word_const(e, (uint32_t)linear_stride(e, type)));
   }
   return typed_increment(e, v, type, up);
@@ -2327,17 +2331,17 @@ static uint32_t linear_string_compare(Emit *e, uint32_t a, uint32_t b, uint32_t 
   uint32_t top = here(e);
   uint32_t bounded = 0;
   if (limit) {
-    bounded = EMIT(e, BRANCH, typed_compare(e, V3_I32, 6, i, limit), 0);
+    bounded = EMIT(e, BRANCH, typed_compare(e, ZX01_I32, 6, i, limit), 0);
   }
-  uint32_t ca = TEMP(e, TYPED_LOAD, ZX_LOAD_U8, typed_op(e, V3_I32, V3_ADD, a, i));
-  uint32_t cb = TEMP(e, TYPED_LOAD, ZX_LOAD_U8, typed_op(e, V3_I32, V3_ADD, b, i));
-  uint32_t differ = EMIT(e, BRANCH, typed_compare(e, V3_I32, 0, ca, cb), 0);
+  uint32_t ca = TEMP(e, TYPED_LOAD, ZX_LOAD_U8, typed_op(e, ZX01_I32, ZX01_ADD, a, i));
+  uint32_t cb = TEMP(e, TYPED_LOAD, ZX_LOAD_U8, typed_op(e, ZX01_I32, ZX01_ADD, b, i));
+  uint32_t differ = EMIT(e, BRANCH, typed_compare(e, ZX01_I32, 0, ca, cb), 0);
   uint32_t end =
-      EMIT(e, BRANCH, typed_compare(e, V3_I32, 1, ca, linear_word_const(e, 0)), 0);
-  move(e, i, typed_op(e, V3_I32, V3_ADD, i, linear_word_const(e, 1)));
+      EMIT(e, BRANCH, typed_compare(e, ZX01_I32, 1, ca, linear_word_const(e, 0)), 0);
+  move(e, i, typed_op(e, ZX01_I32, ZX01_ADD, i, linear_word_const(e, 1)));
   EMIT(e, JUMP, top);
   patch(e, differ, 1, here(e));
-  uint32_t less = typed_compare(e, V3_I32, 6, ca, cb);
+  uint32_t less = typed_compare(e, ZX01_I32, 6, ca, cb);
   move(e, result,
        TEMP(e, TYPED_SELECT, less, linear_word_const(e, UINT32_MAX),
             linear_word_const(e, 1)));
@@ -2390,7 +2394,7 @@ static uint32_t linear_intrinsic(Emit *e, CExpr *x, const char *name) {
     CType *word = linear_word();
     uint32_t from = linear_argument(e, x->args, 0, word);
     uint32_t words = linear_argument(e, x->args, 1, word);
-    uint32_t bytes = typed_op(e, V3_I32, V3_SHL, words, linear_word_const(e, 2));
+    uint32_t bytes = typed_op(e, ZX01_I32, ZX01_SHL, words, linear_word_const(e, 2));
     uint32_t to = linear_memory(e, ZX_MEMORY_ALLOC, bytes, bytes, bytes);
     linear_memory(e, ZX_MEMORY_COPY, to, from, bytes);
     return to;
@@ -2465,14 +2469,14 @@ static int linear_builtin(Emit *e, CExpr *x, CVar *var, uint32_t *out) {
     return 1;
   case SPECIAL_FABS: {
     uint32_t bits =
-        typed_convert(e, 9, V3_F64, V3_I64, linear_argument(e, args, 0, real));
-    uint32_t mask = typed_const(e, V3_I64, UINT64_MAX >> 1);
-    *out =
-        typed_convert(e, 9, V3_I64, V3_F64, typed_op(e, V3_I64, V3_BAND, bits, mask));
+        typed_convert(e, 9, ZX01_F64, ZX01_I64, linear_argument(e, args, 0, real));
+    uint32_t mask = typed_const(e, ZX01_I64, UINT64_MAX >> 1);
+    *out = typed_convert(e, 9, ZX01_I64, ZX01_F64,
+                         typed_op(e, ZX01_I64, ZX01_BAND, bits, mask));
     return 1;
   }
   case SPECIAL_FMOD:
-    *out = typed_op(e, V3_F64, V3_FREM, linear_argument(e, args, 0, real),
+    *out = typed_op(e, ZX01_F64, ZX01_FREM, linear_argument(e, args, 0, real),
                     linear_argument(e, args, 1, real));
     return 1;
   case SPECIAL_MEMCPY:
@@ -2711,7 +2715,7 @@ static int linear_special(Emit *e, CExpr *x, uint32_t *out) {
       uint32_t v = linear_value(e, x->a);
       if (x->op == '!') {
         uint32_t truth = typed_cast(e, v, x->a->type, c99_int_type(C_BOOL));
-        *out = typed_op(e, V3_I32, V3_XOR, truth, linear_word_const(e, 1));
+        *out = typed_op(e, ZX01_I32, ZX01_XOR, truth, linear_word_const(e, 1));
       } else if (x->op == '-') {
         uint32_t real = TEMP(e, UNARY, UNARY_NEG, component(e, v, "real"));
         uint32_t imag = TEMP(e, UNARY, UNARY_NEG, component(e, v, "imag"));
@@ -2723,7 +2727,7 @@ static int linear_special(Emit *e, CExpr *x, uint32_t *out) {
     }
     if (x->op == '!' && linear_dynamic(x->a->type)) {
       uint32_t truth = linear_dynamic_truth(e, linear_value(e, x->a));
-      *out = typed_op(e, V3_I32, V3_XOR, truth, linear_word_const(e, 1));
+      *out = typed_op(e, ZX01_I32, ZX01_XOR, truth, linear_word_const(e, 1));
       return 1;
     }
     return 0;
@@ -2972,10 +2976,10 @@ static void linear_emitter(Emit *e, CModule *m, CFn *fn, uint32_t index) {
 
 static unsigned char linear_tag(Emit *e, CType *t) {
   if (t->kind == C_VOID) {
-    return ZX03_TYPED_TAG | V3_VOID;
+    return ZX01_TYPED_TAG | ZX01_VOID;
   }
   uint32_t kind = linear_kind(e, t);
-  return kind == V3_DYN ? 255 : (unsigned char)(ZX03_TYPED_TAG | kind);
+  return kind == ZX01_DYN ? 255 : (unsigned char)(ZX01_TYPED_TAG | kind);
 }
 
 static size_t linear_arity(CFn *fn) {
@@ -3004,7 +3008,7 @@ static void emit_linear_body(CModule *m, CFn *fn) {
   out->parameters = resize_array(NULL, arity ? arity : 1, 1);
   uint32_t position = 0;
   if (result->kind == C_RECORD) {
-    out->parameters[position] = ZX03_TYPED_TAG | V3_I32;
+    out->parameters[position] = ZX01_TYPED_TAG | ZX01_I32;
     e.sret_reg = fresh(&e);
     move(&e, e.sret_reg, TEMP(&e, LOCAL_GET, position++));
   }
@@ -3079,13 +3083,13 @@ static void emit_linear_static(CModule *m, CFn *base, uint32_t index, uint32_t i
   *out = (ZxFunction){.name = frontend_name(m->frontend, "__c_static"),
                       .module = (uint32_t)m->module->index,
                       .source_line = 1,
-                      .result = ZX03_TYPED_TAG | V3_I32};
+                      .result = ZX01_TYPED_TAG | ZX01_I32};
   out->parameters = resize_array(NULL, 1, 1);
   out->parameters[0] = ZX_VOID;
   uint32_t module = (uint32_t)m->module->index;
   uint32_t value = fresh(&e);
   EMIT(&e, GLOBAL_GET, value, module, SLOT_STATIC_BLOCK);
-  uint32_t missing = typed_compare(&e, V3_I32, 0, value, linear_word_const(&e, 0));
+  uint32_t missing = typed_compare(&e, ZX01_I32, 0, value, linear_word_const(&e, 0));
   uint32_t ready = EMIT(&e, BRANCH, missing, 0);
   TEMP(&e, CALL, TEMP(&e, CLOSURE, init));
   EMIT(&e, GLOBAL_GET, value, module, SLOT_STATIC_BLOCK);
@@ -3109,7 +3113,7 @@ static void emit_linear_init(CModule *m, CFn *init, uint32_t index) {
   out->parameters[0] = ZX_VOID;
   uint32_t module = (uint32_t)m->module->index;
   uint32_t current = TEMP(&e, GLOBAL_GET, module, SLOT_STATIC_BLOCK);
-  uint32_t missing = typed_compare(&e, V3_I32, 0, current, linear_word_const(&e, 0));
+  uint32_t missing = typed_compare(&e, ZX01_I32, 0, current, linear_word_const(&e, 0));
   uint32_t ready = EMIT(&e, BRANCH, missing, 0);
   static const int helpers[] = {HELPER_VALUE_BIND, HELPER_VALUE_PARTIAL};
   for (size_t i = 0; i < sizeof helpers / sizeof *helpers; i++) {
@@ -3998,11 +4002,11 @@ void c99_lower(C99 *c) {
   zm->slots = mod->slots;
   zm->types = resize_array(NULL, zm->slots, 1);
   memset(zm->types, 0, zm->slots);
-  zm->types[SLOT_STATIC_BLOCK] = V3_I32;
+  zm->types[SLOT_STATIC_BLOCK] = ZX01_I32;
   for (CStatic *s = mod->statics; s; s = s->next) {
     if (s->var && s->var->pointer_slot) {
       uint32_t kind = linear_kind(&(Emit){.m = mod}, s->var->type);
-      zm->types[s->var->pointer_slot] = kind == V3_DYN ? 0 : (unsigned char)kind;
+      zm->types[s->var->pointer_slot] = kind == ZX01_DYN ? 0 : (unsigned char)kind;
     }
   }
   c99_exports(c, mod);

@@ -5,7 +5,7 @@ import {
   type ZxFunction,
   type ZxProgram
 } from "../../zx/format.ts";
-import { GUARD, V3, V3_TYPE } from "../../zx/opcodes.ts";
+import { GUARD, ZX01, ZX01_TYPE } from "../../zx/opcodes.ts";
 import {
   LinearMemory,
   type Typed,
@@ -1900,7 +1900,7 @@ export class Runtime {
   }
 
   typed(type: number, op: number, x: Typed, y: Typed) {
-    return type === V3_TYPE.I32
+    return type === ZX01_TYPE.I32
       ? this.i32(op, 0, x as number, y as number)
       : typedWide(type, op, x, y);
   }
@@ -1944,7 +1944,7 @@ export class Runtime {
   // Store bit patterns as unsigned Numbers, as in the native runtime.
   i32(op: number, mode: number, x: number, y: number) {
     switch (op) {
-      case V3.CONVERT: {
+      case ZX01.CONVERT: {
         if (mode === 3) {
           return x | 0;
         }
@@ -1961,39 +1961,39 @@ export class Runtime {
         }
         return value >>> 0;
       }
-      case V3.ADD:
+      case ZX01.ADD:
         return (x + y) >>> 0;
-      case V3.SUB:
+      case ZX01.SUB:
         return (x - y) >>> 0;
-      case V3.MUL:
+      case ZX01.MUL:
         return Math.imul(x, y) >>> 0;
-      case V3.NEG:
+      case ZX01.NEG:
         return -x >>> 0;
-      case V3.SDIV:
-      case V3.UDIV:
-      case V3.SREM:
-      case V3.UREM:
+      case ZX01.SDIV:
+      case ZX01.UDIV:
+      case ZX01.SREM:
+      case ZX01.UREM:
         if (!y) {
           throw Error("i32 division by zero");
         }
-        if (op === V3.SDIV || op === V3.SREM) {
+        if (op === ZX01.SDIV || op === ZX01.SREM) {
           x |= 0;
           y |= 0;
         }
-        return (op === V3.SDIV || op === V3.UDIV ? x / y : x % y) >>> 0;
-      case V3.BAND:
+        return (op === ZX01.SDIV || op === ZX01.UDIV ? x / y : x % y) >>> 0;
+      case ZX01.BAND:
         return (x & y) >>> 0;
-      case V3.BOR:
+      case ZX01.BOR:
         return (x | y) >>> 0;
-      case V3.XOR:
+      case ZX01.XOR:
         return (x ^ y) >>> 0;
-      case V3.SHL:
+      case ZX01.SHL:
         return (x << y) >>> 0;
-      case V3.LSHR:
+      case ZX01.LSHR:
         return x >>> y;
-      case V3.ASHR:
+      case ZX01.ASHR:
         return (x >> y) >>> 0;
-      case V3.COMPARE:
+      case ZX01.COMPARE:
         if (mode < 6) {
           x |= 0;
           y |= 0;

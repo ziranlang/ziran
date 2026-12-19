@@ -36,7 +36,7 @@ static int word_definition(const Lower *l, uint32_t pc, const uint32_t *known) {
     return (a[1] == 17 || (a[1] <= 1 && normalized_sum(l, pc))) &&
            word_bit(known, a[2]) && word_bit(known, a[3]);
   case ZX_OP_I32:
-    return a[1] != V3_COMPARE && !(a[1] == V3_CONVERT && a[2] <= 4);
+    return a[1] != ZX01_COMPARE && !(a[1] == ZX01_CONVERT && a[2] <= 4);
   default:
     return 0;
   }
@@ -129,7 +129,7 @@ static void word_flow(Lower *l, uint32_t count, const uint32_t *end) {
           known[r / 32] &= ~(1u << (r % 32));
           exact[r / 32] &= ~(1u << (r % 32));
         }
-      } else if (!ends_block(code) && !zx03_setter(code) && code != ZX_OP_LINE &&
+      } else if (!ends_block(code) && !zx01_setter(code) && code != ZX_OP_LINE &&
                  code != ZX_OP_LOCAL_SET && code != ZX_OP_LOCAL_NEW &&
                  code != ZX_OP_CAPTURE_SET && code != ZX_OP_GLOBAL_SET) {
         uint32_t r = a[0];

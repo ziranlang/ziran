@@ -171,7 +171,7 @@ static char *module_source(Driver *d, const char *directory, const char *value) 
   char *frontend = driver_path(d, d->root, "src/compiler/lua");
   char *canonical = host_realpath(frontend);
   size_t edge = canonical ? strlen(canonical) : 0;
-  char *encoder = host_realpath(driver_path(d, d->root, "src/compiler/zx03.c"));
+  char *encoder = host_realpath(driver_path(d, d->root, "src/compiler/zx01.c"));
   char *fiber = host_realpath(driver_path(d, d->root, "src/zx/fiber.c"));
   char *context = host_realpath(driver_path(d, d->root, "src/zx/context.c"));
   int builtin =

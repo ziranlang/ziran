@@ -1,7 +1,7 @@
 /* Included by inspect.c. Walk only the immutable image that the loader has
    just verified. Execution IR has already lost block arguments, discarded
    boxes and rewritten some calls, so it cannot reconstruct these records. */
-#include "../zx/ops03.h"
+#include "../zx/ops01.h"
 
 typedef struct {
   const unsigned char *bytes;
@@ -16,10 +16,10 @@ static uint32_t graph_word(GraphReader *g) {
   return zx_image_word(g->bytes + g->at - 4);
 }
 
-#define ZX03_NAME(symbol, id, mnemonic) [id] = mnemonic,
+#define ZX01_NAME(symbol, id, mnemonic) [id] = mnemonic,
 
 static const char *graph_type(uint32_t type) {
-  static const char *const names[] = {ZX03_TYPES(ZX03_NAME)};
+  static const char *const names[] = {ZX01_TYPES(ZX01_NAME)};
   if (type >= sizeof names / sizeof *names || !names[type]) {
     zx_error("unknown ZX01 inspection type %u", type);
   }
@@ -27,14 +27,14 @@ static const char *graph_type(uint32_t type) {
 }
 
 static const char *graph_op(uint32_t op) {
-  static const char *const names[] = {ZX03_OPERATIONS(ZX03_NAME)};
+  static const char *const names[] = {ZX01_OPERATIONS(ZX01_NAME)};
   if (op >= sizeof names / sizeof *names || !names[op]) {
     zx_error("unknown ZX01 inspection opcode %u", op);
   }
   return names[op];
 }
 
-#undef ZX03_NAME
+#undef ZX01_NAME
 
 static void graph_words(GraphReader *g, int types, uint32_t n) {
   putchar('[');
@@ -165,17 +165,17 @@ static void graph_instruction(Driver *d, GraphReader *g, GraphBody *body) {
   uint32_t first = n ? graph_word(&args) : 0;
   if (type) {
     GraphOrigin origin = {0};
-    if (op == V3_HOST_BIND || op == V3_CLOSURE) {
+    if (op == ZX01_HOST_BIND || op == ZX01_CLOSURE) {
       origin = (GraphOrigin){op, first, 0};
-    } else if (op == V3_GLOBAL_GET) {
+    } else if (op == ZX01_GLOBAL_GET) {
       origin = (GraphOrigin){op, first, graph_word(&args)};
-    } else if ((op == V3_BOX || op == V3_UNBOX) && first < body->count) {
+    } else if ((op == ZX01_BOX || op == ZX01_UNBOX) && first < body->count) {
       origin = body->values[first];
     }
     printf(",\"result\":%u", body->count);
     body->values[body->count++] = origin;
   }
-  if (op == V3_GLOBAL_SET) {
+  if (op == ZX01_GLOBAL_SET) {
     uint32_t slot = graph_word(&args), value = graph_word(&args);
     GraphWrite **head = &body->writes[first][slot];
     GraphWrite *w = source_alloc(&d->arena, sizeof *w);
@@ -188,12 +188,12 @@ static void graph_instruction(Driver *d, GraphReader *g, GraphBody *body) {
       w->origin = body->values[value];
     }
     *head = w;
-  } else if (op == V3_INTRINSIC) {
+  } else if (op == ZX01_INTRINSIC) {
     printf(",\"intrinsic\":\"%s\"", intrinsics[first]);
-  } else if (op == V3_LINE || op == V3_DEBUG_SCOPE) {
+  } else if (op == ZX01_LINE || op == ZX01_DEBUG_SCOPE) {
     printf(",\"line\":%u", first);
-  } else if (op == V3_BRANCH || op == V3_JUMP || op == V3_SCOPE_EXIT) {
-    int branch = op == V3_BRANCH;
+  } else if (op == ZX01_BRANCH || op == ZX01_JUMP || op == ZX01_SCOPE_EXIT) {
+    int branch = op == ZX01_BRANCH;
     if (branch) {
       printf(",\"condition\":%u", first);
     }
@@ -261,7 +261,7 @@ static void graph_module(Driver *d, GraphReader *g, GraphWrite ***all, uint32_t 
              w == writes[slot] ? "" : ",", w->function, w->block, w->instruction,
              w->value);
       GraphOrigin origin = w->origin;
-      if (origin.op == V3_GLOBAL_GET) {
+      if (origin.op == ZX01_GLOBAL_GET) {
         printf(",\"fromGlobal\":{\"module\":%u,\"slot\":%u}", origin.target,
                origin.slot);
         /* C99 module initializers publish callbacks from private slots.
@@ -271,8 +271,8 @@ static void graph_module(Driver *d, GraphReader *g, GraphWrite ***all, uint32_t 
           origin = source->origin;
         }
       }
-      if (origin.op == V3_HOST_BIND || origin.op == V3_CLOSURE) {
-        printf(",\"%s\":%u", origin.op == V3_HOST_BIND ? "import" : "body",
+      if (origin.op == ZX01_HOST_BIND || origin.op == ZX01_CLOSURE) {
+        printf(",\"%s\":%u", origin.op == ZX01_HOST_BIND ? "import" : "body",
                origin.target);
       }
       putchar('}');

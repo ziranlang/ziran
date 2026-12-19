@@ -1,7 +1,7 @@
 #ifndef ZIRAN_ZX_MEMORY_H
 #define ZIRAN_ZX_MEMORY_H
 
-#include "ops03.h"
+#include "ops01.h"
 #include "runtime.h"
 #include <stdlib.h>
 #include <string.h>
@@ -50,7 +50,8 @@ static inline void zx_memory_grow(ZxMemory *m, uint64_t needed) {
     zx_error("out of memory");
   }
   memset(base + m->size, 0, (size_t)(size - m->size));
-  memset(pages + m->size / ZX_MEMORY_PAGE, 0, (size_t)((size - m->size) / ZX_MEMORY_PAGE));
+  memset(pages + m->size / ZX_MEMORY_PAGE, 0,
+         (size_t)((size - m->size) / ZX_MEMORY_PAGE));
   m->base = base;
   m->ref_pages = pages;
   m->size = (uint32_t)size;
@@ -227,7 +228,8 @@ static int zx_memory_has_refs(const ZxMemory *m, uint32_t first, uint32_t end) {
   if (!m->ref_count || first >= end) {
     return 0;
   }
-  for (uint32_t page = first / ZX_MEMORY_PAGE; page <= (end - 1) / ZX_MEMORY_PAGE; page++) {
+  for (uint32_t page = first / ZX_MEMORY_PAGE; page <= (end - 1) / ZX_MEMORY_PAGE;
+       page++) {
     if (m->ref_pages[page]) {
       return 1;
     }
@@ -240,8 +242,7 @@ static int zx_memory_has_refs(const ZxMemory *m, uint32_t first, uint32_t end) {
    at arbitrary byte addresses and a word-grained scan misses unaligned
    references. The dirty-page filter stays for large ranges, where it can
    only over-approximate. */
-static int zx_memory_range_has_refs(const ZxMemory *m, uint32_t first,
-                                    uint32_t end) {
+static int zx_memory_range_has_refs(const ZxMemory *m, uint32_t first, uint32_t end) {
   if (!m->ref_count || first >= end) {
     return 0;
   }
@@ -395,8 +396,8 @@ static void zx_memory_copy(ZxMemory *m, uint32_t to, uint32_t from, uint32_t byt
 }
 
 /* The operations on addresses and sizes alone, shared with native code. */
-static inline uint32_t zx_memory_operation(ZxMemory *m, uint32_t op, uint32_t a, uint32_t b,
-                                    uint32_t c) {
+static inline uint32_t zx_memory_operation(ZxMemory *m, uint32_t op, uint32_t a,
+                                           uint32_t b, uint32_t c) {
   switch (op) {
   case ZX_MEMORY_ALLOC:
     return zx_memory_alloc(m, a);

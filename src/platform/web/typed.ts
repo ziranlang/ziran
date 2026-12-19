@@ -1,4 +1,4 @@
-import { V3, V3_TYPE } from "../../zx/opcodes.ts";
+import { ZX01, ZX01_TYPE } from "../../zx/opcodes.ts";
 
 // Typed registers keep the native runtime's representation: an i32 is its
 // unsigned word as a Number, f32 and f64 are Numbers, a bool is a boolean and
@@ -9,43 +9,43 @@ const MIN64 = -(1n << 63n);
 
 function i64(op: number, x: bigint, y: bigint): bigint {
   switch (op) {
-    case V3.ADD:
+    case ZX01.ADD:
       return BigInt.asUintN(64, x + y);
-    case V3.SUB:
+    case ZX01.SUB:
       return BigInt.asUintN(64, x - y);
-    case V3.MUL:
+    case ZX01.MUL:
       return BigInt.asUintN(64, x * y);
-    case V3.NEG:
+    case ZX01.NEG:
       return BigInt.asUintN(64, -x);
-    case V3.SDIV:
-    case V3.SREM: {
+    case ZX01.SDIV:
+    case ZX01.SREM: {
       if (!y) {
         throw Error("i64 division by zero");
       }
       const a = BigInt.asIntN(64, x),
         b = BigInt.asIntN(64, y);
       if (a === MIN64 && b === -1n) {
-        return op === V3.SDIV ? x : 0n;
+        return op === ZX01.SDIV ? x : 0n;
       }
-      return BigInt.asUintN(64, op === V3.SDIV ? a / b : a % b);
+      return BigInt.asUintN(64, op === ZX01.SDIV ? a / b : a % b);
     }
-    case V3.UDIV:
-    case V3.UREM:
+    case ZX01.UDIV:
+    case ZX01.UREM:
       if (!y) {
         throw Error("i64 division by zero");
       }
-      return op === V3.UDIV ? x / y : x % y;
-    case V3.BAND:
+      return op === ZX01.UDIV ? x / y : x % y;
+    case ZX01.BAND:
       return x & y;
-    case V3.BOR:
+    case ZX01.BOR:
       return x | y;
-    case V3.XOR:
+    case ZX01.XOR:
       return x ^ y;
-    case V3.SHL:
+    case ZX01.SHL:
       return BigInt.asUintN(64, x << (y & 63n));
-    case V3.LSHR:
+    case ZX01.LSHR:
       return x >> (y & 63n);
-    case V3.ASHR:
+    case ZX01.ASHR:
       return BigInt.asUintN(64, BigInt.asIntN(64, x) >> (y & 63n));
     default:
       throw Error("invalid i64 operation");
@@ -55,19 +55,19 @@ function i64(op: number, x: bigint, y: bigint): bigint {
 // Rounding each single-precision operand result through binary64 is exact
 // for addition, subtraction, multiplication and division of binary32 values.
 function float(type: number, op: number, x: number, y: number): number {
-  const round = type === V3_TYPE.F32 ? Math.fround : (v: number) => v;
+  const round = type === ZX01_TYPE.F32 ? Math.fround : (v: number) => v;
   switch (op) {
-    case V3.ADD:
+    case ZX01.ADD:
       return round(x + y);
-    case V3.SUB:
+    case ZX01.SUB:
       return round(x - y);
-    case V3.MUL:
+    case ZX01.MUL:
       return round(x * y);
-    case V3.DIV:
+    case ZX01.DIV:
       return round(x / y);
-    case V3.FREM:
+    case ZX01.FREM:
       return round(x % y);
-    case V3.NEG:
+    case ZX01.NEG:
       return -x;
     default:
       throw Error("invalid float operation");
@@ -76,14 +76,14 @@ function float(type: number, op: number, x: number, y: number): number {
 
 // i32 operations share the runtime's existing word implementation.
 export function typedWide(type: number, op: number, x: Typed, y: Typed): Typed {
-  if (type === V3_TYPE.I64) {
+  if (type === ZX01_TYPE.I64) {
     return i64(op, x as bigint, y as bigint);
   }
   return float(type, op, x as number, y as number);
 }
 
 export function typedCompare(type: number, predicate: number, x: Typed, y: Typed) {
-  if (type === V3_TYPE.F32 || type === V3_TYPE.F64) {
+  if (type === ZX01_TYPE.F32 || type === ZX01_TYPE.F64) {
     switch (predicate) {
       case 0:
         return x === y;
@@ -103,8 +103,8 @@ export function typedCompare(type: number, predicate: number, x: Typed, y: Typed
   let a = x,
     b = y;
   if (predicate >= 2 && predicate <= 5) {
-    a = type === V3_TYPE.I64 ? BigInt.asIntN(64, x as bigint) : (x as number) | 0;
-    b = type === V3_TYPE.I64 ? BigInt.asIntN(64, y as bigint) : (y as number) | 0;
+    a = type === ZX01_TYPE.I64 ? BigInt.asIntN(64, x as bigint) : (x as number) | 0;
+    b = type === ZX01_TYPE.I64 ? BigInt.asIntN(64, y as bigint) : (y as number) | 0;
   }
   switch (predicate) {
     case 0:
@@ -157,18 +157,18 @@ export function typedConvert(mode: number, from: number, to: number, x: Typed): 
       return BigInt(x as number);
     case 3:
     case 4: {
-      if (from === V3_TYPE.I32) {
+      if (from === ZX01_TYPE.I32) {
         const value = mode === 3 ? (x as number) | 0 : (x as number);
-        return to === V3_TYPE.F32 ? Math.fround(value) : value;
+        return to === ZX01_TYPE.F32 ? Math.fround(value) : value;
       }
       const value = mode === 3 ? BigInt.asIntN(64, x as bigint) : (x as bigint);
-      return to === V3_TYPE.F32 ? single(value) : Number(value);
+      return to === ZX01_TYPE.F32 ? single(value) : Number(value);
     }
     case 5:
     case 6: {
       const value = Math.trunc(x as number);
       const signed = mode === 5;
-      const limit = to === V3_TYPE.I32 ? 2 ** 32 : 2 ** 64;
+      const limit = to === ZX01_TYPE.I32 ? 2 ** 32 : 2 ** 64;
       if (
         !(signed
           ? value >= -limit / 2 && value < limit / 2
@@ -176,22 +176,22 @@ export function typedConvert(mode: number, from: number, to: number, x: Typed): 
       ) {
         throw Error("out of range integer conversion");
       }
-      return to === V3_TYPE.I32 ? value >>> 0 : BigInt.asUintN(64, BigInt(value));
+      return to === ZX01_TYPE.I32 ? value >>> 0 : BigInt.asUintN(64, BigInt(value));
     }
     case 7:
       return x;
     case 8:
       return Math.fround(x as number);
     case 9:
-      if (from === V3_TYPE.I32) {
+      if (from === ZX01_TYPE.I32) {
         scratch.setUint32(0, x as number);
         return scratch.getFloat32(0);
       }
-      if (from === V3_TYPE.F32) {
+      if (from === ZX01_TYPE.F32) {
         scratch.setFloat32(0, x as number);
         return scratch.getUint32(0);
       }
-      if (from === V3_TYPE.I64) {
+      if (from === ZX01_TYPE.I64) {
         scratch.setBigUint64(0, x as bigint);
         return scratch.getFloat64(0);
       }
@@ -204,13 +204,13 @@ export function typedConvert(mode: number, from: number, to: number, x: Typed): 
 
 export function typedConst(type: number, low: number, high: number): Typed {
   switch (type) {
-    case V3_TYPE.BOOL:
+    case ZX01_TYPE.BOOL:
       return low !== 0;
-    case V3_TYPE.I32:
+    case ZX01_TYPE.I32:
       return low >>> 0;
-    case V3_TYPE.I64:
+    case ZX01_TYPE.I64:
       return (BigInt(high >>> 0) << 32n) | BigInt(low >>> 0);
-    case V3_TYPE.F32:
+    case ZX01_TYPE.F32:
       scratch.setUint32(0, low >>> 0);
       return scratch.getFloat32(0);
     default:
@@ -221,17 +221,19 @@ export function typedConst(type: number, low: number, high: number): Typed {
 }
 
 export function typedUnbox(type: number, value: unknown): Typed {
-  if (type === V3_TYPE.BOOL ? typeof value !== "boolean" : typeof value !== "number") {
+  if (
+    type === ZX01_TYPE.BOOL ? typeof value !== "boolean" : typeof value !== "number"
+  ) {
     throw Error("unbox type mismatch");
   }
   return value as Typed;
 }
 
 export function typedArgument(type: number, value: unknown): Typed {
-  if (type === V3_TYPE.I64 ? typeof value !== "bigint" : typeof value !== "number") {
+  if (type === ZX01_TYPE.I64 ? typeof value !== "bigint" : typeof value !== "number") {
     throw Error("invalid typed argument");
   }
-  return type === V3_TYPE.F32 ? Math.fround(value as number) : (value as Typed);
+  return type === ZX01_TYPE.F32 ? Math.fround(value as number) : (value as Typed);
 }
 
 // ---------- linear C memory ----------
@@ -240,10 +242,30 @@ const RESERVED = 16;
 const STACK = 1 << 20;
 const MARK = 0x9e3779b9;
 
-// Mirrors ZX_LOAD_*, ZX_STORE_* and ZX_MEMORY_* in src/zx/ops03.h.
-const Load = { U8: 0, S8: 1, U16: 2, S16: 3, I32: 4, I64: 5, F32: 6, F64: 7, Pointer: 8, Value: 9 } as const;
+// Mirrors ZX_LOAD_*, ZX_STORE_* and ZX_MEMORY_* in src/zx/ops01.h.
+const Load = {
+  U8: 0,
+  S8: 1,
+  U16: 2,
+  S16: 3,
+  I32: 4,
+  I64: 5,
+  F32: 6,
+  F64: 7,
+  Pointer: 8,
+  Value: 9
+} as const;
 
-const Store = { I8: 0, I16: 1, I32: 2, I64: 3, F32: 4, F64: 5, Pointer: 6, Value: 7 } as const;
+const Store = {
+  I8: 0,
+  I16: 1,
+  I32: 2,
+  I64: 3,
+  F32: 4,
+  F64: 5,
+  Pointer: 6,
+  Value: 7
+} as const;
 
 const Memory = {
   Alloc: 0,
@@ -395,7 +417,8 @@ export class LinearMemory {
 
   // Memory never given a dynamic value reads as the Number 0, the C null.
   loadValue(address: number) {
-    return this.refs.has(address) && this.view.getUint32(address, true) === (address ^ MARK) >>> 0
+    return this.refs.has(address) &&
+      this.view.getUint32(address, true) === (address ^ MARK) >>> 0
       ? this.refs.get(address)
       : 0;
   }

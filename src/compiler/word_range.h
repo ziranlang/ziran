@@ -54,7 +54,7 @@ static void word_record(WordRanges *ranges, WordFact fact) {
 static void word_number(WordRanges *ranges, uint32_t id, uint32_t op,
                         const uint32_t *args) {
   WordFact fact = {id, WORD_NUMBER, UINT32_MAX, 0};
-  if (op == V3_CONST) {
+  if (op == ZX01_CONST) {
     uint64_t bits = (uint64_t)args[1] << 32 | args[0];
     double x;
     memcpy(&x, &bits, sizeof x);

@@ -32,6 +32,8 @@ class PolicyGateTests(unittest.TestCase):
     def test_neutral_arithmetic_and_host_syntax_are_allowed(self):
         self.source("src/zx/scalar.h", "double add(double a, double b) { return a + b; }\n")
         self.source("src/platform/web/scalar.ts", "export function add(a: number, b: number) { return a + b; }\nconst storage = new Map();\nconst kind = typeof storage;\n")
+        self.source("src/platform/web/call.ts", "function call(fn: Function, receiver: unknown, args: unknown[]) { return Reflect.apply(fn, receiver, args); }\n")
+        self.source("src/platform/web/hex.ts", "function hex(byte: number) { return byte.toString(16).padStart(2, '0'); }\n")
         self.assertEqual(self.scan(), Counter())
         self.assertTrue(POLICY.result(self.scan(), Counter(), True)[0])
 
@@ -69,9 +71,19 @@ class PolicyGateTests(unittest.TestCase):
         self.source("src/zx/instructions.def", "ZX_INSTRUCTION(BINARY, 1)\n")
         self.source("src/compiler/native_emit.h", "if (frontend_language == LANG_JAVA) emit_call();\n")
         self.source("src/platform/web/engine.ts", "const dispatch = Reflect.get;\n")
+        self.source("src/platform/web/conversion.ts", "return Reflect.apply(value.toString, value, []);\n")
         self.source("src/platform/web/math.ts", "const dispatch = { 9: Math.sqrt };\n")
         rules = {key[0] for key in self.scan()}
         self.assertTrue({"compatibility-selector", "frontend-dispatch", "prototype-policy", "web-math-dispatch"} <= rules)
+
+    def test_neutral_call_does_not_hide_conversion_hooks(self):
+        for target in ("value.toString", "value.valueOf", "Object.prototype.toString",
+                       "Promise.any", "RegExp.prototype[Symbol.match]", "String"):
+            with self.subTest(target=target):
+                self.source("src/platform/web/call.ts", f"return Reflect.apply({target}, value, []);\n")
+                self.assertIn("prototype-policy", {key[0] for key in self.scan()})
+        self.source("src/platform/web/call.ts", "const builtins = { 168: Reflect.apply };\n")
+        self.assertIn("prototype-policy", {key[0] for key in self.scan()})
 
     def test_new_math_core_cannot_import_runtime_values(self):
         self.source("modules/math/new/nested/fresh.c", "ZxValue calculate(ZxRuntime *r) { return zxv_number(1); }\n")

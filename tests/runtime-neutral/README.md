@@ -19,6 +19,10 @@ prototype lookup, Lua metatables and multiple-result rules, Python whitespace or
 special-method rules, Java exceptions chosen by its adapter and C language
 conversion rules are policy. A neutral operation must specify its types and
 behavior without selecting a source language or a language compatibility object.
+Invoking an already selected function with explicit receiver and arguments is
+a host mechanism, including `Reflect.apply` in the browser. Exposing that
+JavaScript API, selecting its standard-library targets or dispatching conversion
+hooks remains policy and is observed separately.
 
 Shared numeric algorithms belong in the C99 math core first. They accept C
 scalars, buffers and caller-owned state without runtime values or frontend

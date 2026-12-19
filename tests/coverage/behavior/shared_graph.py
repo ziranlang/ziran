@@ -185,7 +185,7 @@ def main():
                 build(app, image)
                 assert run(RUNNER, image) == expected, language
                 # The reader aliases BOX/UNBOX and expands branch transfers
-                # into execution IR (read03.h). Re-encoding restores typed
+                # into execution IR (read01.h). Re-encoding restores typed
                 # boxes, so compare import orders at the same graph stage.
                 if linked_metadata is None:
                     linked_metadata = metadata(image, core.name)

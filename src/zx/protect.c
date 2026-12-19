@@ -241,15 +241,14 @@ void zx_report_error(const char *message) {
 void zx_report_unbox(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
                      uint32_t pc, unsigned type, uint32_t source, ZxValue value) {
   current = r;
-  static const char *const names[] = {"undefined", "number", "boolean", "string",
-                                      "array",     "object", "function", "null",
-                                      "cell",      "userdata", "table", "promise"};
+  static const char *const names[] = {"undefined", "number",   "boolean",  "string",
+                                      "array",     "object",   "function", "null",
+                                      "cell",      "userdata", "table",    "promise"};
   const char *actual =
-      value.type == ZX_WORD
-          ? "integer"
-          : value.type >= 0 && value.type < (int)(sizeof names / sizeof *names)
-                ? names[value.type]
-                : "value";
+      value.type == ZX_WORD ? "integer"
+      : value.type >= 0 && value.type < (int)(sizeof names / sizeof *names)
+          ? names[value.type]
+          : "value";
   char field[112];
   field[0] = 0;
   if (code && frame) {
@@ -273,8 +272,7 @@ void zx_report_unbox(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
   if (frame && frame->closure.type == ZX_FUNCTION &&
       frame->closure.heap->builtin == ZX_HEAP_CLOSURE) {
     ZxFunction *f = &r->program.functions[frame->closure.heap->function];
-    char *module =
-        zx_to_utf8(r, r->program.strings[r->program.modules[f->module].id]);
+    char *module = zx_to_utf8(r, r->program.strings[r->program.modules[f->module].id]);
     char *name = zx_to_utf8(r, r->program.strings[f->name]);
     /* Images do not carry per-function source lines yet; omit the line
        rather than print a meaningless zero. */
@@ -292,7 +290,7 @@ void zx_report_unbox(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
     snprintf(where, sizeof where, "%s value", actual);
   }
   zx_error("unbox type mismatch: %s%s, declared %s", head, where,
-           type == V3_BOOL ? "boolean" : "number");
+           type == ZX01_BOOL ? "boolean" : "number");
 }
 
 static const char *value_kind(ZxValue value) {

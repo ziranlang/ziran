@@ -1,6 +1,6 @@
 #ifndef ZIRAN_NATIVE_EMIT_H
 #define ZIRAN_NATIVE_EMIT_H
-#include "../zx/encode.h"
+#include "encode.h"
 
 void compiler_llvm_body(FILE *, const ZxFunction *, uint32_t id);
 

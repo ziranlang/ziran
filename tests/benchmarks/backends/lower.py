@@ -55,7 +55,7 @@ def lower(index, fn, sig):
     cells = set()
     incoming = {}
     # Step fields are (opcode, destination, lhs, rhs, extra). Most opcodes
-    # follow ops03.h. 0 opens a block, 2 reads an ABI parameter, 37 invokes
+    # follow ops01.h. 0 opens a block, 2 reads an ABI parameter, 37 invokes
     # the guarded scalar target, and 41 is a checked unsigned byte read.
     # 42-45 call the frame's allocation, callback, read and throw helpers.
     def emit(op, dst=0, a=0, b=0, c=0):

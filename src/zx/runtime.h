@@ -291,7 +291,7 @@ enum {
   ZX_PROMISE
 };
 
-/* ZX03 convention 1 accepts an argument pack and can return multiple values.
+/* ZX01 convention 1 accepts an argument pack and can return multiple values.
    Its functions read arguments with ARGUMENT/VARARGS and have no fixed arity. */
 #define ZX_RESULT_PACK 254
 /* ZxFunction.result marks async functions; every call returns a promise. */

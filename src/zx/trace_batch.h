@@ -688,12 +688,13 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
           *out = flag.number;
           break;
         }
-        if (type == V3_I32 &&
-            (v3 == V3_SDIV || v3 == V3_UDIV || v3 == V3_SREM || v3 == V3_UREM) &&
+        if (type == ZX01_I32 &&
+            (v3 == ZX01_SDIV || v3 == ZX01_UDIV || v3 == ZX01_SREM ||
+             v3 == ZX01_UREM) &&
             !(uint32_t)v[s->right]) {
           goto done;
         }
-        if (s->op == ZX_TRACE_I32 && v3 == V3_CONVERT && mode >= 5) {
+        if (s->op == ZX_TRACE_I32 && v3 == ZX01_CONVERT && mode >= 5) {
           double value = trunc(v[s->left]);
           if (!(mode == 5 ? value >= -0x1p31 && value < 0x1p31
                           : value >= 0 && value < 0x1p32)) {
@@ -718,7 +719,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         unsigned to = (unsigned)s->bits >> 16;
         if (mode == 5 || mode == 6) {
           double value = trunc(v[s->left]);
-          if (to == V3_I32) {
+          if (to == ZX01_I32) {
             if (!(mode == 5 ? value >= -0x1p31 && value < 0x1p31
                             : value >= 0 && value < 0x1p32)) {
               goto done;

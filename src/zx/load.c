@@ -32,7 +32,7 @@ static uint32_t word(Reader *r) {
   return zx_image_word(p);
 }
 
-#include "read03.h"
+#include "read01.h"
 
 void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
   zx_load_image(r, bytes, size, NULL, NULL);
@@ -55,8 +55,8 @@ void zx_load_image(ZxRuntime *r, const unsigned char *bytes, size_t size,
   if (!zx_image_has_magic(bytes, size)) {
     zx_error("expected a ZX01 image, rebuild from source");
   }
-  trusted03 = 0;
-  load03(r, &in, layout, bindings, 0);
+  trusted01 = 0;
+  load01(r, &in, layout, bindings, 0);
 }
 
 static void load_resident(ZxRuntime *r, const unsigned char *bytes, size_t size,
@@ -68,8 +68,8 @@ static void load_resident(ZxRuntime *r, const unsigned char *bytes, size_t size,
     zx_error("expected a ZX01 image, rebuild from source");
   }
   Reader in = {bytes, size, 0};
-  trusted03 = trusted;
-  load03(r, &in, NULL, bindings, 1);
+  trusted01 = trusted;
+  load01(r, &in, NULL, bindings, 1);
 }
 
 void zx_load_resident(ZxRuntime *r, const unsigned char *bytes, size_t size,
@@ -121,7 +121,7 @@ void zx_lazy_function(ZxRuntime *r, uint32_t index) {
 
 /* The raw first-call decode, run under the gate by zx_lazy_function. */
 void zx_decode_function(ZxRuntime *r, uint32_t index) {
-  decode_function03(r, index);
+  decode_function01(r, index);
 }
 
 /* Frees the retained decode tables and releases the resident mapping. */
@@ -149,7 +149,7 @@ int zx_image_is_library(const ZxRuntime *r) {
     return 0;
   }
   const ZxExport *item = root->exports;
-  if (root->export_count != 1 || !equal03(p->strings[item->name], "default")) {
+  if (root->export_count != 1 || !equal01(p->strings[item->name], "default")) {
     return 1;
   }
   /* A script can reserve a default result slot even when it returns nothing.

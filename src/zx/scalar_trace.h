@@ -67,7 +67,7 @@ enum {
   /* Typed scalar steps: the plan whitelists the operations whose portable
      results stay numeric or boolean, and the batch re-checks every dynamic
      error edge (divisor zero, conversion range) before replaying it. */
-  ZX_TRACE_I32,        /* left, right; bits = V3 op | mode << 8 */
+  ZX_TRACE_I32,        /* left, right; bits = ZX01 op | mode << 8 */
   ZX_TRACE_TYPED_STEP, /* left, right; bits = type | op << 8 | mode << 16 */
   ZX_TRACE_TYPED_CMP,  /* left, right; bits = type | predicate << 8 */
   ZX_TRACE_TYPED_CONV, /* left; bits = mode | operand type << 8 | result type << 16 */
@@ -2149,35 +2149,35 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       if (ins->count != 5 || a[3] >= regs || a[4] >= regs) {
         return 0;
       }
-      unsigned type = ins->op == ZX_OP_I32 ? (unsigned)V3_I32 : a[1];
+      unsigned type = ins->op == ZX_OP_I32 ? (unsigned)ZX01_I32 : a[1];
       unsigned v3 = ins->op == ZX_OP_I32 ? a[1] : a[2];
       unsigned mode = ins->op == ZX_OP_I32 ? a[2] : 0;
       int unary = 0;
       if (ins->op == ZX_OP_TYPED_COMPARE) {
-        if ((type != V3_I32 && type != V3_F32 && type != V3_F64) || a[2] > 9) {
+        if ((type != ZX01_I32 && type != ZX01_F32 && type != ZX01_F64) || a[2] > 9) {
           return 0;
         }
-      } else if (ins->op == ZX_OP_I32 || type == V3_I32) {
-        if (v3 == V3_CONVERT) {
+      } else if (ins->op == ZX_OP_I32 || type == ZX01_I32) {
+        if (v3 == ZX01_CONVERT) {
           unary = mode <= 6;
-        } else if (v3 == V3_COMPARE) {
+        } else if (v3 == ZX01_COMPARE) {
           if (mode > 9) {
             return 0;
           }
-        } else if (v3 != V3_NEG &&
-                   !(v3 >= V3_ADD && v3 <= V3_ASHR && v3 != V3_DIV && v3 != V3_FREM)) {
+        } else if (v3 != ZX01_NEG && !(v3 >= ZX01_ADD && v3 <= ZX01_ASHR &&
+                                       v3 != ZX01_DIV && v3 != ZX01_FREM)) {
           return 0;
         }
         if (!unary) {
-          unary = v3 == V3_NEG;
+          unary = v3 == ZX01_NEG;
         }
-        type = V3_I32;
-      } else if (type == V3_F32 || type == V3_F64) {
-        if (!(v3 == V3_ADD || v3 == V3_SUB || v3 == V3_MUL || v3 == V3_DIV ||
-              v3 == V3_FREM || v3 == V3_NEG)) {
+        type = ZX01_I32;
+      } else if (type == ZX01_F32 || type == ZX01_F64) {
+        if (!(v3 == ZX01_ADD || v3 == ZX01_SUB || v3 == ZX01_MUL || v3 == ZX01_DIV ||
+              v3 == ZX01_FREM || v3 == ZX01_NEG)) {
           return 0;
         }
-        unary = v3 == V3_NEG;
+        unary = v3 == ZX01_NEG;
       } else {
         return 0;
       }
@@ -2207,8 +2207,9 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
                                 ((uint64_t)mode << 16)};
       ++t->count;
       t->alias[dst] = result;
-      t->type[result] =
-          ins->op == ZX_OP_TYPED_COMPARE || (v3 == V3_COMPARE) ? ZX_BOOLEAN : ZX_NUMBER;
+      t->type[result] = ins->op == ZX_OP_TYPED_COMPARE || (v3 == ZX01_COMPARE)
+                            ? ZX_BOOLEAN
+                            : ZX_NUMBER;
       path[dst] = 0;
       continue;
     }
@@ -2220,8 +2221,8 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         return 0;
       }
       unsigned from = a[2], to = a[3];
-      if ((from != V3_I32 && from != V3_F32 && from != V3_F64) ||
-          (to != V3_I32 && to != V3_F32 && to != V3_F64)) {
+      if ((from != ZX01_I32 && from != ZX01_F32 && from != ZX01_F64) ||
+          (to != ZX01_I32 && to != ZX01_F32 && to != ZX01_F64)) {
         return 0;
       }
       unsigned l = t->alias[a[4]];

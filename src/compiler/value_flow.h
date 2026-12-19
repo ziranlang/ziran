@@ -123,41 +123,41 @@ static const ZxFunction *promote_locals(const ZxFunction *f, int pack, Promoted 
 static uint32_t parameter(const ZxFunction *fn, uint32_t k);
 
 /* The f64 or bool result a dynamic-language operation proves from its own
- * semantics or from its inputs' proofs, or V3_DYN. lower_function emits
+ * semantics or from its inputs' proofs, or ZX01_DYN. lower_function emits
  * exactly these as typed values, so a proof never outlives its value. */
 static uint32_t inferred_type(const Lower *l, const ZxInstruction *op,
                               const unsigned char *state) {
   const uint32_t *a = op->args;
   switch (op->op) {
   case ZX_OP_NUMBER:
-    return V3_F64;
+    return ZX01_F64;
   case ZX_OP_BOOLEAN:
-    return V3_BOOL;
+    return ZX01_BOOL;
   case ZX_OP_ARGUMENT:
     if (!l->pack && a[1] < l->fn->arity) {
       uint32_t type = parameter(l->fn, a[1]);
-      return type == V3_F64 || type == V3_BOOL ? type : V3_DYN;
+      return type == ZX01_F64 || type == ZX01_BOOL ? type : ZX01_DYN;
     }
-    return V3_DYN;
+    return ZX01_DYN;
   case ZX_OP_BINARY:
     /* JavaScript comparisons always return bool, whatever the operands.
      * + can concatenate and the other arithmetic can produce BigInt, so
      * they need both inputs proved. Only + - * / % lower to f64 operations;
      * exponent and bitwise results stay dynamic values. */
     if (a[1] >= 6 && a[1] <= 11) {
-      return V3_BOOL;
+      return ZX01_BOOL;
     }
-    return a[1] <= 4 && state[a[2]] == V3_F64 && state[a[3]] == V3_F64 ? V3_F64
-                                                                       : V3_DYN;
+    return a[1] <= 4 && state[a[2]] == ZX01_F64 && state[a[3]] == ZX01_F64 ? ZX01_F64
+                                                                           : ZX01_DYN;
   case ZX_OP_UNARY:
     /* not is bool and unary plus coerces to number whatever the operand;
      * unary minus can negate a BigInt, so it needs its input proved. */
-    return a[1] == 0                            ? V3_BOOL
-           : a[1] == 2                          ? V3_F64
-           : a[1] == 1 && state[a[2]] == V3_F64 ? V3_F64
-                                                : V3_DYN;
+    return a[1] == 0                              ? ZX01_BOOL
+           : a[1] == 2                            ? ZX01_F64
+           : a[1] == 1 && state[a[2]] == ZX01_F64 ? ZX01_F64
+                                                  : ZX01_DYN;
   default:
-    return V3_DYN;
+    return ZX01_DYN;
   }
 }
 #endif

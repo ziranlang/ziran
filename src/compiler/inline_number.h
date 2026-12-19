@@ -149,7 +149,7 @@ static uint32_t inline_number(Lower *l, uint32_t *pc, uint32_t *budget) {
                                                       : 0;
     if (l->blocks[*pc + k + 1] != NONE || (!local && arg->op != ZX_OP_MOVE) ||
         arg->args[0] != call->args[k + 2] || arg->args[0] == a[0] ||
-        !private_temporary(l, arg->args[0]) || !number || parameter(f, k) != V3_F64) {
+        !private_temporary(l, arg->args[0]) || !number || parameter(f, k) != ZX01_F64) {
       return 0;
     }
     args[k] = number;

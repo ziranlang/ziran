@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Name the current encoder, reader and operation metadata consistently for
+  ZX01, preserving numeric identifiers and wire bytes. Keep the compiler-only
+  encoding interface under `src/compiler`.
+
 - Keep compiler and linker scratch inside managed external cache directories,
   clean it on success and failure, and honor explicit `make -jN` limits inside
   the compiler cache worker pool.

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Render the selected MUI and CUI example on the first frame in JavaScript,
+  C and Lua. Accept `zx_value` C views and resolve package-qualified includes
+  in the framework examples.
+
 - Restore the CUI reference and interactive examples. ZX01 now reads the
   read-only field flags its compiler emits for typed surfaces and continues
   to reject reserved bits.

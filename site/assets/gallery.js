@@ -130,13 +130,6 @@ function mount(stage, configure) {
   </script></body></html>`;
   frame.addEventListener("preview-ready", async () => {
     const doc = frame.contentDocument;
-    // The C and Lua gallery bundles receive the selected view through the
-    // portable input event. This also works in the Wasm executor without DOM APIs.
-    const selector = doc.getElementById("gallery-view");
-    if (selector) {
-      selector.value = stage.dataset.view;
-      selector.dispatchEvent(new Event("input", { bubbles: true }));
-    }
     configure(doc);
     // Canvas runtimes paint a window scene; the sizing element is the first
     // laid-out mirror node when the document has no flow content. Mirror

@@ -114,6 +114,13 @@ verifier, inspector and backend metadata from one schema remains unfinished.
 These gaps must be closed without changing ZX01 bytes merely to rename or
 reorganize implementation code.
 
+Compiler-cache jobs keep their compiler/linker temporary files in the same
+managed external cache scope as their objects. Native-provider preparation also
+uses a per-project cache directory. Those temporary scopes clean up after both
+success and failure; `make -jN` also bounds the Python worker pool. Verify with
+`python3 tests/compiler/cache_scratch.py`. Persistent archives remain cached;
+benchmark evidence belongs with the benchmark, not in temporary directories.
+
 ## Services and natives
 
 - `service("name")` binds an optional host callable with string requests and

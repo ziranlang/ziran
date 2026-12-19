@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Keep compiler and linker scratch inside managed external cache directories,
+  clean it on success and failure, and honor explicit `make -jN` limits inside
+  the compiler cache worker pool.
+
 - Build the standalone ZX archive without OS file mapping or the launch digest
   store. Keep resident image memory borrowed unless the host supplies a release
   callback, and check header length before reading the revision. Add focused

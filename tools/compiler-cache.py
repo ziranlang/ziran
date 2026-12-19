@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import stat
@@ -39,6 +40,9 @@ class Archive:
 
     def __init__(self, cache, cc, sources, stack, hashes):
         self.tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=cache)))
+        # GCC/Clang also create assembly and linker intermediates. Keep those
+        # in the same owned lifetime as the objects, not the global /tmp tmpfs.
+        self.env = dict(os.environ, TMPDIR=str(self.tmp.resolve()))
         self.started = time.time_ns()
         self.archive = cache / "compiler.a"
         self.manifest = cache / "compiler.json"
@@ -79,6 +83,7 @@ class Archive:
         run(
             [*self.cc, "-MD", "-MF", depfile, "-MT", "unit", "-c", file, "-o", obj],
             check=True,
+            env=self.env,
         )
         rule = depfile.read_text().replace("\\\n", " ").replace("$$", "$")
         return obj, shlex.split(rule.split(":", 1)[1])
@@ -91,7 +96,8 @@ class Archive:
         library = self.tmp / "compiler.a"
         if self.reusable:
             shutil.copyfile(self.archive, library)
-        run(["ar", "rcs", library, *(obj for obj, _ in compiled)], check=True)
+        run(["ar", "rcs", library, *(obj for obj, _ in compiled)], check=True,
+            env=self.env)
         for file, (_, deps) in zip(self.dirty, compiled):
             # An edit during compilation must still be visible to the next make.
             self.units[file] = {
@@ -106,6 +112,11 @@ class Archive:
 
 
 def compile_archives(archives, workers):
+    # Respect an explicit make -jN even though these jobs run inside Python.
+    for flag in shlex.split(os.environ.get("MAKEFLAGS", "")):
+        match = re.fullmatch(r"(?:-j|--jobs=)([1-9][0-9]*)", flag)
+        if match:
+            workers = min(workers, int(match[1]))
     # Long translation units first. All providers share this one worker limit.
     jobs = [(archive, file) for archive in archives for file in dict.fromkeys(archive.dirty)]
     jobs.sort(key=lambda item: os.stat(item[1]).st_size, reverse=True)
@@ -130,7 +141,7 @@ def link(group, output, flags):
         inputs = ["-Wl,--whole-archive", *inputs, "-Wl,--no-whole-archive", *flags]
     else:
         inputs.append("-lm")
-    run([*group.cc, "-o", output, *inputs], check=True)
+    run([*group.cc, "-o", output, *inputs], check=True, env=group.env)
 
 
 def build(cache, output, cc, sources, link_flags):
@@ -147,7 +158,14 @@ def prepare_native_host(build, profile):
     # and shared library names stay identical to those used by run and package.
     build = build.resolve()
     env = dict(os.environ, BUILD_DIR=str(build), ZIRAN_PREPARE_NATIVE="1")
-    with tempfile.TemporaryDirectory() as tmp:
+    root = Path(__file__).resolve().parent.parent
+    home = Path(os.environ.get("XDG_CACHE_HOME", ""))
+    if not home.is_absolute():
+        home = Path.home() / ".cache"
+    key = hashlib.sha256(os.fsencode(root)).hexdigest()
+    scratch = home / "ziran" / "projects" / key / "packaging"
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         app = Path(tmp) / "app"
         run(
             ["./ziran", "package", profile, "-o", app],

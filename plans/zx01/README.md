@@ -50,17 +50,18 @@ configuration, preserves live state and does not repeat initialization or
 completed effects. Android ARMv7 execution has been measured. ARM64 dependency
 and link checks do not establish physical ARM64 execution or performance parity.
 
-## Current measurements
+## Recorded measurements
 
 Each suite identifies its own date, compiler, image, module revisions and raw
 samples. These reports describe separate frozen builds, not one universal score.
 The [measurement summary](migration.md) and [report index](suites/run-status.json)
-link the current evidence.
+link the recorded evidence. Run `python3 -B tests/benchmarks/test_reports.py`
+to check report hashes, measurement dates and workload counts.
 
-| Workload                                                            | Current result                                             | Remaining gap                                                     |
+| Workload                                                            | Recorded result                                             | Remaining gap                                                     |
 | ------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
-| [Shovey, seven Linux pairs](suites/shovey-current-20261217.md)      | ZX01 716.044 ms; LÖVE with LuaJIT 1,536.698 ms             | 2.146094× rendered speedup; 2× target met; game-logic gaps remain |
-| [cleverWASM, 76 Linux pairs](suites/cleverwasm-current-20261217.md) | ZX01 takes 199.91× as long, geometric mean of warm medians | All 76 favor cleverWASM; 86 of 162 inputs remain unpaired         |
+| [Shovey, seven Linux pairs](suites/shovey-current-20261217.md) | Archived ZX04 716.044 ms vs LÖVE 1,536.698 ms | The 2.146094× result applies to that build. ZX01 needs a fresh comparison. |
+| [cleverWASM, 152 Linux pairs](suites/cleverwasm-full162-20261217.md) | Archived ZX04 took 219.18× as long on warm medians | All 152 pairs favor cleverWASM. Ten inputs remain unpaired. |
 | [WASM-4, nine browser workloads](suites/wasm4-current-20261217.md)  | ZX01 takes 1.24× as long, geometric mean of medians        | ZX01 wins three of nine. Monochrome sprites take 1.96× as long.   |
 
 The cleverWASM profiles recorded zero interpreted entries. The WASM-4 cartridge

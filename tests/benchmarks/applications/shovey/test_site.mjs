@@ -83,6 +83,10 @@ try {
   assert.equal(await page.locator("#application-metrics > details").count(), 26);
   assert.equal(await page.locator("#game-profile .pairs button").count(), 7);
   assert.equal(await page.locator("#campaign-level option").count(), 176);
+  assert.equal(
+    await page.locator("#application-metrics th.zx").first().textContent(),
+    "Ziran"
+  );
   const format = data.artifacts.zx.image.format;
   assert.ok((await page.textContent("#platform-note")).includes(`${format} AOT`));
   assert.equal(

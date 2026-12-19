@@ -1,6 +1,6 @@
 # Shovey actions-phase breakdown, 18 December 2026
 
-The game-logic perf lane question: where do the 88.865 ms of extra actions-phase time go (118.180 ms ZX01 versus 29.315 ms stock LÖVE, clean 17 December batch), and can game-code-level changes close part of it? This report covers the breakdown harness, the capture reproduction it required, the variant A/B results measured so far, and the profiling evidence. All in-session measurements ran under the owner's miner load (xmrig plus tari randomx VMs since 17 December evening), so absolute numbers are inflated roughly 1.8–1.9× versus the clean reference; every comparison in this report is same-session and interleaved, which the load confound permits, and the clean 17 December batch remains the scored reference.
+The game-logic perf lane question: where do the 88.865 ms of extra actions-phase time go (118.180 ms ZX04 versus 29.315 ms stock LÖVE, clean 17 December batch), and can game-code-level changes close part of it? This report covers the breakdown harness, the capture reproduction it required, the variant A/B results measured so far, and the profiling evidence. All in-session measurements ran under the owner's miner load (xmrig plus tari randomx VMs since 17 December evening), so absolute numbers are inflated roughly 1.8–1.9× versus the clean reference; every comparison in this report is same-session and interleaved, which the load confound permits, and the clean 17 December batch remains the scored reference.
 
 ## Reproducing the scored capture first
 

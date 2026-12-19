@@ -3,12 +3,12 @@
   "suites": {
     "core": {
       "report": "plans/zx01/suites/core.json",
-      "sha256": "0ee7125788011aa614b98e26686887ead9cbf85a727fa4e960319d49ff4ecae0",
-      "measured": "2026-12-16T14:57:36.139610+00:00",
+      "sha256": "8e9a96a996eed7449b0ac82c9063aa1bfa54b4880bd05806acb3301ce0bd9764",
+      "measured": "2026-12-17T19:33:12.006244+00:00",
       "cases": 9,
       "browser": "156.0.8078.114",
       "execution": "Portable interpreter",
-      "module_revisions": 19
+      "module_revisions": 22
     },
     "python": {
       "report": "plans/zx01/suites/python.json",
@@ -75,7 +75,7 @@
       "report": "plans/zx01/suites/tk.json",
       "sha256": "a8cef965fc63db7630b43c116fc8eed6029bff365591f4722841fc0e5d9ef29b",
       "measured": "2026-12-16T13:24:57.784768+00:00",
-      "runtimes": ["CPython", "Cython", "ZX01", "ZX01 AOT"]
+      "runtimes": ["CPython", "Cython", "ZX04", "ZX04 AOT"]
     },
     "modules": {
       "report": "plans/zx01/suites/modules.json",
@@ -92,7 +92,8 @@
       "levels": 176,
       "speedup": 2.1460943740887433,
       "verdict": "met",
-      "summary": "plans/zx01/suites/shovey-current-20261217.md"
+      "summary": "plans/zx01/suites/shovey-current-20261217.md",
+      "configuration": "zx04-aot"
     },
     "shovey-phases": {
       "report": "site/assets/shovey-phases-linux.json",
@@ -103,17 +104,20 @@
     },
     "cleverwasm": {
       "report": "site/assets/cleverwasm-benchmarks-linux.json",
-      "summary": "plans/zx01/suites/cleverwasm-current-20261217.md",
-      "sha256": "e8cf14efd70c4763dc37f9f454632baeb75e6a4954feb7c2727a276031287d92",
-      "measured": "2026-12-17T01:10:39+00:00",
+      "summary": "plans/zx01/suites/cleverwasm-full162-20261217.md",
+      "sha256": "b70c448830c04cf0a94beddbc8f16a60f09ea382899e56696cbe42dd3c130cf5",
+      "measured": "2026-12-17T11:26:16+00:00",
       "workloads": 162,
-      "attempted": 76,
-      "matched": 76,
-      "unpaired": 86,
-      "unknown": 2,
-      "fixed": 65,
-      "added": 11,
-      "execution": "Linux LLVM AOT; zero interpreted profile entries"
+      "attempted": 162,
+      "matched": 152,
+      "unpaired": 10,
+      "unknown": 0,
+      "execution": "Archived ZX04 Linux LLVM AOT. Paired profiles have zero interpreted entries.",
+      "cohort_matches": {
+        "fixed65": 65,
+        "additional11": 11,
+        "remaining86": 76
+      }
     },
     "wasm4": {
       "report": "site/assets/wasm4-benchmarks.json",
@@ -126,9 +130,9 @@
     }
   },
   "open": {
-    "cleverwasm": "Current 76 paired inputs take 199.91 times as long on the geometric mean of warm medians. The fixed 65 alone take 198.36 times as long. All pairs favor cleverWASM; 84 inputs were not remeasured and two interrupted builds remain unknown.",
+    "cleverwasm": "The full December 17 archive paired 152 of 162 inputs. ZX04 took 219.18 times as long on the geometric mean of warm medians. All paired inputs favored cleverWASM.",
     "wasm4": "ZX01 takes 1.24 times as long as stock WASM-4 across nine paired median ratios and wins three workloads. Monochrome sprites have the largest gap at 1.96 times the stock median.",
-    "shovey": "The fresh seven-pair rendered ratio is 2.146094, meeting the 2x target in this capture. The move-write-subtracted diagnostic is 1.534938x. The unrendered campaign, actions, encoding and board setup remain slower than L\u00d6VE.",
+    "shovey": "The archived ZX04 capture reached 2.146094\u00d7 rendered speed. The campaign remained slower. A new seven-pair run is needed to assess ZX01.",
     "android": "Downloaded ZX01 execution and ARMv7 checks do not establish ARM64 native promotion or Android performance parity."
   }
 }

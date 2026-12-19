@@ -4,7 +4,7 @@ This historical capture predates the ZX01 rename. The raw downloads retain the o
 
 The seven-pair rendered comparison measured **716.044 ms for ZX04 AOT and 1,536.698 ms for stock LÖVE 11.5 with LuaJIT: 2.146094×**. The **2× target is met in this capture**. Twice the ZX04 median is 104.610 ms below the LÖVE median, leaving 52.305 ms of ZX04 headroom against this batch’s 768.349 ms target budget.
 
-The [scored JSON](../../../site/assets/shovey-benchmarks-linux.json) records all 26 metrics and seven alternating pairs. All 14 rendered launches passed the identical checkpoints, completed 51 moves at cell 226, won Classic 1, and drew 75 result frames within 176 total frames. LuaJIT was active in every stock launch. Both participants also won all 176 campaign levels with identical serialized final boards in each of seven separate campaign launches. No pair was discarded; the slower first pair remains included.
+The [scored JSON](https://git.waozi.xyz/ziran/ziran/raw/commit/e961319f801636d088d66fd00cfe99269cacd841/site/assets/shovey-benchmarks-linux.json) records all 26 metrics and seven alternating pairs. All 14 rendered launches passed the identical checkpoints, completed 51 moves at cell 226, won Classic 1, and drew 75 result frames within 176 total frames. LuaJIT was active in every stock launch. Both participants also won all 176 campaign levels with identical serialized final boards in each of seven separate campaign launches. No pair was discarded; the slower first pair remains included.
 
 | Median per run, milliseconds                | ZX04 AOT | Stock LÖVE |
 | ------------------------------------------- | -------: | ---------: |
@@ -22,7 +22,7 @@ Subtracting each run’s measured move-write spans before taking medians gives *
 
 ## CPU bottlenecks
 
-The [separate phase JSON](../../../site/assets/shovey-phases-linux.json) links to the scored JSON by its exact SHA-256. Both sides receive the same five monotonic timer reads per level. These launches are separate from the uninstrumented campaign series. Each column has its own median, so column medians need not sum to the total median.
+The [separate phase JSON](https://git.waozi.xyz/ziran/ziran/raw/commit/e961319f801636d088d66fd00cfe99269cacd841/site/assets/shovey-phases-linux.json) links to the scored JSON by its exact SHA-256. Both sides receive the same five monotonic timer reads per level. These launches are separate from the uninstrumented campaign series. Each column has its own median, so column medians need not sum to the total median.
 
 | Phase, milliseconds | ZX04 AOT | Stock LÖVE | Extra time on ZX04 |
 | ------------------- | -------: | ---------: | -----------------: |

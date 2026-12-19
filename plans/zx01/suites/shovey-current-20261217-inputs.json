@@ -6,7 +6,7 @@
     "status": "complete",
     "started": "2026-12-17T10:07:23.493055+00:00",
     "source_head": "a4bb7effd60c0920cc308654cd9fe99e65bcc092",
-    "lock": "/tmp/zx01-perf.aI5Mzl3l/bench.lock",
+    "lock": "/tmp/zx04-perf.aI5Mzl3l/bench.lock",
     "output": "/var/tmp/harmony/shovey-current-20261217",
     "admission": {
       "available_memory_bytes": 15272079360,
@@ -5634,7 +5634,7 @@
   "artifacts": {
     "zx": {
       "image": {
-        "format": "ZX01",
+        "format": "ZX04",
         "bytes": 8284796,
         "sha256": "ca9dc4fae60407b4fa0138b326dc9457a9a42e32fd0d6b3870aee460ff8e4698"
       },
@@ -5652,7 +5652,7 @@
         "sha256": "f02229bf2b57c855ab9a95426beabc3709aa3dd41b8eeefd2b6195143ecce729"
       },
       "bench_image": {
-        "format": "ZX01",
+        "format": "ZX04",
         "bytes": 8350236,
         "sha256": "3295df8541fae30197023043232984be700df923d5736dfd4eac1c0c0d47ec41",
         "note": "instrumented entry compiled by the same production compiler; runs use the production runtime bundle and assets"

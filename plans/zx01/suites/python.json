@@ -23,17 +23,17 @@
     "batches": {
       "label": "Nested loops",
       "artifacts": {
-        "ZX01.zx": "d88b266804f26fabb4ef49cf6463c9bd694fac6f008dfd4487bf6eb1bf067c95",
-        "ZX01.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
+        "ZX04.zx": "d88b266804f26fabb4ef49cf6463c9bd694fac6f008dfd4487bf6eb1bf067c95",
+        "ZX04.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
         "batches.py": "f34c55cebf9a1c7f90cc3b9bd2f4bbe14e03f688e429a73c6bfe6b34177442bf",
-        "native/ZX01.zx": "d88b266804f26fabb4ef49cf6463c9bd694fac6f008dfd4487bf6eb1bf067c95",
+        "native/ZX04.zx": "d88b266804f26fabb4ef49cf6463c9bd694fac6f008dfd4487bf6eb1bf067c95",
         "native/launch.json": "8644bd40911e0ccceb037e43eda7600f590c0072fa6e9f1f5ce1ee02ec99612a",
         "native/program.so": "a1cdf5090b25bd4afb79094610b061db98126a5dfc46686b4b8da52177ccc585",
         "native/ziran-run": "0f8d33fba48ed7e41aeb8683e5604346a2b74efc21651d495e4b009ce0bd3c06"
       },
       "stdout_sha256": "ee84c66d0c48ba4fb4c17250e5fe8cdf104740c6f4882f7d2de1832e30f5228c",
       "execution": {
-        "ZX01": {
+        "ZX04": {
           "interpreted": 18,
           "compiled": 0,
           "heap": {
@@ -47,7 +47,7 @@
             "longest_gc_ns": 15470
           }
         },
-        "ZX01 JIT": {
+        "ZX04 JIT": {
           "interpreted": 18,
           "compiled": 0,
           "heap": {
@@ -69,7 +69,7 @@
             "iterations": 28843
           }
         },
-        "ZX01 AOT": {
+        "ZX04 AOT": {
           "interpreted": 0,
           "compiled": 18,
           "heap": {
@@ -83,7 +83,7 @@
             "longest_gc_ns": 10420
           }
         },
-        "ZX01 first": {
+        "ZX04 first": {
           "interpreted": 18,
           "compiled": 0,
           "heap": {
@@ -97,7 +97,7 @@
             "longest_gc_ns": 9790
           }
         },
-        "ZX01 repeat": {
+        "ZX04 repeat": {
           "interpreted": 18,
           "compiled": 0,
           "heap": {
@@ -111,7 +111,7 @@
             "longest_gc_ns": 12140
           }
         },
-        "ZX01 JIT first": {
+        "ZX04 JIT first": {
           "interpreted": 18,
           "compiled": 0,
           "heap": {
@@ -133,7 +133,7 @@
             "iterations": 28843
           }
         },
-        "ZX01 JIT repeat": {
+        "ZX04 JIT repeat": {
           "interpreted": 18,
           "compiled": 0,
           "heap": {
@@ -167,7 +167,7 @@
           31.601881,
           31.732202
         ],
-        "ZX01": [
+        "ZX04": [
           8.321116,
           8.999249,
           8.580487,
@@ -177,7 +177,7 @@
           10.913044,
           9.34101
         ],
-        "ZX01 JIT": [
+        "ZX04 JIT": [
           7.782394,
           6.655411,
           6.412051,
@@ -187,7 +187,7 @@
           6.13851,
           7.706505
         ],
-        "ZX01 AOT": [
+        "ZX04 AOT": [
           6.913672,
           5.695518,
           5.461437,
@@ -197,7 +197,7 @@
           6.204081,
           7.039111
         ],
-        "ZX01 first": [
+        "ZX04 first": [
           44.675162,
           40.151888,
           41.893054,
@@ -207,7 +207,7 @@
           46.053496,
           47.309252
         ],
-        "ZX01 repeat": [
+        "ZX04 repeat": [
           20.783637,
           18.75799,
           25.282581,
@@ -217,7 +217,7 @@
           21.696219,
           25.662502
         ],
-        "ZX01 JIT first": [
+        "ZX04 JIT first": [
           44.014321,
           39.420606,
           40.53573,
@@ -227,7 +227,7 @@
           46.044947,
           42.030724
         ],
-        "ZX01 JIT repeat": [
+        "ZX04 JIT repeat": [
           22.995614,
           18.055298,
           20.246614,
@@ -240,21 +240,21 @@
       },
       "medians_ms": {
         "CPython": 31.925317,
-        "ZX01": 8.551747500000001,
-        "ZX01 JIT": 7.734344999999999,
-        "ZX01 AOT": 6.9763915,
-        "ZX01 first": 45.401274,
-        "ZX01 repeat": 23.927157,
-        "ZX01 JIT first": 42.3335105,
-        "ZX01 JIT repeat": 22.4004515
+        "ZX04": 8.551747500000001,
+        "ZX04 JIT": 7.734344999999999,
+        "ZX04 AOT": 6.9763915,
+        "ZX04 first": 45.401274,
+        "ZX04 repeat": 23.927157,
+        "ZX04 JIT first": 42.3335105,
+        "ZX04 JIT repeat": 22.4004515
       }
     },
     "selection": {
       "label": "Filtered list",
       "artifacts": {
-        "ZX01.zx": "22170a2c6c75a6e947658f01f137088b7265c7beba5036cc5f3be8362e39b933",
-        "ZX01.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
-        "native/ZX01.zx": "22170a2c6c75a6e947658f01f137088b7265c7beba5036cc5f3be8362e39b933",
+        "ZX04.zx": "22170a2c6c75a6e947658f01f137088b7265c7beba5036cc5f3be8362e39b933",
+        "ZX04.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
+        "native/ZX04.zx": "22170a2c6c75a6e947658f01f137088b7265c7beba5036cc5f3be8362e39b933",
         "native/launch.json": "8644bd40911e0ccceb037e43eda7600f590c0072fa6e9f1f5ce1ee02ec99612a",
         "native/program.so": "5bb696c3b9bb408b827d91280f9817096be1c3ee7c30e1be7dea1527ea8ba5c0",
         "native/ziran-run": "0f8d33fba48ed7e41aeb8683e5604346a2b74efc21651d495e4b009ce0bd3c06",
@@ -262,7 +262,7 @@
       },
       "stdout_sha256": "32977d265f2a817db29461b0f31cfe7bfc36407db9366d80e899762a9ec7bed6",
       "execution": {
-        "ZX01": {
+        "ZX04": {
           "interpreted": 23,
           "compiled": 0,
           "heap": {
@@ -276,7 +276,7 @@
             "longest_gc_ns": 83940
           }
         },
-        "ZX01 JIT": {
+        "ZX04 JIT": {
           "interpreted": 23,
           "compiled": 0,
           "heap": {
@@ -298,7 +298,7 @@
             "iterations": 73018
           }
         },
-        "ZX01 AOT": {
+        "ZX04 AOT": {
           "interpreted": 0,
           "compiled": 23,
           "heap": {
@@ -312,7 +312,7 @@
             "longest_gc_ns": 57421
           }
         },
-        "ZX01 first": {
+        "ZX04 first": {
           "interpreted": 23,
           "compiled": 0,
           "heap": {
@@ -326,7 +326,7 @@
             "longest_gc_ns": 94941
           }
         },
-        "ZX01 repeat": {
+        "ZX04 repeat": {
           "interpreted": 23,
           "compiled": 0,
           "heap": {
@@ -340,7 +340,7 @@
             "longest_gc_ns": 107171
           }
         },
-        "ZX01 JIT first": {
+        "ZX04 JIT first": {
           "interpreted": 23,
           "compiled": 0,
           "heap": {
@@ -362,7 +362,7 @@
             "iterations": 73018
           }
         },
-        "ZX01 JIT repeat": {
+        "ZX04 JIT repeat": {
           "interpreted": 23,
           "compiled": 0,
           "heap": {
@@ -396,7 +396,7 @@
           19.777474,
           22.440552
         ],
-        "ZX01": [
+        "ZX04": [
           9.085159,
           7.973995,
           7.568554,
@@ -406,7 +406,7 @@
           9.869351,
           10.447263
         ],
-        "ZX01 JIT": [
+        "ZX04 JIT": [
           8.870059,
           8.688518,
           9.363548,
@@ -416,7 +416,7 @@
           9.435251,
           9.675461
         ],
-        "ZX01 AOT": [
+        "ZX04 AOT": [
           15.255238,
           9.011068,
           7.372484,
@@ -426,7 +426,7 @@
           7.480293,
           13.967505
         ],
-        "ZX01 first": [
+        "ZX04 first": [
           46.160658,
           44.314322,
           47.16643,
@@ -436,7 +436,7 @@
           51.602015,
           129.131603
         ],
-        "ZX01 repeat": [
+        "ZX04 repeat": [
           20.649436,
           22.933013,
           22.645043,
@@ -446,7 +446,7 @@
           23.483794,
           27.767429
         ],
-        "ZX01 JIT first": [
+        "ZX04 JIT first": [
           50.844062,
           50.916283,
           48.992486,
@@ -456,7 +456,7 @@
           46.426329,
           58.890147
         ],
-        "ZX01 JIT repeat": [
+        "ZX04 JIT repeat": [
           20.633536,
           24.937059,
           25.157289,
@@ -469,21 +469,21 @@
       },
       "medians_ms": {
         "CPython": 19.372747,
-        "ZX01": 8.761608,
-        "ZX01 JIT": 9.3068335,
-        "ZX01 AOT": 8.990318,
-        "ZX01 first": 50.0898845,
-        "ZX01 repeat": 23.2084035,
-        "ZX01 JIT first": 49.918274,
-        "ZX01 JIT repeat": 25.047174
+        "ZX04": 8.761608,
+        "ZX04 JIT": 9.3068335,
+        "ZX04 AOT": 8.990318,
+        "ZX04 first": 50.0898845,
+        "ZX04 repeat": 23.2084035,
+        "ZX04 JIT first": 49.918274,
+        "ZX04 JIT repeat": 25.047174
       }
     },
     "reduction": {
       "label": "Generator sum",
       "artifacts": {
-        "ZX01.zx": "0f7858ff5aa1439cb7a2a64253c912e2ec0d911c4b6c2371e290d4fa0ac0bbb9",
-        "ZX01.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
-        "native/ZX01.zx": "0f7858ff5aa1439cb7a2a64253c912e2ec0d911c4b6c2371e290d4fa0ac0bbb9",
+        "ZX04.zx": "0f7858ff5aa1439cb7a2a64253c912e2ec0d911c4b6c2371e290d4fa0ac0bbb9",
+        "ZX04.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
+        "native/ZX04.zx": "0f7858ff5aa1439cb7a2a64253c912e2ec0d911c4b6c2371e290d4fa0ac0bbb9",
         "native/launch.json": "8644bd40911e0ccceb037e43eda7600f590c0072fa6e9f1f5ce1ee02ec99612a",
         "native/program.so": "4adff09185750de3d27559cd632357bc825fff72b0e41fdd74d0c5a7910ce464",
         "native/ziran-run": "0f8d33fba48ed7e41aeb8683e5604346a2b74efc21651d495e4b009ce0bd3c06",
@@ -491,7 +491,7 @@
       },
       "stdout_sha256": "ab44a33f44537ee42f878d575e9c3de245163b28a13ca8e4508241377768031f",
       "execution": {
-        "ZX01": {
+        "ZX04": {
           "interpreted": 19,
           "compiled": 0,
           "heap": {
@@ -505,7 +505,7 @@
             "longest_gc_ns": 18290
           }
         },
-        "ZX01 JIT": {
+        "ZX04 JIT": {
           "interpreted": 19,
           "compiled": 0,
           "heap": {
@@ -527,7 +527,7 @@
             "iterations": 88952
           }
         },
-        "ZX01 AOT": {
+        "ZX04 AOT": {
           "interpreted": 0,
           "compiled": 19,
           "heap": {
@@ -541,7 +541,7 @@
             "longest_gc_ns": 33190
           }
         },
-        "ZX01 first": {
+        "ZX04 first": {
           "interpreted": 19,
           "compiled": 0,
           "heap": {
@@ -555,7 +555,7 @@
             "longest_gc_ns": 7470
           }
         },
-        "ZX01 repeat": {
+        "ZX04 repeat": {
           "interpreted": 19,
           "compiled": 0,
           "heap": {
@@ -569,7 +569,7 @@
             "longest_gc_ns": 9810
           }
         },
-        "ZX01 JIT first": {
+        "ZX04 JIT first": {
           "interpreted": 19,
           "compiled": 0,
           "heap": {
@@ -591,7 +591,7 @@
             "iterations": 88952
           }
         },
-        "ZX01 JIT repeat": {
+        "ZX04 JIT repeat": {
           "interpreted": 19,
           "compiled": 0,
           "heap": {
@@ -625,7 +625,7 @@
           20.142064,
           18.691689
         ],
-        "ZX01": [
+        "ZX04": [
           8.598879,
           8.559757,
           6.442401,
@@ -635,7 +635,7 @@
           8.365137,
           6.755571
         ],
-        "ZX01 JIT": [
+        "ZX04 JIT": [
           7.623954,
           6.471461,
           6.320431,
@@ -645,7 +645,7 @@
           8.378767,
           7.418265
         ],
-        "ZX01 AOT": [
+        "ZX04 AOT": [
           9.877611,
           6.03179,
           6.33432,
@@ -655,7 +655,7 @@
           10.314862,
           7.551343
         ],
-        "ZX01 first": [
+        "ZX04 first": [
           47.324571,
           52.676478,
           43.97487,
@@ -665,7 +665,7 @@
           51.963896,
           37.54397
         ],
-        "ZX01 repeat": [
+        "ZX04 repeat": [
           32.713924,
           55.002916,
           20.523084,
@@ -675,7 +675,7 @@
           21.471939,
           17.822836
         ],
-        "ZX01 JIT first": [
+        "ZX04 JIT first": [
           49.597388,
           43.769119,
           42.066024,
@@ -685,7 +685,7 @@
           41.922374,
           34.643141
         ],
-        "ZX01 JIT repeat": [
+        "ZX04 JIT repeat": [
           22.607593,
           25.473191,
           19.479182,
@@ -698,29 +698,29 @@
       },
       "medians_ms": {
         "CPython": 19.6752525,
-        "ZX01": 7.073452,
-        "ZX01 JIT": 6.944863,
-        "ZX01 AOT": 6.6067415,
-        "ZX01 first": 44.5175915,
-        "ZX01 repeat": 21.622129,
-        "ZX01 JIT first": 43.1597225,
-        "ZX01 JIT repeat": 22.432366000000002
+        "ZX04": 7.073452,
+        "ZX04 JIT": 6.944863,
+        "ZX04 AOT": 6.6067415,
+        "ZX04 first": 44.5175915,
+        "ZX04 repeat": 21.622129,
+        "ZX04 JIT first": 43.1597225,
+        "ZX04 JIT repeat": 22.432366000000002
       }
     },
     "frequencies": {
       "label": "Word counts",
       "artifacts": {
-        "ZX01.zx": "0a7828cc5c61ca9f308808f98c8158008e1b5f9a72687f6697f3dfa066cba1ca",
-        "ZX01.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
+        "ZX04.zx": "0a7828cc5c61ca9f308808f98c8158008e1b5f9a72687f6697f3dfa066cba1ca",
+        "ZX04.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
         "frequencies.py": "14d55009bdf09f8ed2f921fd2be00154d1627b2c02118c6d431d8d84ad7b641e",
-        "native/ZX01.zx": "0a7828cc5c61ca9f308808f98c8158008e1b5f9a72687f6697f3dfa066cba1ca",
+        "native/ZX04.zx": "0a7828cc5c61ca9f308808f98c8158008e1b5f9a72687f6697f3dfa066cba1ca",
         "native/launch.json": "8644bd40911e0ccceb037e43eda7600f590c0072fa6e9f1f5ce1ee02ec99612a",
         "native/program.so": "bda0dbd649516db59d48d8e6aba8e30d5013e51ff8ebf58db7960281a6d3f60b",
         "native/ziran-run": "0f8d33fba48ed7e41aeb8683e5604346a2b74efc21651d495e4b009ce0bd3c06"
       },
       "stdout_sha256": "b6cc3ff9b1d7edb9652519d43006d2a2dc438913b617625ba0b20f3e04184482",
       "execution": {
-        "ZX01": {
+        "ZX04": {
           "interpreted": 25,
           "compiled": 0,
           "heap": {
@@ -734,7 +734,7 @@
             "longest_gc_ns": 493972
           }
         },
-        "ZX01 JIT": {
+        "ZX04 JIT": {
           "interpreted": 25,
           "compiled": 0,
           "heap": {
@@ -756,7 +756,7 @@
             "iterations": 118688
           }
         },
-        "ZX01 AOT": {
+        "ZX04 AOT": {
           "interpreted": 0,
           "compiled": 25,
           "heap": {
@@ -770,7 +770,7 @@
             "longest_gc_ns": 300401
           }
         },
-        "ZX01 first": {
+        "ZX04 first": {
           "interpreted": 25,
           "compiled": 0,
           "heap": {
@@ -784,7 +784,7 @@
             "longest_gc_ns": 264001
           }
         },
-        "ZX01 repeat": {
+        "ZX04 repeat": {
           "interpreted": 25,
           "compiled": 0,
           "heap": {
@@ -798,7 +798,7 @@
             "longest_gc_ns": 336431
           }
         },
-        "ZX01 JIT first": {
+        "ZX04 JIT first": {
           "interpreted": 25,
           "compiled": 0,
           "heap": {
@@ -820,7 +820,7 @@
             "iterations": 118688
           }
         },
-        "ZX01 JIT repeat": {
+        "ZX04 JIT repeat": {
           "interpreted": 25,
           "compiled": 0,
           "heap": {
@@ -854,7 +854,7 @@
           19.974654,
           20.496926
         ],
-        "ZX01": [
+        "ZX04": [
           8.212276,
           7.130422,
           7.686875,
@@ -864,7 +864,7 @@
           7.852296,
           8.499397
         ],
-        "ZX01 JIT": [
+        "ZX04 JIT": [
           6.471211,
           6.47902,
           7.334574,
@@ -874,7 +874,7 @@
           7.387263,
           11.880308
         ],
-        "ZX01 AOT": [
+        "ZX04 AOT": [
           7.683714,
           8.269337,
           7.633815,
@@ -884,7 +884,7 @@
           8.373347,
           9.224389
         ],
-        "ZX01 first": [
+        "ZX04 first": [
           46.560769,
           50.50914,
           43.472239,
@@ -894,7 +894,7 @@
           47.963183,
           57.965614
         ],
-        "ZX01 repeat": [
+        "ZX04 repeat": [
           11.014345,
           9.241519,
           10.331032,
@@ -904,7 +904,7 @@
           9.901723,
           12.067138
         ],
-        "ZX01 JIT first": [
+        "ZX04 JIT first": [
           44.265091,
           44.498453,
           50.32832,
@@ -914,7 +914,7 @@
           46.926059,
           46.765799
         ],
-        "ZX01 JIT repeat": [
+        "ZX04 JIT repeat": [
           9.288629,
           12.090619,
           11.147156,
@@ -927,21 +927,21 @@
       },
       "medians_ms": {
         "CPython": 19.783833,
-        "ZX01": 7.801285,
-        "ZX01 JIT": 7.3609185,
-        "ZX01 AOT": 7.6781045,
-        "ZX01 first": 47.261976000000004,
-        "ZX01 repeat": 10.900195,
-        "ZX01 JIT first": 46.845929,
-        "ZX01 JIT repeat": 10.8148495
+        "ZX04": 7.801285,
+        "ZX04 JIT": 7.3609185,
+        "ZX04 AOT": 7.6781045,
+        "ZX04 first": 47.261976000000004,
+        "ZX04 repeat": 10.900195,
+        "ZX04 JIT first": 46.845929,
+        "ZX04 JIT repeat": 10.8148495
       }
     },
     "text": {
       "label": "Text records",
       "artifacts": {
-        "ZX01.zx": "44b3047029fea477d79235fe96bb156f2498b0c7e0d1cc3941951ade990bcb05",
-        "ZX01.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
-        "native/ZX01.zx": "44b3047029fea477d79235fe96bb156f2498b0c7e0d1cc3941951ade990bcb05",
+        "ZX04.zx": "44b3047029fea477d79235fe96bb156f2498b0c7e0d1cc3941951ade990bcb05",
+        "ZX04.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
+        "native/ZX04.zx": "44b3047029fea477d79235fe96bb156f2498b0c7e0d1cc3941951ade990bcb05",
         "native/launch.json": "8644bd40911e0ccceb037e43eda7600f590c0072fa6e9f1f5ce1ee02ec99612a",
         "native/program.so": "fd1ee13e6df1170b3c7c084edaf7412c33e26db465a994b9925607578673e0d8",
         "native/ziran-run": "0f8d33fba48ed7e41aeb8683e5604346a2b74efc21651d495e4b009ce0bd3c06",
@@ -949,7 +949,7 @@
       },
       "stdout_sha256": "ac55bac4b340be0ee9ad34d0342f02ad80ff6ac1b1e645b2f0bec464f5a036ff",
       "execution": {
-        "ZX01": {
+        "ZX04": {
           "interpreted": 23,
           "compiled": 0,
           "heap": {
@@ -963,7 +963,7 @@
             "longest_gc_ns": 65990
           }
         },
-        "ZX01 JIT": {
+        "ZX04 JIT": {
           "interpreted": 23,
           "compiled": 0,
           "heap": {
@@ -985,7 +985,7 @@
             "iterations": 8714
           }
         },
-        "ZX01 AOT": {
+        "ZX04 AOT": {
           "interpreted": 0,
           "compiled": 23,
           "heap": {
@@ -999,7 +999,7 @@
             "longest_gc_ns": 58190
           }
         },
-        "ZX01 first": {
+        "ZX04 first": {
           "interpreted": 23,
           "compiled": 0,
           "heap": {
@@ -1013,7 +1013,7 @@
             "longest_gc_ns": 89800
           }
         },
-        "ZX01 repeat": {
+        "ZX04 repeat": {
           "interpreted": 23,
           "compiled": 0,
           "heap": {
@@ -1027,7 +1027,7 @@
             "longest_gc_ns": 66600
           }
         },
-        "ZX01 JIT first": {
+        "ZX04 JIT first": {
           "interpreted": 23,
           "compiled": 0,
           "heap": {
@@ -1049,7 +1049,7 @@
             "iterations": 8714
           }
         },
-        "ZX01 JIT repeat": {
+        "ZX04 JIT repeat": {
           "interpreted": 23,
           "compiled": 0,
           "heap": {
@@ -1083,7 +1083,7 @@
           13.670173,
           13.340403
         ],
-        "ZX01": [
+        "ZX04": [
           5.915819,
           7.117823,
           7.281824,
@@ -1093,7 +1093,7 @@
           6.55758,
           6.23281
         ],
-        "ZX01 JIT": [
+        "ZX04 JIT": [
           5.970219,
           5.558418,
           6.782671,
@@ -1103,7 +1103,7 @@
           5.778038,
           5.749599
         ],
-        "ZX01 AOT": [
+        "ZX04 AOT": [
           6.436891,
           6.50641,
           8.154936,
@@ -1113,7 +1113,7 @@
           6.885063,
           5.818738
         ],
-        "ZX01 first": [
+        "ZX04 first": [
           40.610099,
           44.531141,
           47.343791,
@@ -1123,7 +1123,7 @@
           50.304609,
           41.702873
         ],
-        "ZX01 repeat": [
+        "ZX04 repeat": [
           8.877049,
           9.53781,
           9.27346,
@@ -1133,7 +1133,7 @@
           7.811775,
           9.59394
         ],
-        "ZX01 JIT first": [
+        "ZX04 JIT first": [
           45.488945,
           41.505582,
           43.276928,
@@ -1143,7 +1143,7 @@
           42.724896,
           43.93712
         ],
-        "ZX01 JIT repeat": [
+        "ZX04 JIT repeat": [
           7.850074,
           8.326747,
           10.402493,
@@ -1156,29 +1156,29 @@
       },
       "medians_ms": {
         "CPython": 13.648998500000001,
-        "ZX01": 6.3955895,
-        "ZX01 JIT": 6.025494,
-        "ZX01 AOT": 6.431725500000001,
-        "ZX01 first": 44.418006,
-        "ZX01 repeat": 9.0752545,
-        "ZX01 JIT first": 43.353162999999995,
-        "ZX01 JIT repeat": 8.570602000000001
+        "ZX04": 6.3955895,
+        "ZX04 JIT": 6.025494,
+        "ZX04 AOT": 6.431725500000001,
+        "ZX04 first": 44.418006,
+        "ZX04 repeat": 9.0752545,
+        "ZX04 JIT first": 43.353162999999995,
+        "ZX04 JIT repeat": 8.570602000000001
       }
     },
     "methods": {
       "label": "Object methods",
       "artifacts": {
-        "ZX01.zx": "c2e65e44a33e605ab7f06b300a3a95e7e8eb5969b52e9e256ba351b2fe5be181",
-        "ZX01.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
+        "ZX04.zx": "c2e65e44a33e605ab7f06b300a3a95e7e8eb5969b52e9e256ba351b2fe5be181",
+        "ZX04.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
         "methods.py": "3960deef0ac0f1be73980f9aa311ba4f73b7b53683403c8a1607e5b8473a82e5",
-        "native/ZX01.zx": "c2e65e44a33e605ab7f06b300a3a95e7e8eb5969b52e9e256ba351b2fe5be181",
+        "native/ZX04.zx": "c2e65e44a33e605ab7f06b300a3a95e7e8eb5969b52e9e256ba351b2fe5be181",
         "native/launch.json": "8644bd40911e0ccceb037e43eda7600f590c0072fa6e9f1f5ce1ee02ec99612a",
         "native/program.so": "c5001a46dcdf2e986cf05fc70245d3b9ffaf6e318b48bb46dfc6023478079f90",
         "native/ziran-run": "0f8d33fba48ed7e41aeb8683e5604346a2b74efc21651d495e4b009ce0bd3c06"
       },
       "stdout_sha256": "4eac1e8680a4c91f271dcbd9e2c03125436cfa69536c3a76c1b4af3035d8af27",
       "execution": {
-        "ZX01": {
+        "ZX04": {
           "interpreted": 650040,
           "compiled": 0,
           "heap": {
@@ -1192,7 +1192,7 @@
             "longest_gc_ns": 61650
           }
         },
-        "ZX01 JIT": {
+        "ZX04 JIT": {
           "interpreted": 650040,
           "compiled": 0,
           "heap": {
@@ -1214,7 +1214,7 @@
             "iterations": 0
           }
         },
-        "ZX01 AOT": {
+        "ZX04 AOT": {
           "interpreted": 0,
           "compiled": 650040,
           "heap": {
@@ -1228,7 +1228,7 @@
             "longest_gc_ns": 210570
           }
         },
-        "ZX01 first": {
+        "ZX04 first": {
           "interpreted": 650040,
           "compiled": 0,
           "heap": {
@@ -1242,7 +1242,7 @@
             "longest_gc_ns": 69120
           }
         },
-        "ZX01 repeat": {
+        "ZX04 repeat": {
           "interpreted": 650040,
           "compiled": 0,
           "heap": {
@@ -1256,7 +1256,7 @@
             "longest_gc_ns": 109281
           }
         },
-        "ZX01 JIT first": {
+        "ZX04 JIT first": {
           "interpreted": 650040,
           "compiled": 0,
           "heap": {
@@ -1278,7 +1278,7 @@
             "iterations": 0
           }
         },
-        "ZX01 JIT repeat": {
+        "ZX04 JIT repeat": {
           "interpreted": 650040,
           "compiled": 0,
           "heap": {
@@ -1312,7 +1312,7 @@
           30.549527,
           28.005259
         ],
-        "ZX01": [
+        "ZX04": [
           293.14398,
           288.902427,
           302.668219,
@@ -1322,7 +1322,7 @@
           325.689999,
           301.053711
         ],
-        "ZX01 JIT": [
+        "ZX04 JIT": [
           308.74746,
           293.552222,
           298.332206,
@@ -1332,7 +1332,7 @@
           295.586194,
           282.835004
         ],
-        "ZX01 AOT": [
+        "ZX04 AOT": [
           240.290082,
           259.882404,
           271.449051,
@@ -1342,7 +1342,7 @@
           263.734384,
           245.446666
         ],
-        "ZX01 first": [
+        "ZX04 first": [
           339.712988,
           323.689097,
           347.330761,
@@ -1352,7 +1352,7 @@
           352.005293,
           331.731658
         ],
-        "ZX01 repeat": [
+        "ZX04 repeat": [
           290.292861,
           299.54061,
           309.16592,
@@ -1362,7 +1362,7 @@
           296.294527,
           297.302988
         ],
-        "ZX01 JIT first": [
+        "ZX04 JIT first": [
           325.243673,
           350.07869,
           349.785338,
@@ -1372,7 +1372,7 @@
           351.735233,
           330.237754
         ],
-        "ZX01 JIT repeat": [
+        "ZX04 JIT repeat": [
           289.583799,
           293.4743,
           308.268966,
@@ -1385,13 +1385,13 @@
       },
       "medians_ms": {
         "CPython": 27.799123,
-        "ZX01": 300.05502850000005,
-        "ZX01 JIT": 299.267768,
-        "ZX01 AOT": 257.1111195,
-        "ZX01 first": 337.694231,
-        "ZX01 repeat": 298.421799,
-        "ZX01 JIT first": 341.278975,
-        "ZX01 JIT repeat": 294.9422195
+        "ZX04": 300.05502850000005,
+        "ZX04 JIT": 299.267768,
+        "ZX04 AOT": 257.1111195,
+        "ZX04 first": 337.694231,
+        "ZX04 repeat": 298.421799,
+        "ZX04 JIT first": 341.278975,
+        "ZX04 JIT repeat": 294.9422195
       }
     }
   }

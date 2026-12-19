@@ -1,18 +1,23 @@
 // Check the site's calculations against the saved Linux experiment, entirely offline.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 
 const site = resolve(import.meta.dirname, "../../../site");
 const report = "assets/cleverwasm-benchmarks-linux.json";
-const data = JSON.parse(
-  readFileSync(process.argv[2] ? resolve(process.argv[2]) : join(site, report), "utf8")
+const raw = readFileSync(
+  process.argv[2] ? resolve(process.argv[2]) : join(site, report)
 );
+const data = JSON.parse(raw);
+const archived =
+  createHash("sha256").update(raw).digest("hex") ===
+  "b70c448830c04cf0a94beddbc8f16a60f09ea382899e56696cbe42dd3c130cf5";
 if (data._fixture) {
   console.log(data._fixture);
 }
-assert.equal(data.ziran.format, "ZX01");
+assert.equal(data.ziran.format, archived ? "ZX04" : "ZX01");
 const { workloads } = data;
 for (const row of workloads) {
   if (row.unavailable) {
@@ -104,7 +109,7 @@ try {
   await page.route("**/*", (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname === `/${report}`) {
-      return route.fulfill({ json: data });
+      return route.fulfill({ body: raw, contentType: "application/json" });
     }
     const path = pathname === "/benchmarks" ? "benchmarks.html" : pathname;
     return route.fulfill({ path: join(site, path) });
@@ -112,10 +117,13 @@ try {
   await page.goto("http://127.0.0.1/benchmarks?compare=cleverwasm&platform=linux");
   await page.locator("#group-results tr").first().waitFor();
   assert.equal(await page.getAttribute("#raw", "href"), report);
-  assert.equal(await page.textContent("#suite"), "ZX01 AOT · cleverWASM JIT");
-  assert.match(await page.textContent("#machine"), /ZX01 AOT/);
-  assert.match(await page.textContent("#intro"), /ZX01 wins/);
-  assert.match(await page.textContent("#clever-groups thead"), /ZX01 wins/);
+  assert.equal(
+    await page.textContent("#suite"),
+    archived ? "Archived ZX04 AOT · cleverWASM JIT" : "ZX01 AOT · cleverWASM JIT"
+  );
+  assert.match(await page.textContent("#machine"), archived ? /ZX04 AOT/ : /ZX01 AOT/);
+  assert.match(await page.textContent("#intro"), /Ziran wins/);
+  assert.match(await page.textContent("#clever-groups thead"), /Ziran wins/);
   for (const metric of ["median", "p95"]) {
     await page.selectOption("#metric", metric);
     const table = await page
@@ -148,7 +156,7 @@ try {
       if (factor >= 1.005) {
         assert.equal(
           verdict,
-          `${mean > 1 ? "cleverWASM" : "ZX01"} ${factor.toFixed(2)}× faster`
+          `${mean > 1 ? "cleverWASM" : "Ziran"} ${factor.toFixed(2)}× faster`
         );
       }
     }
@@ -177,7 +185,7 @@ try {
   assert.ok(Math.abs(Number(await meanCard.getAttribute("data-ratio")) - mean) < 1e-8);
   assert.match(
     await meanCard.textContent(),
-    new RegExp(`${(100 * (1 - 1 / mean)).toFixed(2)}% less ZX01 time needed`)
+    new RegExp(`${(100 * (1 - 1 / mean)).toFixed(2)}% less Ziran time needed`)
   );
   for (const view of ["latency", "ranked", "distribution"]) {
     await page.selectOption("#chart-view", view);
@@ -266,7 +274,7 @@ try {
   assert.match(await first.innerText(), /Expected i32 result/);
   assert.match(
     await first.innerText(),
-    /ZX01 validation · [\d,]+ compiled entries in \d+ bodies · 0 interpreted/
+    /Ziran validation · [\d,]+ compiled entries in \d+ bodies · 0 interpreted/
   );
   await page.selectOption("#metric", "median");
   assert.equal(
@@ -292,7 +300,10 @@ try {
 
   // A successful build can still have a failed timed pair. It is an actual
   // attempt with provenance, but must be excluded from every speed score.
-  const partial = structuredClone(data);
+  // Exercise current-format validation separately from the immutable archive.
+  const current = structuredClone(data);
+  current.ziran.format = "ZX01";
+  const partial = structuredClone(current);
   const failedTiming = timingFailure(partial);
   assert.equal(partial.attempted, data.attempted);
   await page.route(`**/${report}`, (route) => route.fulfill({ json: partial }), {
@@ -336,6 +347,10 @@ try {
 
   // A partial refresh or non-native run must never produce a speed claim.
   for (const [change, reason] of [
+    [
+      ({ ziran }) => (ziran.format = "ZX04"),
+      "Expected a verified ZX01 cleverWASM report"
+    ],
     [({ ziran }) => delete ziran.format, "Expected a verified ZX01 cleverWASM report"],
     [
       ({ ziran }) => (ziran.format = "ZX03"),
@@ -360,22 +375,22 @@ try {
     [
       ({ workloads: rows }) =>
         (rows.find((row) => row.zx.length).build.interpreted = 1),
-      "Missing fully compiled ZX01 profile"
+      "Missing fully compiled Ziran profile"
     ],
     [
       ({ workloads: rows }) =>
         delete rows.find((row) => row.zx.length).build.compiled_bodies,
-      "Missing fully compiled ZX01 profile"
+      "Missing fully compiled Ziran profile"
     ],
     [
       ({ workloads: rows }) =>
         delete rows.find((row) => row.zx.length).build.image_sha256,
-      "Missing ZX01 artifact digest"
+      "Missing Ziran artifact digest"
     ],
     [
       ({ workloads: rows }) =>
         (rows.find((row) => row.zx.length).build.aot_sha256 = ""),
-      "Missing ZX01 artifact digest"
+      "Missing Ziran artifact digest"
     ],
     [
       ({ workloads: rows }) => rows.find((row) => row.zx.length).zx.pop(),
@@ -386,7 +401,7 @@ try {
       "Invalid timing samples"
     ]
   ]) {
-    const invalid = structuredClone(data);
+    const invalid = structuredClone(current);
     change(invalid);
     await page.route(`**/${report}`, (route) => route.fulfill({ json: invalid }), {
       times: 1

@@ -1,4 +1,4 @@
-# Current ZX01 measurements
+# Benchmark measurements
 
 The current SDK accepts ZX01 only. The [wire specification](../zx/image.md) is
 self-contained and defines the only supported image version. Rebuild older
@@ -10,23 +10,24 @@ Different suites and dates must not be treated as one compiler experiment.
 
 ## Shovey and LÖVE
 
-The [17 December seven-pair Linux capture](suites/shovey-current-20261217.md)
-measured 716.044 ms for ZX01 and 1,536.698 ms for stock LÖVE 11.5 with
+The archived [17 December seven-pair Linux capture](suites/shovey-current-20261217.md)
+measured 716.044 ms for ZX04 and 1,536.698 ms for stock LÖVE 11.5 with
 LuaJIT from launch through exit. The **2.146094×** ratio meets the 2× target
-in this capture. All 26 metrics, rendered checkpoints and all 176 campaign
+in this capture. The current ZX01 target still needs a new seven-pair run.
+All 26 metrics, rendered checkpoints and all 176 campaign
 final boards passed validation. The separate execution replay recorded
 407,595 compiled closure entries across 704 entered bodies out of 2,931
 linked bodies, with zero interpreted entries. Host/provider calls and
 unentered bodies are outside that proof.
 
-| Separate campaign phase, median ms |    ZX01 |   LÖVE |
+| Separate campaign phase, median ms |    ZX04 |   LÖVE |
 | ---------------------------------- | ------: | -----: |
 | Board setup                        |  44.313 |  9.773 |
 | Actions                            | 118.180 | 29.315 |
 | Encoding                           |  49.548 |  8.114 |
 
 Actions remain the largest absolute game-logic gap. The uninstrumented
-campaign takes 340.516 ms on ZX01 and 213.230 ms on LÖVE. Phase measurements
+campaign takes 340.516 ms on ZX04 and 213.230 ms on LÖVE. Phase measurements
 belong to a separate instrumented replay and cannot be summed into the
 rendered score. Subtracting measured move-write spans from each rendered
 launch gives a **1.534938× diagnostic ratio**, retaining other I/O, startup,
@@ -36,19 +37,15 @@ cross-batch differences do not isolate one compiler optimization.
 
 ## cleverWASM
 
-The [17 December capture](suites/cleverwasm-current-20261217.md) newly measured
-76 of 162 pinned inputs. Each side has 20 verified warm samples per paired
-workload. The geometric mean of ZX01 time divided by cleverWASM time is
-**199.91×** for warm medians and **191.82×** for p95. All 76 favor cleverWASM.
-The original fixed 65 alone measure **198.36×**; do not compare the larger
-76-input aggregate with a historical 65-input aggregate as though their scope
-were identical.
+The [full 17 December run](suites/cleverwasm-full162-20261217.md) attempted all
+162 inputs. Of those, 152 produced complete pairs with 20 warm samples per
+engine. All 152 favored cleverWASM. The geometric mean of ZX04 time divided by
+cleverWASM time was **219.18×** for medians and **213.50×** for p95. The ten
+unpaired inputs remain in the report with their failure reasons.
 
-All 76 separate ZX01 profiles recorded zero interpreted entries. The ZX01
-path translates the original Wasm through WABT into the C99 guest adapter and
-LLVM AOT; cleverWASM JITs the original Wasm. These are warm exported calls,
-not startup or application frame rate. Another 84 inputs were not remeasured
-and two interrupted builds remain unknown. Their current timing arrays are empty.
+The archived Ziran build translated Wasm through WABT and the C99 guest adapter
+before LLVM AOT compilation. cleverWASM used its JIT on the original Wasm.
+These measurements cover warm exported calls only.
 
 ## WASM-4
 

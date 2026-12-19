@@ -314,9 +314,7 @@ export function buildNatives(
       // must link the bundled 16-bit PCRE2 just like the native builds.
       path.join(root, "src/pcre2.c")
     ]
-      .map((name) =>
-        name.endsWith(".c") ? name : path.join(root, `src/zx/${name}.c`)
-      )
+      .map((name) => (name.endsWith(".c") ? name : path.join(root, `src/zx/${name}.c`)))
       .filter(
         (file) => !natives.sources.some((source) => path.resolve(source) === file)
       );
@@ -329,7 +327,8 @@ export function buildNatives(
       // Ask the actual SDK compile which headers it used. Keep depfiles out
       // of the checkout and collect each translation unit on stdout.
       ...(mode === "prepare" ? ["-MMD", "-MF", "-", "-MT", "zx"] : []),
-      mode === "1" ? "-O0" : "-O2",
+      // Asyncify can expand unoptimized functions past WebKit’s 50,000-local limit.
+      mode === "1" ? (asyncify ? "-O1" : "-O0") : "-O2",
       ...(preview ? ["-sASSERTIONS=0", "-DZIRAN_WEB_PREVIEW"] : []),
       "-Wall",
       "-Wextra",

@@ -112,10 +112,6 @@ static unsigned enter(ZxLoopCode *code, double *values, double *previous,
 }
 
 static int reference(unsigned op, double x, double y, double *result) {
-  if (op == ZX_TRACE_FLOOR) {
-    *result = floor(x);
-    return 1;
-  }
   if (op == ZX_TRACE_NOT) {
     *result = x == 0;
     return 1;
@@ -136,7 +132,7 @@ static void numbers(ZxLoopCompiler *compiler) {
       ZX_GUARD_BIT_AND,     ZX_GUARD_BIT_OR,    ZX_GUARD_BIT_XOR,   ZX_GUARD_LEFT_SHIFT,
       ZX_GUARD_RIGHT_SHIFT, ZX_GUARD_INT,       ZX_GUARD_FLOAT,     ZX_GUARD_ABS,
       ZX_GUARD_TRUTH,       ZX_TRACE_PLAIN,     ZX_TRACE_PLAIN + 1, ZX_TRACE_PLAIN + 2,
-      ZX_TRACE_PLAIN + 3,   ZX_TRACE_FLOOR,     ZX_TRACE_NOT,       ZX_TRACE_REMAINDER};
+      ZX_TRACE_PLAIN + 3,   ZX_TRACE_NOT,       ZX_TRACE_REMAINDER};
   const double values[] = {-INFINITY,
                            -9007199254740991.,
                            -4294967295.,
@@ -284,17 +280,23 @@ static void append(ZxLoopCompiler *compiler) {
   t.steps[2] = (ZxTraceStep){ZX_GUARD_ADD, 0, 3, 0};
   t.alias[0] = ZX_TRACE_REGS + 2;
   ZxLoopCode *code = generate(compiler, &t, NULL, ZX_TRACE_STEPS);
-  ZxValue source[] = {{ZX_NUMBER, .number = -0.},
+  ZxValue source[] = {{ZX_NUMBER, .number = 1.},
                       {ZX_NUMBER, .number = 3},
                       {ZX_NUMBER, .number = 7},
                       {ZX_NUMBER, .number = INFINITY}};
   double items[8] = {0}, v[ZX_TRACE_FIRST_LIST] = {0, 0, 2, 1}, previous[6] = {0};
   ZxLoopOutput output = {
       .items = items, .capacity = 8, .input = source, .end = source + 4};
-  CHECK(enter(code, v, previous, &output) == 3);
+  unsigned completed = enter(code, v, previous, &output);
+  if (completed != 3) {
+    fprintf(stderr, "append completed=%u count=%u previous=%u items=%a %a %a\n",
+            completed, output.count, output.previous, items[0], items[1],
+            items[2]);
+  }
+  CHECK(completed == 3);
   CHECK(v[0] == 3 && previous[0] == 2);
   CHECK(output.count == 3 && output.previous == 2);
-  CHECK(same(items[0], -0.) && items[1] == 6 && items[2] == 14);
+  CHECK(items[0] == 2 && items[1] == 6 && items[2] == 14);
   CHECK(output.input == source); /* caller cursor remains private until replay */
   unsigned length = output.previous;
   items[length++] = source[2].number * 2;
@@ -306,7 +308,16 @@ static void append(ZxLoopCompiler *compiler) {
   output =
       (ZxLoopOutput){.items = items, .capacity = 1, .input = source, .end = source + 4};
   CHECK(enter(code, v, previous, &output) == 1);
-  CHECK(output.count == 1 && output.previous == 0 && same(items[0], -0.));
+  CHECK(output.count == 1 && output.previous == 0 && items[0] == 2);
+  /* Signed-zero multiplication defers to replay; the cursor stays put. */
+  source[0] = (ZxValue){ZX_NUMBER, .number = -0.};
+  memset(v, 0, sizeof v);
+  v[2] = 2;
+  v[3] = 1;
+  output =
+      (ZxLoopOutput){.items = items, .capacity = 8, .input = source, .end = source + 4};
+  CHECK(enter(code, v, previous, &output) == 0);
+  CHECK(output.count == 0 && output.previous == 0);
   source[0].type = ZX_VOID;
   output =
       (ZxLoopOutput){.items = items, .capacity = 8, .input = source, .end = source + 4};

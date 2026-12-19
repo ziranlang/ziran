@@ -955,13 +955,48 @@ static char *directory_of(C99 *c, const char *path) {
   return source_text(&c->frontend->arena, path, (size_t)(slash - path));
 }
 
+/* Quoted includes reach sibling directories with "..", and every recorded
+   header name must stay traversal-free, so collapse the join lexically.
+   Module paths resolve their symlinks before reaching this file, which is
+   what makes the collapse name the same file the preprocessor opens. */
+static char *collapse_include(Arena *arena, const char *dir, const char *spelling) {
+  char *joined = package_path(arena, dir, spelling), *path, *save;
+  host_normalize(joined);
+  size_t root = host_root_length(joined), length = root;
+  path = source_alloc(arena, strlen(joined) + 2);
+  memcpy(path, joined, root);
+  for (char *part = strtok_r(joined + root, "/", &save); part;
+       part = strtok_r(NULL, "/", &save)) {
+    if (!strcmp(part, ".")) {
+      continue;
+    }
+    if (!strcmp(part, "..")) {
+      while (length > root && path[length - 1] != '/') {
+        length--;
+      }
+      if (length > root) {
+        length--;
+      }
+      continue;
+    }
+    if (length > root) {
+      path[length++] = '/';
+    }
+    size_t n = strlen(part);
+    memcpy(path + length, part, n);
+    length += n;
+  }
+  path[length] = 0;
+  return path;
+}
+
 /* Reads and lexes an included file, appending its tokens to the scan source. */
 static char *include_source(C99 *c, const char *spelling, size_t line, const char *from,
                             int angle, const char **resolved) {
   Arena *arena = &c->frontend->arena;
   const char *root = c->frontend->compiler_root;
   if (!angle) {
-    const char *relative = package_path(arena, directory_of(c, from), spelling);
+    const char *relative = collapse_include(arena, directory_of(c, from), spelling);
     char *text = read_file(c, relative);
     if (text) {
       *resolved = relative;

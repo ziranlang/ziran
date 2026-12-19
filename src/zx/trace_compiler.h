@@ -212,7 +212,7 @@ static inline void zx_loop_open(ZxLoopCompiler *compiler) {
   if (!worker->library) {
     zx_error("requested ZX01 LLVM compiler %s: %s", path, dlerror());
   }
-  worker->generate = (ZxGuestCompile)dlsym(worker->library, "zx_loop_compile");
+  worker->generate = (ZxGuestCompile)dlsym(worker->library, "zx_guest_compile");
   if (!worker->generate) {
     zx_error("requested ZX01 LLVM compiler entry: %s", dlerror());
   }

@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="assets/benchmarks.css?v=1b33add5b198" />
-    <script defer src="assets/benchmarks.js?v=3bec6659af5a"></script>
+    <script defer src="assets/benchmarks.js?v=fbfce80be38c"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -362,7 +362,7 @@
             <p id="phase-summary"></p>
             <p>
               Native code still has to look up rules and check the types of board cells.
-              ZX01 checks array bounds once for a run of consecutive cells. It still
+              Ziran checks array bounds once for a run of consecutive cells. It still
               calls small functions to classify tiles and decodes the board again when
               encoding a final state.
             </p>
@@ -413,7 +413,7 @@
             <h2 id="history-heading">Run history · Linux</h2>
             <p class="muted">
               Each batch uses seven pairs per test. Times are medians. A ratio above 1×
-              favors Ziran. All runs used ZX01 and Shovey 0.6.180. Select a time for the
+              favors Ziran. These runs used Shovey 0.6.180. Select a time for the
               raw report. The 176-level replay times game logic separately from
               rendering. Download a campaign breakdown to compare setup, moves and
               encoding across batches. Save costs vary across runs. Every pair counts
@@ -524,18 +524,20 @@
           <p id="gui-status" role="status">Loading GUI measurements…</p>
           <div id="gui-timeline" hidden>
             <h3>Progress over time</h3>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Run</th>
-                  <th scope="col">Commit</th>
-                  <th scope="col">Apps</th>
-                  <th scope="col">Failures</th>
-                  <th scope="col">Notes</th>
-                </tr>
-              </thead>
-              <tbody id="gui-runs"></tbody>
-            </table>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Run</th>
+                    <th scope="col">Commit</th>
+                    <th scope="col">Apps</th>
+                    <th scope="col">Failures</th>
+                    <th scope="col">Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="gui-runs"></tbody>
+              </table>
+            </div>
             <div id="gui-charts" class="gui-charts"></div>
           </div>
           <div id="gui-apps"></div>

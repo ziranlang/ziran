@@ -10,7 +10,7 @@
   },
   "speedup": 2.1460943740887433,
   "verdict": "met",
-  "configuration": "zx01-aot",
+  "configuration": "zx04-aot",
   "matches_production_format": true
  },
  "application": {
@@ -40,7 +40,7 @@
  },
  "participants": {
   "zx": {
-   "label": "Ziran love module (ZX01 image, compiled by ziran-run)",
+   "label": "Ziran love module (ZX04 image, compiled by ziran-run)",
    "execution": {
     "scope": "separate untimed replay, root runtime closure entries",
     "tier": "compiled",
@@ -3924,7 +3924,7 @@
    ".kanban/done/shovey-web-guide-ci.txt": "2d94f4f450dce94089b1138521cce4f75710749bef8c4f953c0fe4c1ea811062",
    ".kanban/done/shovey-web-runtime-load.txt": "d527d4c9ca930da3850afecab3524485b95f340aa4711fc492fb801d857f3e5b",
    ".kanban/done/shovey-windows-theme.txt": "194ea5b4cf5cc1c67bf0b6aee1c53cd509d396b2bb270aed3ae13f5733bff1f8",
-   ".kanban/done/shovey-zx01-player.txt": "ef68fe90bfab99f69ef25761871433326e893dcbdce9a1762244a8535386e219",
+   ".kanban/done/shovey-zx04-player.txt": "ef68fe90bfab99f69ef25761871433326e893dcbdce9a1762244a8535386e219",
    ".kanban/done/web-shadow-rewards.txt": "c580fe449d06e1fcfa6e93dccb3988e008b0ef7d1242b75d1d69b41458682376",
    ".kanban/in_progress/android-edition-split.txt": "39a16da0b5224129051692070c3eea45e76badde4b4acd3c200fb0a729a3de67",
    ".kanban/in_progress/public-game-title.txt": "3dac6b38ed5a9a498088250e1723e3c14a182377fbfcbcff239d6fd6486162be",
@@ -30489,7 +30489,7 @@
  "artifacts": {
   "zx": {
    "image": {
-    "format": "ZX01",
+    "format": "ZX04",
     "bytes": 8284796,
     "sha256": "ca9dc4fae60407b4fa0138b326dc9457a9a42e32fd0d6b3870aee460ff8e4698"
    },
@@ -30507,7 +30507,7 @@
     "sha256": "f02229bf2b57c855ab9a95426beabc3709aa3dd41b8eeefd2b6195143ecce729"
    },
    "bench_image": {
-    "format": "ZX01",
+    "format": "ZX04",
     "bytes": 8350236,
     "sha256": "3295df8541fae30197023043232984be700df923d5736dfd4eac1c0c0d47ec41",
     "note": "instrumented entry compiled by the same production compiler; runs use the production runtime bundle and assets"

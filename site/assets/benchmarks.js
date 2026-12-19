@@ -38,7 +38,7 @@ const suites = {
   },
   shovey: {
     key: "love",
-    title: "Shovey · ZX01",
+    title: "Shovey",
     intro: "Classic 1 · Startup, gameplay and memory"
   },
   wasm4: {
@@ -1289,7 +1289,7 @@ function validateGameSeries(run, reference, metrics, side, index) {
 
 // Never reuse another build’s reference. Compute the verdict in the harness’s
 // integer microseconds before rounding anything for display.
-function gameScore(data, metrics) {
+function gameScore(data, metrics, format) {
   const checks = data.validation?.checks;
   const runs = data.scenarios?.[0]?.runs;
   const metric = metrics.get("process_ms");
@@ -1312,11 +1312,11 @@ function gameScore(data, metrics) {
     metric.lowerIsBetter !== true ||
     !Number.isFinite(Date.parse(data.measured)) ||
     !checks.end_state?.checkpoint_sha256 ||
-    score?.configuration !== "zx01-aot" ||
+    score?.configuration !== `${format.toLowerCase()}-aot` ||
     score.metric !== "process_ms" ||
     score.matches_production_format !== true ||
-    artifacts?.image?.format !== "ZX01" ||
-    artifacts.bench_image?.format !== "ZX01" ||
+    artifacts?.image?.format !== format ||
+    artifacts.bench_image?.format !== format ||
     !/^[0-9a-f]{64}$/.test(artifacts.aot?.bench_sha256) ||
     artifacts.runtime_files?.["program.so"]?.sha256 !== artifacts.aot.bench_sha256 ||
     profile?.cpu?.program_sha256 !== artifacts.aot.bench_sha256 ||
@@ -1395,7 +1395,11 @@ function gameScore(data, metrics) {
   return times;
 }
 
-const gameNames = { zx: "ZX01", love: "LÖVE" };
+// Only the byte-exact 17 December report predates the format rename.
+// Never relabel a capture or change the parent digest on its phase report.
+const archivedShovey =
+  "d643d8846984608576750de1d4e5f9dc46f26ba0db8cd415a4a0836be2f1d2d8";
+const gameNames = { zx: "Ziran", love: "LÖVE" };
 
 function raceBars(title, values, format, showWinner = true) {
   const chart = element("figure", "", "race");
@@ -1730,7 +1734,7 @@ function gameBreakdown(runs) {
   };
 }
 
-function showGameProfile(data) {
+function showGameProfile(data, format) {
   const runs = data.scenarios[0].runs;
   const pairs = runs.zx.length;
   const game = data.validation.checks.end_state;
@@ -1762,7 +1766,9 @@ function showGameProfile(data) {
       throw new Error(`Missing verified measurements for ${metric.name}`);
     }
   }
-  const times = gameScore(data, metrics);
+  const times = gameScore(data, metrics, format);
+  byId("suite").textContent =
+    format === "ZX01" ? "Shovey · ZX01" : "Shovey · Archived ZX04 result";
   const campaignTimes = showCampaign(data.campaign_replay, pairs);
   const winner = times.zx === times.love ? null : times.zx < times.love ? "zx" : "love";
   const ratio = Math.max(times.zx, times.love) / Math.min(times.zx, times.love);
@@ -1896,7 +1902,7 @@ function showGameProfile(data) {
   const stock = data.participants.love;
   const version = stock.version.replace(/^LOVE /, "LÖVE ").split(" (")[0];
   byId("platform-note").textContent =
-    `${measurementDate(data.measured)} · Linux · ZX01 AOT vs ${version} + LuaJIT`;
+    `${measurementDate(data.measured)} · Linux · ${format} AOT vs ${version} + LuaJIT`;
   const totalWrites = (run) => run.moves_ms.reduce((sum, move) => sum + move.write, 0);
   const writes = engines.map((key) => median(runs[key].map(totalWrites)));
   const remaining = engines.map((key) =>
@@ -1937,17 +1943,17 @@ function showGameProfile(data) {
       "Validation",
       `${2 * pairs} matching runs · ${game.moves} moves · ${game.result_frames} result frames · identical save bytes`
     ],
-    ["Ziran", `ZX01 with ahead-of-time compilation${build}`],
+    ["Ziran", `${format} with ahead-of-time compilation${build}`],
     [
       "Untimed replay",
       `${zx.execution.compiled.toLocaleString("en-US")} compiled calls · ${zx.execution.interpreted} interpreted calls`
     ],
     [
-      "ZX01 build",
+      `${format} build`,
       `${artifact.build_seconds.toFixed(1)} s for the production player · ${artifact.aot.bench_package_seconds.toFixed(1)} s to package the instrumented image. Both are outside the game timer.`
     ],
     [
-      "ZX01 heap replay",
+      `${format} heap replay`,
       `${heap.allocated_objects.toLocaleString("en-US")} objects allocated · ${heap.collections} collections · ${displayTime(heap.gc_ns / 1e6)} total pause time · ${displayTime(heap.longest_gc_ns / 1e6)} longest pause`
     ],
     ["Stock player", `${version} · ${data.host.stock_lua}`],
@@ -1975,7 +1981,7 @@ function showGameProfile(data) {
   result.hidden = graph.hidden = false;
 }
 
-function showApplication(data) {
+function showApplication(data, reportHash) {
   if (
     data.validation?.passed !== true ||
     data.validation?.comparisonComputed !== true ||
@@ -1987,7 +1993,7 @@ function showApplication(data) {
   ) {
     throw new Error("Invalid application measurement");
   }
-  showGameProfile(data);
+  showGameProfile(data, reportHash === archivedShovey ? "ZX04" : "ZX01");
   for (const metric of data.metrics) {
     const details = element("details");
     const summary = element("summary");
@@ -2112,6 +2118,8 @@ async function select(id, platform, kind) {
   }
   byId("comparison").dataset.comparison = id;
   byId("suite").textContent = title;
+  byId("runtime-heading").querySelector(".zx").textContent =
+    kind === "applications" ? gameNames.zx : labels.zx;
   byId("intro").textContent = intro;
   byId("opponent").textContent = labels[key];
   byId("opponent").className = key;
@@ -2178,7 +2186,7 @@ async function select(id, platform, kind) {
       `${platformTitle}${data.platform?.execution === "browser" ? " · Browser execution" : ""} · ${data.device || data.platform?.device || data.cpu || data.host?.cpu || "See run details below"}`;
     if (kind === "applications") {
       showCampaignPhases(data, phases, reportHash);
-      showApplication(data);
+      showApplication(data, reportHash);
     } else {
       show(data, key);
     }
@@ -2288,13 +2296,17 @@ fromLocation();
 const GUI_SLOTS = ["counter", "account-forms", "diary", "practice", "breeze"];
 
 function guiMs(value) {
-  if (value === null || value === undefined) return "—";
+  if (value === null || value === undefined) {
+    return "—";
+  }
   const digits = value >= 100 ? 1 : value >= 10 ? 2 : 3;
   return `${value.toFixed(digits)} ms`;
 }
 
 function guiMiB(value) {
-  if (value === null || value === undefined) return "—";
+  if (value === null || value === undefined) {
+    return "—";
+  }
   return `${(value / 1048576).toFixed(2)} MiB`;
 }
 
@@ -2309,15 +2321,13 @@ function guiRunDate(iso) {
     : date.toLocaleString(undefined, {
         year: "numeric",
         month: "short",
-        day: "numeric",
+        day: "numeric"
       });
 }
 
 function guiTableCell(values) {
   const cell = element("td");
-  const parts = (values || []).filter(
-    (value) => value !== null && value !== undefined
-  );
+  const parts = (values || []).filter((value) => value !== null && value !== undefined);
   if (!parts.length) {
     cell.append(element("span", "—", "muted"));
     return cell;
@@ -2345,7 +2355,11 @@ function guiMetricRows(app) {
     guiRow("Cold start · first frame", [
       guiTableCell([cold(current)]),
       guiTableCell([cold(baseline)]),
-      guiTableCell([web?.cold_start_first_frame_ms?.median == null ? null : guiMs(web.cold_start_first_frame_ms.median)]),
+      guiTableCell([
+        web?.cold_start_first_frame_ms?.median == null
+          ? null
+          : guiMs(web.cold_start_first_frame_ms.median)
+      ])
     ])
   );
   const framesCell = (frames) => {
@@ -2361,7 +2375,7 @@ function guiMetricRows(app) {
     guiRow("Steady frames p50 · p90 · p99", [
       framesCell(current?.frames),
       framesCell(baseline?.frames),
-      framesCell(web?.frames),
+      framesCell(web?.frames)
     ])
   );
   const latencyRow = (label, pick) =>
@@ -2369,7 +2383,7 @@ function guiMetricRows(app) {
       guiRow(label, [
         guiTableCell([pick(current)]),
         guiTableCell([pick(baseline)]),
-        guiTableCell([pick(web)]),
+        guiTableCell([pick(web)])
       ])
     );
   const latency = (entry, key) =>
@@ -2385,7 +2399,7 @@ function guiMetricRows(app) {
       guiRow(label, [
         guiTableCell([current?.[key] == null ? null : guiMiB(current[key] * scale)]),
         guiTableCell([baseline?.[key] == null ? null : guiMiB(baseline[key] * scale)]),
-        guiTableCell([web?.[key] == null ? null : guiMiB(web[key] * scale)]),
+        guiTableCell([web?.[key] == null ? null : guiMiB(web[key] * scale)])
       ])
     );
   bytesRow("Peak RSS", "peak_rss_kib", 1024);
@@ -2394,17 +2408,23 @@ function guiMetricRows(app) {
     ["scroll", "Scroll phase p50 · p90"],
     ["typing", "Typing phase p50 · p90"],
     ["animation", "Animation phase p50 · p90"],
-    ["start-idle", "Start idle p50 · p90"],
+    ["start-idle", "Start idle p50 · p90"]
   ];
   for (const [key, label] of phases) {
     const cellFor = (entry) => {
       const stats = entry?.[`${key}_frames`];
-      if (!stats) return guiTableCell(null);
+      if (!stats) {
+        return guiTableCell(null);
+      }
       const cell = guiTableCell([stats.p50_ms, stats.p90_ms].map(guiMs));
       cell.append(element("span", ` (n = ${stats.frames})`, "muted"));
       return cell;
     };
-    if (current?.[`${key}_frames`] || baseline?.[`${key}_frames`] || web?.[`${key}_frames`]) {
+    if (
+      current?.[`${key}_frames`] ||
+      baseline?.[`${key}_frames`] ||
+      web?.[`${key}_frames`]
+    ) {
       rows.push(guiRow(label, [cellFor(current), cellFor(baseline), cellFor(web)]));
     }
   }
@@ -2412,7 +2432,9 @@ function guiMetricRows(app) {
 }
 
 function guiSessionNote(entry, variant) {
-  if (!entry) return "—";
+  if (!entry) {
+    return "—";
+  }
   const bits = [];
   if (entry.sessions !== undefined) {
     bits.push(`${entry.sessions} ${variant === "web" ? "visits" : "sessions"}`);
@@ -2434,7 +2456,7 @@ function guiAppSection(meta, run, allRuns) {
     "Measurement",
     "Native · current",
     `Native · baseline ${guiSha(run.baseline_commit)}`,
-    "Web · Chromium",
+    "Web · Chromium"
   ]) {
     const th = element("th", label);
     th.scope = "col";
@@ -2444,7 +2466,9 @@ function guiAppSection(meta, run, allRuns) {
   const tbody = element("tbody");
   tbody.append(...guiMetricRows(app));
   table.append(thead, tbody);
-  wrap.append(table);
+  const scroll = element("div", "", "table-wrap");
+  scroll.append(table);
+  wrap.append(scroll);
   const counts = element("p", "", "muted gui-counts");
   counts.append(
     `Native current: ${guiSessionNote(app.native?.current, "native")} · baseline: ${guiSessionNote(
@@ -2455,7 +2479,7 @@ function guiAppSection(meta, run, allRuns) {
   wrap.append(counts);
   const failures = [
     ...(run.failures || []).filter((failure) => failure.app === meta.id),
-    ...(app.failures || []),
+    ...(app.failures || [])
   ];
   if (failures.length) {
     const details = element("details", "", "gui-failures");
@@ -2470,7 +2494,7 @@ function guiAppSection(meta, run, allRuns) {
       const item = element("li");
       const scope = [
         failure.variant,
-        failure.session ? `session ${failure.session}` : "",
+        failure.session ? `session ${failure.session}` : ""
       ]
         .filter(Boolean)
         .join(", ");
@@ -2489,11 +2513,14 @@ function guiAppSection(meta, run, allRuns) {
       const pastApp = past.apps?.[meta.id];
       const pastFailures = [
         ...(past.failures || []).filter((failure) => failure.app === meta.id),
-        ...(pastApp?.failures || []),
+        ...(pastApp?.failures || [])
       ];
       const item = element("p");
       item.append(
-        element("strong", `${guiRunDate(past.measured)} · commit ${guiSha(past.commit)}`)
+        element(
+          "strong",
+          `${guiRunDate(past.measured)} · commit ${guiSha(past.commit)}`
+        )
       );
       item.append(` — ${guiSessionNote(pastApp?.native?.current, "native")}`);
       if (pastFailures.length) {
@@ -2502,7 +2529,7 @@ function guiAppSection(meta, run, allRuns) {
           const entry = element("li");
           const scope = [
             failure.variant,
-            failure.session ? `session ${failure.session}` : "",
+            failure.session ? `session ${failure.session}` : ""
           ]
             .filter(Boolean)
             .join(", ");
@@ -2522,10 +2549,14 @@ function guiAppSection(meta, run, allRuns) {
 }
 
 function guiNiceMax(value) {
-  if (!Number.isFinite(value) || value <= 0) return 1;
+  if (!Number.isFinite(value) || value <= 0) {
+    return 1;
+  }
   const power = 10 ** Math.floor(Math.log10(value));
   for (const step of [1, 2, 5, 10]) {
-    if (step * power >= value) return step * power;
+    if (step * power >= value) {
+      return step * power;
+    }
   }
   return 10 * power;
 }
@@ -2549,13 +2580,19 @@ function guiChart(runs, read, caption) {
     role: "img",
     "aria-label": caption,
     tabindex: 0,
-    class: "gui-plot",
+    class: "gui-plot"
   });
   for (let tick = 0; tick <= 4; tick += 1) {
     const value = (max * tick) / 4;
     const ly = y(value);
     svg.append(
-      svgNode("line", { x1: margin.l, x2: margin.l + innerW, y1: ly, y2: ly, class: "chart-axis" })
+      svgNode("line", {
+        x1: margin.l,
+        x2: margin.l + innerW,
+        y1: ly,
+        y2: ly,
+        class: "chart-axis"
+      })
     );
     const label = svgNode(
       "text",
@@ -2582,14 +2619,19 @@ function guiChart(runs, read, caption) {
     const seriesClass = `gui-s${slot + 1}`;
     let start = null;
     const flush = (end) => {
-      if (start === null) return;
+      if (start === null) {
+        return;
+      }
       const points = [];
       for (let i = start; i <= end; i += 1) {
         points.push(`${xs[i]},${y(read[i].values[slot])}`);
       }
       if (points.length > 1) {
         svg.append(
-          svgNode("polyline", { points: points.join(" "), class: `gui-line ${seriesClass}` })
+          svgNode("polyline", {
+            points: points.join(" "),
+            class: `gui-line ${seriesClass}`
+          })
         );
       }
       start = null;
@@ -2599,19 +2641,23 @@ function guiChart(runs, read, caption) {
       if (value === null) {
         flush(i - 1);
       } else {
-        if (start === null) start = i;
+        if (start === null) {
+          start = i;
+        }
         flush(i);
       }
     }
     flush(runs.length - 1);
     for (let i = 0; i < runs.length; i += 1) {
       const value = read[i].values[slot];
-      if (value === null) continue;
+      if (value === null) {
+        continue;
+      }
       const dot = svgNode("circle", {
         cx: xs[i],
         cy: y(value),
         r: 4.5,
-        class: `gui-dot ${seriesClass}`,
+        class: `gui-dot ${seriesClass}`
       });
       dot.append(svgNode("title", {}, `${read[i].names[slot]}: ${guiMs(value)}`));
       svg.append(dot);
@@ -2621,7 +2667,7 @@ function guiChart(runs, read, caption) {
     y1: margin.t,
     y2: height - margin.b,
     class: "gui-crosshair",
-    "aria-hidden": "true",
+    "aria-hidden": "true"
   });
   crosshair.setAttribute("visibility", "hidden");
   svg.append(crosshair);
@@ -2673,7 +2719,9 @@ function guiChart(runs, read, caption) {
     const px = ((event.clientX - bounds.left) / bounds.width) * width;
     let best = 0;
     for (let i = 1; i < xs.length; i += 1) {
-      if (Math.abs(xs[i] - px) < Math.abs(xs[best] - px)) best = i;
+      if (Math.abs(xs[i] - px) < Math.abs(xs[best] - px)) {
+        best = i;
+      }
     }
     show(best);
   });
@@ -2681,9 +2729,13 @@ function guiChart(runs, read, caption) {
   svg.addEventListener("keydown", (event) => {
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
-      const next = event.key === "ArrowLeft" ? (index ?? runs.length) - 1 : (index ?? -1) + 1;
-      if (next >= 0 && next < runs.length) show(next);
-      else hide();
+      const next =
+        event.key === "ArrowLeft" ? (index ?? runs.length) - 1 : (index ?? -1) + 1;
+      if (next >= 0 && next < runs.length) {
+        show(next);
+      } else {
+        hide();
+      }
     } else if (event.key === "Escape") {
       hide();
     }
@@ -2726,11 +2778,14 @@ async function guiLoad() {
     const commit = element("td");
     commit.append(guiSha(run.commit));
     if (run.baseline_commit) {
-      commit.append(element("span", ` vs baseline ${guiSha(run.baseline_commit)}`, "muted"));
+      commit.append(
+        element("span", ` vs baseline ${guiSha(run.baseline_commit)}`, "muted")
+      );
     }
     const appCount = Object.keys(run.apps || {}).length;
     const measured = element("td", `${appCount} apps`);
-    const appFailures = (run.failures || []).length +
+    const appFailures =
+      (run.failures || []).length +
       Object.values(run.apps || {}).reduce(
         (sum, app) => sum + (app.failures || []).length,
         0
@@ -2751,14 +2806,14 @@ async function guiLoad() {
       const median = run.apps?.[id]?.native?.current?.cold_start_ms?.median;
       return median == null ? null : median;
     }),
-    names,
+    names
   }));
   const frameRead = data.runs.map((run) => ({
     values: GUI_SLOTS.map((id) => {
       const p50 = run.apps?.[id]?.native?.current?.frames?.p50_ms;
       return p50 == null ? null : p50;
     }),
-    names,
+    names
   }));
   const legend = element("p", "", "gui-legend");
   GUI_SLOTS.forEach((id, slot) => {
@@ -2770,14 +2825,24 @@ async function guiLoad() {
   });
   charts.append(
     legend,
-    guiChart(data.runs, coldRead, "Cold start to first frame · native current · median per run"),
-    guiChart(data.runs, frameRead, "Steady frame interval p50 · native current · median per run")
+    guiChart(
+      data.runs,
+      coldRead,
+      "Cold start to first frame · native current · median per run"
+    ),
+    guiChart(
+      data.runs,
+      frameRead,
+      "Steady frame interval p50 · native current · median per run"
+    )
   );
 
   const appsHolder = byId("gui-apps");
   const sections = [];
   for (const meta of data.apps || []) {
-    if (!data.runs.at(-1).apps?.[meta.id]) continue;
+    if (!data.runs.at(-1).apps?.[meta.id]) {
+      continue;
+    }
     sections.push(guiAppSection(meta, data.runs.at(-1), data.runs));
   }
   appsHolder.replaceChildren(...sections);

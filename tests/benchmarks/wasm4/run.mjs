@@ -365,9 +365,11 @@ try {
   );
   const script = build();
   const image = fs.readFileSync(path.join(work, "bench.zx"));
+  // Mirror zx_image_is_current in src/zx/image.h: revisions 1 and 2 are both
+  // current, and rev-2 images carry public type descriptors.
   if (
     image.subarray(0, 4).toString() !== "ZX01" ||
-    image.readUInt32LE(4) !== 1 ||
+    ![1, 2].includes(image.readUInt32LE(4)) ||
     image.readUInt32LE(8) !== image.length ||
     image.readUInt32LE(12) !== 0
   ) {

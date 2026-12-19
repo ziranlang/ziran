@@ -20,6 +20,11 @@ grep -Eq 'sitofp i32 %tag[0-9]+ to double' "$work/kind.ll"
 ./build/ziran-compile package "$work/kind.zx" -o "$work/kind-app"
 timeout 60 ./build/ziran-run --config "$work/kind-app/launch.json"
 
+./build/ziran-compile build tests/zxv/trace_stores.c -o "$work/trace-stores.zx"
+timeout 15 ./build/ziran-run "$work/trace-stores.zx"
+./build/ziran-compile package "$work/trace-stores.zx" -o "$work/trace-stores-app"
+timeout 15 ./build/ziran-run --config "$work/trace-stores-app/launch.json"
+
 ./build/ziran-compile build tests/zxv/entries.c -o "$work/entries.zx"
 timeout 60 ./build/ziran-run "$work/entries.zx"
 ./build/ziran-compile inspect "$work/entries.zx" --details > "$work/entries.json"

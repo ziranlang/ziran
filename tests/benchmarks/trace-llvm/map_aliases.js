@@ -25,6 +25,15 @@ function main() {
   ]);
   count(keys, second);
   print(second.get("a"), second.get("b"), second.get("c"));
+  // The kernel compiles asynchronously while the batches above run.
+  // Identical repeats after publication give the compiled entry its
+  // workload without sleeps, forced compilation or unrelated warm-ups,
+  // the same solution the replay case documents.
+  for (let round = 0; round < 16; round++) {
+    const again = new Map([["a", 7], ["b", -3], ["c", 11]]);
+    count(keys, again);
+    print(again.get("a"), again.get("b"), again.get("c"));
+  }
   // A late coercion mutates the same aliased slot and must run exactly once.
   let effects = 0;
   first.set("b", {

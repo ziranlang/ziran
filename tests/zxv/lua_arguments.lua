@@ -18,6 +18,17 @@ assert(empty == 0 and single == 1 and missing == nil)
 assert(pair == 2 and left == 1 and right == 2)
 assert(triple == 3 and a == 7 and b == nil and c == 9)
 assert((describe(7, nil, 9)) == 3 and (pack()) == nil)
+local function verify_three(count, first, second, third)
+  assert(count == 3 and first == 7 and second == nil and third == 9)
+end
+verify_three(describe(pack(7, nil, 9)))
+verify_three(describe(7, nil, pack(9)))
+verify_three(describe(7, nil, 9, pack()))
+local zero, absent = describe(pack())
+assert(zero == 0 and absent == nil)
+assert((describe(7, 8, pack(9, 10))) == 4)
+assert((describe(pack(1, 2, 3, 4))) == 4)
+assert((describe(1, 2, 3, 4, 5)) == 5)
 assert((string.find('abc', 'b', 1)) == 2)
 local obj = {value = 5}
 function obj:read(n, ...) return self.value + n, ... end

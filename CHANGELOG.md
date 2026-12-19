@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep Lua binary chunks loadable by preserving their module and host-library
+  references, and allocate the loaded chunk's globals.
+
 - Materialize a fresh, unused rest spread directly as its final array while
   retaining variadic packs for partial spreads and converting applied absent
   elements to undefined.

@@ -121,28 +121,26 @@ static int relocate(Dump *dump, const ZxFunction *fn, ZxInstruction *op,
   case ZX_OP_GLOBAL_GET:
   case ZX_OP_GLOBAL_SET: {
     size_t which = op->op == ZX_OP_GLOBAL_GET ? 1 : 0;
-    if (a[which + 1] >= 1u << 30) {
-      /* A marked library slot: the reference stays absolute at module
-         zero, the host library every Lua runtime provides. */
-      a[which] = 0;
-      a[which + 1] -= 1u << 30;
-      return 1;
-    }
     if (a[which] == dump->module) {
       if (a[which + 1] >= dump->source->modules[dump->module].slots) {
         return 0;
       }
-      a[which] = module;
+      a[which] = encoding ? 0 : module;
       return 1;
     }
     /* Lua functions reach the bridge entries through the library module's
-       globals. The dump keeps that reference absolute at module zero and
-       marks the slot, so loading maps it onto the host library instead of
-       the loaded chunk's own module. */
-    if (a[which] || a[which + 1] >= dump->source->modules[0].slots) {
+       globals. The dump gives that module its own ordinary image module;
+       loading maps it back to absolute module zero. */
+    uint32_t library = encoding ? 0 : 1;
+    if (a[which] != (encoding ? 0 : 1) ||
+        a[which + 1] >= dump->source->modules[library].slots) {
       return 0;
     }
-    a[which + 1] += 1u << 30;
+    if (encoding) {
+      a[which] = 1;
+    } else {
+      a[which] = 0;
+    }
     return 1;
   }
   case ZX_OP_CLOSURE:
@@ -218,21 +216,41 @@ ZxValue lua_dump(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
       p->functions[index].captures != 1) {
     zx_error("unable to dump given function");
   }
-  if (p->function_count == UINT32_MAX) {
+  if (p->function_count > UINT32_MAX - 2) {
     zx_error("binary chunk is too large");
   }
   uint32_t module = p->functions[index].module;
-  ZxModule image_module = {.id = p->modules[module].id,
-                           .slots = p->modules[module].slots};
-  Dump dump = {
-      .source = p,
-      .chunk = {.modules = &image_module, .module_count = 1, .entry = -1, .view = -1},
-      .module = module,
-      .functions = new_map(p->function_count),
-      .strings = new_map(p->string_count)};
-  dump.chunk.functions = allocate(NULL, p->function_count + 1, sizeof *p->functions);
+  /* Module zero is the dumped Lua module; module one describes only the
+     host-library globals its code may reference. */
+  ZxModule image_modules[] = {p->modules[module], p->modules[0]};
+  image_modules[0].globals = NULL;
+  image_modules[0].export_count = 0;
+  image_modules[0].exports = NULL;
+  image_modules[1].globals = NULL;
+  image_modules[1].exports =
+      allocate(NULL, p->modules[0].export_count, sizeof *image_modules[1].exports);
+  memcpy(image_modules[1].exports, p->modules[0].exports,
+         p->modules[0].export_count * sizeof *image_modules[1].exports);
+  for (uint32_t i = 0; i < p->modules[0].export_count; i++) {
+    image_modules[1].exports[i].name = p->modules[0].exports[i].name;
+    image_modules[1].exports[i].descriptor = UINT32_MAX;
+  }
+  Dump dump = {.source = p,
+               .chunk = {.modules = image_modules,
+                         .module_count = 2,
+                         .entry = -1,
+                         .view = -1,
+                         .root = 0},
+               .module = module,
+               .functions = new_map(p->function_count),
+               .strings = new_map(p->string_count)};
+  dump.chunk.functions = allocate(NULL, p->function_count + 2, sizeof *p->functions);
   dump.chunk.strings = allocate(NULL, p->string_count, sizeof *p->strings);
-  int ok = string_ref(&dump, &image_module.id) && enqueue(&dump, index);
+  int ok = string_ref(&dump, &image_modules[0].id) &&
+           string_ref(&dump, &image_modules[1].id) && enqueue(&dump, index);
+  for (uint32_t i = 0; ok && i < image_modules[1].export_count; i++) {
+    ok = string_ref(&dump, &image_modules[1].exports[i].name);
+  }
   uint32_t done = 0;
   for (; ok && done < dump.chunk.function_count; done++) {
     ZxFunction *fn = &dump.chunk.functions[done];
@@ -241,13 +259,37 @@ ZxValue lua_dump(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
     fn->module = 0;
     ok = string_ref(&dump, &fn->name) && copy_code(&dump, fn, &p->functions[original]);
   }
-  /* A module initializer has no arguments or return value. Keep the dumped
-     prototype a callable function, including its Lua argument pack. */
-  uint32_t zero = 0;
-  ZxInstruction init[] = {{ZX_OP_UNDEFINED, 1, &zero}, {ZX_OP_RETURN, 1, &zero}};
-  image_module.init = dump.chunk.function_count++;
-  dump.chunk.functions[image_module.init] =
-      (ZxFunction){.name = image_module.id, .registers = 1, .length = 2, .code = init};
+  /* A module initializer has no arguments or return value. Give it one real
+     captured-local closure value so graph reachability keeps the dumped
+     prototype without manufacturing a caller that violates Lua capture
+     layout. The loader discards this initializer after decoding. */
+  uint32_t zero = 0, two = 2;
+  uint32_t cell_args[] = {0, 0};
+  uint32_t closure_args[] = {1, zero, 0};
+  uint32_t result_args[] = {two};
+  ZxInstruction init[] = {{ZX_OP_CELL_LOCAL, 2, cell_args},
+                          {ZX_OP_CLOSURE, 3, closure_args},
+                          {ZX_OP_UNDEFINED, 1, result_args},
+                          {ZX_OP_RETURN, 1, result_args}};
+  /* The host-library module needs its own ordinary initializer. It does not
+     need to retain the Lua prototype; the dumped module's initializer does. */
+  uint32_t library_args[] = {zero};
+  ZxInstruction library_init[] = {{ZX_OP_UNDEFINED, 1, library_args},
+                                  {ZX_OP_RETURN, 1, library_args}};
+  uint32_t library_init_index = dump.chunk.function_count++;
+  image_modules[1].init = library_init_index;
+  dump.chunk.functions[library_init_index] = (ZxFunction){.name = image_modules[1].id,
+                                                          .module = 1,
+                                                          .registers = 1,
+                                                          .length = 2,
+                                                          .code = library_init};
+  uint32_t init_index = dump.chunk.function_count++;
+  image_modules[0].init = init_index;
+  dump.chunk.functions[init_index] = (ZxFunction){.name = image_modules[0].id,
+                                                  .registers = 3,
+                                                  .locals = 1,
+                                                  .length = 4,
+                                                  .code = init};
   CompilerImage image =
       ok ? zx_encode_graph(&dump.chunk, NULL, zx_void()) : (CompilerImage){0};
   for (uint32_t i = 0; i < done; i++) {
@@ -261,6 +303,7 @@ ZxValue lua_dump(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   }
   free(dump.chunk.functions);
   free(dump.chunk.strings);
+  free(image_modules[1].exports);
   free(dump.functions);
   free(dump.strings);
   if (!ok) {
@@ -295,13 +338,15 @@ ZxValue lua_load_binary(ZxRuntime *r, const char *text, size_t length,
   ZxProgram *p = &r->program, *chunk = &decoded.program;
   uint32_t strings = p->string_count, functions = p->function_count,
            module = p->module_count;
-  int ok = chunk->module_count == 1 && !chunk->resource_count && chunk->entry == -1 &&
-           chunk->view == -1 && chunk->function_count >= 2 &&
+  int ok = chunk->module_count == 2 && !chunk->resource_count && chunk->entry == -1 &&
+           chunk->view == -1 && chunk->function_count >= 3 &&
+           chunk->modules[1].init == chunk->function_count - 2 &&
            chunk->modules[0].init == chunk->function_count - 1 &&
            !chunk->modules[0].export_count && chunk->functions[0].captures == 1 &&
            chunk->string_count <= UINT32_MAX - strings &&
            chunk->function_count <= UINT32_MAX - functions && module < UINT32_MAX;
   if (ok) {
+    zx_dispose_function(&chunk->functions[--chunk->function_count]);
     zx_dispose_function(&chunk->functions[--chunk->function_count]);
   }
   Dump dump = {.source = chunk, .strings = new_map(chunk->string_count)};
@@ -341,7 +386,9 @@ ZxValue lua_load_binary(ZxRuntime *r, const char *text, size_t length,
   ZxModule moved = chunk->modules[0];
   moved.id += strings;
   moved.init = functions;
+  moved.globals = allocate(NULL, moved.slots, sizeof *moved.globals);
   moved.exports = NULL;
+  moved.types = NULL;
   p->modules[p->module_count++] = moved;
   chunk->modules[0].globals = NULL;
   zx_dispose(&decoded);

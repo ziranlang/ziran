@@ -871,7 +871,8 @@ static void decode_op03(Decode03 *d, int last) {
   case V3_MEMORY: {
     uint32_t types[3], result, operands[3];
     uint32_t count = n ? zx03_memory_shape(a[0], types, &result) : 0;
-    require03(in, count && n == count + 1 && type == result, "invalid memory operation");
+    require03(in, count && n == count + 1 && type == result,
+              "invalid memory operation");
     for (uint32_t k = 0; k < 3; k++) {
       operands[k] = k < count ? input03(d, a[k + 1], types[k]).slot : operands[0];
     }
@@ -987,7 +988,8 @@ static void decode_op03(Decode03 *d, int last) {
   case V3_GLOBAL_GET:
   case V3_GLOBAL_SET: {
     int set = op == V3_GLOBAL_SET;
-    require03(in, n == (set ? 3 : 2) && a[0] < d->program->module_count, "invalid global");
+    require03(in, n == (set ? 3 : 2) && a[0] < d->program->module_count,
+              "invalid global");
     ZxModule *m = &d->program->modules[a[0]];
     require03(in, a[1] < m->slots, "invalid global slot");
     uint32_t slot_type = m->types ? m->types[a[1]] : V3_DYN;
@@ -1147,7 +1149,8 @@ static void decode_op03(Decode03 *d, int last) {
   if (type) {
     define03(d, v);
   } else if (op != V3_JUMP && op != V3_BRANCH && op != V3_RETURN && op != V3_LINE &&
-             op != V3_SCOPE_EXIT && op != V3_CALL && op != V3_STORE && op != V3_MEMORY) {
+             op != V3_SCOPE_EXIT && op != V3_CALL && op != V3_STORE &&
+             op != V3_MEMORY) {
     d->nonscalar = 1;
   }
   if (a != small) {
@@ -1512,7 +1515,8 @@ static void decode_function03(ZxRuntime *r, uint32_t index) {
     if (op->op == ZX_OP_DIRECT) {
       /* Signature checks read the retained table; a target that has not
          decoded yet keeps the plain call and skips the accessor inline. */
-      resolve_call03(&in, p, op, &reader->sig[p->functions[op->args[1]].wire_signature]);
+      resolve_call03(&in, p, op,
+                     &reader->sig[p->functions[op->args[1]].wire_signature]);
     }
     if (op->op == ZX_OP_CLOSURE) {
       ZxFunction *target = &p->functions[op->args[1]];
@@ -1655,7 +1659,8 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
           uint32_t field = word(in), ref = word(in), flags = word(in);
           require03(in, field < p->string_count, "invalid field name");
           require03(in, ref < tag_at, "invalid field descriptor");
-          require03(in, flags <= 1, "invalid field flags");
+          /* Record fields carry optional (bit 0) and readonly (bit 1). */
+          require03(in, (flags & ~3u) == 0, "invalid field flags");
           while (words + 3 > capacity) {
             desc = grow03(desc, &capacity, sizeof *desc);
           }
@@ -1666,7 +1671,8 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
       } else if (tag_id == ZX_TYPE_FUNCTION) {
         uint32_t count = word(in);
         /* Every parameter plus the result and flags words must still fit. */
-        require03(in, count + 2 <= (in->length - in->at) / 4, "invalid parameter count");
+        require03(in, count + 2 <= (in->length - in->at) / 4,
+                  "invalid parameter count");
         if (words == capacity) {
           desc = grow03(desc, &capacity, sizeof *desc);
         }
@@ -1793,8 +1799,9 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     m->globals = alloc(m->slots, sizeof *m->globals);
     for (uint32_t k = 0; k < m->slots; k++) {
       uint32_t type = word(in);
-      require03(in, type == V3_DYN || type == V3_I32 || type == V3_I64 || type == V3_F32 ||
-                        type == V3_F64,
+      require03(in,
+                type == V3_DYN || type == V3_I32 || type == V3_I64 || type == V3_F32 ||
+                    type == V3_F64,
                 "unsupported global type");
       if (type != V3_DYN) {
         if (!m->types) {
@@ -1836,7 +1843,8 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
      is assigned in full before use, including forward declarations. */
   Value03 *values = NULL;
   uint32_t capacity = 0;
-  const Signature03 **signatures = lazy ? NULL : alloc(p->function_count, sizeof *signatures);
+  const Signature03 **signatures =
+      lazy ? NULL : alloc(p->function_count, sizeof *signatures);
   if (layout) {
     layout->function_offsets = alloc(p->function_count, sizeof(size_t));
   }
@@ -1857,7 +1865,8 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     f->arity = s.pack ? 0 : s.arity;
     f->locals = f->arity;
     f->parameters = alloc(f->arity, 1);
-    int lossy = !s.pack && (s.result == V3_I32 || s.result == V3_I64 || s.result == V3_F32);
+    int lossy =
+        !s.pack && (s.result == V3_I32 || s.result == V3_I64 || s.result == V3_F32);
     for (uint32_t k = 0; k < f->arity; k++) {
       uint32_t type = zx_image_word(s.types + 4 * k);
       f->parameters[k] = parameter03(type);
@@ -1966,8 +1975,8 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
   if (lazy) {
     /* Keep the decode tables for first-call decoding. */
     ZxImageReader *reader = alloc(1, sizeof *reader);
-    *reader = (ZxImageReader){in->data,     in->length, sig,     imports,     blobs,
-                              ns,           import_count, blob_count, text};
+    *reader = (ZxImageReader){in->data, in->length,   sig,        imports, blobs,
+                              ns,       import_count, blob_count, text};
     p->reader = reader;
   } else {
     free(signatures);

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Restore the CUI reference and interactive examples. ZX01 now reads the
+  read-only field flags its compiler emits for typed surfaces and continues
+  to reject reserved bits.
+
 - Document the [UI component and host migration plan](plans/2026-12-18-ui-boundary-migration.md),
   including how to remove private host access from the LÖVE adapter and verify
   native controls across renderers.

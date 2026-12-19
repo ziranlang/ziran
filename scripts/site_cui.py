@@ -69,10 +69,20 @@ export default (
 def build():
     inventory = json.loads((ROOT / 'tests/coverage/cui/inventory.json').read_text())
     functions = {item['id']: item for item in inventory['features']}
-    bindings = (ROOT / 'modules/cui/cui.d.ts').read_text()
-    signatures = dict(re.findall(r'^export declare const (\w+): (.*?);', bindings, re.M | re.S))
+    module = ROOT / 'modules/cui'
+    bindings = (module / 'cui.d.ts').read_text()
+    exported = set(re.findall(r'^export declare function (\w+)\(', bindings, re.M))
+    # ZX descriptors keep parameter types and positions. Use the declarations
+    # that produced them for the original parameter names in the reference.
+    source = (module / 'cui.c').read_text()
+    declaration = re.search(r'zxv_type_source\(\s*((?:"(?:[^"\\]|\\.)*"\s*)+)\);', source)
+    if not declaration:
+        raise ValueError('Missing CUI public type declarations')
+    literals = re.findall(r'"(?:[^"\\]|\\.)*"', declaration[1])
+    public = ''.join(json.loads(literal) for literal in literals)
+    signatures = dict(re.findall(r'^export declare function (\w+)(\(.*?\): [^;]+);', public, re.M))
     notes = json.loads((TEMPLATES / 'functions.json').read_text())
-    if functions.keys() != notes.keys() or functions.keys() != signatures.keys():
+    if not (functions.keys() == notes.keys() == exported == signatures.keys()):
         raise ValueError('CUI pages, coverage inventory and public bindings must agree')
     demos = examples(set(functions))
     variants = language_examples('cui', {name: demo[0] for name, demo in demos.items()})
@@ -98,7 +108,6 @@ export default <window title="cui" bg="#ffffff"><div>{{render()}}</div></window>
         runtime = compile_preview('cui', entry)
 
     runtimes = gallery_runtimes('cui', runtime, variants)
-    module = ROOT / 'modules/cui'
     assets = json.loads((module / 'zx-package.json').read_text())['assets']
     notices = [path.read_text() for pattern in assets for path in sorted(module.glob(pattern))]
     (ASSETS / 'cui-runtime/licenses.txt').write_text('\n\n'.join(notices))
@@ -137,9 +146,7 @@ export default <window title="cui" bg="#ffffff"><div>{{render()}}</div></window>
             if name not in used:
                 raise ValueError(f'{demo} does not use {name}')
             crumb += ' / ' + link(functions[name]['category'])
-            params = ' '.join(signatures[name].split()).replace('( ', '(').replace(' )', ')')
-            args, result = params.rsplit(' => ', 1)
-            signature = f'<div class="signature"><code>{name}{escape(args)}: {escape(result)}</code></div>'
+            signature = f'<div class="signature"><code>{name}{escape(signatures[name])}</code></div>'
             if name == 'textarea':
                 signature += '<p>This example requires the <a href="/cui#sdk">current SDK source</a>.</p>'
         related = ''.join(link(other) for other in used if other != name)

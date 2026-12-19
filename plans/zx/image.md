@@ -27,11 +27,11 @@ remaining bytes before reserving space.
 | Byte offset | Header field          | Value                                     |
 | ----------- | --------------------- | ----------------------------------------- |
 | 0           | Magic                 | ASCII `ZX01`, bytes `5a 58 30 31`         |
-| 4           | Revision              | `4`                                       |
+| 4           | Revision              | `1` without descriptors, `2` with them    |
 | 8           | Total bytes           | Entire image including header and padding |
 | 12          | Required feature bits | `0` in this revision                      |
 
-The following records occur exactly once in this order. Each row except Entry
+The following records occur in this order. Each row except Entry
 is a vector of the indicated record. Field names without a nested record are
 one word. Forward table references are allowed and checked after decoding.
 
@@ -40,6 +40,7 @@ one word. Forward table references are allowed and checked after decoding.
 | Text       | `vec16` consisting of a single word giving the number of UTF-16 code units, that many little-endian 16-bit units and two zero bytes for an odd count |
 | Bytes      | `blob` for raw byte strings and resource payloads                                                                                                    |
 | Signatures | `vec(type) parameters, type result, convention`                                                                                                      |
+| Descriptors | Revision 2 only. A vector of public type records, with references measured in words from the first record. |
 | Imports    | `text interface, text operation, text abiVersion, signature`                                                                                         |
 | Modules    | `text identity, function initializer, vec(module) dependencies, vec(type) globals, vec(export) exports`                                              |
 | Functions  | `module owner, text name, signature, captureCount, vec(block) body`                                                                                  |
@@ -49,7 +50,9 @@ one word. Forward table references are allowed and checked after decoding.
 
 <!-- zx-figure: layout -->
 
-- An export is `text name, global slot, signature? callable`. Current readers require `none` for the signature. Source-language public types belong in external `.d.ts` bindings, never in export records or the image text pool solely for declarations. Binary source imports require those declarations; readers never fabricate language types from ZX tags. A binding is `text name, value`. Names at a location describe the visible bindings until the next location in that block. Lines and columns start at one, columns count UTF-16 units. Locations sort by unique `(function, block, instruction)`. Keep binding data when required by reflection or the debug library. Files use reproducible module-relative names.
+- An export is `text name, global slot, descriptor?`. Revision 1 requires `none` in the third word. Revision 2 stores a descriptor word offset or `none` for an untyped export. Editor declarations derive from those descriptors.
+- An object descriptor has tag `2`, a text name or `none`, and a vector of fields. Each field contains a text name, the word offset of an earlier descriptor, and flags. Bit 0 marks an optional field and bit 1 marks a read-only field. Readers reject every other bit.
+- A binding is `text name, value`. Names at a location describe the visible bindings until the next location in that block. Lines and columns start at one, columns count UTF-16 units. Locations sort by unique `(function, block, instruction)`. Keep binding data when required by reflection or the debug library. Files use reproducible module-relative names.
 - Deduplicate identical text, bytes and signatures. Preserve UTF-16 units exactly. Identity, import and export names are nonempty and contain no NUL. Require unique module identities, export names within a module and import triples. String equality uses exact code units. Do not normalize names at load time.
 - Modules are in initialization order. Link dependency components before their importers. Within a cycle use source dependency order in depth-first postorder, starting at root, visiting a module once. Emit only reachable modules. Allocate all slots before initialization. A read of an uninitialized slot traps unless the frontend has explicitly initialized it to a language value. The root may be a library with neither entry. A present entry references a callable export. Launch arguments and UI entry behavior follow the existing host interfaces.
 - Convention `0` is exact positional parameters, convention `1` receives a single `dyn` argument pack and returns `dyn`. Convention `2` takes the same pack for single-result variadic callbacks. Convention `3` takes positional parameters and produces a promise for the async body. The pack holds the actual count and values, including zero arguments. Frontends implement missing parameters, extra arguments, Lua result expansion and default arguments explicitly. Initializers are capture-free, convention 0, `() → void`. They publish exports through slots. Lua chunk results bind the default export. The linker inserts entry adapters when signatures differ. A provider must match interface, operation, ABI version and signature exactly.

@@ -53,14 +53,42 @@ keeps debug-record string ids.
   `src/compiler/c99/lower.c`). The same consumer image falls from 535,580
   to 227,928 bytes; `ziran/lua` keeps 131 functions and the C99 `words.c`
   module goes from 423 functions to 55. Every C99 module image shrinks.
+- **Binary imports corrupted the descriptor table** (master defect, hit by
+  every app linking a prebuilt `.zx` service image; pure-source gates never
+  see it). `type_records_merge` walked string references from word 0,
+  rebasing the host's own entries through the input's string map. It now
+  walks only the appended region, and `relocate()` rebuilds the recorded
+  name positions to cover what linking appended
+  (`0114c1c47`). The declared-text capture's count rollback left orphan
+  table words behind a smaller count, so readers desynced into the next
+  section; fixed on master in parallel (`0b5cfeb06`, keep the walk's
+  descriptors interned), which this branch carries.
 
 ## Gates
 
-**GATES**
+- `make check` green on the final tree (0114c1c47 on the rebased series):
+  bindings 127, ZX01 image table alignment rev2/rev1, native IR hygiene
+  (10 typed slot sites), update-bootstrap seeds.
+- Coverage suites `coverage:lua`, `coverage:typescript`,
+  `coverage:javascript` — all pass on the final tree.
+- Diary launch gate: the app builds (`ziran build` → 9.86 MB image, 39
+  local package links) and runs under its own dbus session on a private
+  display; window maps and renders.
+- Breeze, Practice, Studio app gates pass in independent private trees
+  (git-archive exports of this branch, shared `build/ziran-compile`,
+  rebuilt runner, not rebuilt compiler).
 
 ## Performance
 
-**PERF**
+- Lua start-up fixed at the source, not worked around: `drop_unreachable`
+  in the C99 frontend shrinks every C99 module image. The consumer image
+  falls 535,580 → 227,928 bytes; `ziran/lua` keeps 131 functions; the C99
+  `words.c` module 423 → 55.
+- Exported module slots become direct calls when identity is known
+  (f0bb37e86); the runtime resolves `LUA_LIBRARY_ENTRIES` once per image.
+- The pre-landing Shovey capture (1.9078x) ran under unrelated heavy load
+  and is not comparable; the honest A/B runs post-landing against the
+  pinned before-commit with matched load conditions.
 
 ## Not in this landing
 

@@ -236,9 +236,10 @@ static int zx_memory_has_refs(const ZxMemory *m, uint32_t first, uint32_t end) {
 }
 
 /* A reference can only exist where its marker survived in the block itself,
-   so small ranges scan exactly. The dirty-page filter stays for large
-   ranges, where it can only over-approximate; without this scan one live
-   reference on a shared page rebuilt the whole table on every small free. */
+   so small ranges scan the block exactly, one byte at a time: markers live
+   at arbitrary byte addresses and a word-grained scan misses unaligned
+   references. The dirty-page filter stays for large ranges, where it can
+   only over-approximate. */
 static int zx_memory_range_has_refs(const ZxMemory *m, uint32_t first,
                                     uint32_t end) {
   if (!m->ref_count || first >= end) {
@@ -247,7 +248,10 @@ static int zx_memory_range_has_refs(const ZxMemory *m, uint32_t first,
   if (end - first > ZX_MEMORY_PAGE) {
     return zx_memory_has_refs(m, first, end);
   }
-  for (uint32_t at = first; at < end; at += 4) {
+  /* Words straddling the end of linear memory cannot hold markers: storing
+     one would already have written past the array. */
+  uint32_t stop = m->size - 3 < end ? m->size - 3 : end;
+  for (uint32_t at = first; at < stop; at++) {
     if (zx_memory_word(m, at) == zx_memory_marker(at)) {
       return 1;
     }
@@ -255,8 +259,41 @@ static int zx_memory_range_has_refs(const ZxMemory *m, uint32_t first,
   return 0;
 }
 
+/* Remove one entry and close its probe chain by pulling later chain members
+   back (Knuth's Algorithm R). No tombstones are left, lookups still stop at
+   the first empty slot, and chains that wrap past the end of the table stay
+   correct. Dropping references then costs the freed block, not the table. */
+static void zx_memory_erase(ZxMemory *m, uint32_t address) {
+  uint32_t mask = m->ref_capacity - 1;
+  uint32_t i = zx_memory_slot(m, address);
+  if (m->refs[i].address != address) {
+    return;
+  }
+  m->ref_count--;
+  for (;;) {
+    m->refs[i] = (ZxMemoryRef){0, {ZX_NUMBER, .number = 0}};
+    uint32_t j = i;
+    for (;;) {
+      j = (j + 1) & mask;
+      if (!m->refs[j].address) {
+        return;
+      }
+      uint32_t home = (m->refs[j].address * UINT32_C(2654435761)) & mask;
+      int between = i < j ? (home > i && home <= j) : (home > i || home <= j);
+      if (between) {
+        continue;
+      }
+      m->refs[i] = m->refs[j];
+      i = j;
+      break;
+    }
+  }
+}
+
 /* Rebuild the table without the entries in [first, end), or without stale
-   entries when first equals end. The collector marks what remains. */
+   entries when first equals end. Small ranges no longer come through here:
+   they erase locally. Large ranges and the collector, which walks every
+   entry anyway, still do. */
 static void zx_memory_rebuild(ZxMemory *m, uint32_t first, uint32_t end,
                               void (*mark)(ZxValue)) {
   ZxMemoryRef *old = m->refs;
@@ -286,8 +323,23 @@ static void zx_memory_rebuild(ZxMemory *m, uint32_t first, uint32_t end,
 }
 
 static void zx_memory_drop_refs(ZxMemory *m, uint32_t first, uint32_t end) {
-  if (zx_memory_range_has_refs(m, first, end)) {
-    zx_memory_rebuild(m, first, end, NULL);
+  if (!m->ref_count || first >= end) {
+    return;
+  }
+  if (end - first > ZX_MEMORY_PAGE) {
+    if (zx_memory_has_refs(m, first, end)) {
+      zx_memory_rebuild(m, first, end, NULL);
+    }
+    return;
+  }
+  /* Small blocks carry their own proof: a reference survives only where its
+     marker survived, so scan the freed bytes and delete each hit locally.
+     The collector still handles stale entries wholesale. */
+  uint32_t stop = m->size - 3 < end ? m->size - 3 : end;
+  for (uint32_t at = first; at < stop; at++) {
+    if (zx_memory_word(m, at) == zx_memory_marker(at)) {
+      zx_memory_erase(m, at);
+    }
   }
 }
 
@@ -306,15 +358,32 @@ static void zx_memory_copy(ZxMemory *m, uint32_t to, uint32_t from, uint32_t byt
   ZxMemoryRef *moved = NULL;
   uint32_t count = 0;
   if (refs) {
-    moved = malloc(m->ref_capacity * sizeof *moved);
+    /* At most one collected reference per source byte, and at most one per
+       table entry; the small path never walks the whole table. */
+    size_t bound = bytes <= ZX_MEMORY_PAGE ? bytes : m->ref_count;
+    moved = malloc(bound * sizeof *moved);
     if (!moved) {
       zx_error("out of memory");
     }
-    for (uint32_t i = 0; i < m->ref_capacity; i++) {
-      uint32_t address = m->refs[i].address;
-      if (address >= from && address < from + bytes &&
-          zx_memory_word(m, address) == zx_memory_marker(address)) {
-        moved[count++] = (ZxMemoryRef){to + (address - from), m->refs[i].value};
+    if (bytes <= ZX_MEMORY_PAGE) {
+      /* The block lists its own references: collect them from the surviving
+         markers instead of walking the whole table on every small copy. */
+      uint32_t stop = m->size - 3 < from + bytes ? m->size - 3 : from + bytes;
+      for (uint32_t at = from; at < stop; at++) {
+        if (zx_memory_word(m, at) == zx_memory_marker(at)) {
+          const ZxMemoryRef *ref = &m->refs[zx_memory_slot(m, at)];
+          if (ref->address == at) {
+            moved[count++] = (ZxMemoryRef){to + (at - from), ref->value};
+          }
+        }
+      }
+    } else {
+      for (uint32_t i = 0; i < m->ref_capacity; i++) {
+        uint32_t address = m->refs[i].address;
+        if (address >= from && address < from + bytes &&
+            zx_memory_word(m, address) == zx_memory_marker(address)) {
+          moved[count++] = (ZxMemoryRef){to + (address - from), m->refs[i].value};
+        }
       }
     }
   }

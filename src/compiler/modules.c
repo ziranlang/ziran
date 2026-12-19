@@ -939,11 +939,12 @@ static SourceModule *load_module(Frontend *, const char *, Scope *, int, const c
    no public types at all. */
 static char *declared_types_text(Frontend *f, SourceModule *m, C99 *c) {
   ZxRuntime *runtime = f->runtime;
-  /* The recorder interns into the program's shared descriptor table. The
-     bindings pass must not find this early walk's copies, so the count
-     rolls back once the text has printed from the table. Nothing else
-     references descriptors this early in the module's load. */
-  uint32_t base = runtime->program.descriptor_count;
+  /* The recorder interns into the program's shared descriptor table and
+     the walk's descriptors stay interned: the synthetic module this text
+     loads declares symbols that ride on them, so rolling the count back
+     would let a later walk re-intern over the range and leave those
+     references dangling. A later walk interns the same shapes again and
+     the table simply carries both copies. */
   TypeRecorder *records = type_records_start(runtime);
   type_records_c99(records, f, m, c);
   uint32_t root_count = 0;
@@ -952,7 +953,6 @@ static char *declared_types_text(Frontend *f, SourceModule *m, C99 *c) {
   type_records_finish(records);
   if (!root_count) {
     free(roots);
-    runtime->program.descriptor_count = base;
     return NULL;
   }
   char *text = NULL;
@@ -965,7 +965,6 @@ static char *declared_types_text(Frontend *f, SourceModule *m, C99 *c) {
   }
   type_views_ts_roots(runtime, out, roots, root_count);
   fclose(out);
-  runtime->program.descriptor_count = base;
 #else
   out = tmpfile();
   if (!out) {
@@ -984,7 +983,6 @@ static char *declared_types_text(Frontend *f, SourceModule *m, C99 *c) {
   length = fread(text, 1, (size_t)size, out);
   text[length] = 0;
   fclose(out);
-  runtime->program.descriptor_count = base;
 #endif
   free(roots);
   return text;

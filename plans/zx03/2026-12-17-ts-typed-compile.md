@@ -1033,3 +1033,43 @@ conversion with FileNotFoundError build/packages/<sha>/manifest.json
 (runs 7690/7770), and core verify on 3c95a3994 diffs the generated
 app/links docs page against committed site HTML (ordering drift in
 data-api-search and section order).
+
+## Report — 2026-12-18/19 night: windows green, package down to one pin, gate split executed
+
+- **windows.yml GREEN**: run 7784 on 651c7274d passed end to end — the
+  `--toolchain "$RUNNER_TEMP/windows-gcc"` wiring closed the ANGLE-cache
+  failure; the Wine suite now runs in CI, which also covers the declared
+  bridge's Windows tmpfile branch on every src/** push.
+- **package** (run 7783 on 9b9235b84): 99 built, 1 failed — and react itself
+  now builds ok at 08f4767. The one failure is mui's pin:
+  `ziran/react is pinned to ec3a6670f9c9 but sibling checkout is at
+  08f4767622b9`. Wave input for harmony: move mui (and the rest of the
+  react cohort) onto react@08f4767; that commit makes package green.
+- **Gate split (coordinator assignment) executed**: habits
+  links/client.ts:39 cast fix pushed (waozi/habits 9466af8) — TS2322
+  reproduced under both compilers, then breeze builds to completion under
+  the ISA gated binary (c9f7c1fc) AND refreshed master. React re-pin
+  answer: defer to the cohort wave (piecemeal react-only pins recreate the
+  sibling-alignment class). Studio consumer fixed with
+  `type MarkdownLine = ReturnType<typeof markdownLines>[number];` —
+  verified under both compilers in work/zx03/studio, then landed on the
+  canonical checkout harmony/harmony/studio as fd23cb118 (src/view.tsx
+  only; foreign WIP elsewhere in the harmony tree untouched).
+- **Generator ticket (explicit, per coordinator)**: the text view
+  regeneration from rev-2 descriptors (d5fa78c) dropped named record-type
+  exports — text's markdown.d.ts now declares functions typed `any` only.
+  Every latest-input consumer importing text record types breaks (studio
+  did; diary survives only on its pre-move text pin and will break when
+  the wave moves it). Fix at the source: regenerate text views to export
+  the record types again (text lane; module reserved). Tonight's route:
+  per-consumer ReturnType aliases + this ticket.
+- **New stale-binary gotcha (recorded to memory)**: invoking
+  build/ziran-compile as a bare binary bypasses the driver's auto-refresh;
+  the shared binary was built 21:05, before the 21:13 descriptor fix, so
+  image-stage runs faked `ZX01 invalid table index at byte 20416712`.
+  Shared compiler refreshed 22:04; the ISA helper was warned via the
+  coordinator to refresh before image-stage master comparisons.
+- **core verify** (7782): the known stale-site diff, now classified as
+  deterministic staleness — committed site pages carry an older records
+  commit link and the old export order; regeneration against current
+  pins is the site lane's fix. Not nondeterminism, not this lane.

@@ -198,12 +198,37 @@ void driver_inspect(Driver *d, const ZxImageLayout *layout, const unsigned char 
       if (e->descriptor != UINT32_MAX) {
         printf(", \"descriptor\": %u, \"type\": \"", e->descriptor);
         /* Rendered type text carries quotes (string literal unions); escape
-           them so the inspection stays valid JSON. */
+           them so the inspection stays valid JSON. open_memstream does not
+           exist on Windows, so that build formats through a temporary file,
+           exactly like the module's declared types. */
         char *text = NULL;
         size_t length = 0;
+#ifndef _WIN32
         FILE *memo = open_memstream(&text, &length);
+        if (!memo) {
+          zx_error("cannot stage the rendered export type");
+        }
         type_records_print(d->runtime, e->descriptor, memo);
         fclose(memo);
+#else
+        FILE *memo = tmpfile();
+        if (!memo) {
+          zx_error("cannot stage the rendered export type");
+        }
+        type_records_print(d->runtime, e->descriptor, memo);
+        long size = ftell(memo);
+        if (size < 0) {
+          zx_error("cannot size the rendered export type");
+        }
+        fseek(memo, 0, SEEK_SET);
+        text = malloc((size_t)size + 1);
+        if (!text) {
+          zx_error("cannot store the rendered export type");
+        }
+        length = fread(text, 1, (size_t)size, memo);
+        text[length] = 0;
+        fclose(memo);
+#endif
         for (size_t i = 0; i < length; i++) {
           if (text[i] == '"' || text[i] == '\\') {
             fputc('\\', stdout);

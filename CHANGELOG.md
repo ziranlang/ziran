@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Handle numeric Lua arithmetic and comparisons directly. Preserve numeric
+  string conversion, NaN ordering and custom table operators.
+
 - Preserve live registers across typed loop stores and apply memory writes
   only after all guards pass. This fixes xterm losing its text decoder.
 

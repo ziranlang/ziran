@@ -8,6 +8,14 @@ readers; it is not a frozen compatibility promise. Source-language semantics
 belong above the portable image boundary, and platform I/O belongs in explicit
 providers. These boundaries are being extracted within this repository.
 
+The required endpoint is zero source-language policy in the runtime, including
+its headers, standalone archive, native/AOT helpers and browser execution paths.
+Frontends and portable compatibility modules own coercion, prototype rules,
+language Math APIs, array exotics, defaults and errors. Shared C99 cores own
+numeric calculations with language-independent inputs; providers own host I/O.
+Moving policy between runtime files or into a host callback does not satisfy
+that boundary.
+
 <img src="ziran-architecture.svg" width="540" alt="Ziran links the app and its modules into one .zx image for the ZX runner, the browser or a native build.">
 
 ## Native compilation
@@ -105,6 +113,15 @@ operation names and numeric IDs; browser compilation and installed platform
 providers require their own target checks.
 
 ### Unfinished separation
+
+The exact finite binary64 accumulator has moved from runtime Math code into
+`modules/math/sum.h`. A direct C99 caller and a TypeScript caller of a compiled
+C99 adapter exercise the same header in saved images. The runtime's
+`Math.sumPrecise` wrapper still owns iterable validation, exceptions, exceptional
+values and zero-sign selection. Its removal, the browser's duplicate Math
+implementation, and Math coercion/namespace extraction remain unfinished.
+`python3 tests/zx-image/math_sum.py` checks this numeric core separately from
+JavaScript compatibility behavior; neither result establishes runtime neutrality.
 
 The archive builds independently of the compiler, but still contains language
 compatibility behavior: JavaScript coercions, builtins and object exotics, plus

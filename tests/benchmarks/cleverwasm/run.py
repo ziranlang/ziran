@@ -99,6 +99,36 @@ def call_targets(functions, body_id, name, skip=()):
     return targets
 
 
+def wrapper_executes_callee(functions, wrapper_id, implementation_id):
+    """Prove from the compiler's graph that the wrapper executes its callee
+    exactly once per entry and returns the callee's result. The callee call
+    must be the wrapper's only call; the only other control ops are
+    single-edge jumps and returns passing the call's result back. A
+    conditional branch, throw, try or await anywhere leaves the executed path
+    unproven."""
+    calls = 0
+    call_result = None
+    returns = 0
+    for block in functions[wrapper_id]['blocks']:
+        for instruction in block['instructions']:
+            op = instruction['op']
+            if op == 'call':
+                calls += 1
+                call_result = instruction.get('result')
+            elif op in ('branch', 'throw', 'try', 'await'):
+                return None
+            elif op == 'jump':
+                if len(instruction.get('edges', [])) != 1:
+                    return None
+            elif op == 'return':
+                returns += 1
+                if instruction['operands'] != [call_result]:
+                    return None
+    if calls != 1 or returns < 1 or call_result is None:
+        return None
+    return 'unique unconditional wrapper call returning the callee result'
+
+
 def external_bodies(graph, source, entered, calls):
     """Resolve the external-call chain inside one captured guest graph.
 
@@ -106,11 +136,10 @@ def external_bodies(graph, source, entered, calls):
     names alone are ambiguous. The exported body comes from the export's
     writes, and the same-name implementation and the original guest come from
     direct call edges, with signatures pairing each implementation with its
-    guest side. The export and its wrapper must be entered once per call. The
-    guest implementation may be inlined into the entered wrapper; that is
-    accepted only with the evidence this profile already carries: the static
-    call edge, a fully compiled run, and expected export values returned once
-    per call.
+    guest side. The export and its wrapper must be entered once per call. A
+    guest implementation without its own frames counts as inlined only when
+    the wrapper's executed path to it is proven; otherwise it is marked
+    unproven instead of assumed.
     """
     functions = graph['functions']
     names = [function['name'] for function in functions]
@@ -148,18 +177,21 @@ def external_bodies(graph, source, entered, calls):
         raise ValueError('Original external guest bodies were not compiled and entered')
     entries = entered.get(implementation_id, 0)
     if entries == 0:
-        inlined = True
+        proof = wrapper_executes_callee(functions, wrapper_id, implementation_id)
+        inlined, reason = ((True, proof) if proof
+                           else (None, 'unproven: no provably unconditional path to the callee'))
     elif entries < calls:
         raise ValueError('Original external guest bodies were not compiled and entered')
     else:
-        inlined = False
+        inlined, reason = False, 'entered as its own compiled frame'
     return dict(external_export_body=export_id, external_wrapper_body=wrapper_id,
                 original_guest_body=implementation_id,
                 original_guest_source_body=original_id,
                 external_export_entries=entered[export_id],
                 external_wrapper_entries=entered[wrapper_id],
                 original_guest_entries=entries,
-                guest_implementation_inlined=inlined)
+                guest_implementation_inlined=inlined,
+                guest_implementation_proof=reason)
 
 
 def profile(work, app, expected, env, contract=None):

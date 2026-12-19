@@ -6,7 +6,6 @@ Retained upstream inputs are verified and copied; prior ZX artifacts are unused.
 import argparse
 import copy
 import csv
-import importlib.util
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -89,16 +88,20 @@ def selection(baseline, all_inputs=False):
     return fixed, expanded, expanded + remaining if all_inputs else expanded
 
 
-def record_source(folder, build, previous):
+def record_source(folder, build, previous, *, adapter_change=None):
     # Newly attempted inputs need not have a previously generated adapter.
     # Whenever a known adapter exists, keep its source identity comparable.
+    # A sanctioned change records its provenance instead of failing.
     source = folder / 'bench.c'
     if source.exists():
         build['source_sha256'] = digest(source)
-        for row in previous:
-            known = row['build'].get('source_sha256')
-            if known:
-                assert build['source_sha256'] == known, 'Guest adapter changed'
+        known = sorted({row['build']['source_sha256'] for row in previous
+                        if row['build'].get('source_sha256')
+                        and row['build']['source_sha256'] != build['source_sha256']})
+        if known:
+            assert adapter_change, 'Guest adapter changed'
+            build['adapter_change'] = {'from': known, 'to': build['source_sha256'],
+                                       'reason': adapter_change}
 
 
 def main(options):
@@ -435,10 +438,9 @@ def remainder(options):
 
 
 def remeasure(options):
-    # Measure exactly the errored external-call fixtures of a completed
-    # full162 capture: its frozen inputs and driver with the current
-    # canonical harness, which carries the profile validation those rows
-    # predate.
+    # Measure exactly the errored rows of a completed full162 capture: its
+    # frozen inputs and driver with the current canonical harness, which
+    # carries the profile validation and adapter fixes those rows predate.
     sys.dont_write_bytecode = True
     source = options.remeasure_errors.resolve()
     work = options.work.resolve()
@@ -456,20 +458,14 @@ def remeasure(options):
     baseline = read(source / 'baseline.json')
     cases = read(source / 'cases.json')
     order = selection(baseline, True)[2]
-    # Load the canonical fixture list without registering it as 'build', so
-    # the frozen harness copy below stays the one true build module.
-    specification = importlib.util.spec_from_file_location(
-        'canonical_build', ROOT / 'tests/benchmarks/cleverwasm/build.py')
-    canonical = importlib.util.module_from_spec(specification)
-    specification.loader.exec_module(canonical)
     errored = [i for i in order
-               if cases[i]['id'] in canonical.EXTERNAL_CASES
-               and 'error' in read(source / 'zx' / str(i) / 'measured.json')['build']]
+               if 'error' in read(source / 'zx' / str(i) / 'measured.json')['build']]
     if sorted(options.indices) != sorted(errored):
-        raise ValueError('Indices must be exactly the errored external rows: '
+        raise ValueError('Indices must be exactly the errored rows: '
                          + ','.join(map(str, sorted(errored))))
     earlier = {i: digest(source / 'zx' / str(i) / 'measured.json')
                for i in order if i not in errored}
+    original = {i: digest(source / 'zx' / str(i) / 'measured.json') for i in errored}
     available = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()
                          if line.startswith('MemAvailable:'))) * 1024
     if available < (options.memory_mib + 2048) * 1048576:
@@ -485,7 +481,7 @@ def remeasure(options):
     save(work / 'submitted.json', {'started': now(), 'command': sys.argv,
          'memory_allowance_mib': options.memory_mib, 'headroom_mib': 2048,
          'available_memory_bytes': available, 'status': 'running',
-         'capture_scope': 'full162-external-remeasure', 'source': str(source),
+         'capture_scope': 'full162-remeasure', 'source': str(source),
          'source_receipt_sha256': digest(source / 'receipt.json'), 'indices': errored,
          'harness_manifest': manifest(harness), 'driver_sha256': digest(Path(__file__))})
     for name in ['ziran-compile', 'ziran-run', 'cases.json', 'clever-jit', 'baseline.json',
@@ -522,7 +518,7 @@ def remeasure(options):
     verify()
     assert baseline['affinity'] == options.cpu and options.cpu in os.sched_getaffinity(0)
     sys.path.insert(0, str(harness))
-    from build import package
+    from build import package, EXTERNAL_CASES
     from run import check, measure, PAIRS, WARMUPS, SAMPLES, TIMEOUT, CLEVER, CORPUS
     from compare import medians
     assert [PAIRS, WARMUPS, SAMPLES, TIMEOUT, CLEVER, CORPUS] == [baseline[k] for k in
@@ -543,7 +539,9 @@ def remeasure(options):
         print(now(), 'building', index, case['id'], flush=True)
         build = package(work, case, folder, external=case['id'] in EXTERNAL_CASES)
         build['packaging_seconds'] = monotonic() - start
-        record_source(folder, build, [report['workloads'][index] for report in previous])
+        record_source(folder, build, [report['workloads'][index] for report in previous],
+                      adapter_change='remeasured with the current canonical harness; '
+                      'the original capture predates its guest-adapter fixes')
         if (folder / 'diagnostic').exists():
             build['diagnostic_sha256'] = digest(folder / 'diagnostic')
         if 'error' not in build:
@@ -564,8 +562,9 @@ def remeasure(options):
     composed = dict(revision, composition=dict(
         completed=dict(work=str(source), receipt_sha256=digest(source / 'receipt.json'),
                        indices=order, measured_sha256={str(i): v for i, v in earlier.items()}),
-        external_remeasure=dict(work=str(work), indices=errored, driver_sha256=digest(Path(__file__)),
-                                harness_sha256=digest(work / 'submitted.json'))))
+        remeasure=dict(work=str(work), indices=errored, driver_sha256=digest(Path(__file__)),
+                       harness_sha256=digest(work / 'submitted.json'),
+                       original_measured_sha256={str(i): v for i, v in original.items()})))
     assemble(work / 'full.json', baseline, work / 'baseline.json',
              {i: combined[i] for i in order}, composed, 'full162')
     full = read(work / 'full.json')
@@ -623,7 +622,7 @@ if __name__ == '__main__':
     parser.add_argument('--reuse-frozen', type=Path,
                         help='Unfinished full162 work directory whose frozen inputs measure the remaining rows')
     parser.add_argument('--remeasure-errors', type=Path,
-                        help='Completed verified full162 work directory whose errored external fixtures are remeasured on frozen inputs')
+                        help='Completed verified full162 work directory whose errored rows are remeasured on frozen inputs with the current harness')
     parser.add_argument('--indices', type=lambda text: [int(i) for i in text.split(',')], default=[],
                         help='With --reuse-frozen or --remeasure-errors, exactly the comma-separated target indices')
     options = parser.parse_args()

@@ -1,0 +1,854 @@
+{
+  "schema": 1,
+  "application": "jungle",
+  "measured": "2026-12-19T23:40:24.959798+00:00",
+  "platform": {
+    "id": "linux",
+    "os": "Linux",
+    "arch": "x86_64",
+    "execution": "native"
+  },
+  "host": "AMD Ryzen 9 9950X 16-Core Processor",
+  "inputs": {
+    "revisions": {
+      "ziran": {
+        "commit": "2af7bad9c33a2dc50fcd5ad207775dbf97a5f9e8",
+        "trackedDiffSha256": "804a8388c9f298ddad7927713fccc02edb9a3ff574f758508719a8d20bd03863"
+      },
+      "jungle": {
+        "commit": "bb8d807084089bf018077e4cdb2bde0f4457d87d",
+        "trackedDiffSha256": "523b10608a9100560ba9d533f165d129bc88a0788c914de748c2401fb90e7d96"
+      }
+    },
+    "lock": "13ad10a4efeb634dca58f7a472eb77e316cfb7fa3709003bc449a04b274f99b7",
+    "harness": "a62a7eeca7321aa5110648a370f02c8764e5fd38cc2167b47f68a8ff76875fe6",
+    "regions": "7f028e5784390206195acd91058616c0c1170d9f598ea5ce0359ee2e37d74621"
+  },
+  "participants": {
+    "zx01": {
+      "label": "zx01",
+      "status": "passed"
+    },
+    "zx01-aot": {
+      "label": "zx01-aot",
+      "status": "passed"
+    }
+  },
+  "build": {
+    "packageSeconds": 1.544
+  },
+  "artifacts": {
+    "app.zx": {
+      "bytes": 15183800,
+      "sha256": "e86ad2350a049dfeed5089f04b42cc86aac67db159c3afd1bdc1cd0b0e98f5b6"
+    },
+    "program.so": {
+      "bytes": 11461792,
+      "sha256": "9a86824e5508d2d60214073f27e127419e467f76bac7e62d86da000f5e75cb48"
+    },
+    "ziran-ui": {
+      "bytes": 3398992,
+      "sha256": "946d3adbc841e781ed4f255a528f4b0e7c40d1885dfeda6e9238654104be1333"
+    },
+    "launch.json": {
+      "bytes": 4386,
+      "sha256": "f83dfe54b2957c9c5c78513f0a5cf1d939906f4b1e29d6f1bc99f4d789b0e2fa"
+    },
+    "providers/3c3ad71e5cabcca0ed0a9c8fb83a4f0fb4395cc1bec8e2e8baeb924ddac414d1.so": {
+      "bytes": 35944,
+      "sha256": "0636c0384902d2e6a848dc9b2e0626efc2155d6bfb6bc4902fc162b09535b4d3"
+    },
+    "providers/8e94c5435112e06b9bda0c43fd7e0b1a00d7e44d4dfa61d503d0190b9d98cafc.so": {
+      "bytes": 36152,
+      "sha256": "b37cf315bbd5b13cec4edca1d61b0003859552297513723f50cc30e7c7fa541d"
+    },
+    "providers/0298970f4f0c58b6398c38098b564336c3e62fbf2290474faf128eaccdcc4505.so": {
+      "bytes": 39472,
+      "sha256": "8ce9185ceda5fc47eeae283e1be862bbd9a693eb447d61a9ff19ad635abeb785"
+    },
+    "providers/a503e6575f4841e850afc6565675a7c24c3fe6b6ffe384c729cb6aea5d4c9ab4.so": {
+      "bytes": 39088,
+      "sha256": "0c85cc56a3457ed0067bcb0845a8e45966b40add558b703bb47b62988397fa27"
+    },
+    "providers/97aaf1faf0369b5ac7de5092629be03b25800b10c0b5e54a90595a70a1877f4c.so": {
+      "bytes": 15992,
+      "sha256": "66ba9aa29817db50f611ef11083a78047da7f11fe1ec66d0908cad8027fd8885"
+    },
+    "providers/0beefb989ee8bbc97aeb81cb87aff397503aff4eecb2eca7123d0f1b0c5b3f04.so": {
+      "bytes": 17192,
+      "sha256": "a3033dd3edaf2e40507ae710c4e12fc126d88c3c631862055bf2e11665cd8f08"
+    },
+    "providers/8662147946816d194ebd45fed282b0c6b45bc40f22da4c360d4ff1ed0b1a8ae5.so": {
+      "bytes": 26416,
+      "sha256": "0952bcfeb0e634a4f8a4040e444d9cd5942f55228b14a3f334b4f1d627878818"
+    },
+    "providers/b0ef435205cf84dd0bb4d6d606852afe8dff5c0bd363b55d99b4ae34250e6b81.so": {
+      "bytes": 16720,
+      "sha256": "4056b199de65aaa36bfdae7051440566f5604c087eedebb0c3613541ccab859a"
+    },
+    "providers/c13f5ef1b396860000c09caaaae20a60104edd37fda5df2fa82e92c9d1d2f752.so": {
+      "bytes": 87696,
+      "sha256": "69883822e321cc4142c267e2aa5e873201c4cff6fcaee47daa52e204506f0c61"
+    },
+    "providers/c57489cccdcf5d06defb1c085e7ce9543e066030accd273b27d499e6c359f1cf.so": {
+      "bytes": 17120,
+      "sha256": "b475939a5edf047060f7003761291c59d98fc67439c3f888b24f618f435ad889"
+    },
+    "providers/451c3d9452f6bdfe62718353c8990361d64aa2cf69453a5b83c016796378c91b.so": {
+      "bytes": 80728,
+      "sha256": "9db3161d1ac7dc356c095a4d6751e014cfd871b64bc83d709c1099c2a96af495"
+    },
+    "providers/27548dcffea76715a8af6cc049a800c23bbd48dfb53b10f9ff9480d125dbc228.so": {
+      "bytes": 71160,
+      "sha256": "e92f9f886b62e10509f5f62e36651b3f4e54e30243770a9537f3fb158598d4f4"
+    },
+    "providers/6f511468110cb2d74fd78116aefd58887ce212be24aaa4e8aed0be564af38954.so": {
+      "bytes": 26312,
+      "sha256": "ebc7460c49af4d099bee7f3027797bbb452c94091baf88f52b111d80ae385356"
+    },
+    "providers/612f4b62543fc9d90f6ccbbeafe172c99f93029f4ffa46d69663ff13f71edb00.so": {
+      "bytes": 37048,
+      "sha256": "b90214f0bad4fbb0adc9229c6c45328c8e635ddd735241135071282d10aef3c9"
+    },
+    "providers/ff36caedbaa5ca2478488a0ce384ced4db963a2487ae2e5845a34efd5c6a9b7b.so": {
+      "bytes": 36632,
+      "sha256": "37a9c6789c199868e8383134e298785f633b91abbc3bc0b9bec13c31fda8ca09"
+    },
+    "providers/431409f6747319a152649289d4e9e3667d286dbcb6323d79c6a35cc96ed28458.so": {
+      "bytes": 16360,
+      "sha256": "43a73acec1297ee12fc213503e955d3136c92b6aa4fd00a562cd220bd86b5173"
+    },
+    "providers/1c73d3f641a840b8ae4c6703195cccc7d75e953eaaa478c536e8ebdb71ac0972.so": {
+      "bytes": 40480,
+      "sha256": "1abf19b11bc44477256e589669566c6fedbeace3c0e4999d4dc3467da5aa00ab"
+    },
+    "providers/adb44374c53debbfdb56163f77e50d196f2a4448c77b7581ab47c5944e802f0b.so": {
+      "bytes": 29496,
+      "sha256": "dd78d8ae6e5dcb497a582c147afcceeea4041259bd26199a0e65709456374eb0"
+    },
+    "providers/8fe9e77090529ae44aafb8ff9d072e52885ac4ff021ee1da567d43a3f2c8ed2c.so": {
+      "bytes": 61528,
+      "sha256": "bb9350117005174efc468e318d9badda5d747696fe21054621eec0c872d7fce1"
+    },
+    "providers/3b6505730fdace202d94c878a56e5a815881d8d36578e3133ddf1f2d2508fd93.so": {
+      "bytes": 20992,
+      "sha256": "ee4dc4958bc1d2f01a5cd8604931a0e4f4ee9d50e022036978ca520d32160974"
+    },
+    "providers/07aa5460922e9f0aeff6aa813565181e61978e061021b648fb6be644a3fcd30d.so": {
+      "bytes": 334528,
+      "sha256": "390badc6ca54c5881dfb6f0f9d3b57c9c2d6ee152d0ee9ff4b4fc2d3feed293a"
+    },
+    "providers/49acfcda8cec35560bb17608669370f09d6a43aac1199812dfdc243091caa416.so": {
+      "bytes": 124864,
+      "sha256": "c41346e305dbe68ff3b9d04864676202e5a762cfac9dbdfb2c82b075e1303014"
+    },
+    "providers/6657cf276f78d3358358127ab1cdd9cf113b86747ed4a07ad307a2534f08fe3d.so": {
+      "bytes": 16272,
+      "sha256": "47e2171b66faa833dc424e916a4b303ff4d0c071af81ded1e29d74b67b467a80"
+    },
+    "providers/bd731ba82f946e6742bd1c00470226bf7298ceaed3ce95d074ebbe5cbd5b059f.so": {
+      "bytes": 15904,
+      "sha256": "17529762fe0d7fc347190ac876074435bda64c2a1e22064b38e00640d313526b"
+    },
+    "providers/b328e3105094bc36490949adf234986c71ac333b930355b1d79cf002050b791b.so": {
+      "bytes": 17176,
+      "sha256": "f2ca7413aad1cf993744cc18081a00886385ba9eb1002db4b950cf447b07f2cd"
+    },
+    "providers/845533aad7978691d55b4263306b4045ab72e328b02029e42471d4df38cd3e46.so": {
+      "bytes": 25696,
+      "sha256": "752753d811a3451fce4e72ff5e2bd5ebd1294133cc17b848ea6b83948939c26e"
+    }
+  },
+  "metrics": [
+    {
+      "id": "startup",
+      "name": "Launch to illustrated library",
+      "unit": "ms",
+      "lowerIsBetter": true,
+      "samples": {
+        "zx01": [
+          1362.76,
+          1377.09,
+          1292.63
+        ],
+        "zx01-aot": [
+          892.44,
+          924.56,
+          946.19
+        ]
+      }
+    },
+    {
+      "id": "walk",
+      "name": "Total interaction latency",
+      "unit": "ms",
+      "lowerIsBetter": true,
+      "samples": {
+        "zx01": [
+          1871.55,
+          2023.37,
+          1933.83
+        ],
+        "zx01-aot": [
+          1734.84,
+          1815.3,
+          1472.34
+        ]
+      }
+    },
+    {
+      "id": "memory",
+      "name": "Peak resident memory",
+      "unit": "KiB",
+      "lowerIsBetter": true,
+      "samples": {
+        "zx01": [
+          664672,
+          689180,
+          694680
+        ],
+        "zx01-aot": [
+          692708,
+          714772,
+          668328
+        ]
+      }
+    }
+  ],
+  "scenarios": {
+    "zx01": [
+      [
+        {
+          "screen": "library",
+          "ms": 1362.76,
+          "peakKiB": 275832,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "pictures",
+          "ms": 97.69,
+          "peakKiB": 309544,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "ms": 118.38,
+          "peakKiB": 343252,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "mountain",
+          "ms": 92.51,
+          "peakKiB": 359624,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "snow",
+          "ms": 151.86,
+          "peakKiB": 360944,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "ms": 64.95,
+          "peakKiB": 383436,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "advanced",
+          "ms": 134.15,
+          "peakKiB": 432392,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "library",
+          "ms": 82.4,
+          "peakKiB": 432684,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "all",
+          "ms": 166.98,
+          "peakKiB": 446852,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "ms": 75.91,
+          "peakKiB": 446932,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "tale",
+          "ms": 130.68,
+          "peakKiB": 453892,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "page2",
+          "ms": 127.58,
+          "peakKiB": 466364,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "ms": 69.77,
+          "peakKiB": 474620,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "animals",
+          "ms": 71.99,
+          "peakKiB": 478100,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "mowgli",
+          "ms": 69.01,
+          "peakKiB": 478304,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "chaptergrid",
+          "ms": 376.85,
+          "peakKiB": 604660,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chapterphone",
+          "ms": 40.84,
+          "peakKiB": 664672,
+          "maxChannelError": 1
+        }
+      ],
+      [
+        {
+          "screen": "library",
+          "ms": 1377.09,
+          "peakKiB": 281408,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "pictures",
+          "ms": 153.41,
+          "peakKiB": 315252,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "ms": 105.92,
+          "peakKiB": 348992,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "mountain",
+          "ms": 101.89,
+          "peakKiB": 365376,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "snow",
+          "ms": 143.58,
+          "peakKiB": 366620,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "ms": 70.1,
+          "peakKiB": 395280,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "advanced",
+          "ms": 124.13,
+          "peakKiB": 433440,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "library",
+          "ms": 70.97,
+          "peakKiB": 440704,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "all",
+          "ms": 147.15,
+          "peakKiB": 453632,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "ms": 95.8,
+          "peakKiB": 453712,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "tale",
+          "ms": 140.0,
+          "peakKiB": 460676,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "page2",
+          "ms": 133.41,
+          "peakKiB": 473152,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "ms": 67.01,
+          "peakKiB": 481408,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "animals",
+          "ms": 83.32,
+          "peakKiB": 484888,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "mowgli",
+          "ms": 115.29,
+          "peakKiB": 485092,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "chaptergrid",
+          "ms": 422.05,
+          "peakKiB": 632436,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chapterphone",
+          "ms": 49.34,
+          "peakKiB": 689180,
+          "maxChannelError": 1
+        }
+      ],
+      [
+        {
+          "screen": "library",
+          "ms": 1292.63,
+          "peakKiB": 277556,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "pictures",
+          "ms": 108.95,
+          "peakKiB": 311368,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "ms": 117.14,
+          "peakKiB": 343880,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "mountain",
+          "ms": 108.61,
+          "peakKiB": 367332,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "snow",
+          "ms": 208.43,
+          "peakKiB": 368768,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "ms": 72.33,
+          "peakKiB": 391200,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "advanced",
+          "ms": 119.08,
+          "peakKiB": 420072,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "library",
+          "ms": 92.01,
+          "peakKiB": 426996,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "all",
+          "ms": 127.04,
+          "peakKiB": 453648,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "ms": 76.44,
+          "peakKiB": 453724,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "tale",
+          "ms": 118.71,
+          "peakKiB": 454276,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "page2",
+          "ms": 134.63,
+          "peakKiB": 466748,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "ms": 78.42,
+          "peakKiB": 475124,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "animals",
+          "ms": 70.94,
+          "peakKiB": 470352,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "mowgli",
+          "ms": 66.81,
+          "peakKiB": 470556,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "chaptergrid",
+          "ms": 383.56,
+          "peakKiB": 614728,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chapterphone",
+          "ms": 50.73,
+          "peakKiB": 694680,
+          "maxChannelError": 1
+        }
+      ]
+    ],
+    "zx01-aot": [
+      [
+        {
+          "screen": "library",
+          "ms": 892.44,
+          "peakKiB": 286512,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "pictures",
+          "ms": 100.15,
+          "peakKiB": 318912,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "ms": 88.81,
+          "peakKiB": 353024,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "mountain",
+          "ms": 94.48,
+          "peakKiB": 377848,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "snow",
+          "ms": 131.73,
+          "peakKiB": 377532,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "ms": 48.97,
+          "peakKiB": 399928,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "advanced",
+          "ms": 124.43,
+          "peakKiB": 445848,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "library",
+          "ms": 101.29,
+          "peakKiB": 446068,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "all",
+          "ms": 125.7,
+          "peakKiB": 464832,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "ms": 81.82,
+          "peakKiB": 465080,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "tale",
+          "ms": 105.59,
+          "peakKiB": 464772,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "page2",
+          "ms": 119.58,
+          "peakKiB": 477512,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "ms": 52.11,
+          "peakKiB": 486464,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "animals",
+          "ms": 56.51,
+          "peakKiB": 481708,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "mowgli",
+          "ms": 61.22,
+          "peakKiB": 481884,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "chaptergrid",
+          "ms": 394.07,
+          "peakKiB": 620820,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chapterphone",
+          "ms": 48.38,
+          "peakKiB": 692708,
+          "maxChannelError": 1
+        }
+      ],
+      [
+        {
+          "screen": "library",
+          "ms": 924.56,
+          "peakKiB": 284652,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "pictures",
+          "ms": 115.69,
+          "peakKiB": 318452,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "ms": 141.96,
+          "peakKiB": 352224,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "mountain",
+          "ms": 126.09,
+          "peakKiB": 368796,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "snow",
+          "ms": 163.96,
+          "peakKiB": 369408,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "ms": 56.83,
+          "peakKiB": 391772,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "advanced",
+          "ms": 125.3,
+          "peakKiB": 444220,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "library",
+          "ms": 71.5,
+          "peakKiB": 450592,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "all",
+          "ms": 122.87,
+          "peakKiB": 471316,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "ms": 59.57,
+          "peakKiB": 471372,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "tale",
+          "ms": 97.55,
+          "peakKiB": 475472,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "page2",
+          "ms": 101.45,
+          "peakKiB": 487692,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "ms": 55.8,
+          "peakKiB": 492492,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "animals",
+          "ms": 60.99,
+          "peakKiB": 495948,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "mowgli",
+          "ms": 51.51,
+          "peakKiB": 495952,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "chaptergrid",
+          "ms": 416.28,
+          "peakKiB": 657724,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chapterphone",
+          "ms": 47.95,
+          "peakKiB": 714772,
+          "maxChannelError": 1
+        }
+      ],
+      [
+        {
+          "screen": "library",
+          "ms": 946.19,
+          "peakKiB": 282820,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "pictures",
+          "ms": 86.73,
+          "peakKiB": 316520,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "ms": 87.52,
+          "peakKiB": 349012,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "mountain",
+          "ms": 63.19,
+          "peakKiB": 373640,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "snow",
+          "ms": 123.99,
+          "peakKiB": 373584,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "landscapes",
+          "ms": 55.94,
+          "peakKiB": 395944,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "advanced",
+          "ms": 99.65,
+          "peakKiB": 428788,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "library",
+          "ms": 66.81,
+          "peakKiB": 441472,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "all",
+          "ms": 100.34,
+          "peakKiB": 455212,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "ms": 68.15,
+          "peakKiB": 455472,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "tale",
+          "ms": 95.48,
+          "peakKiB": 471184,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "page2",
+          "ms": 84.53,
+          "peakKiB": 483408,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "fairy",
+          "ms": 52.34,
+          "peakKiB": 483408,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "animals",
+          "ms": 48.84,
+          "peakKiB": 483432,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "mowgli",
+          "ms": 49.46,
+          "peakKiB": 483436,
+          "maxChannelError": 0
+        },
+        {
+          "screen": "chaptergrid",
+          "ms": 343.51,
+          "peakKiB": 601852,
+          "maxChannelError": 1
+        },
+        {
+          "screen": "chapterphone",
+          "ms": 45.86,
+          "peakKiB": 668328,
+          "maxChannelError": 1
+        }
+      ]
+    ]
+  },
+  "validation": {
+    "screens": 17,
+    "progress": true,
+    "referenceAvailable": false,
+    "comparisonComputed": false
+  }
+}

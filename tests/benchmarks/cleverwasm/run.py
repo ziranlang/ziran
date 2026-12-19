@@ -87,6 +87,81 @@ def zx_command(work, app, contract):
             str(contract['imported']), str(contract['argument'])]
 
 
+def call_targets(functions, body_id, name, skip=()):
+    """Distinct direct call edges from one body to bodies carrying a name."""
+    targets = set()
+    for block in functions[body_id]['blocks']:
+        for instruction in block['instructions']:
+            if instruction['op'] == 'call':
+                target = instruction['operands'][0]
+                if target not in skip and functions[target]['name'] == name:
+                    targets.add(target)
+    return targets
+
+
+def external_bodies(graph, source, entered, calls):
+    """Resolve the external-call chain inside one captured guest graph.
+
+    Compiled ABI wrappers share their names with the adapter originals, so
+    names alone are ambiguous. The exported body comes from the export's
+    writes, and the same-name implementation and the original guest come from
+    direct call edges, with signatures pairing each implementation with its
+    guest side. The export and its wrapper must be entered once per call. The
+    guest implementation may be inlined into the entered wrapper; that is
+    accepted only with the evidence this profile already carries: the static
+    call edge, a fully compiled run, and expected export values returned once
+    per call.
+    """
+    functions = graph['functions']
+    names = [function['name'] for function in functions]
+    matches = re.findall(r'u32 bench_call\(u32 argument\) \{ return (w2c_guest_\w+)\(argument\); \}',
+                         source)
+    if len(matches) != 1:
+        raise ValueError('Missing original external guest entry')
+    guest_name = matches[0]
+    exports = [export for module in graph['modules'] for export in module['exports']
+               if export['name'] == 'bench_call']
+    if len(exports) != 1:
+        raise ValueError('Missing bench_call export')
+    written = {write.get('body') for write in exports[0]['writes']}
+    if len(written) != 1 or None in written:
+        raise ValueError('External export does not resolve to one guest wrapper')
+    export_id = written.pop()
+    wrappers = call_targets(functions, export_id, 'bench_call', skip={export_id})
+    if len(wrappers) != 1:
+        raise ValueError('Export does not call one same-name implementation')
+    wrapper_id = wrappers.pop()
+    implementations = call_targets(functions, wrapper_id, guest_name)
+    if len(implementations) != 1:
+        raise ValueError('Same-name implementation does not call one original guest')
+    implementation_id = implementations.pop()
+    originals = [i for i, name in enumerate(names)
+                 if name == guest_name and i != implementation_id]
+    if len(originals) != 1:
+        raise ValueError('Original guest body missing or ambiguous')
+    original_id = originals[0]
+    signatures = [function['signature'] for function in functions]
+    if (signatures[original_id] != signatures[export_id]
+            or signatures[implementation_id] != signatures[wrapper_id]):
+        raise ValueError('Implementation signatures do not pair with their guest side')
+    if entered.get(export_id) != calls or entered.get(wrapper_id) != calls:
+        raise ValueError('Original external guest bodies were not compiled and entered')
+    entries = entered.get(implementation_id, 0)
+    if entries == 0:
+        inlined = True
+    elif entries < calls:
+        raise ValueError('Original external guest bodies were not compiled and entered')
+    else:
+        inlined = False
+    return dict(external_export_body=export_id, external_wrapper_body=wrapper_id,
+                original_guest_body=implementation_id,
+                original_guest_source_body=original_id,
+                external_export_entries=entered[export_id],
+                external_wrapper_entries=entered[wrapper_id],
+                original_guest_entries=entries,
+                guest_implementation_inlined=inlined)
+
+
 def profile(work, app, expected, env, contract=None):
     output = app.parent / 'entries.tsv'
     output.unlink(missing_ok=True)
@@ -112,31 +187,14 @@ def profile(work, app, expected, env, contract=None):
         try:
             graph = json.loads((app.parent / 'graph.json').read_text())['graph']
             source = (app.parent / 'bench.c').read_text()
-            matches = re.findall(r'u32 bench_call\(u32 argument\) \{ return (w2c_guest_\w+)\(argument\); \}',
-                                 source)
-            if len(matches) != 1:
-                raise ValueError('Missing original external guest entry')
-            names = [function['name'] for function in graph['functions']]
-            if names.count('bench_call') != 1 or names.count(matches[0]) != 1:
-                raise ValueError('Ambiguous external guest bodies')
-            export_id, guest_id = names.index('bench_call'), names.index(matches[0])
-            exports = [export for module in graph['modules'] for export in module['exports']
-                       if export['name'] == 'bench_call']
-            if len(exports) != 1 or {write.get('body') for write in exports[0]['writes']} != {export_id}:
-                raise ValueError('External export does not resolve to its guest wrapper')
             entered = {int(row['function_id']): int(row['compiled']) for row in entries
                        if row['function_id'] != 'loaded'}
-            if (entered.get(export_id) != contract['calls']
-                    or entered.get(guest_id, 0) < contract['calls']):
-                raise ValueError('Original external guest bodies were not compiled and entered')
+            counts.update(external_bodies(graph, source, entered, contract['calls']))
             totals = re.findall(r'^external_identity_calls=(\d+)$', result['stderr'], re.M)
             expected_calls = contract['calls'] * contract['host_calls_per_sample']
             if len(totals) != 1 or int(totals[0]) != expected_calls:
                 raise ValueError('External profile callback total differs')
-            counts.update(external_export_body=export_id, original_guest_body=guest_id,
-                          external_export_entries=entered[export_id],
-                          original_guest_entries=entered[guest_id],
-                          external_identity_calls=expected_calls,
+            counts.update(external_identity_calls=expected_calls,
                           profile_host_calls=result['host_calls'],
                           external_driver_sha256=contract['driver_sha256'])
         except (KeyError, TypeError, ValueError) as error:

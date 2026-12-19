@@ -1,0 +1,30 @@
+local function pack(...) return ... end
+local function check(...)
+  assert(select('#', ...) == 4)
+  local a, b, c, d = ...
+  assert(a == 'head' and b == 12 and c == nil and d == 34)
+end
+check('head', pack(12, nil, 34))
+assert(select('#', pack()) == 0)
+local function tail(...) return pack(...) end
+check(tail('head', 12, nil, 34))
+local obj = {value = 5}
+function obj:read(n, ...) return self.value + n, ... end
+local function invoke(receiver, ...) return receiver:read(...) end
+local x, y, z = invoke(obj, 7, nil, 34)
+assert(x == 12 and y == nil and z == 34)
+local values = {tag = 'ok', 'head', pack(12, nil, 34)}
+assert(values.tag == 'ok')
+check(values[1], values[2], values[3], values[4])
+local callable = setmetatable({offset = 7}, {
+  __call = function(self, n) return self.offset + n end
+})
+assert(callable(5) == 12)
+-- Exercise argument coercion after the scratch buffer held a longer number.
+local function numeric(s) return s + 0 end
+assert(numeric('123456789.125') == 123456789.125)
+assert(numeric('0.0') == 0 and numeric('-0e10') == 0)
+assert(numeric('1e18') == 1e18 and numeric('1e-18') == 1e-18)
+assert(numeric(' .5 ') == 0.5 and numeric('2.5') == 2.5)
+assert(not pcall(numeric, '.'))
+print('PASS Lua argument lists and method receivers')

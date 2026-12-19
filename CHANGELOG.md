@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Avoid copying Lua arguments twice and preserve the receiver in tail calls
+  to methods. Handle zero decimals and eighteen-digit exponent steps without
+  reading past the input or dividing by a missing scale factor.
+
 - Keep compiled loops with typed arithmetic or memory access in native code.
   They still poll for garbage collection on each backward jump. Dynamic loops
   remain eligible for runtime tracing.

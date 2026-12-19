@@ -2108,7 +2108,6 @@ async function select(id, platform, kind) {
   byId("campaign-link").hidden = true;
   byId("workload-statistics").hidden = kind === "applications";
 
-  const execution = platform === "windows" ? "wine" : "native";
   const { key, title, intro } = suites[id];
   byId("framework").value = id;
   byId("framework-label").hidden = kind === "applications";
@@ -2128,7 +2127,10 @@ async function select(id, platform, kind) {
   byId("other-faster").value = key;
   byId("other-faster").textContent = `${labels[key]} faster`;
   byId("raw").hidden = true;
-  document.title = `Ziran · ${kind === "applications" ? "Shovey full game" : `Ziran vs ${labels[key]}`} benchmarks`;
+  document.title =
+    kind === "applications"
+      ? "Ziran · Shovey full game benchmarks"
+      : `Ziran vs ${labels[key]} benchmarks`;
   for (const name of ["score", "results", "application-results", "game-profile"]) {
     byId(name).hidden = true;
   }
@@ -2143,16 +2145,24 @@ async function select(id, platform, kind) {
   for (const name of ["group", "result", "order"]) {
     byId(name).selectedIndex = 0;
   }
-  byId("love-command").textContent =
-    `tests/benchmarks/love/run --platform ${platform}${platform === "android" ? " --serial DEVICE_ID" : ""}${execution === "wine" ? " --wine" : ""} --output /tmp/love-benchmarks-${platform}${execution === "wine" ? "-wine" : ""}.json`;
   try {
     const index = await manifest;
     if (signal.aborted) {
       return;
     }
-    const platformRecord = index.suites[id]?.platforms[platform];
+    const platforms = index.suites[id].platforms;
+    const windows = platforms.windows;
+    const wine =
+      windows?.status !== "measured" &&
+      windows?.compatibility?.wine?.status === "measured";
+    byId("platform").querySelector('[value="windows"]').textContent = wine
+      ? "Windows · Wine"
+      : index.platforms.windows;
+    const execution = platform === "windows" && wine ? "wine" : "native";
     const record =
-      execution === "wine" ? platformRecord?.compatibility?.wine : platformRecord;
+      execution === "wine" ? windows.compatibility.wine : platforms[platform];
+    byId("love-command").textContent =
+      `tests/benchmarks/love/run --platform ${platform}${platform === "android" ? " --serial DEVICE_ID" : ""}${execution === "wine" ? " --wine" : ""} --output /tmp/love-benchmarks-${platform}${execution === "wine" ? "-wine" : ""}.json`;
     const platformTitle =
       execution === "wine" ? "Windows · Wine on Linux" : index.platforms[platform];
     byId("platform-note").textContent = platformTitle;

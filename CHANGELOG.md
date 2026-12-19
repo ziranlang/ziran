@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Show Wine only for benchmark suites with a measured Windows compatibility run.
+
 - Restore historical benchmark files and link each Shovey comparison to its
   original downloads. The report index now includes all 162 cleverWASM inputs
   and distinguishes the archived build from current results.

@@ -1,9 +1,9 @@
-# Shovey 0.6.180 ZX01 comparison after loop planning and guarded bitwise
+# Shovey 0.6.180 ZX04 comparison after loop planning and guarded bitwise
 
 Measured on 16 December 2026 (`2026-12-16T14:16:35Z` game/campaign,
 `2026-12-16T14:20:01Z` phases) on Linux x86-64 with private Xvfb displays,
 software GL (`LP_NUM_THREADS=2`), audio enabled, and ext4 scratch under
-`/home/wao/.cache/ziran/shovey-zx01-IoBrD0`. This run follows loop-planning fix
+`/home/wao/.cache/ziran/shovey-zx04-IoBrD0`. This run follows loop-planning fix
 `0a8f2b905` and guarded LLVM bitwise lowering `42d17892d` at Ziran
 `f879bd148fb6` (dirty `src` and `modules/love`), `modules/love` `f45e2e462e53`
 (clean), and Shovey `70207252629f` (clean). Previous evidence from `5ab6a72a61e0`
@@ -24,11 +24,11 @@ All 14 runs (7 alternating pairs) passed every validation check with matching
 51 moves, cell 226, 176 frames, 75 result frames, and exact `local.campaign`
 SHA-256 `0aa0b3750611bb1bdf9d292cc880c5cf31121d1a761f8ba56a256f00c74dedc3`
 (identical to `5ab6a72a61e0`). Stock LÖVE 11.5 reported `LuaJIT 2.1.1737090214`
-enabled in all 7 runs; ZX01 AOT reported no LuaJIT.
+enabled in all 7 runs; ZX04 AOT reported no LuaJIT.
 
 Under the [acceptance decision procedure](../acceptance.md#decision-procedure),
-**the 2× target is missed** at **1.704538×** (**1,729.492 ms** ZX01 AOT vs
-**2,947.984 ms** LÖVE, 255.500 ms above half the LÖVE median). ZX01 won 7/7
+**the 2× target is missed** at **1.704538×** (**1,729.492 ms** ZX04 AOT vs
+**2,947.984 ms** LÖVE, 255.500 ms above half the LÖVE median). ZX04 won 7/7
 pairs and reached 2× in 2/7 pairs (pairs 5 and 7). Host contention and storage
 latency spiked during pairs 4–7 (ZX pairs 1–3 were 1,342.7–1,524.9 ms; pair 6
 spent 697.1 ms in writes; LÖVE pair 5 spent 2,003.9 ms in writes). All seven
@@ -36,7 +36,7 @@ pairs are retained without filtering.
 
 Medians in milliseconds unless noted:
 
-| Metric                              |  ZX01 AOT (new) | LÖVE 11.5 (new) | ZX01 AOT (`5ab6a72`) | LÖVE 11.5 (`5ab6a72`) |
+| Metric                              |  ZX04 AOT (new) | LÖVE 11.5 (new) | ZX04 AOT (`5ab6a72`) | LÖVE 11.5 (`5ab6a72`) |
 | ----------------------------------- | --------------: | --------------: | -------------------: | --------------------: |
 | Launch to exit                      |       1,729.492 |       2,947.984 |            1,312.062 |             2,482.758 |
 | Move writes summed per run          |          21.519 |         607.930 |               13.041 |               582.569 |
@@ -58,18 +58,18 @@ actions with identical `rows_sha256`
 `9bb4ad0d3fcc6946ea507fd7c52633dd22dff07d0ce05b20754e97364f3ea7de`, matching
 `5ab6a72a61e0`.
 
-- Unrendered campaign medians (without phase probes): **768.482 ms** ZX01 AOT
+- Unrendered campaign medians (without phase probes): **768.482 ms** ZX04 AOT
   (CPU 766.214 ms) vs **499.419 ms** LÖVE (CPU 394.757 ms), a **1.5388×** LÖVE
   advantage (prior: 765.794 vs 438.061 ms, 1.7481×). ZX pairs 1–5 ran
   704.9–833.3 ms while pairs 6–7 spiked to 1,275.9 and 1,280.5 ms wall time
   (816.1 and 870.9 ms CPU).
-- In the separate `phases.py` replay on the exact retained scratch, ZX01 action
+- In the separate `phases.py` replay on the exact retained scratch, ZX04 action
   time fell by **69.734 ms (−22.2%)** versus `5ab6a72a61e0`, reducing the
   action-phase gap against LÖVE from +257.013 ms to +191.063 ms.
 
 Phase medians in milliseconds (`phases.py`, 7 alternating pairs):
 
-| Phase                           | ZX01 AOT (new) | LÖVE 11.5 (new) | ZX01 AOT (`5ab6a72`) | LÖVE 11.5 (`5ab6a72`) |
+| Phase                           | ZX04 AOT (new) | LÖVE 11.5 (new) | ZX04 AOT (`5ab6a72`) | LÖVE 11.5 (`5ab6a72`) |
 | ------------------------------- | -------------: | --------------: | -------------------: | --------------------: |
 | Setup                           |         86.742 |          18.369 |               92.956 |                19.780 |
 | 25,792 actions                  |        244.679 |          53.616 |              314.413 |                57.400 |
@@ -102,7 +102,7 @@ AOT build (`ziran-compile` `fefbc993e628`).
 
 ## Calls in the saved image
 
-I reopened the instrumented ZX01 image with its original compiler and matched
+I reopened the instrumented ZX04 image with its original compiler and matched
 all 703 entered function IDs and counts in `runs/diagnostic/entries.tsv` to
 `participants.zx.execution.functions` in [the report](shovey.json). The image
 hash matches `artifacts.zx.bench_image.sha256`. The production image has a

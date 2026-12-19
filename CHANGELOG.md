@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Restore historical benchmark files and link each Shovey comparison to its
+  original downloads. The report index now includes all 162 cleverWASM inputs
+  and distinguishes the archived build from current results.
+
 - Restore the Shovey benchmark charts and campaign breakdown. The December 17
   report keeps its original bytes and shows which build was measured.
 

@@ -1,6 +1,6 @@
 # Full Linux cleverWASM comparison
 
-The capture on 17 December 2026 attempted **all 162 inputs** and matched **152**.
+The archived ZX04 capture on 17 December 2026 attempted **all 162 inputs** and matched **152**.
 The geometric mean of Ziran AOT time divided by cleverWASM JIT time is
 **219.18×** for warm medians and **213.50×** for warm p95. The median workload
 ratio is **234.76×**. Ziran won none of the 152 workloads.

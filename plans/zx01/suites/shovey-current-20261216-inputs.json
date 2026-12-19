@@ -525,7 +525,7 @@
   "artifacts": {
     "zx": {
       "image": {
-        "format": "ZX01",
+        "format": "ZX04",
         "bytes": 8290300,
         "sha256": "d2c518ff98df6d5d46330f9e95556bbfa0261d3654244134ab1557c8c3d4aa54"
       },
@@ -543,7 +543,7 @@
         "sha256": "6bf3536dba2919b7842fbb8d5d3215d345c1e30e1a7c10b1aacc83cc64b2e7fa"
       },
       "bench_image": {
-        "format": "ZX01",
+        "format": "ZX04",
         "bytes": 8355740,
         "sha256": "ffe30e03003c7d96ad765cc10792344c1eacd4c73580684f9dfa2df7d9b927cf",
         "note": "instrumented entry compiled by the same production compiler; runs use the production runtime bundle and assets"

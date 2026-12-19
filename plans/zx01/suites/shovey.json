@@ -10,7 +10,7 @@
   },
   "speedup": 1.7045375173750443,
   "verdict": "missed",
-  "configuration": "zx01-aot",
+  "configuration": "zx04-aot",
   "matches_production_format": true
  },
  "application": {
@@ -39,7 +39,7 @@
  },
  "participants": {
   "zx": {
-   "label": "Ziran love module (ZX01 image, compiled by ziran-run)",
+   "label": "Ziran love module (ZX04 image, compiled by ziran-run)",
    "execution": {
     "scope": "separate untimed replay, root runtime closure entries",
     "tier": "compiled",
@@ -3941,7 +3941,7 @@
    ".kanban/done/shovey-web-guide-ci.txt": "2d94f4f450dce94089b1138521cce4f75710749bef8c4f953c0fe4c1ea811062",
    ".kanban/done/shovey-web-runtime-load.txt": "d527d4c9ca930da3850afecab3524485b95f340aa4711fc492fb801d857f3e5b",
    ".kanban/done/shovey-windows-theme.txt": "194ea5b4cf5cc1c67bf0b6aee1c53cd509d396b2bb270aed3ae13f5733bff1f8",
-   ".kanban/done/shovey-zx01-player.txt": "ef68fe90bfab99f69ef25761871433326e893dcbdce9a1762244a8535386e219",
+   ".kanban/done/shovey-zx04-player.txt": "ef68fe90bfab99f69ef25761871433326e893dcbdce9a1762244a8535386e219",
    ".kanban/done/web-shadow-rewards.txt": "c580fe449d06e1fcfa6e93dccb3988e008b0ef7d1242b75d1d69b41458682376",
    ".kanban/in_progress/android-edition-split.txt": "39a16da0b5224129051692070c3eea45e76badde4b4acd3c200fb0a729a3de67",
    ".kanban/in_progress/public-game-title.txt": "3dac6b38ed5a9a498088250e1723e3c14a182377fbfcbcff239d6fd6486162be",
@@ -30467,7 +30467,7 @@
  "artifacts": {
   "zx": {
    "image": {
-    "format": "ZX01",
+    "format": "ZX04",
     "bytes": 8379652,
     "sha256": "1c83027c93dc1767441c2a75f7c89aeaae7686bb93a1eed0299dcbafdcf214ec"
    },
@@ -30485,7 +30485,7 @@
     "sha256": "b86efa105ff4c3e5b50434596c8f89296de4d657eb23f7005778e12683cad147"
    },
    "bench_image": {
-    "format": "ZX01",
+    "format": "ZX04",
     "bytes": 8445008,
     "sha256": "d3a76e88a988891e297c0a017e8f36f6eed36852618ec2a28294b076ede9bcb8",
     "note": "instrumented entry compiled by the same production compiler; runs use the production runtime bundle and assets"

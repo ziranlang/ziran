@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Compare Ziran ZX01 with cleverWASM, LÖVE, React Native, WASM-4, React Material UI and native CUI. Explore verified workloads, median timings and raw samples."
+      content="Compare Ziran with cleverWASM, LÖVE, React Native, WASM-4, React Material UI and native CUI. Explore verified workloads, median timings and raw samples."
     />
     <link rel="canonical" href="https://ziran-lang.org/benchmarks" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=044f5893b8d1" />
     <link rel="stylesheet" href="assets/benchmarks.css?v=1b33add5b198" />
-    <script defer src="assets/benchmarks.js?v=fbfce80be38c"></script>
+    <script defer src="assets/benchmarks.js?v=f7efdd99db2e"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -113,12 +113,12 @@
         >
         <label id="framework-label"
           >Compare<select id="framework">
-            <option value="love">ZX01 / LÖVE</option>
-            <option value="react-native">ZX01 / React Native</option>
-            <option value="cleverwasm">ZX01 / cleverWASM</option>
-            <option value="wasm4">ZX01 / WASM-4</option>
-            <option value="mui">ZX01 / React MUI</option>
-            <option value="cui">ZX01 / Native CUI</option>
+            <option value="love">Ziran / LÖVE</option>
+            <option value="react-native">Ziran / React Native</option>
+            <option value="cleverwasm">Ziran / cleverWASM</option>
+            <option value="wasm4">Ziran / WASM-4</option>
+            <option value="mui">Ziran / React MUI</option>
+            <option value="cui">Ziran / Native CUI</option>
           </select></label
         >
         <label id="application-label" hidden
@@ -133,7 +133,7 @@
             <p class="eyebrow" id="suite">LÖVE 11.5 benchmarks</p>
             <h1 id="comparison-title">
               <span id="runtime-heading"
-                ><span class="zx">ZX01</span> vs
+                ><span class="zx">Ziran</span> vs
                 <span class="love" id="opponent">LÖVE</span></span
               >
             </h1>
@@ -188,7 +188,7 @@
                   <tr>
                     <th scope="col">Group</th>
                     <th scope="col">Matched</th>
-                    <th scope="col" class="zx">ZX01 wins</th>
+                    <th scope="col" class="zx">Ziran wins</th>
                     <th scope="col" class="clever">cleverWASM wins</th>
                     <th scope="col">Geometric mean</th>
                   </tr>
@@ -214,7 +214,7 @@
               >Result<select id="result">
                 <option value="all">All results</option>
                 <option id="other-faster" value="love">LÖVE faster</option>
-                <option value="zx">ZX01 faster</option>
+                <option value="zx">Ziran faster</option>
                 <option value="mixed">Median lead changed</option>
                 <option value="tie" id="tie-label">Equal medians</option>
                 <option value="error">Failed checks</option>
@@ -223,8 +223,8 @@
             <label
               >Order<select id="order">
                 <option value="group">By group</option>
-                <option value="gap">Largest ZX01 slowdown</option>
-                <option value="gain">Largest ZX01 speedup</option>
+                <option value="gap">Largest Ziran slowdown</option>
+                <option value="gain">Largest Ziran speedup</option>
               </select></label
             >
             <output id="count" for="metric group result order"></output>
@@ -264,7 +264,7 @@
               <thead>
                 <tr>
                   <th scope="col">App</th>
-                  <th scope="col" class="zx">ZX01</th>
+                  <th scope="col" class="zx">Ziran</th>
                   <th scope="col" class="mui">React MUI</th>
                 </tr>
               </thead>
@@ -413,13 +413,13 @@
             <h2 id="history-heading">Run history · Linux</h2>
             <p class="muted">
               Each batch uses seven pairs per test. Times are medians. A ratio above 1×
-              favors Ziran. These runs used Shovey 0.6.180. Select a time for the
-              raw report. The 176-level replay times game logic separately from
-              rendering. Download a campaign breakdown to compare setup, moves and
-              encoding across batches. Save costs vary across runs. Every pair counts
-              toward the score. In a separate run, Ziran synchronized the checkpoint
-              file to disk 6 times and LÖVE synchronized it 58 times. Both saved the
-              same final bytes, but the timing of durable writes differs.
+              favors Ziran. These runs used Shovey 0.6.180. Select a time for the raw
+              report. The 176-level replay times game logic separately from rendering.
+              Download a campaign breakdown to compare setup, moves and encoding across
+              batches. Save costs vary across runs. Every pair counts toward the score.
+              In a separate run, Ziran synchronized the checkpoint file to disk 6 times
+              and LÖVE synchronized it 58 times. Both saved the same final bytes, but
+              the timing of durable writes differs.
             </p>
             <div
               class="statistics-table"
@@ -617,11 +617,11 @@
           </div>
           <div class="notes" data-suite="cleverwasm" hidden>
             <p>
-              cleverWASM runs the Wasm module with its x86-64 JIT. ZX01 runs the same
+              cleverWASM runs the Wasm module with its x86-64 JIT. Ziran runs the same
               input translated through WABT and compiled ahead of time. The charts
               measure warm calls only. The current download also includes the first
               export after loading, the time from launch through exit for eight calls
-              and the separate ZX01 preparation stages.
+              and the separate Ziran preparation stages.
             </p>
             <p>
               This capture uses four rounds on one CPU, alternating the two engines.

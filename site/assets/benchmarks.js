@@ -2,7 +2,7 @@
 
 const byId = (id) => document.getElementById(id);
 const labels = {
-  zx: "ZX01",
+  zx: "Ziran",
   love: "LÖVE",
   react: "React Native",
   clever: "cleverWASM",
@@ -13,7 +13,7 @@ const labels = {
 const suites = {
   cleverwasm: {
     key: "clever",
-    title: "ZX01 AOT · cleverWASM JIT",
+    title: "Ziran AOT · cleverWASM JIT",
     intro: "Same modules · Verified return values"
   },
   cui: {
@@ -313,14 +313,14 @@ function compare(row, data, other, statistic) {
     if (platform === "zx" && other === "clever" && row.build.error) {
       if (batches.length) {
         throw new Error(
-          `Unexpected ZX01 samples after failed validation for ${row.id}`
+          `Unexpected Ziran samples after failed validation for ${row.id}`
         );
       }
       const reason =
         row.build.error === "Process exit -6"
           ? "Aborted during validation (process exit -6)"
           : row.build.error;
-      problems.push(`ZX01 — ${reason}`);
+      problems.push(`Ziran — ${reason}`);
       continue;
     }
     if (
@@ -332,7 +332,7 @@ function compare(row, data, other, statistic) {
         row.build.compiled_bodies <= 0 ||
         row.build.interpreted !== 0)
     ) {
-      throw new Error(`Missing fully compiled ZX01 profile for ${row.id}`);
+      throw new Error(`Missing fully compiled Ziran profile for ${row.id}`);
     }
     if (
       platform === "zx" &&
@@ -341,7 +341,7 @@ function compare(row, data, other, statistic) {
         /^[a-f0-9]{64}$/.test(hash)
       )
     ) {
-      throw new Error(`Missing ZX01 artifact digest for ${row.id}`);
+      throw new Error(`Missing Ziran artifact digest for ${row.id}`);
     }
     if (batches.length !== data.pairs) {
       throw new Error("Missing pairs");
@@ -401,11 +401,11 @@ function displayTime(value) {
 
 function winner(ratio, other) {
   if (ratio === 1) {
-    return `ZX01 matches ${labels[other]}`;
+    return `Ziran matches ${labels[other]}`;
   }
   const factor = Math.max(ratio, 1 / ratio);
   const difference = factor < 1.005 ? "<0.5%" : `${factor.toFixed(2)}×`;
-  return `${ratio < 1 ? "ZX01" : labels[other]} ${difference} faster`;
+  return `${ratio < 1 ? "Ziran" : labels[other]} ${difference} faster`;
 }
 
 function workload(row, other, tail) {
@@ -460,7 +460,7 @@ function workload(row, other, tail) {
       breakdown.append(
         element(
           "p",
-          `ZX01 validation · ${row.build.compiled.toLocaleString("en")} compiled entries in ${row.build.compiled_bodies} bodies · ${row.build.interpreted} interpreted`
+          `Ziran validation · ${row.build.compiled.toLocaleString("en")} compiled entries in ${row.build.compiled_bodies} bodies · ${row.build.interpreted} interpreted`
         )
       );
     }
@@ -551,12 +551,12 @@ function parityGap(ratio) {
     return "At parity";
   }
   return ratio > 1
-    ? `${(100 * (1 - 1 / ratio)).toFixed(2)}% less ZX01 time needed for parity`
+    ? `${(100 * (1 - 1 / ratio)).toFixed(2)}% less Ziran time needed for parity`
     : `${(100 * (1 - ratio)).toFixed(2)}% less time than the reference`;
 }
 
 function chartPoint(node, row, other) {
-  const description = `${row.group} / ${row.name}: ZX01 ${displayTime(row.times.zx)}, ${labels[other]} ${displayTime(row.times[other])}; ${row.ratio.toFixed(3)}× time. ${parityGap(row.ratio)}`;
+  const description = `${row.group} / ${row.name}: Ziran ${displayTime(row.times.zx)}, ${labels[other]} ${displayTime(row.times[other])}; ${row.ratio.toFixed(3)}× time. ${parityGap(row.ratio)}`;
   node.setAttribute("tabindex", "0");
   node.setAttribute("role", "button");
   node.setAttribute("aria-label", description);
@@ -630,8 +630,8 @@ function showExplorer(rows, other, metric) {
   }
   byId("chart-axis").textContent =
     mode === "latency"
-      ? `Horizontal: ${labels[other]} time; vertical: ZX01 time. Both axes use milliseconds on a log scale. Below the diagonal: ZX01 faster.`
-      : `ZX01 / ${labels[other]} time on a log scale. Left of parity: ZX01 faster; right: reference faster.`;
+      ? `Horizontal: ${labels[other]} time; vertical: Ziran time. Both axes use milliseconds on a log scale. Below the diagonal: Ziran faster.`
+      : `Ziran / ${labels[other]} time on a log scale. Left of parity: Ziran faster; right: reference faster.`;
   const ranked = mode === "ranked";
   const width = Math.min(1000, Math.max(200, chart.clientWidth));
   const height = ranked ? Math.max(180, 58 + 24 * valid.length) : 340;
@@ -749,7 +749,7 @@ function showExplorer(rows, other, metric) {
       "data-ratio": row.ratio
     });
     point.append(
-      svgNode("title", {}, `${row.name}: ${row.ratio.toFixed(3)}× ZX01 time`)
+      svgNode("title", {}, `${row.name}: ${row.ratio.toFixed(3)}× Ziran time`)
     );
     chartPoint(point, row, other);
     svg.append(point);
@@ -771,7 +771,7 @@ function showExplorer(rows, other, metric) {
 
 function showScore(rows, other, tail, data) {
   byId("metric-title").textContent =
-    `ZX01 vs ${labels[other]} · ${tail ? "p95" : "median"}`;
+    `Ziran vs ${labels[other]} · ${tail ? "p95" : "median"}`;
   byId("tie-label").textContent = tail ? "Equal p95 times" : "Equal medians";
   const valid = rows.filter(
     (row) => !row.problems && Number.isFinite(row.ratio) && row.ratio > 0
@@ -792,7 +792,7 @@ function showScore(rows, other, tail, data) {
     } else {
       figure.append(element("strong", winner(ratio, other), ratio <= 1 ? "zx" : other));
       figure.append(
-        element("span", `${ratio.toFixed(3)}× ZX01 time`, "ratio-value"),
+        element("span", `${ratio.toFixed(3)}× Ziran time`, "ratio-value"),
         element("small", parityGap(ratio), "parity-gap")
       );
     }
@@ -844,7 +844,7 @@ function showScore(rows, other, tail, data) {
   charts.append(samples, checks);
   const distribution = byId("ratio-distribution");
   distribution.replaceChildren(
-    element("figcaption", "Workloads · log scale · ← ZX01 faster")
+    element("figcaption", "Workloads · log scale · ← Ziran faster")
   );
   if (valid.length) {
     const low = Math.min(-1, Math.floor(Math.log2(Math.min(...ratios))));
@@ -874,7 +874,7 @@ function showScore(rows, other, tail, data) {
         svgNode(
           "title",
           {},
-          `${row.name}: ZX01 ${Math.max(row.ratio, 1 / row.ratio).toFixed(2)}× ${row.ratio < 1 ? "faster" : row.ratio > 1 ? "slower" : "equal"} vs ${labels[other]}`
+          `${row.name}: Ziran ${Math.max(row.ratio, 1 / row.ratio).toFixed(2)}× ${row.ratio < 1 ? "faster" : row.ratio > 1 ? "slower" : "equal"} vs ${labels[other]}`
         )
       );
       chartPoint(dot, row, other);
@@ -900,8 +900,12 @@ function showScore(rows, other, tail, data) {
 }
 
 // Validate the complete current measurement batch before displaying any claim.
-function verifyCleverReport(full) {
-  if (full.ziran?.format !== "ZX01") {
+const archivedClever =
+  "b70c448830c04cf0a94beddbc8f16a60f09ea382899e56696cbe42dd3c130cf5";
+
+function verifyCleverReport(full, reportHash) {
+  const format = reportHash === archivedClever ? "ZX04" : "ZX01";
+  if (full.ziran?.format !== format) {
     throw new Error("Expected a verified ZX01 cleverWASM report");
   }
   if (full.schema !== 2) {
@@ -1045,7 +1049,7 @@ function show(data, other) {
       ? [
           ["Host", `${data.cpu} · CPU ${data.affinity} · Linux`],
           [
-            "ZX01 AOT",
+            `${data.ziran.format} AOT`,
             `${data.image_compiler ? `Compiler SHA-256 ${data.image_compiler.slice(0, 12)}` : revision(data.ziran)} · wasm2c 1.0.39 → C99`
           ],
           ["cleverWASM JIT", data.clever.slice(0, 12)],
@@ -1107,7 +1111,7 @@ function show(data, other) {
                     "Ziran",
                     `${revision(data.ziran)} · CUI module ${revision(data.module)}`
                   ],
-                  ["ZX01 SHA-256", data.sha256["scenes.zx"]]
+                  ["ZX image SHA-256", data.sha256["scenes.zx"]]
                 ]
               : [
                   ["Host", `${data.cpu} · ${data.system}`],
@@ -1149,7 +1153,7 @@ function show(data, other) {
       const matched = rows.filter((row) => !row.problems);
       const wins = (key) => matched.filter((row) => row.result === key).length;
       byId("intro").textContent =
-        `Warm calls · ${matched.length} of ${rows.length} workloads matched · ZX01 wins ${wins("zx")} · cleverWASM wins ${wins(other)} · ${rows.length - matched.length} unpaired`;
+        `Warm calls · ${matched.length} of ${rows.length} workloads matched · Ziran wins ${wins("zx")} · cleverWASM wins ${wins(other)} · ${rows.length - matched.length} unpaired`;
       showCleverGroups(rows, tail, filter);
       rows.sort((a, b) => Number(!!a.problems) - Number(!!b.problems));
     }
@@ -2070,26 +2074,24 @@ async function fetchReport(path, signal, id) {
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
-  if (id !== "shovey") {
-    const data = await response.json();
-    if (id === "cleverwasm") {
-      verifyCleverReport(data);
-    }
-    return { data };
+  if (id !== "shovey" && id !== "cleverwasm") {
+    return { data: await response.json() };
   }
-  const [bytes, diagnostic] = await Promise.all([
-    response.arrayBuffer(),
-    fetch(byId("phase-raw").href, { cache: "no-cache", signal })
-  ]);
+  const bytes = await response.arrayBuffer();
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const reportHash = Array.from(hash, (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+  const data = JSON.parse(new TextDecoder().decode(bytes));
+  if (id === "cleverwasm") {
+    verifyCleverReport(data, reportHash);
+    return { data, reportHash };
+  }
+  const diagnostic = await fetch(byId("phase-raw").href, { cache: "no-cache", signal });
   if (!diagnostic.ok) {
     throw new Error(`Campaign breakdown HTTP ${diagnostic.status}`);
   }
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  return {
-    data: JSON.parse(new TextDecoder().decode(bytes)),
-    phases: await diagnostic.json(),
-    reportHash: Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("")
-  };
+  return { data, phases: await diagnostic.json(), reportHash };
 }
 
 async function select(id, platform, kind) {
@@ -2118,8 +2120,6 @@ async function select(id, platform, kind) {
   }
   byId("comparison").dataset.comparison = id;
   byId("suite").textContent = title;
-  byId("runtime-heading").querySelector(".zx").textContent =
-    kind === "applications" ? gameNames.zx : labels.zx;
   byId("intro").textContent = intro;
   byId("opponent").textContent = labels[key];
   byId("opponent").className = key;
@@ -2128,7 +2128,7 @@ async function select(id, platform, kind) {
   byId("other-faster").value = key;
   byId("other-faster").textContent = `${labels[key]} faster`;
   byId("raw").hidden = true;
-  document.title = `Ziran · ${kind === "applications" ? "Shovey full game" : `ZX01 vs ${labels[key]}`} benchmarks`;
+  document.title = `Ziran · ${kind === "applications" ? "Shovey full game" : `Ziran vs ${labels[key]}`} benchmarks`;
   for (const name of ["score", "results", "application-results", "game-profile"]) {
     byId(name).hidden = true;
   }
@@ -2178,6 +2178,12 @@ async function select(id, platform, kind) {
     }
     if (!data.measured || !Number.isFinite(Date.parse(data.measured))) {
       throw new Error("Measurement date is missing");
+    }
+    if (id === "cleverwasm") {
+      byId("suite").textContent =
+        reportHash === archivedClever
+          ? "Archived ZX04 AOT · cleverWASM JIT"
+          : "ZX01 AOT · cleverWASM JIT";
     }
     byId("results-title").textContent = "Timings";
     byId("raw").href = path;

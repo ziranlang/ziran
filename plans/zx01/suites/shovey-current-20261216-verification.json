@@ -11,7 +11,7 @@
     },
     "speedup": 1.8405099864497823,
     "verdict": "missed",
-    "configuration": "zx01-aot",
+    "configuration": "zx04-aot",
     "matches_production_format": true
   },
   "move_writes_ms": {

@@ -5,7 +5,7 @@
     "tests/benchmarks/kryon/run"
   ],
   "desktop_run": "3b74fe79266b3020fa2fe565c661b08a7412",
-  "lock": "/tmp/zx01-perf.aI5Mzl3l/bench.lock",
+  "lock": "/tmp/zx04-perf.aI5Mzl3l/bench.lock",
   "ziran": {
     "base": "27bcb8bfec39ddd318e3bb22d78dfc111e2c593a",
     "modified": true
@@ -15,42 +15,42 @@
   "fix": "Updated c_element_features in src/compiler/native_features.c to inspect ZX_OP_OBJECT keys and merge features from C helper functions referenced via ZX_OP_CLOSURE/ZX_OP_DIRECT after linker deduplication (restoring COMPILER_UI_IMAGES / x11_images_prepare for native Kryon Terminal).",
   "images": {
     "terminal.zx": {
-      "format": "ZX01",
+      "format": "ZX04",
       "version": 4,
       "functions": 702,
       "size_bytes": 3885848,
       "sha256": "39dd6e3397aa3b352c0714fb6a09f0e080bbafda4db0f21ba3a4ff44dde40692"
     },
     "explorer.zx": {
-      "format": "ZX01",
+      "format": "ZX04",
       "version": 4,
       "functions": 753,
       "size_bytes": 1319604,
       "sha256": "28b180bb2b9399de04f93e3857398efcd07a4c4efcc28895dcd30adf89a50ca1"
     },
     "workbook.zx": {
-      "format": "ZX01",
+      "format": "ZX04",
       "version": 4,
       "functions": 978,
       "size_bytes": 2335408,
       "sha256": "a658a0be94a0532b55bbef243bea777f8782ef00450b36f13c545cf18ff3a481"
     },
     "kanban.zx": {
-      "format": "ZX01",
+      "format": "ZX04",
       "version": 4,
       "functions": 721,
       "size_bytes": 1474740,
       "sha256": "4fc75e0563722687c3d9da2747cf08a4aa02ce9453a24b806c599f683fcd5144"
     },
     "modules/index-web.zx": {
-      "format": "ZX01",
+      "format": "ZX04",
       "version": 4,
       "functions": 299,
       "size_bytes": 868592,
       "sha256": "6db1ffe65c33ca953c24d67cbd93997d3c89e2366525e4bff38e4795a37730e6"
     },
     "taiji/rill.zx": {
-      "format": "ZX01",
+      "format": "ZX04",
       "version": 4,
       "functions": 38,
       "size_bytes": 51440,

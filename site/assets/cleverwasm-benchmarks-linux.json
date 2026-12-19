@@ -40,7 +40,7 @@
     "source_files": 582,
     "compiler": "517cb8323c3b001bca0ef0e592227946d0ff98bb1d0093f7f76e33868f59aaae",
     "runner": "3d02603d2f20d5fde07ddc3f399c57744c1b8f57c6e3ef66eea8e8419bde7a5b",
-    "format": "ZX01",
+    "format": "ZX04",
     "sdk_sha256": "7ff649c73f1a708b12993d419e32b36c1d01a4a0bd082169416390f4104e6e23",
     "manifest_sha256": "fd4f0f356420df318aaaade14e4d88ca3f5bd5485646da41ca3a6d3e1573a40b",
     "host_revision": "6df31c46032d38407e44581234b0d97946993532",

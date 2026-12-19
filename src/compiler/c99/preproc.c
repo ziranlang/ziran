@@ -768,7 +768,12 @@ static void expand_stream(C99 *c, CPreproc *p, CTok *tokens, size_t count) {
           raw += 1;
         }
         a->name = t.text;
-        a->value = strndup(raw, len);
+        /* A bounded heap copy: strndup is not declared for the Windows
+           toolchain's default feature macros. */
+        char *value = malloc(len + 1);
+        memcpy(value, raw, len);
+        value[len] = 0;
+        a->value = value;
         a->line = t.line;
         a->used = 0;
         a->next = NULL;

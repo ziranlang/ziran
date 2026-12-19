@@ -1073,3 +1073,10 @@ data-api-search and section order).
   deterministic staleness — committed site pages carry an older records
   commit link and the old export order; regeneration against current
   pins is the site lane's fix. Not nondeterminism, not this lane.
+- **windows cross** (e8302dca4): master's MinGW build was broken since
+  097270f65 — inspect.c opened an in-memory stream to escape rendered
+  type text and that call has no Windows form. Mirrored the
+  declared-types formatter's temporary-file pattern behind
+  `#ifndef _WIN32`; cross build green in a private BUILD_DIR, native
+  inspect output byte-identical on modules/react. Reported to the
+  coordinator; CI watch armed on the commit.

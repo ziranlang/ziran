@@ -304,8 +304,8 @@ struct CFn {
   int is_static;
   int defined;
   int index; /* ZX function index */
-  /* The typed body at typed_index. index holds the dynamic entry adapter
-     that converts and calls it. */
+  /* The typed body shares index with the dynamic entry when the signatures
+     match. Otherwise index holds an adapter that calls typed_index. */
   int typed;
   uint32_t typed_index;
   int reached; /* a root or a body that can run references this function */
@@ -353,9 +353,9 @@ struct C99 {
   size_t line;
   const char *file;
   CVar *return_slot;
-  CScope *file_scope; /* set by c99_parse; lowering walks it for globals */
+  CScope *file_scope;       /* set by c99_parse; lowering walks it for globals */
   CAnnotation *annotations; /* declared-type markers in source order */
-  int declared_public; /* zxv_declared_public seen in the module initializer */
+  int declared_public;      /* zxv_declared_public seen in the module initializer */
 };
 
 void c99_frontend(C99 *c);

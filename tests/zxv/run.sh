@@ -20,6 +20,24 @@ grep -Eq 'sitofp i32 %tag[0-9]+ to double' "$work/kind.ll"
 ./build/ziran-compile package "$work/kind.zx" -o "$work/kind-app"
 timeout 60 ./build/ziran-run --config "$work/kind-app/launch.json"
 
+./build/ziran-compile build tests/zxv/entries.c -o "$work/entries.zx"
+timeout 60 ./build/ziran-run "$work/entries.zx"
+./build/ziran-compile inspect "$work/entries.zx" --details > "$work/entries.json"
+python3 - "$work/entries.json" <<'PYTHON'
+from collections import Counter
+import json
+import sys
+
+with open(sys.argv[1]) as stream:
+    names = Counter(row["name"] for row in json.load(stream)["functionTable"])
+for name in ("identity", "construct", "bound"):
+    assert names[name] == 1, (name, names[name])
+for name in ("numeric_parameter", "numeric_result"):
+    assert names[name] == 2, (name, names[name])
+PYTHON
+./build/ziran-compile package "$work/entries.zx" -o "$work/entries-app"
+timeout 60 ./build/ziran-run --config "$work/entries-app/launch.json"
+
 ./build/ziran-compile build tests/zxv/binary.ts -o "$work/binary.zx"
 timeout 60 ./ziran run "$work/binary.zx"
 ./build/ziran-compile build tests/zxv/binary-call.lua -o "$work/binary-call.zx"

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Share C function bodies between direct calls and callbacks when every
+  parameter and the result use `zx_value`. Skip redundant Lua table helpers.
+
 - Show Shovey’s rendered loading and solve times alongside the seven-pair
   Linux comparison. Keep campaign phase timings tied to the exact game report.
 

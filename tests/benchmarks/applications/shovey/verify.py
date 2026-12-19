@@ -40,6 +40,8 @@ def verify_reports(report_bytes, phase_bytes, *, saved=False):
     reference = runs['zx'][0]['game']
     campaign = report['campaign_replay']
     require(len(campaign['levels']) == 176, 'Expected all 176 campaign levels')
+    require([level['level'] for level in campaign['levels']] == [*range(1, 176), 1003],
+            'Invalid campaign level order')
     board_hash = campaign['runs']['zx'][0]['rows_sha256']
     for side in ('zx', 'love'):
         require(len(runs[side]) == len(campaign['runs'][side]) == 7, 'Incomplete run series: ' + side)
@@ -50,7 +52,10 @@ def verify_reports(report_bytes, phase_bytes, *, saved=False):
             require(row['position'] == expected.index(side) + 1, 'Scored launch order did not alternate')
             if side == 'love':
                 require(row['jit_enabled'] and row['lua_jit'], 'Stock LuaJIT was inactive')
-        for row in campaign['runs'][side]:
+        for i, row in enumerate(campaign['runs'][side], 1):
+            expected = ('zx', 'love') if i % 2 else ('love', 'zx')
+            require(row['index'] == i and row['position'] == expected.index(side) + 1,
+                    'Campaign launch order did not alternate')
             require(row['rows_sha256'] == board_hash, 'Campaign final boards differ')
             require(row['elapsed_us'] > 0 and row['cpu_us'] > 0 and row['peak_rss_bytes'] > 0, 'Invalid campaign sample')
         for metric in metrics:
@@ -103,6 +108,14 @@ def verify_reports(report_bytes, phase_bytes, *, saved=False):
     }
 
 
+def body_group(module):
+    # SDK sources such as modules/lua/lua.c are linked from outside the game
+    # tree and can have a relative path instead of a package URI.
+    if module.startswith(('package://', '../', '/')):
+        return 'dependencies'
+    return 'harness' if module.startswith('bench/') else 'game'
+
+
 def execution_bodies(report, scratch):
     compiler = scratch / 'ziran-compile'
     require(run.sha256(compiler) == report['inputs']['compiler_sha256'], 'Retained compiler changed')
@@ -113,8 +126,7 @@ def execution_bodies(report, scratch):
     entries = report['participants']['zx']['execution']['functions']
     for index, function in enumerate(info['functionTable']):
         module = info['modules'][function['module']]['id']
-        name = 'dependencies' if module.startswith('package://') else 'harness' if module.startswith('bench/') else 'game'
-        row = groups[name]
+        row = groups[body_group(module)]
         interpreted, compiled = entries.get(str(index), [0, 0])
         row['linked'] += 1
         row['entered'] += int(interpreted + compiled > 0)

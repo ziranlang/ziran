@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Document the [UI component and host migration plan](plans/2026-12-18-ui-boundary-migration.md),
+  including how to remove private host access from the LÖVE adapter and verify
+  native controls across renderers.
+
 - Start Linux windows without a text input method. XIM is an optional system
   service: when `XOpenIM` fails or the input context cannot be created, the
   window now opens with a warning on stderr and typing resolves through the

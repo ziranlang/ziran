@@ -6,6 +6,7 @@
 
 static const unsigned char *data;
 static size_t length, at, first_instruction, first_padding;
+static size_t first_load, first_store, first_memory;
 static uint32_t texts, signatures, modules, functions, instructions;
 
 static void require(int condition) {
@@ -112,6 +113,7 @@ static void descriptor(void) {
 }
 
 static void instruction(void) {
+  size_t start = at;
   if (!first_instruction) {
     first_instruction = at;
   }
@@ -140,6 +142,32 @@ static void instruction(void) {
     require(count >= UINT16_MAX);
   }
   require(header == zx_instruction_header(op, result, count));
+  /* These shape rules are shared with the current semantic reader. Values,
+   * address types and SSA are still that reader's responsibility. */
+  require(count <= (length - at) / 4);
+  if (op == ZX01_LOAD) {
+    require(count == 2);
+    uint32_t kind = zx_image_word(data + at);
+    require(kind < ZX_LOAD_KINDS && result == zx01_load_type(kind));
+    if (!first_load) {
+      first_load = start;
+    }
+  } else if (op == ZX01_STORE) {
+    require(count == 3 && result == ZX01_VOID);
+    require(zx_image_word(data + at) < ZX_STORE_KINDS);
+    if (!first_store) {
+      first_store = start;
+    }
+  } else if (op == ZX01_MEMORY) {
+    require(count > 0);
+    uint32_t types[3], expected_result;
+    uint32_t operands =
+        zx01_memory_shape(zx_image_word(data + at), types, &expected_result);
+    require(operands && count == operands + 1 && result == expected_result);
+    if (!first_memory) {
+      first_memory = start;
+    }
+  }
   words(count);
   require(instructions != UINT32_MAX);
   instructions++;
@@ -272,8 +300,10 @@ int main(int argc, char **argv) {
   data = buffer;
   scan();
   printf("{\"modules\":%u,\"functions\":%u,\"instructions\":%u,"
-         "\"instruction\":%zu,\"padding\":%zu}\n",
-         modules, functions, instructions, first_instruction, first_padding);
+         "\"instruction\":%zu,\"padding\":%zu,\"load\":%zu,\"store\":%zu,\"memory\":%"
+         "zu}\n",
+         modules, functions, instructions, first_instruction, first_padding, first_load,
+         first_store, first_memory);
   free(buffer);
   return 0;
 }

@@ -119,7 +119,10 @@ initializer ownership on the published vector, malformed variants and current
 C99/TypeScript images. This is not the semantic verifier: SSA, dominance,
 instruction typing, descriptor references and capabilities remain coupled to
 `read01.h`. The shared `src/zx/wire.h` header contains container/type declarations,
-opcode/type tables and header helpers using only C99 standard headers. Current
+opcode/type tables, neutral memory selectors/shape rules and header helpers using
+only C99 standard headers. The independent consumer also checks memory shapes
+and rejects malformed selectors/counts/results with the current reader; the same
+saved memory consumer executes on core and TypeScript. Current
 compiler/runtime headers consume it without a second declaration set. Remaining
 semantic metadata, provider interfaces and validation still need separation.
 

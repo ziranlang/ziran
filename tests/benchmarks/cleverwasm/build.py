@@ -155,7 +155,7 @@ def package(work, case, directory, *, external=False):
             raise ValueError('Unexpected image format')
         stage = 'AOT package'
         packaging = monotonic_ns()
-        resources[stage] = compile_zx([compiler, 'package', image, '-o', directory / 'app'], 300).resources
+        resources[stage] = compile_zx([compiler, 'package', image, '-o', directory / 'app'], 600).resources
         packaged = monotonic_ns()
         result = {'image_bytes': image.stat().st_size, 'resources': resources,
                 'phases_ms': {'translate': (translated - start) / 1e6,

@@ -23,16 +23,30 @@ typedef double f64;
 static u32 pages, page_limit;
 #ifdef GUEST_FLOAT_MEMORY
 static zx_value memory, view, getf32, getf64, setf32, setf64;
+static zx_value getu8, getu16, getu32, geti8, geti16, geti32;
+static zx_value setu8, setu16, setu32, seti8, seti16, seti32;
 
 static void allocate_memory(u32 count) {
   memory = zxv_new_bytes(zx(count * 65536u));
   view = zxv_new_data_view(zx_get(memory, "buffer"));
   /* The fixture does not mutate DataView methods. Bind once per allocation,
-   * including after growth, to avoid a prototype lookup on every float access. */
+   * including after growth, to avoid a prototype lookup on every access. */
   getf32 = zx_method(zx_get(view, "getFloat32"), "bind", view);
   getf64 = zx_method(zx_get(view, "getFloat64"), "bind", view);
   setf32 = zx_method(zx_get(view, "setFloat32"), "bind", view);
   setf64 = zx_method(zx_get(view, "setFloat64"), "bind", view);
+  getu8 = zx_method(zx_get(view, "getUint8"), "bind", view);
+  getu16 = zx_method(zx_get(view, "getUint16"), "bind", view);
+  getu32 = zx_method(zx_get(view, "getUint32"), "bind", view);
+  geti8 = zx_method(zx_get(view, "getInt8"), "bind", view);
+  geti16 = zx_method(zx_get(view, "getInt16"), "bind", view);
+  geti32 = zx_method(zx_get(view, "getInt32"), "bind", view);
+  setu8 = zx_method(zx_get(view, "setUint8"), "bind", view);
+  setu16 = zx_method(zx_get(view, "setUint16"), "bind", view);
+  setu32 = zx_method(zx_get(view, "setUint32"), "bind", view);
+  seti8 = zx_method(zx_get(view, "setInt8"), "bind", view);
+  seti16 = zx_method(zx_get(view, "setInt16"), "bind", view);
+  seti32 = zx_method(zx_get(view, "setInt32"), "bind", view);
   pages = count;
 }
 
@@ -43,14 +57,14 @@ static void load_data(u32 offset, const char *bytes, u32 n) {
 }
 
 static u64 load64(u32 at) {
-  u32 lo = (u32)zxv_as_number(zx_method(view, "getUint32", at, 1));
-  u32 hi = (u32)zxv_as_number(zx_method(view, "getUint32", at + 4, 1));
+  u32 lo = (u32)zxv_as_number(zxv_call2(getu32, zx(at), zx(1)));
+  u32 hi = (u32)zxv_as_number(zxv_call2(getu32, zx(at + 4), zx(1)));
   return (u64)lo | ((u64)hi << 32);
 }
 
 static void store64(u32 at, u64 value) {
-  zx_method(view, "setUint32", at, (u32)value, 1);
-  zx_method(view, "setUint32", at + 4, (u32)(value >> 32), 1);
+  zxv_call3(setu32, zx(at), zx((u32)value), zx(1));
+  zxv_call3(setu32, zx(at + 4), zx((u32)(value >> 32)), zx(1));
 }
 
 #else

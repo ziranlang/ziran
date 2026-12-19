@@ -54,6 +54,10 @@ Quick self-check (one counter session, current only, two web visits):
 
     python3 tests/benchmarks/gui/run.py --check
 
+The suite exits nonzero when any requested build or session failed, so
+scripted runs surface partial captures instead of reporting success; the
+report JSON always carries the failing steps with their compiler output.
+
 Everything is interleaved so thermal or background drift hits both variants
 alike: per app the harness alternates current/baseline session pairs, all
 pinned to the shared benchmark CPU (`taskset -c 31`). Each session gets a

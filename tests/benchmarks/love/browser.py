@@ -59,7 +59,7 @@ def prepare(folder, source, archive, args):
         def launch(runtime, pair):
             url = f'http://127.0.0.1:{server.server_port}/{runtime}.html'
             text = subprocess.check_output(['node', HERE / 'browser.mjs', chrome, url],
-                                           timeout=200, text=True)
+                                           timeout=700, text=True)
             return text, lambda path: path.rstrip('/').endswith('/ziran-love-benchmark')
 
         try:

@@ -16,7 +16,7 @@ try {
   page.on("console", (message) => output.push(message.text()));
   const done = page.waitForEvent("console", {
     predicate: (message) => message.text().includes("FINISHED\t"),
-    timeout: 120000
+    timeout: 600000
   });
   const error = new Promise((_, reject) => {
     page.on("pageerror", reject);

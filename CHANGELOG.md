@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compile eligible typed integer loops and C memory accesses to WebAssembly in
+  the browser. Check global bindings on entry and preserve unsigned results,
+  memory growth and errors across calls.
+
 - Show Wine only for benchmark suites with a measured Windows compatibility run.
 
 - Restore historical benchmark files and link each Shovey comparison to its

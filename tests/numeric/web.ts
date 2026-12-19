@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { OP, type ZxProgram, type ZxFunction } from "../../src/zx/format.ts";
-import { V3 } from "../../src/zx/opcodes.ts";
+import { V3, V3_TYPE } from "../../src/zx/opcodes.ts";
 import { linkNumeric } from "../../src/platform/web/numeric.ts";
+import { LinearMemory } from "../../src/platform/web/typed.ts";
 import { Runtime } from "../../src/platform/web/runtime.ts";
 import { compileBundle } from "../../src/platform/web/compile.ts";
 
@@ -752,6 +753,131 @@ for (const words of [new Uint32Array([7, 9])]) {
   const outer = [other];
   alias.globals.push([outer]);
   assert.equal(alias.link(), undefined, "aliased module storage must not diverge");
+}
+// The current C frontend passes word arguments and reads a base address
+// from a module slot. The storage identity lives on the runtime across grows.
+const linear = new LinearMemory();
+const base = linear.alloc(32);
+const aliased = setup(load, 1, new Uint32Array(linear.bytes.buffer));
+assert.ok(aliased.link());
+assert.equal(
+  linkNumeric(
+    aliased.program,
+    aliased.globals,
+    aliased.ids,
+    [1],
+    aliased.proxies,
+    linear
+  ),
+  undefined,
+  "packed copies must not alias live linear memory"
+);
+const unbox = setup([
+  [OP.I32_ARGUMENT, 0, 0],
+  [OP.TYPED_UNBOX, 1, V3_TYPE.F64, 0],
+  number(2, 0),
+  [OP.I32, 3, V3.COMPARE, 1, 1, 2],
+  [OP.TYPED_UNBOX, 4, V3_TYPE.BOOL, 3],
+  [OP.TYPED_SELECT, 5, 4, 1, 2],
+  [OP.RETURN, 5]
+]);
+assert.equal(unbox.run(0xffffffff), 0xffffffff);
+assert.equal(unbox.run(0), 0);
+unbox.program.functions[1].code[1][2] = V3_TYPE.BOOL;
+assert.equal(unbox.link(), undefined, "a mismatched unbox must still throw in JS");
+const typedLoop = setup([
+  [OP.I32_ARGUMENT, 0, 0],
+  [OP.GLOBAL_GET, 1, 0, 0],
+  number(2, 0),
+  number(3, 1),
+  number(4, 4),
+  [OP.I32, 5, V3.COMPARE, 6, 2, 4],
+  [OP.BRANCH, 5, 12],
+  [OP.I32, 6, V3.ADD, 0, 1, 2],
+  [OP.TYPED_STORE, 0, 6, 0],
+  [OP.I32, 2, V3.ADD, 0, 2, 3],
+  [OP.I32, 0, V3.ADD, 0, 0, 3],
+  [OP.JUMP, 5],
+  [OP.TYPED_LOAD, 7, 4, 1],
+  [OP.RETURN, 7]
+]);
+const slots = [[base]];
+
+function linkLinear(test: ReturnType<typeof setup>) {
+  return linkNumeric(test.program, slots, test.ids, [1], test.proxies, linear)?.[1];
+}
+
+assert.ok(compileBundle(typedLoop.program)?.usesNumeric);
+const linkedLoop = linkLinear(typedLoop);
+assert.ok(linkedLoop);
+assert.equal(linkedLoop([252] as any, 0), 0xfffefdfc);
+assert.equal(linear.view.getUint32(base, true), 0xfffefdfc);
+linear.alloc(linear.bytes.length * 2);
+assert.equal(linkedLoop([255] as any, 0), 0x020100ff);
+slots[0][0]++;
+assert.equal(linkedLoop([1] as any, 0), false);
+assert.equal(linear.view.getUint32(base, true), 0x020100ff);
+slots[0][0] = base;
+const outOfRange = setup([
+  [OP.I32_ARGUMENT, 0, 0],
+  [OP.GLOBAL_GET, 1, 0, 0],
+  [OP.TYPED_STORE, 2, 1, 0],
+  [OP.TYPED_LOAD, 2, 4, 0],
+  [OP.RETURN, 1]
+]);
+const checkedLoad = linkLinear(outOfRange);
+assert.ok(checkedLoad);
+assert.throws(() => checkedLoad([0xffffffff] as any, 0), RangeError);
+assert.equal(linear.view.getUint32(base, true), 0xffffffff);
+const byteRead = setup([
+  [OP.I32_ARGUMENT, 0, 0],
+  [OP.TYPED_LOAD, 1, 0, 0],
+  [OP.RETURN, 1]
+]);
+assert.equal(linkLinear(byteRead), undefined, "a missing byte may return undefined");
+byteRead.program.functions[1].code.splice(
+  2,
+  1,
+  number(2, 17),
+  [OP.I32, 3, V3.XOR, 0, 1, 2],
+  [OP.RETURN, 3]
+);
+const byteMask = linkLinear(byteRead);
+assert.ok(byteMask);
+assert.equal(byteMask([0xffffffff] as any, 0), 17);
+assert.equal(byteMask([base] as any, 0), 255 ^ 17);
+for (const predicate of [6, 7, 8, 9]) {
+  const comparison = setup([
+    [OP.ARGUMENT, 0, 0],
+    number(1, 0x80000000),
+    number(2, 1),
+    number(3, 0),
+    [OP.I32, 4, V3.COMPARE, predicate, 0, 1],
+    [OP.TYPED_SELECT, 5, 4, 2, 3],
+    [OP.RETURN, 5]
+  ]);
+  assert.equal(
+    comparison.run(-1),
+    Number(Runtime.prototype.i32.call(null, V3.COMPARE, predicate, -1, 0x80000000))
+  );
+}
+for (const operation of [V3.SREM, V3.UREM, V3.UDIV]) {
+  const division = setup([
+    [OP.I32_ARGUMENT, 0, 0],
+    number(1, 7),
+    [OP.I32, 2, operation, 0, 0, 1],
+    [OP.I32, 3, V3.COMPARE, 0, 0, 1],
+    [OP.TYPED_SELECT, 4, 3, 0, 2],
+    [OP.RETURN, 4]
+  ]);
+  for (const x of [0, 7, 1234, 0x80000000, 0xffffffff]) {
+    assert.equal(
+      division.run(x),
+      x === 7 ? x : Runtime.prototype.i32.call(null, operation, 0, x, 7)
+    );
+  }
+  division.program.functions[1].code[1] = number(1, 0);
+  assert.equal(division.link(), undefined);
 }
 console.log(
   "Web numeric arguments, joins, loops, typed operations, calls and storage guards passed"

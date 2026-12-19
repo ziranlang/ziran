@@ -1,5 +1,6 @@
 import { ASYNC_RESULT, OP, type ZxProgram } from "../../zx/format.ts";
-import { V3 } from "../../zx/opcodes.ts";
+import { V3, V3_TYPE } from "../../zx/opcodes.ts";
+import type { LinearMemory } from "./typed.ts";
 import { blocks, type Label } from "./flow.ts";
 import {
   double,
@@ -9,6 +10,8 @@ import {
   index,
   integer,
   mod,
+  load,
+  store,
   op,
   WasmModule,
   word
@@ -21,6 +24,7 @@ type Kind =
   | "i32"
   | "u32"
   | "f64"
+  | "byte"
   | "bool"
   | "pointer"
   | "storage"
@@ -38,7 +42,7 @@ type Value = {
   wide?: number;
   low?: Projection;
 };
-type Binding = { module: number; slot: number; value: Function };
+type Binding = { module: number; slot: number; value: Function | number };
 type Kernel = {
   bindings: Set<Binding>;
   index: number;
@@ -231,12 +235,15 @@ class Linker {
   readonly globals: any[][];
   readonly ids: WeakMap<Function, number>;
   readonly proxies: WeakSet<object>;
+  readonly linear?: LinearMemory;
   constructor(
     program: ZxProgram,
     globals: any[][],
     ids: WeakMap<Function, number>,
-    proxies: WeakSet<object>
+    proxies: WeakSet<object>,
+    linear?: LinearMemory
   ) {
+    this.linear = linear;
     this.program = program;
     this.globals = globals;
     this.ids = ids;
@@ -258,6 +265,8 @@ class Linker {
       requireStatic(ArrayBuffer.isView(words) && words instanceof Uint32Array);
       const buffer = typedBuffer.call(words);
       const size = typedLength.call(words);
+      // A copied packed block must never shadow writes to live guest memory.
+      requireStatic(buffer !== this.linear?.bytes.buffer);
       requireStatic(size > 0 && this.bytes + size * 4 <= 16 * 1024 * 1024);
       requireStatic(buffer instanceof ArrayBuffer);
       for (const previous of this.storage.values()) {
@@ -435,6 +444,7 @@ class Frame {
   readonly linker: Linker;
   readonly id: number;
   readonly args: Value[];
+  readonly integerBody: boolean;
   readonly widen: Set<number>;
   readonly unknown: Set<number>;
   readonly varying: Set<number>;
@@ -449,6 +459,9 @@ class Frame {
     this.linker = linker;
     this.id = id;
     this.args = args;
+    this.integerBody = linker.program.functions[id].code.some(
+      ([op]) => op === OP.I32 || op === OP.I32_ARGUMENT
+    );
     this.widen = widen;
     this.unknown = unknown;
     this.varying = varying;
@@ -836,6 +849,11 @@ class Frame {
       }
       case OP.NUMBER: {
         const value = literal(b, c);
+        // A nonnegative literal and an unsigned loop update share a word
+        // register. Preserve the signed interpretation of negative literals.
+        if (this.integerBody && value.kind === "i32" && value.constant >= 0) {
+          value.kind = "u32";
+        }
         this.set(a, value.kind, read(value));
         this.regs[a].constant = value.constant;
         return;
@@ -870,7 +888,10 @@ class Frame {
       }
       case OP.I32: {
         const x = this.reg(d);
-        requireStatic(numeric(x));
+        // A byte read may be undefined outside the array. Only bitwise
+        // consumers coerce that result to the same zero as a Wasm i32 import.
+        const bitwise = b >= V3.BAND && b <= V3.ASHR;
+        requireStatic(numeric(x) || (bitwise && x.kind === "byte"));
         if (b === V3.CONVERT) {
           requireStatic(c === 3 || (c === 4 && machine(x) === I32));
           this.set(a, c === 3 ? "i32" : x.kind, c === 3 ? asWord(x) : read(x));
@@ -882,15 +903,47 @@ class Frame {
           return;
         }
         const y = this.reg(ins[5]);
-        requireStatic(numeric(y));
+        requireStatic(numeric(y) || (bitwise && y.kind === "byte"));
         if (b === V3.COMPARE) {
           requireStatic(machine(x) === I32 && machine(y) === I32 && c >= 0 && c < 10);
+          if (
+            (c === 0 || c === 1) &&
+            x.constant !== undefined &&
+            y.constant !== undefined
+          ) {
+            const equal = (x.constant | 0) === (y.constant | 0);
+            const result = Number(equal === (c === 0));
+            this.set(a, "bool", integer(result));
+            this.regs[a].constant = result;
+            return;
+          }
+          // Predicates 6–9 compare Numbers without coercion in Runtime.i32.
+          // A signed operand can be negative even when its bits fit a word.
+          if (c >= 6 && (x.kind === "i32" || y.kind === "i32")) {
+            this.set(a, "bool", [...asDouble(x), ...asDouble(y), floating[c - 4]]);
+            return;
+          }
           this.set(a, "bool", [
             ...read(x),
             ...read(y),
             c < 6 ? signed[c] : unsigned[c - 4]
           ]);
         } else {
+          if (b === V3.SREM || b === V3.UREM || b === V3.UDIV) {
+            // A positive constant divisor cannot trap. Signed division has
+            // an additional overflow case and remains outside this subset.
+            requireStatic(
+              y.constant > 0 &&
+                machine(y) === I32 &&
+                (x.kind === "u32" || (b === V3.SREM && x.kind === "i32"))
+            );
+            this.set(a, "u32", [
+              ...read(x),
+              ...read(y),
+              b === V3.UDIV ? op.divu : b === V3.SREM ? op.rem : op.remu
+            ]);
+            return;
+          }
           const operations = new Map<number, number>([
             [V3.ADD, op.add],
             [V3.SUB, op.sub],
@@ -910,9 +963,63 @@ class Frame {
         }
         return;
       }
+      case OP.TYPED_SELECT: {
+        const yes = this.reg(c),
+          no = this.reg(d);
+        requireStatic(yes.kind === no.kind && (numeric(yes) || yes.kind === "bool"));
+        this.set(a, yes.kind, [
+          ...read(yes),
+          ...read(no),
+          ...isFalse(this.reg(b)),
+          op.eqz,
+          op.select
+        ]);
+        return;
+      }
+      case OP.TYPED_LOAD: {
+        const address = this.reg(c);
+        requireStatic(this.linker.linear && b >= 0 && b <= 4 && address.kind === "u32");
+        this.set(
+          a,
+          b === 0 ? "byte" : "u32",
+          [...integer(b), ...read(address), op.call, load],
+          undefined,
+          undefined,
+          false
+        );
+        return;
+      }
+      case OP.TYPED_STORE: {
+        const address = this.reg(b),
+          value = this.reg(c);
+        requireStatic(
+          this.linker.linear &&
+            a >= 0 &&
+            a <= 2 &&
+            address.kind === "u32" &&
+            numeric(value) &&
+            machine(value) === I32
+        );
+        this.code.push(...integer(a), ...read(address), ...read(value), op.call, store);
+        return;
+      }
+      case OP.TYPED_UNBOX:
       case OP.MOVE: {
-        const src = this.reg(b);
-        if (numeric(src) || src.kind === "bool" || src.kind === "pointer") {
+        const src = this.reg(opcode === OP.MOVE ? b : c);
+        // A typed TypeScript expression checks its result before use. The
+        // check is redundant only if the incoming kind already proves it.
+        if (opcode === OP.TYPED_UNBOX) {
+          requireStatic(
+            (b === V3_TYPE.F64 && numeric(src)) ||
+              (b === V3_TYPE.BOOL && src.kind === "bool")
+          );
+        }
+        if (
+          numeric(src) ||
+          src.kind === "byte" ||
+          src.kind === "bool" ||
+          src.kind === "pointer"
+        ) {
           // Copy both representations into the destination's own locals, even
           // when a loop or branch widens the destination to f64.
           this.set(a, src.kind, read(src), src.id, src.low);
@@ -923,14 +1030,25 @@ class Frame {
         return;
       }
       case OP.GLOBAL_GET: {
-        const id = ids.get(globals[b]?.[c]);
-        if (id !== undefined) {
+        // A C module's initialized base address can be folded only while
+        // the same binding is checked on entry to the entire graph.
+        const value = globals[b]?.[c];
+        const id = ids.get(value);
+        if (
+          id !== undefined ||
+          (typeof value === "number" && Object.is(value, value >>> 0))
+        ) {
           const key = b + ":" + c;
           if (!this.linker.bindings.has(key)) {
-            this.linker.bindings.set(key, { module: b, slot: c, value: globals[b][c] });
+            this.linker.bindings.set(key, { module: b, slot: c, value });
           }
           this.bindings.add(this.linker.bindings.get(key));
-          this.regs[a] = { kind: "function", id };
+          if (id !== undefined) {
+            this.regs[a] = { kind: "function", id };
+          } else {
+            this.set(a, "u32", integer(value));
+            this.regs[a].constant = value;
+          }
         } else {
           requireStatic(c === 0);
           this.linker.block(b);
@@ -1067,8 +1185,8 @@ class Frame {
         const kind =
           value.kind === "void" || value.kind === "storage"
             ? value.kind
-            : !this.widen.has(-1) && value.kind === "i32"
-              ? "i32"
+            : !this.widen.has(-1) && (value.kind === "i32" || value.kind === "u32")
+              ? value.kind
               : "f64";
         if (
           this.result &&
@@ -1155,7 +1273,7 @@ class Frame {
       result:
         this.result === "void" || this.result === "storage"
           ? 0
-          : this.result === "i32"
+          : this.result === "i32" || this.result === "u32"
             ? I32
             : F64,
       ...this.finish()
@@ -1179,9 +1297,10 @@ export function linkNumeric(
   globals: any[][],
   ids: WeakMap<Function, number>,
   candidates: number[],
-  proxies: WeakSet<object>
+  proxies: WeakSet<object>,
+  linear?: LinearMemory
 ) {
-  const linker = new Linker(program, globals, ids, proxies);
+  const linker = new Linker(program, globals, ids, proxies, linear);
   const roots = new Map<number, Kernel>();
   // The compiler already examined the opcodes. Don't unpack cold functions
   // merely to discover whether they have numeric instructions.
@@ -1213,7 +1332,8 @@ export function linkNumeric(
   }
   const exports = linker.wasm.instantiate(
     Math.ceil(linker.bytes / 65536),
-    program.strings
+    program.strings,
+    linear
   );
   const memory = exports.memory as WebAssembly.Memory;
   for (const block of linker.storage.values()) {
@@ -1247,7 +1367,7 @@ export function linkNumeric(
         }
       }
       for (const { module, slot, value } of bindings) {
-        if (globals[module][slot] !== value) {
+        if (!Object.is(globals[module][slot], value)) {
           return false;
         }
       }
@@ -1264,7 +1384,8 @@ export function linkNumeric(
         copyTyped.call(view, words);
       }
       try {
-        return entry.apply(undefined, args);
+        const result = entry.apply(undefined, args);
+        return kernel.result === "u32" ? result >>> 0 : result;
       } finally {
         for (const { words, view } of outputs) {
           copyTyped.call(words, view);

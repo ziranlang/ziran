@@ -78,13 +78,15 @@ The platform decoder prototype ran in a private tree (/mnt/storage/Projects/tmp/
 - Candidate 1 — `zx_json_scan_number` gains an integer-grammar out-param so the reader drops its third per-unit pass over numeric spans (detecting `.`/`e`/`E`). Marginal: −2.3% median across 3 pairs, one pair flipped. Kept only as the base for candidate 2.
 - Candidate 2 — candidate 1 plus `zx_json_simple_integer`: a numeric span that is a pure ASCII integer of at most 15 digits (optionally signed) is exactly representable as a double, so the reader accumulates the value directly from the char codes and skips the whole string round trip (`zx_json_span`'s per-unit rope appends + `zxv_as_number`'s string conversion). Longer, fractional, or exponent spellings keep the old path unchanged, so the fast path is exact by construction; `-0` stays `-0` (negated zero), and the `on_number` callback path still receives the original spelling.
 
-| Interleaved pairs (ms, load ~26–28) | base | cand1 | cand2 |
-| ----------------------------------- | ---: | ----: | ----: |
-| 1                                   | 5366 | 5503  | 3230  |
-| 2                                   | 5443 | 5218  | 3276  |
-| 3                                   | 5669 | 5319  | 3359  |
-| 4                                   | 5341 | —     | 3266  |
+Each candidate has its own interleaved baseline. Times are milliseconds under load.
 
-**Candidate 2 is −41.3% on medians (5570 → 3271 ms), all four pairs consistent, checksums identical.** The rope-span + string-to-number round trip was the dominant per-number cost; number-heavy documents are exactly the Shovey campaign shape. Candidate diffs and raw numbers are companion artifacts: `plans/zx01/suites/json-cand1.diff`, `json-cand2.diff`, `json-results-ab.json` (probe-local plumbing — the text-pin relaxation and `print` instead of `console.log` — is not part of the proposal). A real modules/json landing belongs to the owning lane's cohort wave: the module tests must run there before publish; nothing was published from this lane.
+| Pair | Base for 1 | Candidate 1 | Base for 2 | Candidate 2 |
+| ---: | ---------: | ----------: | ---------: | ----------: |
+| 1 | 5366 | 5503 | 5568 | 3230 |
+| 2 | 5443 | 5218 | 5575 | 3276 |
+| 3 | 5669 | 5319 | 5573 | 3359 |
+| 4 | — | — | 5341 | 3266 |
+
+**Candidate 2 is −41.3% on medians (5570.5 → 3271 ms), all four pairs consistent, checksums identical.** The rope-span + string-to-number round trip was the dominant per-number cost; number-heavy documents are exactly the Shovey campaign shape. Candidate diffs and raw numbers are companion artifacts: `plans/zx01/suites/json-cand1.diff`, `json-cand2.diff`, `json-results-ab.json` (probe-local plumbing — the text-pin relaxation and `print` instead of `console.log` — is not part of the proposal). A real modules/json landing belongs to the owning lane's cohort wave: the module tests must run there before publish; nothing was published from this lane.
 
 Why not a direct parse for every spelling: the portable ABI has no numeric-span entry (`zxv_as_number` takes a whole string), and a hand-rolled accumulator for fractions/exponents would not be correctly rounded where `as_number` is — that path stays on the string conversion. A bulk numeric-parse ABI entry would be compiler-lane territory and is noted for it.

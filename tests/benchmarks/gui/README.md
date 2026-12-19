@@ -61,7 +61,7 @@ heavy run at a time under the shared benchmark lock:
       python3 tests/benchmarks/gui/run.py --sessions 8 \
       --variants current,baseline,web --output build/gui/report.json
 
-Quick self-check (one counter session, current only, two web visits):
+Quick self-check with one native counter session and two measured web visits
 
     python3 tests/benchmarks/gui/run.py --check
 

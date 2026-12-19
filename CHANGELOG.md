@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Require measured web visits in the GUI benchmark self-check and reject
+  unknown apps or variants before any private-browser work starts.
+
 - Treat portable Promises as Promise-class userdata when indexed from Lua and
   keep their prototype methods receiver-separated. Build Lua concatenation
   directly from its formatted pieces instead of a temporary byte-value array.

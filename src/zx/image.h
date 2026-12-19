@@ -27,6 +27,7 @@ enum {
   ZX_TYPE_ALIAS = 6,
   ZX_TYPE_LITERAL = 7
 };
+
 #define ZX_TYPE_BYTES 12
 #define ZX_TYPE_UNKNOWN 13
 /* Declared public types also write the undefined scalar, so an optional
@@ -88,7 +89,8 @@ void zx_load_resident(struct ZxRuntime *, const unsigned char *, size_t,
 void zx_load_resident_trusted(struct ZxRuntime *, const unsigned char *, size_t,
                               const ZxImageBindings *);
 
-/* Maps an image file and loads it resident, keeping the mapping for the
+/* Host file API, excluded from libzx.a (ZX_PORTABLE).
+ * Maps an image file and loads it resident, keeping the mapping for the
  * runtime's lifetime. When the platform keeps a digest store, a launch whose
  * sha256 is recorded there skips the checked decode and the first checked
  * launch records the digest. */
@@ -110,9 +112,11 @@ static inline int zx_image_has_magic(const void *bytes, size_t size) {
 
 static inline int zx_image_is_current(const void *bytes, size_t size) {
   const unsigned char *p = bytes;
+  if (!zx_image_has_magic(bytes, size)) {
+    return 0;
+  }
   uint32_t rev = zx_image_word(p + 4);
-  return zx_image_has_magic(bytes, size) &&
-         (rev == ZX_IMAGE_VERSION || rev == ZX_IMAGE_REV_TYPES) &&
+  return (rev == ZX_IMAGE_VERSION || rev == ZX_IMAGE_REV_TYPES) &&
          zx_image_word(p + 8) == size && zx_image_word(p + 12) == 0;
 }
 

@@ -14,6 +14,9 @@ for i = 1, 300 do
   if i % 13 == 0 then
     local binary = string.dump(f)
     local loaded = assert(loadstring(binary))
+    -- Binary modules retain slots that their discarded initializer would
+    -- write. Collect before calling the closure so every slot is scanned.
+    collectgarbage("collect")
     assert(loaded() == label)
     assert(loadstring(text)() == label)
   end

@@ -3,6 +3,11 @@
 All languages share one linker. Run the program in memory or save a
 [ZX image](zx/image.md) for [packaging](packaging.md).
 
+ZX01 is the sole current standard. The specification evolves with its checked
+readers; it is not a frozen compatibility promise. Source-language semantics
+belong above the portable image boundary, and platform I/O belongs in explicit
+providers. These boundaries are being extracted within this repository.
+
 <img src="ziran-architecture.svg" width="540" alt="Ziran links the app and its modules into one .zx image for the ZX runner, the browser or a native build.">
 
 ## Native compilation
@@ -43,6 +48,7 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
 | `src/zx/compiled.c` | Shared operations for native code |
 | `src/zx/compiled_main.c` | Standalone executable startup |
 | `src/zx/` | Image loading, values, execution, exports, closures and garbage collection |
+| `src/platform/image_file.h` | Host file mapping, launch digest checks and mapped-image release |
 | `src/zx/ui/` | Optional UI host, reactive trees, controls and input |
 | `src/ui/` | Layout, text editing, CSS and accessibility |
 | `src/platform/` | X11, Android and browser hosts |
@@ -67,6 +73,46 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
 - C hosts embed with `zx_initialize`, `zx_export` and `zx_call`
   ([src/zx/runtime.h](../src/zx/runtime.h)); retained values need module
   globals, runtime roots, a call frame or a `ZxRoots` scope.
+
+### Standalone runtime
+
+`make -j1 runner-portable` builds `build/libzx.a` without compiler sources,
+provider discovery, a display, file mapping or the launch digest store. Ports
+supply the context-switch interface in `src/zx/context.h`; the existing POSIX
+implementation is one host, not part of the archive. The engine currently uses
+C11 thread-local storage, alongside the shared C99 module interfaces.
+
+An embedder supplies image bytes through `zx_load` (eager checked decoding) or
+`zx_load_resident` (checked validation, lazy function decoding). Resident bytes
+and resource payloads remain borrowed until runtime disposal. A host that owns
+a mapping sets `ZxProgram.release_image`; disposal calls it once after releasing
+the decode tables and resource records. The file launcher supplies this callback
+and keeps its existing verified-digest policy. Trusted loading remains an
+explicit host responsibility and does not replace validation of new input.
+
+Run `python3 tests/zx-image/run.py` for the specification's minimal vector,
+malformed images and fresh TypeScript/C99 bodies through a separately linked
+archive consumer, the SDK inspector and the headless core launcher. The consumer
+checks eager and resident execution, borrowed static/mapped buffers, explicit
+ownership transfer and cleanup after rejected input. This focused gate does not
+establish full instruction or platform conformance.
+
+### Unfinished separation
+
+The archive builds independently of the compiler, but still contains language
+compatibility behavior: JavaScript coercions, builtins and object exotics, plus
+Lua operators and runtime-facing debug/coroutine adapters. Reusable algorithms
+already extracted into shared module headers do not by themselves remove those
+adapters. Moving each family into portable C99 module bodies requires its
+language differentials, affected consumers and performance checks.
+
+`src/zx/lua/native.json` separately selects the binary encoder and optional Lua
+frontend for dynamic compilation. That compiler-bearing provider is outside the
+standalone archive. Optional guest native compilation also depends on compiler
+lowering. Wire operation metadata is shared today, but generation of all encoder,
+verifier, inspector and backend metadata from one schema remains unfinished.
+These gaps must be closed without changing ZX01 bytes merely to rename or
+reorganize implementation code.
 
 ## Services and natives
 

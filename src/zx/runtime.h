@@ -492,10 +492,11 @@ struct ZxProgram {
   uint32_t descriptor_string_count;
   uint32_t *descriptor_strings;
   /* Resident image bytes: when set, undecoded function bodies and resource
-     payloads read this image in place. The runtime releases the mapping and
-     the retained decode tables (`reader`) at disposal. */
+     payloads read this image in place. A host-owned mapping supplies a release
+     callback; memory supplied by an embedder remains borrowed. */
   const unsigned char *mapped;
   size_t mapped_size;
+  void (*release_image)(const unsigned char *, size_t);
   struct ZxImageReader *reader;
 };
 
@@ -529,6 +530,7 @@ struct ZxRoots {
 /* One linear C memory per runtime; see memory.h. base and size lead the
    structure so native code can read them with a fixed two-field type. */
 typedef struct ZxMemoryRef ZxMemoryRef;
+
 typedef struct {
   unsigned char *base;
   uint32_t size, top;
@@ -891,8 +893,8 @@ int zx_protected_call_handler(ZxRuntime *, ZxValue fn, const ZxValue *args,
 int zx_protected_load(ZxRuntime *, const unsigned char *, size_t, char *message,
                       size_t message_size);
 /* Trusted resident load: BYTES must stay valid for the runtime's lifetime. */
-int zx_protected_load_trusted(ZxRuntime *, const unsigned char *, size_t,
-                              char *message, size_t message_size);
+int zx_protected_load_trusted(ZxRuntime *, const unsigned char *, size_t, char *message,
+                              size_t message_size);
 /* Decodes one lazy resident-image function under a fresh protection frame so
    a failure releases its decode gate. */
 int zx_protected_lazy_decode(ZxRuntime *, uint32_t index);

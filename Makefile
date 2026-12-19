@@ -64,7 +64,7 @@ ZX_CORE += src/pcre2.c
 ZX_POSIX_HOST := src/platform/posix/host.c
 ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/context.h src/zx/runtime.h src/zx/heap.h src/zx/image.h src/zx/lua_ops.h src/zx/lua_fast.h src/zx/loops.h src/zx/series.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
 ZX_HEADERS += modules/crypto/sha256.h
-ZX_HEADERS += src/zx/mapping.h
+ZX_HEADERS += src/zx/mapping.h src/platform/image_file.h
 ZX_HEADERS += src/zx/lua_scalar.h src/zx/byte_ops.h
 ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/platform/window.h src/zx/host_bindings.h
 ZX_HEADERS += src/zx/string_methods.h src/zx/string_case.h modules/text/case.h modules/text/unicode_lower.h modules/text/unicode_upper.h
@@ -302,7 +302,7 @@ $(BUILD_DIR)/zx-core: src/platform/posix/image.h $(ZX_LAUNCH) $(ZX_POSIX_HOST) s
 
 # A port supplies the context switches in zx/context.h and its own host.
 # Keep the registry, OS mapping code, dynamic loader and UI out of the archive.
-ZX_PORTABLE := $(filter-out src/zx/main.c src/zx/apps.c src/zx/context.c,$(ZX_LAUNCH))
+ZX_PORTABLE := $(filter-out src/zx/main.c src/zx/apps.c src/zx/context.c src/zx/verified.c,$(ZX_LAUNCH))
 $(BUILD_DIR)/libzx.a: $(ZX_PORTABLE) src/zx/launch.h $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR) "$(PROJECT_CACHE)"
 	@set -e; dir=$$(mktemp -d "$(PROJECT_CACHE)/portable.XXXXXXXX"); \

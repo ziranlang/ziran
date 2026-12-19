@@ -42,6 +42,15 @@ local callable = setmetatable({offset = 7}, {
   __call = function(self, n) return self.offset + n end
 })
 assert(callable(5) == 12)
+-- The same method must support a single result, all results and a tail call.
+assert((obj:read(3, 8)) == 8)
+local first, second, third = obj:read(4, nil, 6)
+assert(first == 9 and second == nil and third == 6)
+local function find_tail(s) return string.find(s, 'b') end
+local start, finish = find_tail('abc')
+assert(start == 2 and finish == 2)
+local function bad_call() local missing = nil; return missing(1) end
+assert(not pcall(bad_call))
 -- Exercise argument coercion after the scratch buffer held a longer number.
 local function numeric(s) return s + 0 end
 assert(numeric('123456789.125') == 123456789.125)

@@ -14,6 +14,12 @@ static zx_value bound(zx_value context, zx_value arguments) {
   return zxv_get(arguments, context);
 }
 
+static zx_value collect(zx_value context, zx_value arguments) {
+  assert(zxv_equal(context, zxv_number(42)));
+  assert(!zxv_is_pack(arguments));
+  return arguments;
+}
+
 static zx_value numeric_parameter(double number) {
   return zxv_number(number + 1.0);
 }
@@ -28,6 +34,16 @@ int main(void) {
   assert(zxv_equal(zxv_call1(zxv_callback(identity), object), object));
   zx_value callback = zxv_bind(bound, zxv_number(1));
   assert(zxv_equal(zxv_call2(callback, zxv_null(), object), object));
+  zx_value collect_args = zxv_bind(collect, zxv_number(42));
+  zx_value empty = zxv_call0(collect_args);
+  assert(zxv_length(empty) == 0);
+  zxv_set(empty, zxv_number(0), object);
+  assert(zxv_length(zxv_call0(collect_args)) == 0);
+  zx_value values = zxv_call3(collect_args, object, zxv_undefined(), zxv_null());
+  assert(zxv_length(values) == 3);
+  assert(zxv_equal(zxv_get(values, zxv_number(0)), object));
+  assert(zxv_equal(zxv_get(values, zxv_number(1)), zxv_undefined()));
+  assert(zxv_equal(zxv_get(values, zxv_number(2)), zxv_null()));
   zx_value seven = zxv_call1(zxv_callback(numeric_parameter), zxv_number(6));
   assert(zxv_as_number(seven) == 7.0);
   assert(zxv_as_number(zxv_call1(zxv_callback(numeric_result), seven)) == 14.0);

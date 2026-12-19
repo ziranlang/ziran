@@ -8,14 +8,17 @@ import { chromium } from "playwright-core";
 assert.ok(process.argv[2], "Supply the verified capture evidence directory");
 const evidence = resolve(process.argv[2]);
 const site = resolve(import.meta.dirname, "../../../../site");
-const published = process.env.SHOVEY_CANONICAL_ASSETS === "1";
+const canonical = process.env.SHOVEY_CANONICAL_ASSETS === "1";
+const live = process.env.SHOVEY_LIVE === "1";
+assert.ok(!(live && canonical), "Select either local canonical files or the live site");
+const target = live ? "live" : canonical ? "canonical" : "staged";
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const raw = readFileSync(join(evidence, "shovey-benchmarks-linux.json"));
 const phaseRaw = readFileSync(join(evidence, "shovey-phases-linux.json"));
 const data = JSON.parse(raw);
 const phases = JSON.parse(phaseRaw);
 assert.equal(phases.report_sha256, digest(raw));
-if (published) {
+if (canonical) {
   assert.equal(
     digest(readFileSync(join(site, "assets/shovey-benchmarks-linux.json"))),
     digest(raw)
@@ -38,7 +41,7 @@ const server = createServer((request, response) => {
   }
   let path = resolve(site, name);
   if (
-    !published &&
+    !canonical &&
     ["assets/shovey-benchmarks-linux.json", "assets/shovey-phases-linux.json"].includes(
       name
     )
@@ -64,21 +67,35 @@ const server = createServer((request, response) => {
   response.writeHead(200, { "Content-Type": type });
   response.end(readFileSync(path));
 });
-await new Promise((done) => server.listen(0, "127.0.0.1", done));
+if (!live) {
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+}
+const origin = live
+  ? "https://ziran-lang.org"
+  : `http://127.0.0.1:${server.address().port}`;
+const url = `${origin}/benchmarks?platform=linux&kind=applications&compare=shovey`;
 const errors = [];
 const checks = [];
 try {
   const page = await browser.newPage({ acceptDownloads: true });
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/*", (route) =>
-    new URL(route.request().url()).hostname === "127.0.0.1"
-      ? route.continue()
-      : route.abort()
+    new URL(route.request().url()).origin === origin ? route.continue() : route.abort()
   );
-  await page.goto(
-    `http://127.0.0.1:${server.address().port}/benchmarks?kind=applications&compare=shovey&platform=linux`
+  const response = await page.goto(url);
+  assert.ok(response?.ok(), `Benchmark page returned HTTP ${response?.status()}`);
+  assert.equal(new URL(page.url()).origin, origin);
+  await page.waitForFunction(() => {
+    const status = document.querySelector("#status");
+    return (
+      document.querySelector("#application-metrics > details") !== null ||
+      status?.textContent.includes("Could not display")
+    );
+  });
+  assert.ok(
+    await page.locator("#status").isHidden(),
+    await page.textContent("#status")
   );
-  await page.locator("#current-phase-times tr").first().waitFor({ state: "attached" });
   assert.equal(await page.locator("#current-phase-times tr").count(), 16);
   assert.equal(await page.locator("#application-metrics > details").count(), 26);
   assert.equal(await page.locator("#game-profile .pairs button").count(), 7);
@@ -151,11 +168,14 @@ try {
   }
   assert.deepEqual(errors, []);
   writeFileSync(
-    join(evidence, published ? "browser-canonical.json" : "browser-staged.json"),
+    join(evidence, `browser-${target}.json`),
     JSON.stringify(
       {
         passed: true,
-        published,
+        target,
+        url,
+        checked: new Date().toISOString(),
+        published: live,
         report_sha256: digest(raw),
         phases_sha256: digest(phaseRaw),
         checks,
@@ -168,5 +188,7 @@ try {
   );
 } finally {
   await browser.close();
-  await new Promise((done) => server.close(done));
+  if (server.listening) {
+    await new Promise((done) => server.close(done));
+  }
 }

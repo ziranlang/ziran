@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Check the public Shovey charts and both downloads against the verified capture.
+  Local browser checks now report that they ran on localhost.
+
 - Count only drawing work in the WASM-4 linker check. Reset and checksum
   calls can no longer hide a draw that skipped numeric execution.
 

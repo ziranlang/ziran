@@ -21,7 +21,10 @@ RULES = {
     "object-policy": re.compile(r"\b(?:metatable|metamethod|__index|__newindex|__getattr__|__setattr__|array_prototype|object_prototype|function_prototype)\b|\bZX_BUILTIN_(?:MATH|REFLECT|PROXY|SYMBOL|BIGINT|DATE|TEMPORAL|PROMISE|INTL|REGEXP)\w*\b"),
     "conversion-policy": re.compile(r"\bzx_(?:to_number|to_int32|to_uint32|to_primitive|truthy|binary|unary|typeof|instanceof|loose_equal|strict_equal)\b|\b(?:looseEqual|toPrimitive|toPropertyKey|instanceOf|binaryOperator|unaryOperator)\b"),
     "language-spelling": re.compile(r"[\"'](?:None|True|False|__index|__newindex|__getattr__|__setattr__|__str__|__class__|__iter__|__next__|__proto__|prototype|constructor|valueOf|toString)[\"']"),
-    "prototype-policy": re.compile(r"\b(?:getPrototypeOf|setPrototypeOf|defineProperty|ownKeys|Symbol\.(?:iterator|toPrimitive|hasInstance)|Reflect\.)"),
+    # Applying an explicitly selected engine function to an explicit receiver
+    # is a host call mechanism. Reflect's property/constructor APIs and implicit
+    # conversion-hook dispatch remain language-policy observations.
+    "prototype-policy": re.compile(r"\b(?:getPrototypeOf|setPrototypeOf|defineProperty|ownKeys|Symbol\.(?:iterator|toPrimitive|hasInstance)|Reflect\.(?!apply\b))|\bReflect\.apply\s*\(\s*\(?\s*(?:(?:Object|Array|Function|Number|String|Promise|RegExp|Date|Atomics)\b|[^,\n]*(?:\.toString|\.valueOf)\b)|(?:[:=]\s*|\breturn\s+)Reflect\.apply\b(?!\s*\()"),
     "runtime-language-import": re.compile(r"(?:compiler|modules/(?:python|lua|java|javascript|typescript))/"),
     "compatibility-selector": re.compile(r"\bZX_GUARD_(?:MEMBER|TEXT(?:_CHAIN)?|POSITIONAL|RANGE_LIST|RANGE_SUM)\b|\b(?:ZX_OP_|OP\.)(?:BINARY|UNARY|BUILTIN)\b|ZX_INSTRUCTION\((?:BINARY|UNARY|BUILTIN)\b"),
     "frontend-dispatch": re.compile(r"\b(?:F|LANG|FRONTEND)_(?:C|C99|CPP|JAVA|PYTHON|LUA|JS|TS|JAVASCRIPT|TYPESCRIPT)\b|\b(?:is_python|is_java|is_lua|is_javascript|frontend_language)\b"),

@@ -1,0 +1,85 @@
+# Language-neutral runtime requirement
+
+Status: **incomplete**. A passing ratchet does not mean ZX is language-neutral.
+
+ZX has one current, evolving ZX01 specification and preserves its magic and
+revision. The execution engine must implement only explicitly specified neutral
+mechanisms: typed arithmetic and memory, values and storage, calls and declared
+imports, exceptions and lifetimes. Frontends lower syntax and select operations.
+Compatibility modules own each language's conversions, names, defaults, errors,
+indexing, object model and standard APIs. Renaming an operation, moving it behind
+a generic dispatcher or recording its current implementation does not remove
+language policy.
+
+This requirement covers every frontend, including JavaScript/TypeScript, Lua,
+Python, Java and C. C99 implementation syntax, UTF encodings, IEEE arithmetic,
+caller-owned numeric state, explicit function calling conventions, dictionaries
+used internally and host I/O contracts are mechanisms. JavaScript coercion or
+prototype lookup, Lua metatables and multiple-result rules, Python whitespace or
+special-method rules, Java exceptions chosen by its adapter and C language
+conversion rules are policy. A neutral operation must specify its types and
+behavior without selecting a source language or a language compatibility object.
+
+Shared numeric algorithms belong in the C99 math core first. They accept C
+scalars, buffers and caller-owned state without runtime values or frontend
+coercion. Compatibility layers convert inputs, call that core and apply their
+own output/error policy. The existing `math/native.c` and `math/range.c` are
+value-facing adapters; they are scanned, but are not classified as algorithms.
+These adapters also have a narrow checked marshalling API surface: generic
+coercion calls and direct tagged-value storage inspection fail unconditionally.
+They have no exemption from the language-policy scans. All other math C99 files,
+including nested newly added files, reject runtime-value dependencies even if
+they appear in the historical inventory. Standalone C99
+kernel correctness and each adapter's API coverage are separate obligations.
+Browser and native runners must use the same shared algorithms; a second math
+library or hidden language dispatch in either runner does not satisfy this rule.
+
+## Local and CI checks
+
+Run `npm run check:runtime-policy` to build the current portable archive, test
+the gate and reject new observed debt. Run `npm run check:runtime-neutral` for
+the strict completion check. The latter intentionally fails while any observed
+debt remains. Neither command runs benchmarks or changes stored evidence.
+
+The scanner covers all C/header/instruction and web execution sources, native
+and AOT helper/backend roots, Make-expanded core/portable/runner/header lists,
+compiler-selected portable dependencies (`-MM`), their local include closure
+and global defined/undefined symbols and members of the freshly built archive.
+An unresolved required source, failed preprocessor, missing archive or failed
+symbol inspection fails the check. Platform-specific source branches also stay
+in the conservative source scan. Optional host providers and modules may have
+language APIs; those implementations must remain explicitly imported modules,
+never unconditional runtime build inputs or hidden runtime dispatch.
+
+`debt.json` contains exact normalized-statement fingerprints with occurrence
+counts. It has no directory exemption or wildcard permission. Removal requires
+trimming those exact fingerprints in the same reviewed change, so removed debt
+cannot silently reappear. A changed/new statement or increased count fails. The explicit
+`incomplete` status is mandatory. Do not regenerate this ledger to make a new
+violation pass. Review each changed observation against actual semantic removal
+and update only the resolved debt. The scanner has no accept/update command.
+
+These checks are conservative signals and dependency evidence, not a proof of
+arbitrary C or TypeScript semantics. Names can be erased; static includes do not
+resolve computed imports or every platform build; global symbol inspection does
+not prove the meaning of anonymous/inlined code. Review changed bodies and
+dispatch tables, verify the actual target's dependencies, and run saved-image
+and differential behavior checks for each extraction. Do not claim completion
+from a clean name search, a baseline, a build or API registration alone.
+
+## Existing semantic inventory
+
+| Area | Current implementation evidence | Required ownership |
+| --- | --- | --- |
+| Build/link boundary | `Makefile` includes `src/zx/lua.c`, `table.c`, Lua headers; `libzx.a` defines/imports Lua and conversion helpers | Remove policy from unconditional runtime inputs and linked helpers; explicit compatibility imports only |
+| Interpreter and values | `src/zx/value.c`, `properties.h`, `reflection.h`, `object_ops.h`, `array_methods.h`, `function_members.h`, `symbols.h`, `iterators.h` implement language coercion, prototype lookup and builtin APIs | JavaScript compatibility module and frontend lowering |
+| Instruction metadata/native/AOT | `instructions.def`, `guard_ids.h`, `guarded.h`, `scalar_trace.h`, `trace_batch.h`, `trace_reduce.h`, `trace_llvm.h`, compiler native/LLVM helpers retain language selectors or calls | Neutral typed primitives only; optimization must preserve explicit module calls and effects |
+| Python conversion/string guards | `guarded.h` spells `True`, `False`, `None` and Python whitespace; `string_methods.h` and `trace_lua.h` implement `strip`/`split`; `scalar_trace.h` recognizes those chains | Python frontend/module semantics, including Unicode, receiver hooks, exceptions and argument evaluation |
+| Lua model and execution | `lua.c`, `lua/`, `lua_ops.h`, `lua_fast.h`, `table.c`, runtime state and trace helpers implement metatables, indexing, argument/results and debug policy | Lua compatibility module; neutral engine mechanisms may remain only with an independent contract |
+| Browser | `src/platform/web/runtime.ts`, `semantics.ts`, mapping/property/collection/regexp/promise helpers implement JavaScript API and operator policy | Same compatibility implementation and shared C99 cores as native; browser host provider only for host I/O |
+| Other frontends | Conditional frontend identities in runtime/backend dispatch, imports or value coercion in numeric algorithms | Frontend lowering and explicit adapters for Java, C and every other frontend; no silent exemptions |
+
+This is an actionable inventory, not an assertion that every line in these
+files is policy. Preserve neutral typed arithmetic and independently useful
+mechanisms. Keep current behavioral debt visible until implementation and
+saved-image/interoperability evidence support its removal.

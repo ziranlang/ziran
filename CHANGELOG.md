@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Require a language-neutral ZX runtime across build inputs, linked archives,
+  headers, interpreter, native/AOT helpers and web execution. Add a policy-debt
+  ratchet, a strict completion check that remains failing while debt exists,
+  gate regression tests and independent C99 numeric correctness checks.
+
 - Share exact finite binary64 summation through the language-independent C99
   math core. Check it against exact rational sums and saved C99/TypeScript
   consumers, while keeping unfinished JavaScript Math adapters explicit.

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep text composition intact during edits, avoid duplicate input conversion,
+  and limit Android editor touches to the visible field above navigation.
+
 - Require a language-neutral ZX runtime across build inputs, linked archives,
   headers, interpreter, native/AOT helpers and web execution. Add a policy-debt
   ratchet, a strict completion check that remains failing while debt exists,

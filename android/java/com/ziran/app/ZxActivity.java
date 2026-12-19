@@ -416,25 +416,32 @@ public class ZxActivity extends ResultActivity {
         showView();
     }
 
+    static void applyContentInsets(View content, WindowInsets insets) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Insets bars =
+                insets.getInsets(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            content.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+        } else {
+            content.setPadding(insets.getSystemWindowInsetLeft(),
+                insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(),
+                Math.min(insets.getSystemWindowInsetBottom(),
+                    insets.getStableInsetBottom()));
+        }
+    }
+
     final void showView() {
         getWindow().setSoftInputMode(
             WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        // The root owns the union of IME, cutout and system bar insets. Do
+        // not also let decor resize the content for the same keyboard.
+        if (Build.VERSION.SDK_INT >= 30)
+            getWindow().setDecorFitsSystemWindows(false);
         root = new FrameLayout(this);
         view = new SceneView();
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
         root.setOnApplyWindowInsetsListener((content, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets bars =
-                    insets.getInsets(WindowInsets.Type.systemBars()
-                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                content.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            } else {
-                content.setPadding(insets.getSystemWindowInsetLeft(),
-                    insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(),
-                    Math.min(insets.getSystemWindowInsetBottom(),
-                        insets.getStableInsetBottom()));
-            }
+            applyContentInsets(content, insets);
             requestFrame();
             return insets;
         });
@@ -1093,8 +1100,8 @@ public class ZxActivity extends ResultActivity {
         // SystemUI re-applies bar appearance when the keyguard or the shade
         // goes away, which can leave dark icons over the black bars. Assert
         // the configured look again on every focus gain.
-        if (hasFocus && systemBarsConfigured &&
-            Looper.myLooper() == Looper.getMainLooper())
+        if (hasFocus && systemBarsConfigured
+            && Looper.myLooper() == Looper.getMainLooper())
             configureSystemBars();
     }
 
@@ -1739,7 +1746,7 @@ public class ZxActivity extends ResultActivity {
             selectionToken != appliedSelectionToken || (newCaret && !placeCaret);
         boolean replaceText =
             !android.text.TextUtils.equals(editor.getText(), input[1]);
-        if (replaceText) {
+        if (replaceText || changed) {
             int anchor = editor.getSelectionStart(), end = editor.getSelectionEnd();
             editor.setText(input[1]);
             if (!placeCaret) {
@@ -1747,7 +1754,7 @@ public class ZxActivity extends ResultActivity {
                                  : Math.max(0, Math.min(anchor, input[1].length()));
                 end = changed ? input[1].length()
                               : Math.max(0, Math.min(end, input[1].length()));
-                editor.setSelection(Math.min(anchor, end), Math.max(anchor, end));
+                editor.setSelection(anchor, end);
             }
         }
         if (placeSelection) {
@@ -1755,16 +1762,16 @@ public class ZxActivity extends ResultActivity {
             int length = editor.getText().length();
             int anchor = Math.max(0, Math.min(Integer.parseInt(input[36]), length));
             int caret = Math.max(0, Math.min(Integer.parseInt(input[37]), length));
-            editor.setSelection(Math.min(anchor, caret), Math.max(anchor, caret));
+            editor.setSelection(anchor, caret);
         }
         int caretAt = -1;
         if (placeCaret) {
             caretAt = Math.max(0, Math.min(caretValue, editor.getText().length()));
             editor.setSelection(caretAt, caretAt);
         }
-        if (replaceText || editorLayout == null || editorScale != scale
+        if (changed || replaceText || editorLayout == null || editorScale != scale
             || !input[39].equals(editorLayout[39])
-            || !input[1].equals(editorLayout[1])) {
+            || (!editorRuns.isEmpty() && !input[1].equals(editorLayout[1]))) {
             styleEditor(input[39]);
         }
         if (layoutChanged) {
@@ -1885,6 +1892,19 @@ public class ZxActivity extends ResultActivity {
         private final Matrix forward = new Matrix(), inverse = new Matrix();
         private boolean invertible = true;
 
+        // A tall, scrolled field can extend under navigation. Clip drawing
+        // and hit testing to the same viewport, retaining active gestures.
+        private boolean dispatchEditorTouch(MotionEvent event) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && editor != null) {
+                Rect clip = editor.getClipBounds();
+                if (clip != null
+                    && !clip.contains((int) Math.floor(event.getX() - editor.getLeft()),
+                        (int) Math.floor(event.getY() - editor.getTop())))
+                    return false;
+            }
+            return super.dispatchTouchEvent(event);
+        }
+
         EditorLayer() {
             super(ZxActivity.this);
             setClipChildren(false);
@@ -1923,11 +1943,11 @@ public class ZxActivity extends ResultActivity {
             if (!invertible)
                 return false;
             if (forward.isIdentity())
-                return super.dispatchTouchEvent(event);
+                return dispatchEditorTouch(event);
             MotionEvent local = MotionEvent.obtain(event);
             try {
                 local.transform(inverse);
-                return super.dispatchTouchEvent(local);
+                return dispatchEditorTouch(local);
             } finally {
                 local.recycle();
             }

@@ -643,7 +643,6 @@ void zx_ui_text_selection(ZxValue value, int anchor, int caret) {
     free(edited);
     return;
   }
-  free(edited);
   /* Keep the edited text alive across the handler. A split, paste or formatting
    * command may request a different field or remap the caret itself. */
   ZxRuntime *runtime = zx_ui.runtime;
@@ -654,20 +653,20 @@ void zx_ui_text_selection(ZxValue value, int anchor, int caret) {
   int native_only =
       result.type == ZX_OBJECT && zx_truth(zx_ui_get(result, "nativeTextOnly"));
   if (anchor >= 0 && caret >= 0 && !zx_ui.pending_focus && node == zx_ui_input_node()) {
-    char *text = zx_to_utf8(runtime, value);
-    text_input_sync(&zx_ui.editor, text);
-    free(text);
+    text_input_sync(&zx_ui.editor, edited);
     place_selection(node, anchor, caret);
     // The native editor already displays the change. The handler and selection
     // have run synchronously, so a tap, blur or save always sees current text.
     if (native_only && !zx_ui.pending_focus && node == zx_ui_input_node()) {
       runtime->roots = guard.parent;
+      free(edited);
       // text_input_sync may have replaced the scene's text allocation.
       input_display(node);
       zx_ui.editor_refresh_at = zx_frame_clock() + 180;
       return;
     }
   }
+  free(edited);
   runtime->roots = guard.parent;
   zx_ui.reveal_focus = 1;
   zx_ui_update();

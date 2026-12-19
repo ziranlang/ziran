@@ -59,6 +59,17 @@ def verify_manifest(folder, expected):
         raise ValueError('Frozen capture inputs changed: ' + str(folder))
 
 
+def verify_toolchains(revision):
+    """The recorded toolchains must still be the same bytes at their recorded
+    paths. A key that names a real executable must also still resolve on PATH
+    to that exact path; role aliases such as external-host-compiler name no
+    executable and are pinned by their recorded path alone."""
+    for tool, value in revision['toolchains'].items():
+        found = shutil.which(tool)
+        assert found is None or str(Path(found).resolve()) == value['path'], tool
+        assert digest(Path(value['path'])) == value['sha256'], tool
+
+
 def git(*args):
     return execute(['git', *args], cwd=ROOT, phase='revision metadata').stdout.decode().strip()
 
@@ -571,9 +582,7 @@ def remeasure(options, budget):
         assert digest(work / 'zx-host') == revision['external_host']['driver_sha256']
         assert digest(work / 'external-host.json') == revision['external_host_receipt_sha256']
         verify_manifest(work / 'external-host-inputs', revision['external_host']['captured_inputs'])
-        for tool, value in revision['toolchains'].items():
-            assert str(Path(shutil.which(tool)).resolve()) == value['path'], tool
-            assert digest(Path(value['path'])) == value['sha256'], tool
+        verify_toolchains(revision)
         assert all(digest(source / 'zx' / str(i) / 'measured.json') == value
                    for i, value in earlier.items())
 

@@ -7,12 +7,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import os
+import sys
 import unittest
 
 from compare import scope_check
 from refresh import (assemble, copy_captured_folder, digest, main, manifest,
                      proven_inlined, read, remeasure_targets, save, selection,
-                     verified_rows, verify_manifest)
+                     verified_rows, verify_manifest, verify_toolchains)
 
 ERRORED = [10, 11, 32, 60, 64, 65]
 
@@ -127,6 +128,22 @@ class CopyLayoutTest(unittest.TestCase):
             verify_manifest(work / 'sdk', read(source / 'sdk.json'))
             verify_manifest(work / 'external-host-inputs',
                             revision['external_host']['captured_inputs'])
+
+
+class ToolchainsTest(unittest.TestCase):
+    def test_role_aliases_pinned_by_path_real_names_by_resolution(self):
+        recorded = str(Path(sys.executable).resolve())
+        entry = {'path': recorded, 'sha256': digest(Path(recorded))}
+        revision = {'toolchains': {'python3': dict(entry),
+                                   'external-host-compiler': dict(entry),
+                                   'no-such-tool': {'path': recorded, 'sha256': '0' * 64}}}
+        with self.assertRaisesRegex(AssertionError, 'no-such-tool'):
+            verify_toolchains(revision)
+        revision['toolchains']['no-such-tool']['sha256'] = entry['sha256']
+        verify_toolchains(revision)
+        revision['toolchains']['python3']['path'] = '/nowhere/tool'
+        with self.assertRaisesRegex(AssertionError, 'python3'):
+            verify_toolchains(revision)
 
 
 if __name__ == '__main__':

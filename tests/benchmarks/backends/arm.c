@@ -1,13 +1,14 @@
 /* Freestanding ABI checks for the fixture under qemu-aarch64. The harness
  * passes the function IDs from the inspector as compile-time aliases. */
 typedef double Scalar(double, double);
-extern Scalar poly, delta, difference;
+extern Scalar poly, delta;
+extern double difference(Scalar *, double, double);
 extern double apply(Scalar *, double, double);
 extern double sum(const unsigned char *, unsigned long, double, unsigned char *);
 
 static int check(void) {
   if (poly(2, 3) != 90 || delta(2, 7) != 5 || delta(7, 2) != 5 ||
-      difference(2, 3) != -42 || apply(delta, 4, 9) != 5 || apply(poly, 2, 3) != 90) {
+      difference(&poly, 2, 3) != -42 || apply(delta, 4, 9) != 5 || apply(poly, 2, 3) != 90) {
     return 1;
   }
   double nan = __builtin_nan("");

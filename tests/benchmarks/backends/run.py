@@ -191,12 +191,11 @@ def benchmark(work, args):
             kernels.append(lower(n, fn, graph['signatures'][fn['signature']]))
         except Unsupported as exc:
             rejected[n] = str(exc)
-    # Three scalar bodies include the caller of the private numeric helper.
-    # The higher-order call must still receive its checked function pointer.
-    if sorted(k.kind for k in kernels) != ([3] if args.effects else [0, 0, 0, 1, 2]):
+    # Two pure scalar bodies, the private-helper caller (direct guarded calls
+    # through a single image slot binding), the higher-order checked pointer
+    # and the byte scan. Effect kernels always carry their module bindings.
+    if sorted(k.kind for k in kernels) != ([3] if args.effects else [0, 0, 1, 1, 2]):
         raise ValueError(f'fixture coverage changed: {rejected}')
-    if not args.effects and any(k.binding is not None for k in kernels):
-        raise ValueError('private call survived in the saved numeric graph')
     package = work / 'control'
     ir = work / 'program.ll'
     run('./ziran', 'emit-native', image, '-o', ir)

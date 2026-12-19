@@ -15,6 +15,11 @@ typedef struct {
 
 static ZxValue invoke_with_receiver(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
                                     size_t);
+/* Promise prototype methods retain the JavaScript receiver convention even
+ * when reached through the portable Lua receiver-call builtin. */
+#ifndef ZX_NO_ASYNC
+static ZxValue promise_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+#endif
 static void initialize_prototype(ZxRuntime *, ZxValue, ZxValue);
 static int native_function_is(ZxRuntime *, ZxValue, ZxNative);
 static ZxValue property_storage(ZxRuntime *, ZxValue, int);

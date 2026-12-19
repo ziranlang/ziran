@@ -1805,7 +1805,13 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
       if (n != 3 || args[2].type != ZX_ARRAY) {
         zx_error("a receiver call requires a function, a receiver and arguments");
       }
-      if (args[0].type == ZX_FUNCTION && args[0].heap->builtin == ZX_HEAP_NATIVE) {
+      if (args[0].type == ZX_FUNCTION && args[0].heap->builtin == ZX_HEAP_NATIVE &&
+#ifndef ZX_NO_ASYNC
+          !native_function_is(r, args[0], promise_method)
+#else
+          1
+#endif
+      ) {
         /* Lua natives take the receiver as their first argument, and their
            argument checks report it as self. Prototype methods below keep
            the receiver separate. */

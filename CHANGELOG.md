@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Treat portable Promises as Promise-class userdata when indexed from Lua and
+  keep their prototype methods receiver-separated. Build Lua concatenation
+  directly from its formatted pieces instead of a temporary byte-value array.
+
 - Accept the documented `--output` option in the Shovey harness and apply
   the same publication checks as `--json`.
 

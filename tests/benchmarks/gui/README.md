@@ -8,8 +8,8 @@ animation under scripted interaction — instead of synthetic kernels.
 
 ## Applications
 
-`apps.json` lists them: the `counter` example, the account-forms cookbook
-example, and the three Waozi apps Diary, Practice and Inner Breeze. Each
+`apps.json` lists the counter, account forms and Material UI examples
+along with the three Waozi apps Diary, Practice and Inner Breeze. Each
 entry carries the app's build working directory, its entry source, the
 expected native window size (also the web viewport) and the interaction
 script to run.
@@ -29,7 +29,18 @@ For each app, the current tree (`current`) and a pinned baseline toolchain
 
 The web leg builds the same app with `--target web` and measures
 navigation-to-first-contentful-paint, rAF frame intervals, input-to-frame
-latency, browser-tree CPU jiffies per visit and peak RSS.
+latency, browser-tree CPU jiffies per visit and peak RSS. Chromium loads the
+local files on a secure origin so apps can use Web Locks. Any page error,
+including during warmup, or missing measured visit fails the suite. The
+report retains the error and the number of successful visits.
+
+Diary starts with a blank editor in each private profile. Both runners type
+40 numbered lines before measurement, then scroll up from the end. The
+browser pairs each input with the first animation frame after it arrives,
+including wheel events delivered asynchronously. The Material UI browser
+script scrolls to the dialog button, opens the dialog twice and verifies
+that Escape and Cancel each close it. Unknown scripts, dropped input events
+and missing input-to-frame samples fail the visit.
 
 A "frame" on the native leg means a visible content change: the harness
 samples the window's pixels and stamps every hash change. X DAMAGE reports

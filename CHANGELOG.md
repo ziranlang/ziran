@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Measure scrolling and typing in a populated Diary editor, exercise the
+  Material UI dialog in Chromium and reject incomplete GUI benchmark visits.
+  Average the middle two browser samples for even-sized medians.
+
 - Read short Lua argument lists directly, including empty and expanded
   return values. Keep typed argument conversion and callable tables intact.
 

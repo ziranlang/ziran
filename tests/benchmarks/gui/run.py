@@ -11,10 +11,10 @@ Per app the suite measures, for the current tree and a fixed baseline toolchain:
 
 A web leg runs the same app's web build in headless Chromium with analogous
 navigation-to-first-paint, frame-interval and input-to-frame metrics. On the
-native leg a "frame" means a visible content change: the harness samples a
-strip of the window and stamps every pixel-hash change (X DAMAGE reports
-nothing on this Xvfb, so it is counted only as a diagnostic), which bounds
-frame timing by the recorded per-window sample interval.
+native leg a "frame" means a visible content change: the harness samples
+the window and a smaller region around clicks. It records each pixel-hash
+change. When X DAMAGE events are unavailable, the sampling interval limits
+timing accuracy.
 
 All measured processes run on private Xvfb displays with the desktop session
 variables cleared, on the shared benchmark CPU. Build artifacts stay under the
@@ -357,26 +357,35 @@ def script_diary(session):
         session.fail("window", "the app window did not appear within 25 s")
         return
     session.settle(2.5)
-    before = session.content_hash()
     width = session.window.width
     height = session.window.height
+    # Each isolated profile starts on a blank page. Fill it before timing.
+    session.click(width // 2, height // 2)
+    for line in range(40):
+        session.type_text(str(line), delay=0.09)
+        session.key("Return")
+        session.settle(0.09)
+    session.settle(1.0)
+    before = session.content_hash()
     scroll_start = _now(session)
     latencies = []
-    for _ in range(6):
+    scroll_count = 6
+    for _ in range(scroll_count):
         t = _now(session)
-        session.scroll(width // 2, height // 2, clicks=3)
+        session.scroll(width // 2, height // 2, clicks=3, down=False)
         landed = session.wait_for_frame(t, 1.5)
         if landed is not None:
             latencies.append(round((landed - t) * 1000, 3))
     session.record_phase("scroll", scroll_start - 0.01, _now(session) + 0.01)
     after = session.content_hash()
-    if after is not None and before is not None and after == before:
+    if before is None or after is None or after == before:
         session.fail("diary-scroll", "no pixel change after wheel scrolling")
     session.settle(0.5)
     before = after
     t = session.click(width // 2, height // 2)
     session.wait_for_frame(t, 1.0)
-    typed = session.type_text("gui benchmark", delay=0.1)
+    text = "gui benchmark"
+    typed = session.type_text(text, delay=0.1)
     session.settle(0.6)
     after = session.content_hash()
     session.record_phase("typing", typed[0][1] - 0.01 if typed else 0.0, _now(session) + 0.01)
@@ -384,10 +393,13 @@ def script_diary(session):
         round(lat, 3) for char, t0 in typed
         for lat in [(_latency(session, t0))] if lat is not None
     ]
-    if after is not None and before is not None and after == before:
-        session.note("typing produced no pixel change; the focused element may not be a text field")
+    if before is None or after is None or after == before:
+        session.fail("diary-typing", "no pixel change after typing")
     session.click_latencies = []
     session.scroll_latencies = latencies
+    if len(latencies) != scroll_count or len(session.typing_latencies) != len(text):
+        session.fail("diary-input", f"got {len(latencies)}/{scroll_count} scroll and "
+                     f"{len(session.typing_latencies)}/{len(text)} typing samples")
 
 
 def script_practice(session):
@@ -706,6 +718,17 @@ def aggregate_variant(app_id, variant, summaries):
 
 # ------------------------------------------------------------------ main ---
 
+def web_failure(result, expected):
+    failed = result["failed_visits"]
+    measured = result["visits"]
+    if failed or measured != expected:
+        reason = f"{measured}/{expected} measured visits, {failed} failed including warmups"
+        if result.get("errors"):
+            reason += ": " + result["errors"][0]
+        return reason
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apps", default="", help="comma-separated app ids")
@@ -800,9 +823,10 @@ def main():
             web_dir = builds["web"]["directory"]
             web_app = dict(app)
             web_app["web_entry"] = builds["web"].get("entry", f"{app['id']}.html")
+            expected_visits = 2 if args.check else 10
             web_runs = subprocess.run(
                 ["node", os.path.join(HERE, "web.mjs"), web_dir,
-                 json.dumps(web_app), "--visits", "10" if not args.check else "2",
+                 json.dumps(web_app), "--visits", str(expected_visits),
                  "--log", os.path.join(work, "logs", f"{app['id']}-web.log")],
                 cwd=ROOT, capture_output=True, text=True, timeout=1800)
             if web_runs.returncode != 0:
@@ -811,6 +835,10 @@ def main():
                      "reason": (web_runs.stderr or web_runs.stdout or "").strip()[-2000:]})
             else:
                 app_entry["web"] = json.loads(web_runs.stdout)
+                reason = web_failure(app_entry["web"], expected_visits)
+                if reason:
+                    report["failures"].append(
+                        {"app": app["id"], "step": "web visits", "reason": reason})
         report["apps"][app["id"]] = app_entry
 
     # Aggregate.

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Count only drawing work in the WASM-4 linker check. Reset and checksum
+  calls can no longer hide a draw that skipped numeric execution.
+
 - Compile eligible typed integer loops and C memory accesses to WebAssembly in
   the browser. Check global bindings on entry and preserve unsigned results,
   memory growth and errors across calls.

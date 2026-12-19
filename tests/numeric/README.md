@@ -36,5 +36,7 @@ workloads and all seven seeded framebuffer checkpoints in every fresh browser,
 runs a separate instrumented diagnostic, then measures two alternating pairs
 with two warmups and five samples per row. Input hashes must match before and
 after. The report retains individual times, checksums and actual entry counters.
-These short timings isolate the linker change; they do not replace the full
-[four-pair WASM-4 comparison](../benchmarks/wasm4/README.md).
+Each diagnostic draw must enter a numeric kernel. Per-draw counts exclude
+reset and checksum calls, which also run numeric code. The overall profile
+includes all three operations. For the full comparison, use the
+[four-pair WASM-4 driver](../benchmarks/wasm4/README.md).

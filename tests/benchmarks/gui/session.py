@@ -5,13 +5,10 @@ creation, mapping and frame production with a monotonic stamp, drives the
 app through its scripted interaction phases, samples the process tree's CPU
 and resident set, and tears everything down. Aggregation happens in run.py.
 
-Frames are detected by sampling a horizontal strip of the window and hashing
-the pixels: a hash change is a frame that produced new visible content. The
-X DAMAGE extension turned out unusable on this stack (Xvfb answers even
-correct DamageCreate requests with BadRequest, so no damage ever flows), so
-damage reports are collected only as a diagnostic count. The strip read is
-throttled so the polling stays within a fixed memory bandwidth; that bounds
-frame timing by the poll interval, which the report records.
+Frames are detected by hashing the window pixels at a throttled interval.
+A smaller region around each click is polled more often until the first
+change. Where X DAMAGE is available, its timestamps refine the full-window
+samples. Otherwise timing accuracy is bounded by the reported poll interval.
 
 python-xlib 0.33 has no working locking (its support.lock module returns
 no-op locks), so everything that touches the display connection runs in this
@@ -285,19 +282,23 @@ class Session:
         by = max(0, min(y - size // 2, self.window.height - size))
         self._fast_box = (bx, by, size, size)
         self._last_box_hash = None
+        self._last_box_check = 0.0
 
     def _frame_now(self):
         """Stamp frames: the fast click-region poll first, then the
         throttled whole-window poll."""
         now = _now() - self.t_launch
         box = self._fast_box
-        limit = self._frame_poll_s
-        if box is not None:
-            limit = max(0.003, box[2] * box[3] * 4 / 64_000_000)
-        if now - self._last_frame_check < limit:
-            return
-        self._last_frame_check = now
         if not self._mapped:
+            return
+        # A click can change content anywhere in the window. A blank click
+        # region must never starve the full poll or hide subsequent inputs.
+        if now - self._last_frame_check >= self._frame_poll_s:
+            box = None
+            self._last_frame_check = now
+        elif box is not None and now - self._last_box_check >= 0.003:
+            self._last_box_check = now
+        else:
             return
         try:
             if box is not None:
@@ -338,6 +339,7 @@ class Session:
                         0, 0, self.window.width, self.window.height,
                         X.ZPixmap, 0xffffffff)
                     self._last_frame_hash = hashlib.sha256(full.data).hexdigest()
+                    self._last_frame_check = now
                 except Exception:  # noqa: BLE001
                     self._last_frame_hash = None
             self._last_box_hash = digest
@@ -345,6 +347,7 @@ class Session:
         pending = self._damage_times
         self._damage_times = []
         if digest != self._last_frame_hash:
+            self._fast_box = None
             # The window content changed. Stamp when the app presented (the
             # earliest damage observed since the last stamp) rather than
             # when this grab ran; without damage delivery the grab time is
@@ -436,8 +439,8 @@ class Session:
             xtest.fake_input(self.probe, X.KeyRelease, keycode)
             self.probe.flush()
             stamps.append((char, t))
-            self.pump()
-            time.sleep(delay)
+            # Observe this key's frames before the next key is sent.
+            self.settle(delay)
         self.probe.sync()
         self.stamps.append(("type", stamps[0][1] if stamps else _now() - self.t_launch,
                             "".join(c for c, _ in stamps)))
@@ -469,8 +472,7 @@ class Session:
             self.probe.flush()
             self.probe.sync()
             self.stamps.append(("scroll", t, [x, y, "down" if down else "up"]))
-            self.pump()
-            time.sleep(pause)
+            self.settle(pause)
 
     # -- step helpers used by app scripts -------------------------------------
 

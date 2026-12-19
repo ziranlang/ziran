@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Share exact finite binary64 summation through the language-independent C99
+  math core. Check it against exact rational sums and saved C99/TypeScript
+  consumers, while keeping unfinished JavaScript Math adapters explicit.
+
 - Name the current encoder, reader and operation metadata consistently for
   ZX01, preserving numeric identifiers and wire bytes. Keep the compiler-only
   encoding interface under `src/compiler`.

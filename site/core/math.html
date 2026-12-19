@@ -108,22 +108,22 @@
           </p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
-            ><a href="#headers">C99 headers (10)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#headers">C99 headers (11)</a><a href="#benchmarks">Benchmarks</a
             ><a href="#consumers">Used by (5)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 5ec2d5266</p>
+          <p class="eyebrow">C99 module · b50a906d0</p>
           <a
-            href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/ziran_linalg.h"
+            href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_linalg.h"
             >ziran_linalg.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/zx-package.json"
+            href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/math/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b"
+            href="https://git.waozi.xyz/ziran/math/commit/b50a906d0656f4468a418b4af785522a36101817"
             >Pinned commit ↗</a
           >
         </div>
@@ -425,7 +425,7 @@ public class Main {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/range.c"
+                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/range.c"
                 >Source · range.c ↗</a
               >
               <div class="tags">
@@ -501,7 +501,7 @@ half: (value: number) =&gt; number</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/math.ts"
+                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/math.ts"
                 >Source · math.ts ↗</a
               >
               <div class="tags">
@@ -541,7 +541,7 @@ half: (value: number) =&gt; number</code></pre>
             <p class="eyebrow">Native C99 interface</p>
             <h2>C99 headers</h2>
           </div>
-          <span class="muted">10 public headers</span>
+          <span class="muted">11 public headers</span>
         </div>
         <details class="entry header-entry" id="header-range-h">
           <summary>
@@ -561,8 +561,35 @@ static inline int zx_range_plan(long long length, int has_start, long long start
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/range.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/range.h"
                 >Header · range.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-sum-h">
+          <summary>
+            <div class="entry-title">
+              <code>sum.h</code><span class="entry-count">4 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;sum.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  uint32_t positive[ZIRAN_SUM_WORDS], negative[ZIRAN_SUM_WORDS];
+  uint64_t count;
+} ZiranSum;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline void ziran_sum_init(ZiranSum *sum);
+static inline void ziran_sum_significand(uint32_t *words, uint64_t value, unsigned shift);
+static inline int ziran_sum_add(ZiranSum *sum, double value);
+static inline double ziran_sum_result(const ZiranSum *sum, int negative_zero);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/sum.h"
+                >Header · sum.h ↗</a
               >
             </div>
           </div>
@@ -587,7 +614,7 @@ static inline double zx_random_unit(ZxRandom *random);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/random.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/random.h"
                 >Header · random.h ↗</a
               >
             </div>
@@ -637,7 +664,7 @@ static inline ZiranBigInt *ziran_bigint_bitwise(ZiranBigInt *out, ZiranBigInt *s
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/bigint.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/bigint.h"
                 >Header · bigint.h ↗</a
               >
             </div>
@@ -665,7 +692,7 @@ static inline int ziran_shortest_digits(double value, char digits[18], int *expo
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/digits.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/digits.h"
                 >Header · digits.h ↗</a
               >
             </div>
@@ -715,7 +742,7 @@ ZxMathPoint *zx_math_bezier_render(const ZxMathPoint *points, size_t count, unsi
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/ziran_math.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_math.h"
                 >Header · ziran_math.h ↗</a
               >
             </div>
@@ -742,7 +769,7 @@ static inline ZpVec zp_rotate(ZpVec p, double a);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/ziran_vector.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_vector.h"
                 >Header · ziran_vector.h ↗</a
               >
             </div>
@@ -773,7 +800,7 @@ static inline ZxMathVec3 zx_vec3_cross(ZxMathVec3 a, ZxMathVec3 b);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/ziran_vector3.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_vector3.h"
                 >Header · ziran_vector3.h ↗</a
               >
             </div>
@@ -879,7 +906,7 @@ void zp_solve(ZpJoint *j, double dt);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/ziran_physics.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_physics.h"
                 >Header · ziran_physics.h ↗</a
               >
             </div>
@@ -927,7 +954,7 @@ static inline size_t zm_corner(ZmTopology mode, size_t i);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/ziran_batch.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_batch.h"
                 >Header · ziran_batch.h ↗</a
               >
             </div>
@@ -967,7 +994,7 @@ static inline int ziran_la_general_eig(double complex *h, int n, int *nonreal_ou
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/math/src/commit/5ec2d5266037a4572de9a98eec3d4bb0dfa8322b/ziran_linalg.h"
+                href="https://git.waozi.xyz/ziran/math/src/commit/b50a906d0656f4468a418b4af785522a36101817/ziran_linalg.h"
                 >Header · ziran_linalg.h ↗</a
               >
             </div>

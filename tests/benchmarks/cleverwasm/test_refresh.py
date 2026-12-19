@@ -6,11 +6,13 @@ classification; no compiler, SDK build, network or benchmark corpus is used.
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+import os
 import unittest
 
 from compare import scope_check
-from refresh import (assemble, digest, main, proven_inlined, read, remeasure_targets,
-                     save, selection, verified_rows)
+from refresh import (assemble, copy_captured_folder, digest, main, manifest,
+                     proven_inlined, read, remeasure_targets, save, selection,
+                     verified_rows, verify_manifest)
 
 ERRORED = [10, 11, 32, 60, 64, 65]
 
@@ -93,6 +95,38 @@ class VerifiedInlineTest(unittest.TestCase):
 
     def test_unproven_path_is_not_verified(self):
         self.assertEqual(proven_inlined([60], self.MEASURED), [])
+
+
+class CopyLayoutTest(unittest.TestCase):
+    def test_captured_folder_keeps_manifest_layout(self):
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / 'source'
+            (source / 'sdk' / 'modules').mkdir(parents=True)
+            (source / 'sdk' / 'top.h').write_text('a')
+            (source / 'sdk' / 'modules' / 'host.h').write_text('b')
+            work = Path(directory) / 'work'
+            work.mkdir()
+            copy_captured_folder(source, work, 'sdk')
+            copied = manifest(work / 'sdk')
+            self.assertEqual(sorted(copied), ['modules/host.h', 'top.h'])
+            self.assertEqual(copied['top.h'], manifest(source / 'sdk')['top.h'])
+
+    def test_preflight_manifests_match_capture(self):
+        # The real preflight of the retained verified capture, against both
+        # recorded manifests, rehearsed with the actual copy helper.
+        source = os.environ.get('CLEVERWASM_RETAINED_SOURCE')
+        if not source:
+            self.skipTest('set CLEVERWASM_RETAINED_SOURCE to the captured full162 directory')
+        source = Path(source)
+        with TemporaryDirectory() as directory:
+            work = Path(directory) / 'work'
+            work.mkdir()
+            for folder in ['sdk', 'external-host-inputs']:
+                copy_captured_folder(source, work, folder)
+            revision = read(source / 'revision.json')
+            verify_manifest(work / 'sdk', read(source / 'sdk.json'))
+            verify_manifest(work / 'external-host-inputs',
+                            revision['external_host']['captured_inputs'])
 
 
 if __name__ == '__main__':

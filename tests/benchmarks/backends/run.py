@@ -31,6 +31,26 @@ def digest(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
+def driver_ir(work, image, info, selected):
+    # Leave the wrapper slots empty at emission time. Rebinding the slots
+    # afterwards cannot redirect direct calls already embedded in the IR.
+    replaced = {k.index for k in selected}
+    functions = range(len(info['graph']['functions']))
+    name = 'driver-' + '-'.join(map(str, sorted(replaced)))
+    ir = work / f'{name}.ll'
+    profile = work / f'{name}.tsv'
+    profile.write_text('# ziran-native-counts-v1\n'
+                       f"# image-sha256\t{info['sha256']}\nfunction_id\tentries\n" +
+                       ''.join(f'{i}\t{int(i not in replaced)}\n' for i in functions))
+    run('./ziran', 'emit-native', image, '-o', ir,
+        env=dict(os.environ, ZIRAN_NATIVE_PROFILE=str(profile)))
+    text = ir.read_text()
+    slots = ','.join('ptr null' if i in replaced else f'ptr @fn_zx_{i}' for i in functions)
+    if info['sha256'] not in text or f'@zx_bodies = hidden constant [{len(functions)} x ptr] [{slots}]' not in text:
+        raise ValueError('candidate driver does not match the image and replacement slots')
+    return ir
+
+
 def headers(kernels):
     lines = []
     entries = []
@@ -197,13 +217,11 @@ def benchmark(work, args):
     if sorted(k.kind for k in kernels) != ([3] if args.effects else [0, 0, 1, 1, 2]):
         raise ValueError(f'fixture coverage changed: {rejected}')
     package = work / 'control'
-    ir = work / 'program.ll'
-    run('./ziran', 'emit-native', image, '-o', ir)
     start = time.perf_counter_ns()
     run('./ziran', 'package', image, '-o', package)
     package_ms = (time.perf_counter_ns() - start) / 1e6
     config = json.loads((package / 'launch.json').read_text())
-    if digest(package / config['image']) != info['sha256'] or info['sha256'] not in ir.read_text():
+    if digest(package / config['image']) != info['sha256']:
         raise ValueError('package or binding digest mismatch')
     control = work / 'control-runtime.o'
     run('clang-19', '-std=gnu11', '-O2', '-fPIC', '-fvisibility=hidden',
@@ -218,8 +236,13 @@ def benchmark(work, args):
     report['functions'] = [dict(name=f['name'], module=graph['modules'][f['module']]['identity'])
                            for f in graph['functions']]
     engines = ['typed-c', 'llvm', 'clif', 'jit', 'adaptive' if args.effects else 'scan-only']
+    drivers = {}
     for engine in engines:
         selected = [k for k in kernels if engine != 'scan-only' or k.kind == 2]
+        ids = tuple(k.index for k in selected)
+        if ids not in drivers:
+            drivers[ids] = driver_ir(work, image, info, selected)
+        ir = drivers[ids]
         (work / 'kernels.inc').write_text(headers(selected))
         start = time.perf_counter_ns()
         at_runtime = engine in ('jit', 'adaptive')
@@ -235,7 +258,8 @@ def benchmark(work, args):
         launch = package / f'{engine}.json'
         launch.write_text(json.dumps(dict(config, aot=output.name)))
         commands[engine] = [runner, '--config', launch]
-        report['modes'][engine] = {'object_ms': None if at_runtime else codegen}
+        report['modes'][engine] = {'object_ms': None if at_runtime else codegen,
+                                   'driver_sha256': digest(ir), 'replaced': list(ids)}
     if args.arm:
         # Only the test oracle names fixture functions. Eligibility and lowering
         # are identical on both targets and independent of those names.

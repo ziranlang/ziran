@@ -888,6 +888,7 @@ static int value_machinery(const char *op, unsigned *id) {
                  {"is_accessor", ZX_BUILTIN_IS_ACCESSOR},
                  {"sequence_length", ZX_BUILTIN_SEQUENCE_LENGTH},
                  {"userdata_class", ZX_BUILTIN_USERDATA_CLASS}};
+
   for (size_t i = 0; i < sizeof entries / sizeof *entries; i++) {
     if (!strcmp(op, entries[i].name)) {
       *id = entries[i].builtin;
@@ -3632,7 +3633,8 @@ Type *c99_host_type(Frontend *f, CType *t) {
     Type *host = frontend_primitive(f, ZX_OBJECT);
     Symbol *real = source_alloc(&f->arena, sizeof *real);
     Symbol *imag = source_alloc(&f->arena, sizeof *imag);
-    *real = (Symbol){.name = "real", .type = frontend_primitive(f, ZX_NUMBER), .next = imag};
+    *real = (Symbol){
+        .name = "real", .type = frontend_primitive(f, ZX_NUMBER), .next = imag};
     *imag = (Symbol){.name = "imag", .type = frontend_primitive(f, ZX_NUMBER)};
     host->properties = real;
     return host;
@@ -3679,7 +3681,21 @@ typedef struct {
   CVar param_storage;
 } InitFn;
 
-/* Every defined function has a typed body after the unit's own functions. */
+/* A positional zx_value signature already has the closure ABI. Direct calls,
+ * callbacks and exports can share one body without conversion or repacking. */
+static int shared_value_entry(const CFn *fn) {
+  if (fn->type->variadic || fn->type->base->kind != C_VALUE) {
+    return 0;
+  }
+  for (const CVar *v = fn->params; v; v = v->next) {
+    if (v->type->kind != C_VALUE) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/* Only bodies requiring an entry adapter need an additional function slot. */
 static uint32_t typed_functions(C99 *c, uint32_t first) {
   for (CFn *fn = c->functions; fn; fn = fn->next) {
     fn->typed = fn->defined && fn->body != NULL;
@@ -3687,7 +3703,7 @@ static uint32_t typed_functions(C99 *c, uint32_t first) {
   uint32_t count = 0;
   for (CFn *fn = c->functions; fn; fn = fn->next) {
     if (fn->typed) {
-      fn->typed_index = first + count++;
+      fn->typed_index = shared_value_entry(fn) ? (uint32_t)fn->index : first + count++;
     }
   }
   return count;
@@ -3955,7 +3971,9 @@ void c99_lower(C99 *c) {
   for (CFn *fn = c->functions; fn; fn = fn->next) {
     if (fn->typed) {
       emit_linear_body(mod, fn);
-      emit_linear_entry(mod, fn);
+      if (fn->typed_index != (uint32_t)fn->index) {
+        emit_linear_entry(mod, fn);
+      }
     }
   }
   uint32_t init_index = function_base + (uint32_t)function_count;
@@ -4014,9 +4032,8 @@ static void c99_exports(C99 *c, CModule *mod) {
   zm->export_count = 0;
   for (CFn *fn = c->functions; fn; fn = fn->next) {
     if (fn->defined && !fn->is_static) {
-      zm->exports[zm->export_count++] =
-          (ZxExport){frontend_name(f, fn->name), (uint32_t)fn->slot, ZX_FUNCTION,
-                     UINT32_MAX};
+      zm->exports[zm->export_count++] = (ZxExport){
+          frontend_name(f, fn->name), (uint32_t)fn->slot, ZX_FUNCTION, UINT32_MAX};
     }
   }
 }

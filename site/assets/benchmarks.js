@@ -1578,7 +1578,8 @@ function showCampaignPhases(data, phases, reportHash) {
     "Board setup",
     "Move processing",
     "Encoding final states",
-    "Printing results"
+    "Printing results",
+    "Other time"
   ];
   const gaps = labels.map((_, i) => zx[i] - love[i]);
   const largest = gaps.indexOf(Math.max(...gaps));
@@ -1587,7 +1588,7 @@ function showCampaignPhases(data, phases, reportHash) {
   byId("phase-summary").textContent =
     (gaps[largest] > 0 ? `${labels[largest]} accounted for the largest gap. ` : "") +
     `Playing all ${data.campaign_replay.levels.reduce((total, row) => total + row.actions, 0).toLocaleString("en-US")} actions took ${times(1)}. Board setup took ${times(0)}. ` +
-    `Encoding the final states took ${times(2)}, including a second read of each original board.`;
+    `Encoding the final states took ${times(2)}.`;
 }
 
 function showCampaign(campaign, pairs) {
@@ -1919,6 +1920,17 @@ function showGameProfile(data, format) {
       "muted"
     )
   );
+  // Add the two non-overlapping parsers within each run before taking the
+  // median. The level solve already includes drawing and checkpoint writes.
+  const [zxJson, loveJson] = engines.map((key) =>
+    median(
+      runs[key].map(({ startup: { parts_ms: parts } }) => parts.json + parts.atlasJson)
+    )
+  );
+  const solve = metrics.get("solve_ms");
+  byId("rendered-costs").textContent =
+    `Reading the campaign and atlas JSON took ${displayTime(zxJson)} in Ziran and ${displayTime(loveJson)} in LÖVE. ` +
+    `Solving the level took ${displayTime(median(solve.zx))} in Ziran and ${displayTime(median(solve.love))} in LÖVE, including move handling and drawing.`;
   const current = byId("history-current");
   current.href = byId("raw").href;
   current.textContent = new Date(data.measured).toLocaleString("en-GB", {

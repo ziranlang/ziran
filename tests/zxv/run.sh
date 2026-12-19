@@ -13,6 +13,13 @@ make -s build/ziran-compile build/ziran-run
 ./build/ziran-compile build tests/zxv/decode.c -o "$work/decode.zx"
 timeout 60 ./build/ziran-run "$work/decode.zx"
 
+./build/ziran-compile build tests/zxv/value_type.c -o "$work/kind.zx"
+timeout 60 ./build/ziran-run "$work/kind.zx"
+./build/ziran-compile emit-native "$work/kind.zx" --functions-only -o "$work/kind.ll"
+grep -Eq 'sitofp i32 %tag[0-9]+ to double' "$work/kind.ll"
+./build/ziran-compile package "$work/kind.zx" -o "$work/kind-app"
+timeout 60 ./build/ziran-run --config "$work/kind-app/launch.json"
+
 ./build/ziran-compile build tests/zxv/binary.ts -o "$work/binary.zx"
 timeout 60 ./ziran run "$work/binary.zx"
 ./build/ziran-compile build tests/zxv/binary-call.lua -o "$work/binary-call.zx"

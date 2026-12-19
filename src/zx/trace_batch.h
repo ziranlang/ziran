@@ -414,6 +414,15 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       return 0;
     }
   }
+  /* The ziran/lua entries must still be the exact natives the plan pinned;
+     a rebound global replays in the interpreter. */
+  for (unsigned i = 0; i < t->native_count; ++i) {
+    const ZxTraceNative *n = t->natives + i;
+    if (!zx_lua_entry_live(r, n->module, n->slot, n->native) ||
+        zx_lua_entry_at(&r->program, n->module, n->slot) != (int)n->entry) {
+      return 0;
+    }
+  }
   ZxValue mapping = zx_void();
   unsigned mapping_limit = ZX_TRACE_BATCH;
   if (t->mapping_count) {
@@ -659,6 +668,107 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       case ZX_TRACE_ROW_GET:
         *out = row->slot->number;
         break;
+      case ZX_TRACE_I32:
+      case ZX_TRACE_TYPED_STEP:
+      case ZX_TRACE_TYPED_CMP: {
+        /* Typed scalar steps. The plan whitelisted the portable results;
+           only the dynamic error edges remain to replay. */
+        unsigned type = (unsigned)s->bits & 255;
+        unsigned v3 = ((unsigned)s->bits >> 8) & 255;
+        unsigned mode = (unsigned)s->bits >> 16;
+        if (s->op == ZX_TRACE_TYPED_CMP) {
+          ZxValue flag =
+              zx_typed_compare(type, v3, (ZxValue){ZX_NUMBER, .number = v[s->left]},
+                               (ZxValue){ZX_NUMBER, .number = v[s->right]});
+          if (flag.type != ZX_BOOLEAN) {
+            goto done;
+          }
+          *out = flag.number;
+          break;
+        }
+        if (type == V3_I32 &&
+            (v3 == V3_SDIV || v3 == V3_UDIV || v3 == V3_SREM || v3 == V3_UREM) &&
+            !(uint32_t)v[s->right]) {
+          goto done;
+        }
+        if (s->op == ZX_TRACE_I32 && v3 == V3_CONVERT && mode >= 5) {
+          double value = trunc(v[s->left]);
+          if (!(mode == 5 ? value >= -0x1p31 && value < 0x1p31
+                          : value >= 0 && value < 0x1p32)) {
+            goto done;
+          }
+        }
+        ZxValue computed =
+            s->op == ZX_TRACE_I32
+                ? zx_i32(v3, mode, (ZxValue){ZX_NUMBER, .number = v[s->left]},
+                         (ZxValue){ZX_NUMBER, .number = v[s->right]})
+                : zx_typed(type, v3, (ZxValue){ZX_NUMBER, .number = v[s->left]},
+                           (ZxValue){ZX_NUMBER, .number = v[s->right]});
+        if (computed.type != ZX_NUMBER && computed.type != ZX_BOOLEAN) {
+          goto done;
+        }
+        *out = computed.number;
+        break;
+      }
+      case ZX_TRACE_TYPED_CONV: {
+        unsigned mode = (unsigned)s->bits & 255;
+        unsigned from = ((unsigned)s->bits >> 8) & 255;
+        unsigned to = (unsigned)s->bits >> 16;
+        if (mode == 5 || mode == 6) {
+          double value = trunc(v[s->left]);
+          if (to == V3_I32) {
+            if (!(mode == 5 ? value >= -0x1p31 && value < 0x1p31
+                            : value >= 0 && value < 0x1p32)) {
+              goto done;
+            }
+          } else if (!(mode == 5 ? value >= -0x1p63 && value < 0x1p63
+                                 : value >= 0 && value < 0x1p64)) {
+            goto done;
+          }
+        }
+        ZxValue converted =
+            zx_typed_convert(mode, from, to, (ZxValue){ZX_NUMBER, .number = v[s->left]});
+        if (converted.type != ZX_NUMBER) {
+          goto done;
+        }
+        *out = converted.number;
+        break;
+      }
+      case ZX_TRACE_MEM_LOAD: {
+        /* Linear memory: the block identity is read live every step, so a
+           grown or moved block between plan and batch stays correct; an
+           out-of-range address replays in the interpreter. */
+        static const unsigned char widths[ZX_LOAD_VALUE + 1] = {
+            [ZX_LOAD_U8] = 1,  [ZX_LOAD_S8] = 1,  [ZX_LOAD_U16] = 2,
+            [ZX_LOAD_S16] = 2, [ZX_LOAD_I32] = 4, [ZX_LOAD_F32] = 4,
+            [ZX_LOAD_F64] = 8, [ZX_LOAD_POINTER] = 4, [ZX_LOAD_VALUE] = 4};
+        uint32_t at = (uint32_t)v[s->left];
+        unsigned width = s->bits < sizeof widths && widths[s->bits] ? widths[s->bits] : 0;
+        if (!width || at >= r->memory.size || width > r->memory.size - at) {
+          goto done;
+        }
+        ZxValue loaded =
+            zx_typed_load(r, (unsigned)s->bits, (ZxValue){ZX_NUMBER, .number = v[s->left]});
+        if (loaded.type != ZX_NUMBER) {
+          goto done;
+        }
+        *out = loaded.number;
+        break;
+      }
+      case ZX_TRACE_MEM_STORE: {
+        static const unsigned char widths[ZX_STORE_VALUE + 1] = {
+            [ZX_STORE_I8] = 1,      [ZX_STORE_I16] = 2, [ZX_STORE_I32] = 4,
+            [ZX_STORE_F32] = 4,     [ZX_STORE_F64] = 8, [ZX_STORE_POINTER] = 4,
+            [ZX_STORE_VALUE] = 4};
+        uint32_t at = (uint32_t)v[s->left];
+        unsigned width = s->bits < sizeof widths && widths[s->bits] ? widths[s->bits] : 0;
+        if (!width || at >= r->memory.size || width > r->memory.size - at) {
+          goto done;
+        }
+        zx_typed_store(r, (unsigned)s->bits, (ZxValue){ZX_NUMBER, .number = v[s->left]},
+                       (ZxValue){ZX_NUMBER, .number = v[s->right]});
+        break;
+      }
       case ZX_TRACE_SPLIT:
         if (!zx_trace_words(&words, *keys[s->left - ZX_TRACE_REGS], s->bits)) {
           goto done;

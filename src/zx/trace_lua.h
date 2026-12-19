@@ -7,11 +7,11 @@
 
 /* Invariant lookups are checked at entry. Neither a proxy nor a replacement
    function can run inside a batch. */
-enum { ZX_TRACE_CAP = 0, ZX_TRACE_TEXT = 255, ZX_TRACE_BINDINGS = 24 };
+enum { ZX_TRACE_CAP = 0, ZX_TRACE_GLOBAL = 254, ZX_TRACE_TEXT = 255, ZX_TRACE_BINDINGS = 24 };
 
 enum { ZX_TRACE_LEN = 43, ZX_TRACE_ITEM };
 
-enum { ZX_FIELD_MAP, ZX_FIELD_OBJECT, ZX_FIELD_GET, ZX_FIELD_DEFAULT };
+enum { ZX_FIELD_MAP, ZX_FIELD_OBJECT, ZX_FIELD_GET, ZX_FIELD_DEFAULT, ZX_FIELD_LUA };
 
 /* Resolve once per batch. A field slot cannot move while the loop has
    no allocations, structural edits or user calls. Reject aliases across
@@ -24,6 +24,15 @@ static inline int zx_trace_field(ZxValue **extra, unsigned id, ZxValue obj, ZxVa
   ZxValue *slot;
   if (kind == ZX_FIELD_OBJECT) {
     slot = zx_plain_field(obj, key);
+  } else if (kind == ZX_FIELD_LUA) {
+    /* A Lua table without a metatable resolves string keys to their own
+       nodes; a table that could delegate replays in the interpreter. */
+    if (obj.type != ZX_TABLE ||
+        zx_table_metatable(obj).type != ZX_VOID) {
+      return 0;
+    }
+    size_t hint = 0;
+    slot = zx_table_field_slot(obj, key, &hint);
   } else {
     if ((kind == ZX_FIELD_GET || kind == ZX_FIELD_DEFAULT) &&
         (zx_collection_kind(obj) != ZX_BUILTIN_MAP ||
@@ -140,9 +149,22 @@ static inline int zx_trace_store(ZxHeap *h, double key, double value,
 
 /* A dynamic dictionary key is borrowed from a dense iterator or an indexed
    read. No allocation, callback or structural change can invalidate it before
-   the final write. Missing text keys are inserted by the ordinary operation. */
+   the final write. Missing text keys are inserted by the ordinary operation.
+   A plain dense Lua table reads its own array span the same way; a table
+   with a metatable or holes replays in the interpreter. */
 static inline const ZxValue *zx_trace_subscript(const ZxHeap *h, ZxValue key) {
   if (key.type == ZX_NUMBER) {
+    if (h->type == ZX_TABLE) {
+      const ZxTable *t = h->data;
+      if (t->metatable.type == ZX_TABLE || !zx_table_dense_end(h)) {
+        return NULL;
+      }
+      double x = key.number;
+      if (!(x >= 1 && x <= h->length) || (size_t)x != x) {
+        return NULL;
+      }
+      return h->items + (size_t)x - 1;
+    }
     return h->type == ZX_USERDATA ? zx_map_number(h, key.number, NULL)
                                   : zx_guard_element(h, key.number);
   }
@@ -370,6 +392,8 @@ static inline void zx_trace_restore(ZxTraceWrite undo) {
 
 typedef struct {
   unsigned source, key;
+  /* ZX_TRACE_GLOBAL only: the module slot the path value loaded. */
+  uint32_t module, slot;
 } ZxTraceBinding;
 
 static inline int zx_trace_bindings(ZxRuntime *r, ZxFrame *frame,
@@ -386,6 +410,12 @@ static inline int zx_trace_bindings(ZxRuntime *r, ZxFrame *frame,
         return 0;
       }
       values[i] = closure->items[b->key].heap->items[0];
+    } else if (b->source == ZX_TRACE_GLOBAL) {
+      ZxValue *g = zx_global(r, b->module, b->slot);
+      if (!g) {
+        return 0;
+      }
+      values[i] = *g;
     } else if (b->source == ZX_TRACE_TEXT) {
       values[i] = r->program.strings[b->key];
     } else {

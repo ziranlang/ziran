@@ -40,6 +40,10 @@ for name in ("identity", "construct", "bound"):
 for name in ("numeric_parameter", "numeric_result"):
     assert names[name] == 2, (name, names[name])
 PYTHON
+./build/ziran-compile emit-native "$work/entries.zx" --functions-only -o "$work/entries.ll"
+grep -q 'call void @zx_ir_rest_array(' "$work/entries.ll"
+# A partial forwards its pack to CALL_SPREAD, so it must retain VARARGS.
+grep -q 'call void @zx_op_VARARGS(' "$work/entries.ll"
 ./build/ziran-compile package "$work/entries.zx" -o "$work/entries-app"
 timeout 60 ./build/ziran-run --config "$work/entries-app/launch.json"
 

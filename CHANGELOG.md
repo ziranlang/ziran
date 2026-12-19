@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Materialize a fresh, unused rest spread directly as its final array while
+  retaining variadic packs for partial spreads and converting applied absent
+  elements to undefined.
+
 - Require measured web visits in the GUI benchmark self-check and reject
   unknown apps or variants before any private-browser work starts.
 

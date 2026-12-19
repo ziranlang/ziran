@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Keep compiled loops with typed arithmetic or memory access in native code.
+  They still poll for garbage collection on each backward jump. Dynamic loops
+  remain eligible for runtime tracing.
+
 - Follow reachable guest calls when checking cleverWASM external workloads.
   An unproven execution path now excludes the sample from scoring.
 

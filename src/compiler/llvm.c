@@ -2808,9 +2808,23 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
   }
   RegisterFlow flow = register_flow(f, label, calls);
   int terminated = 0;
+  uint32_t typed_end = 0;
   for (uint32_t i = 0; i < f->length; i++) {
     const ZxInstruction *op = f->code + i;
     const uint32_t *a = op->args;
+    /* Keep typed loops in generated code. Replaying their arithmetic through
+       the host's scalar trace dispatch can cost much more than the loop itself.
+       A one-past index covers nested loops without rescanning each backedge. */
+    switch (op->op) {
+    case ZX_OP_I32:
+    case ZX_OP_TYPED:
+    case ZX_OP_TYPED_COMPARE:
+    case ZX_OP_TYPED_CONVERT:
+    case ZX_OP_TYPED_LOAD:
+    case ZX_OP_TYPED_STORE:
+      typed_end = i + 1;
+      break;
+    }
     if (label[i]) {
       if (!terminated) {
         if (op->op != ZX_OP_LINE) {
@@ -2876,10 +2890,10 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
         flush_line(&e);
       }
       e.line = NULL;
-      if (a[0] < i) {
+      if (a[0] < i && a[0] >= typed_end) {
         fprintf(out, "  call void @zx_ir_backedge(ptr %%ctx, i32 %u, i32 %u)\n", a[0],
                 i);
-      } else if (a[0] == i) {
+      } else if (a[0] <= i) {
         fputs("  call void @zx_ir_poll(ptr %ctx)\n", out);
       }
       fprintf(out, "  br label %%L%u\n", a[0]);

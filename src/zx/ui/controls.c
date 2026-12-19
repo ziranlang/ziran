@@ -395,6 +395,12 @@ int zx_ui_form_enter(void) {
 }
 
 void zx_ui_key(unsigned long key, const char *text) {
+  /* Composition owns Enter and deletion before rich key handlers can split
+   * or merge blocks. The IME publishes its committed text separately. */
+  if (zx_ui.focused_input && *platform_composition_text() &&
+      (key == 0xff0d || key == 0xff08 || key == 0xffff)) {
+    return;
+  }
   if (zx_ui_key_event(key, text)) {
     return;
   }

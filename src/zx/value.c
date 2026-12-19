@@ -3454,8 +3454,22 @@ void zx_collect(ZxRuntime *r) {
       release(r, h);
     }
   }
-  r->next_collection = r->heap_count * 2 + 1024 + allowance / sizeof(ZxHeap);
-  r->next_collection_bytes = 256 * 1024 + r->heap_count * sizeof(ZxHeap) + allowance;
+  /* Widen the next interval to about four live-heap sizes (plus a fixed
+     megabyte floor): pauses stay short because live data dominates the mark
+     walk, while the fixed fraction of each interval that is garbage drops,
+     cutting both pause count and total pause time. The byte math widens in
+     64 bits and clamps before narrowing, so the factor cannot overflow a
+     32-bit size_t, and the count term caps at a quarter of the address
+     range the same way. */
+  uint64_t live_bytes =
+      (uint64_t)r->heap_count * sizeof(ZxHeap) + (uint64_t)allowance;
+  uint64_t widened = 1024 * 1024 + 4 * live_bytes;
+  r->next_collection_bytes =
+      widened > (uint64_t)SIZE_MAX ? SIZE_MAX : (size_t)widened;
+  uint64_t widened_count =
+      (uint64_t)r->heap_count * 4 + 4096 + allowance / sizeof(ZxHeap);
+  r->next_collection =
+      widened_count > (uint64_t)SIZE_MAX ? SIZE_MAX : (size_t)widened_count;
   r->allocation_bytes = 0;
 #ifdef ZIRAN_POSIX_RUNNER
   if (measuring) {

@@ -1,0 +1,84 @@
+{
+  "report_sha256": "1c56b4e79b278725918645b699ce1697e4825183787dcead4efc5f577b5f106b",
+  "phases_sha256": "37a6c14ba6afb05963fbd3b236e0e14446409a16f93b6f018bc00c6889f3263e",
+  "performance": {
+    "metric": "process_ms",
+    "target": 2,
+    "pairs": 7,
+    "median_us": {
+      "zx": 7529470,
+      "love": 3260502
+    },
+    "speedup": 0.43303207264256316,
+    "verdict": "missed",
+    "configuration": "zx01-aot",
+    "matches_production_format": true
+  },
+  "move_writes_ms": {
+    "zx": 26.949,
+    "love": 1328.001
+  },
+  "process_minus_move_writes_ms": {
+    "zx": 7501.713000000001,
+    "love": 1904.412
+  },
+  "first_draw_ms": {
+    "zx": 3361.212,
+    "love": 700.762
+  },
+  "winning_handler_ms": {
+    "zx": 178.128,
+    "love": 96.629
+  },
+  "campaign_ms": {
+    "zx": 46149.371,
+    "love": 416.895
+  },
+  "phase_medians_ms": {
+    "zx": [
+      4962.134857,
+      35042.551964,
+      5111.833224,
+      4.813547,
+      1488.7865879933743,
+      46594.66712397989
+    ],
+    "love": [
+      18.095944,
+      53.769478,
+      14.407141,
+      0.705098,
+      315.57216498437236,
+      402.56626799236983
+    ]
+  },
+  "verified_artifacts": 6029,
+  "bodies": {
+    "scope": "Root-runtime closure entries; native host/provider calls and unentered bodies are outside execution proof",
+    "groups": {
+      "game": {
+        "linked": 1095,
+        "entered": 427,
+        "compiled_entries": 798008,
+        "interpreted_entries": 0
+      },
+      "dependencies": {
+        "linked": 2691,
+        "entered": 319,
+        "compiled_entries": 59934806,
+        "interpreted_entries": 0
+      },
+      "harness": {
+        "linked": 28,
+        "entered": 28,
+        "compiled_entries": 4499,
+        "interpreted_entries": 0
+      }
+    },
+    "loaded_entries": [
+      0,
+      0
+    ]
+  },
+  "passed": true
+}

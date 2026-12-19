@@ -48,7 +48,7 @@ medians from the [raw samples and build hashes](wasm-core.json).
 | `compression/zig-huffman-codec` | 229.3× | 640.9100 | 2.237779 | 286.4× | 26 |
 | `serialization/tinygo-base64-codec` | 308.9× | 75.0257 | 0.258475 | 290.3× | 22 |
 
-The [harness](../../../tests/benchmarks/cleverwasm/README.md) pinned both
+The [harness](../cleverwasm/README.md) pinned both
 engines to logical CPU 31 on a Ryzen 9 9950X. Four pairs alternated process
 order. Each fresh process had 15 seconds for startup, three warmups and five
 measured calls. The median covers 20 calls per engine, excluding startup and

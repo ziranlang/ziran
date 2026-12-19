@@ -2,7 +2,7 @@
 
 ## Native lowering on fixed images
 
-On 16 December 2026 the [typed harness](../../../tests/benchmarks/typed/README.md)
+On 16 December 2026 the [typed harness](../typed/README.md)
 compared two builds of `src/compiler/llvm.c` on an AMD Ryzen 9 9950X. The
 [source before](https://git.waozi.xyz/ziran/ziran/src/commit/42d17892dfbc73ea6abbe815a73691b782e2de18/src/compiler/llvm.c)
 and [source after](https://git.waozi.xyz/ziran/ziran/src/commit/5c61658dedfc8b6730b229cc27fa660ba4d7a415/src/compiler/llvm.c)

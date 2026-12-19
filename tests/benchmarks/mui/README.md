@@ -23,7 +23,7 @@ exactly, and type-checks both sets of components. The two entry points in
 use an esbuild bundle with automatic JSX, minification and production mode.
 `./ziran build --target web` packages eligible ZX functions in the minified
 web host. The browser preloads the full ZX image, including all functions,
-in the [ZX format](../../../plans/zx/image.md).
+in the [ZX format](../../../docs/zx/image.md).
 The ZX harness mounts each app in a window. The size table counts HTML,
 JavaScript, the complete image and any generated native module and WebAssembly
 binary served to the browser. Both runtimes use their default component

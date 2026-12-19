@@ -33,7 +33,7 @@ The report retains every workload. Missing builds, unsupported operations, timeo
 
 ## Refresh the published inputs
 
-The [current capture](../../../plans/zx01/suites/cleverwasm-current-20261217.md)
+The [current capture](../suites/cleverwasm-current-20261217.md)
 pairs 76 of 162 workloads: the fixed 65 plus eleven additional inputs. Source
 changes do not refresh saved measurements. Keep older raw reports as provenance;
 compare historical measurements only on their matched input intersection.
@@ -132,7 +132,7 @@ unattempted historical interruption stays unknown. Neither can supply a score.
 Failed or interrupted captures retain their evidence and must not
 replace the published score. Unpaired rows do not contribute to aggregate
 ratios. Unattempted rows have empty arrays; failed or
-incomplete pairs retain only their actual samples. The [report index](../../../plans/zx01/suites/run-status.json)
+incomplete pairs retain only their actual samples. The [report index](../suites/run-status.json)
 pins the exact files used by the website.
 
 ```sh

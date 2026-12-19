@@ -22,7 +22,7 @@ stock WASM-4 or Shovey.
 
 ## Measurement and validation
 
-The [focused driver](../../../tests/numeric/README.md) alternated browser order
+The [focused driver](../../numeric/README.md) alternated browser order
 and recorded five single-call timings after two warmups per workload in each
 browser. Each call performs 96 drawing operations. Reset and checksum work
 stayed outside the timer. The table uses ten samples per arm per row. Short

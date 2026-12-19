@@ -1,6 +1,6 @@
 """Generate the GUI benchmarks data for the benchmarks page.
 
-Reads every committed suite snapshot ``plans/zx01/suites/gui-*.json`` — one
+Reads every committed suite snapshot ``tests/benchmarks/suites/gui-*.json`` — one
 per measured run, produced by ``tests/benchmarks/gui/run.py`` — and distills
 them into ``site/assets/gui-benchmarks.json``: per-run numbers for the five
 applications under the native current and baseline toolchains plus the web
@@ -18,7 +18,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-SUITES = os.path.join(ROOT, "plans", "zx01", "suites")
+SUITES = os.path.join(ROOT, "tests", "benchmarks", "suites")
 CATALOG = os.path.join(ROOT, "tests", "benchmarks", "gui", "apps.json")
 OUT = os.path.join(ROOT, "site", "assets", "gui-benchmarks.json")
 

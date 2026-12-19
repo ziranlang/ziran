@@ -116,7 +116,7 @@ execution. The final replay still owns the last write and any coercion.
 `map_aliases` now compiles one 74-byte kernel but recorded zero entries in both
 runs. Its assertion and the Python aliases/calls and JavaScript effects
 assertions remain failing. The full eight-case suite is not passing.
-See the [Map admission report](../../../plans/zx01/suites/trace-map-20261217.md)
+See the [Map admission report](../suites/trace-map-20261217.md)
 for frozen inputs, complete process costs and separately measured entry spans.
 
 The current verified passing subset is `replay`, `numeric`, `map_methods`,

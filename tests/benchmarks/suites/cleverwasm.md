@@ -60,7 +60,7 @@ were loaded. Profiling ran outside the timed processes.
 
 ## What ran
 
-The [harness](../../../tests/benchmarks/cleverwasm/README.md) ran on logical
+The [harness](../cleverwasm/README.md) ran on logical
 CPU 31 of an AMD Ryzen 9 9950X. For each workload, cleverWASM used the original
 Wasm in its x86-64 JIT. ZX01 ran a C99 translation produced with WABT 1.0.39
 and packaged ahead of time. Each pair started fresh processes in alternating
@@ -70,7 +70,7 @@ side had 15 seconds to finish three warmups and five timed calls. Every call
 had to return the expected i32. The score uses the ratio of the two medians
 of 20 calls for each complete workload, then the geometric mean across workloads.
 
-The [comparison](../../../tests/benchmarks/cleverwasm/compare.py) checks every
+The [comparison](../cleverwasm/compare.py) checks every
 ID, Wasm SHA-256 digest, export, argument list and expected value against the
 [15 December ZX03 report](https://git.waozi.xyz/ziran/ziran/raw/commit/09ebbe9a75a19d18b8a6eb901bd889a11ab7d06d/site/assets/cleverwasm-benchmarks-linux.json).
 The hardware description, OS, affinity, sampling design, corpus revisions and

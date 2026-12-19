@@ -75,4 +75,4 @@ visitor protocol does not establish asynchronous retirement safety.
 establish physical ARM64 or Android execution, input latency or memory use.
 Keep full-app acceptance separate: see the [ZX01 performance
 criteria](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/acceptance.md) and the [current measurement
-index](../../../plans/zx01/suites/run-status.json).
+index](../suites/run-status.json).

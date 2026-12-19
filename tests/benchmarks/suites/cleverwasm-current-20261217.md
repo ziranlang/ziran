@@ -85,7 +85,7 @@ The independent retained-artifact audit is `c4ca90ee328e2b63a5df0de45eb000b2528d
 profiles, counters and samples. The earlier audit attempt used the wrong path
 for core Wasm files; correcting the audit path required no capture changes.
 
-Run the reusable [refresh driver](../../../tests/benchmarks/cleverwasm/refresh.py)
+Run the reusable [refresh driver](../cleverwasm/refresh.py)
 through the managed command service, with the shared lock and a fresh directory:
 
 ```sh

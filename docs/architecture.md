@@ -1,7 +1,7 @@
 # Ziran architecture
 
 All languages share one linker. Run the program in memory or save a
-[ZX image](../plans/zx/image.md) for [packaging](packaging.md).
+[ZX image](zx/image.md) for [packaging](packaging.md).
 
 <img src="ziran-architecture.svg" width="540" alt="Ziran links the app and its modules into one .zx image for the ZX runner, the browser or a native build.">
 

@@ -36,7 +36,7 @@ records, holes and indices outside the live length.
 | TypeScript callbacks and C99 hex encoding | 59.104 | 58.415 | 15/18 |
 | TypeScript numeric and byte loops | 48.068 | 47.780 | 11/18 |
 
-The embedded row uses the [guest harness](../../../tests/benchmarks/guest)
+The embedded row uses the [guest harness](../guest)
 with a temporary change to `update` and its independent C broker. Each action
 updates a 256-byte subarray at offset one for 12,000 iterations. Both adaptive
 hosts used the same runtime object, LLVM 19 library and image. Eight pairs
@@ -49,7 +49,7 @@ The harness also checked delayed compilation, exceptions, closure and memory
 pressure. Median peak RSS was 64,138 KiB before and 64,246 KiB after.
 
 The remaining rows time whole Linux AOT processes. A small entry point
-links the existing [typed guest](../../../tests/benchmarks/typed/guest.tsx)
+links the existing [typed guest](../typed/guest.tsx)
 image and calls `hostedCommand` twice. Each call performs 100,000 byte
 updates and a 60,000-step C99 checksum. The checked read with the ordinary
 write took **41.096 ms**. Reusing the address for the write saved another
@@ -87,7 +87,7 @@ numerical images used the adapter at `92feb8cce`. Comparisons with the
 [earlier word-loop measurements](word-loops.md) use different input images.
 
 On CPU 31 of an AMD Ryzen 9 9950X, 18 rounds ran all six process orders
-three times. The [sampler](../../../tests/benchmarks/cleverwasm/run.py)
+three times. The [sampler](../cleverwasm/run.py)
 checked three warmups and five timed export results per process with a
 15-second limit. Each numerical median covers 90 timed calls per engine,
 excluding startup and compilation. For the linked AOT row the third build

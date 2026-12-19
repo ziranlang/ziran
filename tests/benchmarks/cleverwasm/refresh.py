@@ -158,10 +158,10 @@ def refresh(options, budget):
          'memory_enforcement': budget.snapshot(),
          'available_memory_bytes': available, 'status': 'running',
          'capture_scope': 'full162' if options.all else 'expanded76'})
-    baseline_path = ROOT / 'plans/zx01/suites/cleverwasm.json'
+    baseline_path = ROOT / 'tests/benchmarks/suites/cleverwasm.json'
     baseline = read(baseline_path)
     previous = read(ROOT / 'site/assets/cleverwasm-benchmarks-linux.json')
-    previous_expanded = read(ROOT / 'plans/zx01/suites/cleverwasm-expanded.json')
+    previous_expanded = read(ROOT / 'tests/benchmarks/suites/cleverwasm-expanded.json')
     cases = read(retained / 'cases.json')
     fixed, expanded_indices, selected = selection(baseline, options.all)
     assert len(cases) == len(baseline['workloads']) == 162

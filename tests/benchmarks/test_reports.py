@@ -9,7 +9,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SUITES = ROOT / 'plans/zx01/suites'
+SUITES = ROOT / 'tests/benchmarks/suites'
 
 
 class ReportIndex(unittest.TestCase):

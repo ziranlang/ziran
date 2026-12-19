@@ -6,7 +6,7 @@ offset, count and decoded value comes from examples/hello.tsx, compiled by
 this checkout's compiler and cross-checked word by word against
 `ziran inspect --graph`. The instruction table is parsed from
 src/zx/instructions.def, and the 132-byte reference vector is taken from
-plans/zx/image.md and validated by the reader, including its reject case.
+docs/zx/image.md and validated by the reader, including its reject case.
 
     python3 scripts/site_zx.py
 """
@@ -23,7 +23,7 @@ OUT = ROOT / 'site'
 ASSETS = OUT / 'assets'
 EXAMPLE = ROOT / 'examples/hello.tsx'
 IMPORT_EXAMPLE = ROOT / 'examples/module-libraries/embedded-guest.tsx'
-SPEC = ROOT / 'plans/zx/image.md'
+SPEC = ROOT / 'docs/zx/image.md'
 DEFS = ROOT / 'src/zx/instructions.def'
 TITLE = 'ZX01 specification'
 

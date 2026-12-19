@@ -51,7 +51,7 @@ heavy use of the heap. This selected group measures the compiler change on
 those inputs only. The [earlier 65-workload run](cleverwasm-recheck.md) measured
 277.79×. This experiment ran no new cleverWASM trials.
 
-The two builds used identical C99 sources from the [benchmark adapter](../../../tests/benchmarks/cleverwasm/README.md),
+The two builds used identical C99 sources from the [benchmark adapter](../cleverwasm/README.md),
 SDK inputs and Linux runner. The source snapshots include concurrent work.
 Of 544 scanned files under `src`, three compiler files changed for this
 optimization and three changed in the Python frontend. These C99 workloads

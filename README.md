@@ -1,7 +1,7 @@
 # Ziran
 
 Ziran compiles JavaScript, TypeScript/TSX, Lua, C99, [Python](docs/python.md)
-and a [Java subset](docs/java.md) into one portable [ZX image](plans/zx/image.md).
+and a [Java subset](docs/java.md) into one portable [ZX image](docs/zx/image.md).
 
 <img src="docs/ziran-architecture.svg" width="540" alt="Ziran links the app and its modules into one .zx image for the ZX runner, the browser or a native build.">
 

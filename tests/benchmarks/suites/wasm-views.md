@@ -46,12 +46,12 @@ general Wasm traps or NaN payload preservation.
 
 Both runs used the same runner and cleverWASM host. The compiler hashes
 also changed, so the timing difference includes more than the adapter.
-A [separate experiment](../llvm.md#native-binary32-rounding) isolates LLVM
+A [separate experiment](https://git.waozi.xyz/ziran/ziran/src/commit/7c5b86ce5646ad1fbc3b78398fa9d0ad442c2233/plans/zx01/llvm.md#native-binary32-rounding) isolates LLVM
 rounding on identical ZX01 images.
 
 ## Measurement
 
-The [harness](../../../tests/benchmarks/cleverwasm/README.md) alternated
+The [harness](../cleverwasm/README.md) alternated
 process order across four pairs on Linux CPU 31. Each fresh process had
 15 seconds for startup, three warmups and five measured calls. Times are
 medians of 20 measured calls per engine. Each input kept its original Wasm

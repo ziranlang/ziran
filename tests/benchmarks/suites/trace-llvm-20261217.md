@@ -175,7 +175,7 @@ allowance, with a separate two-GiB free-memory reserve. Builds and finite timing
 runs used the canonical checkout, serial make and the shared benchmark lock.
 Displays/session buses were unset and desktop recovery disabled throughout.
 
-The [regression instructions](../../../tests/benchmarks/trace-llvm/README.md)
+The [regression instructions](../trace-llvm/README.md)
 identify the passing subset and the deliberately retained required-admission
 failures. `compile_ns` is a worker-span diagnostic, not full startup cost.
 The actual fatal-error child and nine loader controls passed; portable mode

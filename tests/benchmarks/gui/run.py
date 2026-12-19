@@ -842,7 +842,7 @@ def main():
     print(f"apps measured: {len(timed)} sessions; failures: {len(failures)}")
     for failure in failures:
         print(f"  {failure.get('app')}: {failure.get('step')}: {failure.get('reason')[:200]}")
-    return 0
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

@@ -1,0 +1,581 @@
+{
+ "verified": true,
+ "report_sha256": "831abd75dc2bdaf2faab58b1e770162ac96bd23d52673555ec9553ca900fa5f6",
+ "capture_job": null,
+ "validation_job": null,
+ "matched": 9,
+ "warm_samples": 360,
+ "warmups": 144,
+ "checksum_validated_brackets": 504,
+ "reference_checks": 504,
+ "repetitions_per_bracket": 128,
+ "diagnostic_batches": null,
+ "median_ratio_geomean": 18.824816141862584,
+ "p95_ratio_geomean": 18.508439452284787,
+ "zx_wins": 0,
+ "workloads": [
+  {
+   "name": "Horizontal lines",
+   "zx_ms": 0.06007812486495823,
+   "wasm4_ms": 0.005722656147554517,
+   "median_ratio": 10.498293679698303,
+   "p95_ratio": 9.394285712923322
+  },
+  {
+   "name": "Vertical lines",
+   "zx_ms": 0.2233398436801508,
+   "wasm4_ms": 0.00587890634778887,
+   "median_ratio": 37.99003257878937,
+   "p95_ratio": 37.822783776762954
+  },
+  {
+   "name": "Spokes",
+   "zx_ms": 0.7927148436428979,
+   "wasm4_ms": 0.02437499992083758,
+   "median_ratio": 32.52163471661084,
+   "p95_ratio": 32.180277296971056
+  },
+  {
+   "name": "Rectangles",
+   "zx_ms": 0.5595703125,
+   "wasm4_ms": 0.0453710937872529,
+   "median_ratio": 12.333189830596774,
+   "p95_ratio": 12.588480844124366
+  },
+  {
+   "name": "Ovals",
+   "zx_ms": 1.0024999999441206,
+   "wasm4_ms": 0.04707031254656613,
+   "median_ratio": 21.297925288946377,
+   "p95_ratio": 21.68915654592569
+  },
+  {
+   "name": "Monochrome sprites",
+   "zx_ms": 1.1720507811987773,
+   "wasm4_ms": 0.04376953118480742,
+   "median_ratio": 26.77777781649169,
+   "p95_ratio": 26.712605095135274
+  },
+  {
+   "name": "Four-color sprites",
+   "zx_ms": 1.1886132812360302,
+   "wasm4_ms": 0.04664062487427145,
+   "median_ratio": 25.48450593104531,
+   "p95_ratio": 25.37600640846872
+  },
+  {
+   "name": "Atlas regions",
+   "zx_ms": 0.3511914062546566,
+   "wasm4_ms": 0.017578125,
+   "median_ratio": 19.978888889153797,
+   "p95_ratio": 18.535573106257072
+  },
+  {
+   "name": "Bitmap labels",
+   "zx_ms": 0.5293945312732831,
+   "wasm4_ms": 0.08283203130122274,
+   "median_ratio": 6.391181321487987,
+   "p95_ratio": 6.497700088707284
+  }
+ ],
+ "execution": {
+  "numeric_attempts": 0,
+  "numeric_success": 0,
+  "numeric_guard_rejections": 0,
+  "interpreted_entries": 0,
+  "kernels": {},
+  "image_bodies": 58,
+  "javascript_compiled_bodies": 56,
+  "numeric_candidates": 1,
+  "numeric_linked_roots": 0,
+  "scope": "Separate diagnostic: numeric root attempts and interpreter entry calls; JavaScript body entries and internal Wasm graph calls are not counted.",
+  "draws": [
+   {
+    "name": "Horizontal lines",
+    "batches": [
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     }
+    ]
+   },
+   {
+    "name": "Vertical lines",
+    "batches": [
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     }
+    ]
+   },
+   {
+    "name": "Spokes",
+    "batches": [
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     }
+    ]
+   },
+   {
+    "name": "Rectangles",
+    "batches": [
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     }
+    ]
+   },
+   {
+    "name": "Ovals",
+    "batches": [
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     }
+    ]
+   },
+   {
+    "name": "Monochrome sprites",
+    "batches": [
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     }
+    ]
+   },
+   {
+    "name": "Four-color sprites",
+    "batches": [
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     }
+    ]
+   },
+   {
+    "name": "Atlas regions",
+    "batches": [
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     }
+    ]
+   },
+   {
+    "name": "Bitmap labels",
+    "batches": [
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     },
+     {
+      "numeric_attempts": 0,
+      "numeric_success": 0,
+      "numeric_guard_rejections": 0,
+      "interpreted_entries": 0,
+      "kernels": {}
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -22,6 +22,7 @@ const pairs = 4,
   warmups = 2,
   samples = 5;
 const smoke = process.argv.includes("--parity-only");
+const buildOnly = process.argv.includes("--build-only");
 const dest = process.argv.indexOf("--json");
 if (dest >= 0 && !process.argv[dest + 1]) {
   throw Error("--json needs an output file");
@@ -35,7 +36,7 @@ const viewport = { width: 1280, height: 900 };
 interface Manifest {
   /** Optional shared source outside this folder, relative to it. */
   source?: string;
-  /** The source imports the SDK modules; the runner reverts them for React. */
+  /** The source imports the SDK packages by name; the runner reverts them for React. */
   staged?: boolean;
   /** Export name when the source does not export `App`. */
   export?: string;
@@ -69,29 +70,41 @@ function build(app: App, manifest: Manifest, tmp: string) {
     : path.join(here, `app-${app}.tsx`);
   const original = fs.readFileSync(file, "utf8");
   const modules = path.relative(dir, path.join(root, "modules"));
-  // A staged source imports the modules relative to its own folder.
+  // A staged source may also import the modules relative to its own folder.
   const local = path.relative(path.dirname(file), path.join(root, "modules"));
-  const imports = [
-    ["react", "react"],
-    ["@mui/material", "mui/material"]
+  // Each SDK module is reachable through the npm name or the ziran package
+  // name; both rewrite to the same module path and both forms reverse exactly.
+  const imports: Array<[string, string, string]> = [
+    ["react", "ziran/react", "react"],
+    ["@mui/material", "ziran/mui/material", "mui/material"]
   ];
   // npm-first sources are staged for the compiler; staged sources are reverted
   // for the npm bundle. Both substitutions must reverse exactly.
   const stage = (text: string) => {
     let out = text;
-    for (const [spec, target] of imports) {
-      if (text.split(`from "${spec}"`).length !== 2) {
+    for (const [spec, pkg, target] of imports) {
+      const found = [`from "${spec}"`, `from "${pkg}"`].filter((form) =>
+        text.includes(form)
+      );
+      if (found.length !== 1 || text.split(found[0]).length !== 2) {
         throw Error(`Unexpected ${spec} import in ${file}`);
       }
-      out = out.replace(`from "${spec}"`, `from "${modules}/${target}"`);
+      out = out.replace(found[0], `from "${modules}/${target}"`);
     }
     return out;
   };
   const revert = (text: string) => {
     let out = text;
-    for (const [spec, target] of imports) {
-      out = out.replace(`from "${modules}/${target}"`, `from "${spec}"`);
-      out = out.replace(`from "${local}/${target}"`, `from "${spec}"`);
+    for (const [spec, pkg, target] of imports) {
+      for (const form of [
+        `from "${modules}/${target}"`,
+        `from "${local}/${target}"`,
+        `from "${pkg}"`
+      ]) {
+        if (text.split(form).length === 2) {
+          out = out.replace(form, `from "${spec}"`);
+        }
+      }
     }
     return out;
   };
@@ -262,6 +275,10 @@ async function run(tmp: string) {
     cwd: root,
     stdio: "inherit"
   });
+  if (buildOnly) {
+    console.log(`${apps.length} builds and both type-checks passed`);
+    return;
+  }
   const httpServer = await serve(assets);
   try {
     const address = { port: httpServer.port };

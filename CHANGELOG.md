@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Verify that each replacement kernel in the native backend benchmark actually
+  runs, including kernels that the compiler could otherwise call directly.
+
 - Measure scrolling and typing in a populated Diary editor, exercise the
   Material UI dialog in Chromium and reject incomplete GUI benchmark visits.
   Average the middle two browser samples for even-sized medians.

@@ -25,11 +25,13 @@ when reviewing a result. No comparison binaries are SDK dependencies.
 ## Current compilation path
 
 The harness builds the source fixture, inspects the reopened typed graph,
-and checks the saved image digest. It emits the control program with
-`ziran emit-native`, packages the same image, and compiles candidate bindings
-with that LLVM IR and the existing compiled runtime. The initializer, driver
-and unselected functions stay on the SDK LLVM path. There is no generated
-SDK C program to capture or patch.
+and checks the saved image digest. The control is the complete SDK package.
+For each distinct set of replacement kernels, the harness uses the SDK's
+native selection profile to emit only the remaining bodies. It verifies the
+image digest and empty replacement slots before linking each driver. This
+prevents direct LLVM calls from bypassing the probe wrappers. Selection files
+are generated masks, not measured counts. Each mode records its driver hash
+and replaced IDs separately from the observed execution and wrapper counts.
 
 | Mode        | Selected bodies                                           |
 | ----------- | --------------------------------------------------------- |

@@ -63,9 +63,54 @@ def run(command, cwd, what):
     return done
 
 
+def check_loop_backedges():
+    # The boxed argument keeps this in the general native emitter. Both
+    # nested loops must poll without handing typed work to the trace runner.
+    mixed = '''#include <ziran_value.h>
+static unsigned sum(zx_value text) {
+  unsigned total = 0;
+  for (unsigned i = 0; i < (unsigned)zxv_length(text); i++) {
+    for (unsigned j = 0; j < 2; j++) {
+      total += (unsigned)zxv_char_code(text, i) + j;
+    }
+  }
+  return total;
+}
+int main(void) {
+  zxv_print(zxv_number(sum(zxv_string("ab"))));
+  return 0;
+}
+'''
+    dynamic = '''function sum(values) {
+  let result = 0;
+  for (let i = 0; i < values.length; i++) result += values[i];
+  return result;
+}
+if (sum([4, 6]) !== 10) throw new Error("wrong sum");
+'''
+    with tempfile.TemporaryDirectory(prefix="ziran-ir-loops-") as temporary:
+        project = Path(temporary)
+        for name, source in (("mixed.c", mixed), ("dynamic.js", dynamic)):
+            (project / name).write_text(source)
+            image = name + ".zx"
+            run([COMPILER, "encode", name, "-o", image], project, "encode " + name)
+            run([COMPILER, "emit-native", image, "--functions-only", "-o", name + ".ll"],
+                project, "emit " + name)
+            ir = (project / (name + ".ll")).read_text()
+            batches = ir.count("call void @zx_ir_backedge(")
+            if name == "mixed.c":
+                polls = ir.count("call void @zx_ir_poll(ptr %ctx)\n  br label %L")
+                if batches or polls != 2:
+                    fail(f"typed loops emitted {batches} trace calls and {polls} backedge polls")
+            elif batches != 1:
+                fail(f"dynamic loop emitted {batches} trace calls, expected one")
+
+
 def main():
     if not COMPILER.exists():
         fail(f"missing compiler {COMPILER}; make check builds it first")
+
+    check_loop_backedges()
 
     with tempfile.TemporaryDirectory(prefix="ziran-ir-hygiene-") as temporary:
         project = Path(temporary)

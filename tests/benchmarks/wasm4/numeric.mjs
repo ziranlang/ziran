@@ -204,16 +204,7 @@ async function measure(script, diagnostic, consumer = false) {
             const start = performance.now();
             draw(task, seed);
             const elapsed = performance.now() - start;
-            const value = checksum() >>> 0;
-            if (value !== expected[task][seed]) {
-              throw Error(
-                `Framebuffer mismatch task=${task} seed=${seed}: ${value} != ${expected[task][seed]}`
-              );
-            }
-            hashes.push(value);
-            if (seed >= 2) {
-              ms.push(elapsed);
-            }
+            // Reset and checksum have their own kernels. Count only draw here.
             if (diagnostic) {
               const after = window.readProfile();
               profiles.push(
@@ -224,6 +215,16 @@ async function measure(script, diagnostic, consumer = false) {
                   ])
                 )
               );
+            }
+            const value = checksum() >>> 0;
+            if (value !== expected[task][seed]) {
+              throw Error(
+                `Framebuffer mismatch task=${task} seed=${seed}: ${value} != ${expected[task][seed]}`
+              );
+            }
+            hashes.push(value);
+            if (seed >= 2) {
+              ms.push(elapsed);
             }
           }
           rows.push({ ms, hashes, profiles });
@@ -251,6 +252,15 @@ try {
   const diagnostic = await measure(candidate, true);
   assert.ok(diagnostic.scope.roots > 0 && diagnostic.profile.success > 0);
   assert.equal(diagnostic.profile.interpreted, 0);
+  for (const [task, row] of diagnostic.rows.entries()) {
+    assert.equal(row.profiles.length, 7);
+    for (const [seed, profile] of row.profiles.entries()) {
+      assert.ok(
+        profile.success > 0,
+        `No numeric draw entry for task=${task} seed=${seed}`
+      );
+    }
+  }
   let consumer;
   if (options.consumer) {
     consumer = await measure(await bundle(false, true), true, true);

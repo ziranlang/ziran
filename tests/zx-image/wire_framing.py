@@ -83,13 +83,46 @@ def main():
             observed = json.loads(run(executable, saved, env=env))
             assert observed['functions'] > 0 and observed['instructions'] > 1
             run('build/ziran-compile', 'inspect', saved, env=env)
+        # Current C99 heap/typed-memory output is checked by both readers.
+        memory = work / 'memory.zx'
+        run('build/ziran-compile', 'build', 'tests/zx-image/wire-memory.c',
+            '-o', memory, env=env)
+        memory_layout = json.loads(run(executable, memory, env=env))
+        run('build/ziran-compile', 'inspect', memory, env=env)
+        run('build/zx-core', memory, env=env)
+        memory_data = memory.read_bytes()
+        memory_cases = 0
+        for operation in ('load', 'store', 'memory'):
+            offset = memory_layout[operation]
+            assert offset > 0, memory_layout
+            header = struct.unpack_from('<I', memory_data, offset)[0]
+            selector = offset + (8 if header >> 16 == 0xffff else 4)
+            mutations = {'selector': (selector, struct.pack('<I', 0xffffffff)),
+                         'result': (offset + 1, b'\x01'),
+                         'count': (offset + 2, b'\x00\x00')}
+            for name, (at, replacement) in mutations.items():
+                bad = work / (operation + '-' + name + '.zx')
+                bad.write_bytes(memory_data[:at] + replacement + memory_data[at + len(replacement):])
+                for reader in ([executable, bad], ['build/ziran-compile', 'inspect', bad]):
+                    result = subprocess.run(reader, cwd=ROOT, env=env,
+                                            capture_output=True, text=True, timeout=10)
+                    assert result.returncode != 0, (operation, name, reader)
+                    assert 'Sanitizer' not in result.stderr, result.stderr
+                memory_cases += 1
+        # Execute exactly the same saved memory body on the TypeScript consumer.
+        runner = work / 'memory.mjs'
+        runner.write_text('import fs from "node:fs";\n'
+                          'import {decode} from ' + json.dumps((ROOT / 'src/zx/format.ts').as_uri()) + ';\n'
+                          'import {Runtime} from ' + json.dumps((ROOT / 'src/platform/web/runtime.ts').as_uri()) + ';\n'
+                          'await new Runtime(decode(fs.readFileSync(process.argv[2]))).start();\n')
+        run('node', '--experimental-transform-types', runner, memory, env=env)
         # Include closure is evidence for the remaining split, not a runtime link.
         dependencies = run(cc, '-std=c99', '-Isrc', '-MM', 'tests/zx-image/wire-framing.c', env=env)
         assert 'src/zx/wire.h' in dependencies
         for forbidden in ('image.h', 'ops01.h', 'opcodes.h', 'guard_ids.h',
                           'instructions.def', 'runtime.h'):
             assert 'src/zx/' + forbidden not in dependencies, dependencies
-    print(f'PASS independent C99 wire framing: documented vector, {len(malformed)} malformed images, saved C99/TS; ASan/UBSan; no runtime/compiler linkage')
+    print(f'PASS independent C99 wire framing: documented vector, {len(malformed)} malformed frames, {memory_cases} malformed memory shapes, saved C99/TS + core/TypeScript memory execution; ASan/UBSan; no runtime/compiler linkage')
 
 
 if __name__ == '__main__':

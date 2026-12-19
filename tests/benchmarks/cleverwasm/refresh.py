@@ -105,11 +105,23 @@ def record_source(folder, build, previous, *, adapter_change=None):
 
 
 def main(options):
+    if options.work.exists():
+        raise ValueError('Fresh output directory required; inspect saved receipt before retrying')
     with MemoryBudget(options.memory_mib, options.cpu) as budget:
         try:
-            refresh(options, budget)
+            if options.reuse_frozen:
+                remainder(options, budget)
+            elif options.remeasure_errors:
+                remeasure(options, budget)
+            else:
+                refresh(options, budget)
+        except Exception as error:
+            if budget.record_path:
+                save(options.work / 'failed.json', {'finished': now(), 'status': 'failed',
+                     'type': str(type(error)), 'error': str(error), **failure(error)})
+            raise
         finally:
-            if options.work.exists():
+            if budget.record_path:
                 save(options.work / 'resource-budget.json', budget.snapshot())
 
 
@@ -311,7 +323,7 @@ def refresh(options, budget):
     print(now(), 'verified', receipt, flush=True)
 
 
-def remainder(options):
+def remainder(options, budget):
     # Complete an unfinished full162 capture with exactly its frozen inputs.
     sys.dont_write_bytecode = True
     source = options.reuse_frozen.resolve()
@@ -337,6 +349,7 @@ def remainder(options):
     if shutil.disk_usage(work.parent).free < 4 * 1024**3:
         raise ValueError('Need 4GiB scratch admission')
     work.mkdir()
+    budget.record_path = work / 'command-resources.jsonl'
     save(work / 'submitted.json', {'started': now(), 'command': sys.argv,
          'memory_allowance_mib': options.memory_mib, 'headroom_mib': 2048,
          'available_memory_bytes': available, 'status': 'running',
@@ -432,6 +445,8 @@ def remainder(options):
     receipt = read(work / 'submitted.json')
     receipt.update(status='verified', finished=now(), compiler=revision['compiler'], runner=revision['runner'],
         consumed_inputs_unchanged=True, full_sha256=digest(work / 'full.json'),
+        memory_enforcement=budget.snapshot(),
+        command_resources_sha256=digest(work / 'command-resources.jsonl'),
         peak_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
     save(work / 'receipt.json', receipt)
     print(now(), 'verified', receipt, flush=True)
@@ -461,7 +476,21 @@ def proven_inlined(indices, measured):
             if measured[i]['build'].get('guest_implementation_inlined') is True]
 
 
-def remeasure(options):
+def verified_rows(source, order):
+    receipt = read(source / 'receipt.json')
+    for name in ('full', 'fixed', 'expanded'):
+        if digest(source / (name + '.json')) != receipt[name + '_sha256']:
+            raise ValueError('Changed source report: ' + name)
+    full = read(source / 'full.json')
+    if full['attempted_indices'] != order or full['ziran'] != read(source / 'revision.json'):
+        raise ValueError('Changed source order or revision')
+    for index in order:
+        if read(source / 'zx' / str(index) / 'measured.json') != full['workloads'][index]:
+            raise ValueError('Changed source measurement: ' + str(index))
+    return full['workloads']
+
+
+def remeasure(options, budget):
     # Measure a selected subset of the errored rows of a completed full162
     # capture: its frozen inputs and driver with the current canonical
     # harness, which carries the profile validation and adapter fixes those
@@ -483,8 +512,8 @@ def remeasure(options):
     baseline = read(source / 'baseline.json')
     cases = read(source / 'cases.json')
     order = selection(baseline, True)[2]
-    errored = [i for i in order
-               if 'error' in read(source / 'zx' / str(i) / 'measured.json')['build']]
+    rows = verified_rows(source, order)
+    errored = [i for i in order if 'error' in rows[i]['build']]
     targets = remeasure_targets(options.indices, errored)
     earlier = {i: digest(source / 'zx' / str(i) / 'measured.json')
                for i in order if i not in targets}
@@ -496,6 +525,7 @@ def remeasure(options):
     if shutil.disk_usage(work.parent).free < 4 * 1024**3:
         raise ValueError('Need 4GiB scratch admission')
     work.mkdir()
+    budget.record_path = work / 'command-resources.jsonl'
     harness = work / 'harness'
     harness.mkdir()
     for item in HARNESS.iterdir():
@@ -523,6 +553,7 @@ def remeasure(options):
     def verify():
         verify_manifest(work / 'sdk', read(work / 'sdk.json'))
         assert manifest(work / 'harness') == read(work / 'submitted.json')['harness_manifest']
+        assert digest(work / 'sdk.json') == revision['sdk_sha256']
         assert digest(work / 'baseline.json') == revision['baseline_sha256']
         assert digest(work / 'ziran-compile') == revision['compiler']
         assert digest(work / 'ziran-run') == revision['runner']
@@ -581,7 +612,7 @@ def remeasure(options):
         save(folder / 'measured.json', row)
         print(now(), 'measured', index, case['id'], medians(row, zx01=True, phases=True),
               row['build'].get('error', ''), flush=True)
-    combined = {i: read(source / 'zx' / str(i) / 'measured.json') for i in earlier}
+    combined = {i: rows[i] for i in earlier}
     combined.update(measured)
     composed = dict(revision, composition=dict(
         completed=dict(work=str(source), receipt_sha256=digest(source / 'receipt.json'),
@@ -590,7 +621,7 @@ def remeasure(options):
                        harness_sha256=digest(work / 'submitted.json'),
                        original_measured_sha256={str(i): v for i, v in original.items()})))
     assemble(work / 'full.json', baseline, work / 'baseline.json',
-             {i: combined[i] for i in order}, composed, 'full162', attempted=targets)
+             {i: combined[i] for i in order}, composed, 'full162')
     full = read(work / 'full.json')
     full['extension'] = {'fixed_sha256': digest(work / 'fixed.json'),
                          'expanded_sha256': digest(work / 'expanded.json'),
@@ -605,6 +636,8 @@ def remeasure(options):
     receipt = read(work / 'submitted.json')
     receipt.update(status='verified', finished=now(), compiler=revision['compiler'],
         runner=revision['runner'], consumed_inputs_unchanged=True,
+        memory_enforcement=budget.snapshot(),
+        command_resources_sha256=digest(work / 'command-resources.jsonl'),
         full_sha256=digest(work / 'full.json'),
         peak_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
         remeasure_outcome=dict(
@@ -618,7 +651,7 @@ def remeasure(options):
     print(now(), 'verified', receipt, flush=True)
 
 
-def assemble(path, baseline, baseline_path, measured, revision, scope, attempted=None):
+def assemble(path, baseline, baseline_path, measured, revision, scope):
     from compare import medians
     report = {k: copy.deepcopy(v) for k, v in baseline.items() if k not in {'workloads', 'measured', 'ziran'}}
     rows = []
@@ -632,11 +665,11 @@ def assemble(path, baseline, baseline_path, measured, revision, scope, attempted
                        previous_error=original['build']['error'], build={}, zx=[], clever=[])
             rows.append(row)
     matched = sum(medians(row, zx01=True, phases=True) is not None for row in measured.values())
-    if attempted is None:
-        attempted = list(measured)
+    # Coverage follows all rows in the composed report. The follow-up subset
+    # belongs in composition.remeasure and extension.remeasured_indices.
     report.update(schema=2, ziran=revision, baseline_sha256=digest(baseline_path), workloads=rows,
-                  capture_scope=scope, attempted_indices=list(attempted),
-                  attempted=len(attempted), matched=matched, unpaired=162-matched,
+                  capture_scope=scope, attempted_indices=list(measured),
+                  attempted=len(measured), matched=matched, unpaired=162-matched,
                   unknown=sum(row.get('unavailable') == 'unknown' for row in rows),
                   measured=max(row['measured'] for row in measured.values()))
     save(path, report)
@@ -658,16 +691,4 @@ if __name__ == '__main__':
                         help='Completed verified full162 work directory whose errored rows are remeasured on frozen inputs with the current harness')
     parser.add_argument('--indices', type=lambda text: [int(i) for i in text.split(',')], default=[],
                         help='With --reuse-frozen or --remeasure-errors, a nonempty duplicate-free subset of the errored row indices')
-    options = parser.parse_args()
-    try:
-        if options.reuse_frozen:
-            remainder(options)
-        elif options.remeasure_errors:
-            remeasure(options)
-        else:
-            main(options)
-    except Exception as error:
-        if options.work.exists():
-            save(options.work / 'failed.json', {'finished': now(), 'status': 'failed',
-                 'type': str(type(error)), 'error': str(error), **failure(error)})
-        raise
+    main(parser.parse_args())

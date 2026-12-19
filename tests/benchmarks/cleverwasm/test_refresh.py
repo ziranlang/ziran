@@ -3,9 +3,14 @@
 Pure unit tests on the --indices validation and the receipt's inline-verdict
 classification; no compiler, SDK build, network or benchmark corpus is used.
 """
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 
-from refresh import proven_inlined, remeasure_targets
+from compare import scope_check
+from refresh import (assemble, digest, main, proven_inlined, read, remeasure_targets,
+                     save, selection, verified_rows)
 
 ERRORED = [10, 11, 32, 60, 64, 65]
 
@@ -29,6 +34,49 @@ class SelectionTest(unittest.TestCase):
     def test_empty_selection_rejected(self):
         with self.assertRaisesRegex(ValueError, 'Empty index selection'):
             remeasure_targets([], ERRORED)
+
+
+class CompositionTest(unittest.TestCase):
+    def test_combined_coverage_and_source_evidence(self):
+        with TemporaryDirectory() as directory:
+            work = Path(directory)
+            baseline = {'workloads': [{'id': str(i), 'build': {} if i >= 97 else {'error': 'old'}}
+                                      for i in range(162)]}
+            save(work / 'baseline.json', baseline)
+            order = selection(baseline, True)[2]
+            revision = {'composition': {'remeasure': {'indices': [10, 11]}}}
+            save(work / 'revision.json', revision)
+            rows = {i: {'id': str(i), 'build': {'error': 'failed'}, 'zx': [],
+                        'clever': [{'error': 'failed'}] * 4, 'measured': '2026-12-19'}
+                    for i in order}
+            for index, row in rows.items():
+                folder = work / 'zx' / str(index)
+                folder.mkdir(parents=True)
+                save(folder / 'measured.json', row)
+            for name in ('fixed', 'expanded'):
+                save(work / (name + '.json'), {})
+            assemble(work / 'full.json', baseline, work / 'baseline.json', rows, revision, 'full162')
+            full = read(work / 'full.json')
+            self.assertEqual(full['attempted'], 162)
+            self.assertEqual(full['ziran']['composition']['remeasure']['indices'], [10, 11])
+            self.assertEqual(scope_check(full, dict(enumerate(baseline['workloads'])),
+                                         dict(enumerate(full['workloads']))), 'full162')
+            save(work / 'receipt.json', {name + '_sha256': digest(work / (name + '.json'))
+                                         for name in ('full', 'fixed', 'expanded')})
+            self.assertEqual(verified_rows(work, order), full['workloads'])
+            save(work / 'zx/42/measured.json', {})
+            with self.assertRaisesRegex(ValueError, 'Changed source measurement: 42'):
+                verified_rows(work, order)
+            save(work / 'full.json', {})
+            with self.assertRaisesRegex(ValueError, 'Changed source report: full'):
+                verified_rows(work, order)
+
+    def test_existing_capture_is_never_modified(self):
+        with TemporaryDirectory() as directory:
+            work = Path(directory)
+            with self.assertRaisesRegex(ValueError, 'Fresh output directory'):
+                main(SimpleNamespace(work=work))
+            self.assertEqual(list(work.iterdir()), [])
 
 
 class VerifiedInlineTest(unittest.TestCase):

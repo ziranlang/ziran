@@ -65,6 +65,22 @@ extern const char zx_image_digest[];
 #undef ZX_VALUES
 #undef ZX_COUNT
 
+/* A spread of a fresh, otherwise unused rest pack needs only the final
+   array. Do not expose a pack marker or reuse the shared empty pack. */
+void zx_ir_rest_array(Invocation *ctx, uint32_t dst, uint32_t from) {
+  ZxRuntime *r = ctx->runtime;
+  zx_heap_safepoint(r);
+  size_t n = from < argc ? argc - from : 0;
+  ZxValue result = zx_array(r, n ? args + from : NULL, n);
+  /* An absent element from an applied array becomes a present undefined. */
+  for (size_t i = 0; i < n; ++i) {
+    if (result.heap->items[i].type == ZX_VOID) {
+      result.heap->items[i] = zx_void();
+    }
+  }
+  R(dst) = result;
+}
+
 /* Only an attached Uint8Array with an existing numeric element can lend a
    writable byte. Resolve the live view (including its offset and length) before
    the destination write, which can alias either input. */
@@ -410,6 +426,7 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_scalar_leave),
                                           SYMBOL(zx_ir_scalar_target),
                                           SYMBOL(zx_ir_field),
+                                          SYMBOL(zx_ir_rest_array),
                                           SYMBOL(zx_ir_byte_get),
                                           SYMBOL(zx_ir_truth),
                                           SYMBOL(zx_ir_poll),

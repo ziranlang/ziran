@@ -730,6 +730,16 @@ static int register_dead_after(const ZxFunction *f, const unsigned char *label,
       break;
     case ZX_OP_RETURN:
       return a[0] != reg;
+    case ZX_OP_CALL:
+      for (uint32_t k = 1; k < op->count; k++) {
+        if (a[k] == reg) {
+          return 0;
+        }
+      }
+      if (a[0] == reg) {
+        return 1;
+      }
+      break;
     case ZX_OP_LOCAL_SET:
     case ZX_OP_LOCAL_NEW:
       if (a[1] == reg) {
@@ -2843,6 +2853,26 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
       }
     }
     terminated = 0;
+    /* Fuse only a straight-line [...rest] whose temporary pack and spread
+       flag cannot be observed later. A jump into the sequence, a live pack
+       or an aliased input keeps the ordinary instructions. */
+    if (op->op == ZX_OP_VARARGS && f->length - i >= 3 && !label[i + 1] &&
+        !label[i + 2] && op[1].op == ZX_OP_BOOLEAN && op[1].args[1] &&
+        op[2].op == ZX_OP_SPREAD_ARRAY && op[2].count == 3 && op[2].args[1] == a[0] &&
+        op[2].args[2] == op[1].args[0] && a[0] != op[1].args[0]) {
+      uint32_t dst = op[2].args[0], flag = op[1].args[0];
+      if ((dst == a[0] || register_dead_after(f, label, i + 3, a[0])) &&
+          (dst == flag || register_dead_after(f, label, i + 3, flag))) {
+        flush_line(&e);
+        fprintf(out, "  call void @zx_ir_rest_array(ptr %%ctx, i32 %u, i32 %u)\n", dst,
+                a[1]);
+        clear_fact(&e, a[0]);
+        clear_fact(&e, flag);
+        clear_fact(&e, dst);
+        i += 2;
+        continue;
+      }
+    }
     if (op->op == ZX_OP_BUILTIN &&
         (a[1] == ZX_BUILTIN_FROUND || a[1] == ZX_BUILTIN_VALUE_TYPE) &&
         i + 1 < f->length && !label[i + 1] && op[1].op == ZX_OP_CALL &&
@@ -3201,6 +3231,7 @@ static void declarations(FILE *out) {
       "declare hidden i32 @zx_ir_scalar_target(ptr,i32)\n"
       "declare hidden i32 @zx_ir_scalar_leaf(ptr,i32)\n"
       "declare hidden void @zx_ir_field(ptr,ptr,i32)\n"
+      "declare hidden void @zx_ir_rest_array(ptr,i32,i32)\n"
       "declare hidden ptr @zx_ir_byte_get(ptr,ptr)\n"
       "declare hidden i32 @zx_ir_truth(ptr, i32)\ndeclare hidden void "
       "@zx_ir_poll(ptr)\ndeclare hidden void @zx_ir_backedge(ptr,i32,i32)\ndeclare "

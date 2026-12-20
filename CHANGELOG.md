@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Round-trip three experimental instruction layouts and compare stored and
+  gzip sizes on each of seven checked ZX01 images.
+
 - Add a reproducible ZX01 size benchmark for seven checked images. It
   compares three storage models without changing the image format.
 - Align the standalone compiler lock with the SDK’s Math, runtime and

@@ -66,3 +66,46 @@ for key in (-4, 3):
 print(items)
 texts = ['a😀b', '\ud800\udc00', '😀', '']
 print([len(texts[i]) for i in range(-4, 4)])
+
+# Repeated sites must preserve Python policy in compatibility calls, including
+# values that the old numeric truth shortcut handled as JavaScript values.
+for _ in range(513):
+    assert bool(float('nan'))
+    assert not bool(0.0)
+    assert bool(float('inf'))
+    assert -7 // 3 == -3 and -7 % 3 == 2
+    assert (2 ** 53 - 1) + 2 == 9007199254740993
+    assert ((2 ** 53 - 1) + 2) - 2 == 9007199254740991
+    assert 1 << 70 == 1180591620717411303424
+    assert -9 >> 2 == -3
+print('numeric policy')
+
+class Hooks:
+    def __init__(self):
+        self.events = []
+    def __bool__(self):
+        self.events.append('bool')
+        return True
+    def __add__(self, other):
+        self.events.append(other)
+        return self
+    def append(self, item):
+        self.events.append(item)
+        return 73
+
+hooks = Hooks()
+for i in range(513):
+    assert bool(hooks)
+    assert hooks + i is hooks
+    assert hooks.append(i) == 73
+assert len(hooks.events) == 1539
+print('hooks', hooks.events[:6], hooks.events[-3:])
+for values in ([3, -7, 5], [], [2 ** 53 - 1, 2, -2]):
+    print(sum(values), sum(values, 4))
+left = [[1]]
+for _ in range(513):
+    repeated = left * 3
+    joined = left + left
+    assert repeated[0] is left[0] and repeated[2] is left[0]
+    assert joined[0] is joined[1]
+print('list identity')

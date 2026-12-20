@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+BUILD = Path(os.environ.get("ZIRAN_TEST_BUILD_DIR", ROOT / "build"))
 
 
 def run(*args, env):
@@ -171,16 +172,16 @@ def program():
 
 
 def retired_guards(image, portable, env):
-    # Mutate just the selector of a real six-word guarded binary operation.
+    # Mutate just the selector of a real iterator transport hint.
     # Both readers must reject the selector before considering its arity.
     data = image.read_bytes()
-    header = struct.pack("<II", (6 << 16) | (8 << 8) | 41, 74)
+    header = struct.pack("<II", (4 << 16) | (8 << 8) | 41, 74)
     offset = data.index(header) + len(header)
     assert offset % 4 == 0
     bad = image.with_name("retired.zx")
-    for selector in (14, 18, 22, 23, 26, 27, 28, 29, 35, 36):
+    for selector in (value for value in range(37) if value != 17):
         bad.write_bytes(data[:offset] + struct.pack("<I", selector) + data[offset+4:])
-        for command in (("build/ziran-compile", "inspect", bad),
+        for command in ((str(BUILD / "ziran-compile"), "inspect", bad),
                         ("node", "--experimental-transform-types", portable, bad)):
             result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True,
                                     text=True, timeout=60)
@@ -194,12 +195,12 @@ def compare(name, program_text, check_guards=False):
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=scratch) as directory:
         work = Path(directory)
-        env = dict(os.environ, TMPDIR=str(work), ZIRAN_ROOT=str(ROOT))
+        env = dict(os.environ, TMPDIR=str(work), ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(BUILD))
         source, image = work / (name + ".py"), work / (name + ".zx")
         source.write_text(program_text)
         expected = run("python3", source, env=env)
-        run("build/ziran-compile", "build", source, "-o", image, env=env)
-        outputs = {"core": run("build/zx-core", image, env=env)}
+        run(str(BUILD / "ziran-compile"), "build", source, "-o", image, env=env)
+        outputs = {"core": run(str(BUILD / "zx-core"), image, env=env)}
         portable = work / "reader.ts"
         portable.write_text(
             f'import {{decode}} from "{ROOT}/src/zx/format.ts";\n'
@@ -210,7 +211,7 @@ def compare(name, program_text, check_guards=False):
         outputs["portable"] = run(
             "node", "--experimental-transform-types", portable, image, env=env)
         executable = work / name
-        run("build/ziran-compile", "build", image, "--target", "native",
+        run(str(BUILD / "ziran-compile"), "build", image, "--target", "native",
             "-o", executable, env=env)
         outputs["native"] = run(executable, env=env)
         for reader, actual in outputs.items():

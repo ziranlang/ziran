@@ -509,13 +509,6 @@
     },
     {
       "rule": "conversion-policy",
-      "path": "src/zx/guarded.h",
-      "statements": {
-        "593c39bf4ff36987c1e63a37e6a9ecbc2fdbb10adaff865c1e51fb9b56cfc9fd": 1
-      }
-    },
-    {
-      "rule": "conversion-policy",
       "path": "src/zx/i32.h",
       "statements": {
         "650ef1540784ce54f9497aa79b57035785787578ab77bd6b7af163f0acc33cde": 1,
@@ -771,12 +764,8 @@
       "rule": "frontend-identity",
       "path": "src/zx/guarded.h",
       "statements": {
-        "14ac1146a00ebe3eb8397a8cf515de6dfff57eef625a4d57d2b4ab3fcec2d334": 2,
         "2c44e5233371158f5543618fb22a00836669357b83e2b4163f4fd2cd4ddd870d": 1,
-        "2e5419959045bcd1d3f5ee59ace5aecd04e0cdc6a42f6e6205975312fe47aeae": 1,
-        "4112710afa5b74bc9acc1b9faa352b2b0b0cd341e0d42c385bac36df32a7968d": 1,
-        "9ba4d03f5847b1d00d5cd3dfd80a4b750ff8de24c2d5bdc1e702fed2bc3d82f6": 1,
-        "ef90a942ae318db5825d831a3e54ec90187c6d78b29aaa8f1562eeb8b74b9d25": 1
+        "9ba4d03f5847b1d00d5cd3dfd80a4b750ff8de24c2d5bdc1e702fed2bc3d82f6": 1
       }
     },
     {
@@ -2129,7 +2118,6 @@
       "path": "src/zx/trace_batch.h",
       "statements": {
         "1034745c0ca20def693fdfaaf5c625c0583407ce7f8d631b24e8d6d20be6498e": 1,
-        "367d6c31e072e3e6d086f955cd9080cc9cb7c29bc2bc0ca8bd800f045ce44764": 1,
         "6c4624647312b1fb0efb2767171badda56beaccc6244b116e54f338f4384e5cb": 1,
         "ef131c6ebcb7d43aef2403eb4d1a1c6977678134c4d3e152e230ec9645d9b3ca": 1
       }
@@ -2140,13 +2128,6 @@
       "statements": {
         "95e6fd3cac7423b1b5bf90f74c12bc755c2c57351ed88b7542c59f4e69eae097": 1,
         "9ba4d03f5847b1d00d5cd3dfd80a4b750ff8de24c2d5bdc1e702fed2bc3d82f6": 1
-      }
-    },
-    {
-      "rule": "frontend-identity",
-      "path": "src/zx/trace_reduce.h",
-      "statements": {
-        "61db6c5a331f0b446136a02f956960f488605707bad7547ff5ac8cf7005211ab": 1
       }
     },
     {
@@ -2526,7 +2507,6 @@
       "rule": "object-policy",
       "path": "src/zx/array_methods.h",
       "statements": {
-        "02bd9127d38cf00ead5bf3d6086d2de70fc4b596aac24d698071c6923379f808": 1,
         "04993fac9bbf2315c5bea485144ced69d031b1135ee39348f837187d668bf80a": 1,
         "20096b7c304e63984c11b4186ee1ed6a5b085384108ba934332abeb213bf4427": 1,
         "3cfdab93e9840106f283e7e2380244d9a83421b3f14eb81241a6758af26af124": 1,
@@ -2664,8 +2644,6 @@
       "rule": "object-policy",
       "path": "src/zx/guarded.h",
       "statements": {
-        "348c789be520d48ef07ab274a23f91a2bb50ab7e401c49db2158b3b41c078c01": 1,
-        "64fc4094667464c9f45ea46740f3e7c1a58af4276190d1f716a6e97c349f0849": 1,
         "d224f025772f862ff604d98715edeec1cf956821c4d0a58c27f9b63fa4b3bd63": 1,
         "dfd279a8cb7017541a950125396f7d7620f7af126f4ca18c7aae20f65e5a4f13": 1,
         "e1c0517a0b9d23fc38ce46282a7bb5bde7d05321d397c70c212ecbe27d7f38b7": 1

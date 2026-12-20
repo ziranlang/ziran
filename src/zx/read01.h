@@ -462,21 +462,8 @@ static void primitive01(Decode01 *d, uint32_t *a, uint32_t n, Value01 *v) {
   v->known = zx01_intrinsic_type(op, n > 1 ? a[1] : 0);
   switch (op) {
   case ZX_OP_GUARDED: {
-    /* Includes destination, selector and callee. */
-    static const unsigned char widths[] = {
-        [ZX_GUARD_TRUTH] = 4,       [ZX_GUARD_INDEX] = 5,
-        [ZX_GUARD_STORE] = 6,       [ZX_GUARD_APPEND] = 6,
-        [ZX_GUARD_ITER_VALUE] = 4,  [ZX_GUARD_SUM] = 5,
-        [ZX_GUARD_MIN] = 4,         [ZX_GUARD_MAX] = 4,
-        [ZX_GUARD_MAP_GET] = 6,     [ZX_GUARD_MAP_GET_DEFAULT] = 7,
-        [ZX_GUARD_BIT_AND] = 6,     [ZX_GUARD_BIT_OR] = 6,
-        [ZX_GUARD_BIT_XOR] = 6,     [ZX_GUARD_LEFT_SHIFT] = 6,
-        [ZX_GUARD_RIGHT_SHIFT] = 6,
-    };
-    require01(in, a[1] < sizeof widths && (a[1] <= ZX_GUARD_GE || widths[a[1]]),
-              "unknown or retired guard selector");
-    require01(in, n == (a[1] <= ZX_GUARD_GE ? 6 : widths[a[1]]),
-              "invalid guarded operation");
+    require01(in, a[1] == ZX_GUARD_ITER_VALUE, "unknown or retired guard selector");
+    require01(in, n == 4, "invalid guarded operation");
     break;
   }
   case ZX_OP_BINARY:

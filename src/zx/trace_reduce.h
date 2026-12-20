@@ -106,30 +106,6 @@ static int zx_reduce_column(const ZxColumn *c, unsigned n) {
   }
 }
 
-/* Each term has at most 53 magnitude bits. A whole column, including
-   the subtotal before its final lane, fits in one signed word. Keep the
-   two-limb total unchanged until every selected term has passed. */
-typedef char
-    ZxSubtotalFits[ZX_REDUCE_WIDTH <= INT64_MAX / INT64_C(9007199254740991) ? 1 : -1];
-
-static int zx_reduce_integers(const double *terms, const double *filter, int take,
-                              unsigned n, int subtract, ZxAccumulator *total,
-                              ZxAccumulator *previous) {
-  int64_t delta = 0, last = 0;
-  for (unsigned j = 0; j < n; ++j) {
-    double term = !filter || (filter[j] != 0) == take ? terms[j] : 0;
-    if (!(fabs(term) <= 9007199254740991.0) || (int64_t)term != term) {
-      return 0;
-    }
-    last = (int64_t)term;
-    delta += last;
-  }
-  *previous = *total;
-  zx_accumulate(previous, subtract ? last - delta : delta - last);
-  zx_accumulate(total, subtract ? -delta : delta);
-  return 1;
-}
-
 /* A store is visible only after the following iteration succeeds. Stop
    at capacity even when the next item is filtered out, as for a single
    zx_trace_append. Return the number of consumed lanes for replay. */
@@ -197,18 +173,17 @@ static int zx_reduce_tail(const ZxScalarTrace *t, unsigned counter, unsigned fir
 /* Only the counter and a copy of the current item can change alongside
    a single sum or a write-only list. Preserve the final append for replay
    even when a filter skipped the write or the list just reached capacity. */
-static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
-                            const ZxScalarTrace *other, unsigned fork, ZxFrame *frame,
-                            ZxValue **extra, const double *v, unsigned wide,
-                            ZxValue *state, size_t cursor, ZxHeap *destination) {
+static int zx_trace_columns(const ZxScalarTrace *primary, const ZxScalarTrace *other,
+                            unsigned fork, ZxFrame *frame, ZxValue **extra,
+                            const double *v, ZxValue *state, size_t cursor,
+                            ZxHeap *destination) {
   unsigned k = primary->invariant;
   unsigned body = k + (state ? 1 : 2);
   int chain = primary->unrolled && primary->count > ZX_REDUCE_STEPS;
   if (primary->carried > 3 || primary->count < body ||
       primary->count > ZX_TRACE_STEPS ||
-      (chain &&
-       (state || destination || wide != ZX_TRACE_REGS || fork != ZX_TRACE_STEPS ||
-        primary->store || primary->append || primary->reads_array)) ||
+      (chain && (state || destination || fork != ZX_TRACE_STEPS || primary->store ||
+                 primary->append || primary->reads_array)) ||
       (fork < ZX_TRACE_STEPS && (fork < body || other->count > ZX_REDUCE_STEPS))) {
     return 0;
   }
@@ -255,9 +230,8 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
   const ZxTraceStep *update = NULL;
   unsigned term = 0;
   if (destination) {
-    if (sum != ZX_TRACE_REGS || wide != ZX_TRACE_REGS || primary->commit ||
-        primary->store || primary->reads_array || primary->method_count ||
-        primary->callee_count) {
+    if (sum != ZX_TRACE_REGS || primary->commit || primary->store ||
+        primary->reads_array || primary->method_count || primary->callee_count) {
       return 0;
     }
     if (idle && primary->element == 255) {
@@ -271,9 +245,8 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
   } else {
     if (primary->field_count != primary->globals || primary->method_count ||
         primary->callee_count || sum == ZX_TRACE_REGS ||
-        (wide != ZX_TRACE_REGS && wide != sum) ||
-        (!chain && !zx_trace_sum(primary, sum, wide == ZX_TRACE_REGS)) ||
-        (idle && !zx_trace_sum(other, sum, wide == ZX_TRACE_REGS))) {
+        (!chain && !zx_trace_sum(primary, sum, 1)) ||
+        (idle && !zx_trace_sum(other, sum, 1))) {
       return 0;
     }
     if (idle && primary->alias[sum] == sum) {
@@ -389,14 +362,6 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
     return 0;
   }
   ZxValue pending = {.type = ZX_VOID};
-  ZxAccumulator total = {0}, previous = {0};
-  if (wide != ZX_TRACE_REGS) {
-    ZxValue *acc = sum < frame->nregisters ? frame->registers + sum
-                                           : extra[sum - frame->nregisters];
-    if (r->depth >= 504 || r->lua_debug_event || !zx_accumulator_start(*acc, &total)) {
-      return 0;
-    }
-  }
   double value = destination ? 0 : v[sum], before = 0, last = 0, prior = 0;
   double x = state ? 0 : v[counter];
   unsigned completed = 0, limit = zx_trace_limit(primary);
@@ -440,11 +405,6 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
     if (destination) {
       n = zx_reduce_append(destination, &pending, terms, filter, take, n);
       if (!n) {
-        break;
-      }
-    } else if (wide == sum) {
-      if (!zx_reduce_integers(terms, filter, take, n, update->op == ZX_GUARD_SUB,
-                              &total, &previous)) {
         break;
       }
     } else if (chain) {
@@ -507,11 +467,7 @@ done:
     ZxValue *slot =
         id < frame->nregisters ? frame->registers + id : extra[id - frame->nregisters];
     if (id == sum) {
-      if (wide == sum) {
-        *slot = zx_accumulator_result(r, primary->commit ? total : previous);
-      } else {
-        slot->number = primary->commit ? value : before;
-      }
+      slot->number = primary->commit ? value : before;
     } else if (id == counter) {
       slot->number = primary->commit ? x : last;
     } else {

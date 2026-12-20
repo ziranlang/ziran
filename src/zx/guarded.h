@@ -20,8 +20,9 @@ static inline double zx_scalar_constant(uint64_t bits) {
   return number;
 }
 
-/* Steps of a pure numeric loop and individual guarded operations share the
-   same arithmetic, including the exact point at which integers widen. */
+/* Internal numeric trace steps have an explicit bounded binary64 domain.
+   A domain miss exits before committing; it never chooses a language operation
+   or changes a value representation. Compatibility calls own those decisions. */
 ZX_TRACE_INLINE int zx_guard_number(unsigned op, double x, double y, double *value) {
   switch (op) {
   case ZX_GUARD_ADD:
@@ -194,23 +195,6 @@ static inline void zx_accumulate(ZxAccumulator *a, int64_t x) {
   a->hi += (a->lo < before) - (x < 0);
 }
 
-/* A failed step must preserve both restart points. Filtered iterations
-   pass zero and advance the restart point just like a successful add. */
-static inline int zx_accumulator_step(ZxAccumulator *sum, ZxAccumulator *previous,
-                                      double term) {
-  if (!(fabs(term) <= 9007199254740991.0) || trunc(term) != term) {
-    return 0;
-  }
-  *previous = *sum;
-  zx_accumulate(sum, (int64_t)term);
-  return 1;
-}
-
-int zx_accumulator_start(ZxValue, ZxAccumulator *);
-ZxValue zx_accumulator_result(ZxRuntime *, ZxAccumulator);
-int zx_wide_sum(ZxRuntime *, const ZxHeap *, ZxValue, ZxValue *);
-int zx_wide_integer(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
-int zx_list_binary(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
 ZxValue *zx_map_slot(ZxValue, ZxValue);
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
 int zx_trace_map_method(ZxRuntime *, ZxValue, ZxValue, int);
@@ -289,12 +273,6 @@ static inline int zx_get_name(ZxValue key) {
          !memcmp(key.heap->text, name, sizeof name);
 }
 
-static inline int zx_append_name(ZxValue key) {
-  static const uint16_t name[] = {'a', 'p', 'p', 'e', 'n', 'd'};
-  return key.type == ZX_STRING && key.heap->length == 6 &&
-         !memcmp(key.heap->text, name, sizeof name);
-}
-
 /* A batch exits before allocation. Delay its last store until the following
    iteration has passed all guards. On exit ordinary execution reconstructs
    that last iteration, including its single store, from the saved registers. */
@@ -310,147 +288,13 @@ static inline int zx_trace_append(ZxHeap *list, ZxValue *pending, ZxValue value)
   return 1;
 }
 
-static inline int zx_range_integer(ZxValue v) {
-  return v.type == ZX_NUMBER && fabs(v.number) <= 9007199254740991.0 &&
-         trunc(v.number) == v.number;
-}
-
-/* A dense, unmodified array cannot run user code during this scan. Reject a
-   hole, custom element or non-finite comparison before any
-   visible effect. Keep the original reduction order and comparison ties. */
-static inline int zx_reduce_array(ZxRuntime *r, unsigned op, const ZxValue *args,
-                                  ZxValue *result) {
-  const ZxHeap *list = args[0].heap;
-  if (list->data || list->array_prototype) {
-    return 0;
-  }
-  size_t i = 0;
-  double acc = 0;
-  if (op == ZX_GUARD_SUM) {
-    if (args[1].type != ZX_VOID) {
-      if (args[1].type != ZX_NUMBER) {
-        return 0;
-      }
-      acc = args[1].number;
-    }
-  } else {
-    if (!list->length || list->items[0].type != ZX_NUMBER ||
-        !isfinite(list->items[0].number)) {
-      return 0;
-    }
-    acc = list->items[i++].number;
-  }
-  for (; i < list->length; ++i) {
-    const ZxValue *item = list->items + i;
-    if (item->type != ZX_NUMBER) {
-      return 0;
-    }
-    double x = item->number;
-    if (op == ZX_GUARD_SUM) {
-      if (!zx_guard_number(ZX_GUARD_ADD, acc, x, &acc)) {
-        return zx_wide_sum(r, list, args[1], result);
-      }
-    } else if (!isfinite(x)) {
-      return 0;
-    } else if (op == ZX_GUARD_MIN ? x <= acc : x >= acc) {
-      acc = x;
-    }
-  }
-  *result = zx_number(acc);
-  return 1;
-}
-
-/* Both execution engines use the same guard. The function and operands are
-   already evaluated in source order. A miss runs the full language operation
-   on those exact values, without repeating a read or a user callback. */
+/* Only the iterator transport hint remains in the wire instruction. Language
+   operations are explicit calls to frontend-selected compatibility bodies. */
 static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
                                  const ZxValue *args, size_t n) {
-  if (op == ZX_GUARD_ADD && n == 3 && args[1].type == ZX_STRING &&
-      args[2].type == ZX_STRING && args[1].heap->builtin != ZX_HEAP_BYTES &&
-      args[2].heap->builtin != ZX_HEAP_BYTES && r->depth < 504 && !r->lua_debug_event) {
-    zx_heap_safepoint(r);
-    return zx_binary(r, 0, args[1], args[2]);
-  }
-  if (n == 3 && (op == ZX_GUARD_MUL || op == ZX_GUARD_ADD) &&
-      (args[1].type == ZX_ARRAY || args[2].type == ZX_ARRAY) && r->depth < 504 &&
-      !r->lua_debug_event) {
-    zx_heap_safepoint(r);
-    ZxValue list;
-    if (zx_list_binary(r, op, args[1], args[2], &list)) {
-      return list;
-    }
-  }
-  if (op >= ZX_GUARD_SUM && op <= ZX_GUARD_MAX && n == (op == ZX_GUARD_SUM ? 2 : 1) &&
-      args[0].type == ZX_ARRAY && r->depth < 504 && !r->lua_debug_event) {
-    ZxValue value;
-    if (zx_reduce_array(r, op, args, &value)) {
-      return value;
-    }
-  }
-  if (((op == ZX_GUARD_MAP_GET && n == 3) ||
-       (op == ZX_GUARD_MAP_GET_DEFAULT && n == 4)) &&
-      zx_get_name(args[1]) && zx_collection_kind(args[0]) == ZX_BUILTIN_MAP &&
-      args[0].heap->items[2].type == ZX_VOID && r->depth < 504 && !r->lua_debug_event) {
-    ZxValue *slot = zx_map_slot(args[0], args[2]);
-    return slot ? *slot : n == 4 ? args[3] : zx_null();
-  }
   if (op == ZX_GUARD_ITER_VALUE && n == 1) {
     zx_heap_safepoint(r);
     return zx_iterator_value(r, fn, args[0]);
-  }
-  if (op == ZX_GUARD_TRUTH && n == 1 &&
-      (args[0].type == ZX_BOOLEAN || args[0].type == ZX_NUMBER)) {
-    double x = args[0].number;
-    return (ZxValue){ZX_BOOLEAN, .number = x != 0 && !isnan(x)};
-  }
-  if (op == ZX_GUARD_INDEX && n == 2 && args[0].type == ZX_ARRAY &&
-      args[1].type == ZX_NUMBER) {
-    const ZxValue *v = zx_guard_element(args[0].heap, args[1].number);
-    if (v) {
-      return *v;
-    }
-  }
-  if (op == ZX_GUARD_INDEX && n == 2 && args[0].type == ZX_USERDATA) {
-    ZxValue item;
-    if (zx_map_read(args[0], args[1], &item)) {
-      return item;
-    }
-  }
-  if (op == ZX_GUARD_STORE && n == 3) {
-    if (args[0].type == ZX_ARRAY && args[1].type == ZX_NUMBER) {
-      ZxValue *slot = zx_guard_element(args[0].heap, args[1].number);
-      if (slot) {
-        *slot = args[2];
-        return zx_void();
-      }
-    } else if (zx_collection_kind(args[0]) == ZX_BUILTIN_MAP) {
-      zx_collection_insert(args[0], args[1], args[2]);
-      return zx_void();
-    }
-  }
-  if (op == ZX_GUARD_APPEND && n == 3 && args[0].type == ZX_ARRAY &&
-      zx_append_name(args[1])) {
-    ZxHeap *list = args[0].heap;
-    if (!list->data && !list->array_prototype && list->length < UINT32_MAX) {
-      ZxValue value = args[2];
-      zx_reserve_values(r, list, list->length + 1);
-      list->items[list->length++] = value;
-      return zx_null();
-    }
-  }
-  double value;
-  if (n == 3 && (op <= ZX_GUARD_GE || zx_guard_bits(op)) && args[1].type == ZX_NUMBER &&
-      args[2].type == ZX_NUMBER &&
-      zx_guard_number(op, args[1].number, args[2].number, &value)) {
-    return (ZxValue){zx_guard_comparison(op) ? ZX_BOOLEAN : ZX_NUMBER, .number = value};
-  }
-  zx_heap_safepoint(r);
-  if (n == 3 && (op <= ZX_GUARD_MUL || zx_guard_bits(op)) && r->depth < 504 &&
-      !r->lua_debug_event) {
-    ZxValue result;
-    if (zx_wide_integer(r, op, args[1], args[2], &result)) {
-      return result;
-    }
   }
   return zx_call(r, fn, args, n);
 }

@@ -27,6 +27,7 @@ RULES = {
     "prototype-policy": re.compile(r"\b(?:getPrototypeOf|setPrototypeOf|defineProperty|ownKeys|Symbol\.(?:iterator|toPrimitive|hasInstance)|Reflect\.(?!apply\b))|\bReflect\.apply\s*\(\s*\(?\s*(?:(?:Object|Array|Function|Number|String|Promise|RegExp|Date|Atomics)\b|[^,\n]*(?:\.toString|\.valueOf)\b)|(?:[:=]\s*|\breturn\s+)Reflect\.apply\b(?!\s*\()"),
     "runtime-language-import": re.compile(r"(?:compiler|modules/(?:python|lua|java|javascript|typescript))/"),
     "compatibility-selector": re.compile(r"\b(?:ZX_GUARD_|GUARD\.)(?:ABS|FLOAT|INT|LENGTH|MEMBER|POSITIONAL|RANGE_LIST|RANGE_SUM|TEXT(?:_CHAIN)?)\b|\b(?:ZX_OP_|OP\.)(?:BINARY|UNARY|BUILTIN)\b|ZX_INSTRUCTION\((?:BINARY|UNARY|BUILTIN)\b"),
+    "python-trace-policy": re.compile(r"\bzx_(?:wide_sum|wide_integer|list_binary|reduce_array|append_name|accumulator_start|accumulator_result)\b"),
     "binding-and-length-policy": re.compile(r"\b(?:zx_(?:rest_binder|trace_binder_target|exact_positional|analyze_pack|run_pack|bound_binding|bound_numbers|plain_length|trace_plan_length)|ZX_TRACE_INDEX_LENGTH)\b"),
     "frontend-dispatch": re.compile(r"\b(?:F|LANG|FRONTEND)_(?:C|C99|CPP|JAVA|PYTHON|LUA|JS|TS|JAVASCRIPT|TYPESCRIPT)\b|\b(?:is_python|is_java|is_lua|is_javascript|frontend_language)\b"),
     # Namespace exposure/function tables/dynamic dispatch select JS Math

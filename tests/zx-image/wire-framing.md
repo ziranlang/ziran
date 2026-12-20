@@ -34,6 +34,10 @@ the production reader. These cover every descriptor tag, text references,
 flags, count overflow, truncation, optional masks at arities 0/1/31/32/33,
 and actual earlier record starts. Export offsets must also name record starts;
 revision 1 permits only `none`. `wire_framing.py` includes these dual-reader checks.
+Callable property records use function flag `0x20`, followed by one earlier
+object reference after any optional-parameter mask. Fixtures cover empty and
+populated objects, nested callables, both flag words, every other descriptor
+kind, interior/self/forward/absent references, malformed flags and truncations.
 The shared reader borrows wire bytes and owns a sorted entry-start index;
 production alone materializes the validated words into runtime storage.
 

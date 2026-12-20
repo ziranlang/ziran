@@ -69,6 +69,11 @@ reference vector and malformed containers. The graph oracle checks 15,349 small
 graphs and a 10,000-block chain. Running `make -f spec/standalone/Makefile check`
 from the SDK root uses exactly the same canonical files without exporting.
 
+Callable descriptor fixtures also preserve a signature and its properties through
+flag `0x20` and an earlier object record. They check exact starts, direct object
+tags, optional-mask ordering, legacy encodings and byte truncations. This is type
+metadata shared by all frontends and consumers; it defines no execution behavior.
+
 The CLI accepts one `.zx` file. Exit 0 means the documented checks passed and
 prints a JSON layout; exit 1 rejects malformed wire data; exit 2 reports command
 usage or file I/O failure. JSON names the checked scope and reports

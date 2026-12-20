@@ -90,6 +90,71 @@ def fixtures():
         truncated = bytearray(full[:stop])
         struct.pack_into('<I', truncated, 8, len(truncated))
         yield f'truncated-{stop}', False, truncated
+    yield from callable_properties()
+
+
+def callable_properties():
+    # Every descriptor kind precedes the callable. Only direct OBJECT starts
+    # qualify; aliases and words that happen to contain tag 2 are not objects.
+    records = [[0, 2], [1, 0], [2, NONE, 0], [5, 0], [6, 0, 4],
+               [7, 1, 1], [4, 1, 4], [3, 0, 0, 0], [2, NONE, 1, 0, 18, 3]]
+    start = sum(map(len, records))
+    assert start == 28
+
+    def function(arity, flags, mask=0, properties=4):
+        result = [3, arity, *([0] * (arity + 1)), flags]
+        if flags & 0x10:
+            result.append(mask)
+        if flags & 0x20:
+            result.append(properties)
+        return result
+
+    for arity in (0, 1, 31, 32, 33):
+        for flags in (0x20, 0x21, 0x22, 0x23, 0x30, 0x31, 0x32, 0x33):
+            masks = (0, 1, 0x80000000, NONE) if flags & 0x10 else (0,)
+            for mask in masks:
+                for properties in (4, 22):
+                    valid = not flags & 0x10 or arity >= 32 or mask < 2 ** arity
+                    yield f'callable-properties-{arity}-{flags}-{mask}-{properties}', valid, image(
+                        2, records + [function(arity, flags, mask, properties)], start)
+
+    for ref in (*range(start + 1), start + 5, NONE - 1, NONE):
+        if ref in (4, 22):
+            continue
+        yield f'callable-properties-reference-{ref}', False, image(
+            2, records + [function(0, 0x20, properties=ref)], start)
+    # Even a real OBJECT record later in the table is forbidden.
+    yield 'callable-properties-forward-object', False, image(
+        2, records + [function(0, 0x20, properties=start + 5), [2, NONE, 0]], start)
+    for flags in (4, 8, 0x40, 0x80, 0x10000, NONE):
+        yield f'callable-properties-reserved-flags-{flags}', False, image(
+            2, records + [function(0, flags | 0x20)], start)
+    for flags in (0, 0x10):
+        # A trailing properties word requires its flag; it cannot be silently
+        # consumed as a second optional word or an extra descriptor field.
+        yield f'callable-properties-without-flag-{flags}', False, image(
+            2, records + [function(0, flags) + [4]], start)
+    yield 'callable-properties-reversed-trailers', False, image(
+        2, records + [[3, 0, 0, 0x30, 4, 0]], start)
+    yield 'callable-properties-missing-mask', False, image(
+        2, records + [[3, 0, 0, 0x30, 4]], start)
+    yield 'callable-properties-missing-reference', False, image(
+        2, records + [[3, 0, 0, 0x20]], start)
+    # A following record may reference the new function's actual start.
+    chained = records + [function(0, 0x20), [2, NONE, 1, 0, start, 0],
+                         function(1, 0x30, 1, start + 5)]
+    yield 'callable-properties-nested-callable', True, image(2, chained, start + 11)
+    for flags in (0x20, 0x30):
+        record = function(1, flags, 1)
+        full = image(2, records + [record], start)
+        begin = 72 + 4 * start
+        for stop in range(begin, begin + 4 * len(record)):
+            truncated = bytearray(full[:stop])
+            struct.pack_into('<I', truncated, 8, len(truncated))
+            yield f'callable-properties-truncated-{flags}-{stop}', False, truncated
+        for offset in range(start + 1, start + len(record)):
+            yield f'callable-properties-export-interior-{flags}-{offset}', False, image(
+                2, records + [record], offset)
 
 
 def check(executable, work, production=False):
@@ -103,7 +168,7 @@ def check(executable, work, production=False):
         for reader in readers:
             result = subprocess.run(reader, cwd=ROOT, capture_output=True,
                                     text=True, timeout=30)
-            assert (result.returncode == 0) == valid, (name, reader, result.stderr)
+            assert result.returncode == (0 if valid else 1), (name, reader, result.stderr)
             assert 'Sanitizer' not in result.stderr, (name, result.stderr)
             if valid and '--graph' in reader:
                 graph = json.loads(result.stdout)['graph']

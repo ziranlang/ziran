@@ -1,0 +1,379 @@
+{
+  "compilers": {
+    "before": "d60a7f261eef427cb3ab6ca4acfcb5268abe5df8",
+    "after": "f5c28ba27f720a6074f99fbe801846f47999bb0d"
+  },
+  "inputs": {
+    "repository": "https://git.waozi.xyz/ziran/ziran.git",
+    "revision": "c50d002f4ab4bc517a97c83306f1c008516f1342",
+    "modules": {
+      "bytes": "088119b7cfea01cd8d94c22e28276c6c62181f70",
+      "crypto": "c434f24a69c7367d21681fc9241e748db29a639f",
+      "javascript": "c1d57a3481f888c46b01eb63dde0a29c701edd53",
+      "json": "12f293fe81eee7357c384f87f4fb953eb97e6230",
+      "math": "bc165e28bf409ea7d1c1a7a431a26cadc620a908",
+      "pcre2": "135eeb6e4d15cec22b99a967c9e24e4cfcfba3b1",
+      "text": "d07db29b134316318f6d9aa3f6715bc9a2b42dae",
+      "time": "e62d0bf31d833fb2c38124b0c1f28206ce1b39a9",
+      "host": "4b8ff0335328e3eb10b80df78f8194800eaa1f50",
+      "graphics": "994ac3eb4b779480c3f071cd156f3bb5bff71b54",
+      "three": "eff9bed016822a02029e25d1916ca1bb0a4f6a29",
+      "avif": "41faca400cf69bc6777af322a016052c4f332c05"
+    },
+    "spec": {
+      "repository": "https://git.waozi.xyz/ziran/zx-spec.git",
+      "revision": "ea9ee469013263d821246c16a23e9e7531ffe314"
+    },
+    "runtime": {
+      "repository": "https://git.waozi.xyz/ziran/zx-runtime.git",
+      "revision": "a22de17b8155058ea8245e15965a964afaf71e02"
+    }
+  },
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "linux": "7.2.12+deb13-amd64",
+  "python": "3.13.5",
+  "cc": "cc (Debian 14.2.0-19) 14.2.0",
+  "node": "v22.23.5",
+  "labels": [
+    "891e5bdfd4e3c2ed6a7fb19f9cb049b81d512d6755058c19df28097b50a9bd1e",
+    "285dd2008fc67d0afd40518fb62a62128654b14060a5315e9857de66758ec05b"
+  ],
+  "pairs": 64,
+  "microseconds": [
+    "before",
+    "after",
+    "paired median",
+    "95% lower",
+    "95% upper"
+  ],
+  "cases": {
+    "words": {
+      "path": "tests/benchmarks/typed/words.c",
+      "source": "9b10f0bd874d99b9f12c1b27a9400ee9808e50c4fcee6b69796c13ca5acd4fdb",
+      "stdout": "4c5ff2dc9fc79fc3eb54b6f2a7d9f74809b7ca78e4ea312c5363f94002806a00",
+      "lines": 8,
+      "before": {
+        "raw": 77724,
+        "gzip": 21172,
+        "peak": 36,
+        "total": 535,
+        "image": "5c6d1860029ab2477b4cbe0910e8f6b67fcaea0c953ecf12844a7f35fb8ad6ba"
+      },
+      "after": {
+        "raw": 69908,
+        "gzip": 18963,
+        "peak": 42,
+        "total": 554,
+        "image": "7a946db98edcd5026aab52aa2b3ee9409ccdd1ede677d34c1a20917c01427b81"
+      },
+      "cold": {
+        "load": [
+          1006.26,
+          970.67,
+          -37.95,
+          -49.79,
+          -23.38
+        ],
+        "run": [
+          24912.58,
+          24175.41,
+          -785.66,
+          -914.92,
+          -641.76
+        ],
+        "ready": [
+          26281.58,
+          25545.97,
+          -747.35,
+          -982.26,
+          -637.8
+        ]
+      },
+      "warm": {
+        "load": [
+          497.16,
+          465.04,
+          -32.34,
+          -34.53,
+          -30.75
+        ],
+        "run": [
+          24926.79,
+          24124.92,
+          -871.77,
+          -993.64,
+          -758.63
+        ],
+        "ready": [
+          25855.4,
+          25051.34,
+          -880.85,
+          -1076.47,
+          -609.85
+        ]
+      }
+    },
+    "div": {
+      "path": "tests/benchmarks/typed/signed-div.c",
+      "source": "0f94995679ac14c0e02cf26b7f59e64021d12d5a94e6945653583e4e4aaecd5f",
+      "stdout": "f491c06a4250ceaee62d4843211006ec60a1c6fbc0bc1231fcec2d0e16f3d2e5",
+      "lines": 1090,
+      "before": {
+        "raw": 75744,
+        "gzip": 20708,
+        "peak": 36,
+        "total": 437,
+        "image": "86b4cb16ab55e9473796e7488346dd8cfd426ab65a144919a0093037d1d91557"
+      },
+      "after": {
+        "raw": 67800,
+        "gzip": 18465,
+        "peak": 42,
+        "total": 459,
+        "image": "443b55391559cbad52279292c06af43a73fd4b2fdd1a87ccb6e0ecbc0abdbb05"
+      },
+      "cold": {
+        "load": [
+          978.59,
+          953.17,
+          -40.01,
+          -48.83,
+          -21.4
+        ],
+        "run": [
+          45154.32,
+          42004.58,
+          -3152.46,
+          -3351.17,
+          -2979.93
+        ],
+        "ready": [
+          46519.72,
+          43379.6,
+          -3160.34,
+          -3383.11,
+          -2882.11
+        ]
+      },
+      "warm": {
+        "load": [
+          488.4,
+          458.7,
+          -30.62,
+          -34.03,
+          -29.21
+        ],
+        "run": [
+          45120.37,
+          42005.86,
+          -3092.25,
+          -3283.52,
+          -3012.95
+        ],
+        "ready": [
+          46040.57,
+          42932.17,
+          -3086.57,
+          -3302.17,
+          -3018.24
+        ]
+      }
+    },
+    "edges": {
+      "path": "tests/benchmarks/typed/edges.js",
+      "source": "29b74ca774156a2f6b2fdb0ee00d03cdf7821a280f49d22b4cf8467dc4fb95bd",
+      "stdout": "155bcbb602c5607173eebadf979291f61b18a5a238c0083953e49b00246e066d",
+      "lines": 454,
+      "before": {
+        "raw": 170064,
+        "gzip": 43923,
+        "peak": 76,
+        "total": 2058,
+        "image": "a02a6333f06397480b81deec5c5e433fa5929cf22a9c7e42a746d020e2cea282"
+      },
+      "after": {
+        "raw": 158876,
+        "gzip": 41206,
+        "peak": 79,
+        "total": 2097,
+        "image": "d3bb9ed9802ad491a13a3e903901e4c74f9f8d7535e623ac16926d66ee21d658"
+      },
+      "cold": {
+        "load": [
+          1218.56,
+          1284.12,
+          -39.93,
+          -65.4,
+          49.46
+        ],
+        "run": [
+          3091.25,
+          3075.52,
+          -37.41,
+          -53.23,
+          -5.44
+        ],
+        "ready": [
+          4738.48,
+          4726.58,
+          -44.93,
+          -234.01,
+          128.28
+        ]
+      },
+      "warm": {
+        "load": [
+          895.71,
+          855.59,
+          -37.41,
+          -47.07,
+          -32.05
+        ],
+        "run": [
+          3117.23,
+          3092.83,
+          -53.97,
+          -70.98,
+          -26.42
+        ],
+        "ready": [
+          4382.0,
+          4342.51,
+          -90.89,
+          -115.13,
+          -29.79
+        ]
+      }
+    },
+    "math": {
+      "path": "tests/zx-image/js-math-consumer.ts",
+      "source": "0c98459026bb6b91a3b3372dbd56a664d5a6b479fa13ff6e897fd548635fb5f2",
+      "stdout": "0e55092af0746630c98d1b2e0d960617c33f8ea7b55739fd18cb7cd5342a28ca",
+      "lines": 1,
+      "before": {
+        "raw": 217848,
+        "gzip": 56696,
+        "peak": 205,
+        "total": 2600,
+        "image": "a05e2423eabf6549d05c4795c686506891e7983f6fe181621458aac2ef956aa8"
+      },
+      "after": {
+        "raw": 204448,
+        "gzip": 53503,
+        "peak": 203,
+        "total": 2653,
+        "image": "d112c788387d8a46d1f4f95c1491d94f83d8f3794f18fc8c7683185c61d99ef9"
+      },
+      "cold": {
+        "load": [
+          1411.62,
+          1406.82,
+          -24.33,
+          -56.41,
+          -3.07
+        ],
+        "run": [
+          3050.0,
+          2853.57,
+          -216.33,
+          -233.42,
+          -200.58
+        ],
+        "ready": [
+          4892.74,
+          4642.12,
+          -226.71,
+          -311.02,
+          -115.92
+        ]
+      },
+      "warm": {
+        "load": [
+          1136.95,
+          1078.97,
+          -53.33,
+          -62.66,
+          -46.18
+        ],
+        "run": [
+          3069.11,
+          2854.44,
+          -228.29,
+          -254.74,
+          -208.01
+        ],
+        "ready": [
+          4517.17,
+          4263.6,
+          -303.92,
+          -340.74,
+          -268.47
+        ]
+      }
+    },
+    "counter": {
+      "path": "examples/counter.tsx",
+      "source": "79617b4ee799a1170d36ac9a82e85e2ce6b6c4e0fc49da9e552f8584dcd1eb2b",
+      "before": {
+        "raw": 4988,
+        "gzip": 1680,
+        "peak": 47,
+        "total": 109,
+        "image": "7d0168993b3724c1ad8d17c8e521bba46096e3bfb2c72b6286fd8b701322f7dd"
+      },
+      "after": {
+        "raw": 4952,
+        "gzip": 1666,
+        "peak": 47,
+        "total": 109,
+        "image": "fee8f45925c9ac3468a2ba96bd00ed558023edfb5ceceb1b78e96e1ab323096e"
+      },
+      "cold": {
+        "load": [
+          401.4,
+          375.52,
+          -10.72,
+          -34.59,
+          8.1
+        ],
+        "ready": [
+          54404.8,
+          53308.54,
+          -756.06,
+          -1789.98,
+          363.53
+        ],
+        "click": [
+          3568.34,
+          3482.89,
+          -112.59,
+          -175.75,
+          -7.05
+        ]
+      },
+      "warm": {
+        "load": [
+          57.22,
+          56.58,
+          -0.41,
+          -2.63,
+          1.96
+        ],
+        "ready": [
+          53194.98,
+          52636.74,
+          -667.96,
+          -2324.78,
+          394.55
+        ],
+        "click": [
+          3569.83,
+          3561.34,
+          -26.22,
+          -181.04,
+          62.1
+        ]
+      }
+    }
+  }
+}

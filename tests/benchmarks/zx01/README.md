@@ -17,6 +17,10 @@ images after changing how instructions are stored. They say nothing about
 execution speed. Tiny files can grow. The 132-byte library becomes 136 bytes
 in all three models.
 
+The [paired execution study](execution.md) measures two compiler changes on
+five workloads using the current reader. It separates stored bytes, transfer
+size, register use, loading and execution.
+
 ## Why changing one opcode has a small effect
 
 An `add.i32` takes four header bytes and two four-byte operands. There are

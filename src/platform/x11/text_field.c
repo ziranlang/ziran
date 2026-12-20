@@ -148,6 +148,9 @@ void x11_text_field_draw(cairo_t *draw, X11TextFont *font,
   size_t row = text_layout_row(&layout, editor->cursor, editor->upstream);
   TextLine line = layout.lines[row];
   int caret = text_layout_width(&layout, line.start, editor->cursor);
+  if (editor->multiline && caret >= width && width > 0) {
+    caret = width - 1;
+  }
   int top = y + (int)row * line_height +
             (editor->multiline ? (line_height - font->height) / 2 : 0);
   fill(draw, editor->color, x + caret, top, 1, font->height);

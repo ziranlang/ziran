@@ -244,6 +244,34 @@ public class ParagraphBackspaceTest {
         assertEquals(2, Bridge.caret);
     }
 
+    // TextView.setText restarts the input method. On a Moto with Gboard a held
+    // Backspace then stopped after one join, and every split reactivated the
+    // keyboard. Paragraph changes must edit the field's Editable in place.
+    @Test
+    public void heldBackspaceJoinsEveryFreshBreakWithoutRestartingInput() {
+        ime.setSelection(0, editor.length());
+        ime.commitText("apple pear", 1);
+        Document doc = new Document(getField(host, "editorLayout"));
+        Bridge.document = doc;
+        android.text.Editable text = editor.getText();
+        for (int i = 1; i <= 5; i++) {
+            key(KeyEvent.KEYCODE_ENTER);
+            assertEquals(i, doc.previous.size());
+            assertSame("split " + i + " replaced the Editable", text, editor.getText());
+            caret(0);
+        }
+        // The keyboard repeats deleteSurroundingText on the same connection.
+        for (int i = 4; i >= 0; i--) {
+            assertTrue(ime.deleteSurroundingText(1, 0));
+            assertEquals(i, doc.previous.size());
+            assertSame("join " + i + " replaced the Editable", text, editor.getText());
+            caret(i == 0 ? "apple pear".length() : 0);
+        }
+        Queue.drain();
+        assertEquals("apple pear", editor.getText().toString());
+        assertEquals("apple pear", Bridge.value);
+    }
+
     private enum Enter { KEY, COMMIT, ACTION, BATCH, SAME_FIELD }
 
     private void cycles(Enter path) {

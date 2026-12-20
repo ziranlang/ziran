@@ -1,0 +1,177 @@
+{
+  "zlib": "1.3.1",
+  "columns": [
+    "stored",
+    "gzip-9"
+  ],
+  "examples": {
+    "images": {
+      "spec/zx-spec/examples/library.zx": {
+        "bytes": [
+          132,
+          52
+        ],
+        "common_width": [
+          136,
+          54
+        ],
+        "unsigned_leb128": [
+          136,
+          54
+        ],
+        "short_header": [
+          136,
+          54
+        ]
+      },
+      "site/assets/hello.zx": {
+        "bytes": [
+          1372,
+          516
+        ],
+        "common_width": [
+          1096,
+          493
+        ],
+        "unsigned_leb128": [
+          1084,
+          498
+        ],
+        "short_header": [
+          980,
+          500
+        ]
+      },
+      "site/assets/guest.zx": {
+        "bytes": [
+          1828,
+          638
+        ],
+        "common_width": [
+          1456,
+          621
+        ],
+        "unsigned_leb128": [
+          1452,
+          625
+        ],
+        "short_header": [
+          1316,
+          624
+        ]
+      }
+    },
+    "totals": {
+      "bytes": [
+        3332,
+        1206
+      ],
+      "common_width": [
+        2688,
+        1168
+      ],
+      "unsigned_leb128": [
+        2672,
+        1177
+      ],
+      "short_header": [
+        2432,
+        1178
+      ]
+    }
+  },
+  "applications": {
+    "images": {
+      "site-kryon/live/explorer/index-web.zx": {
+        "bytes": [
+          1074204,
+          256497
+        ],
+        "common_width": [
+          760924,
+          236791
+        ],
+        "unsigned_leb128": [
+          762720,
+          237405
+        ],
+        "short_header": [
+          660500,
+          230691
+        ]
+      },
+      "site-kryon/live/kanban/index-web.zx": {
+        "bytes": [
+          4464032,
+          1075908
+        ],
+        "common_width": [
+          3222860,
+          996634
+        ],
+        "unsigned_leb128": [
+          3262124,
+          1001007
+        ],
+        "short_header": [
+          2784756,
+          981103
+        ]
+      },
+      "site-kryon/live/terminal/index-web.zx": {
+        "bytes": [
+          2581612,
+          655496
+        ],
+        "common_width": [
+          1790372,
+          607495
+        ],
+        "unsigned_leb128": [
+          1780960,
+          608226
+        ],
+        "short_header": [
+          1540240,
+          591581
+        ]
+      },
+      "site-kryon/live/workbook/index-web.zx": {
+        "bytes": [
+          1451780,
+          321083
+        ],
+        "common_width": [
+          976524,
+          296284
+        ],
+        "unsigned_leb128": [
+          978956,
+          297529
+        ],
+        "short_header": [
+          823932,
+          290075
+        ]
+      }
+    },
+    "totals": {
+      "bytes": [
+        9571628,
+        2308984
+      ],
+      "common_width": [
+        6750680,
+        2137204
+      ],
+      "unsigned_leb128": [
+        6784760,
+        2144167
+      ],
+      "short_header": [
+        5809428,
+        2093450
+      ]
+    }
+  }
+}

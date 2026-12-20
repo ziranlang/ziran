@@ -62,3 +62,41 @@ multiple of four bytes. There is no padding between instructions.
 The sample excludes generated gallery files. They depend on local build state
 and often share code. The recorded inputs are available at SDK revision
 `eccada2c9b7e9c4ec1d7a133a34086d2c6ceb12b` and its specification pin.
+
+## How much survives compression?
+
+[Storage results](../suites/zx01-storage.json) record the original size and
+three experimental layouts for every input above. Run the second benchmark
+with the same compiler. The checked snapshot uses zlib 1.3.1.
+
+```sh
+python3 tests/benchmarks/zx01/storage.py
+```
+
+| Four applications | Stored bytes | Reduction | Gzip bytes | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Current ZX01 | 9,571,628 | — | 2,308,984 | — |
+| Common width | 6,750,680 | 29.47% | 2,137,204 | 7.44% |
+| Unsigned LEB128 | 6,784,760 | 29.12% | 2,144,167 | 7.14% |
+| Short header | 5,809,428 | 39.31% | 2,093,450 | 9.33% |
+
+The second benchmark builds the proposed layouts in memory. It copies the
+unmodified sections around each function, prefixes each function body with its
+encoded byte length, pads block payloads and updates the total length at byte 8.
+For each block it decodes the new instruction stream using the original count
+and checks the bytes against the input. The original inspector supplies all
+function boundaries. The test includes 88 combinations of operand values and
+counts around width transitions. The measured sizes must agree with the
+independent arithmetic in `size.py`.
+
+Gzip uses level 9 with zero timestamp, separately per image, before adding
+sizes. This compares one transport setting. A different compressor, cache
+policy or asset mix can change the result. On the 132-byte library each
+proposal costs four extra stored bytes. On Hello the common width saves more
+after gzip than the smallest raw layout. The four applications may share
+compiled libraries, so their byte-weighted total is no estimate of the average
+Ziran app. Use `--json` for a fresh run with your local zlib version.
+
+The packed buffers exist only for measuring storage. No compiler, reader or
+runtime accepts them as ZX01. The round trip covers the instruction records,
+not a loader, verifier, startup latency or execution speed.

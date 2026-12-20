@@ -2,6 +2,7 @@
   "register": "zx_lua_register",
   "native": {
     "sources": [
+      "bridge.c",
       "library.c",
       "base.c",
       "package.c",
@@ -38,6 +39,7 @@
   },
   "android": {
     "sources": [
+      "bridge.c",
       "library.c",
       "base.c",
       "package.c",
@@ -74,6 +76,7 @@
   },
   "windows": {
     "sources": [
+      "bridge.c",
       "library.c",
       "base.c",
       "package.c",
@@ -110,6 +113,7 @@
   },
   "web": {
     "sources": [
+      "bridge.c",
       "library.c",
       "base.c",
       "package.c",
@@ -124,7 +128,8 @@
       "coroutine.c",
       "debug.c",
       "../fiber.c",
-      "../context.c"
+      "../context.c",
+      "../frontend.c"
     ],
     "load": {
       "when": [

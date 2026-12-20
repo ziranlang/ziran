@@ -57,7 +57,7 @@ $(BUILD_DIR)/ziran-cache: tools/cache-retain.c src/compiler/cache_retention.h
 .PHONY: all check android android-install android-run clean
 
 # UI-independent ZX execution and checked TypeScript frontend.
-ZX_CORE := src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/verified.c src/zx/apps.c
+ZX_CORE := src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/protect.c src/zx/frontend.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/verified.c src/zx/apps.c
 ZX_CORE += src/zx/async.c src/zx/fiber.c src/zx/context.c
 # RegExp links the 16-bit PCRE2 library on every target.
 ZX_CORE += src/pcre2.c

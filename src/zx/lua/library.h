@@ -31,6 +31,14 @@ ZxValue lua_text(ZxRuntime *, const char *text);
 ZxValue lua_library(ZxRuntime *, ZxValue globals, const char *name,
                     const LuaFunctionEntry *functions);
 void lua_set_functions(ZxRuntime *, ZxValue table, const LuaFunctionEntry *functions);
+
+/* Frame and position policy for Lua-source frames, defined in bridge.c. */
+ZxFrame *zx_lua_level_frame(ZxRuntime *, unsigned level);
+ZxFrame *zx_lua_frame_above(ZxRuntime *, ZxFrame *top, unsigned level);
+int zx_lua_frame_chain(ZxRuntime *);
+/* Registers the bridge's error and call policy with the neutral core. */
+void zx_lua_bridge_init(void);
+
 ZxValue lua_argument(const ZxValue *args, size_t count, size_t index);
 int lua_is_nil(ZxValue);
 _Noreturn void lua_argument_error(size_t index, const char *function,

@@ -503,6 +503,68 @@
     reuse.parentNode.hidden = true;
     selectExample(0);
   }
+  function enableInputPairs() {
+    const table = comparison.querySelector(".zx-pairs");
+    const rows = [...table.tBodies[0].rows];
+    const pairs = rows.map((row) => row.dataset.values.split(" ").map(Number));
+    const figure = make("figure", "zx-packing");
+    figure.setAttribute("aria-label", "Bytes used to add the selected inputs");
+    const legend = make("div", "zx-order");
+    for (const part of ["Header", "Left input", "Right input"]) {
+      legend.append(make("span", "", part));
+    }
+    const panel = make("div", "zx-strips");
+    const explanation = make("figcaption");
+    explanation.setAttribute("aria-live", "polite");
+    function strip(index) {
+      const encoded = rows[index].dataset.bytes.split(" ");
+      const size = encoded.length;
+      const width = (size - 2) / 2;
+      const row = make("div", "zx-strip");
+      row.append(make("strong", "", "ZX01 · add.i32"), make("b", "", `${size} bytes`));
+      const cells = make("div", "zx-blocks");
+      cells.style.gridTemplateColumns = `repeat(${size}, minmax(0, 1fr))`;
+      for (const group of [
+        encoded.slice(0, 2),
+        encoded.slice(2, 2 + width),
+        encoded.slice(2 + width)
+      ]) {
+        const field = make("span");
+        field.style.gridColumn = `span ${group.length}`;
+        for (const byte of group) {
+          field.append(make("code", "", byte));
+        }
+        cells.append(field);
+      }
+      row.append(cells);
+      return row;
+    }
+    function show(index) {
+      const [latest, left, right] = pairs[index];
+      const a = latest - left;
+      const b = latest - right;
+      panel.replaceChildren(strip(index));
+      explanation.textContent =
+        `Add v${left} and v${right}. Counting back from v${latest} gives ${a} and ${b}. ` +
+        (Math.max(a, b) > 65535
+          ? "One distance is too large for two bytes, so both need four."
+          : Math.max(a, b) > 255
+            ? "At least one distance needs two bytes, so both use two."
+            : "Both distances fit in one byte each.");
+    }
+    const select = make("select");
+    select.setAttribute("aria-label", "Choose the two inputs to add");
+    for (const [latest, left, right] of pairs) {
+      select.add(new Option(`v${left} + v${right} · latest v${latest}`));
+    }
+    select.addEventListener("change", () => show(select.selectedIndex));
+    const controls = make("div", "zx-measure-tools");
+    controls.append(make("strong", "", "Choose the inputs"), select);
+    figure.append(controls, legend, panel, explanation);
+    table.parentNode.before(figure);
+    table.parentNode.hidden = true;
+    show(0);
+  }
   function enableStorageChart() {
     const tables = [...comparison.querySelectorAll(".zx-storage")];
     const data = tables.map((table) =>
@@ -519,7 +581,13 @@
     for (const [name] of data[0]) {
       dataset.add(new Option(name, name));
     }
-    const labels = ["Current ZX01", "Common width", "Unsigned LEB128", "Short header"];
+    const labels = [
+      "Previous layout",
+      "Common width",
+      "Unsigned LEB128",
+      "Short header",
+      "Nearby · ZX01 rule"
+    ];
     const summary = make("figcaption");
     summary.setAttribute("aria-live", "polite");
     const bars = make("div", "zx-bars");
@@ -528,7 +596,7 @@
       const [name, ...sizes] = data[metric][dataset.selectedIndex];
       const largest = Math.max(...sizes);
       const measure = metric ? "after gzip" : "as stored";
-      summary.textContent = `${name} · bytes ${measure}. Changes are relative to current ZX01.`;
+      summary.textContent = `${name} · bytes ${measure}. Design study compared with the previous layout.`;
       bars.replaceChildren();
       sizes.forEach((value, i) => {
         const row = make("div", "zx-size-row");
@@ -570,6 +638,7 @@
     update();
   }
   enableExamples();
+  enableInputPairs();
   enableStorageChart();
   const studies = [
     [comparison.firstElementChild, "Machines"],

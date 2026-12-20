@@ -1,7 +1,7 @@
 {
   "format": 1,
   "file": "library.zx",
-  "bytes": 132,
+  "bytes": 136,
   "fields": [
     {
       "offset": 0,
@@ -21,15 +21,15 @@
       "offset": 8,
       "bytes": 4,
       "field": "total bytes",
-      "hex": "84000000",
-      "meaning": "132 bytes, including this header"
+      "hex": "88000000",
+      "meaning": "136 bytes, including this header"
     },
     {
       "offset": 12,
       "bytes": 4,
       "field": "required features",
-      "hex": "00000000",
-      "meaning": "No required features"
+      "hex": "01000000",
+      "meaning": "Bit 0 requires compact instructions"
     },
     {
       "offset": 16,
@@ -146,89 +146,96 @@
     {
       "offset": 80,
       "bytes": 4,
+      "field": "function byte length",
+      "hex": "20000000",
+      "meaning": "32 bytes follow, including block padding"
+    },
+    {
+      "offset": 84,
+      "bytes": 4,
       "field": "function owner",
       "hex": "00000000",
       "meaning": "Module index 0"
     },
     {
-      "offset": 84,
+      "offset": 88,
       "bytes": 4,
       "field": "function name",
       "hex": "00000000",
       "meaning": "Text index 0: m"
     },
     {
-      "offset": 88,
+      "offset": 92,
       "bytes": 4,
       "field": "function signature",
       "hex": "00000000",
       "meaning": "Signature index 0"
     },
     {
-      "offset": 92,
+      "offset": 96,
       "bytes": 4,
       "field": "capture count",
       "hex": "00000000",
       "meaning": "No captured cells"
     },
     {
-      "offset": 96,
+      "offset": 100,
       "bytes": 4,
       "field": "block count",
       "hex": "01000000",
       "meaning": "One block"
     },
     {
-      "offset": 100,
+      "offset": 104,
       "bytes": 4,
       "field": "block parameter count",
       "hex": "00000000",
       "meaning": "No parameters"
     },
     {
-      "offset": 104,
+      "offset": 108,
       "bytes": 4,
       "field": "instruction count",
       "hex": "01000000",
       "meaning": "One instruction"
     },
     {
-      "offset": 108,
+      "offset": 112,
       "bytes": 4,
-      "field": "return header",
+      "field": "return and padding",
       "hex": "52000000",
-      "meaning": "Return without a value (opcode 82)"
+      "meaning": "Opcode 82 returns void. Two zero bytes end the block."
     },
     {
-      "offset": 112,
+      "offset": 116,
       "bytes": 4,
       "field": "resource count",
       "hex": "00000000",
       "meaning": "No resources"
     },
     {
-      "offset": 116,
+      "offset": 120,
       "bytes": 4,
       "field": "entry root",
       "hex": "00000000",
       "meaning": "Module index 0"
     },
     {
-      "offset": 120,
+      "offset": 124,
       "bytes": 4,
       "field": "program entry",
       "hex": "ffffffff",
       "meaning": "none: no program launch"
     },
     {
-      "offset": 124,
+      "offset": 128,
       "bytes": 4,
       "field": "view entry",
       "hex": "ffffffff",
       "meaning": "none: no UI launch"
     },
     {
-      "offset": 128,
+      "offset": 132,
       "bytes": 4,
       "field": "location count",
       "hex": "00000000",

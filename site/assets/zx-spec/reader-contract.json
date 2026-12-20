@@ -2,6 +2,7 @@
   "format": 1,
   "magic": "ZX01",
   "revisions": [1, 2],
+  "required_features": 1,
   "documents": {
     "guide": "docs/guide.md",
     "comparison": "docs/compare.md",

@@ -205,9 +205,12 @@ typedef struct {
   LuaRequire *dependencies;
   LuaGlobal *globals;
   size_t global_count, global_capacity;
-  /* The implicit ziran/lua import and the slots of its entries. */
+  /* The implicit ziran/lua import and the slots of its entries. The math
+     facility binding is resolved with the entries by the build-time loader;
+     runtime chunks read the image export table instead. */
   SourceModule *library;
   Symbol *entries[LUA_LIB_COUNT];
+  Symbol *facility;
 } LuaModule;
 
 LuaModule *lua_parse_file(Frontend *, SourceModule *);

@@ -378,12 +378,8 @@ static uint32_t named_entry(Emit *e) {
     }
     zx_error("load requires the ziran/lua math facility export in the image");
   }
-  Symbol *family = frontend_find(lua->library->scope, "math_open", 0);
-  if (!family) {
-    source_error(&lua->library->source, 0,
-                 "the ziran/lua module has no 'math_open' entry");
-  }
-  return TEMP(e, GLOBAL_GET, (uint32_t)lua->library->index, (uint32_t)family->slot);
+  return TEMP(e, GLOBAL_GET, (uint32_t)lua->library->index,
+              (uint32_t)lua->facility->slot);
 }
 
 /* Error-message operand names travel as text values; none means the

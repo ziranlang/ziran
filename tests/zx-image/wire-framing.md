@@ -2,7 +2,7 @@
 
 Run `python3 tests/zx-image/wire_framing.py` after building
 `make -j1 runner-portable runner-core build/ziran-compile`. The C99 consumer
-itself needs only a C compiler and existing `src/zx/wire.h`; it links neither
+itself needs only a C compiler and `src/zx/wire.h` plus `descriptors.h`; it links neither
 the compiler nor `libzx.a`, runtime context, provider or guest compatibility module.
 
 The driver reads the reference vector directly from the current specification,
@@ -16,8 +16,18 @@ second opcode table or alternate image version.
 
 This is a first independently buildable conformance boundary, not the complete
 ZX verifier or an authorization to execute its output. It does not validate SSA
-use/definition, dominance, instruction-specific operand types, public descriptor
-reference semantics, calling conventions, dependency cycles or host capabilities.
+use/definition, dominance, instruction-specific operand types,
+calling conventions, dependency cycles or host capabilities.
+
+`python3 tests/zx-image/descriptor_fixtures.py` builds only the independent C99
+scanner and runs revision 1/2 descriptor fixtures under ASan/UBSan. Add
+`--production` after rebuilding the compiler to check the same fixtures with
+the production reader. These cover every descriptor tag, text references,
+flags, count overflow, truncation, optional masks at arities 0/1/31/32/33,
+and actual earlier record starts. Export offsets must also name record starts;
+revision 1 permits only `none`. `wire_framing.py` includes these dual-reader checks.
+The shared reader borrows wire bytes and owns a sorted entry-start index;
+production alone materializes the validated words into runtime storage.
 
 The C99 memory consumer exercises allocation, zeroed allocation, resize,
 copy, comparison, fill, free and typed loads/stores. The independent reader

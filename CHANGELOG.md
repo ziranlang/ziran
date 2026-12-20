@@ -5,6 +5,11 @@
 - Keep exported Linux PDFs and collected print files in the user’s Documents
   folder with private permissions and a unique name for each export.
 
+- Share a standalone C99 public-descriptor reader between the ZX01 loader and
+  independent framing scanner. Require references to actual earlier record
+  starts and exports to record starts; check revision 1/2 fixtures without
+  changing wire identity or linking compiler/runtime internals.
+
 - Benchmark Jungle Academy on Linux with the same ZX01 image in the interpreter
   and native AOT runtime, checking illustrated screens and saved progress.
 

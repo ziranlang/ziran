@@ -1,6 +1,6 @@
 /* Independent framing consumer of the current wire definitions, not an engine
  * or a substitute for the semantic verifier. See wire-framing.md. */
-#include "zx/wire.h"
+#include "zx/descriptors.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -68,47 +68,6 @@ static void blob(uint32_t width) {
       first_padding = at;
     }
     require(data[at++] == 0);
-  }
-}
-
-static void descriptor(void) {
-  uint32_t tag = word();
-  require(!(tag >> 16));
-  switch (tag) {
-  case ZX_TYPE_SCALAR:
-  case ZX_TYPE_ARRAY:
-  case ZX_TYPE_NAMED:
-    words(1);
-    break;
-  case ZX_TYPE_ALIAS:
-  case ZX_TYPE_LITERAL:
-    words(2);
-    break;
-  case ZX_TYPE_OBJECT: {
-    word();
-    uint32_t fields = vector(12);
-    for (uint32_t i = 0; i < fields; i++) {
-      words(3);
-    }
-    break;
-  }
-  case ZX_TYPE_FUNCTION: {
-    uint32_t parameters = vector(4);
-    words(parameters);
-    word(); /* result descriptor */
-    uint32_t flags = word();
-    if (flags & ZX_TYPE_FN_PARAM_FLAGS) {
-      word();
-    }
-    break;
-  }
-  case ZX_TYPE_UNION: {
-    uint32_t members = vector(4);
-    words(members);
-    break;
-  }
-  default:
-    require(0);
   }
 }
 
@@ -194,11 +153,13 @@ static void scan(void) {
     type();
     word(); /* calling convention */
   }
-  if (revision == ZX_IMAGE_REV_TYPES) {
-    uint32_t count = vector(8);
-    for (uint32_t i = 0; i < count; i++) {
-      descriptor();
-    }
+  ZxDescriptors descriptors;
+  int descriptors_ok =
+      zx_descriptors_read(&descriptors, data, length, at, revision, texts);
+  at = descriptors.at;
+  if (!descriptors_ok) {
+    zx_descriptors_dispose(&descriptors);
+    require(0);
   }
   uint32_t imports = vector(16);
   for (uint32_t i = 0; i < imports; i++) {
@@ -226,9 +187,10 @@ static void scan(void) {
     for (uint32_t j = 0; j < exports; j++) {
       index_of(texts);
       index_of(slots[i]);
-      word(); /* public descriptor */
+      require(zx_descriptors_export(&descriptors, revision, word()));
     }
   }
+  zx_descriptors_dispose(&descriptors);
   functions = vector(32);
   for (uint32_t i = 0; i < modules; i++) {
     require(initializers[i] < functions);

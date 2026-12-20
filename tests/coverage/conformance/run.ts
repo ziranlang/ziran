@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { executionCounts } from "../scoring.ts";
 import { freezeWorker } from "../freeze.ts";
 import { nativeCompiler } from "../native.ts";
 import { prepareReference, runtimeAdapter, type References } from "./adapter.ts";
@@ -70,6 +71,7 @@ const suites: {
   name: string;
   passed: number;
   selected: number;
+  execution?: ReturnType<typeof executionCounts>;
   results: Result[];
   total: number;
   excluded: Record<string, number>;
@@ -99,6 +101,9 @@ function record(name: string, results: Result[], profile: Profile = {}) {
     excluded,
     eligible,
     selected: results.length,
+    ...(results.some((row) => row.backends)
+      ? { execution: executionCounts(results) }
+      : {}),
     passed,
     failed,
     unresolved,
@@ -368,6 +373,7 @@ try {
     "Makefile",
     "tests/coverage/conformance",
     "tests/coverage/native.ts",
+    "tests/coverage/scoring.ts",
     "tests/coverage/html/markup.c",
     "tests/coverage/css/color.c"
   ])
@@ -376,6 +382,7 @@ try {
     .filter(Boolean).length;
   const adapters = [
     "tests/coverage/native.ts",
+    "tests/coverage/scoring.ts",
     ...fs
       .readdirSync(here)
       .filter((file) => /\.(ts|py|json)$/.test(file))

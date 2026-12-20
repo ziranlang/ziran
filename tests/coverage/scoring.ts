@@ -23,3 +23,19 @@ export function backendCounts(results: { backends?: Record<string, string> }[]) 
   }
   return counts;
 }
+
+// Count runner attempts separately from failures before execution. The suite
+// supplies the common corpus, profile and sample denominators.
+export function executionCounts(results: { backends?: Record<string, string> }[]) {
+  const counts = backendCounts(results);
+  return Object.fromEntries(
+    ["zx", "portable", "native"].map((name) => {
+      const { passed = 0, failed = 0, unresolved = 0 } = counts[name] ?? {};
+      const attempted = passed + failed + unresolved;
+      return [
+        name,
+        { attempted, notRun: results.length - attempted, passed, failed, unresolved }
+      ];
+    })
+  );
+}

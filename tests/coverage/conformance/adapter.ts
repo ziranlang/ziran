@@ -217,8 +217,9 @@ export function runtimeAdapter({
       return {
         ...fixture,
         expected,
+        backends: { compiler: "fail" },
         ...(referenceError === undefined
-          ? { status: "fail" as const, backends: { compiler: "fail" } }
+          ? { status: "fail" as const }
           : { status: "unresolved" as const, assertions: {} }),
         detail: [referenceError, detail(error)].filter(Boolean).join("\n")
       };
@@ -238,7 +239,7 @@ export function runtimeAdapter({
         if (expected !== undefined && observed !== expected) {
           throw Error(`Observed ${JSON.stringify(observed)}`);
         }
-        backends[name] = "pass";
+        backends[name] = expected === undefined ? "unresolved" : "pass";
       } catch (error) {
         backends[name] = "fail";
         errors.push(`${name} ${detail(error)}`);
@@ -253,11 +254,18 @@ export function runtimeAdapter({
         5000
       )
     );
-    check("native", () => requireCommand(build(image), [], undefined, 4000));
+    try {
+      const executable = build(image);
+      check("native", () => requireCommand(executable, [], undefined, 4000));
+    } catch (error) {
+      backends.nativeBuild = "fail";
+      errors.push(`native build ${detail(error)}`);
+    }
     if (referenceError !== undefined) {
       return {
         ...fixture,
         status: "unresolved",
+        backends,
         assertions,
         detail: [referenceError, ...errors].join("\n")
       };

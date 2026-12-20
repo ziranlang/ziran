@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Preserve anonymous type names and relocate imported descriptor child offsets
+  when linking saved ZX libraries, avoiding a Java binary-client compiler crash.
+
 - Keep Python argument binding, negative array indexing and length dispatch in
   the frontend. Retire ZX01 selectors 14 and 22 and check saved images against
   CPython across the core, web and native executors.

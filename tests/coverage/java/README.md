@@ -24,3 +24,12 @@ integer products. Reference and backend failures must remain in live results.
 
 Run the focused set (including existing float conversion regressions) with
 `node tests/coverage/java/numeric.ts /absolute/scratch/directory`.
+
+Run the saved-client binary-evolution fixtures with
+`node tests/coverage/java/binary.ts /absolute/scratch/directory`. This compares
+clients compiled against the original library with the current library on all
+three executors, and checks that a missing explicit binding remains an error.
+Callable descriptors currently omit static member shapes, so affected
+saved Java clients remain failing evidence rather than supported behavior.
+The shared descriptor-merger regression is
+`python3 tests/compiler/descriptor_merge.py`.

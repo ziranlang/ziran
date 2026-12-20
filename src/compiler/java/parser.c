@@ -61,6 +61,7 @@ typedef struct {
   const char *lambda_throws;
   Source *original;
   size_t *offsets;
+  unsigned numeric;
   unsigned serial;
   unsigned depth;
 } Java;
@@ -748,7 +749,8 @@ static const char *number_literal(Java *j, Token t) {
   int floating = single || (suffix && (take(j, "d") || take(j, "D"))) ||
                  (decimal && strpbrk(text, ".eE"));
   if (single) {
-    write_word(j, "Math.fround(");
+    j->numeric |= 1;
+    write_word(j, "$javaF32(");
   }
   if (decimal && !floating && text[0] == '0' && text[1]) {
     const char *digits = text + 1;
@@ -844,10 +846,12 @@ static void convert(Java *j, size_t start, const char *target, const char *from)
       integral(from)) {
     wrap(j, start, "new Number(", ")");
   } else if (!strcmp(target, "float")) {
-    wrap(j, start, "Math.fround(", ")");
+    j->numeric |= 1;
+    wrap(j, start, "$javaF32(", ")");
   } else if (integral(target)) {
     if (!strcmp(from, "double") || !strcmp(from, "float")) {
-      wrap(j, start, "Math.min(2147483647, Math.max(-2147483648, ", "))");
+      j->numeric |= 2;
+      wrap(j, start, "$javaI32(", ")");
     }
     if (!strcmp(target, "byte")) {
       wrap(j, start, "((", ") << 24 >> 24)");
@@ -1664,7 +1668,8 @@ static const char *operation(Java *j, int minimum) {
       }
       if (!strcmp(op, "*")) {
         j->buffer[operator_at] = ',';
-        wrap(j, start, "Math.imul(", ")");
+        j->numeric |= 4;
+        wrap(j, start, "$javaMul32(", ")");
       } else if (level >= 12 || !strcmp(op, ">>>")) {
         wrap(j, start, "((", ") | 0)");
       }
@@ -1676,7 +1681,8 @@ static const char *operation(Java *j, int minimum) {
                (!strcmp(left, "double") || !strcmp(right, "double"))) {
       left = "double";
     } else if (*left && *right && (!strcmp(left, "float") || !strcmp(right, "float"))) {
-      wrap(j, start, "Math.fround(", ")");
+      j->numeric |= 1;
+      wrap(j, start, "$javaF32(", ")");
       left = "float";
     } else {
       left = "";
@@ -2218,7 +2224,8 @@ static void block_with_parameters(Java *j, Name *parameters) {
   for (Name *p = parameters; p; p = p->next) {
     if (!strcmp(p->type, "float")) {
       write_word(j, p->name);
-      write_word(j, "= Math.fround(");
+      j->numeric |= 1;
+      write_word(j, "= $javaF32(");
       write_word(j, p->name);
       write_word(j, ");");
     }
@@ -2970,6 +2977,22 @@ Node *java_parse(Frontend *frontend, Source *source) {
     write_word(&j, j.threads ? ".main([]); $finishThreads(); }" : ".main([]); }");
   }
   package_imports(&j);
+  if (j.numeric) {
+    const char *root = frontend->compiler_root;
+    if (!root || !*root) {
+      error(&j, "numeric conversions require the compiler root");
+    }
+    const char *names[] = {"java_f32 as $javaF32", "java_i32 as $javaI32",
+                           "java_mul32 as $javaMul32"};
+    for (unsigned i = 0; i < 3; i++) {
+      if (j.numeric & (1u << i)) {
+        wrap(&j, 0,
+             format(&j, "import { %s } from \"%s/src/compiler/java/numeric.c\"; ",
+                    names[i], root),
+             "");
+      }
+    }
+  }
   emit_class_objects(&j);
   if (j.finalization) {
     finalization_roots(&j);

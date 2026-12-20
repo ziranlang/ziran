@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Lower Java numeric conversions, binary32 rounding and integer products to
+  Java-owned portable C99 bodies instead of JavaScript Math calls. Compare
+  boundary behavior with the JDK and all three current-image executors.
+
 - Export the canonical ZX01 specification and wire conformance sources through
   a deterministic manifest. Build the C99 checker and valid/malformed fixture
   suite independently of the SDK, preserving exact source hashes and limits.

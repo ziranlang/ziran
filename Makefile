@@ -306,8 +306,8 @@ $(BUILD_DIR)/zx-core: src/platform/posix/image.h $(ZX_LAUNCH) $(ZX_POSIX_HOST) s
 
 # A port supplies the context switches in zx/context.h and its own host.
 # Keep the registry, OS mapping code, dynamic loader and UI out of the archive.
-ZX_PORTABLE := $(filter-out src/zx/main.c src/zx/apps.c src/zx/context.c src/zx/verified.c,$(ZX_LAUNCH))
-$(BUILD_DIR)/libzx.a: $(ZX_PORTABLE) src/zx/launch.h $(ZX_HEADERS) Makefile
+include zx-runtime/portable.mk
+$(BUILD_DIR)/libzx.a: $(ZX_PORTABLE) src/zx/launch.h $(ZX_HEADERS) Makefile zx-runtime/portable.mk
 	@mkdir -p $(BUILD_DIR) "$(PROJECT_CACHE)"
 	@set -e; dir=$$(mktemp -d "$(PROJECT_CACHE)/portable.XXXXXXXX"); \
 	trap 'rm -rf "$$dir"' EXIT; \

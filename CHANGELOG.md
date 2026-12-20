@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Build the portable archive from the runtime-owned source list and rebuild
+  when that list changes.
 - Report conformance runner attempts separately from compilation and native
   build failures. Preserve backend results when references are unresolved.
   Use the shared numeric selector map and single-pass reductions in ZX.

@@ -2,13 +2,14 @@
  * or a substitute for the semantic verifier. See wire-framing.md. */
 #include "zx/descriptors.h"
 #include "zx/ssa.h"
+#include "zx/capabilities.h"
 #include <stdio.h>
 #include <stdlib.h>
 
 static const unsigned char *data;
 static size_t length, at, first_instruction, first_padding;
 static size_t first_load, first_store, first_memory;
-static uint32_t texts, signatures, modules, functions, instructions;
+static uint32_t texts, signatures, modules, functions, instructions, imports;
 
 static void require(int condition) {
   if (!condition) {
@@ -46,17 +47,18 @@ static void optional_index(uint32_t count) {
   require(value == UINT32_MAX || value < count);
 }
 
-static void type(void) {
+static uint32_t type(void) {
   uint32_t value = word();
   switch (value) {
 #define KNOWN_TYPE(name, id, spelling)                                                 \
   case ZX01_##name:                                                                    \
-    return;
+    return value;
     ZX01_TYPES(KNOWN_TYPE)
 #undef KNOWN_TYPE
   default:
     require(0);
   }
+  return 0;
 }
 
 static void blob(uint32_t width) {
@@ -73,12 +75,17 @@ static void blob(uint32_t width) {
 }
 
 typedef struct {
-  uint32_t value, block, available;
+  uint32_t value, block, available, type;
 } SsaUse;
 
 typedef struct {
+  uint32_t block, type;
+} SsaDefinition;
+
+typedef struct {
   ZxSsaBlock *flow;
-  uint32_t *parameters, *arguments, *definitions;
+  uint32_t *parameters, *arguments;
+  SsaDefinition *definitions;
   SsaUse *uses;
   uint32_t blocks, block, defined, definition_capacity, used, use_capacity;
 } SsaScan;
@@ -95,15 +102,19 @@ static void *reserve(void *pointer, uint32_t count, uint32_t *capacity, size_t w
   return pointer;
 }
 
-static void definition(SsaScan *s) {
+static void definition(SsaScan *s, uint32_t type) {
   s->definitions = reserve(s->definitions, s->defined, &s->definition_capacity,
                            sizeof *s->definitions);
-  s->definitions[s->defined++] = s->block;
+  s->definitions[s->defined++] = (SsaDefinition){s->block, type};
+}
+
+static void typed_use(SsaScan *s, uint32_t value, uint32_t type) {
+  s->uses = reserve(s->uses, s->used, &s->use_capacity, sizeof *s->uses);
+  s->uses[s->used++] = (SsaUse){value, s->block, s->defined, type};
 }
 
 static void use(SsaScan *s, uint32_t value) {
-  s->uses = reserve(s->uses, s->used, &s->use_capacity, sizeof *s->uses);
-  s->uses[s->used++] = (SsaUse){value, s->block, s->defined};
+  typed_use(s, value, UINT32_MAX);
 }
 
 static uint32_t operand(const unsigned char *a, uint32_t i) {
@@ -144,12 +155,24 @@ static void references(SsaScan *s, uint32_t op, const unsigned char *a, uint32_t
   case ZX01_COMPARE:
   case ZX01_CLOSURE:
   case ZX01_CALL:
-  case ZX01_LOAD:
-  case ZX01_STORE:
-  case ZX01_MEMORY:
     require(n >= 1);
     first = 1;
     break;
+  case ZX01_LOAD:
+    typed_use(s, operand(a, 1), ZX01_I32);
+    return;
+  case ZX01_STORE:
+    typed_use(s, operand(a, 1), ZX01_I32);
+    typed_use(s, operand(a, 2), zx01_store_type(operand(a, 0)));
+    return;
+  case ZX01_MEMORY: {
+    uint32_t types[3], result;
+    uint32_t count = zx01_memory_shape(operand(a, 0), types, &result);
+    for (uint32_t i = 0; i < count; i++) {
+      typed_use(s, operand(a, i + 1), types[i]);
+    }
+    return;
+  }
   case ZX01_GLOBAL_SET:
     require(n == 3);
     first = 2;
@@ -247,9 +270,13 @@ static void instruction(SsaScan *s, int last) {
       first_memory = start;
     }
   }
+  if (op == ZX01_HOST_BIND) {
+    require(count == 1 &&
+            zx_capability_reference(zx_image_word(data + at), imports, count, result));
+  }
   references(s, op, data + at, count);
   if (result != ZX01_VOID) {
-    definition(s);
+    definition(s, result);
   }
   words(count);
   require(instructions != UINT32_MAX);
@@ -261,15 +288,22 @@ static void scan(void) {
   uint32_t revision = zx_image_word(data + 4);
   at = ZX_IMAGE_HEADER_SIZE;
   texts = vector(4);
+  ZxWireText *wire_texts = calloc(texts, sizeof *wire_texts);
+  require(!texts || wire_texts != NULL);
   for (uint32_t i = 0; i < texts; i++) {
+    size_t start = at;
     blob(2);
+    wire_texts[i] = (ZxWireText){data + start + 4, zx_image_word(data + start)};
   }
   uint32_t bytes = vector(4);
   for (uint32_t i = 0; i < bytes; i++) {
     blob(1);
   }
   signatures = vector(12);
+  size_t *wire_signatures = calloc(signatures, sizeof *wire_signatures);
+  require(!signatures || wire_signatures != NULL);
   for (uint32_t i = 0; i < signatures; i++) {
+    wire_signatures[i] = at;
     uint32_t parameters = vector(4);
     for (uint32_t j = 0; j < parameters; j++) {
       type();
@@ -285,13 +319,15 @@ static void scan(void) {
     zx_descriptors_dispose(&descriptors);
     require(0);
   }
-  uint32_t imports = vector(16);
-  for (uint32_t i = 0; i < imports; i++) {
-    index_of(texts);
-    index_of(texts);
-    index_of(texts);
-    index_of(signatures);
-  }
+  ZxCapabilities capabilities;
+  int capabilities_ok = zx_capabilities_read(
+      &capabilities, data, length, at, wire_texts, texts, wire_signatures, signatures);
+  at = capabilities.at;
+  imports = capabilities.count;
+  zx_capabilities_dispose(&capabilities);
+  free(wire_texts);
+  free(wire_signatures);
+  require(capabilities_ok);
   modules = vector(20);
   uint32_t *initializers = calloc(modules, sizeof *initializers);
   uint32_t *slots = calloc(modules, sizeof *slots);
@@ -340,8 +376,7 @@ static void scan(void) {
       uint32_t parameters = vector(4);
       s.parameters[s.block] = parameters;
       for (uint32_t k = 0; k < parameters; k++) {
-        type();
-        definition(&s);
+        definition(&s, type());
       }
       uint32_t operations = vector(4);
       require(operations > 0);
@@ -359,8 +394,10 @@ static void scan(void) {
     }
     for (uint32_t j = 0; j < s.used; j++) {
       SsaUse u = s.uses[j];
-      require(u.value < s.defined && zx_ssa_use(dom, s.blocks, s.definitions[u.value],
-                                                u.block, u.value, u.available));
+      require(u.value < s.defined &&
+              zx_ssa_use(dom, s.blocks, s.definitions[u.value].block, u.block, u.value,
+                         u.available));
+      require(u.type == UINT32_MAX || s.definitions[u.value].type == u.type);
     }
     free(dom);
     free(s.flow);

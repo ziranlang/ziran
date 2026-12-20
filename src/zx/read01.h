@@ -730,7 +730,8 @@ static void decode_op01(Decode01 *d, int last) {
     break;
   case ZX01_HOST_BIND:
     SHAPE(FN, 1);
-    require01(in, a[0] < d->import_count, "invalid host binding");
+    require01(in, zx_capability_reference(a[0], d->import_count, n, type),
+              "invalid host binding");
     out = emit01(d, d->imports[a[0]].op, 2);
     out[0] = v.slot = reg01(d);
     out[1] = d->imports[a[0]].name;
@@ -1481,6 +1482,7 @@ static void load01(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     p->mapped_size = in->length;
   }
   uint32_t text = vector01(in, 4);
+  ZxWireText *wire_texts = alloc(text, sizeof *wire_texts);
   Blob01 *blobs = NULL;
   uint32_t blob_count = 0;
   for (int pool = 0; pool < 2; pool++) {
@@ -1503,6 +1505,7 @@ static void load01(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
         blobs[i] = (Blob01){len, in->at};
         in->at += len;
       } else {
+        wire_texts[i] = (ZxWireText){in->data + in->at, len};
         v = zx_heap_value(r, ZX_STRING, len);
         for (uint32_t j = 0; j < len; j++) {
           uint16_t unit = in->data[in->at++];
@@ -1518,8 +1521,10 @@ static void load01(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
   }
   uint32_t ns = vector01(in, 12);
   Signature01 *sig = alloc(ns, sizeof *sig);
+  size_t *wire_signatures = alloc(ns, sizeof *wire_signatures);
   for (uint32_t i = 0; i < ns; i++) {
     Signature01 *s = &sig[i];
+    wire_signatures[i] = in->at;
     s->arity = vector01(in, 4);
     s->types = in->data + in->at;
     for (uint32_t k = 0; k < s->arity; k++) {
@@ -1557,29 +1562,25 @@ static void load01(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
   for (uint32_t i = 0; i < descriptors.words; i++) {
     p->descriptors[i] = zx_image_word(in->data + descriptors.begin + (size_t)i * 4);
   }
-  uint32_t import_count = vector01(in, 16);
-  Binding01 *imports = alloc(import_count, sizeof *imports);
-  uint32_t *operations = alloc(import_count, 6 * sizeof(uint32_t));
-  for (uint32_t i = 0; i < import_count; i++) {
-    ZxValue interface = p->strings[index01(in, text)];
-    uint32_t name = index01(in, text);
-    ZxValue abi = p->strings[index01(in, text)];
-    Signature01 signature = sig[index01(in, ns)];
-    int provider = 0;
-    int android = 0;
-    while (provider < 3 && !equal01(interface, zx01_interfaces[provider])) {
-      if (provider && equal01(interface, zx01_android_interfaces[provider])) {
-        android = 1;
-        break;
-      }
-      provider++;
-    }
-    require01(in, provider < 3 && equal01(abi, "1") && signature.pack == 1,
-              "unsupported host ABI");
-    name01(in, p, name, operations + 2 * (size_t)provider * import_count, import_count);
-    imports[i] = (Binding01){zx01_bindings[provider], name, android};
+  ZxCapabilities capabilities;
+  int capabilities_ok =
+      zx_capabilities_read(&capabilities, in->data, in->length, in->at, wire_texts,
+                           text, wire_signatures, ns);
+  in->at = capabilities.at;
+  free(wire_texts);
+  free(wire_signatures);
+  if (!capabilities_ok) {
+    const char *error = capabilities.error;
+    zx_capabilities_dispose(&capabilities);
+    zx_error("ZX01 %s at byte %zu", error, in->at);
   }
-  free(operations);
+  uint32_t import_count = capabilities.count;
+  Binding01 *imports = alloc(import_count, sizeof *imports);
+  for (uint32_t i = 0; i < import_count; i++) {
+    ZxCapability c = capabilities.imports[i];
+    imports[i] = (Binding01){zx01_bindings[c.provider], c.name, c.android};
+  }
+  zx_capabilities_dispose(&capabilities);
   if (layout) {
     layout->modules = in->at;
     zx_sha256_hex((const char *)in->data, in->length, layout->digest);

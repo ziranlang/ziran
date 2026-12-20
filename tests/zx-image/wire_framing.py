@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 from descriptor_fixtures import check as check_descriptors
 from ssa_fixtures import check as check_ssa
+from capability_fixtures import check as check_capabilities
+from memory_operand_fixtures import check as check_memory_operands
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -42,6 +44,8 @@ def main():
         assert not re.search(r'\b(?:zx_|ziran_)\w+', undefined)
         descriptor_cases = check_descriptors(executable, work, production=True)
         ssa_cases = check_ssa(executable, work, production=True)
+        capability_cases = check_capabilities(executable, work, production=True)
+        memory_operand_cases = check_memory_operands(executable, work, production=True)
         spec = (ROOT / 'docs/zx/image.md').read_text().split('## Reference vector', 1)[1]
         reference = bytes.fromhex(re.search(r'```hex\n(.*?)```', spec, re.S)[1])
         image = work / 'reference.zx'
@@ -122,7 +126,9 @@ def main():
         runner = work / 'memory.mjs'
         runner.write_text('import fs from "node:fs";\n'
                           'import {decode} from ' + json.dumps((ROOT / 'src/zx/format.ts').as_uri()) + ';\n'
+                          'import {installReader} from ' + json.dumps((ROOT / 'src/zx/reader.ts').as_uri()) + ';\n'
                           'import {Runtime} from ' + json.dumps((ROOT / 'src/platform/web/runtime.ts').as_uri()) + ';\n'
+                          'installReader(fs.readFileSync(' + json.dumps(str(ROOT / 'build/zx-reader.wasm')) + '));\n'
                           'await new Runtime(decode(fs.readFileSync(process.argv[2]))).start();\n')
         run('node', '--experimental-transform-types', runner, memory, env=env)
         # Include closure is evidence for the remaining split, not a runtime link.
@@ -130,10 +136,11 @@ def main():
         assert 'src/zx/wire.h' in dependencies
         assert 'src/zx/descriptors.h' in dependencies
         assert 'src/zx/ssa.h' in dependencies
+        assert 'src/zx/capabilities.h' in dependencies
         for forbidden in ('image.h', 'ops01.h', 'opcodes.h', 'guard_ids.h',
                           'instructions.def', 'runtime.h'):
             assert 'src/zx/' + forbidden not in dependencies, dependencies
-    print(f'PASS independent C99 wire framing: documented vector, {descriptor_cases} descriptor fixtures, {ssa_cases} SSA fixtures, {len(malformed)} malformed frames, {memory_cases} malformed memory shapes, saved C99/TS + core/TypeScript memory execution; ASan/UBSan; no runtime/compiler linkage')
+    print(f'PASS independent C99 wire framing: documented vector, {descriptor_cases} descriptor fixtures, {ssa_cases} SSA fixtures, {capability_cases} capability fixtures, {memory_operand_cases} memory operand fixtures, {len(malformed)} malformed frames, {memory_cases} malformed memory shapes, saved C99/TS + core/TypeScript memory execution; ASan/UBSan; no runtime/compiler linkage')
 
 
 if __name__ == '__main__':

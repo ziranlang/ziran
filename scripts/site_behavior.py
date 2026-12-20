@@ -166,6 +166,7 @@ def summary(suites):
         title += f'<small>{escape(suite["scope"])}</small>'
         delta = change_text(suite.get('comparison'), lambda text, key: link(name, text, key))
         title += f'<small>{delta}</small>'
+        title += f'<small>Saved checkout · <code>{suite["base"][:12]}</code></small>'
         rows.append(f'<tr><th scope="row">{title}</th>{"".join(cells)}'
                     f'<td data-label="Local run">{suite["measured"][:10]}</td></tr>')
     return f'''<div class="table-wrap"><table class="behavior-summary" aria-label="Behavior profiles">
@@ -184,6 +185,8 @@ def render(suites, write_page):
     digest = sha256(REPORT.read_bytes()).hexdigest()[:12]
     content = f'''<section id="behavior">
         <h1>Behavior checks</h1>
+        <p>Saved profiles measure behavior on their recorded targets. Current frontend and
+          portable module support is unverified. <a href="/coverage/method">Read the method</a></p>
         <details><summary>Measurement details</summary>
           <p>A pass requires every recorded target to pass. Missing results are unresolved unless a target fails. Profiles may overlap.</p>
         </details>

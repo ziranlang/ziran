@@ -7,9 +7,24 @@
   </p>
   <h2>Compatibility and C99 modules</h2>
   <p>
-    The overview groups compatibility targets into languages, frameworks, libraries, web
-    standards and platform APIs. They share C99 implementations compiled to ZX. The
-    <a href="/modules">module inventory</a> lists the reusable implementation modules.
+    A passing example shows what the recorded runtime did for that input. A legacy
+    runtime can supply the behavior. Even a pass on the portable interpreter leaves
+    frontend lowering and C99 module ownership unverified. To establish those, inspect
+    the generated ZX image and verify which adapter and module executed. The
+    <a href="/modules">module inventory</a> lists implementations separately.
+  </p>
+  <p>
+    A stale run has at least one missing or changed source input at page generation.
+    Saved runs describe only the listed checkout and local changes. Compiler and runner
+    identifiers are SHA-256 prefixes from the measurement. An unavailable hash means the
+    report cannot establish that tool’s identity. The input list and frozen artifact
+    hashes are available in each report where recorded.
+  </p>
+  <p>
+    A correct rejection can satisfy a negative test. Backend tables count rejections
+    separately from passes, even for older reports that combined them. Unresolved checks
+    receive no passing credit. The TypeScript diagnostic profile has its own
+    <a href="/coverage/behavior">measurement date and evidence</a>.
   </p>
   <p>
     <a href="/coverage/android">Android Java APIs</a> measure constant field access
@@ -35,11 +50,11 @@
   </p>
   <p>
     The <a href="/coverage/python">Python report</a> counts Python 3.13 grammar
-    alternatives, builtins, standard library module names, Tkinter and ttk exports,
-    and selected packages. Each row requires matching output for every listed example
-    on the ZX interpreter and native executable. Non-GUI examples must also match on
-    the portable interpreter. Unexercised names remain untested. Passing an example
-    covers only the operations and inputs it uses.
+    alternatives, builtins, standard library module names, Tkinter and ttk exports, and
+    selected packages. Each row requires matching output for every listed example on the
+    ZX interpreter and native executable. Non-GUI examples must also match on the
+    portable interpreter. Unexercised names remain untested. Passing an example covers
+    only the operations and inputs it uses.
   </p>
   <p>
     The <a href="/coverage/java">Java report</a> counts the most specific sections of
@@ -83,18 +98,21 @@
     The inventory retains reserved numbers.
   </p>
   <p>
-    <a href="/coverage/csv">CSV</a> and <a href="/coverage/tsv">TSV</a> measure
-    selected constraints from <a href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2">RFC 4180 §2</a>
-    and the <a href="https://www.iana.org/assignments/media-types/text/tab-separated-values">IANA TSV registration</a>.
-    The shared CSV module parses and writes these profiles directly.
+    <a href="/coverage/csv">CSV</a> and <a href="/coverage/tsv">TSV</a> measure selected
+    constraints from
+    <a href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2">RFC 4180 §2</a> and
+    the
+    <a href="https://www.iana.org/assignments/media-types/text/tab-separated-values"
+      >IANA TSV registration</a
+    >. The shared CSV module parses and writes these profiles directly.
   </p>
   <p>
     <a href="/coverage/gnumeric">Gnumeric XML</a>, <a href="/coverage/ods">ODS</a> and
-    <a href="/coverage/xlsx">XLSX</a> measure selected file properties on Linux.
-    Each inventory links to the Gnumeric v10 schema, OpenDocument 1.2 clauses or
-    ECMA-376 fifth edition. A ZX client imports independently authored files.
-    Separate readers inspect XML and package entries exported from new documents.
-    Each property counts once per direction. XLSX export remains untested.
+    <a href="/coverage/xlsx">XLSX</a> measure selected file properties on Linux. Each
+    inventory links to the Gnumeric v10 schema, OpenDocument 1.2 clauses or ECMA-376
+    fifth edition. A ZX client imports independently authored files. Separate readers
+    inspect XML and package entries exported from new documents. Each property counts
+    once per direction. XLSX export remains untested.
   </p>
   <p>
     The <a href="/coverage/marked">Marked suite</a> compares the C, TypeScript and Lua

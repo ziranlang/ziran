@@ -17,6 +17,7 @@ from string import Template
 from urllib.parse import urljoin
 
 import coverage_evidence as evidence_ui
+import coverage_validation as validation
 from coverage_provenance import HISTORICAL_COMPILER, original_input, published_inputs
 import site_behavior
 import site_linux
@@ -274,7 +275,6 @@ def render(refresh_all=True, *, seed_history=False):
         if assigned != reports.keys() or not mapping.keys() <= SUITES.keys() | {'sdk'}:
             raise ValueError(f'Check coverage card assignments for {assigned ^ reports.keys()}')
     catalog = {}
-    counts = {}
     for name in SUITES:
         if not (SITE / 'coverage' / f'{name}.html').is_file():
             continue
@@ -283,20 +283,18 @@ def render(refresh_all=True, *, seed_history=False):
         if seed_history and 'comparison' not in measured:
             evidence_ui.previous_run(name, suite, measured, git)
         catalog[name] = catalog_suite_card(name, suite)
-        counts[name] = catalog_counts(name, suite)
         if refresh_all:
             write_suite(name, suite, measured)
     for key, label, report in site_compatibility.export_reports():
         catalog[key] = catalog_export_card(key, label, report)
-        counts[key] = (len(report['exposed']), report['missing'], 0)
     for key, label, total, scope, reference in site_compatibility.platform_inventories():
         platform_card = partial(scorecard, reference=card_reference(label, *reference))
         tag_anchor = reference_tag_anchor(key, reference[1], f'{label} {reference[0]}')
         blob = ' '.join((key, label, GROUPS['system'][0], REFERENCE_TAGS[key], scope))
         if key == 'android':
             report = site_android.read_report()
-            counts[key] = (report['verified'], report['failed'], report['untested'])
-            catalog[key] = catalog_card(key, label, counts[key], tag_anchor=tag_anchor,
+            counts = (report['verified'], report['failed'], report['untested'])
+            catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
                                         category=GROUPS['system'][0], scope=scope,
                                         url='/coverage/android',
                                         link=lambda state, text: f'<a href="/coverage/android?state={state}#android-features">{text}</a>',
@@ -306,8 +304,8 @@ def render(refresh_all=True, *, seed_history=False):
                        {'android_report': '/assets/android-coverage.json?v=' + hashlib.sha256(site_android.REPORT.read_bytes()).hexdigest()[:12]})
         elif key == 'linux':
             report = site_linux.read_report()
-            counts[key] = (report['verified'], report['failed'], report['untested'])
-            catalog[key] = catalog_card(key, label, counts[key], tag_anchor=tag_anchor,
+            counts = (report['verified'], report['failed'], report['untested'])
+            catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
                                         category=GROUPS['system'][0], scope=scope,
                                         url='/coverage/linux',
                                         link=lambda state, text: f'<a href="/coverage/linux?state={state}#linux-features">{text}</a>',
@@ -317,8 +315,8 @@ def render(refresh_all=True, *, seed_history=False):
                        site_linux.content(report, platform_card, explorer),
                        {'linux': suite, 'measurements': {'linux': {}}, 'groups': evidence_ui.groups('linux', suite, {})})
         else:
-            counts[key] = (0, 0, total)
-            catalog[key] = catalog_card(key, label, counts[key], tag_anchor=tag_anchor,
+            counts = (0, 0, total)
+            catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
                                         category=GROUPS['system'][0], scope=scope, blob=blob)
 
     order = [key for _, names in GROUPS.values() for key in names]
@@ -327,7 +325,7 @@ def render(refresh_all=True, *, seed_history=False):
     write_page('', 'Compatibility coverage',
                'Capabilities grouped by function, with results per upstream reference '
                'and runnable examples in six languages.',
-               catalog_page(catalog, counts), catalog_head=CATALOG_STYLES)
+               catalog_page(catalog), catalog_head=CATALOG_STYLES)
     if refresh_all:
         site_behavior.render(profiles, write_page)
         write_page('method', 'Measurement details',
@@ -409,7 +407,7 @@ def python_library_sources():
 
 def capture(name):
     paths = {"Makefile", "package.json", "package-lock.json", "ziran",
-             "tests/coverage/run.ts", "tests/coverage/compiler.ts",
+             "tests/coverage/run.ts", "tests/coverage/compiler.ts", "tests/coverage/scoring.ts",
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
              "scripts/site_coverage.py", "modules/crypto/sha256.h"}
     directories = [f"tests/coverage/{name}"]
@@ -1292,13 +1290,21 @@ def catalog_suite_card(name, suite):
     url, version = suite_reference_target(name, suite)
     tag_anchor = reference_tag_anchor(name, url, f'{label} {version}')
     counts = catalog_counts(name, suite)
-    scope = 'Diagnostics' if name == 'typescript' else SUITES[name][1]
+    scope = 'Saved diagnostics' if name == 'typescript' else SUITES[name][1]
+    if name == 'javascript':
+        eligible, excluded = validation.corpus_counts(suite)
+        scope = f'Test262 · {eligible:,} of {eligible + excluded:,} eligible'
+
+    def result_link(state, text):
+        if name == 'typescript':
+            return site_behavior.link('diagnostics', text, 'unresolved' if state == 'untested' else state)
+        return evidence_ui.link(name, text, state=state)
+
     blob = ' '.join((name, label, GROUPS[category][0], REFERENCE_TAGS[name], scope))
     return catalog_card(name, label, counts, tag_anchor=tag_anchor,
                         category=GROUPS[category][0], scope=scope,
                         url=f'/coverage/{name}', examples=examples_link(name),
-                        link=lambda state, text: evidence_ui.link(name, text, state=state),
-                        blob=blob)
+                        link=result_link, blob=blob)
 
 
 def catalog_counts(name, suite):
@@ -1336,11 +1342,8 @@ def catalog_export_card(name, label, report):
                         popover=popup, blob=blob)
 
 
-def catalog_page(catalog, counts):
+def catalog_page(catalog):
     entries = len(catalog)
-    total = sum(sum(value) for value in counts.values())
-    passed = sum(value[0] for value in counts.values())
-    percent = f'{round(100 * passed / total, 1):g}' if total else '0'
     references = sorted({REFERENCE_TAGS[key] for key in catalog})
     reference_options = ''.join(f'<option>{escape(tag)}</option>' for tag in references)
     category_chips = ['<button type="button" class="chip active" data-category="">All</button>']
@@ -1369,12 +1372,12 @@ def catalog_page(catalog, counts):
     return (f'<header class="catalog-hero">\n'
             f'  <div>\n    <p class="eyebrow">Ziran SDK</p>\n'
             f'    <h1>Compatibility coverage</h1>\n'
-            f'    <p class="catalog-lead">Capabilities grouped by what they do. Each entry '
-            f'keeps its upstream reference, its results and a link to runnable examples '
-            f'in six languages.</p>\n  </div>\n'
+            f'    <p class="catalog-lead">Saved results include behavior checks and export inventories. '
+            f'Legacy runtimes can pass these checks. Portable frontend and module support '
+            f'remains unverified. <a href="/coverage/method">How to read results</a></p>\n  </div>\n'
             f'  <div class="catalog-panel">\n    <div class="catalog-stats">\n'
             f'      <div><strong>{entries}</strong><span>entries</span></div>\n'
-            f'      <div><strong>{percent}%</strong><span>passing</span></div>\n'
+            f'      <div><strong>{len(GROUPS)}</strong><span>categories</span></div>\n'
             f'      <div><strong>{len(references)}</strong><span>references</span></div>\n'
             f'    </div>\n  </div>\n</header>\n'
             f'<section class="catalog-bar" aria-label="Filter capabilities">\n'
@@ -1411,9 +1414,9 @@ def explorer(name, suite, measured, *, label=None, units=None):
     depth = (f'<label>Case coverage<select id="{name}-depth"><option value="all">All cases</option>'
              f'{depth_options}</select></label>') if depth_options else ''
     outcomes = ''
-    for key, counts in suite['summary'].get('backends', {}).items():
-        for state, field in [('pass', 'passed'), ('fail', 'failed')]:
-            if counts[field]:
+    for key, counts in validation.backends(suite).items():
+        for state, field in validation.OUTCOMES:
+            if counts.get(field):
                 outcomes += f'<option value="{escape(key)}:{state}">{escape(key)} · {field}</option>'
     label = label or SUITES[name][0]
     units = units or ("eligible Test262 files" if name == "javascript" else "inventory features")
@@ -1664,7 +1667,6 @@ def section(name, suite, measured):
     if "recognition" in suite:
         r = suite["recognition"]
         recognition = f'''<h3>Property recognition · {r['recognized']} / {r['total']}</h3><p>{r['percent']:g}% of property names have implementation branches. Partial value support counts as recognized; this does not measure rendering or complete value grammars.</p><details><summary>Recognized property names</summary><p><code>{escape(', '.join(r['names']))}</code></p></details>'''
-    backends = suite["summary"].get("backends", {})
     backend_names = {}
     backend_label = "Backend"
     if name in SPREADSHEET_FORMATS:
@@ -1703,8 +1705,7 @@ def section(name, suite, measured):
             for runtime, title in (("zx", "ZX"), ("portable", "Portable"),
                                    ("native", "Native"), ("native-dom", "Native DOM host")):
                 backend_names[f"{frontend}/{runtime}"] = f"{language} · {title}"
-    backend_rows = "".join(f'<tr><th scope="row">{escape(backend_names.get(k, k))}</th><td>{evidence_ui.count(name, v["passed"], outcome=k + ":pass")}</td><td>{evidence_ui.count(name, v["failed"], outcome=k + ":fail")}</td></tr>' for k, v in backends.items())
-    backend_table = f'<h3>Execution backends</h3><div class="table-wrap"><table aria-label="{label} backend results"><thead><tr><th scope="col">{backend_label}</th><th scope="col">Passed</th><th scope="col">Failed</th></tr></thead><tbody>{backend_rows}</tbody></table></div>' if backends else ""
+    backend_table = validation.backend_table(suite, backend_names, backend_label, label, evidence_ui.count)
     evidence = []
     for item in measured.get("inputs", []):
         # Link retired source files to their captured directory, never to the current compiler.
@@ -1825,6 +1826,7 @@ def section(name, suite, measured):
       <div class="suite-overview">
         <div>
           <h1 id="{name}-title">{title}</h1>
+          {validation.provenance(suite, measured)}
           <p><strong>{s['tested_features']:,} / {s['features']:,} {units} exercised.</strong> {s['passed']:,} / {s['cases']:,} cases passed, {s['failed']:,} failed{unresolved}.</p>
           {format_scope}<nav class="report-links" aria-label="{label} evidence">
             <a href="#{name}-features">Search inventory</a>
@@ -1928,15 +1930,7 @@ def update(report_path, inputs_path=None):
     if frozen is not None:
         if frozen != baseline:
             raise ValueError("Provided inputs differ from the validated frozen capture")
-    else:
-        if report["commit"] != baseline["commit"]:
-            raise ValueError("Report checkout base differs from captured input base")
-        current = {x["path"]: x["sha256"] for x in capture(name)["inputs"]}
-        recorded = {x["path"]: x["sha256"] for x in baseline["inputs"]}
-        changed = sorted(path for path in current.keys() | recorded.keys()
-                         if current.get(path) != recorded.get(path))
-        if changed:
-            raise ValueError(f"Inputs changed during/after measurement; rerun: {changed}")
+    validation.validate(report, suite, baseline, capture(name))
     measured = {**baseline, "generated_at": report["generated_at"]}
     if frozen is not None:
         measured["freeze"] = {key: value for key, value in suite["measurement"].items() if key != "capture"}

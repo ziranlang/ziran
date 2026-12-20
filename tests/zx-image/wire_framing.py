@@ -7,6 +7,7 @@ import re
 import struct
 import subprocess
 import tempfile
+from descriptor_fixtures import check as check_descriptors
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -33,6 +34,7 @@ def main():
         # This consumer has no libzx, compiler, context or host-provider linkage.
         undefined = run('nm', '-u', executable, env=env)
         assert not re.search(r'\b(?:zx_|ziran_)\w+', undefined)
+        descriptor_cases = check_descriptors(executable, work, production=True)
         spec = (ROOT / 'docs/zx/image.md').read_text().split('## Reference vector', 1)[1]
         reference = bytes.fromhex(re.search(r'```hex\n(.*?)```', spec, re.S)[1])
         image = work / 'reference.zx'
@@ -119,10 +121,11 @@ def main():
         # Include closure is evidence for the remaining split, not a runtime link.
         dependencies = run(cc, '-std=c99', '-Isrc', '-MM', 'tests/zx-image/wire-framing.c', env=env)
         assert 'src/zx/wire.h' in dependencies
+        assert 'src/zx/descriptors.h' in dependencies
         for forbidden in ('image.h', 'ops01.h', 'opcodes.h', 'guard_ids.h',
                           'instructions.def', 'runtime.h'):
             assert 'src/zx/' + forbidden not in dependencies, dependencies
-    print(f'PASS independent C99 wire framing: documented vector, {len(malformed)} malformed frames, {memory_cases} malformed memory shapes, saved C99/TS + core/TypeScript memory execution; ASan/UBSan; no runtime/compiler linkage')
+    print(f'PASS independent C99 wire framing: documented vector, {descriptor_cases} descriptor fixtures, {len(malformed)} malformed frames, {memory_cases} malformed memory shapes, saved C99/TS + core/TypeScript memory execution; ASan/UBSan; no runtime/compiler linkage')
 
 
 if __name__ == '__main__':

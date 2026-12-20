@@ -1,6 +1,7 @@
 /* Included by load.c. Decode to the common execution IR only after checking
  * each typed operation. No wire bytes are reinterpreted as host structs. */
 #include "ops01.h"
+#include "descriptors.h"
 #include "sha256.h"
 
 typedef struct {
@@ -1624,138 +1625,21 @@ static void load01(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
                    zx_image_word(s->types) == ZX01_DYN && s->result == ZX01_DYN),
               "invalid function signature");
   }
-  /* Rev 2 carries the public type descriptor table between the signature
-     and import tables. Entries are self-delimiting by tag; an entry's
-     index is its word offset, and children always precede their parents. */
-  if (rev >= ZX_IMAGE_REV_TYPES) {
-    uint32_t entries = vector01(in, 8), capacity = 0, words = 0;
-    uint32_t *desc = NULL;
-    for (uint32_t i = 0; i < entries; i++) {
-      uint32_t tag_at = words, tag = word(in);
-      require01(in, !(tag >> 16), "reserved descriptor bits");
-      if (words == capacity) {
-        desc = grow01(desc, &capacity, sizeof *desc);
-      }
-      desc[words++] = tag;
-      uint32_t tag_id = tag & 0xffffu;
-      if (tag_id == ZX_TYPE_SCALAR) {
-        uint32_t kind = word(in);
-        require01(in, kind <= ZX_TYPE_TOP, "invalid descriptor kind");
-        if (words == capacity) {
-          desc = grow01(desc, &capacity, sizeof *desc);
-        }
-        desc[words++] = kind;
-      } else if (tag_id == ZX_TYPE_ARRAY) {
-        uint32_t element = word(in);
-        require01(in, element < tag_at, "invalid descriptor element");
-        if (words == capacity) {
-          desc = grow01(desc, &capacity, sizeof *desc);
-        }
-        desc[words++] = element;
-      } else if (tag_id == ZX_TYPE_OBJECT) {
-        uint32_t name = word(in), count = word(in);
-        require01(in, name == UINT32_MAX || name < p->string_count,
-                  "invalid record name");
-        require01(in, count <= (in->length - in->at) / 12, "invalid record fields");
-        while (words + 2 > capacity) {
-          desc = grow01(desc, &capacity, sizeof *desc);
-        }
-        desc[words++] = name;
-        desc[words++] = count;
-        for (uint32_t k = 0; k < count; k++) {
-          uint32_t field = word(in), ref = word(in), flags = word(in);
-          require01(in, field < p->string_count, "invalid field name");
-          require01(in, ref < tag_at, "invalid field descriptor");
-          /* Record fields carry optional (bit 0) and readonly (bit 1). */
-          require01(in, (flags & ~3u) == 0, "invalid field flags");
-          while (words + 3 > capacity) {
-            desc = grow01(desc, &capacity, sizeof *desc);
-          }
-          desc[words++] = field;
-          desc[words++] = ref;
-          desc[words++] = flags;
-        }
-      } else if (tag_id == ZX_TYPE_FUNCTION) {
-        uint32_t count = word(in);
-        /* Every parameter plus the result and flags words must still fit. */
-        require01(in, count + 2 <= (in->length - in->at) / 4,
-                  "invalid parameter count");
-        if (words == capacity) {
-          desc = grow01(desc, &capacity, sizeof *desc);
-        }
-        desc[words++] = count;
-        for (uint32_t k = 0; k < count + 1; k++) {
-          uint32_t ref = word(in);
-          require01(in, ref < tag_at, "invalid function descriptor");
-          if (words == capacity) {
-            desc = grow01(desc, &capacity, sizeof *desc);
-          }
-          desc[words++] = ref;
-        }
-        uint32_t flags = word(in);
-        require01(in, (flags & ~0x13u) == 0, "invalid function flags");
-        if (words == capacity) {
-          desc = grow01(desc, &capacity, sizeof *desc);
-        }
-        desc[words++] = flags;
-        if (flags & ZX_TYPE_FN_PARAM_FLAGS) {
-          /* The optional-parameter mask rides behind the flags word and
-             belongs to the same descriptor entry: the bind pass reads it
-             right after the flags to place the first optional parameter. */
-          uint32_t param_flags = word(in);
-          require01(in, param_flags < (1u << count), "invalid parameter flags");
-          if (words == capacity) {
-            desc = grow01(desc, &capacity, sizeof *desc);
-          }
-          desc[words++] = param_flags;
-        }
-      } else if (tag_id == ZX_TYPE_UNION) {
-        uint32_t count = word(in);
-        require01(in, count <= (in->length - in->at) / 4, "invalid union members");
-        if (words == capacity) {
-          desc = grow01(desc, &capacity, sizeof *desc);
-        }
-        desc[words++] = count;
-        for (uint32_t k = 0; k < count; k++) {
-          uint32_t member = word(in);
-          require01(in, member < tag_at, "invalid union member");
-          if (words == capacity) {
-            desc = grow01(desc, &capacity, sizeof *desc);
-          }
-          desc[words++] = member;
-        }
-      } else if (tag_id == ZX_TYPE_NAMED) {
-        uint32_t name = word(in);
-        require01(in, name < p->string_count, "invalid named type");
-        if (words == capacity) {
-          desc = grow01(desc, &capacity, sizeof *desc);
-        }
-        desc[words++] = name;
-      } else if (tag_id == ZX_TYPE_ALIAS) {
-        uint32_t name = word(in), target = word(in);
-        require01(in, name < p->string_count, "invalid alias name");
-        require01(in, target < tag_at, "invalid alias target");
-        if (words + 2 > capacity) {
-          desc = grow01(desc, &capacity, sizeof *desc);
-        }
-        desc[words++] = name;
-        desc[words++] = target;
-      } else if (tag_id == ZX_TYPE_LITERAL) {
-        uint32_t kind = word(in), value = word(in);
-        require01(in, kind >= 1 && kind <= 3, "invalid literal kind");
-        require01(in, value < p->string_count, "invalid literal value");
-        if (words + 2 > capacity) {
-          desc = grow01(desc, &capacity, sizeof *desc);
-        }
-        desc[words++] = kind;
-        desc[words++] = value;
-      } else {
-        require01(in, 0, "invalid descriptor tag");
-      }
-    }
-    p->descriptor_count = entries;
-    p->descriptor_words = words;
-    p->descriptors = desc;
+  ZxDescriptors descriptors;
+  int descriptors_ok =
+      zx_descriptors_read(&descriptors, in->data, in->length, in->at, rev, text);
+  in->at = descriptors.at;
+  if (!descriptors_ok) {
+    const char *error = descriptors.error;
+    zx_descriptors_dispose(&descriptors);
+    zx_error("ZX01 %s at byte %zu", error, in->at);
+  }
+  p->descriptor_count = descriptors.count;
+  p->descriptor_words = descriptors.words;
+  p->descriptors =
+      descriptors.words ? alloc(descriptors.words, sizeof *p->descriptors) : NULL;
+  for (uint32_t i = 0; i < descriptors.words; i++) {
+    p->descriptors[i] = zx_image_word(in->data + descriptors.begin + (size_t)i * 4);
   }
   uint32_t import_count = vector01(in, 16);
   Binding01 *imports = alloc(import_count, sizeof *imports);
@@ -1827,18 +1711,15 @@ static void load01(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
       name01(in, p, e->name, names, m->export_count);
       e->slot = index01(in, m->slots);
       e->type = 255;
-      if (rev >= ZX_IMAGE_REV_TYPES) {
-        uint32_t w = word(in);
-        require01(in, w == UINT32_MAX || w < p->descriptor_words,
-                  "invalid export descriptor");
-        e->descriptor = w;
-      } else {
-        require01(in, word(in) == UINT32_MAX, "unsupported typed export");
-        e->descriptor = UINT32_MAX;
-      }
+      uint32_t w = word(in);
+      require01(in, zx_descriptors_export(&descriptors, rev, w),
+                rev == ZX_IMAGE_VERSION ? "unsupported typed export"
+                                        : "invalid export descriptor");
+      e->descriptor = w;
     }
     free(names);
   }
+  zx_descriptors_dispose(&descriptors);
   free(identities);
   if (layout) {
     layout->functions = in->at;

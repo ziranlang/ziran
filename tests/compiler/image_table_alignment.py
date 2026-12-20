@@ -31,7 +31,10 @@ TYPED_APP = ('import { shape } from "./lib";\n'
              '  throw new Error("bad shape");\n'
              '}\n'
              'export default null;\n')
-UNTYPED_APP = "const started = 1;\nif (started !== 1) {\n  throw new Error(\"bad\");\n}\n"
+# TypeScript now imports the typed Math compatibility module even for an
+# empty entry. Use a C99 library with no exports for the descriptor-free
+# program; keep the revision-1 assertion strict rather than hiding that table.
+UNTYPED_APP = "static void zx_module_init(void) {}\n"
 
 
 def fail(message):
@@ -112,8 +115,8 @@ def main():
 
         untyped = Path(temporary) / "untyped"
         untyped.mkdir()
-        (untyped / "main.ts").write_text(UNTYPED_APP)
-        data = encode(untyped, "main.ts", untyped / "app.zx")
+        (untyped / "main.c").write_text(UNTYPED_APP)
+        data = encode(untyped, "main.c", untyped / "app.zx")
         if revision(data) != 1:
             fail("an image with no descriptor words must declare revision 1; "
                  "a rev-2 header without a table misleads readers that skip "

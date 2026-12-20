@@ -69,6 +69,29 @@ one word. Forward table references are allowed and checked after decoding.
 
 - An export is `text name, global slot, descriptor?`. Revision 1 requires `none` in the third word. Revision 2 stores a descriptor word offset or `none` for an untyped export. Editor declarations derive from those descriptors.
 - An object descriptor has tag `2`, a text name or `none`, and a vector of fields. Each field contains a text name, the word offset of an earlier descriptor, and flags. Bit 0 marks an optional field and bit 1 marks a read-only field. Readers reject every other bit.
+
+Public descriptor tags occupy the low 16 bits; the high 16 bits must be zero.
+Offsets count words from the first descriptor tag, excluding the table count.
+Every child reference must name the start of a completed earlier record, never
+an interior word, itself, a later record or `none`. Export references may name
+any record start in the completed table, or `none`.
+
+| Tag | Words after tag |
+| --- | --- |
+| 0 scalar | kind, in the existing public value-kind range 0 through 15 |
+| 1 array | child descriptor offset |
+| 2 object | text name or `none`, field count, then `(text name, child offset, flags)` per field |
+| 3 function | parameter count, child offset per parameter, result child offset, flags, optional mask if flag `0x10` is set |
+| 4 union | member count, child offset per member |
+| 5 named | text name |
+| 6 alias | text name, target child offset |
+| 7 literal | kind (`1` number, `2` boolean, `3` string), text index of exact spelling |
+
+Function flags permit only bits 0, 1 and 4. The optional mask uses bit `i` for
+parameter `i`; bits beyond the parameter count must be zero. The mask remains
+one word for arities of 32 or greater; no extra mask words are implied.
+Descriptor text references use the text pool, excluding the bytes pool.
+
 - A binding is `text name, value`. Names at a location describe the visible bindings until the next location in that block. Lines and columns start at one, columns count UTF-16 units. Locations sort by unique `(function, block, instruction)`. Keep binding data when required by reflection or the debug library. Files use reproducible module-relative names.
 - Deduplicate identical text, bytes and signatures. Preserve UTF-16 units exactly. Identity, import and export names are nonempty and contain no NUL. Require unique module identities, export names within a module and import triples. String equality uses exact code units. Do not normalize names at load time.
 - Modules are in initialization order. Link dependency components before their importers. Within a cycle use source dependency order in depth-first postorder, starting at root, visiting a module once. Emit only reachable modules. Allocate all slots before initialization. A read of an uninitialized slot traps unless the frontend has explicitly initialized it to a language value. The root may be a library with neither entry. A present entry references a callable export. Launch arguments and UI entry behavior follow the existing host interfaces.

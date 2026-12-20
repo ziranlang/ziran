@@ -83,7 +83,7 @@
     <h1>ZX01 specification</h1>
     <p>Explore a <code>.zx</code> file, compare machines or look up the rules.</p>
   </div>
-<div class="zx-tools"><nav class="zx-route" aria-label="Specification tabs"><a id="tab-walk" href="#walk" aria-controls="panel-walk">Explore</a><a id="tab-guide" href="#guide" aria-controls="panel-guide">Guide</a><a id="tab-compare" href="#compare" aria-controls="panel-compare">Compare</a><a id="tab-image" href="#image" aria-controls="panel-image">Rules</a><a id="tab-reference" href="#reference" aria-controls="panel-reference">Reference</a><a id="tab-audit" href="#audit" aria-controls="panel-audit">Appendix</a></nav><details class="zx-index"><summary aria-label="Contents and search"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Contents and search</span></summary><input type="search" aria-label="Search the specification" placeholder="Try padding or signature"><p role="status"></p><nav class="zx-contents" aria-label="Specification sections"><a href="#layout">SDK examples</a><a class="level-1" href="#walk">Inside library.zx</a><a class="level-2" href="#execution">How the library loads</a><a class="level-1" href="#guide-open-a-zx01-file-one-step-at-a-time">Open a ZX01 file, one step at a time</a><a class="level-2" href="#guide-your-first-file">Your first file</a><a class="level-2" href="#guide-a-word-is-four-bytes">A word is four bytes</a><a class="level-2" href="#guide-walk-through-the-whole-box">Walk through the whole box</a><a class="level-2" href="#guide-how-an-instruction-fits-together">How an instruction fits together</a><a class="level-2" href="#guide-try-a-tiny-calculation">Try a tiny calculation</a><a class="level-2" href="#guide-follow-a-path-through-blocks">Follow a path through blocks</a><a class="level-2" href="#guide-names-types-and-host-connections">Names, types and host connections</a><a class="level-2" href="#guide-why-does-the-same-name-keep-coming-back">Why does the same name keep coming back?</a><a class="level-2" href="#guide-when-a-file-is-wrong">When a file is wrong</a><a class="level-2" href="#guide-small-glossary">Small glossary</a><a class="level-2" href="#guide-choose-your-next-page">Choose your next page</a><a class="level-1" href="#compare-one-addition-six-machines">One addition, six machines</a><a class="level-2" href="#compare-inside-the-zx01-add">Inside the ZX01 add</a><a class="level-2" href="#compare-zx01-and-dis">ZX01 and Dis</a><a class="level-2" href="#compare-zx01-and-uxn">ZX01 and Uxn</a><a class="level-2" href="#compare-zx01-and-webassembly">ZX01 and WebAssembly</a><a class="level-2" href="#compare-zx01-and-the-jvm">ZX01 and the JVM</a><a class="level-2" href="#compare-zx01-and-lua-54">ZX01 and Lua 5.4</a><a class="level-2" href="#compare-what-to-simplify-first">What to simplify first</a><a class="level-1" href="#image-zx-portable-image-and-instruction-set">ZX portable image and instruction set</a><a class="level-2" href="#image-scope-and-compatibility">Scope and compatibility</a><a class="level-2" href="#image-encoding">Encoding</a><a class="level-2" href="#image-types-storage-and-control-flow">Types, storage and control flow</a><a class="level-3" href="#image-core-operations">Core operations</a><a class="level-3" href="#image-terminators">Terminators</a><a class="level-3" href="#image-numeric-and-memory-rules">Numeric and memory rules</a><a class="level-3" href="#image-effects-and-code-motion">Effects and code motion</a><a class="level-2" href="#image-current-compatibility-operations-and-extraction-debt">Current compatibility operations and extraction debt</a><a class="level-2" href="#image-current-reader-profile">Current reader profile</a><a class="level-2" href="#image-verification-and-errors">Verification and errors</a><a class="level-2" href="#image-exact-intrinsic-result-types">Exact intrinsic result types</a><a class="level-2" href="#image-reference-vector">Reference vector</a><a class="level-1" href="#reference-zx01-reader-reference">ZX01 reader reference</a><a class="level-2" href="#reference-opcode-index">Opcode index</a><a class="level-2" href="#reference-compatibility-frame-index">Compatibility frame index</a><a class="level-2" href="#reference-rejection-diagnostics">Rejection diagnostics</a><a class="level-2" href="#reference-exact-reader-algorithms">Exact reader algorithms</a><a class="level-3" href="#reference-builtin_idsh">builtin_ids.h</a><a class="level-3" href="#reference-capabilitiesh">capabilities.h</a><a class="level-3" href="#reference-descriptorsh">descriptors.h</a><a class="level-3" href="#reference-intrinsics01h">intrinsics01.h</a><a class="level-3" href="#reference-signaturesh">signatures.h</a><a class="level-3" href="#reference-ssah">ssa.h</a><a class="level-3" href="#reference-wireh">wire.h</a><a class="level-3" href="#reference-wire-framingc">wire-framing.c</a><a class="level-1" href="#audit-zx01-completeness-and-evidence">ZX01 completeness and evidence</a><a class="level-2" href="#audit-one-authority-for-each-fact">One authority for each fact</a><a class="level-2" href="#audit-findings-reconciled-in-this-milestone">Findings reconciled in this milestone</a><a class="level-2" href="#audit-remaining-implementation-gaps">Remaining implementation gaps</a><a class="level-2" href="#audit-what-a-compatible-runtime-must-demonstrate">What a compatible runtime must demonstrate</a><a class="level-2" href="#audit-decisions-before-a-permanent-standard">Decisions before a permanent standard</a><a class="level-2" href="#audit-repeatable-evidence">Repeatable evidence</a><a class="level-1" href="#integration-reader-source-and-verification-contract">Reader source and verification contract</a><a class="level-2" href="#integration-stable-inputs">Stable inputs</a><a class="level-2" href="#integration-markdown-and-assets">Markdown and assets</a><a class="level-2" href="#integration-reproduce-and-verify">Reproduce and verify</a><a class="level-2" href="#integration-authoring-boundary">Authoring boundary</a><a class="level-1" href="#library-layout-every-word-in-the-first-library">Every word in the first library</a></nav></details><button id="zx-print" type="button" aria-label="Print or save PDF" title="Print or save PDF" aria-haspopup="dialog">
+<div class="zx-tools"><nav class="zx-route" aria-label="Specification tabs"><a id="tab-walk" href="#walk" aria-controls="panel-walk">Explore</a><a id="tab-guide" href="#guide" aria-controls="panel-guide">Guide</a><a id="tab-compare" href="#compare" aria-controls="panel-compare">Compare</a><a id="tab-image" href="#image" aria-controls="panel-image">Rules</a><a id="tab-reference" href="#reference" aria-controls="panel-reference">Reference</a><a id="tab-audit" href="#audit" aria-controls="panel-audit">Appendix</a></nav><details class="zx-index"><summary aria-label="Contents and search"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Contents and search</span></summary><input type="search" aria-label="Search the specification" placeholder="Try padding or signature"><p role="status"></p><nav class="zx-contents" aria-label="Specification sections"><a href="#layout">SDK examples</a><a class="level-1" href="#walk">Inside library.zx</a><a class="level-2" href="#execution">How the library loads</a><a class="level-1" href="#guide-open-a-zx01-file-one-step-at-a-time">Open a ZX01 file, one step at a time</a><a class="level-2" href="#guide-your-first-file">Your first file</a><a class="level-2" href="#guide-a-word-is-four-bytes">A word is four bytes</a><a class="level-2" href="#guide-walk-through-the-whole-box">Walk through the whole box</a><a class="level-2" href="#guide-how-an-instruction-fits-together">How an instruction fits together</a><a class="level-2" href="#guide-try-a-tiny-calculation">Try a tiny calculation</a><a class="level-2" href="#guide-follow-a-path-through-blocks">Follow a path through blocks</a><a class="level-2" href="#guide-names-types-and-host-connections">Names, types and host connections</a><a class="level-2" href="#guide-why-does-the-same-name-keep-coming-back">Why does the same name keep coming back?</a><a class="level-2" href="#guide-when-a-file-is-wrong">When a file is wrong</a><a class="level-2" href="#guide-small-glossary">Small glossary</a><a class="level-2" href="#guide-choose-your-next-page">Choose your next page</a><a class="level-1" href="#compare-one-addition-six-machines">One addition, six machines</a><a class="level-2" href="#compare-inside-the-zx01-add">Inside the ZX01 add</a><a class="level-2" href="#compare-zx01-and-dis">ZX01 and Dis</a><a class="level-3" href="#compare-what-fits-in-five-bytes">What fits in five bytes?</a><a class="level-3" href="#compare-what-changes-at-a-call-or-a-branch">What changes at a call or a branch?</a><a class="level-3" href="#compare-what-should-zx01-borrow">What should ZX01 borrow?</a><a class="level-2" href="#compare-zx01-and-uxn">ZX01 and Uxn</a><a class="level-3" href="#compare-where-did-the-missing-bytes-go">Where did the missing bytes go?</a><a class="level-3" href="#compare-what-changes-at-a-call-or-a-device">What changes at a call or a device?</a><a class="level-3" href="#compare-what-should-zx01-borrow_1">What should ZX01 borrow?</a><a class="level-2" href="#compare-zx01-and-webassembly">ZX01 and WebAssembly</a><a class="level-3" href="#compare-how-does-a-six-byte-function-work">How does a six-byte function work?</a><a class="level-3" href="#compare-how-does-a-reader-check-branches">How does a reader check branches?</a><a class="level-3" href="#compare-what-should-zx01-borrow_2">What should ZX01 borrow?</a><a class="level-2" href="#compare-zx01-and-the-jvm">ZX01 and the JVM</a><a class="level-3" href="#compare-why-only-four-bytes-from-arguments-to-return">Why only four bytes from arguments to return?</a><a class="level-3" href="#compare-what-does-the-class-file-add">What does the class file add?</a><a class="level-3" href="#compare-what-should-zx01-borrow_3">What should ZX01 borrow?</a><a class="level-2" href="#compare-zx01-and-lua-54">ZX01 and Lua 5.4</a><a class="level-3" href="#compare-how-do-three-registers-fit-in-one-word">How do three registers fit in one word?</a><a class="level-3" href="#compare-what-is-portable-here">What is portable here?</a><a class="level-3" href="#compare-what-should-zx01-borrow_4">What should ZX01 borrow?</a><a class="level-2" href="#compare-real-apps">Real apps</a><a class="level-3" href="#compare-where-the-bytes-go">Where the bytes go</a><a class="level-3" href="#compare-compare-the-layouts">Compare the layouts</a><a class="level-3" href="#compare-why-the-ranking-changes">Why the ranking changes</a><a class="level-2" href="#compare-what-to-simplify-first">What to simplify first</a><a class="level-3" href="#compare-the-same-branch-on-six-machines">The same branch on six machines</a><a class="level-3" href="#compare-separate-a-small-machine-from-a-rich-language">Separate a small machine from a rich language</a><a class="level-3" href="#compare-what-evidence-would-change-the-decision">What evidence would change the decision?</a><a class="level-1" href="#image-zx-portable-image-and-instruction-set">ZX portable image and instruction set</a><a class="level-2" href="#image-scope-and-compatibility">Scope and compatibility</a><a class="level-2" href="#image-encoding">Encoding</a><a class="level-2" href="#image-types-storage-and-control-flow">Types, storage and control flow</a><a class="level-3" href="#image-core-operations">Core operations</a><a class="level-3" href="#image-terminators">Terminators</a><a class="level-3" href="#image-numeric-and-memory-rules">Numeric and memory rules</a><a class="level-3" href="#image-effects-and-code-motion">Effects and code motion</a><a class="level-2" href="#image-current-compatibility-operations-and-extraction-debt">Current compatibility operations and extraction debt</a><a class="level-2" href="#image-current-reader-profile">Current reader profile</a><a class="level-2" href="#image-verification-and-errors">Verification and errors</a><a class="level-2" href="#image-exact-intrinsic-result-types">Exact intrinsic result types</a><a class="level-2" href="#image-reference-vector">Reference vector</a><a class="level-1" href="#reference-zx01-reader-reference">ZX01 reader reference</a><a class="level-2" href="#reference-opcode-index">Opcode index</a><a class="level-2" href="#reference-compatibility-frame-index">Compatibility frame index</a><a class="level-2" href="#reference-rejection-diagnostics">Rejection diagnostics</a><a class="level-2" href="#reference-exact-reader-algorithms">Exact reader algorithms</a><a class="level-3" href="#reference-builtin_idsh">builtin_ids.h</a><a class="level-3" href="#reference-capabilitiesh">capabilities.h</a><a class="level-3" href="#reference-descriptorsh">descriptors.h</a><a class="level-3" href="#reference-intrinsics01h">intrinsics01.h</a><a class="level-3" href="#reference-signaturesh">signatures.h</a><a class="level-3" href="#reference-ssah">ssa.h</a><a class="level-3" href="#reference-wireh">wire.h</a><a class="level-3" href="#reference-wire-framingc">wire-framing.c</a><a class="level-1" href="#audit-zx01-completeness-and-evidence">ZX01 completeness and evidence</a><a class="level-2" href="#audit-one-authority-for-each-fact">One authority for each fact</a><a class="level-2" href="#audit-findings-reconciled-in-this-milestone">Findings reconciled in this milestone</a><a class="level-2" href="#audit-remaining-implementation-gaps">Remaining implementation gaps</a><a class="level-2" href="#audit-what-a-compatible-runtime-must-demonstrate">What a compatible runtime must demonstrate</a><a class="level-2" href="#audit-decisions-before-a-permanent-standard">Decisions before a permanent standard</a><a class="level-2" href="#audit-repeatable-evidence">Repeatable evidence</a><a class="level-1" href="#integration-reader-source-and-verification-contract">Reader source and verification contract</a><a class="level-2" href="#integration-stable-inputs">Stable inputs</a><a class="level-2" href="#integration-markdown-and-assets">Markdown and assets</a><a class="level-2" href="#integration-reproduce-and-verify">Reproduce and verify</a><a class="level-2" href="#integration-authoring-boundary">Authoring boundary</a><a class="level-1" href="#library-layout-every-word-in-the-first-library">Every word in the first library</a></nav></details><button id="zx-print" type="button" aria-label="Print or save PDF" title="Print or save PDF" aria-haspopup="dialog">
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
     <path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h2"/>
   </svg>
@@ -94,7 +94,7 @@
   <div class="zx-print-grid">
     <div>
       <label for="zx-edition" class="zx-edition-label">Content</label>
-      <select id="zx-edition"><option value="all" data-edition='{"pages":{"specification":83,"a5":139,"booklet":70},"map":{"pages":139,"sheets":35,"blanks":1,"sides":[[null,1],[2,139],[138,3],[4,137],[136,5],[6,135],[134,7],[8,133],[132,9],[10,131],[130,11],[12,129],[128,13],[14,127],[126,15],[16,125],[124,17],[18,123],[122,19],[20,121],[120,21],[22,119],[118,23],[24,117],[116,25],[26,115],[114,27],[28,113],[112,29],[30,111],[110,31],[32,109],[108,33],[34,107],[106,35],[36,105],[104,37],[38,103],[102,39],[40,101],[100,41],[42,99],[98,43],[44,97],[96,45],[46,95],[94,47],[48,93],[92,49],[50,91],[90,51],[52,89],[88,53],[54,87],[86,55],[56,85],[84,57],[58,83],[82,59],[60,81],[80,61],[62,79],[78,63],[64,77],[76,65],[66,75],[74,67],[68,73],[72,69],[70,71]]},"path":"","previews":"assets/zx-spec/"}'>Complete specification</option><option value="walk" data-edition='{"pages":{"specification":3,"a5":4,"booklet":2},"map":{"pages":4,"sheets":1,"blanks":0,"sides":[[4,1],[2,3]]},"path":"assets/zx-spec/print/walk/","previews":"assets/zx-spec/print/walk/"}'>Explore</option><option value="guide" data-edition='{"pages":{"specification":6,"a5":10,"booklet":6},"map":{"pages":10,"sheets":3,"blanks":2,"sides":[[null,1],[2,null],[10,3],[4,9],[8,5],[6,7]]},"path":"assets/zx-spec/print/guide/","previews":"assets/zx-spec/print/guide/"}'>Guide</option><option value="compare" data-edition='{"pages":{"specification":3,"a5":4,"booklet":2},"map":{"pages":4,"sheets":1,"blanks":0,"sides":[[4,1],[2,3]]},"path":"assets/zx-spec/print/compare/","previews":"assets/zx-spec/print/compare/"}'>Compare</option><option value="image" data-edition='{"pages":{"specification":13,"a5":23,"booklet":12},"map":{"pages":23,"sheets":6,"blanks":1,"sides":[[null,1],[2,23],[22,3],[4,21],[20,5],[6,19],[18,7],[8,17],[16,9],[10,15],[14,11],[12,13]]},"path":"assets/zx-spec/print/image/","previews":"assets/zx-spec/print/image/"}'>Rules</option><option value="reference" data-edition='{"pages":{"specification":36,"a5":63,"booklet":32},"map":{"pages":63,"sheets":16,"blanks":1,"sides":[[null,1],[2,63],[62,3],[4,61],[60,5],[6,59],[58,7],[8,57],[56,9],[10,55],[54,11],[12,53],[52,13],[14,51],[50,15],[16,49],[48,17],[18,47],[46,19],[20,45],[44,21],[22,43],[42,23],[24,41],[40,25],[26,39],[38,27],[28,37],[36,29],[30,35],[34,31],[32,33]]},"path":"assets/zx-spec/print/reference/","previews":"assets/zx-spec/print/reference/"}'>Reference</option><option value="audit" data-edition='{"pages":{"specification":21,"a5":32,"booklet":16},"map":{"pages":32,"sheets":8,"blanks":0,"sides":[[32,1],[2,31],[30,3],[4,29],[28,5],[6,27],[26,7],[8,25],[24,9],[10,23],[22,11],[12,21],[20,13],[14,19],[18,15],[16,17]]},"path":"assets/zx-spec/print/audit/","previews":"assets/zx-spec/print/audit/"}'>Appendix</option><option value="compare-zx01-and-dis" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-dis/","previews":"assets/zx-spec/print/compare-zx01-and-dis/"}'>ZX01 and Dis</option><option value="compare-zx01-and-uxn" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-uxn/","previews":"assets/zx-spec/print/compare-zx01-and-uxn/"}'>ZX01 and Uxn</option><option value="compare-zx01-and-webassembly" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-webassembly/","previews":"assets/zx-spec/print/compare-zx01-and-webassembly/"}'>ZX01 and WebAssembly</option><option value="compare-zx01-and-the-jvm" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-the-jvm/","previews":"assets/zx-spec/print/compare-zx01-and-the-jvm/"}'>ZX01 and the JVM</option><option value="compare-zx01-and-lua-54" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-lua-54/","previews":"assets/zx-spec/print/compare-zx01-and-lua-54/"}'>ZX01 and Lua 5.4</option></select>
+      <select id="zx-edition"><option value="all" data-edition='{"pages":{"specification":89,"a5":149,"booklet":76},"map":{"pages":149,"sheets":38,"blanks":3,"sides":[[null,1],[2,null],[null,3],[4,149],[148,5],[6,147],[146,7],[8,145],[144,9],[10,143],[142,11],[12,141],[140,13],[14,139],[138,15],[16,137],[136,17],[18,135],[134,19],[20,133],[132,21],[22,131],[130,23],[24,129],[128,25],[26,127],[126,27],[28,125],[124,29],[30,123],[122,31],[32,121],[120,33],[34,119],[118,35],[36,117],[116,37],[38,115],[114,39],[40,113],[112,41],[42,111],[110,43],[44,109],[108,45],[46,107],[106,47],[48,105],[104,49],[50,103],[102,51],[52,101],[100,53],[54,99],[98,55],[56,97],[96,57],[58,95],[94,59],[60,93],[92,61],[62,91],[90,63],[64,89],[88,65],[66,87],[86,67],[68,85],[84,69],[70,83],[82,71],[72,81],[80,73],[74,79],[78,75],[76,77]]},"path":"","previews":"assets/zx-spec/"}'>Complete specification</option><option value="walk" data-edition='{"pages":{"specification":3,"a5":4,"booklet":2},"map":{"pages":4,"sheets":1,"blanks":0,"sides":[[4,1],[2,3]]},"path":"assets/zx-spec/print/walk/","previews":"assets/zx-spec/print/walk/"}'>Explore</option><option value="guide" data-edition='{"pages":{"specification":6,"a5":10,"booklet":6},"map":{"pages":10,"sheets":3,"blanks":2,"sides":[[null,1],[2,null],[10,3],[4,9],[8,5],[6,7]]},"path":"assets/zx-spec/print/guide/","previews":"assets/zx-spec/print/guide/"}'>Guide</option><option value="compare" data-edition='{"pages":{"specification":9,"a5":15,"booklet":8},"map":{"pages":15,"sheets":4,"blanks":1,"sides":[[null,1],[2,15],[14,3],[4,13],[12,5],[6,11],[10,7],[8,9]]},"path":"assets/zx-spec/print/compare/","previews":"assets/zx-spec/print/compare/"}'>Compare</option><option value="image" data-edition='{"pages":{"specification":13,"a5":23,"booklet":12},"map":{"pages":23,"sheets":6,"blanks":1,"sides":[[null,1],[2,23],[22,3],[4,21],[20,5],[6,19],[18,7],[8,17],[16,9],[10,15],[14,11],[12,13]]},"path":"assets/zx-spec/print/image/","previews":"assets/zx-spec/print/image/"}'>Rules</option><option value="reference" data-edition='{"pages":{"specification":36,"a5":63,"booklet":32},"map":{"pages":63,"sheets":16,"blanks":1,"sides":[[null,1],[2,63],[62,3],[4,61],[60,5],[6,59],[58,7],[8,57],[56,9],[10,55],[54,11],[12,53],[52,13],[14,51],[50,15],[16,49],[48,17],[18,47],[46,19],[20,45],[44,21],[22,43],[42,23],[24,41],[40,25],[26,39],[38,27],[28,37],[36,29],[30,35],[34,31],[32,33]]},"path":"assets/zx-spec/print/reference/","previews":"assets/zx-spec/print/reference/"}'>Reference</option><option value="audit" data-edition='{"pages":{"specification":21,"a5":32,"booklet":16},"map":{"pages":32,"sheets":8,"blanks":0,"sides":[[32,1],[2,31],[30,3],[4,29],[28,5],[6,27],[26,7],[8,25],[24,9],[10,23],[22,11],[12,21],[20,13],[14,19],[18,15],[16,17]]},"path":"assets/zx-spec/print/audit/","previews":"assets/zx-spec/print/audit/"}'>Appendix</option><option value="compare-zx01-and-dis" data-edition='{"pages":{"specification":1,"a5":2,"booklet":2},"map":{"pages":2,"sheets":1,"blanks":2,"sides":[[null,1],[2,null]]},"path":"assets/zx-spec/print/compare-zx01-and-dis/","previews":"assets/zx-spec/print/compare-zx01-and-dis/"}'>ZX01 and Dis</option><option value="compare-zx01-and-uxn" data-edition='{"pages":{"specification":1,"a5":2,"booklet":2},"map":{"pages":2,"sheets":1,"blanks":2,"sides":[[null,1],[2,null]]},"path":"assets/zx-spec/print/compare-zx01-and-uxn/","previews":"assets/zx-spec/print/compare-zx01-and-uxn/"}'>ZX01 and Uxn</option><option value="compare-zx01-and-webassembly" data-edition='{"pages":{"specification":1,"a5":2,"booklet":2},"map":{"pages":2,"sheets":1,"blanks":2,"sides":[[null,1],[2,null]]},"path":"assets/zx-spec/print/compare-zx01-and-webassembly/","previews":"assets/zx-spec/print/compare-zx01-and-webassembly/"}'>ZX01 and WebAssembly</option><option value="compare-zx01-and-the-jvm" data-edition='{"pages":{"specification":1,"a5":2,"booklet":2},"map":{"pages":2,"sheets":1,"blanks":2,"sides":[[null,1],[2,null]]},"path":"assets/zx-spec/print/compare-zx01-and-the-jvm/","previews":"assets/zx-spec/print/compare-zx01-and-the-jvm/"}'>ZX01 and the JVM</option><option value="compare-zx01-and-lua-54" data-edition='{"pages":{"specification":1,"a5":2,"booklet":2},"map":{"pages":2,"sheets":1,"blanks":2,"sides":[[null,1],[2,null]]},"path":"assets/zx-spec/print/compare-zx01-and-lua-54/","previews":"assets/zx-spec/print/compare-zx01-and-lua-54/"}'>ZX01 and Lua 5.4</option><option value="compare-real-apps" data-edition='{"pages":{"specification":2,"a5":3,"booklet":2},"map":{"pages":3,"sheets":1,"blanks":1,"sides":[[null,1],[2,3]]},"path":"assets/zx-spec/print/compare-real-apps/","previews":"assets/zx-spec/print/compare-real-apps/"}'>Real apps</option><option value="compare-what-to-simplify-first" data-edition='{"pages":{"specification":2,"a5":3,"booklet":2},"map":{"pages":3,"sheets":1,"blanks":1,"sides":[[null,1],[2,3]]},"path":"assets/zx-spec/print/compare-what-to-simplify-first/","previews":"assets/zx-spec/print/compare-what-to-simplify-first/"}'>What to simplify first</option></select>
       <fieldset><legend>Choose a layout</legend>
         <label><input name="layout" type="radio" value="specification" checked> A4 pages</label>
         <label><input name="layout" type="radio" value="a5"> A5 pages</label>
@@ -564,9 +564,52 @@ The <a href="#audit">completeness audit</a> states precisely which checks remain
 <li><a href="#audit">Completeness audit</a>: facts checked, implementation limits and evidence contract.</li>
 <li><a href="#integration">Website input contract</a>: filenames, assets, reproduction and pin compatibility.</li>
 </ul></article></div><div id="panel-compare" class="zx-panel" aria-labelledby="tab-compare"><article class="zx-book" id="compare"><h2 id="compare-one-addition-six-machines">One addition, six machines<a aria-label="Link to One addition, six machines" href="#compare-one-addition-six-machines">#</a></h2>
-<p>Each machine adds <strong>2 + 3</strong> and gets <strong>5</strong>. ZX01 uses the most bytes for this step. Eight of its twelve bytes say where to find the two inputs. A stack machine can leave those addresses out because the values are already on top.</p>
-<figure class="zx-comparison"><figcaption>One square per byte of the add instruction<span class="zx-pick"> · Choose a machine to compare</span></figcaption><a href="#compare-inside-the-zx01-add"><b>ZX01</b><span aria-hidden="true" class="zx-meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>12 bytes</strong><span class="zx-inputs">Two numbered values</span></a><a href="#compare-zx01-and-dis"><b>Dis</b><span aria-hidden="true" class="zx-meter"><i></i><i></i><i></i><i></i><i></i></span><strong>5 bytes</strong><span class="zx-inputs">Two small offsets in a function’s memory</span></a><a href="#compare-zx01-and-uxn"><b>Uxn</b><span aria-hidden="true" class="zx-meter"><i></i></span><strong>1 byte</strong><span class="zx-inputs">Top of the working stack</span></a><a href="#compare-zx01-and-webassembly"><b>Wasm</b><span aria-hidden="true" class="zx-meter"><i></i></span><strong>1 byte</strong><span class="zx-inputs">Top of a typed stack</span></a><a href="#compare-zx01-and-the-jvm"><b>JVM</b><span aria-hidden="true" class="zx-meter"><i></i></span><strong>1 byte</strong><span class="zx-inputs">Top of the method’s stack</span></a><a href="#compare-zx01-and-lua-54"><b>Lua 5.4</b><span aria-hidden="true" class="zx-meter"><i></i><i></i><i></i><i></i></span><strong>4 bytes</strong><span class="zx-inputs">Two numbered registers</span></a></figure>
-<p><strong>What if we count the whole calculation?</strong> Start with two 32-bit integer arguments and return their sum. ZX01 reads both inputs inside the add. Here are the bytes for each step, excluding declarations and file headers.</p>
+<p><strong>ZX01 spends 12 bytes on <code>2 + 3</code>.</strong> Four describe the addition. Eight name the inputs, <code>v0</code> and <code>v1</code>. Each name here could fit in one byte. A stack machine can leave both names out because it always takes the top two values.</p>
+<figure class="zx-comparison"><figcaption>One square per byte of the add instruction<span class="zx-pick"> · Choose a machine to compare</span></figcaption><a href="#compare-inside-the-zx01-add"><b>ZX01</b><span aria-hidden="true" class="zx-meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>12 bytes</strong><span class="zx-inputs">Two numbered values</span></a><a href="#compare-zx01-and-dis"><b>Dis</b><span aria-hidden="true" class="zx-meter"><i></i><i></i><i></i><i></i><i></i></span><strong>5 bytes</strong><span class="zx-inputs">Three small frame offsets, including the result</span></a><a href="#compare-zx01-and-uxn"><b>Uxn</b><span aria-hidden="true" class="zx-meter"><i></i></span><strong>1 byte</strong><span class="zx-inputs">Two bytes on the working stack</span></a><a href="#compare-zx01-and-webassembly"><b>Wasm</b><span aria-hidden="true" class="zx-meter"><i></i></span><strong>1 byte</strong><span class="zx-inputs">Two 32-bit integers on a typed stack</span></a><a href="#compare-zx01-and-the-jvm"><b>JVM</b><span aria-hidden="true" class="zx-meter"><i></i></span><strong>1 byte</strong><span class="zx-inputs">Two integers on a method’s stack</span></a><a href="#compare-zx01-and-lua-54"><b>Lua 5.4</b><span aria-hidden="true" class="zx-meter"><i></i><i></i><i></i><i></i></span><strong>4 bytes</strong><span class="zx-inputs">Two registers, plus a separate word for special cases</span></a></figure>
+<p><strong>What if we use the answer twice?</strong> Add 2 and 3, then square the sum. Start with the inputs ready and stop when 25 is ready. Count the instructions needed to reuse 5, too.</p>
+<div class="zx-scroll" tabindex="0"><table class="zx-reuse">
+<thead>
+<tr>
+<th>Machine</th>
+<th style="text-align: right;">Sum squared</th>
+<th>Steps with inputs ready</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ZX01</td>
+<td style="text-align: right;">24</td>
+<td>Add, then multiply the result by itself</td>
+</tr>
+<tr>
+<td>Dis</td>
+<td style="text-align: right;">10</td>
+<td>Write a slot, then read that slot twice</td>
+</tr>
+<tr>
+<td>Uxn</td>
+<td style="text-align: right;">3</td>
+<td>Add, duplicate, multiply using bytes</td>
+</tr>
+<tr>
+<td>Wasm</td>
+<td style="text-align: right;">6</td>
+<td>Add, keep a copy in local 0, read it, multiply</td>
+</tr>
+<tr>
+<td>JVM</td>
+<td style="text-align: right;">3</td>
+<td>Add, duplicate, multiply</td>
+</tr>
+<tr>
+<td>Lua 5.4</td>
+<td style="text-align: right;">16</td>
+<td>Two arithmetic words and their two companion words</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are specific instruction sequences. Uxn uses narrower integers. Lua includes two extra instructions in the second example to support user-defined operators. Dis uses three small, direct offsets for each operation. None of these counts tells us how long the calculation takes.</p>
+<p><strong>What if we count from arguments to return?</strong> Use two 32-bit integer arguments. Include both reads and the end of the function. Exclude signatures, metadata, package headers and the caller. ZX01 names its inputs inside the add.</p>
 <div class="zx-scroll" tabindex="0"><table aria-label="Instruction bytes from two integer arguments to the returned sum" class="zx-cost">
 <thead>
 <tr>
@@ -601,9 +644,9 @@ The <a href="#audit">completeness audit</a> states precisely which checks remain
 </tr>
 </tbody>
 </table></div>
-<p>ZX01 still uses more space. Look inside the <a href="assets/zx-spec/add-block.bin">checked block</a> to see why. Neither count measures how big an app is or how fast it starts or runs.</p>
+<p>The same three bodies for the squared sum take <strong>32, 11 and 6 bytes</strong> respectively. Dis uses a caller-provided frame and a result location. Uxn has no single 32-bit add. Lua’s arithmetic can call user code. Their operations are useful to study without pretending the calling conventions match.</p>
 <h3 id="compare-inside-the-zx01-add">Inside the ZX01 add<a aria-label="Link to Inside the ZX01 add" href="#compare-inside-the-zx01-add">#</a></h3>
-<p>Think of the numbers as two cards. Card <code>v0</code> holds 2 and card <code>v1</code> holds 3. The instruction names both cards. The answer gets the next number, <code>v2</code>.</p>
+<p>Think of the numbers as cards. Card <code>v0</code> holds 2 and <code>v1</code> holds 3. The answer goes on a new card, <code>v2</code>. The bytes name the cards, so the very same instruction also adds 8 and 9 when those are the inputs.</p>
 <div class="zx-scroll" tabindex="0"><table class="zx-encoding">
 <thead>
 <tr>
@@ -620,35 +663,333 @@ The <a href="#audit">completeness audit</a> states precisely which checks remain
 </tr>
 </tbody>
 </table></div>
-<p>The header says to add two 32-bit integers. The other eight bytes identify the inputs. The complete <a href="#guide-try-a-tiny-calculation">example block</a> takes 36 bytes, including 16 for counts and parameter types, 12 for the addition and 8 to return its result.</p>
+<p>Read the header from the left. <code>0c</code> means add, <code>04</code> means a 32-bit integer, and <code>02 00</code> means two operands. The <a href="assets/zx-spec/add-block.bin">checked block</a> uses 16 bytes for counts and parameter types, 12 for the add and 8 to return <code>v2</code>. All 36 bytes are <a href="#guide-try-a-tiny-calculation">explained in the guide</a>.</p>
+<p>To square the sum, write <code>v3 = mul.i32 v2 v2</code>. There is no move or duplicate instruction. The price is that the file writes the four-byte number 2 twice. A loader can expand shorter numbers to the same internal representation. Changing how the numbers are stored and changing how the machine works are separate decisions.</p>
 <h3 id="compare-zx01-and-dis">ZX01 and Dis<a aria-label="Link to ZX01 and Dis" href="#compare-zx01-and-dis">#</a></h3>
-<p>Limbo is a language. Dis is the machine that runs its compiled instructions. Both Dis and ZX01 say where to find the numbers.</p>
-<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>Dis<small>5 bytes</small></strong><div aria-label="Dis reads Two frame slots, applies addw and writes 5 to Third slot." class="zx-sum" role="img"><div><span><small>slot 1</small><b>2</b></span><span><small>slot 2</small><b>3</b></span></div><code>addw</code><div><span><small>slot 3</small><b>5</b></span></div></div></div></figure>
-<p>The <a href="https://inferno-os.org/inferno/papers/dis.html">Dis encoding</a> uses a byte for the operation and a byte for the addressing modes. With three small offsets, each needs just one more byte. Larger offsets cost more. ZX01 spends four bytes per input ID and leaves the destination implicit.</p>
-<p><strong>Idea for ZX01</strong> — Measure how often IDs are small. Compare the space a shorter encoding would save with the extra work of decoding it.</p>
+<p>Limbo programs compile to Dis. Imagine a desk with three numbered drawers. Dis can read two drawers and put the answer directly into a third. ZX01 gives the answer a fresh number instead.</p>
+<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes for add</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>Dis<small>5 bytes for add</small></strong><div aria-label="Dis reads Two frame slots, applies addw and writes 5 to Third slot." class="zx-sum" role="img"><div><span><small>slot 1</small><b>2</b></span><span><small>slot 2</small><b>3</b></span></div><code>addw</code><div><span><small>slot 3</small><b>5</b></span></div></div></div></figure>
+<h4 id="compare-what-fits-in-five-bytes">What fits in five bytes?<a aria-label="Link to What fits in five bytes?" href="#compare-what-fits-in-five-bytes">#</a></h4>
+<p>Choose aligned frame offsets 32, 36 and 40. The operation takes one byte, the addressing modes take one, and each offset fits in one. In the file the offsets are ordered middle, source, destination. In a second <code>mulw</code>, name the result slot twice and another small slot for the destination. That gives 5 + 5 bytes. Larger offsets and indirect addressing can cost more.</p>
+<h4 id="compare-what-changes-at-a-call-or-a-branch">What changes at a call or a branch?<a aria-label="Link to What changes at a call or a branch?" href="#compare-what-changes-at-a-call-or-a-branch">#</a></h4>
+<p>A Dis frame is a piece of memory. A caller can allocate it, fill arguments and arrange a place for a result before transferring control. A branch identifies a destination instruction. ZX01 describes a function by its signature and passes typed arguments to a destination block. At a merge, the block explicitly names the values that arrive. That makes it possible to check that both paths supply the right types.</p>
+<h4 id="compare-what-should-zx01-borrow">What should ZX01 borrow?<a aria-label="Link to What should ZX01 borrow?" href="#compare-what-should-zx01-borrow">#</a></h4>
+<p>Dis separates its stored instructions from the representation used to run them. Its type descriptors also identify which words hold pointers. Try narrower operands on disk while keeping direct value IDs after loading. Keep the existing typed edges. Adding arbitrary memory addressing to every arithmetic operation would also introduce aliasing, where two names can refer to the same storage.</p>
+<p><strong>Test it</strong> with small and large frames. Measure file size, time to decode and peak memory when a large module calls just one function. Count the memory for both the file and expanded instructions while both are live.</p>
+<p><a href="https://inferno-os.org/inferno/papers/dis.html">Dis specification, sections 2 to 4</a> · <a href="#image-encoding">ZX01 function layout</a></p>
 <h3 id="compare-zx01-and-uxn">ZX01 and Uxn<a aria-label="Link to ZX01 and Uxn" href="#compare-zx01-and-uxn">#</a></h3>
-<p>Uxntal is the notation people write. Uxn executes the assembled bytes. Imagine putting 2 and 3 on a pile. <code>ADD</code> takes the top two numbers and puts 5 back.</p>
-<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>Uxn<small>1 byte</small></strong><div aria-label="Uxn reads Stack[2, 3], applies ADD and writes 5 to Stack[5]." class="zx-sum" role="img"><div><span class="zx-stack"><b>3</b><b>2</b></span></div><code>ADD</code><div><span class="zx-stack"><b>5</b></span></div></div></div></figure>
-<p><a href="https://wiki.xxiivv.com/site/uxntal_opcodes.html">Uxn’s ADD</a> is one byte, <code>18</code> in hex. The <a href="https://wiki.xxiivv.com/site/uxntal.html">Uxntal</a> fragment <code>#02 #03 ADD BRK</code> takes six bytes with the two numbers and a stop. This example uses 8-bit addition. Larger inputs can give different results from ZX01’s 32-bit operation.</p>
-<p><strong>Idea for ZX01</strong> — Show each operation with a small before-and-after picture. Keep the machine’s rules short and make device access explicit.</p>
+<p>Uxntal is the notation people write. Uxn executes the assembled bytes. Imagine putting 2 on a pile and then 3 on top. <code>ADD</code> takes both away and leaves 5.</p>
+<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes for add</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>Uxn<small>1 byte for add</small></strong><div aria-label="Uxn reads Stack[2, 3], applies ADD and writes 5 to Stack[5]." class="zx-sum" role="img"><div><span class="zx-stack"><b>3</b><b>2</b></span></div><code>ADD</code><div><span class="zx-stack"><b>5</b></span></div></div></div></figure>
+<h4 id="compare-where-did-the-missing-bytes-go">Where did the missing bytes go?<a aria-label="Link to Where did the missing bytes go?" href="#compare-where-did-the-missing-bytes-go">#</a></h4>
+<p>The one-byte <code>ADD</code> assumes its inputs are waiting. <code>#02 #03 ADD BRK</code> assembles to <code>80 02 80 03 18 00</code>, six bytes with two literal instructions and a stop. To square the result before stopping, use <code>ADD DUP MUL</code>. The stack goes from <code>[2, 3]</code> to <code>[5]</code>, <code>[5, 5]</code> and <code>[25]</code>.</p>
+<p><strong>Try 255 + 1.</strong> The byte result wraps to 0. Uxn’s short mode works on two-byte values, so it can produce 256. ZX01’s <code>i32</code> add also produces 256 and handles much larger inputs. A byte count can hide a difference in what a machine can represent.</p>
+<h4 id="compare-what-changes-at-a-call-or-a-device">What changes at a call or a device?<a aria-label="Link to What changes at a call or a device?" href="#compare-what-changes-at-a-call-or-a-device">#</a></h4>
+<p>Uxn has a working stack and a return stack. A subroutine can keep its return address separate from its inputs. Branches change the program counter. Device reads and writes use ports, with the device contract supplied by the environment. A ROM for Varvara expects particular devices there. ZX01 declares named operations and signatures so a host can check them before starting the program.</p>
+<h4 id="compare-what-should-zx01-borrow_1">What should ZX01 borrow?<a aria-label="Link to What should ZX01 borrow?" href="#compare-what-should-zx01-borrow_1">#</a></h4>
+<p>Give each primitive a short, precise input and output rule. Put screen, file and other device behavior behind explicit interfaces. A single instruction that secretly asks which language called it would defeat that separation.</p>
+<p><strong>Test it</strong> with two tiny programs that do the same calculation. Only one requests a display. A headless host should accept the first and diagnose the missing display for the second before its initializer runs.</p>
+<p><a href="https://wiki.xxiivv.com/site/uxntal_opcodes.html">Uxntal opcodes and modes</a> · <a href="https://wiki.xxiivv.com/site/varvara.html">Varvara devices</a></p>
 <h3 id="compare-zx01-and-webassembly">ZX01 and WebAssembly<a aria-label="Link to ZX01 and WebAssembly" href="#compare-zx01-and-webassembly">#</a></h3>
-<p>Both machines know the type of each input. WebAssembly puts the values on a stack first. ZX01 can point straight to them.</p>
-<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>Wasm<small>1 byte</small></strong><div aria-label="Wasm reads Two local reads, applies i32.add and writes 5 to Stack[5]." class="zx-sum" role="img"><div><span class="zx-stack"><b>3</b><b>2</b></span></div><code>i32.add</code><div><span class="zx-stack"><b>5</b></span></div></div></div></figure>
-<p>The <a href="https://webassembly.github.io/spec/core/binary/instructions.html">Wasm instructions</a> <code>20 00 20 01 6a 0b</code> read two locals, add and end. Only <code>6a</code> is the add. A body with no extra locals takes eight bytes including its size and local declarations. The module has separate type and function declarations.</p>
-<p><strong>Idea for ZX01</strong> — Study how <a href="https://webassembly.github.io/spec/core/binary/modules.html">Wasm separates declarations and bodies</a>. A reader that knows each body’s bounds can inspect functions independently once it has the shared declarations.</p>
+<p>Both machines know the types of their inputs. WebAssembly puts the values on a stack. ZX01 can point straight to them.</p>
+<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes for add</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>Wasm<small>1 byte for add</small></strong><div aria-label="Wasm reads Two local reads, applies i32.add and writes 5 to Stack[5]." class="zx-sum" role="img"><div><span class="zx-stack"><b>3</b><b>2</b></span></div><code>i32.add</code><div><span class="zx-stack"><b>5</b></span></div></div></div></figure>
+<h4 id="compare-how-does-a-six-byte-function-work">How does a six-byte function work?<a aria-label="Link to How does a six-byte function work?" href="#compare-how-does-a-six-byte-function-work">#</a></h4>
+<p><code>20 00</code> reads local 0. <code>20 01</code> reads local 1. <code>6a</code> adds them and <code>0b</code> ends the function. The enclosing code entry uses <code>07 00</code> for the body size and zero groups of additional locals. That makes eight bytes for this entry. Type, function, export and section records live elsewhere.</p>
+<p>For the square, insert <code>22 00 20 00 6c</code> before <code>0b</code>. The first two bytes write 5 to local 0 while leaving it on the stack. The next two read it again. <code>6c</code> multiplies. Overwriting local 0 is safe here because the original argument is dead.</p>
+<h4 id="compare-how-does-a-reader-check-branches">How does a reader check branches?<a aria-label="Link to How does a reader check branches?" href="#compare-how-does-a-reader-check-branches">#</a></h4>
+<p>A Wasm branch names an enclosing label by depth. The validator knows what values the label expects. ZX01 edges name blocks and carry argument IDs. Both can reject a branch carrying the wrong type. ZX01 also has to establish that each value is available along every path where it is read.</p>
+<h4 id="compare-what-should-zx01-borrow_2">What should ZX01 borrow?<a aria-label="Link to What should ZX01 borrow?" href="#compare-what-should-zx01-borrow_2">#</a></h4>
+<p>Wasm separates declarations from sized bodies. A loader can locate a later body without decoding all the earlier instructions. Test a byte length per function. Also test variable-length integers against the simpler policy of one width per instruction. Each extra byte of a variable-length integer adds a continuation decision for the decoder.</p>
+<p><strong>Test it</strong> with the last body truncated and the first body containing an initializer. Detect the error before guest effects. Separately measure how many bytes a reader must inspect to locate the last function in a valid file.</p>
+<p><a href="https://webassembly.github.io/spec/core/binary/instructions.html">Instructions</a> · <a href="https://webassembly.github.io/spec/core/binary/values.html">Integer encoding</a> · <a href="https://webassembly.github.io/spec/core/binary/modules.html">Module layout</a> · <a href="https://webassembly.github.io/spec/core/valid/instructions.html">Validation</a></p>
 <h3 id="compare-zx01-and-the-jvm">ZX01 and the JVM<a aria-label="Link to ZX01 and the JVM" href="#compare-zx01-and-the-jvm">#</a></h3>
-<p>The JVM runs instructions from a class file. A JAR bundles class files and resources. Compare the addition with the JVM and the whole <code>.zx</code> image with the package.</p>
-<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>JVM<small>1 byte</small></strong><div aria-label="JVM reads Two local reads, applies iadd and writes 5 to Stack[5]." class="zx-sum" role="img"><div><span class="zx-stack"><b>3</b><b>2</b></span></div><code>iadd</code><div><span class="zx-stack"><b>5</b></span></div></div></div></figure>
-<p>In a static method with two integer arguments, <a href="https://docs.oracle.com/javase/specs/jvms/se24/html/jvms-6.html">JVM bytecode</a> <code>1a 1b 60 ac</code> loads the arguments, adds and returns. Only <code>60</code> is the add. The <a href="https://docs.oracle.com/javase/specs/jvms/se24/html/jvms-4.html">class file</a> carries additional information about the method. The <a href="https://docs.oracle.com/en/java/javase/24/docs/specs/jar/jar.html">JAR specification</a> describes how to package it.</p>
-<p><strong>Idea for ZX01</strong> — Keep a single portable file. Explain the contents of a package separately from what happens inside a function.</p>
+<p>The JVM runs methods from class files. A JAR is an archive that can carry many class files and resources. Compare a ZX01 instruction with bytecode and a whole app with the contents of its package.</p>
+<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes for add</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>JVM<small>1 byte for add</small></strong><div aria-label="JVM reads Two local reads, applies iadd and writes 5 to Stack[5]." class="zx-sum" role="img"><div><span class="zx-stack"><b>3</b><b>2</b></span></div><code>iadd</code><div><span class="zx-stack"><b>5</b></span></div></div></div></figure>
+<h4 id="compare-why-only-four-bytes-from-arguments-to-return">Why only four bytes from arguments to return?<a aria-label="Link to Why only four bytes from arguments to return?" href="#compare-why-only-four-bytes-from-arguments-to-return">#</a></h4>
+<p>In a static method with two integer arguments, <code>1a 1b 60 ac</code> loads slots 0 and 1, adds, then returns an integer. The first four integer slots have their own one-byte load instructions. Slot 4 needs <code>15 04</code>. Slot 256 needs the widened form <code>c4 15 01 00</code>. The same logical read costs one, two or four bytes.</p>
+<p>For the square, <code>1a 1b 60 59 68 ac</code> duplicates 5 with <code>59</code> and multiplies with <code>68</code>. There are six instructions. ZX01 does the work with three instructions and more bytes. Counting dispatches alone misses the work inside each operation.</p>
+<h4 id="compare-what-does-the-class-file-add">What does the class file add?<a aria-label="Link to What does the class file add?" href="#compare-what-does-the-class-file-add">#</a></h4>
+<p>A method’s Code attribute gives limits for the stack and locals, the bytecode length, exception handlers and nested attributes. Branches use byte offsets. Stack map frames describe expected types at selected points. Symbolic references in a constant pool support linking. A JAR may compress the whole class entry, including all that repeated structure.</p>
+<h4 id="compare-what-should-zx01-borrow_3">What should ZX01 borrow?<a aria-label="Link to What should ZX01 borrow?" href="#compare-what-should-zx01-borrow_3">#</a></h4>
+<p>Measure how often small operands occur before assigning special encodings. A shared width rule avoids a family of short opcodes for each operation. Keep the information needed for validation distinct from debug locations and packaging costs.</p>
+<p><strong>Test it</strong> with and without locations and with repeated resources. Measure the file, the compressed transfer and peak loaded memory separately. Check that the same failed call still reports a useful location when debug information is present.</p>
+<p><a href="https://docs.oracle.com/javase/specs/jvms/se24/html/jvms-6.html">JVM instructions</a> · <a href="https://docs.oracle.com/javase/specs/jvms/se24/html/jvms-4.html">Class file and verification</a> · <a href="https://docs.oracle.com/en/java/javase/24/docs/specs/jar/jar.html">JAR specification</a></p>
 <h3 id="compare-zx01-and-lua-54">ZX01 and Lua 5.4<a aria-label="Link to ZX01 and Lua 5.4" href="#compare-zx01-and-lua-54">#</a></h3>
-<p>Both machines refer to numbered values. Lua can reuse a register for a later result. ZX01 gives each new result its own number within the block.</p>
-<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>Lua 5.4<small>4 bytes</small></strong><div aria-label="Lua 5.4 reads Registers B, C, applies ADD and writes 5 to Register A." class="zx-sum" role="img"><div><span><small>B</small><b>2</b></span><span><small>C</small><b>3</b></span></div><code>ADD</code><div><span><small>A</small><b>5</b></span></div></div></div></figure>
-<p>A <a href="https://www.lua.org/source/5.4/lopcodes.h.html">Lua 5.4 instruction</a> usually occupies four bytes. The compiler pairs <code>ADD</code> with <code>MMBIN</code>, which can invoke a user-defined rule when ordinary arithmetic does not apply. The pair occupies eight bytes even when the numbers take the fast path.</p>
-<p><strong>Idea for ZX01</strong> — Keep plain integer addition predictable. Let the Lua compatibility module handle Lua’s special cases.</p>
+<p>Both machines refer to numbered values. Lua can reuse a register for another result. ZX01 gives each result a new number and can reuse storage later when the previous value is dead.</p>
+<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes for add</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>Lua 5.4<small>4 bytes for add</small></strong><div aria-label="Lua 5.4 reads Registers B, C, applies ADD and writes 5 to Register A." class="zx-sum" role="img"><div><span><small>B</small><b>2</b></span><span><small>C</small><b>3</b></span></div><code>ADD</code><div><span><small>A</small><b>5</b></span></div></div></div></figure>
+<h4 id="compare-how-do-three-registers-fit-in-one-word">How do three registers fit in one word?<a aria-label="Link to How do three registers fit in one word?" href="#compare-how-do-three-registers-fit-in-one-word">#</a></h4>
+<p>Lua 5.4’s ABC layout spends 7 bits on the opcode, 8 each on A, B and C, and one on a flag. All 32 bits fit in four bytes. A register field has only 256 bit patterns. Different layouts let the same word carry a larger index or jump offset.</p>
+<p>For two unknown registers the compiler emits <code>ADD</code> followed by <code>MMBIN</code>. Ordinary arithmetic skips the companion. Otherwise it can invoke a user-defined arithmetic rule. The file stores both words either way. Squaring the sum with <code>MUL</code> and its companion brings the two pairs to 16 bytes. Literal or constant operands can use other forms.</p>
+<h4 id="compare-what-is-portable-here">What is portable here?<a aria-label="Link to What is portable here?" href="#compare-what-is-portable-here">#</a></h4>
+<p>Lua function prototypes include instructions, constants, nested functions and captured-variable information. Its binary loader checks the version, instruction and numeric sizes and test values for the integer and floating-point representations. ZX01 defines little-endian words independent of the host. A device-specific compiled cache can have different constraints from the portable source image.</p>
+<h4 id="compare-what-should-zx01-borrow_4">What should ZX01 borrow?<a aria-label="Link to What should ZX01 borrow?" href="#compare-what-should-zx01-borrow_4">#</a></h4>
+<p>Compare fixed, compact instructions with wide operands on large functions. Keep the result implicit where it is already implied. Keep Lua’s operator lookup and multiple-result behavior in the compatibility module. A typed ZX01 add has no reason to inspect a Lua metatable.</p>
+<p><strong>Test it</strong> with numeric operands, an object with a custom addition rule and an object whose rule raises an error. Check the value, callback count and error order on the interpreter, web and native executors. Plain integer addition must never trigger the callback.</p>
+<p><a href="https://www.lua.org/source/5.4/lopcodes.h.html">Opcode layouts</a> · <a href="https://www.lua.org/source/5.4/lcode.c.html">Compiler</a> · <a href="https://www.lua.org/source/5.4/lvm.c.html">Execution</a> · <a href="https://www.lua.org/source/5.4/lundump.c.html">Chunk reader</a></p>
+<h3 id="compare-real-apps">Real apps<a aria-label="Link to Real apps" href="#compare-real-apps">#</a></h3>
+<p><strong>Changing only addition would save at most 4.78% here.</strong> Packing the operands of every instruction saved 29.47% in an experiment with four applications. After gzip the same change saved 7.44%. File size and download size answer different questions.</p>
+<h4 id="compare-where-the-bytes-go">Where the bytes go<a aria-label="Link to Where the bytes go" href="#compare-where-the-bytes-go">#</a></h4>
+<p>Explorer, Kanban, Terminal and Workbook contain 563,667 instructions in 9,571,628 bytes. They are four saved web application images. They can share library code, and the largest app contributes the most bytes to the totals.</p>
+<div class="zx-scroll" tabindex="0"><table class="zx-breakdown">
+<thead>
+<tr>
+<th>Part</th>
+<th style="text-align: right;">Bytes</th>
+<th>What it pays for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Operands</td>
+<td style="text-align: right;">4,926,156</td>
+<td>Values, indices, lengths and immediate data</td>
+</tr>
+<tr>
+<td>Headers</td>
+<td style="text-align: right;">2,254,668</td>
+<td>Operations, types and counts</td>
+</tr>
+<tr>
+<td>Everything else</td>
+<td style="text-align: right;">2,390,804</td>
+<td>Block parameters, declarations, pools, resources and other records</td>
+</tr>
+</tbody>
+</table></div>
+<p>There are 57,171 <code>add.i32</code> instructions. Cutting each from 12 bytes to 4 would save at most 457,368 bytes. Some inputs need more room. Across <strong>all</strong> operations, 751,140 of 1,231,539 operand words fit in one byte and 1,214,150 fit in two. That is why the bigger opportunity is how we store all those numbers.</p>
+<h4 id="compare-compare-the-layouts">Compare the layouts<a aria-label="Link to Compare the layouts" href="#compare-compare-the-layouts">#</a></h4>
+<p>The first column of numbers measures the existing files. The other three measure experimental buffers. Each experiment adds a four-byte length per function, rounds each block’s instruction data up to four bytes and leaves the other records in place. Each block was decoded back to its original instruction bytes. The current loader accepts only the original format.</p>
+<div class="zx-scroll" tabindex="0"><table class="zx-storage" data-unit="stored">
+<thead>
+<tr>
+<th>Stored bytes</th>
+<th style="text-align: right;">ZX01</th>
+<th style="text-align: right;">Common</th>
+<th style="text-align: right;">ULEB</th>
+<th style="text-align: right;">Short</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Four apps</td>
+<td style="text-align: right;">9,571,628</td>
+<td style="text-align: right;">6,750,680</td>
+<td style="text-align: right;">6,784,760</td>
+<td style="text-align: right;">5,809,428</td>
+</tr>
+<tr>
+<td>Explorer</td>
+<td style="text-align: right;">1,074,204</td>
+<td style="text-align: right;">760,924</td>
+<td style="text-align: right;">762,720</td>
+<td style="text-align: right;">660,500</td>
+</tr>
+<tr>
+<td>Kanban</td>
+<td style="text-align: right;">4,464,032</td>
+<td style="text-align: right;">3,222,860</td>
+<td style="text-align: right;">3,262,124</td>
+<td style="text-align: right;">2,784,756</td>
+</tr>
+<tr>
+<td>Terminal</td>
+<td style="text-align: right;">2,581,612</td>
+<td style="text-align: right;">1,790,372</td>
+<td style="text-align: right;">1,780,960</td>
+<td style="text-align: right;">1,540,240</td>
+</tr>
+<tr>
+<td>Workbook</td>
+<td style="text-align: right;">1,451,780</td>
+<td style="text-align: right;">976,524</td>
+<td style="text-align: right;">978,956</td>
+<td style="text-align: right;">823,932</td>
+</tr>
+<tr>
+<td>Library</td>
+<td style="text-align: right;">132</td>
+<td style="text-align: right;">136</td>
+<td style="text-align: right;">136</td>
+<td style="text-align: right;">136</td>
+</tr>
+<tr>
+<td>Hello</td>
+<td style="text-align: right;">1,372</td>
+<td style="text-align: right;">1,096</td>
+<td style="text-align: right;">1,084</td>
+<td style="text-align: right;">980</td>
+</tr>
+<tr>
+<td>Guest</td>
+<td style="text-align: right;">1,828</td>
+<td style="text-align: right;">1,456</td>
+<td style="text-align: right;">1,452</td>
+<td style="text-align: right;">1,316</td>
+</tr>
+</tbody>
+</table></div>
+<div class="zx-scroll" tabindex="0"><table class="zx-storage" data-unit="gzip">
+<thead>
+<tr>
+<th>Gzip bytes</th>
+<th style="text-align: right;">ZX01</th>
+<th style="text-align: right;">Common</th>
+<th style="text-align: right;">ULEB</th>
+<th style="text-align: right;">Short</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Four apps</td>
+<td style="text-align: right;">2,308,984</td>
+<td style="text-align: right;">2,137,204</td>
+<td style="text-align: right;">2,144,167</td>
+<td style="text-align: right;">2,093,450</td>
+</tr>
+<tr>
+<td>Explorer</td>
+<td style="text-align: right;">256,497</td>
+<td style="text-align: right;">236,791</td>
+<td style="text-align: right;">237,405</td>
+<td style="text-align: right;">230,691</td>
+</tr>
+<tr>
+<td>Kanban</td>
+<td style="text-align: right;">1,075,908</td>
+<td style="text-align: right;">996,634</td>
+<td style="text-align: right;">1,001,007</td>
+<td style="text-align: right;">981,103</td>
+</tr>
+<tr>
+<td>Terminal</td>
+<td style="text-align: right;">655,496</td>
+<td style="text-align: right;">607,495</td>
+<td style="text-align: right;">608,226</td>
+<td style="text-align: right;">591,581</td>
+</tr>
+<tr>
+<td>Workbook</td>
+<td style="text-align: right;">321,083</td>
+<td style="text-align: right;">296,284</td>
+<td style="text-align: right;">297,529</td>
+<td style="text-align: right;">290,075</td>
+</tr>
+<tr>
+<td>Library</td>
+<td style="text-align: right;">52</td>
+<td style="text-align: right;">54</td>
+<td style="text-align: right;">54</td>
+<td style="text-align: right;">54</td>
+</tr>
+<tr>
+<td>Hello</td>
+<td style="text-align: right;">516</td>
+<td style="text-align: right;">493</td>
+<td style="text-align: right;">498</td>
+<td style="text-align: right;">500</td>
+</tr>
+<tr>
+<td>Guest</td>
+<td style="text-align: right;">638</td>
+<td style="text-align: right;">621</td>
+<td style="text-align: right;">625</td>
+<td style="text-align: right;">624</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Common</strong> uses one width per instruction. The largest operand sets the width of every operand to one, two or four bytes. Keep the four-byte header. Two bits choose the width. A count of 16,383 or more uses an extra word. The example add takes 6 bytes before block padding.</p>
+<p><strong>ULEB</strong> keeps the current header and writes each unsigned operand in groups of seven bits. Values below 128 take one byte. A full 32-bit word can take five. The example add also takes 6 bytes. A pair such as 1 and 65,536 needs only four operand bytes here and eight under Common.</p>
+<p><strong>Short</strong> also uses one width per instruction. It squeezes the header into two bytes, allowing seven bits for the operation, five for the type and two each for width and count. Counts of three or more need an extra variable-length field. The example add takes 4 bytes. This saves the most raw bytes here and leaves less room for future operations and types.</p>
+<h4 id="compare-why-the-ranking-changes">Why the ranking changes<a aria-label="Link to Why the ranking changes" href="#compare-why-the-ranking-changes">#</a></h4>
+<p>Gzip already compresses the repeated zeros in wide fields. Short saves 3,762,200 stored bytes across the four apps, but only 215,534 compressed bytes. On Hello, Common beats Short after compression. On the tiny library, there are no operands to shrink and the added function length makes every proposal larger.</p>
+<p>The test compressed each file separately with gzip level 9 and zlib 1.3.1, then added the sizes. It did not time a loader or execute a guest. The <a href="https://git.waozi.xyz/ziran/ziran/src/commit/c50d002f4ab4bc517a97c83306f1c008516f1342/tests/benchmarks/zx01">benchmark and reproduction steps</a> include the <a href="https://git.waozi.xyz/ziran/ziran/src/commit/c50d002f4ab4bc517a97c83306f1c008516f1342/tests/benchmarks/suites/zx01-instruction-size.json">original input hashes</a> and <a href="https://git.waozi.xyz/ziran/ziran/src/commit/c50d002f4ab4bc517a97c83306f1c008516f1342/tests/benchmarks/suites/zx01-storage.json">per-file measurements</a>.</p>
 <h3 id="compare-what-to-simplify-first">What to simplify first<a aria-label="Link to What to simplify first" href="#compare-what-to-simplify-first">#</a></h3>
-<p>Start with what the compiler writes. Look for repeated instructions that only fill constant tables and values carried between blocks that nobody reads. Keep the existing format while measuring the effect on complete apps, startup time and memory. A shorter instruction is only useful if the whole application benefits.</p>
-<p>These comparisons are design notes. The <a href="#image">ZX01 rules</a> define the bytes that readers accept today.</p></article></div><div id="panel-image" class="zx-panel" aria-labelledby="tab-image"><article class="zx-book" id="image"><h2 id="image-zx-portable-image-and-instruction-set">ZX portable image and instruction set<a aria-label="Link to ZX portable image and instruction set" href="#image-zx-portable-image-and-instruction-set">#</a></h2>
+<p><strong>Keep typed values. Test smaller storage. Remove work the program never uses.</strong> A smaller file can still load more slowly or use more memory. These are proposals for experiments. The <a href="#image">ZX01 rules</a> still define the only accepted format.</p>
+<h4 id="compare-the-same-branch-on-six-machines">The same branch on six machines<a aria-label="Link to The same branch on six machines" href="#compare-the-same-branch-on-six-machines">#</a></h4>
+<p>Imagine a game that adds one point on a win and keeps the old score on a loss. Both paths arrive at the same screen. How does each machine know where to find the score?</p>
+<div class="zx-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Machine</th>
+<th>Where the paths meet</th>
+<th>What a tool needs to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ZX01</td>
+<td>Each edge supplies a score to the next block.</td>
+<td>Every incoming value exists and matches the parameter type.</td>
+</tr>
+<tr>
+<td>Dis</td>
+<td>Both paths can write a known frame slot.</td>
+<td>Which memory writes may reach the read, including through aliases.</td>
+</tr>
+<tr>
+<td>Uxn</td>
+<td>Both paths can leave one score on top.</td>
+<td>Both agree on stack depth and whether the score is one or two bytes.</td>
+</tr>
+<tr>
+<td>Wasm</td>
+<td>A typed <code>if</code> can yield one <code>i32</code> on either path.</td>
+<td>Each reachable arm supplies the required stack result.</td>
+</tr>
+<tr>
+<td>JVM</td>
+<td>Branches meet at a bytecode offset.</td>
+<td>The merged locals and stack must satisfy verification types.</td>
+</tr>
+<tr>
+<td>Lua 5.4</td>
+<td>Both paths can put the result into register A.</td>
+<td>A later instruction may interpret the value according to its runtime type.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A ZX01 optimizer can remove a block parameter when every incoming path supplies the same available value. It must update every incoming edge. It must keep distinct scores when the paths disagree. Dropping an unused result must preserve calls, traps and writes that produced it.</p>
+<h4 id="compare-separate-a-small-machine-from-a-rich-language">Separate a small machine from a rich language<a aria-label="Link to Separate a small machine from a rich language" href="#compare-separate-a-small-machine-from-a-rich-language">#</a></h4>
+<p>A portable program is more than an opcode list. The runtime needs one rule for typed addition, calls, branches, memory and effects. The compiler and compatibility modules decide how a source expression gets there. For example, adding two numbers, joining two strings and invoking a Lua operator can all start with the same source symbol.</p>
+<div class="zx-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Keep in the shared machine</th>
+<th>Decide outside the machine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What does an integer add do?</td>
+<td>Width, wraparound and result type</td>
+<td>String conversion and user-defined operators</td>
+</tr>
+<tr>
+<td>What happens on a call?</td>
+<td>Signature, value transfer and control flow</td>
+<td>Argument defaults, receiver lookup and language exceptions</td>
+</tr>
+<tr>
+<td>How does an app reach a file?</td>
+<td>A declared operation and its signature</td>
+<td>Device implementation, access policy and user consent</td>
+</tr>
+<tr>
+<td>Which bytes can be reused?</td>
+<td>The same verified portable program</td>
+<td>Target-specific decoded structures and native caches</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <a href="#audit-remaining-implementation-gaps">current audit</a> lists behavior still to extract or specify. A smaller header cannot solve those disagreements.</p>
+<h4 id="compare-what-evidence-would-change-the-decision">What evidence would change the decision?<a aria-label="Link to What evidence would change the decision?" href="#compare-what-evidence-would-change-the-decision">#</a></h4>
+<ol>
+<li><strong>Improve the compiler first.</strong> Compare before and after on identical sources. Count instructions, operand bytes, repeated constants and unused edge arguments. Run both outputs and compare values, errors and observable effects. These improvements can ship without changing the reader.</li>
+<li><strong>Prototype Common first, with Short as a challenger.</strong> Common keeps more room for future types and operations. Across four apps Short buys another 941,252 stored bytes, but only 43,754 gzip bytes. Require measurements of decode cost and memory to justify the extra constraints. Include large operands, long calls and tiny programs.</li>
+<li><strong>Separate finding code from running it.</strong> Test a function-length index on its own. Measure how quickly the reader locates a cold function, how long full validation takes and how much memory the index occupies. Reject invalid inputs before any guest effect.</li>
+<li><strong>Measure real startup and use.</strong> On the same Linux and Android devices, alternate the baseline and candidate runs. Record cold and warm time to first frame, peak memory, code size, repeated execution and the slow cases. Report medians and tail latency per app. Use the same assets, features and input sequence.</li>
+<li><strong>Agree on the hard cases.</strong> Check partial copies of dynamic values, text errors, conversions, allocation lifetimes and calls against independent implementations. Resolve the <a href="#audit-decisions-before-a-permanent-standard">open semantic decisions</a> before freezing the format.</li>
+</ol>
+<p>If a packing scheme saves disk space but increases startup time or peak memory beyond an app’s budget, keep the measured compiler improvements and leave that packing scheme experimental.</p></article></div><div id="panel-image" class="zx-panel" aria-labelledby="tab-image"><article class="zx-book" id="image"><h2 id="image-zx-portable-image-and-instruction-set">ZX portable image and instruction set<a aria-label="Link to ZX portable image and instruction set" href="#image-zx-portable-image-and-instruction-set">#</a></h2>
 <p>These rules define how to read and run a <code>.zx</code> file. Start with the
 <a href="#guide">illustrated guide</a>, look up an <a href="#reference-opcode-index">opcode</a>
 or check <a href="#audit">what the reader verifies</a>.</p>
@@ -4820,9 +5161,9 @@ entry 4 with result type <code>text</code>.</figcaption></figure></section><sect
 ./ziran build examples/module-libraries/embedded-guest.tsx -o build/guest.zx
 ./ziran inspect build/guest.zx --details
 ./ziran inspect build/guest.zx --graph</code></pre><p>The first image opens a window titled “hello” with one heading; its sha256 is <code>6d6ec0784480d1df0b386d431533f3d586a03fe321ffed7912d7a173e430fcdb</code>. The guest’s exports carry the typed signatures shown above; its sha256 is <code>35cc39db9d36959f28ba88a550e41bc140d279466d524ef24f57dc79ee4d0ec0</code>.</p></details></section></div></div></main>
-  <footer><p class="zx01-pdf-hint">Source · <a href="https://git.waozi.xyz/ziran/zx-spec/src/commit/bf01ab05da712a677243b3c5f339646d31c56eeb">ziran/zx-spec · bf01ab05da71</a></p><nav aria-label="Related pages">
+  <footer><p class="zx01-pdf-hint">Source · <a href="https://git.waozi.xyz/ziran/zx-spec/src/commit/7a1c2ef197201f7e176995f0c2a1fa3c32695cc4">ziran/zx-spec · 7a1c2ef19720</a></p><nav aria-label="Related pages">
     <a href="#main">Back to top ↑</a>
   </nav></footer>
 </body>
 </html>
-<!-- print-input 08003a29522edc00d0085cfa2e4adf047d77e5930fd85212d5a422b0433de26b outputs b8c7827ddd210dd5a5007bda699895a40a781204e896737e15e2e9c7ce7a2291 -->
+<!-- print-input 92b8929a9c4057c4c87c0990b1bfcdf7831332418b086244d41eb4b74b8bb354 outputs 92c3c7c877dd00fe5b6daf21d9fdbf75578700b02ed0ab05526ef7ea1ec17119 -->

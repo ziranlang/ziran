@@ -431,11 +431,177 @@
       }
     }
   }
-  const peerLinks = [...document.querySelectorAll(".zx-comparison a")];
+  // The same source tables remain readable in Markdown and in every print edition.
+  const comparison = document.getElementById("compare");
+  const peerLinks = [...comparison.querySelectorAll(".zx-comparison a")];
+  const make = (tag, className, label) => {
+    const element = document.createElement(tag);
+    if (className) {
+      element.className = className;
+    }
+    if (label) {
+      element.textContent = label;
+    }
+    return element;
+  };
+  function choices(label, options, change) {
+    const group = make("div", "zx-choices");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", label);
+    options.forEach((option, i) => {
+      const button = make("button", "", option);
+      button.type = "button";
+      button.setAttribute("aria-pressed", String(i === 0));
+      button.addEventListener("click", () => {
+        for (const item of group.children) {
+          item.setAttribute("aria-pressed", String(item === button));
+        }
+        change(i);
+      });
+      group.append(button);
+    });
+    return group;
+  }
+  function enableExamples() {
+    const figure = comparison.querySelector(".zx-comparison");
+    const caption = figure.querySelector("figcaption");
+    const reuse = comparison.querySelector(".zx-reuse");
+    const examples = peerLinks.map((link, i) => {
+      const cells = reuse.tBodies[0].rows[i].cells;
+      return [
+        [
+          link.querySelectorAll("i").length,
+          link.querySelector(".zx-inputs").textContent
+        ],
+        [Number(cells[1].textContent), cells[2].textContent]
+      ];
+    });
+    const selectExample = (example) => {
+      const largest = Math.max(...examples.map((item) => item[example][0]));
+      caption.textContent =
+        example === 0
+          ? "One square per byte of the add instruction. Choose a machine to see how it works."
+          : "From 2 and 3 to 25. Count the addition and every step needed to square its result.";
+      peerLinks.forEach((link, i) => {
+        const [count, note] = examples[i][example];
+        const meter = link.querySelector(".zx-meter");
+        meter.style.gridTemplateColumns = `repeat(${largest}, minmax(0, 1fr))`;
+        meter.replaceChildren(...Array.from({ length: count }, () => make("i")));
+        link.querySelector("strong").textContent =
+          `${count} ${count === 1 ? "byte" : "bytes"}`;
+        link.querySelector(".zx-inputs").textContent = note;
+      });
+    };
+    figure.before(
+      choices(
+        "Calculation with inputs ready",
+        ["2 + 3 = 5", "(2 + 3)² = 25"],
+        selectExample
+      )
+    );
+    caption.setAttribute("aria-live", "polite");
+    reuse.parentNode.hidden = true;
+    selectExample(0);
+  }
+  function enableStorageChart() {
+    const tables = [...comparison.querySelectorAll(".zx-storage")];
+    const data = tables.map((table) =>
+      Array.from(table.tBodies[0].rows, (row) =>
+        Array.from(row.cells, (cell, i) =>
+          i ? Number(cell.textContent.replaceAll(",", "")) : cell.textContent
+        )
+      )
+    );
+    const chart = make("figure", "zx-storage-chart");
+    const tools = make("div", "zx-measure-tools");
+    const dataset = make("select");
+    dataset.setAttribute("aria-label", "Application or example");
+    for (const [name] of data[0]) {
+      dataset.add(new Option(name, name));
+    }
+    const labels = ["Current ZX01", "Common width", "Unsigned LEB128", "Short header"];
+    const summary = make("figcaption");
+    summary.setAttribute("aria-live", "polite");
+    const bars = make("div", "zx-bars");
+    let metric = 0;
+    function update() {
+      const [name, ...sizes] = data[metric][dataset.selectedIndex];
+      const largest = Math.max(...sizes);
+      const measure = metric ? "after gzip" : "as stored";
+      summary.textContent = `${name} · bytes ${measure}. Changes are relative to current ZX01.`;
+      bars.replaceChildren();
+      sizes.forEach((value, i) => {
+        const row = make("div", "zx-size-row");
+        const diff = 100 * (value / sizes[0] - 1);
+        const delta = !i
+          ? "Baseline"
+          : `${Math.abs(diff).toFixed(2)}% ${diff > 0 ? "larger" : "smaller"}`;
+        const track = make("div", "zx-size-track");
+        const fill = make("span");
+        fill.style.width = `${(100 * value) / largest}%`;
+        track.append(fill);
+        row.append(
+          make("strong", "", labels[i]),
+          make("b", "", value.toLocaleString("en-US")),
+          make("small", "", delta),
+          track
+        );
+        bars.append(row);
+      });
+    }
+    tools.append(
+      dataset,
+      choices("Measure file size", ["Stored", "Gzip"], (i) => {
+        metric = i;
+        update();
+      })
+    );
+    dataset.addEventListener("change", update);
+    chart.append(tools, summary, bars);
+    tables[0].parentNode.before(chart);
+    const details = make("details", "zx-topic zx-all-sizes");
+    details.append(make("summary", "", "All measurements in bytes"));
+    const body = make("div", "zx-topic-body");
+    details.append(body);
+    chart.after(details);
+    for (const table of tables) {
+      body.append(table.parentNode);
+    }
+    update();
+  }
+  enableExamples();
+  enableStorageChart();
+  const studies = [
+    [comparison.firstElementChild, "Machines"],
+    [document.getElementById("compare-real-apps"), "Real apps"],
+    [document.getElementById("compare-what-to-simplify-first"), "Design choices"]
+  ];
+  const studyLinks = make("nav", "zx-study-links");
+  studyLinks.setAttribute("aria-label", "Compare ZX01");
+  comparison.prepend(studyLinks);
+  const studyViews = studies.map(([heading, title], i) => {
+    const view = make("section", "zx-study");
+    const link = make("a", "", title);
+    link.href = i ? `#${heading.id}` : "#compare";
+    studyLinks.append(link);
+    if (i) {
+      view.dataset.editionKey = heading.id;
+    }
+    view.setAttribute("aria-labelledby", heading.id);
+    heading.before(view);
+    while (view.nextSibling && view.nextSibling !== studies[i + 1]?.[0]) {
+      view.append(view.nextSibling);
+    }
+    return view;
+  });
+
   const peers = peerLinks.map((link) => {
     const heading = document.getElementById(link.hash.slice(1));
     const section = document.createElement("section");
     section.className = "zx-match";
+    if (heading.id.startsWith("compare-zx01-and-")) {
+      section.dataset.editionKey = heading.id;
+    }
     section.setAttribute("aria-labelledby", heading.id);
     heading.before(section);
     section.append(heading);
@@ -460,7 +626,16 @@
       tab.tabIndex = selected ? 0 : -1;
       tab.setAttribute("aria-selected", String(selected));
     });
-    const peer = target?.closest(".zx-match") ?? peers[1];
+    const selectedView = target?.closest(".zx-study") ?? studyViews[0];
+    studyViews.forEach((view, i) => {
+      view.hidden = view !== selectedView;
+      if (view === selectedView) {
+        studyLinks.children[i].setAttribute("aria-current", "page");
+      } else {
+        studyLinks.children[i].removeAttribute("aria-current");
+      }
+    });
+    const peer = target?.closest(".zx-match") ?? peers[0];
     peers.forEach((section, i) => {
       section.hidden = section !== peer;
       if (section === peer) {
@@ -485,7 +660,10 @@
       query.dispatchEvent(new Event("input"));
       target.scrollIntoView({ block: "center" });
     } else if (target.closest(".zx-panel")) {
-      if (tabs.some((tab) => tab.hash === location.hash)) {
+      if (
+        tabs.some((tab) => tab.hash === location.hash) ||
+        studies.some(([heading]) => heading === target)
+      ) {
         window.scrollTo(0, 0);
       } else {
         target.scrollIntoView({ block: "start" });
@@ -530,8 +708,11 @@
     link.href = `${edition.path}zx01-${choice.value}.pdf`;
     const files = ["cover", "fronts", "backs"];
     parts.querySelectorAll("a").forEach((item, i) => {
-      if (parts.hidden) item.removeAttribute("href");
-      else item.href = `${edition.path}zx01-booklet-${files[i]}.pdf`;
+      if (parts.hidden) {
+        item.removeAttribute("href");
+      } else {
+        item.href = `${edition.path}zx01-booklet-${files[i]}.pdf`;
+      }
     });
     link.textContent = booklet ? "Save full PDF" : "Save PDF";
     preview.src = `${edition.previews}${choice.value}-${index}.jpg`;
@@ -556,10 +737,13 @@
     following.disabled = index === count;
   }
   document.querySelector("#zx-print").onclick = () => {
-    const active = document.querySelector('.zx-route [aria-selected="true"]');
+    const active = document.querySelector(
+      '.zx-route [aria-selected="true"]'
+    );
     const hash = location.hash.slice(1);
-    const pair = [...editions.options].find((o) => o.value === hash && hash.startsWith("compare-"));
-    editions.value = pair?.value ?? active.id.slice(4);
+    const target = document.getElementById(hash);
+    const section = target?.closest("[data-edition-key]");
+    editions.value = section?.dataset.editionKey ?? active.id.slice(4);
     index = 1;
     updatePreview();
     dialog.showModal();

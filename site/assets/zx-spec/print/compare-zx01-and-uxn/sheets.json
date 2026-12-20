@@ -1,14 +1,14 @@
 {
-  "pages": 1,
+  "pages": 2,
   "sheets": 1,
-  "blanks": 3,
+  "blanks": 2,
   "sides": [
     [
       null,
       1
     ],
     [
-      null,
+      2,
       null
     ]
   ]

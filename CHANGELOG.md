@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Compare six machines, examine file sizes before and after compression and
+  print each ZX01 study independently.
+
 - Round-trip three experimental instruction layouts and compare stored and
   gzip sizes on each of seven checked ZX01 images.
 

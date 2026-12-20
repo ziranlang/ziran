@@ -24,13 +24,12 @@ enum {
   ZX_GUARD_STORE,
   ZX_GUARD_APPEND,
   ZX_GUARD_ITER_VALUE,
-  ZX_GUARD_RANGE_LIST,
-  ZX_GUARD_SUM,
+  /* 18 and 23 are retired range selectors. */
+  ZX_GUARD_SUM = 19,
   ZX_GUARD_MIN,
   ZX_GUARD_MAX,
   ZX_GUARD_LENGTH,
-  ZX_GUARD_RANGE_SUM,
-  ZX_GUARD_MAP_GET,
+  ZX_GUARD_MAP_GET = 24,
   ZX_GUARD_MAP_GET_DEFAULT,
   /* 26..29 are retired Python method/conversion selectors. */
   ZX_GUARD_BIT_AND = 30,

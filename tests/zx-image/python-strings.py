@@ -178,7 +178,7 @@ def retired_guards(image, portable, env):
     offset = data.index(header) + len(header)
     assert offset % 4 == 0
     bad = image.with_name("retired.zx")
-    for selector in (26, 27, 28, 29, 35, 36):
+    for selector in (18, 23, 26, 27, 28, 29, 35, 36):
         bad.write_bytes(data[:offset] + struct.pack("<I", selector) + data[offset+4:])
         for command in (("build/ziran-compile", "inspect", bad),
                         ("node", "--experimental-transform-types", portable, bad)):
@@ -226,6 +226,7 @@ def compare(name, program_text, check_guards=False):
 
 def main():
     print(compare("strings", program(), check_guards=True).strip())
+    compare("ranges", Path(__file__).with_name("python-ranges.py").read_text())
     compare("conversions", Path(__file__).with_name("python-conversions.py").read_text())
 
 

@@ -175,18 +175,14 @@
       "rule": "compatibility-selector",
       "path": "src/zx/guard_ids.h",
       "statements": {
-        "a211086a157da370b65f486526a1ee086e959eb385f39ed72bfd40199efe8a4c": 1,
-        "c08116222f73dccd07313a86788921e834087bbe15aa90ac20dce921267daf02": 1,
-        "d00fbc702fa35ae7105cb443551228d061d90c5a119adbf83e493f8e25c30a55": 1
+        "c08116222f73dccd07313a86788921e834087bbe15aa90ac20dce921267daf02": 1
       }
     },
     {
       "rule": "compatibility-selector",
       "path": "src/zx/guarded.h",
       "statements": {
-        "3024a6c2ec9c99b8d35e932ce87e5742cf19ba4adf08de9203293afd6e3bfe12": 1,
-        "658f7cec9fbaad42ce32b7dd45ca6c6c8975a9375ab4ae7e01cf5580c5a64e43": 1,
-        "f68f7265fcb8ce3a85120784fbbc08f46770b5abfc8bbb68bf4b10fe56ace8cb": 1
+        "3024a6c2ec9c99b8d35e932ce87e5742cf19ba4adf08de9203293afd6e3bfe12": 1
       }
     },
     {
@@ -245,12 +241,10 @@
       "path": "src/zx/read01.h",
       "statements": {
         "09ab1982e0e900c8f34169ec829e0c49fa4640a717c9df97017f42a024703069": 1,
-        "19cc3b02edc5047e399e3cf57e747e02d51e905c3cca5f4171483059c9100c55": 1,
         "2ea31602ffd1fbd8d31f18ea60308a933b7a03b3c8b91f91129861d5ef5051e4": 1,
         "45c8873709ae2bd0f0f042a443e1e602c328e88e19808d8d2b098923ee4cffe5": 1,
         "53ffc86965bb4f6100a7a82662b9df042586544d99c876266231bc537e57ceb9": 1,
         "54a449493fcbb335cc76bf5ac4a49fa33536e002e9b106fcffffd1b086f44a5b": 1,
-        "6b0d41a94849dc62b9c84f90ee1cc2273378764f5abf93772bb58d6d2f77c3ad": 1,
         "709ba37bee2bfb8fe470d0c5fa22ec7f04a0e6a925b8c65c2c254c917ff76328": 1,
         "904e84d30bc445d212bdb9cf7792502f8dce5a576f72e680582e04f6a29c20db": 1,
         "accd95bd2d952f8eb3697dd1687013356af1a5e85cb88e6dea78332d894fedb5": 1,
@@ -804,7 +798,6 @@
         "2e5419959045bcd1d3f5ee59ace5aecd04e0cdc6a42f6e6205975312fe47aeae": 1,
         "4112710afa5b74bc9acc1b9faa352b2b0b0cd341e0d42c385bac36df32a7968d": 1,
         "9ba4d03f5847b1d00d5cd3dfd80a4b750ff8de24c2d5bdc1e702fed2bc3d82f6": 1,
-        "ee24de02550a5b3c17629140a2824e07400e5b7dc7f5cadeae624d9f9617ef1f": 1,
         "ef90a942ae318db5825d831a3e54ec90187c6d78b29aaa8f1562eeb8b74b9d25": 1
       }
     },

@@ -77,7 +77,7 @@ class PolicyGateTests(unittest.TestCase):
         self.assertTrue({"compatibility-selector", "frontend-dispatch", "prototype-policy", "web-math-dispatch"} <= rules)
 
     def test_retired_conversion_guards_are_observable(self):
-        for name in ("INT", "FLOAT", "ABS", "MEMBER", "TEXT", "TEXT_CHAIN"):
+        for name in ("INT", "FLOAT", "ABS", "MEMBER", "RANGE_LIST", "RANGE_SUM", "TEXT", "TEXT_CHAIN"):
             with self.subTest(name=name):
                 self.source("src/zx/guard.h", f"case ZX_GUARD_{name}: break;\n")
                 self.source("src/platform/web/runtime.ts", f"case GUARD.{name}: break;\n")

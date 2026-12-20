@@ -16,31 +16,6 @@ static int python_private_function(const SourceModule *module, const Symbol *sym
   return len >= 3 && !strcmp(module->path + len - 3, ".py");
 }
 
-/* Both compiler bindings must be private. A rebound consumer or range, a
-   starred call or a call through an alias keeps its original evaluation. */
-static int python_range_guard(const SourceModule *module, const Symbol *outer,
-                              const Node *inner) {
-  if (!inner || inner->next || inner->kind != N_CALL || !inner->items ||
-      (inner->flags & (F_SPREAD | F_CONSTRUCT)) || inner->a->kind != N_NAME ||
-      !python_private_function(module, outer)) {
-    return 0;
-  }
-  const Symbol *range = frontend_resolve(inner->a->symbol);
-  if (!python_private_function(module, range) || strcmp(range->name, "$range")) {
-    return 0;
-  }
-  unsigned count = 0;
-  for (const Node *arg = inner->items; arg; arg = arg->next) {
-    if ((arg->flags & F_SPREAD) || ++count > 3) {
-      return 0;
-    }
-  }
-  if (!strcmp(outer->name, "$list")) {
-    return ZX_GUARD_RANGE_LIST;
-  }
-  return !strcmp(outer->name, "$sum") ? ZX_GUARD_RANGE_SUM : 0;
-}
-
 static int python_guard(const SourceModule *module, const Symbol *symbol,
                         const Node *first, size_t count) {
   if (!python_private_function(module, symbol)) {

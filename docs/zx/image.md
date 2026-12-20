@@ -341,13 +341,8 @@ caller then performs the full iterator step exactly once. Length is read on
 every advance. Exhaustion, abrupt completion and iterator close retain their
 ordinary behavior.
 
-Selector `18` materializes a half-open integer range as a new array. It takes
-an outer list callee, an inner range callee, and three arguments padded with
-undefined. An absent stop means the first argument is the stop and the start
-is zero. An absent step means one. Exact safe integers with a nonzero step
-and a representable array length permit one allocation and a counted fill.
-Otherwise invoke the inner operation on the original three arguments and
-pass its result to the outer operation. Preserve exceptions and argument order.
+Selectors `18` and `23` are reserved and rejected. Python constructs ranges,
+materializes lists and sums integer progressions in portable frontend code.
 
 Selectors `19..21` consume a plain array with no custom properties or
 prototype. `19` takes an array and numeric initial value (undefined means
@@ -359,11 +354,6 @@ count of a string, or the live entry count of a plain Map or Set. Count a
 paired UTF-16 surrogate once and an unpaired unit once. An invalid element,
 widening result or unproven layout calls the original operation once with its
 original arguments.
-
-Selector `23` uses the four argument slots and evaluation order of `18`, with
-sum as the outer callee. A half-open integer progression can be summed without
-iteration when every prefix fits the safe integer range. An empty range yields
-zero. Otherwise invoke the range and sum operations in order as for `18`.
 
 Selectors `24` and `25` take a Map, the string `get` and a key. `25` also
 takes a default evaluated before the lookup. For a plain Map, return the

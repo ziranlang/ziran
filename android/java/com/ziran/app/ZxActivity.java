@@ -290,6 +290,7 @@ public class ZxActivity extends ResultActivity {
     }
     private native boolean runtimeDismiss();
     private native void runtimeScroll(int x, int y);
+    private native void runtimeEditorScroll(int dy);
     private native void runtimeViewport(int width, int height);
     private void nativeViewport(int width, int height) {
         CheckedRuntime.post(() -> runtimeViewport(width, height));
@@ -1728,6 +1729,17 @@ public class ZxActivity extends ResultActivity {
                 public boolean onPreDraw() {
                     boolean ready = super.onPreDraw();
                     // A pan or a parent scroll alone must not move the text back.
+                    // A content-sized block moves with its parent. A previous
+                    // smaller layout may still have an internal scroll offset.
+                    if ((getInputType() & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
+                        && getLayout() != null
+                        && getLayout().getHeight() <= getHeight()
+                                - getCompoundPaddingTop()
+                                - getCompoundPaddingBottom()) {
+                        if (getScrollY() != 0)
+                            scrollTo(getScrollX(), 0);
+                        revealInsertion = false;
+                    }
                     if (!revealInsertion)
                         return ready;
                     revealInsertion = false;
@@ -1978,17 +1990,70 @@ public class ZxActivity extends ResultActivity {
         private final Matrix forward = new Matrix(), inverse = new Matrix();
         private boolean invertible = true;
 
+        private final int slop =
+            android.view.ViewConfiguration.get(ZxActivity.this).getScaledTouchSlop();
+        private float downX, downY, lastY, remainder;
+        private boolean tracking, vertical, parentDrag;
+
         // A tall, scrolled field can extend under navigation. Clip drawing
         // and hit testing to the same viewport, retaining active gestures.
         private boolean dispatchEditorTouch(MotionEvent event) {
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && editor != null) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN && editor != null) {
+                tracking = vertical = parentDrag = false;
                 Rect clip = editor.getClipBounds();
                 if (clip != null
                     && !clip.contains((int) Math.floor(event.getX() - editor.getLeft()),
                         (int) Math.floor(event.getY() - editor.getTop())))
                     return false;
+                tracking = event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)
+                    && (event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER
+                        || event.getToolType(0) == MotionEvent.TOOL_TYPE_UNKNOWN)
+                    && (editor.getInputType() & InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+                        != 0;
+                downX = event.getX();
+                downY = lastY = event.getY();
+                remainder = 0;
+            } else if (event.getPointerCount() != 1) {
+                tracking = false;
+            } else if (tracking && !parentDrag && action == MotionEvent.ACTION_MOVE) {
+                if (!vertical) {
+                    float dx = Math.abs(event.getX() - downX);
+                    float dy = Math.abs(event.getY() - downY);
+                    if (event.getEventTime() - event.getDownTime()
+                        >= android.view.ViewConfiguration.getLongPressTimeout())
+                        tracking = false;
+                    else if (Math.max(dx, dy) > slop)
+                        tracking = vertical = dy > dx;
+                }
+                // EditText owns its internal range. Beyond either end the
+                // ZX scrollport must receive the drag, without a caret tap.
+                if (vertical && event.getY() != lastY) {
+                    if (editor.canScrollVertically(lastY > event.getY() ? 1 : -1)) {
+                        lastY = event.getY();
+                    } else {
+                        MotionEvent cancel = MotionEvent.obtain(event);
+                        cancel.setAction(MotionEvent.ACTION_CANCEL);
+                        super.dispatchTouchEvent(cancel);
+                        cancel.recycle();
+                        parentDrag = true;
+                    }
+                }
             }
-            return super.dispatchTouchEvent(event);
+            if (!parentDrag)
+                return super.dispatchTouchEvent(event);
+            if (tracking && action == MotionEvent.ACTION_MOVE) {
+                float delta = (lastY - event.getY()) / scale + remainder;
+                lastY = event.getY();
+                int pixels = (int) delta;
+                remainder = delta - pixels;
+                if (pixels != 0)
+                    CheckedRuntime.post(() -> {
+                        runtimeEditorScroll(pixels);
+                        view.frames.request(true);
+                    });
+            }
+            return true;
         }
 
         EditorLayer() {

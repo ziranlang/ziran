@@ -7,6 +7,7 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.Layout;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View.MeasureSpec;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
@@ -75,7 +76,11 @@ public class LongEditorTest {
 
     @Implements(value = ZxActivity.class, isInAndroidSdk = false)
     public static class Bridge extends ShadowActivity {
-        static int anchor, caret;
+        static int anchor, caret, scroll;
+        @Implementation
+        protected void runtimeEditorScroll(int dy) {
+            scroll += dy;
+        }
         static String value;
         static String[] nextField;
         @Implementation
@@ -183,6 +188,7 @@ public class LongEditorTest {
     @Before
     public void paste() {
         Queue.delayed = false;
+        Bridge.scroll = 0;
         Bridge.nextField = null;
         Bridge.edits.clear();
         host = Robolectric.buildActivity(Host.class).create().get();
@@ -363,5 +369,80 @@ public class LongEditorTest {
         assertEquals(text + " ", Bridge.value);
         assertEquals(text.length() + 1, editor.getSelectionEnd());
         assertEquals(before, editor.getLayout().getLineCount());
+    }
+
+    private void finger(int action, float y, int ms) {
+        MotionEvent event = MotionEvent.obtain(100, 100 + ms, action, 100, y, 0);
+        event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        try {
+            assertTrue(host.box.dispatchTouchEvent(event));
+        } finally {
+            event.recycle();
+        }
+    }
+
+    @Test
+    public void contentSizedFieldHandsSwipeToClippedParent() {
+        // All lines fit the field. Only 180px of it fit above the IME.
+        String[] in = field("diary-entry-text", PASTE, 1, MID, 0, 0, 180);
+        in[7] = "4800";
+        callInstanceMethod(host, "syncEditor", ClassParameter.from(String[].class, in),
+            ClassParameter.from(int.class, revision()));
+        layout();
+        assertEquals("parent owns the offset", 0, editor.getScrollY());
+        assertFalse(editor.canScrollVertically(1));
+        finger(MotionEvent.ACTION_DOWN, 150, 0);
+        finger(MotionEvent.ACTION_MOVE, 90, 20);
+        int first = Bridge.scroll;
+        assertTrue("clipped editor swallowed drag", first > 0);
+        for (int i = 1; i <= 40; ++i)
+            finger(MotionEvent.ACTION_MOVE, 90 - i * 0.25f, 20 + i);
+        finger(MotionEvent.ACTION_UP, 80, 70);
+        assertEquals(10, Bridge.scroll - first);
+        assertEquals(MID, editor.getSelectionEnd());
+        assertEquals(PASTE, editor.getText().toString());
+        assertTrue(editor.isFocused());
+        finger(MotionEvent.ACTION_DOWN, 50, 0);
+        finger(MotionEvent.ACTION_MOVE, 120, 20);
+        finger(MotionEvent.ACTION_CANCEL, 120, 30);
+        assertTrue(Bridge.scroll < first);
+    }
+
+    @Test
+    public void fieldScrollsInternallyBeforeParent() {
+        editor.scrollTo(0, 400);
+        assertTrue(editor.canScrollVertically(1));
+        finger(MotionEvent.ACTION_DOWN, 150, 0);
+        finger(MotionEvent.ACTION_MOVE, 90, 20);
+        finger(MotionEvent.ACTION_MOVE, 50, 40);
+        finger(MotionEvent.ACTION_UP, 50, 60);
+        assertTrue(editor.getScrollY() > 400);
+        assertEquals(0, Bridge.scroll);
+    }
+
+    @Test
+    public void internalEdgeHandsOffDuringSameSwipe() {
+        editor.scrollTo(0, editor.getLayout().getHeight() - editor.getHeight() - 12);
+        finger(MotionEvent.ACTION_DOWN, 150, 0);
+        finger(MotionEvent.ACTION_MOVE, 100, 20);
+        assertEquals(0, Bridge.scroll);
+        assertFalse(editor.canScrollVertically(1));
+        finger(MotionEvent.ACTION_MOVE, 60, 40);
+        finger(MotionEvent.ACTION_UP, 60, 50);
+        assertEquals(40, Bridge.scroll);
+        assertEquals(PASTE.length(), editor.getSelectionEnd());
+    }
+
+    @Test
+    public void tapAfterDragStillPositionsCaret() {
+        editor.scrollTo(0, 0);
+        finger(MotionEvent.ACTION_DOWN, 60, 0);
+        finger(MotionEvent.ACTION_MOVE, 120, 20);
+        finger(MotionEvent.ACTION_UP, 120, 40);
+        assertTrue(Bridge.scroll < 0);
+        int offset = editor.getOffsetForPosition(100, 70);
+        finger(MotionEvent.ACTION_DOWN, 70, 0);
+        finger(MotionEvent.ACTION_UP, 70, 40);
+        assertEquals(offset, editor.getSelectionEnd());
     }
 }

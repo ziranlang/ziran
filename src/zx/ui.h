@@ -42,6 +42,7 @@ int zx_ui_dismiss(void);
 int zx_ui_back(void);
 void zx_ui_scroll(int pixels);
 void zx_ui_scroll_delta(int x, int y);
+void zx_ui_scroll_input(int pixels);
 /* Apply scroll state during a handler; the host refreshes after dispatch. */
 int zx_ui_scroll_by(ZxRuntime *, int pixels);
 int zx_ui_scroll_element_by(ZxRuntime *, const char *id, int pixels);

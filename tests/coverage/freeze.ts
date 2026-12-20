@@ -126,6 +126,7 @@ export function freezeCompiler(suite: "xml", root: string, dir: string, run: Run
 // even when another build updates the checkout during the comparisons.
 export function freeze(
   suite:
+    | "c"
     | "java"
     | "python"
     | "raylib"

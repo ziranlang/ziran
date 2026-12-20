@@ -3,8 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { compileImage, buildCompiler } from "../compiler.ts";
-import { nativeCompiler } from "../native.ts";
+import { freeze } from "../freeze.ts";
 import { cases } from "./cases.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -16,9 +15,9 @@ type Result = {
   backends: Record<string, string>;
 };
 
-export function c(): Result[] {
+export function c() {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-c99-coverage-"));
-  const env = { ...process.env, HARMONY_DESKTOP_RECOVERY: "0" };
+  const env = { ...process.env, HARMONY_DESKTOP_RECOVERY: "0", ZIRAN_ROOT: root };
   for (const name of [
     "DISPLAY",
     "WAYLAND_DISPLAY",
@@ -56,10 +55,24 @@ export function c(): Result[] {
     }
   }
   try {
-    buildCompiler();
-    const built = command("make", ["-C", root, "-j1", "build/ziran-run"]);
-    if (!built.ok) {
-      throw Error(built.stderr);
+    function run(executable: string, args: string[]) {
+      const result = command(executable, args, root);
+      if (!result.ok) {
+        throw Error(result.stderr || `Command failed: ${executable}`);
+      }
+      return result.stdout;
+    }
+    const {
+      compiler: imageCompiler,
+      runner,
+      worker,
+      native: build,
+      finish
+    } = freeze("c", root, directory, run);
+    function compileImage(source: string) {
+      const image = source + ".zx";
+      run(imageCompiler, ["source", source, "-o", image]);
+      return fs.readFileSync(image);
     }
     // Fixtures rely on assert: each backend must reach main and propagate failure.
     const canarySource = path.join(directory, "assert-canary.c");
@@ -70,10 +83,10 @@ export function c(): Result[] {
     const canaryBytes = compileImage(canarySource);
     const canaryImage = path.join(directory, "assert-canary.zx");
     fs.writeFileSync(canaryImage, canaryBytes);
-    if (command(path.join(root, "build/ziran-run"), [canaryImage]).ok) {
+    if (command(runner, [canaryImage]).ok) {
       throw Error("C ZX backend ignored the assertion canary");
     }
-    const portableScript = fileURLToPath(new URL("../portable.ts", import.meta.url));
+    const portableScript = worker;
     const portableCanary = command(process.execPath, [portableScript, canaryImage]);
     if (portableCanary.ok || !portableCanary.stderr.includes("assertion failed")) {
       throw Error(
@@ -81,19 +94,13 @@ export function c(): Result[] {
           portableCanary.stderr
       );
     }
-    const build = nativeCompiler(root, directory, (executable, args) => {
-      const result = command(executable, args, root);
-      if (!result.ok) {
-        throw Error(result.stderr || `Native build failed: ${executable}`);
-      }
-      return result.stdout;
-    });
     const canaryNative = build(canaryImage);
     if (command(canaryNative, []).ok) {
       throw Error("Native ZX backend ignored the assertion canary");
     }
     const compiler = process.env.CC || "cc";
     const results: Result[] = [];
+    const reference: string[][] = [];
     for (const test of cases) {
       const source = path.join(directory, test.id + ".c");
       fs.writeFileSync(source, test.source);
@@ -108,6 +115,7 @@ export function c(): Result[] {
         oracle
       ]);
       if (test.diagnostic) {
+        reference.push([test.id, checked.stderr]);
         if (checked.ok || !test.diagnostic.test(checked.stderr)) {
           throw Error(`Missing C99 oracle diagnostic ${test.id}: ${checked.stderr}`);
         }
@@ -136,6 +144,7 @@ export function c(): Result[] {
         throw Error(`Invalid C99 oracle fixture ${test.id}: ${checked.stderr}`);
       }
       const expected = command(oracle, []);
+      reference.push([test.id, expected.stdout, expected.signal ?? "success"]);
       function matches(actual: ReturnType<typeof command>) {
         return (
           (test.abort ? actual.signal === "SIGABRT" : actual.ok) &&
@@ -160,11 +169,7 @@ export function c(): Result[] {
           // dynamic BINARY operations.
           const image = source + ".zx";
           fs.writeFileSync(image, bytes);
-          const inspected = command(path.join(root, "build/ziran-compile"), [
-            "inspect",
-            image,
-            "--graph"
-          ]);
+          const inspected = command(imageCompiler, ["inspect", image, "--graph"]);
           if (!inspected.ok) {
             throw Error(inspected.stderr);
           }
@@ -203,7 +208,7 @@ export function c(): Result[] {
       const image = path.join(directory, test.id + ".zx");
       fs.writeFileSync(image, bytes);
       const details: string[] = [];
-      const interpreted = command(path.join(root, "build/ziran-run"), [image]);
+      const interpreted = command(runner, [image]);
       result.backends.zx = matches(interpreted) ? "pass" : "fail";
       if (result.backends.zx === "fail") {
         details.push(`zx: ${interpreted.stderr || "output mismatch"}`);
@@ -235,7 +240,7 @@ export function c(): Result[] {
       }
       results.push(result);
     }
-    return results;
+    return Object.assign(results, { measurement: finish(reference) });
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

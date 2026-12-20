@@ -757,8 +757,12 @@ portable target. The two diagnostic fixtures require a relevant compiler error.
 The future-directions cases exercise existing language forms and user names
 near reserved namespace boundaries. The stream cases read a fixed line from a
 fresh file per process. A deliberate abort requires `SIGABRT`. Other executable
-cases require normal success. The native harness compiles the ZX core once per
-suite and links each generated program separately.
+cases require normal success. The suite freezes the compiler, ZX runner,
+portable worker, native headers and preprocessed native runtime before
+comparing cases. Its report hashes
+those artifacts and the host-reference observations, and rejects changes to
+the frozen artifacts or live C99 headers and fixtures. The native harness
+compiles the ZX core once per suite and links each generated program separately.
 
 C cases compile and run first with the system C compiler (`CC`, default `cc`),
 using `-std=c99 -pedantic-errors -O0` and the system C library. Well-defined

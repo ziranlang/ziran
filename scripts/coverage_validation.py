@@ -9,8 +9,8 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-FROZEN = {'java', 'javascript', 'python', 'typescript'}
-FRONTENDS = FROZEN | {'c', 'lua'}
+FROZEN = {'c', 'java', 'javascript', 'python', 'typescript'}
+FRONTENDS = FROZEN | {'lua'}
 OUTCOMES = (('pass', 'passed'), ('fail', 'failed'), ('reject', 'rejected'),
             ('unresolved', 'unresolved'))
 
@@ -192,6 +192,6 @@ def validate_publication(report):
             if frozen:
                 validate(report, suite, frozen, site.capture(name))
             else:
-                # The live C and Lua runners have no artifact freeze. Only their
+                # The live Lua runner has no artifact freeze. Only its
                 # behavior scores can be checked against the clean publish tree.
                 validate_scores(suite)

@@ -18,6 +18,12 @@
   through the math core, reusing portable binary rounding from bytes. Guard
   integer helpers against nonfinite inputs and correct large integer roots.
 
+- Share pure C99 import/capability declaration validation between production
+  and the independent wire scanner, preserving provider scopes and host ABI.
+  Check packed signatures, exact operation names, duplicate bindings and
+  bounded `host.bind` references with revision 1/2 conformance fixtures. Retain
+  SSA types to check load/store/memory operands against the shared wire schema.
+
 - Move Lua math bindings into the Lua compatibility module. Decode resident
   function bodies on demand for `string.dump`. Remove the 70 resolved runtime
   findings so the policy check catches their reintroduction.

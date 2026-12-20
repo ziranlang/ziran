@@ -1,8 +1,11 @@
 # Independent wire framing boundary
 
 Run `python3 tests/zx-image/wire_framing.py` after building
-`make -j1 runner-portable runner-core build/ziran-compile`. The C99 consumer
-itself needs only a C compiler and `src/zx/wire.h`, `descriptors.h` and `ssa.h`; it links neither
+`make -j1 runner-portable runner-core build/ziran-compile build/zx-reader.wasm`.
+The execution check explicitly loads this current reader artifact so the suite
+does not trigger a competing SDK build. The C99 consumer
+itself needs only a C compiler and `src/zx/wire.h`, `descriptors.h`, `ssa.h`
+and `capabilities.h`; it links neither
 the compiler nor `libzx.a`, runtime context, provider or guest compatibility module.
 
 The driver reads the reference vector directly from the current specification,
@@ -16,8 +19,8 @@ second opcode table or alternate image version.
 
 This is a first independently buildable conformance boundary, not the complete
 ZX verifier or an authorization to execute its output. It does not validate SSA
-intrinsic operand use/definition or dominance, instruction-specific operand types,
-calling conventions, dependency cycles or host capabilities.
+intrinsic operand use/definition or dominance, non-memory instruction operand types,
+non-import calling conventions, dependency cycles or host availability.
 
 `python3 tests/zx-image/descriptor_fixtures.py` builds only the independent C99
 scanner and runs revision 1/2 descriptor fixtures under ASan/UBSan. Add
@@ -50,8 +53,23 @@ keeps its lazy second decode and runtime storage decisions.
 Intrinsic operand roles still depend on the existing runtime policy schema;
 they remain production-only validation. This boundary does not duplicate that
 schema or claim a complete independent semantic verifier. Signature/type
-agreement, intrinsic references, capability/provider checks and full runtime
+agreement, intrinsic references, provider availability and full runtime
 neutrality remain separate work.
+
+`python3 tests/zx-image/capability_fixtures.py` builds only C99 and validates
+revision 1/2 import declarations and `host.bind` references. Add `--production`
+in the compiler slot to require identical decisions from graph inspection.
+The shared `capabilities.h` reader accepts the current three provider families,
+their Android service scopes, ABI `1` and convention-1 `(dyn pack) -> dyn`
+signatures. It bounds all declaration indices, rejects empty/NUL operation
+names and duplicate bindings, and compares exact UTF-16 units across distinct
+text IDs. Android scope does not distinguish duplicate operations in the same
+provider family. The same provider-name table feeds the current encoder.
+
+Import validation describes an image's declared host requirements. It neither
+installs providers nor authorizes a binding. Registration and target-specific
+provider availability remain production host checks; no guest language
+identity or compatibility behavior enters this wire reader.
 
 The C99 memory consumer exercises allocation, zeroed allocation, resize,
 copy, comparison, fill, free and typed loads/stores. The independent reader
@@ -59,6 +77,13 @@ checks selectors, operand counts and result types against the shared current
 memory schema. Nine mutations (selector, result and count for each operation
 family) must fail in both this reader and the current semantic reader. The
 unchanged saved memory body executes on core and the TypeScript consumer.
+
+`python3 tests/zx-image/memory_operand_fixtures.py` additionally checks declared
+SSA operand types for every load/store kind and memory selector. Addresses
+must be `i32`; stored values and dynamic text/byte inputs match the shared
+`wire.h` schema already used by production. Definitions retain their wire
+types until deferred SSA checks, including cross-block uses. Add `--production`
+in the compiler slot for matching acceptance of valid and malformed bodies.
 
 The current semantic reader must still validate executable images. Location
 records are framed as specified; current runtime readers reject nonempty location
@@ -71,8 +96,16 @@ execution IR metadata and instruction bodies in this consumer's include closure.
 Current `image.h` and `ops01.h` consume the same definitions; the test contains
 no second declaration set.
 
-The repository split remains unfinished. `ops01.h` still combines execution IR
-metadata with language intrinsic operand roles/selectors and provider interfaces.
+The repository split remains unfinished. `read01.h` includes `ops01.h`, which
+includes `opcodes.h`, `guard_ids.h` and `instructions.def`. Intrinsic operand
+roles/selectors and result proofs still depend on this execution metadata;
+the independent scanner deliberately does not import it. `parameter01`, the
+signature loop in `load01` and `resolve_call01` still validate general callable
+types and signatures while allocating/lowering into runtime storage. Host
+availability is checked through `bindings->visit` and provider implementations,
+separately from portable import declarations. `format.ts` still calls
+`reader.ts`, which loads the production `zx-reader.wasm`; the standalone
+scanner does not yet replace that semantic reader.
 `image.h` exposes runtime memory loading; `platform/image.h` owns host-file APIs.
 The full `read01.h` checker allocates runtime values and lowers directly into execution structures. A future
 standalone wire package needs the remaining shared neutral schema definitions

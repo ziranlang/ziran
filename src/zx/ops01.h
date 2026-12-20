@@ -3,6 +3,7 @@
 
 #include "opcodes.h"
 #include "wire.h"
+#include "capabilities.h"
 #include <stdint.h>
 #include <string.h>
 
@@ -29,15 +30,8 @@ static inline uint32_t zx01_intrinsic_type(uint32_t op, uint32_t selector) {
   }
 }
 
-static const char *const zx01_interfaces[] = {"zx.native", "zx.service",
-                                              "zx.value-service"};
 static const uint32_t zx01_bindings[] = {ZX_OP_NATIVE, ZX_OP_SERVICE,
                                          ZX_OP_VALUE_SERVICE};
-
-/* [entries.android] is part of the portable import contract. The request
-   ABI is unchanged, but only Android must register this provider. */
-static const char *const zx01_android_interfaces[] = {NULL, "zx.android-service",
-                                                      "zx.android-value-service"};
 
 static inline int zx01_interface(uint32_t op) {
   for (int i = 0; i < 3; ++i) {

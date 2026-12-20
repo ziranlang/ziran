@@ -411,6 +411,10 @@ these declarations on every host and require registration on Android. Other
 hosts retain the ordinary unregistered service call semantics. Reject duplicate
 bindings even when only their platform scopes differ. A binding carries the interface and operation
 separately. Preserve their distinction when linking a standalone image.
+The C99 wire capability reader shares declaration validation with the production
+loader and independent scanner: exact provider/ABI and packed signature,
+bounded references and unique nonempty operation names without NUL. This
+declaration check does not establish provider availability or grant host access.
 Preserve protected-call, stack-inspection and debug behavior during adaptation.
 On a dynamic call, pack arguments once for convention 1. For convention 0,
 apply the public signature adapter and check the resulting argument types.

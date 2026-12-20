@@ -39,8 +39,7 @@ const apps = [
     description:
       "Try typing, ANSI colors and scrollback in Kryon Terminal’s browser demo. Explore the terminal display without connecting to a shell or running commands.",
     imageAlt: "Kryon Terminal and the Kryon dragon with a terminal prompt",
-    category: "DeveloperApplication",
-    wasm: false
+    category: "DeveloperApplication"
   },
   {
     name: "Modules",
@@ -89,10 +88,7 @@ function head(page) {
       name: `Kryon ${page.name}`,
       applicationCategory: page.category,
       operatingSystem: "Any",
-      browserRequirements:
-        page.wasm === false
-          ? "Requires JavaScript"
-          : "Requires JavaScript and WebAssembly",
+      browserRequirements: "Requires JavaScript and WebAssembly",
       isAccessibleForFree: true
     }),
     headline: title,
@@ -162,14 +158,9 @@ for (const app of apps) {
   const version = digest("index.js", "hex").slice(0, 16);
   const html = template
     .replace("{{head}}", head(app))
-    .replace("{{nativePreloads}}", app.wasm === false ? "" : nativePreloads)
+    .replace("{{nativePreloads}}", nativePreloads)
     .replace("{{description}}", app.description)
-    .replace(
-      "{{requirements}}",
-      app.wasm === false
-        ? "JavaScript"
-        : "JavaScript in a browser with WebAssembly support"
-    )
+    .replace("{{requirements}}", "JavaScript in a browser with WebAssembly support")
     .replaceAll("{{app}}", app.name)
     .replaceAll("{{version}}", version)
     .replaceAll("{{integrity}}", "sha256-" + digest("index-web.zx", "base64"));

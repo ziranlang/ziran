@@ -25,9 +25,11 @@
   <meta name="twitter:description" content="Try typing, ANSI colors and scrollback in Kryon Terminal’s browser demo. Explore the terminal display without connecting to a shell or running commands.">
   <meta name="twitter:image" content="https://kryonlabs.com/live/terminal/preview.jpg">
   <meta name="twitter:image:alt" content="Kryon Terminal and the Kryon dragon with a terminal prompt">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kryon Terminal","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"headline":"Kryon Terminal – Interactive Terminal Demo","url":"https://kryonlabs.com/live/terminal/","description":"Try typing, ANSI colors and scrollback in Kryon Terminal’s browser demo. Explore the terminal display without connecting to a shell or running commands.","image":"https://kryonlabs.com/live/terminal/preview.jpg","inLanguage":"en"}</script>
-  <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="sha256-2coS0ruqQjyUaHURsfAx1kq3vc3aLhOFN4iDjLIWTV0=">
-  <link rel="modulepreload" href="./index.js?v=c53c308e8f8c831f">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kryon Terminal","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebAssembly","isAccessibleForFree":true,"headline":"Kryon Terminal – Interactive Terminal Demo","url":"https://kryonlabs.com/live/terminal/","description":"Try typing, ANSI colors and scrollback in Kryon Terminal’s browser demo. Explore the terminal display without connecting to a shell or running commands.","image":"https://kryonlabs.com/live/terminal/preview.jpg","inLanguage":"en"}</script>
+  <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="sha256-GI21m917F+HJ7pb9ot3DF3aLe60CB1x5vn3ElovRnHw=">
+  <link rel="modulepreload" href="./index-native-module.mjs">
+  <link rel="preload" as="fetch" crossorigin href="./index.wasm">
+  <link rel="modulepreload" href="./index.js?v=48ae97af5dbd96a0">
   <style>
     body { margin: 0; font: 16px sans-serif; color: white; background: #202020; }
     p { margin: 8px 0; }
@@ -78,7 +80,7 @@
     <main>
       <h1>Kryon Terminal</h1>
       <p>Try typing, ANSI colors and scrollback in Kryon Terminal’s browser demo. Explore the terminal display without connecting to a shell or running commands.</p>
-      <p>Enable JavaScript to open Kryon Terminal.</p>
+      <p>Enable JavaScript in a browser with WebAssembly support to open Kryon Terminal.</p>
       <a href="/#apps">Explore all Kryon apps</a>
     </main>
   </noscript>
@@ -107,7 +109,7 @@
     new MutationObserver(() => {
       if (document.title === windowTitle) document.title = pageTitle;
     }).observe(document.querySelector("title"), { childList: true });
-    import("./index.js?v=c53c308e8f8c831f").catch((error) => {
+    import("./index.js?v=48ae97af5dbd96a0").catch((error) => {
       loading.textContent = app + " couldn’t start. Reload to try again.";
       console.error(error);
     });

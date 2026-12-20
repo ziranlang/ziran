@@ -8,7 +8,7 @@
       name="description"
       content="Compile source code and shared C modules into a portable ZX program. Explore language coverage and build for desktop, web and Android."
     />
-    <title>Ziran — Build useful software</title>
+    <title>Ziran — Build portable apps</title>
     <link rel="canonical" href="https://ziran-lang.org/" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
@@ -52,6 +52,7 @@
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
     <link rel="stylesheet" href="assets/showcase-home.css?v=cbc99a30895a" />
+    <link rel="stylesheet" href="assets/home.css?v=725c9c1f1403" />
   </head>
   <body class="home">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -130,72 +131,158 @@
       </div>
     </header>
     <main id="main">
-      <section class="hero hero-new">
-        <div class="hero-copy">
+      <section class="intro" aria-labelledby="headline">
+        <div>
           <p class="eyebrow">Open-source application SDK</p>
-          <h1>Build portable apps with <em>Ziran.</em></h1>
-          <p class="hero-lead">Build one ZX image for desktop, web and Android.</p>
+          <h1 id="headline">One app.<br /><em>One .zx image.</em></h1>
+          <p class="summary">
+            Ziran compiles your code and shared C99 modules into a portable program. Run
+            it on Linux or package the same image for the web and Android.
+          </p>
           <div class="actions">
             <a class="btn btn-primary" href="get-started.html"
               >Get started <span aria-hidden="true">→</span></a
-            ><a class="btn" href="examples.html"
-              >Browse examples <span aria-hidden="true">↗</span></a
+            ><a class="btn" href="#examples"
+              >Explore the code <span aria-hidden="true">↓</span></a
             >
           </div>
-          <p class="hero-note">
-            <a href="coverage.html">Language coverage</a> ·
-            <a href="zx.html">ZX01 specification</a>
-          </p>
+          <a href="zx.html">ZX01 specification</a> ·
+          <a href="coverage.html">Compatibility reports</a>
         </div>
-        <div class="hero-visual">
-          <div class="hero-code" aria-label="Ziran examples and their results">
-            <div class="code-title">
-              <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span
-              ><span>Source examples</span><span class="code-tag">.ts</span>
-            </div>
-            <div class="example-tabs" role="tablist" aria-label="Source examples">
-              <button
-                type="button"
-                role="tab"
-                id="tab-sum"
-                aria-controls="example-sum"
-                aria-selected="true"
-                tabindex="0"
-              >
-                Signals
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="tab-counter"
-                aria-controls="example-counter"
-                aria-selected="false"
-                tabindex="-1"
-              >
-                UI
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="tab-greet"
-                aria-controls="example-greet"
-                aria-selected="false"
-                tabindex="-1"
-              >
-                Modules
-              </button>
-            </div>
-            <div
-              class="example-panel"
-              id="example-sum"
-              role="tabpanel"
-              aria-labelledby="tab-sum"
+        <svg
+          class="diagram"
+          viewBox="0 0 560 420"
+          aria-hidden="true"
+          fill="none"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <defs>
+            <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+              <circle cx="9" cy="9" r="1.1" fill="currentColor" opacity=".25" />
+            </pattern>
+            <g id="layer" stroke="#104a39" stroke-width="2.5">
+              <path
+                fill="#16815d"
+                d="M127 145v18q0 6 8 10l133 64q12 6 24 0l133-64q8-4 8-10v-18"
+              />
+              <path fill="#104a39" d="M280 222v18l145-67q8-4 8-10v-18Z" />
+              <path
+                fill="currentColor"
+                d="M135 136l133-64q12-6 24 0l133 64q16 8 0 16l-133 64q-12 6-24 0l-133-64q-16-8 0-16Z"
+              />
+            </g>
+          </defs>
+          <rect width="560" height="420" fill="url(#dots)" />
+          <g stroke="currentColor" stroke-width="2.5">
+            <path d="M154 222l-66 33v54m192-36v50m126-101 66 33v54" />
+            <path
+              d="M70 90h32m-16-16v32m367-51h20m-10-10v20M44 192h14m-7-7v14m447-34h26m-13-13v26"
+            />
+          </g>
+          <use href="#layer" y="72" color="#63c099" />
+          <use href="#layer" y="36" color="#a4e7c8" />
+          <use href="#layer" color="#e0ffe8" />
+          <ellipse cx="280" cy="149" rx="76" ry="30" fill="#b1edcd" />
+          <image
+            href="assets/logo-capybara.png"
+            x="190"
+            y="0"
+            width="180"
+            height="180"
+          />
+          <g stroke="currentColor" stroke-width="3" fill="var(--surface)">
+            <rect x="49" y="301" width="78" height="48" rx="5" />
+            <path d="M88 349v11m-19 0h38m-37-43 8 7-8 7m16 0h14" />
+            <rect x="241" y="302" width="78" height="56" rx="5" />
+            <path
+              d="M241 316h78m-69-7h1m6 0h1m6 0h1m5 21-7 7 7 7m20-14 7 7-7 7m-7-16-6 18"
+            />
+            <rect x="453" y="294" width="38" height="68" rx="7" />
+            <path d="M467 354h10" />
+          </g>
+          <g fill="currentColor" text-anchor="middle" font-size="20" font-weight="700">
+            <text x="88" y="395">Linux</text>
+            <text x="280" y="395">Web</text>
+            <text x="472" y="395">Android</text>
+          </g>
+        </svg>
+      </section>
+      <section class="workbench" id="examples" aria-labelledby="start-title">
+        <div>
+          <p class="eyebrow">Quick start</p>
+          <h2 id="start-title">Run your first program</h2>
+          <p>
+            Start with a TypeScript signal. Change its value, then print the result. The
+            example runs in your terminal.
+          </p>
+          <p>
+            With a C11 compiler, Make, Python 3 and <code>ar</code> installed, run these
+            commands from a shell.
+          </p>
+          <pre
+            tabindex="0"
+            class="shell"
+          ><code class="language-sh">git clone https://git.waozi.xyz/ziran/ziran.git
+cd ziran
+make
+./ziran run examples/sum.ts</code></pre>
+          <a href="get-started.html#outputs">Build a .zx image →</a>
+        </div>
+        <div class="hero-code" aria-label="Ziran examples and their results">
+          <div class="code-title">
+            <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span
+            ><span>Source examples</span><span class="code-tag">.ts</span>
+          </div>
+          <div class="example-tabs" role="tablist" aria-label="Source examples">
+            <button
+              type="button"
+              role="tab"
+              id="tab-sum"
+              aria-controls="example-sum"
+              aria-selected="true"
               tabindex="0"
             >
-              <div class="example-file">
-                sum.ts <span>Reactive signals in a headless program.</span>
-              </div>
-              <pre><code class="language-ts">import { signal, print } from "ziran";
+              Signals
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-counter"
+              aria-controls="example-counter"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              UI
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-greet"
+              aria-controls="example-greet"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Modules
+            </button>
+          </div>
+          <div
+            class="example-panel"
+            id="example-sum"
+            role="tabpanel"
+            aria-labelledby="tab-sum"
+            tabindex="0"
+          >
+            <div class="example-file">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/sum.ts"
+                >sum.ts ↗</a
+              >
+              <span>Reactive signals in a headless program.</span>
+            </div>
+            <pre
+              tabindex="0"
+            ><code class="language-ts">import { signal, print } from "ziran";
 
 export function main() {
     const a = signal(2);
@@ -204,29 +291,33 @@ export function main() {
     print("a + b = ", a.value);
     print("done");
 }</code></pre>
-              <div class="code-output">
-                <span class="output-label">ziran run examples/sum.ts</span
-                ><code
-                  ><span aria-hidden="true">› </span>a + b = 5<br /><span
-                    aria-hidden="true"
-                    >› </span
-                  >done</code
-                >
-              </div>
+            <div class="code-output">
+              <span class="output-label">./ziran run examples/sum.ts</span
+              ><code
+                ><span aria-hidden="true">› </span>a + b = 5<br /><span
+                  aria-hidden="true"
+                  >› </span
+                >done</code
+              >
             </div>
-            <div
-              class="example-panel"
-              id="example-counter"
-              role="tabpanel"
-              aria-labelledby="tab-counter"
-              tabindex="0"
-              hidden
-              data-source-extension="tsx"
-            >
-              <div class="example-file">
-                counter.tsx <span>Native UI from typed TSX.</span>
-              </div>
-              <pre><code class="language-tsx">import { signal } from "ziran";
+          </div>
+          <div
+            class="example-panel"
+            id="example-counter"
+            role="tabpanel"
+            aria-labelledby="tab-counter"
+            tabindex="0"
+            hidden
+            data-source-extension="tsx"
+          >
+            <div class="example-file">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/counter.tsx"
+                >counter.tsx ↗</a
+              >
+              <span>Simplified TSX component.</span>
+            </div>
+            <pre><code class="language-tsx">import { signal } from "ziran";
 
 export function Counter(props: { start?: number }) {
     const n = signal(props.start ?? 0);
@@ -237,27 +328,29 @@ export function Counter(props: { start?: number }) {
         &lt;/div&gt;
     );
 }</code></pre>
-              <div class="code-output">
-                <span class="output-label"
-                  >ziran build examples/counter.tsx -o build/counter.zx</span
-                ><code
-                  ><span aria-hidden="true">› </span>writes a portable ZX image</code
-                >
-              </div>
+            <div class="code-output">
+              <span class="output-label"
+                >./ziran build examples/counter.tsx -o build/counter.zx</span
+              ><code><span aria-hidden="true">› </span>writes a portable ZX image</code>
             </div>
-            <div
-              class="example-panel"
-              id="example-greet"
-              role="tabpanel"
-              aria-labelledby="tab-greet"
-              tabindex="0"
-              hidden
-            >
-              <div class="example-file">
-                greetings/main.ts + functions.ts
-                <span>Plain modules, UTF-8 text out.</span>
-              </div>
-              <pre><code class="language-ts">import { twice, greet, describe } from "./functions";
+          </div>
+          <div
+            class="example-panel"
+            id="example-greet"
+            role="tabpanel"
+            aria-labelledby="tab-greet"
+            tabindex="0"
+            hidden
+          >
+            <div class="example-file">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/greetings"
+                >greetings/main.ts + functions.ts ↗</a
+              >
+              <span>Plain modules, UTF-8 text out.</span>
+            </div>
+            <pre><code class="language-ts">import { print } from "ziran";
+import { twice, greet, describe } from "./functions";
 
 export function main() {
     print(twice(2.5));
@@ -265,100 +358,61 @@ export function main() {
     print(describe("Ziran", 3));
     print(5 / 2);
 }</code></pre>
-              <div class="code-output">
-                <span class="output-label">ziran run examples/greetings/main.ts</span
-                ><code
-                  ><span aria-hidden="true">› </span>5<br /><span aria-hidden="true"
-                    >› </span
-                  >Hello, 世界!<br /><span aria-hidden="true">› </span>Hello, Ziran!
-                  6<br /><span aria-hidden="true">› </span>2.5</code
-                >
-              </div>
-            </div>
-            <div class="code-foot">
-              <span
-                ><span class="checked-dot" aria-hidden="true"></span>Verified with
-                <code>ziran check</code></span
-              ><a href="examples.html" class="example-link"
-                >Source &amp; commands <span aria-hidden="true">↗</span></a
+            <div class="code-output">
+              <span class="output-label">./ziran run examples/greetings/main.ts</span
+              ><code
+                ><span aria-hidden="true">› </span>5<br /><span aria-hidden="true"
+                  >› </span
+                >Hello, 世界!<br /><span aria-hidden="true">› </span>Hello, Ziran! 6<br /><span
+                  aria-hidden="true"
+                  >› </span
+                >2.5</code
               >
             </div>
           </div>
         </div>
       </section>
-
-      <section class="target-strip" aria-label="Supported output choices">
-        <p>One source.<br /><strong>Your choice of output.</strong></p>
-        <ul>
-          <li>Native</li>
-          <li>Android</li>
-          <li class="portable-target">Browser</li>
-          <li class="portable-target">.zx <span>portable</span></li>
-        </ul>
-        <a href="docs/packaging.html"
-          >Packaging &amp; targets <span aria-hidden="true">↗</span></a
-        >
-      </section>
-
-      <section class="feature-section" id="why">
-        <div class="section-heading">
-          <p class="eyebrow">Why Ziran</p>
-          <h2>How Ziran works</h2>
-        </div>
-        <div class="feature-grid">
+      <section id="why">
+        <p class="eyebrow">Project guide</p>
+        <h2>Plan your port</h2>
+        <div class="paths">
           <article>
-            <div class="feature-top">
-              <span class="feature-number">01 / Write</span
-              ><span class="feature-icon" aria-hidden="true">{ }</span>
-            </div>
-            <h3>Choose a language</h3>
-            <p>Mix TypeScript, JavaScript, Lua, Python, C99 and experimental Java.</p>
-            <div class="feature-preview" aria-hidden="true">
-              <code>import { signal } from <b>"ziran"</b>;</code>
-            </div>
-            <a href="coverage.html#frontends"
-              >Language coverage <span aria-hidden="true">↗</span></a
-            >
+            <h3>Check language support</h3>
+            <p>
+              Ziran supports parts of C99, JavaScript, TypeScript, Lua, Python and Java.
+              Check which features pass, fail or remain untested.
+            </p>
+            <a href="coverage.html#frontends">Language coverage →</a>
           </article>
           <article>
-            <div class="feature-top">
-              <span class="feature-number">02 / Share</span
-              ><span class="feature-icon" aria-hidden="true">⧉</span>
-            </div>
-            <h3>Share modules in C</h3>
+            <h3>Find shared modules</h3>
             <p>
-              Java and TypeScript games share the same C vector math through libGDX.
+              Java and TypeScript games can share C99 vector math through libGDX. Trace
+              a package from the <a href="/modules">module inventory</a> to its
+              implementation.
             </p>
-            <div class="feature-preview law-preview" aria-hidden="true">
-              <span class="law-symbol">C</span>
-              <div><code>gdx.c</code><span>Shared math on ZX</span></div>
-            </div>
-            <a href="/modules"
-              >Inspect module inventory <span aria-hidden="true">→</span></a
-            >
+            <a href="/core">Explore the C99 core →</a>
           </article>
           <article>
-            <div class="feature-top">
-              <span class="feature-number">03 / Build</span
-              ><span class="feature-icon" aria-hidden="true">↗</span>
-            </div>
-            <h3>Choose an output</h3>
+            <h3>Package for a target</h3>
             <p>
-              Run ZX directly, package it for the web or compile native code with LLVM
-              and Clang.
+              Each host supplies device I/O. Check the providers your app needs before
+              building a web bundle, Android APK or
+              <a href="docs/architecture.html#native-compilation">native executable</a>.
             </p>
-            <a href="docs/architecture.html#native-compilation"
-              >Native compilation <span aria-hidden="true">→</span></a
-            >
+            <a href="docs/packaging.html">Packaging guide →</a>
           </article>
         </div>
       </section>
-
       <section class="use-section" aria-labelledby="showcase-heading">
         <div class="section-heading">
           <p class="eyebrow">Showcase</p>
-          <h2 id="showcase-heading">Built with Ziran.</h2>
+          <h2 id="showcase-heading">Built with Ziran</h2>
         </div>
+        <p>
+          Try <a href="docs/libgdx.html#play-petal-catch">Petal Catch</a> to see Java
+          and TSX work together, or <a href="examples.html">browse the examples</a>.
+        </p>
         <div class="showcase-strip">
           <a href="showcase.html?app=shovey"
             ><span class="app-preview shovey" aria-hidden="true"></span
@@ -375,64 +429,10 @@ export function main() {
         </div>
       </section>
 
-      <section class="journey-section">
-        <div>
-          <p class="eyebrow">Quick start</p>
-          <h2>Build your first program.</h2>
-          <pre
-            class="install-command"
-          ><code class="language-sh">git clone https://git.waozi.xyz/ziran/ziran.git
-cd ziran
-make
-./ziran run examples/sum.ts</code></pre>
-          <a class="btn btn-primary" href="get-started.html"
-            >Follow the quick start →</a
-          >
-        </div>
-        <div>
-          <a href="docs/architecture.html"
-            ><img
-              src="docs/ziran-architecture.svg"
-              width="540"
-              height="280"
-              alt="How an app and its modules become one ZX image for the ZX runner, browser or native build."
-          /></a>
-        </div>
-      </section>
-
-      <section class="status-callout modules-callout" aria-labelledby="modules-title">
-        <div>
-          <p class="eyebrow">Libraries</p>
-          <h2 id="modules-title">Modules and <em>packages.</em></h2>
-        </div>
-        <div>
-          <p>
-            Compatibility libraries share C99 implementations. See which packages use
-            each algorithm and compare measured performance in the
-            <a href="/core">core module reports</a>.
-          </p>
-          <a class="btn" href="/modules">Inspect module inventory →</a>
-        </div>
-      </section>
-      <section class="status-callout" aria-labelledby="docs-title">
-        <div>
-          <p class="eyebrow">Documentation</p>
-          <h2 id="docs-title">How Ziran works</h2>
-        </div>
-        <div>
-          <p>
-            Follow a program from source to ZX in the
-            <a href="docs/architecture.html">architecture guide</a>, or try
-            <a href="docs/libgdx.html#play-petal-catch">Petal Catch</a>, a game with
-            Java logic, a TSX launcher and shared libGDX bindings.
-          </p>
-          <a class="btn" href="docs.html">Open the documentation →</a>
-        </div>
-      </section>
       <section class="support-section" id="support" aria-labelledby="support-title">
         <div class="section-heading">
           <p class="eyebrow">Support Ziran</p>
-          <h2 id="support-title">Support development.</h2>
+          <h2 id="support-title">Support development</h2>
           <p>
             Ziran is independent, open-source work. If it is useful to you, a
             contribution funds development, maintenance, and research.
@@ -448,9 +448,11 @@ make
               data-address="48ms5LfFrPJ2LUvqP9Mm5BhDSnZnqu14jB8XpAukw3jDBKxRAxYvq3k4fEwXY7kCY3LrtycMUayJZR1YJuyvJHCDCcyw6pA"
               data-qr="assets/support-monero.png"
               aria-haspopup="dialog"
+              id="show-monero"
+              aria-labelledby="show-monero address-monero"
               aria-label="Show Monero QR code and address"
             >
-              <code
+              <code id="address-monero"
                 >48ms5LfFrPJ2LUvqP9Mm5BhDSnZnqu14jB8XpAukw3jDBKxRAxYvq3k4fEwXY7kCY3LrtycMUayJZR1YJuyvJHCDCcyw6pA</code
               >
             </button>
@@ -464,9 +466,13 @@ make
               data-address="bc1qxzcetg50f6epgddc09n82xqn3zswlmk44235y5"
               data-qr="assets/support-bitcoin.png"
               aria-haspopup="dialog"
+              id="show-bitcoin"
+              aria-labelledby="show-bitcoin address-bitcoin"
               aria-label="Show Bitcoin QR code and address"
             >
-              <code>bc1qxzcetg50f6epgddc09n82xqn3zswlmk44235y5</code>
+              <code id="address-bitcoin"
+                >bc1qxzcetg50f6epgddc09n82xqn3zswlmk44235y5</code
+              >
             </button>
           </article>
           <article>
@@ -478,9 +484,11 @@ make
               data-address="waozi@cake.cash"
               data-qr="assets/support-lightning.png"
               aria-haspopup="dialog"
+              id="show-lightning"
+              aria-labelledby="show-lightning address-lightning"
               aria-label="Show Lightning QR code and address"
             >
-              <code>waozi@cake.cash</code>
+              <code id="address-lightning">waozi@cake.cash</code>
             </button>
           </article>
         </div>

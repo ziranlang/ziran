@@ -1,0 +1,41 @@
+{
+  "examples": {
+    "inputs": {
+      "spec/zx-spec/examples/library.zx": "d55ffdfc8d7310ffec00c7c58a47db60e9eda7cd081bed162482decfe42ea56b",
+      "site/assets/hello.zx": "6d6ec0784480d1df0b386d431533f3d586a03fe321ffed7912d7a173e430fcdb",
+      "site/assets/guest.zx": "35cc39db9d36959f28ba88a550e41bc140d279466d524ef24f57dc79ee4d0ec0"
+    },
+    "totals": {
+      "bytes": 3332,
+      "instructions": 140,
+      "header_bytes": 560,
+      "operands": 252,
+      "below_256": 246,
+      "below_65536": 246,
+      "add_i32": 0,
+      "common_width": 2688,
+      "unsigned_leb128": 2672,
+      "short_header": 2432
+    }
+  },
+  "applications": {
+    "inputs": {
+      "site-kryon/live/explorer/index-web.zx": "b1d3ccc332555baa469d56df748af40d5ad40c7b26c2f2b36149defc87b090bb",
+      "site-kryon/live/kanban/index-web.zx": "cbbd9a267a4c70155b23dfe3c4a360df3635e9861f0df737fd502bda5305216e",
+      "site-kryon/live/terminal/index-web.zx": "188db59bdd7b17e1c9ee96fda2ddc317768b7bad02075c79be7dc4968bd19c7c",
+      "site-kryon/live/workbook/index-web.zx": "e741f39c8685efd3c9992ed10b081242900695392ce2883d334875079c35d2af"
+    },
+    "totals": {
+      "bytes": 9571628,
+      "instructions": 563667,
+      "header_bytes": 2254668,
+      "operands": 1231539,
+      "below_256": 751140,
+      "below_65536": 1214150,
+      "add_i32": 57171,
+      "common_width": 6750680,
+      "unsigned_leb128": 6784760,
+      "short_header": 5809428
+    }
+  }
+}

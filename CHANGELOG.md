@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Add a reproducible ZX01 size benchmark for seven checked images. It
+  compares three storage models without changing the image format.
+- Align the standalone compiler lock with the SDK’s Math, runtime and
+  specification revisions.
+
 - Honor absolute positioning inside native popovers and dialogs so adjacent
   controls keep separate hit targets when the overlay moves.
 

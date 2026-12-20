@@ -133,7 +133,8 @@ def main():
              'tests/zx-image/wire-framing.c'], cwd=ROOT, text=True)
         headers = set(re.findall(r'src/[^\s\\]+', dependencies))
         assert headers == {'src/zx/wire.h', 'src/zx/descriptors.h', 'src/zx/ssa.h',
-                           'src/zx/capabilities.h'}, dependencies
+                           'src/zx/capabilities.h', 'src/zx/signatures.h',
+                           'src/zx/intrinsics01.h', 'src/zx/builtin_ids.h'}, dependencies
         undefined = subprocess.check_output(['nm', '-u', str(executable)], text=True)
         assert not re.search(r'\b(?:zx_|ziran_)\w+', undefined), undefined
         count = check(executable, work, args.production)

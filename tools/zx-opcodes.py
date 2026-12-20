@@ -37,7 +37,7 @@ text += ('\nexport const GUARD = {\n' +
          ',\n'.join(f'  {name}: {value}' for name, value in guards) + '\n} as const;\n')
 # Derive the neutral value ABI from its current C enum, including the error
 # macro above it. Reject new enum syntax rather than silently renumbering it.
-runtime = (zx / 'runtime.h').read_text()
+runtime = (zx / 'builtin_ids.h').read_text()
 errors = re.findall(r'X\((ZX_BUILTIN_\w+),\s*\w+\)',
                     runtime.split('#define ZX_ERROR_CLASSES(X)', 1)[1].split('enum {', 1)[0])
 builtins = runtime.split('enum {', 1)[1].split('};', 1)[0]

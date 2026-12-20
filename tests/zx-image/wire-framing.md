@@ -1,7 +1,7 @@
 # Independent wire framing boundary
 
 The [standalone package contract](../../spec/standalone/README.md) exports the
-canonical specification, four wire headers, C99 CLI and fixture sources by an
+canonical specification, seven wire headers, C99 CLI and fixture sources by an
 explicit path mapping. Its own Makefile and conformance driver run without
 compiler, engine, Node or generated production artifacts. The SDK integration
 suite below additionally compares production acceptance and execution.
@@ -10,8 +10,8 @@ Run `python3 tests/zx-image/wire_framing.py` after building
 `make -j1 runner-portable runner-core build/ziran-compile build/zx-reader.wasm`.
 The execution check explicitly loads this current reader artifact so the suite
 does not trigger a competing SDK build. The C99 consumer
-itself needs only a C compiler and `src/zx/wire.h`, `descriptors.h`, `ssa.h`
-and `capabilities.h`; it links neither
+itself needs only a C compiler and `src/zx/wire.h`, `descriptors.h`, `ssa.h`,
+`capabilities.h`, `signatures.h`, `intrinsics01.h` and `builtin_ids.h`; it links neither
 the compiler nor `libzx.a`, runtime context, provider or guest compatibility module.
 
 The driver reads the reference vector directly from the current specification,
@@ -24,9 +24,8 @@ identifiers and instruction headers from the existing definitions. There is no
 second opcode table or alternate image version.
 
 This is a first independently buildable conformance boundary, not the complete
-ZX verifier or an authorization to execute its output. It does not validate SSA
-intrinsic operand use/definition or dominance, non-memory instruction operand types,
-non-import calling conventions, dependency cycles or host availability.
+ZX verifier or an authorization to execute its output. General non-memory
+instruction typing, dependency cycles and host availability remain unchecked.
 
 `python3 tests/zx-image/descriptor_fixtures.py` builds only the independent C99
 scanner and runs revision 1/2 descriptor fixtures under ASan/UBSan. Add
@@ -56,11 +55,19 @@ dominance, and the shared availability predicate checks strict same-block
 ordering without rejecting later-serialized dominating blocks. Production
 keeps its lazy second decode and runtime storage decisions.
 
-Intrinsic operand roles still depend on the existing runtime policy schema;
-they remain production-only validation. This boundary does not duplicate that
-schema or claim a complete independent semantic verifier. Signature/type
-agreement, intrinsic references, provider availability and full runtime
-neutrality remain separate work.
+`python3 tests/zx-image/signature_fixtures.py` checks supported callable types,
+calling conventions, initializer contracts, entry/return/edge type agreement,
+direct calls, closure captures and argument-pack projection. The pure signature
+reader supplies borrowed wire views to production's parameter adapter.
+
+`python3 tests/zx-image/intrinsic_fixtures.py` checks existing compatibility IDs,
+selectors, exact/minimum arity, operand groups, text and dyn SSA references,
+retired holes, builtin bounds and exact result proofs. Both suites support
+`--production` after the coordinated rebuild. Production consumes the same
+roles, result proofs and builtin declarations; execution-specific checks and
+storage remain in its adapter. The compatibility schema records existing debt;
+adapter extraction may retire entries without reusing their IDs. This does not
+claim complete semantic verification or full runtime neutrality.
 
 `python3 tests/zx-image/capability_fixtures.py` builds only C99 and validates
 revision 1/2 import declarations and `host.bind` references. Add `--production`

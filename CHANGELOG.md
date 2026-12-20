@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Share pure C99 callable signature and legacy intrinsic wire declarations with
+  the independent ZX01 checker. Validate revision 1/2 calls, closures, argument
+  packs, operand roles and exact result proofs without loading the SDK runtime.
+
 - Freeze C99 coverage execution artifacts and reject reports without verified frozen evidence.
 
 - Lower C99 complex arithmetic and float-component narrowing to typed ZX operations, with host-C99 and same-image regression checks.

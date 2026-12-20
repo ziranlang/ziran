@@ -8,15 +8,20 @@
     "src/zx/descriptors.h": "src/zx/descriptors.h",
     "src/zx/ssa.h": "src/zx/ssa.h",
     "src/zx/capabilities.h": "src/zx/capabilities.h",
+    "src/zx/signatures.h": "src/zx/signatures.h",
+    "src/zx/intrinsics01.h": "src/zx/intrinsics01.h",
     "tests/zx-image/wire-framing.c": "tests/zx-image/wire-framing.c",
     "tests/zx-image/ssa.c": "tests/zx-image/ssa.c",
     "tests/zx-image/descriptor_fixtures.py": "tests/zx-image/descriptor_fixtures.py",
     "tests/zx-image/ssa_fixtures.py": "tests/zx-image/ssa_fixtures.py",
     "tests/zx-image/capability_fixtures.py": "tests/zx-image/capability_fixtures.py",
     "tests/zx-image/memory_operand_fixtures.py": "tests/zx-image/memory_operand_fixtures.py",
+    "tests/zx-image/signature_fixtures.py": "tests/zx-image/signature_fixtures.py",
+    "tests/zx-image/intrinsic_fixtures.py": "tests/zx-image/intrinsic_fixtures.py",
     "spec/standalone/Makefile": "Makefile",
     "spec/standalone/README.md": "README.md",
     "spec/standalone/conformance.py": "conformance.py",
-    "spec/standalone/manifest.json": "SOURCE-MAPPING.json"
+    "spec/standalone/manifest.json": "SOURCE-MAPPING.json",
+    "src/zx/builtin_ids.h": "src/zx/builtin_ids.h"
   }
 }

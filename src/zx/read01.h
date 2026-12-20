@@ -2,6 +2,7 @@
  * each typed operation. No wire bytes are reinterpreted as host structs. */
 #include "ops01.h"
 #include "descriptors.h"
+#include "signatures.h"
 #include "ssa.h"
 #include "sha256.h"
 
@@ -1524,26 +1525,15 @@ static void load01(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
   for (uint32_t i = 0; i < ns; i++) {
     Signature01 *s = &sig[i];
     wire_signatures[i] = in->at;
-    s->arity = vector01(in, 4);
-    s->types = in->data + in->at;
-    for (uint32_t k = 0; k < s->arity; k++) {
-      parameter01(word(in));
-    }
-    s->result = word(in);
-    s->pack = word(in);
-    if (s->pack == 3) {
-      require01(in, s->result == ZX01_DYN, "invalid async result");
-      s->async = 1;
-      s->pack = 0;
-    }
-    if (s->result) {
-      parameter01(s->result);
-    }
-    require01(in,
-              !s->pack ||
-                  (s->pack <= 2 && s->arity == 1 &&
-                   zx_image_word(s->types) == ZX01_DYN && s->result == ZX01_DYN),
-              "invalid function signature");
+    ZxWireSignature wire;
+    const char *error;
+    int ok = zx_signature_read(&wire, in->data, in->length, &in->at, &error);
+    require01(in, ok, error);
+    *s = (Signature01){.arity = wire.arity,
+                       .result = wire.result,
+                       .pack = wire.convention == 3 ? 0 : wire.convention,
+                       .async = wire.convention == 3,
+                       .types = wire.types};
   }
   ZxDescriptors descriptors;
   int descriptors_ok =

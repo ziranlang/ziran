@@ -4,12 +4,19 @@
 #include "opcodes.h"
 #include "wire.h"
 #include "capabilities.h"
+#include "intrinsics01.h"
 #include <stdint.h>
 #include <string.h>
 
 /* Compiler IR functions tag a typed parameter or result as 0x80 | type,
    including a typed void result. Higher tags keep their dynamic meanings. */
 #define ZX01_TYPED_TAG 0x80u
+
+/* Preserve the existing execution IDs while sharing their wire declarations. */
+#define ZX01_COMPAT_ASSERT(name, id, count, roles)                                     \
+  typedef char zx01_compat_id_##name[(ZX_OP_##name == id) ? 1 : -1];
+ZX01_COMPATIBILITY(ZX01_COMPAT_ASSERT)
+#undef ZX01_COMPAT_ASSERT
 
 static inline int zx01_typed_tag(unsigned tag) {
   return tag >= ZX01_TYPED_TAG && tag < ZX01_TYPED_TAG + 32;
@@ -18,16 +25,7 @@ static inline int zx01_typed_tag(unsigned tag) {
 /* Exact successful result tags of closed semantic operations. Coercion and
  * allocation still execute; this proof only removes a later tag check. */
 static inline uint32_t zx01_intrinsic_type(uint32_t op, uint32_t selector) {
-  switch (op) {
-  case ZX_OP_ARRAY:
-    return ZX01_ARRAY;
-  case ZX_OP_OBJECT:
-    return ZX01_OBJECT;
-  case ZX_OP_UNARY:
-    return selector == 0 ? ZX01_BOOL : selector == 2 ? ZX01_F64 : 0;
-  default:
-    return 0;
-  }
+  return zx_wire_intrinsic_type(op, selector);
 }
 
 static const uint32_t zx01_bindings[] = {ZX_OP_NATIVE, ZX_OP_SERVICE,
@@ -45,39 +43,8 @@ static inline int zx01_interface(uint32_t op) {
 /* Operand roles after removal of the destination. The final '*' repeats
  * the previous group. v is a value, s text, n optional text, i immediate. */
 static inline const char *zx01_roles(uint32_t op) {
-  switch (op) {
-  case ZX_OP_GUARDED:
-    return "ivv*";
-  case ZX_OP_BINARY:
-    return "ivv";
-  case ZX_OP_UNARY:
-    return "iv";
-  case ZX_OP_CALL:
-  case ZX_OP_ARRAY:
-    return "v*";
-  case ZX_OP_OBJECT:
-    return "sv*";
-  case ZX_OP_GET:
-    return "vv";
-  case ZX_OP_SET:
-  case ZX_OP_TRY:
-    return "vvv";
-  case ZX_OP_BUILTIN:
-    return "i";
-  case ZX_OP_METHOD:
-  case ZX_OP_METHOD_SPREAD:
-    return "vsv*";
-  case ZX_OP_VARARGS:
-    return "i";
-  case ZX_OP_AWAIT:
-    return "v";
-  case ZX_OP_SPREAD_ARRAY:
-  case ZX_OP_SPREAD_OBJECT:
-  case ZX_OP_CALL_SPREAD:
-    return "v*";
-  default:
-    return NULL;
-  }
+  ZxWireIntrinsic schema;
+  return zx_wire_intrinsic(op, &schema) ? schema.roles : NULL;
 }
 
 static inline int zx01_setter(uint32_t op) {
@@ -85,10 +52,6 @@ static inline int zx01_setter(uint32_t op) {
 }
 
 static inline char zx01_role(uint32_t op, const char *roles, uint32_t index) {
-  if (op == ZX_OP_OBJECT) {
-    return roles[index % 2];
-  }
-  size_t size = strlen(roles);
-  return roles[size - 1] == '*' && index >= size - 1 ? 'v' : roles[index];
+  return zx_wire_intrinsic_role((ZxWireIntrinsic){.id = op, .roles = roles}, index);
 }
 #endif

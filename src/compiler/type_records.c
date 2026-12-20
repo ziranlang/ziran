@@ -2236,7 +2236,9 @@ typedef struct {
 static void merge_ref(void *ctx, uint32_t pos) {
   MergeRefs *w = ctx;
   uint32_t *word = &w->p->descriptors[pos];
-  *word = w->resolve(w->ctx, *word);
+  if (*word != UINT32_MAX) {
+    *word = w->resolve(w->ctx, *word);
+  }
 }
 
 void type_records_merge(ZxProgram *p, ZxProgram *q,
@@ -2254,6 +2256,39 @@ void type_records_merge(ZxProgram *p, ZxProgram *q,
          q->descriptor_words * sizeof *q->descriptors);
   p->descriptor_count += q->descriptor_count;
   p->descriptor_words = base + q->descriptor_words;
+  /* Child offsets are local to the imported table, just like export roots.
+     Rebase only appended records; string names, counts and flags are not edges. */
+  for (uint32_t at = base; base && at < p->descriptor_words;) {
+    uint32_t next = entry_next(p, at);
+    uint32_t *record = p->descriptors + at;
+    switch (record[0] & TYPE_RECORD_TAG_MASK) {
+    case ZX_TYPE_ARRAY:
+      record[1] += base;
+      break;
+    case ZX_TYPE_OBJECT:
+      for (uint32_t i = 0; i < record[2]; i++) {
+        record[4 + i * 3] += base;
+      }
+      break;
+    case ZX_TYPE_FUNCTION:
+      for (uint32_t i = 0; i <= record[1]; i++) {
+        record[2 + i] += base;
+      }
+      break;
+    case ZX_TYPE_UNION:
+      for (uint32_t i = 0; i < record[1]; i++) {
+        record[2 + i] += base;
+      }
+      break;
+    case ZX_TYPE_ALIAS:
+      record[2] += base;
+      break;
+    }
+    if (!next) {
+      break;
+    }
+    at = next;
+  }
   MergeRefs w = {p, resolve, ctx};
   /* Only the appended input words carry input-table indices; rebasing the
      host's own entries through the input's string map would corrupt them. */

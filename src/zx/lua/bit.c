@@ -145,6 +145,5 @@ static const LuaFunctionEntry bit_functions[] = {{"arshift", lua_arshift},
                                                  {NULL, NULL}};
 
 void lua_open_bit(ZxRuntime *r, ZxValue globals) {
-  r->lua_bxor = lua_bxor;
   lua_library(r, globals, "bit", bit_functions);
 }

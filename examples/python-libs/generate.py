@@ -17,7 +17,7 @@ CALLBACKS = {}
 
 
 def inventory():
-    parser = (ROOT / 'src/compiler/python/parser.c').read_text()
+    parser = (ROOT / 'src/compiler/frontends/python/parser.c').read_text()
     table = parser.split('static const char *stdlib_module(', 1)[1].split('for (size_t i', 1)[0]
     entries = re.findall(r'\{"([^"\\]+)", "([^"\\]+)"\}', table)
     entries.extend([('builtins.buffers', 'python/buffers.c'), ('builtins.io', 'python/builtin_io.c'), ('builtins.exceptions', 'python/exceptions.c'), ('builtins.slices', 'python/slices.c'), ('builtins.descriptors', 'python/descriptors.c'), ('builtins.dictionary', 'python/dictionary.c'), ('builtins.floats', 'python/floats.c'), ('builtins.system', 'python/system.c')])

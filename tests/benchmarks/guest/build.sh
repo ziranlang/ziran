@@ -34,4 +34,4 @@ if [ "${GUEST_SANITIZE:-0}" = 1 ]; then
     set -- "$@" -O1 -fsanitize=address,undefined -fno-sanitize=function -fno-omit-frame-pointer
 fi
 "$cc" "$@" -o "$out/portable"
-"$cc" "$@" -DZIRAN_GUEST_LLVM -Wl,--wrap=zx_guest_address src/zx/compiled.c src/compiler/llvm.c -o "$out/adaptive"
+"$cc" "$@" -DZIRAN_GUEST_LLVM -Wl,--wrap=zx_guest_address src/zx/compiled.c src/compiler/codegen/native/llvm.c -o "$out/adaptive"

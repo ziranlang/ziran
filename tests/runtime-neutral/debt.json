@@ -98,7 +98,7 @@
     },
     {
       "rule": "compatibility-selector",
-      "path": "src/compiler/llvm.c",
+      "path": "src/compiler/codegen/native/llvm.c",
       "statements": {
         "13af365ea685354d2306c3c29b5014dc5c3d81a43cd9e7c13c3aa0bb5e59a9d2": 1,
         "1af8d94d4449f27ce365f64b3966af4fead6cb7bd0cec6d065e44f2820e174b6": 1,
@@ -586,7 +586,7 @@
     },
     {
       "rule": "frontend-identity",
-      "path": "src/compiler/llvm.c",
+      "path": "src/compiler/codegen/native/llvm.c",
       "statements": {
         "8b5b3d2fcdc3ec22b3fc49a03a0d1569d18d2501069b265a14e875d028a24a67": 1,
         "ce8fa6bcb9f1913c7b18ca3a851182e05d7c7a7c49241a5b37051a4393f3faaf": 1
@@ -3362,14 +3362,14 @@
       "rule": "runtime-language-import",
       "path": "src/zx/guest.c",
       "statements": {
-        "68c461e92db2a347c10b1c1227565cf619fc85e12788330f7889a39560f8e7f8": 1
+        "1d3e16efd3a6acabdf6ddee0cc57ee38085a6fc6d1ddea4e9eb92c7996f96678": 1
       }
     },
     {
       "rule": "runtime-language-import",
       "path": "src/zx/lua/dump.c",
       "statements": {
-        "452e5c1646026813259a1327f53ab7f3c5287bce844af49f6373d3eb5eaf3251": 1
+        "1eb81505f2b5a4322f3a282cb403f9d52f7ebb823f8acfd1021776ed403f56cc": 1
       }
     },
     {

@@ -4,7 +4,7 @@
 #define CACHE_COMPILER_NAME "retention-legacy"
 #define CACHE_BOOTSTRAP_NAME "retention-bootstrap.py"
 #define CACHE_TRANSLATOR_NAME "retention-translator"
-#include "../src/compiler/cache_retention.h"
+#include "../src/compiler/driver/cache_retention.h"
 #ifdef __linux__
 #include <sys/prctl.h>
 #endif

@@ -40,7 +40,7 @@ if [ "${1:-}" = run ] && [ -x "$BUILD_DIR/ziran-compile" ] &&
             if [ -z "${MAKEFILES:-}${GNUMAKEFLAGS:-}" ] &&
                 [ ! -e "$ZIRAN_ROOT/GNUmakefile" ] && [ ! -e "$ZIRAN_ROOT/makefile" ] &&
                 [ "$BUILD_DIR/ziran-compile" -nt "$ZIRAN_ROOT/Makefile" ] &&
-                [ "$BUILD_DIR/ziran-compile" -nt "$ZIRAN_ROOT/src/compiler/checkout.h" ]; then
+                [ "$BUILD_DIR/ziran-compile" -nt "$ZIRAN_ROOT/src/compiler/driver/checkout.h" ]; then
                 exec "$BUILD_DIR/ziran-compile" --checkout-run "$@"
             fi
             ;;

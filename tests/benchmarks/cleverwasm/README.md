@@ -174,7 +174,7 @@ PATH="$work/tooling/node_modules/.bin:$PATH" python3 -B tests/benchmarks/cleverw
 
 ## Profiling byte access
 
-Use `core/sieve` (index 1 in the pinned generator) to separate allocation costs from byte access costs. Inspect the [C99 lowering](../../../src/compiler/c99/lower.c) for unboxed dereferences and collect heap and execution counters in a separate process outside the timed runs.
+Use `core/sieve` (index 1 in the pinned generator) to separate allocation costs from byte access costs. Inspect the [C99 lowering](../../../src/compiler/frontends/c99/lower.c) for unboxed dereferences and collect heap and execution counters in a separate process outside the timed runs.
 
 ```sh
 ZIRAN_HEAP_PROFILE="$work/sieve-heap.json" \

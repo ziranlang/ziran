@@ -5,7 +5,7 @@ Run from the SDK root, serializing with other heavy work:
 ```sh
 flock /tmp/zx01-perf.aI5Mzl3l/bench.lock make -j1 build/ziran-compile
 flock /tmp/zx01-perf.aI5Mzl3l/bench.lock python3 tests/native-dynamic-avif/run.py --artifacts /tmp/native-dynamic-avif
-cc -std=c99 -Isrc tests/native-dynamic-avif/features.c src/compiler/native_features.c -o /tmp/native-avif-features
+cc -std=c99 -Isrc tests/native-dynamic-avif/features.c src/compiler/codegen/native/native_features.c -o /tmp/native-avif-features
 /tmp/native-avif-features
 ```
 

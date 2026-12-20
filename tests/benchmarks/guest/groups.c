@@ -4,7 +4,7 @@
 #include "zx/guest.h"
 #include "zx/heap.h"
 #include "zx/opcodes.h"
-#include "compiler/native_emit.h"
+#include "compiler/codegen/native/native_emit.h"
 #include <assert.h>
 #include <errno.h>
 #include <inttypes.h>

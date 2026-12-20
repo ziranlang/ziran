@@ -1,5 +1,5 @@
 /* Capability boundaries complement the real provider and pixel regression. */
-#include "../../src/compiler/native_emit.h"
+#include "../../src/compiler/codegen/native/native_emit.h"
 #include "../../src/zx/opcodes.h"
 #include <assert.h>
 #include <stdio.h>

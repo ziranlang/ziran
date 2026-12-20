@@ -130,7 +130,7 @@ def toolchain_source_dirty(root):
         # Keep published runtime providers under the usual source check. New
         # compiler files are inputs only once Make or an include selects them.
         uncompiled_candidate = (record.startswith("?? src/compiler/")
-                                and not record.startswith("?? src/compiler/lua/"))
+                                and not record.startswith("?? src/compiler/frontends/lua/"))
         if record and not uncompiled_candidate:
             return True
     return compiler_inputs_dirty(root, compiler_inputs(root))

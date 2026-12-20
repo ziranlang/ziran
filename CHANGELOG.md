@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Organize the compiler by frontend, semantic analysis, code generation and
+  driver. Use one source list for the SDK and standalone compiler builds.
+
 - Let Android keyboards delete consecutive blank paragraphs with Backspace.
   Restore the cursor after each join and clear stale composition on success.
 

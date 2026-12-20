@@ -17,7 +17,7 @@ core=$(make -s --no-print-directory -f Makefile --eval='guest-core:;@echo $(ZX_C
 "$cc" -std=gnu11 -O2 -g -Wall -Wextra -Isrc -Imodules/host \
   -DZIRAN_GUEST_LLVM -DZIRAN_GUEST_PROFILE -DZIRAN_GUEST_TEST -DZIRAN_NATIVE \
   -ffunction-sections -fdata-sections tests/benchmarks/guest/groups.c \
-  src/zx/guest.c src/zx/execute.c src/zx/compiled.c src/compiler/llvm.c $core \
+  src/zx/guest.c src/zx/execute.c src/zx/compiled.c src/compiler/codegen/native/llvm.c $core \
   -Wl,--gc-sections -Wl,--wrap=compiler_llvm_guest \
   -Wl,--wrap=zx_guest_compiled_hit -Wl,--wrap=zx_guest_hit -Wl,--wrap=zx_guest_address \
   -lm -ldl -pthread -o "$out/groups"

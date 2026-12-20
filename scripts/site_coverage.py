@@ -386,7 +386,7 @@ def javascript_inputs():
 def python_library_sources():
     # Follow the compiler import table and quoted C99 dependencies. New shared
     # kernels must be part of the frozen source evidence for their consumers.
-    table = (ROOT / "src/compiler/python/parser.c").read_text()
+    table = (ROOT / "src/compiler/frontends/python/parser.c").read_text()
     paths = re.findall(r'\{"[\w.]+", "([\w-]+/\w+\.c)"\}', table)
     if not paths:
         raise ValueError("No Python library entries found in the compiler import table")

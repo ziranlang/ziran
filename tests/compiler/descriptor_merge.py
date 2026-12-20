@@ -13,7 +13,7 @@ def main():
         binary = Path(temporary) / 'merge'
         subprocess.run([os.environ.get('CC', 'cc'), '-std=gnu11', '-O1',
                         '-ffunction-sections', '-fdata-sections', '-Isrc',
-                        'tests/compiler/descriptor_merge.c', 'src/compiler/type_records.c',
+                        'tests/compiler/descriptor_merge.c', 'src/compiler/semantics/types/type_records.c',
                         '-Wl,--gc-sections', '-o', str(binary)], cwd=ROOT, check=True)
         subprocess.run([str(binary)], cwd=ROOT, check=True)
 

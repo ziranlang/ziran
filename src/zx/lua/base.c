@@ -582,6 +582,7 @@ static const ZxGuestBinding guest_lua[] = {{"lua.open", lua_open_guest}, {NULL, 
 
 void zx_lua_register(ZxRuntime *r, void *platform) {
   (void)platform;
+  zx_lua_bridge_init();
   zx_register_native(r, "lua.open", lua_open);
   if (lua_register_load) {
     lua_register_load(r);

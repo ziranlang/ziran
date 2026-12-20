@@ -358,11 +358,32 @@ static uint32_t entry(Emit *e, int which) {
               (uint32_t)lua->entries[which]->slot);
 }
 
-/* The slot of the parse-time-bound math_open export, as a value for CALL. */
+/* The slot of the math facility export, as a value for CALL. The name stays
+   frontend-owned: compiled chunks bind it from the parse-time module scope,
+   and a runtime chunk reads the image's export table — the generic imported
+   module handling — so no loader hardcodes library export names. */
 static uint32_t named_entry(Emit *e) {
   LuaModule *lua = e->module->lua;
-  return TEMP(e, GLOBAL_GET, (uint32_t)lua->library->index,
-              (uint32_t)lua->families.math_open->slot);
+  if (e->runtime_chunk) {
+    ZxRuntime *r = e->frontend->runtime;
+    ZxModule *module = &r->program.modules[lua->library->index];
+    for (uint32_t j = 0; j < module->export_count; j++) {
+      char *name = zx_to_utf8(r, r->program.strings[module->exports[j].name]);
+      uint32_t slot = module->exports[j].slot;
+      int hit = !strcmp(name, "math_open");
+      free(name);
+      if (hit) {
+        return TEMP(e, GLOBAL_GET, (uint32_t)lua->library->index, slot);
+      }
+    }
+    zx_error("load requires the ziran/lua math facility export in the image");
+  }
+  Symbol *family = frontend_find(lua->library->scope, "math_open", 0);
+  if (!family) {
+    source_error(&lua->library->source, 0,
+                 "the ziran/lua module has no 'math_open' entry");
+  }
+  return TEMP(e, GLOBAL_GET, (uint32_t)lua->library->index, (uint32_t)family->slot);
 }
 
 /* Error-message operand names travel as text values; none means the
@@ -1307,8 +1328,8 @@ void lua_lower(Frontend *f, SourceModule *m, int runtime_chunk) {
      Provided environments reuse verbatim (no binding), the first setup binds
      math once and records package.loaded, and no later chunk re-binds after
      user deletions. Dynamic _G/rawget/_ENV reachability needs no source
-     reference, so the call runs unconditionally. The export binds by name so
-     the registration stays out of runtime-transitive entry lists. */
+     reference, so the call runs unconditionally. The facility name stays
+     frontend-owned and resolves through generic module export handling. */
   TEMP(&e, CALL, named_entry(&e), e.environment, provided);
   load_references(&e, lua);
   global_modules(&e, lua, 0);

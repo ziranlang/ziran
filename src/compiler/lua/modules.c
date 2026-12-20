@@ -167,13 +167,6 @@ static void load_library(Frontend *f, LuaModule *lua, SourceModule *m) {
                    "the ziran/lua module has no '%s' entry", names[i]);
     }
   }
-  /* Family registrations outside the runtime-transitive entry list bind at
-     parse time from the same scope. */
-  lua->families.math_open = frontend_find(lua->library->scope, "math_open", 0);
-  if (!lua->families.math_open) {
-    source_error(&lua->library->source, 0,
-                 "the ziran/lua module has no 'math_open' entry");
-  }
 }
 
 LuaModule *lua_parse_file(Frontend *f, SourceModule *m) {

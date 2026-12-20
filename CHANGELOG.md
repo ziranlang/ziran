@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Remove the unused legacy Shovey download from the public website.
+
 - Read ZX01 with diagrams, a byte-by-byte example and a searchable reference
   from the standalone specification. Preview, print or save A4 pages, A5 pages
   or an A5 booklet on A4 using the shared PDF and print modules.

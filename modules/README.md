@@ -33,7 +33,7 @@ Habits, and UI components use the optional UI host.
 | `namespace/` | Headless paged directories, file identity, watches, binary streams, Trash and cancellable jobs |
 | `ocr/` | Real OCR word bounds, ISO date registration and bounded C99 original-ink geometry tracing |
 | `pcre2/` | Unmodified upstream PCRE2 regular expression compiler and matcher for 16-bit Unicode text, linked into every runtime for JavaScript RegExp |
-| `pdf/` | Offline PDF documents with page counts, page sizes and raster page images for in-app viewing on Linux, Android and web |
+| `pdf/` | Sheet previews and PDF export for ruled documents and illustrated books on Linux and Android |
 | `color/` | Clamped RGB-to-hex formatting and RGB, HSV, HLS and YIQ conversions |
 | `ed25519/` | Ed25519 signing and verification for compatibility with older clients |
 | `files/` | Optional system text-file import/export, bounded UTF-8 I/O and cancellation |
@@ -56,7 +56,7 @@ Habits, and UI components use the optional UI host.
 | `migrate/` | Optional one-time reading of an app's earlier data folder, for carrying saves over |
 | `paint/` | Optional coloring pages: fills that stop at the lines, stencil layers, pencil, undo, documents, sharp vector outlines and PNG/PDF export |
 | `place/` | Optional time zone and its city from the system zone table, for weather or daylight without a location request |
-| `print/` | Optional printing of an app-made PDF to the system printer |
+| `print/` | Submit PDFs to the system printer, open saved files and collect booklet passes. Uses `pdf/` for preview and export |
 | `numpy/` | C99 compatibility for `numpy`, `numpy_linalg` |
 | `pillow/` | C99 compatibility for `pil` |
 | `python/` | Python intrinsic bindings, buffers, streams, JSON strings, exceptions, hashes, HMAC, slices and [MIME compatibility](python/MIMETYPES.md) |

@@ -1,1 +1,1 @@
-../../spec/zx-spec/tests/zx-image/ssa_fixtures.py
+../../spec/zx-spec/tests/ssa_fixtures.py

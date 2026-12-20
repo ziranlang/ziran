@@ -1,1 +1,1 @@
-../../spec/zx-spec/tests/zx-image/ssa.c
+../../spec/zx-spec/tests/ssa.c

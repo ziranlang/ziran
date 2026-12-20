@@ -1,1 +1,1 @@
-../../spec/zx-spec/src/zx/capabilities.h
+../../spec/zx-spec/src/capabilities.h

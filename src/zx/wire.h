@@ -1,1 +1,1 @@
-../../spec/zx-spec/src/zx/wire.h
+../../spec/zx-spec/src/wire.h

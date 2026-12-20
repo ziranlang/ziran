@@ -1,1 +1,1 @@
-../../spec/zx-spec/tests/zx-image/memory_operand_fixtures.py
+../../spec/zx-spec/tests/memory_operand_fixtures.py

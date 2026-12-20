@@ -1,1 +1,1 @@
-../../spec/zx-spec/src/zx/signatures.h
+../../spec/zx-spec/src/signatures.h

@@ -1,1 +1,1 @@
-../../spec/zx-spec/src/zx/descriptors.h
+../../spec/zx-spec/src/descriptors.h

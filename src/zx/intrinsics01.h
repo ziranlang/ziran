@@ -1,1 +1,1 @@
-../../spec/zx-spec/src/zx/intrinsics01.h
+../../spec/zx-spec/src/intrinsics01.h

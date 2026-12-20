@@ -1,1 +1,1 @@
-../../spec/zx-spec/tests/zx-image/descriptor_fixtures.py
+../../spec/zx-spec/tests/descriptor_fixtures.py

@@ -1,1 +1,1 @@
-../../spec/zx-spec/tests/zx-image/signature_fixtures.py
+../../spec/zx-spec/tests/signature_fixtures.py

@@ -1,0 +1,78 @@
+# Command line and runners
+
+Run the examples from the root of a Ziran checkout. See the [quick start](../README.md)
+for the build requirements and [packaging](packaging.md) for web and Android builds.
+
+## Run a project
+
+`ziran .` is shorthand for `ziran run .`.
+`ziran run`, `zx run .` and `zx run path/to/app`
+select the project's `[package] entry`, `[app] source` or a named `[entries]`
+source (directory name, `main` or the only entry). Pass arguments with `zx run -- args`.
+
+Without a declared entry, `run` looks for `main`, `app`, then `index` in the
+project root and `src/` for each name. It recognizes Lua, C, TypeScript, TSX,
+JavaScript, Python, Java and HTML. If two extensions match, specify the source explicitly.
+When `ziran.toml` is missing, running a directory creates an `[entries]` table
+for the discovered file. Running a file directly leaves the project unchanged.
+
+## Build and inspect an image
+
+```sh
+./ziran check examples/greetings/main.ts
+./ziran build examples/greetings/main.ts -o build/greetings.zx
+./ziran inspect build/greetings.zx
+./ziran run build/greetings.zx
+```
+
+A Lua build writes only the `name.zx` image. A TypeScript library build also
+writes a `.zx.d.ts` interface.
+
+    ./ziran build examples/greetings/functions.ts -o build/functions.zx
+    ./ziran inspect build/functions.zx
+
+## Compile to native code
+
+```sh
+./ziran build build/greetings.zx --target native -o build/greetings
+./build/greetings
+```
+
+Native builds need Clang with opaque pointer support (`ZIRAN_CLANG`).
+Inspect the IR with `./ziran emit-native build/greetings.zx -o build/greetings.ll`.
+
+## Runners
+
+| Build                  | Output in `build/`            | Host                                                 |
+| ---------------------- | ----------------------------- | ---------------------------------------------------- |
+| `make runner`          | `ziran-run` + `zx-*.so`       | Linux console, libraries and X11 views               |
+| `make runner-core`     | `zx-core`                     | POSIX console and library host, no display           |
+| `make runner-portable` | `libzx.a`                     | C11 interpreter and launch API for custom hosts      |
+| `make runner-windows`  | `ziran-run.exe`               | Windows x64, cross-built with MinGW                  |
+| `make runner-web`      | `zx-runner.html` + host files | HTTP host for `zx-runner.html?image=greetings.zx`    |
+| `make runner-android`  | `zx-runner.apk`               | Android document picker, console and Canvas views    |
+
+`--exports` lists a library's public names. `--call twice '[21]' image.zx`
+calls an export with JSON arguments. Provider profiles select services at
+build time (`RUNNER_PROFILE=path/to/app.zx`). Runners execute program code
+with the capabilities of the selected host.
+
+## Install the CLI and prepare previews
+
+Run `make install-cli` to install `ziran` and `zx` in `~/.local/bin`.
+
+For LÖVE development, run `make install-cli native-host` with the native
+libraries installed. This builds `build/ziran-native.pack` alongside the SDK.
+`run` and `package` load matching libraries directly from this archive when
+the user cache is empty, without starting Python or a C compiler.
+Each game still compiles its own ZX image. A provider with changed inputs
+builds from source. Run `make native-host` to refresh the SDK archive.
+
+VS Code Play shares the browser host between previews with matching providers
+and tools. Run `make preview-host` with the web SDK installed to create
+`build/ziran-preview.pack`. The first preview can then use the optimized LÖVE
+WebAssembly host even with an empty user cache. Browser-only changes rebuild
+JavaScript while reusing WebAssembly when the provider configuration, native
+sources, included headers and toolchain still match. Without a matching native
+host, Play builds one with optimizations disabled to shorten compilation.
+Each preview build compiles the project's own ZX image.

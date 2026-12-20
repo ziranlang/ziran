@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Split the ZX01 specification into six tabs. Compare an addition with Dis,
+  Uxn, WebAssembly, the JVM or Lua and print one comparison, one tab or the
+  complete guide in A4, A5 or booklet layout.
+
 - Install Lua callbacks only when a runtime opens Lua. Rebuild native
   providers for the updated runtime layout.
 

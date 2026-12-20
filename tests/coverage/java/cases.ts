@@ -22,6 +22,8 @@ type Case = {
 };
 export const cases: Case[] = [];
 
+// Passing output comparisons establish these behaviors, not engine neutrality.
+
 function check(
   section: string,
   id: string,
@@ -32,6 +34,46 @@ function check(
 ) {
   cases.push({ section, id, expression, setup, members, declarations });
 }
+
+check(
+  "5.1.3",
+  "numeric-math-shadow",
+  "f == 16777216 && i == 2147483647 && a * b == -2",
+  "float f = 16777217f; double d = 1e100; int i = (int)d; int a = 2147483647; int b = 2;",
+  "",
+  "class Math {}"
+);
+check(
+  "5.1.3",
+  "floating-to-int-boundaries",
+  "(int)nan == 0 && (int)inf == 2147483647 && (int)(-inf) == -2147483648 && (int)p == 2147483647 && (int)n == -2147483648 && (int)fraction == -3",
+  "double zero = 0.0; double nan = zero / zero; double inf = 1.0 / zero; double p = 2147483648.0; double n = -2147483649.0; double fraction = -3.9;"
+);
+check(
+  "5.1.3",
+  "floating-two-stage-narrowing",
+  "(byte)p == -1 && (short)p == -1 && (char)p == 65535 && (byte)n == 0 && (short)n == 0 && (char)n == 0",
+  "double p = 1e100; double n = -1e100;"
+);
+check(
+  "5.1.3",
+  "numeric-conversion-single-evaluation",
+  "(int)next() == 2147483647 && calls == 1 && (float)next() > 0 && calls == 2",
+  "",
+  "static int calls; static double next() { calls++; return 1e100; }"
+);
+check(
+  "4.2.3",
+  "float-ties-subnormal-overflow-signed-zero",
+  "a == 16777216 && b == 16777220 && c == 0 && d > 0 && 1.0 / neg < 0 && huge > 1e300",
+  "double x = 16777217.0; double y = 16777219.0; double half = 7.006492321624085e-46; double sub = 1.401298464324817e-45; double big = 1e100; float a = (float)x; float b = (float)y; float c = (float)half; float d = (float)sub; float neg = -0.0f; float huge = (float)big;"
+);
+check(
+  "15.17.1",
+  "integer-product-low-word",
+  "a * b == -2 && a * a == 1 && min * minus == min && 0xffffffff * 2 == -2 && 0x80000000 * minus == min",
+  "int a = 2147483647; int b = 2; int min = -2147483648; int minus = -1;"
+);
 
 check("3.1", "unicode-string", '"树と山"');
 check("3.3", "unicode-escape-before-lexing", "value", "int \\u0076alue = 13;");

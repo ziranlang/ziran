@@ -1,0 +1,26 @@
+# Java evidence
+
+`npm run coverage:java` compares each fixture with `javac --release 21` and
+`java`, then executes its current ZX image in the C interpreter, portable
+JavaScript interpreter and emitted native executable. Compilation is recorded
+separately from execution. A successful lowering alone cannot pass a case.
+
+Passing cases establish only their observed behavior. They do not prove that
+the frontend or linked engine is language neutral. Java still uses shared
+object, exception, string, bitwise and dynamic-operation compatibility paths.
+Those dependencies remain debt even when all three executors match the JDK.
+
+Numeric conversions and binary32 rounding are owned by
+`src/compiler/java/numeric.c`, imported as portable C99 bodies by the Java
+frontend. Typed float conversion, checked float-to-integer conversion after
+Java saturation, and unsigned low-word multiplication share ZX typed operations.
+No JavaScript Math namespace is required for these generated calls. This does
+not claim complete Java numeric support (notably 64-bit Java `long`).
+
+The numeric fixtures include a user class named Math, NaN and infinities,
+integer saturation and truncation, two-stage byte/short/char narrowing,
+single evaluation, binary32 ties/subnormals/overflow/signed zero, and low-word
+integer products. Reference and backend failures must remain in live results.
+
+Run the focused set (including existing float conversion regressions) with
+`node tests/coverage/java/numeric.ts /absolute/scratch/directory`.

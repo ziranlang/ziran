@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { freeze } from "../freeze.ts";
 import { cases } from "./cases.ts";
+import { decode } from "../../../src/zx/format.ts";
 
 type Result = {
   id: string;
@@ -235,6 +236,27 @@ public class Main {
         );
       }
       run(compiler, ["source", source, "-o", image]);
+      if (
+        [
+          "numeric-math-shadow",
+          "floating-to-int-boundaries",
+          "floating-two-stage-narrowing",
+          "numeric-conversion-single-evaluation",
+          "float-ties-subnormal-overflow-signed-zero",
+          "integer-product-low-word"
+        ].includes(test.id)
+      ) {
+        const program = decode(fs.readFileSync(image));
+        const modules = program.modules.map((module) => program.strings[module.id]);
+        if (
+          !modules.some((name) => name.endsWith("/java/numeric.c")) ||
+          modules.some((name) => name.includes("javascript/math"))
+        ) {
+          throw Error(
+            "Java numeric image must link its C99 adapter without JavaScript Math"
+          );
+        }
+      }
       result.backends.compile = "pass";
     } catch (error) {
       result.backends.compile = "fail";

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Install Lua callbacks only when a runtime opens Lua. Rebuild native
+  providers for the updated runtime layout.
+
 - Build the portable archive from the runtime-owned source list and rebuild
   when that list changes.
 - Report conformance runner attempts separately from compilation and native

@@ -36,8 +36,7 @@ void lua_set_functions(ZxRuntime *, ZxValue table, const LuaFunctionEntry *funct
 ZxFrame *zx_lua_level_frame(ZxRuntime *, unsigned level);
 ZxFrame *zx_lua_frame_above(ZxRuntime *, ZxFrame *top, unsigned level);
 int zx_lua_frame_chain(ZxRuntime *);
-/* Registers the bridge's error and call policy with the neutral core. */
-void zx_lua_bridge_init(void);
+extern const ZxFrontend zx_frontend_lua;
 
 ZxValue lua_argument(const ZxValue *args, size_t count, size_t index);
 int lua_is_nil(ZxValue);

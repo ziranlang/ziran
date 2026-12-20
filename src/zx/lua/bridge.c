@@ -5,8 +5,8 @@
 /* Error position and traceback policy for Lua-source frames: which frames
    carry debug positions, how positions prefix bridge-thrown messages and
    which frames a traceback lists. The neutral unwinder (protect.c) names
-   only the frontend entry points; this file registers them through
-   zx_lua_bridge_init when the module loads. */
+   only the frontend entry points. Each runtime selects this table when
+   it opens Lua. */
 
 /* The function whose code a frame runs, or NULL for host frames. */
 static ZxFunction *frame_function(ZxRuntime *r, ZxFrame *frame) {
@@ -152,7 +152,8 @@ static void bridge_traceback(ZxRuntime *r) {
 /* Protected calls and error reporting select the bridge's conventions:
    calls keep every result, strings carry Lua identity and a message
    handler runs where the error happened. */
-static ZxValue bridge_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+static ZxValue bridge_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
   return zx_lua_call(r, ZX_LUA_KEEP, fn, args, count);
 }
 
@@ -164,12 +165,9 @@ static ZxValue bridge_dispatch(ZxRuntime *r, ZxValue handler, ZxValue *error) {
   return zx_lua_first(zx_lua_call(r, ZX_LUA_KEEP, handler, error, 1));
 }
 
-void zx_lua_bridge_init(void) {
-  static const ZxFrontend frontend = {.call = bridge_call,
-                                      .error_string = bridge_error_string,
-                                      .dispatch_handler = bridge_dispatch,
-                                      .throw_value = bridge_throw_value,
-                                      .locate = bridge_locate,
-                                      .traceback = bridge_traceback};
-  zx_frontend_register(&frontend);
-}
+const ZxFrontend zx_frontend_lua = {.call = bridge_call,
+                                    .error_string = bridge_error_string,
+                                    .dispatch_handler = bridge_dispatch,
+                                    .throw_value = bridge_throw_value,
+                                    .locate = bridge_locate,
+                                    .traceback = bridge_traceback};

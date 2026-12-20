@@ -523,6 +523,7 @@ static ZxValue error_text(ZxRuntime *r, ZxValue error) {
 }
 
 static ZxValue open_globals(ZxRuntime *r, const ZxValue *args, size_t n, int guest) {
+  r->frontend = &zx_frontend_lua;
   r->error_text = error_text;
   ZxValue registry = zx_lua_registry(r);
   ZxValue globals = zx_lua_globals(r);
@@ -552,7 +553,7 @@ static ZxValue open_globals(ZxRuntime *r, const ZxValue *args, size_t n, int gue
   lua_open_coroutine(r, globals);
   lua_open_debug(r, globals, guest);
   ZxValue loaded = zx_table_get_text(r, registry, "_LOADED");
-  static const char *const libraries[] = {"string",    "table", "os", "bit",
+  static const char *const libraries[] = {"string",    "table", "os",      "bit",
                                           "coroutine", "debug", "package", NULL};
   for (int i = 0; libraries[i]; i++) {
     zx_table_set(r, loaded, lua_text(r, libraries[i]),
@@ -582,7 +583,6 @@ static const ZxGuestBinding guest_lua[] = {{"lua.open", lua_open_guest}, {NULL, 
 
 void zx_lua_register(ZxRuntime *r, void *platform) {
   (void)platform;
-  zx_lua_bridge_init();
   zx_register_native(r, "lua.open", lua_open);
   if (lua_register_load) {
     lua_register_load(r);

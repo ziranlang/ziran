@@ -26,7 +26,7 @@
       ],
       "sources": [
         "load.c",
-        "compile.c",
+        "../../compiler/lua/compile.c",
         "../../compiler/lua/lexer.c",
         "../../compiler/lua/parser.c",
         "../../compiler/lua/lower.c"
@@ -60,7 +60,7 @@
       ],
       "sources": [
         "load.c",
-        "compile.c",
+        "../../compiler/lua/compile.c",
         "../../compiler/lua/lexer.c",
         "../../compiler/lua/parser.c",
         "../../compiler/lua/lower.c"
@@ -94,7 +94,7 @@
       ],
       "sources": [
         "load.c",
-        "compile.c",
+        "../../compiler/lua/compile.c",
         "../../compiler/lua/lexer.c",
         "../../compiler/lua/parser.c",
         "../../compiler/lua/lower.c"
@@ -131,7 +131,7 @@
       "sources": [
         "load.c",
         "reload.c",
-        "compile.c",
+        "../../compiler/lua/compile.c",
         "../../compiler/lua/lexer.c",
         "../../compiler/lua/parser.c",
         "../../compiler/lua/lower.c"

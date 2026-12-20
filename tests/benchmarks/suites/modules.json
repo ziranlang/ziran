@@ -25,7 +25,7 @@
     "src/zx/execute.c",
     "src/zx/heap.h",
     "src/zx/instructions.def",
-    "src/zx/lua/compile.c",
+    "src/compiler/lua/compile.c",
     "src/zx/lua/dump.c",
     "src/zx/runtime.h",
     "src/zx/sha256.h",

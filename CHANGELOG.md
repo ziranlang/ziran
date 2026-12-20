@@ -17,6 +17,8 @@
   wire declarations into a C99-only header without changing image bytes or IDs.
   Share neutral memory shape rules and reject malformed selectors/results/counts
   with both readers; execute the same memory image on core and TypeScript.
+  Put host file-loading declarations in the platform interface, keeping the
+  portable archive and its public runtime headers free of filesystem loaders.
 
 - Require a language-neutral ZX runtime across build inputs, linked archives,
   headers, interpreter, native/AOT helpers and web execution. Add a policy-debt

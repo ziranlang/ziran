@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Compare image size, loading and execution across five source workloads with
+  paired cold and warm measurements, private UI checks and reference outputs.
 - Share repeated constants and bypass redundant jumps across ZX01 blocks.
   Use shared numeric arity and check the host random primitive separately
   from JavaScript argument handling.

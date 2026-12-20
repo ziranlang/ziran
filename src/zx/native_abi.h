@@ -196,7 +196,6 @@ static const uint32_t zx_native_layout[] = {
     FIELD(ZxRuntime, lua_floor),
     FIELD(ZxRuntime, lua_byte),
     FIELD(ZxRuntime, lua_sub),
-    FIELD(ZxRuntime, lua_bxor),
     FIELD(ZxRuntime, lua_table_concat),
     FIELD(ZxRuntime, natives),
     FIELD(ZxRuntime, native_count),

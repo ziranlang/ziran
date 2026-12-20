@@ -388,7 +388,7 @@ struct ZxRuntime {
   /* Initial JSX values are valid only through the tree pass that creates them. */
   uint32_t jsx_generation;
   ZxNative lua_absolute, lua_floor;
-  ZxNative lua_byte, lua_sub, lua_bxor, lua_table_concat;
+  ZxNative lua_byte, lua_sub, lua_table_concat;
   ZxNativeEntry *natives;
   size_t native_count, native_capacity;
   /* Named binding sets this host can admit for one embedded guest. */
@@ -411,9 +411,6 @@ struct ZxRuntime {
   /* Raw platform locale, owned by the host for this runtime's lifetime.
      A NULL value selects the process locale environment on native hosts. */
   const char *locale;
-  /* The Lua compiler indexes the append-only program string pool lazily. */
-  uint32_t *lua_string_table;
-  size_t lua_string_capacity;
 };
 
 _Noreturn void zx_error(const char *, ...);

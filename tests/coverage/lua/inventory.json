@@ -22,6 +22,13 @@
       "url": "https://www.lua.org/tests/lua5.1-tests.tar.gz",
       "sha256": "49e4ca6561f82ea605908c5041ab5fad66ed9930fa0686675bd51b02767f18ad",
       "license": "MIT (https://www.lua.org/license.html)"
+    },
+    {
+      "name": "LuaJIT BitOp API reference",
+      "version": "1.0.4",
+      "url": "http://bitop.luajit.org/api.html",
+      "sha256": "3d6a46a317d31738a412aab8eab4e4f9f1e2f4589b27e94e7f3401cb537d3b87",
+      "license": "MIT"
     }
   ],
   "features": [
@@ -745,6 +752,96 @@
       "name": "assert",
       "url": "https://www.lua.org/manual/5.1/manual.html#pdf-assert",
       "syntax": "assert (v [, message])"
+    },
+    {
+      "id": "library/bit",
+      "category": "library",
+      "name": "bit",
+      "url": "http://bitop.luajit.org/api.html"
+    },
+    {
+      "id": "library/bit.arshift",
+      "category": "library",
+      "name": "bit.arshift",
+      "url": "http://bitop.luajit.org/api.html",
+      "syntax": "y = bit.arshift(x, n)"
+    },
+    {
+      "id": "library/bit.band",
+      "category": "library",
+      "name": "bit.band",
+      "url": "http://bitop.luajit.org/api.html",
+      "syntax": "y = bit.band(x1 [,x2...])"
+    },
+    {
+      "id": "library/bit.bnot",
+      "category": "library",
+      "name": "bit.bnot",
+      "url": "http://bitop.luajit.org/api.html",
+      "syntax": "y = bit.bnot(x)"
+    },
+    {
+      "id": "library/bit.bor",
+      "category": "library",
+      "name": "bit.bor",
+      "url": "http://bitop.luajit.org/api.html",
+      "syntax": "y = bit.bor(x1 [,x2...])"
+    },
+    {
+      "id": "library/bit.bswap",
+      "category": "library",
+      "name": "bit.bswap",
+      "url": "http://bitop.luajit.org/api.html",
+      "syntax": "y = bit.bswap(x)"
+    },
+    {
+      "id": "library/bit.bxor",
+      "category": "library",
+      "name": "bit.bxor",
+      "url": "http://bitop.luajit.org/api.html",
+      "syntax": "y = bit.bxor(x1 [,x2...])"
+    },
+    {
+      "id": "library/bit.lshift",
+      "category": "library",
+      "name": "bit.lshift",
+      "url": "http://bitop.luajit.org/api.html",
+      "syntax": "y = bit.lshift(x, n)"
+    },
+    {
+      "id": "library/bit.rol",
+      "category": "library",
+      "name": "bit.rol",
+      "url": "http://bitop.luajit.org/api.html",
+      "syntax": "y = bit.rol(x, n)"
+    },
+    {
+      "id": "library/bit.ror",
+      "category": "library",
+      "name": "bit.ror",
+      "url": "http://bitop.luajit.org/api.html",
+      "syntax": "y = bit.ror(x, n)"
+    },
+    {
+      "id": "library/bit.rshift",
+      "category": "library",
+      "name": "bit.rshift",
+      "url": "http://bitop.luajit.org/api.html",
+      "syntax": "y = bit.rshift(x, n)"
+    },
+    {
+      "id": "library/bit.tobit",
+      "category": "library",
+      "name": "bit.tobit",
+      "url": "http://bitop.luajit.org/api.html",
+      "syntax": "y = bit.tobit(x)"
+    },
+    {
+      "id": "library/bit.tohex",
+      "category": "library",
+      "name": "bit.tohex",
+      "url": "http://bitop.luajit.org/api.html",
+      "syntax": "y = bit.tohex(x [,n])"
     },
     {
       "id": "library/collectgarbage",

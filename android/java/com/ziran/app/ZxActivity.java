@@ -214,17 +214,20 @@ public class ZxActivity extends ResultActivity {
         private boolean taken;
         private long sequence;
 
-        synchronized boolean delete(
-            int start, int end, int anchor, int caret, int revision) {
-            if (taken || end <= start || (gapEnd != gapStart && end != gapStart))
-                return false;
-            if (gapStart == gapEnd)
-                gapEnd = end;
-            gapStart = start;
-            this.anchor = anchor;
-            this.caret = caret;
-            this.revision = revision;
-            return true;
+        // Only the UI thread changes the snapshot and gap. Once the runtime
+        // takes a post, share its immutable string with a new queue entry.
+        synchronized TextPost delete(
+            int start, int end, int anchor, int caret, int revision, boolean latest) {
+            if (end <= start || (gapEnd != gapStart && end != gapStart))
+                return null;
+            TextPost next = latest && !taken ? this : new TextPost();
+            next.value = value;
+            next.gapEnd = gapStart == gapEnd ? end : gapEnd;
+            next.gapStart = start;
+            next.anchor = anchor;
+            next.caret = caret;
+            next.revision = revision;
+            return next;
         }
 
         synchronized boolean merge(String value, int anchor, int caret, int revision) {
@@ -270,12 +273,19 @@ public class ZxActivity extends ResultActivity {
         int deletion = deletionStart;
         deletionStart = -1;
         TextPost post = textPost;
-        if (deletion >= 0 && post != null && !editorLineBreak) {
+        if (deletion >= 0 && post != null && !editorLineBreak
+            && post.value.length() - (post.gapEnd - post.gapStart)
+                == editable.length() + deletionEnd - deletion) {
             synchronized (CheckedRuntime.class) {
-                if (post.sequence == CheckedRuntime.posted()
-                    && post.delete(
-                        deletion, deletionEnd, anchor, caret, editorRevision))
+                TextPost next = post.delete(deletion, deletionEnd, anchor, caret,
+                    editorRevision, post.sequence == CheckedRuntime.posted());
+                if (next != null) {
+                    if (next != post) {
+                        next.sequence = CheckedRuntime.post(next);
+                        textPost = next;
+                    }
                     return;
+                }
             }
         }
         String value = editable.toString();
@@ -284,6 +294,7 @@ public class ZxActivity extends ResultActivity {
         // new field before another IME commit can send the previous block again.
         if (editorLineBreak) {
             editorLineBreak = false;
+            textPost = null;
             String[] input = CheckedRuntime.call(() -> {
                 runtimeText(value, anchor, caret);
                 return afterStructuralKey(revision);

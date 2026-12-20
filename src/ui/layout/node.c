@@ -1169,7 +1169,10 @@ int layout_node(Bundle *b, int index, int x, int y, int avail, unsigned long col
                 int size, int font, int weight, int italic) {
   Node *node = &b->node[index];
   const Style *style = &b->style[node->style_id];
-  if (layout_out_of_flow(style) && layout_node_visible(b, index) && !b->overlay_root) {
+  /* The overlay pass places its root explicitly. Positioned descendants still
+   * need their own containing block, insets and stacking order. */
+  if (layout_out_of_flow(style) && layout_node_visible(b, index) &&
+      b->overlay_root != index + 1) {
     /* Keep the element out of the parent flow; its parent paints it after
      * its in-flow content, ordered by z-index. */
     if (ndef < (int)(sizeof deferred / sizeof deferred[0])) {

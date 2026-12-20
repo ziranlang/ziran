@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Honor absolute positioning inside native popovers and dialogs so adjacent
+  controls keep separate hit targets when the overlay moves.
+
 - Preserve optional parameters through slot 31 and diagnose later optional
   slots when the signature cannot fit the ZX01 mask. Accept base-4 and
   base-32 integers in the shared Math core and standalone runtime.

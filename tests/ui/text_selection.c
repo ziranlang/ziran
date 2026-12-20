@@ -1,3 +1,4 @@
+#include "../../src/platform/image.h"
 #include "../../src/zx/ui/internal.h"
 #include <assert.h>
 #include <stdio.h>

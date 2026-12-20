@@ -1,5 +1,6 @@
 /* Real runtime/guest/compiler regression. This small development host owns its
    guest state directly; no UI provider or synthetic generated code is used. */
+#include "platform/image.h"
 #include "zx/guest.h"
 #include "zx/heap.h"
 #include "zx/opcodes.h"

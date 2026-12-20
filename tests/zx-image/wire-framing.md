@@ -39,8 +39,8 @@ no second declaration set.
 
 The repository split remains unfinished. `ops01.h` still combines execution IR
 metadata with language intrinsic operand roles/selectors and provider interfaces.
-`image.h` exposes runtime loading and host-file APIs. The full `read01.h` checker
-allocates runtime values and lowers directly into execution structures. A future
+`image.h` exposes runtime memory loading; `platform/image.h` owns host-file APIs.
+The full `read01.h` checker allocates runtime values and lowers directly into execution structures. A future
 standalone wire package needs the remaining shared neutral schema definitions
 and a semantic validation interface without those runtime or provider dependencies.
 This test measures the present boundary while retaining one evolving ZX01

@@ -806,7 +806,6 @@ ZxValue zx_capture_cell(ZxValue, uint32_t);
 void zx_local_new(ZxRuntime *, ZxFrame *, uint32_t, ZxValue);
 ZxValue *zx_global(ZxRuntime *, uint32_t, uint32_t);
 void zx_load(ZxRuntime *, const unsigned char *, size_t);
-void zx_load_file(ZxRuntime *, const char *);
 /* Decodes an undecoded resident-image function; run_closure calls it before
    the first call executes the body. */
 void zx_lazy_function(ZxRuntime *, uint32_t index);

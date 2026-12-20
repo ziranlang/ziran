@@ -54,11 +54,12 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
 | `src/compiler/` | Language parsers and lowering, type checking, linking, ZX encoding and build commands |
 | `src/compiler/llvm.c` | Direct lowering from ZX instructions to LLVM IR |
 | `src/compiler/encode.h`, `src/compiler/zx01.c` | Compiler-only encoding interface and ZX01 graph emission |
-| `src/zx/ops01.h`, `src/zx/read01.h` | Shared current operation metadata and checked runtime reader |
+| `src/zx/wire.h` | Shared C99 wire declarations and neutral memory schema |
+| `src/zx/ops01.h`, `src/zx/read01.h` | Remaining execution metadata and checked runtime reader |
 | `src/zx/compiled.c` | Shared operations for native code |
 | `src/zx/compiled_main.c` | Standalone executable startup |
 | `src/zx/` | Image loading, values, execution, exports, closures and garbage collection |
-| `src/platform/image_file.h` | Host file mapping, launch digest checks and mapped-image release |
+| `src/platform/image.h`, `src/platform/image_file.h` | Host file API, mapping, launch digest checks and mapped-image release |
 | `src/zx/ui/` | Optional UI host, reactive trees, controls and input |
 | `src/ui/` | Layout, text editing, CSS and accessibility |
 | `src/platform/` | X11, Android and browser hosts |
@@ -97,8 +98,10 @@ An embedder supplies image bytes through `zx_load` (eager checked decoding) or
 and resource payloads remain borrowed until runtime disposal. A host that owns
 a mapping sets `ZxProgram.release_image`; disposal calls it once after releasing
 the decode tables and resource records. The file launcher supplies this callback
-and keeps its existing verified-digest policy. Trusted loading remains an
-explicit host responsibility and does not replace validation of new input.
+and keeps its existing verified-digest policy. Its filesystem entry points are
+declared separately in `src/platform/image.h`; portable runtime and memory-loader
+headers do not advertise functions excluded from the archive. Trusted loading
+remains an explicit host responsibility and does not replace validation of new input.
 
 Run `python3 tests/zx-image/run.py` for the specification's minimal vector,
 malformed images and fresh TypeScript/C99 bodies through a separately linked

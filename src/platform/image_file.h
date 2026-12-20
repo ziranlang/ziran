@@ -1,4 +1,5 @@
 /* Host file loading for load.c. Memory-only ports do not include this file. */
+#include "image.h"
 #ifdef _WIN32
 #include "windows/host.h"
 #else

@@ -23,6 +23,9 @@ def main():
     forbidden = {'mmap', 'munmap', 'dlopen', 'zx_digest_verified',
                  'zx_digest_record', 'zx_encode_graph'}
     assert not any(line.split()[-1] in forbidden for line in symbols if line.split())
+    exported = run('nm', '-g', '--defined-only', 'build/libzx.a').splitlines()
+    host_files = {'zx_load_file', 'zx_load_image_file', 'zx_load_image_fd'}
+    assert not any(line.split()[-1] in host_files for line in exported if line.split())
     with tempfile.TemporaryDirectory(prefix='ziran-image-') as scratch:
         work = Path(scratch)
         consumer = work / 'consumer'

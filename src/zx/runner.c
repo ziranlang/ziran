@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include "../platform/image.h"
 #include "run_config.h"
 #include "host_bindings.h"
 #include "image.h"

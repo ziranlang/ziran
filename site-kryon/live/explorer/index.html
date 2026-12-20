@@ -26,10 +26,10 @@
   <meta name="twitter:image" content="https://kryonlabs.com/live/explorer/preview.jpg">
   <meta name="twitter:image:alt" content="Kryon Explorer and the Kryon dragon with a file folder">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kryon Explorer","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebAssembly","isAccessibleForFree":true,"headline":"Kryon Explorer – Tabbed File Manager Demo","url":"https://kryonlabs.com/live/explorer/","description":"Try Kryon Explorer in your browser. Browse sample files in tabs, compare folders side by side, preview files and switch between three views.","image":"https://kryonlabs.com/live/explorer/preview.jpg","inLanguage":"en"}</script>
-  <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="sha256-sdPMwzJVW6pGnVbfdIr0DVrUDHsmwvKzYUne/IewkLs=">
+  <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="sha256-tqQIvnfL2Zxm7WfoIukMqiy5u9giQeX4RQ51op2FXnQ=">
   <link rel="modulepreload" href="./index-native-module.mjs">
   <link rel="preload" as="fetch" crossorigin href="./index.wasm">
-  <link rel="modulepreload" href="./index.js?v=a59b9238accb3a9b">
+  <link rel="modulepreload" href="./index.js?v=d84bc31bfa4daf4e">
   <style>
     body { margin: 0; font: 16px sans-serif; color: white; background: #202020; }
     p { margin: 8px 0; }
@@ -109,7 +109,7 @@
     new MutationObserver(() => {
       if (document.title === windowTitle) document.title = pageTitle;
     }).observe(document.querySelector("title"), { childList: true });
-    import("./index.js?v=a59b9238accb3a9b").catch((error) => {
+    import("./index.js?v=d84bc31bfa4daf4e").catch((error) => {
       loading.textContent = app + " couldn’t start. Reload to try again.";
       console.error(error);
     });

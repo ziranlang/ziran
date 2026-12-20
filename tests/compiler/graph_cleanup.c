@@ -1,0 +1,380 @@
+/* Exercise the actual shared final pass, including shapes frontends rarely
+ * emit. Link with function sections so unrelated encoder dependencies drop. */
+#include "../../src/compiler/codegen/zx01.c"
+#include <assert.h>
+#include <stdarg.h>
+#include <stdio.h>
+
+void zx_error(const char *format, ...) {
+  va_list ap;
+  va_start(ap, format);
+  vfprintf(stderr, format, ap);
+  va_end(ap);
+  abort();
+}
+
+static Graph graph(const uint32_t *words, size_t n) {
+  Graph g = {0};
+  memcpy(reserve(&g, n), words, n * sizeof *words);
+  return g;
+}
+
+#define H(op, type, n) ((op) | ((type) << 8) | ((n) << 16))
+#define CHECK(input, expected)                                                         \
+  do {                                                                                 \
+    Graph g = graph(input, sizeof(input) / sizeof *(input));                           \
+    clean_body(&g);                                                                    \
+    assert(g.size == sizeof(expected) / sizeof *(expected));                           \
+    assert(!memcmp(g.words, expected, sizeof(expected)));                              \
+    clean_body(&g);                                                                    \
+    assert(g.size == sizeof(expected) / sizeof *(expected));                           \
+    assert(!memcmp(g.words, expected, sizeof(expected)));                              \
+    free(g.words);                                                                     \
+  } while (0)
+
+/* Measure the same pass on inspector-reconstructed production graphs, without
+ * compiling an alternate implementation or changing the saved applications. */
+static void composition(const Graph *g, uint64_t totals[7]) {
+  const uint32_t *p = g->words;
+  uint32_t blocks = *p++, next = 0;
+  totals[0] += blocks;
+  for (uint32_t b = 0; b < blocks; b++) {
+    uint32_t params = *p++;
+    totals[1] += params;
+    const uint32_t *types = p;
+    p += params;
+    next += params;
+    uint32_t ops = *p++;
+    size_t prefix = zx01_encode_block(NULL, 0, types, params, ops);
+    assert(prefix);
+    totals[3] += prefix;
+    size_t bytes = 0;
+    totals[2] += ops;
+    for (uint32_t j = 0; j < ops; j++) {
+      uint32_t h = *p++, n = h >> 16, op = h & 255, type = (h >> 8) & 255;
+      if (n == UINT16_MAX) {
+        n = *p++;
+      }
+      size_t span = zx01_encode_instruction(NULL, 0, op, type, p, n, next);
+      assert(span);
+      bytes += span;
+      if (op == ZX01_JUMP || op == ZX01_BRANCH || op == ZX01_SCOPE_EXIT ||
+          op == ZX01_RETURN || op == ZX01_THROW) {
+        uint32_t largest = 0;
+        for (uint32_t k = 0; k < n; k++) {
+          if (p[k] > largest) {
+            largest = p[k];
+          }
+        }
+        totals[4] += n * (largest <= 255 ? 1 : largest <= 65535 ? 2 : 4);
+      }
+      next += type != ZX01_VOID;
+      p += n;
+    }
+    totals[5] += bytes;
+    totals[6] += (0u - prefix - bytes) & 3u;
+  }
+  assert(p == g->words + g->size);
+}
+
+int main(int argc, char **argv) {
+  if (argc == 2 && !strcmp(argv[1], "--measure")) {
+    uint64_t totals[2][7] = {{0}};
+    uint32_t n;
+    while (fread(&n, sizeof n, 1, stdin) == 1) {
+      Graph g = {0};
+      assert(fread(reserve(&g, n), sizeof n, n, stdin) == n);
+      composition(&g, totals[0]);
+      clean_body(&g);
+      composition(&g, totals[1]);
+      free(g.words);
+    }
+    assert(feof(stdin));
+    for (unsigned i = 0; i < 2; i++) {
+      for (unsigned k = 0; k < 7; k++) {
+        printf("%s%llu", k ? " " : "", (unsigned long long)totals[i][k]);
+      }
+      putchar('\n');
+    }
+    return 0;
+  }
+  /* Dead chains disappear; positional parameters retain their ABI. */
+  const uint32_t dead[] = {1,
+                           1,
+                           ZX01_I32,
+                           4,
+                           H(ZX01_CONST, ZX01_I32, 1),
+                           9,
+                           H(ZX01_ADD, ZX01_I32, 2),
+                           0,
+                           1,
+                           H(ZX01_NEG, ZX01_I32, 1),
+                           2,
+                           H(ZX01_RETURN, 0, 1),
+                           0};
+  const uint32_t dead_out[] = {1, 1, ZX01_I32, 1, H(ZX01_RETURN, 0, 1), 0};
+  CHECK(dead, dead_out);
+  /* A single-edge phi and entry jump disappear together. */
+  const uint32_t linear[] = {2, 1, ZX01_I32, 1, H(ZX01_JUMP, 0, 3),   1, 1,
+                             0, 1, ZX01_I32, 1, H(ZX01_RETURN, 0, 1), 1};
+  CHECK(linear, dead_out);
+  const uint32_t same_branch[] = {2,
+                                  1,
+                                  ZX01_I32,
+                                  2,
+                                  H(ZX01_CONST, ZX01_BOOL, 1),
+                                  1,
+                                  H(ZX01_BRANCH, 0, 7),
+                                  1,
+                                  1,
+                                  1,
+                                  0,
+                                  1,
+                                  1,
+                                  0,
+                                  1,
+                                  ZX01_I32,
+                                  1,
+                                  H(ZX01_RETURN, 0, 1),
+                                  2};
+  CHECK(same_branch, dead_out);
+  const uint32_t checked_branch[] = {
+      2, 1, ZX01_DYN, 2, H(ZX01_UNBOX, ZX01_BOOL, 1), 0, H(ZX01_BRANCH, 0, 5), 1, 1, 0,
+      1, 0, 0,        1, H(ZX01_RETURN, 0, 0)};
+  const uint32_t checked_branch_out[] = {
+      1, 1, ZX01_DYN, 2, H(ZX01_UNBOX, ZX01_BOOL, 1), 0, H(ZX01_RETURN, 0, 0)};
+  CHECK(checked_branch, checked_branch_out);
+  /* Checked operations, effects, source lines and boxing remain roots. */
+  const uint32_t effects[] = {1,
+                              2,
+                              ZX01_I32,
+                              ZX01_DYN,
+                              7,
+                              H(ZX01_SDIV, ZX01_I32, 2),
+                              0,
+                              0,
+                              H(ZX01_UNBOX, ZX01_BOOL, 1),
+                              1,
+                              H(ZX01_BOX, ZX01_DYN, 1),
+                              0,
+                              H(ZX01_LOAD, ZX01_I32, 2),
+                              ZX_LOAD_I32,
+                              0,
+                              H(ZX01_CALL, ZX01_I32, 2),
+                              0,
+                              0,
+                              H(ZX01_LINE, 0, 1),
+                              42,
+                              H(ZX01_RETURN, 0, 1),
+                              0};
+  CHECK(effects, effects);
+  /* Different incoming values are not a trivial phi. */
+  const uint32_t branch[] = {3,
+                             3,
+                             ZX01_BOOL,
+                             ZX01_I32,
+                             ZX01_I32,
+                             1,
+                             H(ZX01_BRANCH, 0, 7),
+                             0,
+                             1,
+                             1,
+                             1,
+                             2,
+                             1,
+                             2,
+                             1,
+                             ZX01_I32,
+                             1,
+                             H(ZX01_RETURN, 0, 1),
+                             3,
+                             1,
+                             ZX01_I32,
+                             1,
+                             H(ZX01_RETURN, 0, 1),
+                             4};
+  const uint32_t branch_out[] = {3,
+                                 3,
+                                 ZX01_BOOL,
+                                 ZX01_I32,
+                                 ZX01_I32,
+                                 1,
+                                 H(ZX01_BRANCH, 0, 5),
+                                 0,
+                                 1,
+                                 0,
+                                 2,
+                                 0,
+                                 0,
+                                 1,
+                                 H(ZX01_RETURN, 0, 1),
+                                 1,
+                                 0,
+                                 1,
+                                 H(ZX01_RETURN, 0, 1),
+                                 2};
+  CHECK(branch, branch_out);
+  const uint32_t diamond[] = {4,
+                              3,
+                              ZX01_BOOL,
+                              ZX01_I32,
+                              ZX01_I32,
+                              1,
+                              H(ZX01_BRANCH, 0, 5),
+                              0,
+                              1,
+                              0,
+                              2,
+                              0,
+                              0,
+                              1,
+                              H(ZX01_JUMP, 0, 3),
+                              3,
+                              1,
+                              1,
+                              0,
+                              1,
+                              H(ZX01_JUMP, 0, 3),
+                              3,
+                              1,
+                              2,
+                              1,
+                              ZX01_I32,
+                              1,
+                              H(ZX01_RETURN, 0, 1),
+                              3};
+  CHECK(diamond, diamond);
+  /* Loop-carried changes survive, while an unused phi cycle is dead. */
+  const uint32_t loop[] = {2,
+                           2,
+                           ZX01_BOOL,
+                           ZX01_I32,
+                           1,
+                           H(ZX01_JUMP, 0, 3),
+                           1,
+                           1,
+                           1,
+                           1,
+                           ZX01_I32,
+                           2,
+                           H(ZX01_ADD, ZX01_I32, 2),
+                           2,
+                           1,
+                           H(ZX01_BRANCH, 0, 7),
+                           0,
+                           1,
+                           1,
+                           3,
+                           1,
+                           1,
+                           3};
+  const uint32_t loop_out[] = {
+      2, 2, ZX01_BOOL,          ZX01_I32, 1, H(ZX01_JUMP, 0, 2), 1, 0,
+      0, 1, H(ZX01_JUMP, 0, 2), 1,        0};
+  CHECK(loop, loop_out);
+  /* A definition later on disk may dominate an earlier block. */
+  const uint32_t late[] = {3, 0,
+                           1, H(ZX01_JUMP, 0, 2),
+                           2, 0,
+                           1, ZX01_I32,
+                           1, H(ZX01_RETURN, 0, 1),
+                           0, 0,
+                           2, H(ZX01_CONST, ZX01_I32, 1),
+                           7, H(ZX01_JUMP, 0, 3),
+                           1, 1,
+                           1};
+  const uint32_t late_out[] = {3,
+                               0,
+                               1,
+                               H(ZX01_JUMP, 0, 2),
+                               2,
+                               0,
+                               0,
+                               1,
+                               H(ZX01_RETURN, 0, 1),
+                               0,
+                               0,
+                               2,
+                               H(ZX01_CONST, ZX01_I32, 1),
+                               7,
+                               H(ZX01_JUMP, 0, 2),
+                               1,
+                               0};
+  CHECK(late, late_out);
+  /* A changing loop phi remains live, including both backedge arguments. */
+  const uint32_t live_loop[] = {3,
+                                2,
+                                ZX01_BOOL,
+                                ZX01_I32,
+                                1,
+                                H(ZX01_JUMP, 0, 3),
+                                1,
+                                1,
+                                1,
+                                1,
+                                ZX01_I32,
+                                2,
+                                H(ZX01_ADD, ZX01_I32, 2),
+                                2,
+                                1,
+                                H(ZX01_BRANCH, 0, 6),
+                                0,
+                                1,
+                                1,
+                                3,
+                                2,
+                                0,
+                                0,
+                                1,
+                                H(ZX01_RETURN, 0, 1),
+                                3};
+  CHECK(live_loop, live_loop);
+  /* Scope exit arity controls lifetime clearing, so keep its phi and edge. */
+  const uint32_t scope[] = {2, 1, ZX01_DYN, 1, H(ZX01_JUMP, 0, 2),
+                            1, 0, 0,        1, H(ZX01_SCOPE_EXIT, 0, 2),
+                            1, 0};
+  CHECK(scope, scope);
+  const uint32_t entry_scope[] = {3, 0, 1, H(ZX01_JUMP, 0, 2),       1,
+                                  0, 0, 1, H(ZX01_SCOPE_EXIT, 0, 2), 2,
+                                  0, 0, 1, H(ZX01_RETURN, 0, 0)};
+  CHECK(entry_scope, entry_scope);
+  const uint32_t debug[] = {
+      2, 1, ZX01_I32, 2, H(ZX01_DEBUG_INFO, 0, 2), 0, 0, H(ZX01_JUMP, 0, 2),
+      1, 0, 0,        1, H(ZX01_RETURN, 0, 1),     0};
+  CHECK(debug, debug);
+  /* Writer keeps exact UTF-16 units, including NUL and unpaired surrogates. */
+  const uint16_t texts[][6] = {{'a', 0, 'z'}, {0xe9, 0xd800, 0, 0xdc00}, {0}};
+  const uint32_t lengths[] = {3, 4, 0};
+  for (unsigned t = 0; t < 3; t++) {
+    Graph encoded = {0};
+    emit_text(&encoded, texts[t], lengths[t]);
+    unsigned char bytes[32] = {0};
+    assert(encoded.size * 4 <= sizeof bytes);
+    for (size_t i = 0; i < encoded.size; i++) {
+      for (unsigned j = 0; j < 4; j++) {
+        bytes[i * 4 + j] = encoded.words[i] >> (j * 8);
+      }
+    }
+    Zx01Text decoded;
+    assert(zx01_decode_text(bytes, encoded.size * 4, &decoded) == encoded.size * 4);
+    assert(decoded.length == lengths[t]);
+    assert(decoded.width == (t == 1 ? 2u : 1u));
+    for (unsigned i = 0; i < lengths[t]; i++) {
+      assert(zx01_text_unit(decoded, i) == texts[t][i]);
+    }
+    free(encoded.words);
+  }
+  const uint32_t minimal[] = {1, 0, 1, H(ZX01_RETURN, 0, 0)};
+  Graph image = {0}, body = graph(minimal, sizeof minimal / sizeof *minimal);
+  for (unsigned i = 0; i < 5; i++) {
+    push(&image, 0);
+  }
+  emit_body(&image, &body);
+  assert(image.size == 7 && image.words[0] == 24);
+  assert(image.words[6] == 0x00520100);
+  free(image.words);
+  free(body.words);
+  puts("PASS shared graph cleanup: dead chains/cycles, edges, effects, debug, late "
+       "dominance");
+  return 0;
+}

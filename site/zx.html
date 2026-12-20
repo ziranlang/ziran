@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="The ZX01 portable image: file layout, table references, execution model, instruction set and targets, generated from the compiler's own output.">
+  <meta name="description" content="The ZX01 portable image: file layout, table references, execution model, instruction set and targets.">
   <title>ZX01 specification · Ziran</title><link rel="canonical" href="https://ziran-lang.org/zx">
   <link rel="icon" href="assets/logo-capybara.png" type="image/png">
   <script src="assets/header.js"></script><link rel="stylesheet" href="assets/header.css">
@@ -80,20 +80,25 @@
   /></marker></defs></svg>
 <main id="main" class="zx01">
   <div class="zx01-intro">
-    <button id="zx-print" type="button" aria-label="Print or save PDF" title="Print or save PDF" aria-haspopup="dialog">
+    <h1>ZX01 specification</h1>
+    <p>Explore a <code>.zx</code> file, compare machines or look up the rules.</p>
+  </div>
+<div class="zx-tools"><nav class="zx-route" aria-label="Specification tabs"><a id="tab-walk" href="#walk" aria-controls="panel-walk">Explore</a><a id="tab-guide" href="#guide" aria-controls="panel-guide">Guide</a><a id="tab-compare" href="#compare" aria-controls="panel-compare">Compare</a><a id="tab-image" href="#image" aria-controls="panel-image">Rules</a><a id="tab-reference" href="#reference" aria-controls="panel-reference">Reference</a><a id="tab-audit" href="#audit" aria-controls="panel-audit">Appendix</a></nav><details class="zx-index"><summary aria-label="Contents and search"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Contents and search</span></summary><input type="search" aria-label="Search the specification" placeholder="Try padding or signature"><p role="status"></p><nav class="zx-contents" aria-label="Specification sections"><a href="#layout">SDK examples</a><a class="level-1" href="#walk">Inside library.zx</a><a class="level-2" href="#execution">How the library loads</a><a class="level-1" href="#guide-open-a-zx01-file-one-step-at-a-time">Open a ZX01 file, one step at a time</a><a class="level-2" href="#guide-your-first-file">Your first file</a><a class="level-2" href="#guide-a-word-is-four-bytes">A word is four bytes</a><a class="level-2" href="#guide-walk-through-the-whole-box">Walk through the whole box</a><a class="level-2" href="#guide-how-an-instruction-fits-together">How an instruction fits together</a><a class="level-2" href="#guide-try-a-tiny-calculation">Try a tiny calculation</a><a class="level-2" href="#guide-follow-a-path-through-blocks">Follow a path through blocks</a><a class="level-2" href="#guide-names-types-and-host-connections">Names, types and host connections</a><a class="level-2" href="#guide-why-does-the-same-name-keep-coming-back">Why does the same name keep coming back?</a><a class="level-2" href="#guide-when-a-file-is-wrong">When a file is wrong</a><a class="level-2" href="#guide-small-glossary">Small glossary</a><a class="level-2" href="#guide-choose-your-next-page">Choose your next page</a><a class="level-1" href="#compare-one-addition-six-machines">One addition, six machines</a><a class="level-2" href="#compare-inside-the-zx01-add">Inside the ZX01 add</a><a class="level-2" href="#compare-zx01-and-dis">ZX01 and Dis</a><a class="level-2" href="#compare-zx01-and-uxn">ZX01 and Uxn</a><a class="level-2" href="#compare-zx01-and-webassembly">ZX01 and WebAssembly</a><a class="level-2" href="#compare-zx01-and-the-jvm">ZX01 and the JVM</a><a class="level-2" href="#compare-zx01-and-lua-54">ZX01 and Lua 5.4</a><a class="level-2" href="#compare-what-to-simplify-first">What to simplify first</a><a class="level-1" href="#image-zx-portable-image-and-instruction-set">ZX portable image and instruction set</a><a class="level-2" href="#image-encoding">Encoding</a><a class="level-2" href="#image-types-storage-and-control-flow">Types, storage and control flow</a><a class="level-3" href="#image-core-operations">Core operations</a><a class="level-3" href="#image-terminators">Terminators</a><a class="level-3" href="#image-numeric-and-memory-rules">Numeric and memory rules</a><a class="level-3" href="#image-effects-and-code-motion">Effects and code motion</a><a class="level-2" href="#image-current-compatibility-operations-and-extraction-debt">Current compatibility operations and extraction debt</a><a class="level-2" href="#image-current-reader-profile">Current reader profile</a><a class="level-2" href="#image-verification-and-errors">Verification and errors</a><a class="level-2" href="#image-exact-intrinsic-result-types">Exact intrinsic result types</a><a class="level-2" href="#image-reference-vector">Reference vector</a><a class="level-1" href="#reference-zx01-reader-reference">ZX01 reader reference</a><a class="level-2" href="#reference-opcode-index">Opcode index</a><a class="level-2" href="#reference-compatibility-frame-index">Compatibility frame index</a><a class="level-2" href="#reference-rejection-diagnostics">Rejection diagnostics</a><a class="level-2" href="#reference-exact-reader-algorithms">Exact reader algorithms</a><a class="level-3" href="#reference-builtin_idsh">builtin_ids.h</a><a class="level-3" href="#reference-capabilitiesh">capabilities.h</a><a class="level-3" href="#reference-descriptorsh">descriptors.h</a><a class="level-3" href="#reference-intrinsics01h">intrinsics01.h</a><a class="level-3" href="#reference-signaturesh">signatures.h</a><a class="level-3" href="#reference-ssah">ssa.h</a><a class="level-3" href="#reference-wireh">wire.h</a><a class="level-3" href="#reference-wire-framingc">wire-framing.c</a><a class="level-1" href="#audit-zx01-completeness-and-evidence">ZX01 completeness and evidence</a><a class="level-2" href="#audit-one-authority-for-each-fact">One authority for each fact</a><a class="level-2" href="#audit-findings-reconciled-in-this-milestone">Findings reconciled in this milestone</a><a class="level-2" href="#audit-remaining-implementation-gaps">Remaining implementation gaps</a><a class="level-2" href="#audit-repeatable-evidence">Repeatable evidence</a><a class="level-1" href="#integration-reader-source-and-verification-contract">Reader source and verification contract</a><a class="level-2" href="#integration-stable-inputs">Stable inputs</a><a class="level-2" href="#integration-markdown-and-assets">Markdown and assets</a><a class="level-2" href="#integration-reproduce-and-verify">Reproduce and verify</a><a class="level-2" href="#integration-authoring-boundary">Authoring boundary</a><a class="level-1" href="#library-layout-every-word-in-the-first-library">Every word in the first library</a></nav></details><button id="zx-print" type="button" aria-label="Print or save PDF" title="Print or save PDF" aria-haspopup="dialog">
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
     <path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h2"/>
   </svg>
 </button>
 <noscript><a href="zx01-specification.pdf">A4 PDF</a> · <a href="zx01-booklet.pdf">A5 booklet</a></noscript>
 <dialog aria-labelledby="zx-print-title" id="zx-print-dialog">
-  <form method="dialog"><h2 id="zx-print-title">Print the guide</h2><button aria-label="Close print settings">×</button></form>
+  <form method="dialog"><h2 id="zx-print-title">Print or save PDF</h2><button aria-label="Close print settings">×</button></form>
   <div class="zx-print-grid">
     <div>
+      <label for="zx-edition" class="zx-edition-label">Content</label>
+      <select id="zx-edition"><option value="all" data-edition='{"pages":{"specification":83,"a5":135,"booklet":68},"map":{"pages":135,"sheets":34,"blanks":1,"sides":[[null,1],[2,135],[134,3],[4,133],[132,5],[6,131],[130,7],[8,129],[128,9],[10,127],[126,11],[12,125],[124,13],[14,123],[122,15],[16,121],[120,17],[18,119],[118,19],[20,117],[116,21],[22,115],[114,23],[24,113],[112,25],[26,111],[110,27],[28,109],[108,29],[30,107],[106,31],[32,105],[104,33],[34,103],[102,35],[36,101],[100,37],[38,99],[98,39],[40,97],[96,41],[42,95],[94,43],[44,93],[92,45],[46,91],[90,47],[48,89],[88,49],[50,87],[86,51],[52,85],[84,53],[54,83],[82,55],[56,81],[80,57],[58,79],[78,59],[60,77],[76,61],[62,75],[74,63],[64,73],[72,65],[66,71],[70,67],[68,69]]},"path":"","previews":"assets/zx-spec/"}'>Complete specification</option><option value="walk" data-edition='{"pages":{"specification":3,"a5":4,"booklet":2},"map":{"pages":4,"sheets":1,"blanks":0,"sides":[[4,1],[2,3]]},"path":"assets/zx-spec/print/walk/","previews":"assets/zx-spec/print/walk/"}'>Explore</option><option value="guide" data-edition='{"pages":{"specification":6,"a5":10,"booklet":6},"map":{"pages":10,"sheets":3,"blanks":2,"sides":[[null,1],[2,null],[10,3],[4,9],[8,5],[6,7]]},"path":"assets/zx-spec/print/guide/","previews":"assets/zx-spec/print/guide/"}'>Guide</option><option value="compare" data-edition='{"pages":{"specification":3,"a5":4,"booklet":2},"map":{"pages":4,"sheets":1,"blanks":0,"sides":[[4,1],[2,3]]},"path":"assets/zx-spec/print/compare/","previews":"assets/zx-spec/print/compare/"}'>Compare</option><option value="image" data-edition='{"pages":{"specification":12,"a5":23,"booklet":12},"map":{"pages":23,"sheets":6,"blanks":1,"sides":[[null,1],[2,23],[22,3],[4,21],[20,5],[6,19],[18,7],[8,17],[16,9],[10,15],[14,11],[12,13]]},"path":"assets/zx-spec/print/image/","previews":"assets/zx-spec/print/image/"}'>Rules</option><option value="reference" data-edition='{"pages":{"specification":36,"a5":63,"booklet":32},"map":{"pages":63,"sheets":16,"blanks":1,"sides":[[null,1],[2,63],[62,3],[4,61],[60,5],[6,59],[58,7],[8,57],[56,9],[10,55],[54,11],[12,53],[52,13],[14,51],[50,15],[16,49],[48,17],[18,47],[46,19],[20,45],[44,21],[22,43],[42,23],[24,41],[40,25],[26,39],[38,27],[28,37],[36,29],[30,35],[34,31],[32,33]]},"path":"assets/zx-spec/print/reference/","previews":"assets/zx-spec/print/reference/"}'>Reference</option><option value="audit" data-edition='{"pages":{"specification":20,"a5":30,"booklet":16},"map":{"pages":30,"sheets":8,"blanks":2,"sides":[[null,1],[2,null],[30,3],[4,29],[28,5],[6,27],[26,7],[8,25],[24,9],[10,23],[22,11],[12,21],[20,13],[14,19],[18,15],[16,17]]},"path":"assets/zx-spec/print/audit/","previews":"assets/zx-spec/print/audit/"}'>Appendix</option><option value="compare-zx01-and-dis" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-dis/","previews":"assets/zx-spec/print/compare-zx01-and-dis/"}'>ZX01 and Dis</option><option value="compare-zx01-and-uxn" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-uxn/","previews":"assets/zx-spec/print/compare-zx01-and-uxn/"}'>ZX01 and Uxn</option><option value="compare-zx01-and-webassembly" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-webassembly/","previews":"assets/zx-spec/print/compare-zx01-and-webassembly/"}'>ZX01 and WebAssembly</option><option value="compare-zx01-and-the-jvm" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-the-jvm/","previews":"assets/zx-spec/print/compare-zx01-and-the-jvm/"}'>ZX01 and the JVM</option><option value="compare-zx01-and-lua-54" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-lua-54/","previews":"assets/zx-spec/print/compare-zx01-and-lua-54/"}'>ZX01 and Lua 5.4</option></select>
       <fieldset><legend>Choose a layout</legend>
-        <label><input name="layout" type="radio" value="specification" data-pages="81" checked> A4 pages</label>
-        <label><input name="layout" type="radio" value="a5" data-pages="132"> A5 pages</label>
-        <label><input name="layout" type="radio" value="booklet" data-pages="66" data-map='{"pages": 132, "sheets": 33, "blanks": 0, "sides": [[132, 1], [2, 131], [130, 3], [4, 129], [128, 5], [6, 127], [126, 7], [8, 125], [124, 9], [10, 123], [122, 11], [12, 121], [120, 13], [14, 119], [118, 15], [16, 117], [116, 17], [18, 115], [114, 19], [20, 113], [112, 21], [22, 111], [110, 23], [24, 109], [108, 25], [26, 107], [106, 27], [28, 105], [104, 29], [30, 103], [102, 31], [32, 101], [100, 33], [34, 99], [98, 35], [36, 97], [96, 37], [38, 95], [94, 39], [40, 93], [92, 41], [42, 91], [90, 43], [44, 89], [88, 45], [46, 87], [86, 47], [48, 85], [84, 49], [50, 83], [82, 51], [52, 81], [80, 53], [54, 79], [78, 55], [56, 77], [76, 57], [58, 75], [74, 59], [60, 73], [72, 61], [62, 71], [70, 63], [64, 69], [68, 65], [66, 67]]}'> A5 booklet on A4</label>
+        <label><input name="layout" type="radio" value="specification" checked> A4 pages</label>
+        <label><input name="layout" type="radio" value="a5"> A5 pages</label>
+        <label><input name="layout" type="radio" value="booklet"> A5 booklet on A4</label>
       </fieldset>
       <p id="zx-hint"></p>
       <div class="zx-controls"><a download href="zx01-specification.pdf">Save PDF</a><button type="button">Print</button></div>
@@ -113,32 +118,34 @@
     </div>
   </div>
 </dialog>
-<h1>ZX01 specification</h1>
-    <p>How does a computer read a file? Open a tiny <code>.zx</code> program and follow
-    the numbers from its first letter to its last instruction.</p>
-    <nav class="zx-route" aria-label="Explore ZX"><a href="#walk">Read the bytes</a>
-    <a href="#guide">Picture guide</a><a href="#image">Format rules</a>
-    <a href="#reference">Reference</a><a href="#layout">SDK examples</a></nav>
-    <p class="zx01-pdf-hint"><a href="https://git.waozi.xyz/ziran/zx-spec/src/commit/83998594d2674dc677cbd53ce321ab65d6b2507f">ziran/zx-spec · 83998594d267</a></p>
-  </div>
-<details class="zx-index"><summary>Find a definition</summary><input type="search" aria-label="Search the specification" placeholder="Try padding or signature"><p role="status"></p><nav class="zx-contents" aria-label="Specification sections"><a class="level-1" href="#guide-open-a-zx01-file-one-step-at-a-time">Open a ZX01 file, one step at a time</a><a class="level-2" href="#guide-your-first-file">Your first file</a><a class="level-2" href="#guide-a-word-is-four-bytes">A word is four bytes</a><a class="level-2" href="#guide-walk-through-the-whole-box">Walk through the whole box</a><a class="level-2" href="#guide-how-an-instruction-fits-together">How an instruction fits together</a><a class="level-2" href="#guide-try-a-tiny-calculation">Try a tiny calculation</a><a class="level-2" href="#guide-follow-a-path-through-blocks">Follow a path through blocks</a><a class="level-2" href="#guide-names-types-and-host-connections">Names, types and host connections</a><a class="level-2" href="#guide-why-does-the-same-name-keep-coming-back">Why does the same name keep coming back?</a><a class="level-2" href="#guide-when-a-file-is-wrong">When a file is wrong</a><a class="level-2" href="#guide-small-glossary">Small glossary</a><a class="level-2" href="#guide-choose-your-next-page">Choose your next page</a><a class="level-1" href="#image-zx-portable-image-and-instruction-set">ZX portable image and instruction set</a><a class="level-2" href="#image-encoding">Encoding</a><a class="level-2" href="#image-types-storage-and-control-flow">Types, storage and control flow</a><a class="level-3" href="#image-core-operations">Core operations</a><a class="level-3" href="#image-terminators">Terminators</a><a class="level-3" href="#image-numeric-and-memory-rules">Numeric and memory rules</a><a class="level-3" href="#image-effects-and-code-motion">Effects and code motion</a><a class="level-2" href="#image-current-compatibility-operations-and-extraction-debt">Current compatibility operations and extraction debt</a><a class="level-2" href="#image-current-reader-profile">Current reader profile</a><a class="level-2" href="#image-verification-and-errors">Verification and errors</a><a class="level-2" href="#image-exact-intrinsic-result-types">Exact intrinsic result types</a><a class="level-2" href="#image-reference-vector">Reference vector</a><a class="level-1" href="#reference-zx01-reader-reference">ZX01 reader reference</a><a class="level-2" href="#reference-opcode-index">Opcode index</a><a class="level-2" href="#reference-compatibility-frame-index">Compatibility frame index</a><a class="level-2" href="#reference-rejection-diagnostics">Rejection diagnostics</a><a class="level-2" href="#reference-exact-reader-algorithms">Exact reader algorithms</a><a class="level-3" href="#reference-builtin_idsh">builtin_ids.h</a><a class="level-3" href="#reference-capabilitiesh">capabilities.h</a><a class="level-3" href="#reference-descriptorsh">descriptors.h</a><a class="level-3" href="#reference-intrinsics01h">intrinsics01.h</a><a class="level-3" href="#reference-signaturesh">signatures.h</a><a class="level-3" href="#reference-ssah">ssa.h</a><a class="level-3" href="#reference-wireh">wire.h</a><a class="level-3" href="#reference-wire-framingc">wire-framing.c</a><a class="level-1" href="#audit-zx01-completeness-and-evidence">ZX01 completeness and evidence</a><a class="level-2" href="#audit-one-authority-for-each-fact">One authority for each fact</a><a class="level-2" href="#audit-findings-reconciled-in-this-milestone">Findings reconciled in this milestone</a><a class="level-2" href="#audit-remaining-implementation-gaps">Remaining implementation gaps</a><a class="level-2" href="#audit-repeatable-evidence">Repeatable evidence</a><a class="level-1" href="#integration-reader-source-and-verification-contract">Reader source and verification contract</a><a class="level-2" href="#integration-stable-inputs">Stable inputs</a><a class="level-2" href="#integration-markdown-and-assets">Markdown and assets</a><a class="level-2" href="#integration-reproduce-and-verify">Reproduce and verify</a><a class="level-2" href="#integration-authoring-boundary">Authoring boundary</a><a class="level-1" href="#library-layout-every-word-in-the-first-library">Every word in the first library</a></nav></details><div id="walk"><h2>Read a tiny program</h2>
-          <p>Each pair of digits is one byte. Start at zero. Pick a box to see what the computer finds.</p>
-          <div class="zx-lab"><ol><li id="byte-0"><a href="#byte-0"><small>0 · magic</small><code>5a 58 30 31</code></a><p>ZX01 identifies this container</p></li><li id="byte-4"><a href="#byte-4"><small>4 · revision</small><code>01 00 00 00</code></a><p>Revision 1 has no descriptor table</p></li><li id="byte-8"><a href="#byte-8"><small>8 · total bytes</small><code>84 00 00 00</code></a><p>132 bytes, including this header</p></li><li id="byte-12"><a href="#byte-12"><small>12 · required features</small><code>00 00 00 00</code></a><p>No required features</p></li><li id="byte-16"><a href="#byte-16"><small>16 · text count</small><code>01 00 00 00</code></a><p>One text record</p></li><li id="byte-20"><a href="#byte-20"><small>20 · text unit count</small><code>01 00 00 00</code></a><p>One UTF-16 unit</p></li><li id="byte-24"><a href="#byte-24"><small>24 · text and padding</small><code>6d 00 00 00</code></a><p>6d 00 is m; the last two bytes are zero padding</p></li><li id="byte-28"><a href="#byte-28"><small>28 · bytes count</small><code>00 00 00 00</code></a><p>No byte strings</p></li><li id="byte-32"><a href="#byte-32"><small>32 · signature count</small><code>01 00 00 00</code></a><p>One signature</p></li><li id="byte-36"><a href="#byte-36"><small>36 · parameter count</small><code>00 00 00 00</code></a><p>No parameters</p></li><li id="byte-40"><a href="#byte-40"><small>40 · result type</small><code>00 00 00 00</code></a><p>void</p></li><li id="byte-44"><a href="#byte-44"><small>44 · convention</small><code>00 00 00 00</code></a><p>Exact positional</p></li><li id="byte-48"><a href="#byte-48"><small>48 · import count</small><code>00 00 00 00</code></a><p>No host imports</p></li><li id="byte-52"><a href="#byte-52"><small>52 · module count</small><code>01 00 00 00</code></a><p>One module</p></li><li id="byte-56"><a href="#byte-56"><small>56 · module identity</small><code>00 00 00 00</code></a><p>Text index 0: m</p></li><li id="byte-60"><a href="#byte-60"><small>60 · initializer</small><code>00 00 00 00</code></a><p>Function index 0</p></li><li id="byte-64"><a href="#byte-64"><small>64 · dependency count</small><code>00 00 00 00</code></a><p>No dependencies</p></li><li id="byte-68"><a href="#byte-68"><small>68 · global count</small><code>00 00 00 00</code></a><p>No global slots</p></li><li id="byte-72"><a href="#byte-72"><small>72 · export count</small><code>00 00 00 00</code></a><p>No exports</p></li><li id="byte-76"><a href="#byte-76"><small>76 · function count</small><code>01 00 00 00</code></a><p>One function</p></li><li id="byte-80"><a href="#byte-80"><small>80 · function owner</small><code>00 00 00 00</code></a><p>Module index 0</p></li><li id="byte-84"><a href="#byte-84"><small>84 · function name</small><code>00 00 00 00</code></a><p>Text index 0: m</p></li><li id="byte-88"><a href="#byte-88"><small>88 · function signature</small><code>00 00 00 00</code></a><p>Signature index 0</p></li><li id="byte-92"><a href="#byte-92"><small>92 · capture count</small><code>00 00 00 00</code></a><p>No captured cells</p></li><li id="byte-96"><a href="#byte-96"><small>96 · block count</small><code>01 00 00 00</code></a><p>One block</p></li><li id="byte-100"><a href="#byte-100"><small>100 · block parameter count</small><code>00 00 00 00</code></a><p>No parameters</p></li><li id="byte-104"><a href="#byte-104"><small>104 · instruction count</small><code>01 00 00 00</code></a><p>One instruction</p></li><li id="byte-108"><a href="#byte-108"><small>108 · return header</small><code>52 00 00 00</code></a><p>Opcode 82, void, zero operands</p></li><li id="byte-112"><a href="#byte-112"><small>112 · resource count</small><code>00 00 00 00</code></a><p>No resources</p></li><li id="byte-116"><a href="#byte-116"><small>116 · entry root</small><code>00 00 00 00</code></a><p>Module index 0</p></li><li id="byte-120"><a href="#byte-120"><small>120 · program entry</small><code>ff ff ff ff</code></a><p>none: no program launch</p></li><li id="byte-124"><a href="#byte-124"><small>124 · view entry</small><code>ff ff ff ff</code></a><p>none: no UI launch</p></li><li id="byte-128"><a href="#byte-128"><small>128 · location count</small><code>00 00 00 00</code></a><p>No source locations</p></li></ol>
+</div><div id="panel-walk" class="zx-panel" aria-labelledby="tab-walk"><div id="walk"><div class="zx-file-title"><h2>Inside library.zx</h2>
+          <span>132 bytes · 33 words</span></div>
+          <nav class="zx-map" aria-label="File map in byte order"><a href="#byte-0" style="--words:4" aria-label="Header, bytes 0 to 15. How does the reader recognize this file?" title="How does the reader recognize this file?"><span>Header</span><span class="zx-stripes" aria-hidden="true"><i data-offset="0"></i><i data-offset="4"></i><i data-offset="8"></i><i data-offset="12"></i></span><small>0–15</small></a><a href="#byte-16" style="--words:9" aria-label="Tables, bytes 16 to 51. Where are the names and function types?" title="Where are the names and function types?"><span>Tables</span><span class="zx-stripes" aria-hidden="true"><i data-offset="16"></i><i data-offset="20"></i><i data-offset="24"></i><i data-offset="28"></i><i data-offset="32"></i><i data-offset="36"></i><i data-offset="40"></i><i data-offset="44"></i><i data-offset="48"></i></span><small>16–51</small></a><a href="#byte-52" style="--words:6" aria-label="Module, bytes 52 to 75. Which function runs first?" title="Which function runs first?"><span>Module</span><span class="zx-stripes" aria-hidden="true"><i data-offset="52"></i><i data-offset="56"></i><i data-offset="60"></i><i data-offset="64"></i><i data-offset="68"></i><i data-offset="72"></i></span><small>52–75</small></a><a href="#byte-76" style="--words:9" aria-label="Code, bytes 76 to 111. What does the function do?" title="What does the function do?"><span>Code</span><span class="zx-stripes" aria-hidden="true"><i data-offset="76"></i><i data-offset="80"></i><i data-offset="84"></i><i data-offset="88"></i><i data-offset="92"></i><i data-offset="96"></i><i data-offset="100"></i><i data-offset="104"></i><i data-offset="108"></i></span><small>76–111</small></a><a href="#byte-112" style="--words:5" aria-label="End, bytes 112 to 131. Where does execution start?" title="Where does execution start?"><span>End</span><span class="zx-stripes" aria-hidden="true"><i data-offset="112"></i><i data-offset="116"></i><i data-offset="120"></i><i data-offset="124"></i><i data-offset="128"></i></span><small>112–131</small></a></nav>
+          <p class="zx-map-note">Each stripe holds four bytes. Choose a stripe or use the left and right arrows.</p>
+          <p class="zx-paper-note">Read from byte zero. Each pair of hex digits is one byte. Four bytes make a word.</p>
+          <div class="zx-lab"><ol><li id="byte-0"><a href="#byte-0"><small>0 · magic</small><code>5a 58 30 31</code></a><p>The first four bytes spell ZX01</p></li><li id="byte-4"><a href="#byte-4"><small>4 · revision</small><code>01 00 00 00</code></a><p>Revision 1 has no descriptor table</p></li><li id="byte-8"><a href="#byte-8"><small>8 · total bytes</small><code>84 00 00 00</code></a><p>132 bytes, including this header</p></li><li id="byte-12"><a href="#byte-12"><small>12 · required features</small><code>00 00 00 00</code></a><p>No required features</p></li><li id="byte-16"><a href="#byte-16"><small>16 · text count</small><code>01 00 00 00</code></a><p>One text record</p></li><li id="byte-20"><a href="#byte-20"><small>20 · text unit count</small><code>01 00 00 00</code></a><p>One UTF-16 unit</p></li><li id="byte-24"><a href="#byte-24"><small>24 · text and padding</small><code>6d 00 00 00</code></a><p>6d 00 spells m. Two zero bytes fill the word.</p></li><li id="byte-28"><a href="#byte-28"><small>28 · bytes count</small><code>00 00 00 00</code></a><p>No byte strings</p></li><li id="byte-32"><a href="#byte-32"><small>32 · signature count</small><code>01 00 00 00</code></a><p>One signature</p></li><li id="byte-36"><a href="#byte-36"><small>36 · parameter count</small><code>00 00 00 00</code></a><p>No parameters</p></li><li id="byte-40"><a href="#byte-40"><small>40 · result type</small><code>00 00 00 00</code></a><p>void</p></li><li id="byte-44"><a href="#byte-44"><small>44 · convention</small><code>00 00 00 00</code></a><p>Give exactly the arguments listed, in order</p></li><li id="byte-48"><a href="#byte-48"><small>48 · import count</small><code>00 00 00 00</code></a><p>No host imports</p></li><li id="byte-52"><a href="#byte-52"><small>52 · module count</small><code>01 00 00 00</code></a><p>One module</p></li><li id="byte-56"><a href="#byte-56"><small>56 · module identity</small><code>00 00 00 00</code></a><p>Text index 0: m</p></li><li id="byte-60"><a href="#byte-60"><small>60 · initializer</small><code>00 00 00 00</code></a><p>Function index 0</p></li><li id="byte-64"><a href="#byte-64"><small>64 · dependency count</small><code>00 00 00 00</code></a><p>No dependencies</p></li><li id="byte-68"><a href="#byte-68"><small>68 · global count</small><code>00 00 00 00</code></a><p>No global slots</p></li><li id="byte-72"><a href="#byte-72"><small>72 · export count</small><code>00 00 00 00</code></a><p>No exports</p></li><li id="byte-76"><a href="#byte-76"><small>76 · function count</small><code>01 00 00 00</code></a><p>One function</p></li><li id="byte-80"><a href="#byte-80"><small>80 · function owner</small><code>00 00 00 00</code></a><p>Module index 0</p></li><li id="byte-84"><a href="#byte-84"><small>84 · function name</small><code>00 00 00 00</code></a><p>Text index 0: m</p></li><li id="byte-88"><a href="#byte-88"><small>88 · function signature</small><code>00 00 00 00</code></a><p>Signature index 0</p></li><li id="byte-92"><a href="#byte-92"><small>92 · capture count</small><code>00 00 00 00</code></a><p>No captured cells</p></li><li id="byte-96"><a href="#byte-96"><small>96 · block count</small><code>01 00 00 00</code></a><p>One block</p></li><li id="byte-100"><a href="#byte-100"><small>100 · block parameter count</small><code>00 00 00 00</code></a><p>No parameters</p></li><li id="byte-104"><a href="#byte-104"><small>104 · instruction count</small><code>01 00 00 00</code></a><p>One instruction</p></li><li id="byte-108"><a href="#byte-108"><small>108 · return header</small><code>52 00 00 00</code></a><p>Return without a value (opcode 82)</p></li><li id="byte-112"><a href="#byte-112"><small>112 · resource count</small><code>00 00 00 00</code></a><p>No resources</p></li><li id="byte-116"><a href="#byte-116"><small>116 · entry root</small><code>00 00 00 00</code></a><p>Module index 0</p></li><li id="byte-120"><a href="#byte-120"><small>120 · program entry</small><code>ff ff ff ff</code></a><p>none: no program launch</p></li><li id="byte-124"><a href="#byte-124"><small>124 · view entry</small><code>ff ff ff ff</code></a><p>none: no UI launch</p></li><li id="byte-128"><a href="#byte-128"><small>128 · location count</small><code>00 00 00 00</code></a><p>No source locations</p></li></ol>
           <div class="zx-step" hidden><div aria-live="polite" aria-atomic="true">
-          <small></small><h3></h3><div class="zx-digits"></div><p></p></div>
+          <small></small><h3></h3><div class="zx-digits"></div><small class="zx-key"></small><p></p></div>
           <div class="zx-controls"><button type="button">← Back</button><button type="button">Next →</button></div>
-          <a href="#image-encoding">How bytes fit together</a></div></div>
-          <p><a href="assets/zx-spec/library.zx">Download library.zx · 132 bytes</a> ·
-          <a href="#image-reference-vector">Check the original bytes</a> · <a href="#guide">Continue to the guide →</a></p></div><article class="zx-book" id="guide"><h2 id="guide-open-a-zx01-file-one-step-at-a-time">Open a ZX01 file, one step at a time<a aria-label="Link to Open a ZX01 file, one step at a time" href="#guide-open-a-zx01-file-one-step-at-a-time">#</a></h2>
-<p>A <code>.zx</code> file is a box of instructions and the things they need. A reader opens
-the box, checks the pieces, and connects them. A runtime can then follow the
-instructions. Let's open a real, tiny box first.</p>
+          <a href="#execution">Follow execution ↓</a> · <a href="#image-encoding">Encoding rules</a></div></div>
+          <div id="execution"><h3>What happens when the library loads?</h3>
+          <p>The checker reads the whole file and stops. A runtime that initializes the library
+          follows these references. Each reference selects an item in a table. Item zero is the first one.</p>
+          <figure class="zx-figure zx-execution"><figcaption>How the runtime finds the instruction</figcaption><ol><li><a href="#byte-116">Byte 116</a><b>Entry</b><span>The root is module 0.</span></li><li><a href="#byte-60">Byte 60</a><b>Module 0</b><span>Its initializer is function 0.</span></li><li><a href="#byte-96">Byte 96</a><b>Function 0</b><span>Start at block 0.</span></li><li><a href="#byte-108">Byte 108</a><b>Block 0</b><span>Return without a value.</span></li></ol></figure>
+          <p>At <a href="#byte-120">120</a> and <a href="#byte-124">124</a>,
+          <code>ff ff ff ff</code> means there is no program or view to launch.
+          The library prints nothing and opens no window.</p></div>
+          <p class="zx-interactive"><a href="assets/zx-spec/library.zx">Download library.zx · 132 bytes</a> ·
+          <a href="#image-reference-vector">Check the original bytes</a> · <a href="#guide">Continue to the guide →</a></p></div></div><div id="panel-guide" class="zx-panel" aria-labelledby="tab-guide"><article class="zx-book" id="guide"><h2 id="guide-open-a-zx01-file-one-step-at-a-time">Open a ZX01 file, one step at a time<a aria-label="Link to Open a ZX01 file, one step at a time" href="#guide-open-a-zx01-file-one-step-at-a-time">#</a></h2>
+<p>A <code>.zx</code> file stores instructions, data and links between them. The reader checks
+that each link points to an existing item. The runtime uses those links to find
+the first function to call. You can trace the same steps by hand.</p>
 <h3 id="guide-your-first-file">Your first file<a aria-label="Link to Your first file" href="#guide-your-first-file">#</a></h3>
 <p>Download <a href="assets/zx-spec/library.zx">library.zx</a>. It is exactly 132 bytes.
-It describes one library named <strong>m</strong>. Its initializer does one thing: return.
-It has no program or view entry, so it prints nothing and opens no window.
-That quiet result is intentional.</p>
-<p><img alt="Four steps: bytes on disk, check the box, connect module m, return without a value." src="assets/zx-spec/journey.svg"/></p>
+It describes one library named <strong>m</strong>. An <strong>initializer</strong> is the function the
+runtime calls to set up a module. This one immediately returns to its caller.
+It has no program or view entry, so it prints nothing and opens no window.</p>
+<figure class="zx-figure zx-journey"><figcaption>What to check before loading</figcaption><ol><li><a href="#byte-0">Byte 0</a><b>Identify</b><span>Read ZX01 and check the revision.</span></li><li><a href="#byte-8">Byte 8</a><b>Measure</b><span>Compare the declared size with the file length.</span></li><li><a href="#byte-56">Byte 56</a><b>Resolve</b><span>Look up text 0 to find the name m.</span></li><li><a href="#byte-108">Byte 108</a><b>Decode</b><span>Check the return against the function’s void result.</span></li></ol></figure>
 <p>Run these commands from this repository's root:</p>
 <pre><code class="language-sh">make -j1
 ./build/zx01-check examples/library.zx
@@ -149,7 +156,7 @@ That quiet result is intentional.</p>
 Following the documented instruction would immediately return without a value.</p>
 <p>Here are the important stops. An <strong>offset</strong> counts bytes from the start, beginning
 at zero. All offsets in the following table are decimal.</p>
-<div class="zx-scroll" tabindex="0"><table>
+<div class="zx-scroll" tabindex="0"><table class="zx-offsets">
 <thead>
 <tr>
 <th>Offset</th>
@@ -247,7 +254,7 @@ These downloads are generated from that listing and checked for exact agreement.
 <p>A <strong>byte</strong> is a number from 0 to 255. Hexadecimal writes it with two symbols:
 <code>00</code> is zero, <code>0a</code> is ten, <code>ff</code> is 255. A <strong>word</strong> here is four bytes, not a
 word in a sentence. ZX01 stores the smallest part first: <strong>little-endian</strong>.</p>
-<p><img alt="Bytes 84 00 00 00 become the word 132; byte positions have weights 1, 256, 65536 and 16777216." src="assets/zx-spec/word.svg"/></p>
+<figure class="zx-figure zx-word"><figcaption>File size · 132 bytes</figcaption><a href="#byte-8">Byte 8</a><div><code>84</code><code>00</code><code>00</code><code>00</code><span>× 1</span><span>× 256</span><span>× 65,536</span><span>× 16,777,216</span></div></figure>
 <p>To turn <code>84 00 00 00</code> into a number, take <code>0x84 × 1</code>, then add
 <code>0 × 256</code>, <code>0 × 65536</code> and <code>0 × 16777216</code>. The answer is 132.
 Do not read the four bytes backwards as text. The magic is literal text;
@@ -255,10 +262,10 @@ the size is a number.</p>
 <p>The special word <code>ff ff ff ff</code> means <strong>none</strong> only in fields that allow it.
 It never means “skip any field you like.” See <a href="#image-encoding">Encoding</a>.</p>
 <h3 id="guide-walk-through-the-whole-box">Walk through the whole box<a aria-label="Link to Walk through the whole box" href="#guide-walk-through-the-whole-box">#</a></h3>
-<p>The sections always come in the same order. A <strong>table</strong> is a numbered list.
+<p>Read the file in order, even when a field refers to something later in the file. A <strong>table</strong> is a numbered list.
 Most tables begin with a count. A reference such as “text 0” names an item
 in a particular table; it is not a byte address.</p>
-<p><img alt="Header, text, bytes, signatures, optional revision 2 descriptors, imports, modules, functions, resources, entry and locations in file order." src="assets/zx-spec/layout.svg"/></p>
+<figure class="zx-figure zx-layout"><figcaption>File order · library.zx</figcaption><ol><li><a href="#byte-0">Byte 0</a><b>Header</b><span>ZX01 · revision 1 · 132 bytes · no required features</span></li><li><a href="#byte-16">Byte 16</a><b>Text</b><span>One name, m</span></li><li><a href="#byte-28">Byte 28</a><b>Bytes</b><span>No byte strings</span></li><li><a href="#byte-32">Byte 32</a><b>Signatures</b><span>No parameters or result</span></li><li>—<b>Descriptors</b><span>Revision 2 only. This file skips the entire table.</span></li><li><a href="#byte-48">Byte 48</a><b>Imports</b><span>No host functions</span></li><li><a href="#byte-52">Byte 52</a><b>Modules</b><span>Module 0 owns function 0</span></li><li><a href="#byte-76">Byte 76</a><b>Functions</b><span>One block with one instruction</span></li><li><a href="#byte-112">Byte 112</a><b>Resources</b><span>None</span></li><li><a href="#byte-116">Byte 116</a><b>Entry</b><span>Root module 0, no program or view</span></li><li><a href="#byte-128">Byte 128</a><b>Locations</b><span>None</span></li></ol></figure>
 <ol>
 <li><strong>Read the label.</strong> Check magic, revision, total length and required features.</li>
 <li><strong>Read shared pieces.</strong> Text holds UTF-16 units. Bytes holds raw bytes.
@@ -283,7 +290,7 @@ See <a href="#image-encoding">the complete record layouts</a> for field order.</
 <h3 id="guide-how-an-instruction-fits-together">How an instruction fits together<a aria-label="Link to How an instruction fits together" href="#guide-how-an-instruction-fits-together">#</a></h3>
 <p>An <strong>opcode</strong> says what to do. The <strong>result type</strong> says what kind of value it
 makes. The <strong>operand count</strong> says how many word-sized inputs follow.</p>
-<p><img alt="Instruction header: low byte opcode, next byte result type, high two bytes operand count. Return bytes 52 00 00 00 decode to opcode 82, void and zero operands." src="assets/zx-spec/instruction.svg"/></p>
+<figure class="zx-figure zx-instruction"><figcaption>Return instruction · 4 bytes</figcaption><a href="#byte-108">Byte 108</a><div><code>52</code><code>00</code><code>00</code><code>00</code><span>Opcode 82</span><span>Void</span><span>0 operands</span></div></figure>
 <p>At byte 108, <code>52 00 00 00</code> means opcode <code>0x52</code> (82), result type 0 (<code>void</code>),
 and operand count 0. It consumes four bytes. The next word belongs to Resources.</p>
 <p>Large operand lists use an extra count word. That is allowed only when the
@@ -551,11 +558,62 @@ The <a href="#audit">completeness audit</a> states precisely which checks remain
 </table></div>
 <h3 id="guide-choose-your-next-page">Choose your next page<a aria-label="Link to Choose your next page" href="#guide-choose-your-next-page">#</a></h3>
 <ul>
+<li><a href="#compare">Compare the same addition across six machines</a>.</li>
 <li><a href="#image">Canonical specification</a>: exact records, types, opcodes, numeric rules and errors.</li>
 <li><a href="#reference">Reader reference</a>: supported opcode index, compatibility frames and exact algorithms.</li>
 <li><a href="#audit">Completeness audit</a>: facts checked, implementation limits and evidence contract.</li>
 <li><a href="#integration">Website input contract</a>: filenames, assets, reproduction and pin compatibility.</li>
-</ul></article><article class="zx-book" id="image"><h2 id="image-zx-portable-image-and-instruction-set">ZX portable image and instruction set<a aria-label="Link to ZX portable image and instruction set" href="#image-zx-portable-image-and-instruction-set">#</a></h2>
+</ul></article></div><div id="panel-compare" class="zx-panel" aria-labelledby="tab-compare"><article class="zx-book" id="compare"><h2 id="compare-one-addition-six-machines">One addition, six machines<a aria-label="Link to One addition, six machines" href="#compare-one-addition-six-machines">#</a></h2>
+<p>Give each machine <strong>2</strong> and <strong>3</strong>. Each one gets <strong>5</strong>. Where does it find the two numbers? That choice explains much of the difference in size.</p>
+<figure class="zx-comparison"><figcaption>One square per byte of the add instruction<span class="zx-pick"> · Choose a machine to compare</span></figcaption><a href="#compare-inside-the-zx01-add"><b>ZX01</b><span aria-hidden="true" class="zx-meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>12 bytes</strong><span class="zx-inputs">Two numbered values</span></a><a href="#compare-zx01-and-dis"><b>Dis</b><span aria-hidden="true" class="zx-meter"><i></i><i></i><i></i><i></i><i></i></span><strong>5 bytes</strong><span class="zx-inputs">Two small offsets in a function’s memory</span></a><a href="#compare-zx01-and-uxn"><b>Uxn</b><span aria-hidden="true" class="zx-meter"><i></i></span><strong>1 byte</strong><span class="zx-inputs">Top of the working stack</span></a><a href="#compare-zx01-and-webassembly"><b>Wasm</b><span aria-hidden="true" class="zx-meter"><i></i></span><strong>1 byte</strong><span class="zx-inputs">Top of a typed stack</span></a><a href="#compare-zx01-and-the-jvm"><b>JVM</b><span aria-hidden="true" class="zx-meter"><i></i></span><strong>1 byte</strong><span class="zx-inputs">Top of the method’s stack</span></a><a href="#compare-zx01-and-lua-54"><b>Lua 5.4</b><span aria-hidden="true" class="zx-meter"><i></i><i></i><i></i><i></i></span><strong>4 bytes</strong><span class="zx-inputs">Two numbered registers</span></a></figure>
+<p>Count only the add instruction once its inputs are in place. The ZX01 bytes come from the <a href="assets/zx-spec/add-block.bin">checked block</a>. The other counts follow from the encodings linked below. A short instruction alone tells us little about total file size or speed.</p>
+<h3 id="compare-inside-the-zx01-add">Inside the ZX01 add<a aria-label="Link to Inside the ZX01 add" href="#compare-inside-the-zx01-add">#</a></h3>
+<p>Think of the numbers as two cards. Card <code>v0</code> holds 2 and card <code>v1</code> holds 3. The instruction names both cards. The answer gets the next number, <code>v2</code>.</p>
+<div class="zx-scroll" tabindex="0"><table class="zx-encoding">
+<thead>
+<tr>
+<th>Header</th>
+<th>First input</th>
+<th>Second input</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0c 04 02 00</code></td>
+<td><code>00 00 00 00</code></td>
+<td><code>01 00 00 00</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The header says to add two 32-bit integers. The other eight bytes identify the inputs. The complete <a href="#guide-try-a-tiny-calculation">example block</a> takes 36 bytes, including 16 for counts and parameter types, 12 for the addition and 8 to return its result.</p>
+<h3 id="compare-zx01-and-dis">ZX01 and Dis<a aria-label="Link to ZX01 and Dis" href="#compare-zx01-and-dis">#</a></h3>
+<p>Limbo is a language. Dis is the machine that runs its compiled instructions. Both Dis and ZX01 say where to find the numbers.</p>
+<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>Dis<small>5 bytes</small></strong><div aria-label="Dis reads Two frame slots, applies addw and writes 5 to Third slot." class="zx-sum" role="img"><div><span><small>slot 1</small><b>2</b></span><span><small>slot 2</small><b>3</b></span></div><code>addw</code><div><span><small>slot 3</small><b>5</b></span></div></div></div></figure>
+<p>The <a href="https://inferno-os.org/inferno/papers/dis.html">Dis encoding</a> uses a byte for the operation and a byte for the addressing modes. With three small offsets, each needs just one more byte. Larger offsets cost more. ZX01 spends four bytes per input ID and leaves the destination implicit.</p>
+<p><strong>Idea for ZX01</strong> — Measure how often IDs are small. Compare the space a shorter encoding would save with the extra work of decoding it.</p>
+<h3 id="compare-zx01-and-uxn">ZX01 and Uxn<a aria-label="Link to ZX01 and Uxn" href="#compare-zx01-and-uxn">#</a></h3>
+<p>Uxntal is the notation people write. Uxn executes the assembled bytes. Imagine putting 2 and 3 on a pile. <code>ADD</code> takes the top two numbers and puts 5 back.</p>
+<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>Uxn<small>1 byte</small></strong><div aria-label="Uxn reads Stack[2, 3], applies ADD and writes 5 to Stack[5]." class="zx-sum" role="img"><div><span class="zx-stack"><b>3</b><b>2</b></span></div><code>ADD</code><div><span class="zx-stack"><b>5</b></span></div></div></div></figure>
+<p><a href="https://wiki.xxiivv.com/site/uxntal_opcodes.html">Uxn’s ADD</a> is one byte, <code>18</code> in hex. The <a href="https://wiki.xxiivv.com/site/uxntal.html">Uxntal</a> fragment <code>#02 #03 ADD BRK</code> takes six bytes with the two numbers and a stop. This example uses 8-bit addition. Larger inputs can give different results from ZX01’s 32-bit operation.</p>
+<p><strong>Idea for ZX01</strong> — Show each operation with a small before-and-after picture. Keep the machine’s rules short and make device access explicit.</p>
+<h3 id="compare-zx01-and-webassembly">ZX01 and WebAssembly<a aria-label="Link to ZX01 and WebAssembly" href="#compare-zx01-and-webassembly">#</a></h3>
+<p>Both machines know the type of each input. WebAssembly puts the values on a stack first. ZX01 can point straight to them.</p>
+<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>Wasm<small>1 byte</small></strong><div aria-label="Wasm reads Two local reads, applies i32.add and writes 5 to Stack[5]." class="zx-sum" role="img"><div><span class="zx-stack"><b>3</b><b>2</b></span></div><code>i32.add</code><div><span class="zx-stack"><b>5</b></span></div></div></div></figure>
+<p>The <a href="https://webassembly.github.io/spec/core/binary/instructions.html">Wasm instructions</a> <code>20 00 20 01 6a 0b</code> read two locals, add and end. Only <code>6a</code> is the add. A body with no extra locals takes eight bytes including its size and local declarations. The module has separate type and function declarations.</p>
+<p><strong>Idea for ZX01</strong> — Study how <a href="https://webassembly.github.io/spec/core/binary/modules.html">Wasm separates declarations and bodies</a>. A reader that knows each body’s bounds can inspect functions independently once it has the shared declarations.</p>
+<h3 id="compare-zx01-and-the-jvm">ZX01 and the JVM<a aria-label="Link to ZX01 and the JVM" href="#compare-zx01-and-the-jvm">#</a></h3>
+<p>The JVM runs instructions from a class file. A JAR bundles class files and resources. Compare the addition with the JVM and the whole <code>.zx</code> image with the package.</p>
+<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>JVM<small>1 byte</small></strong><div aria-label="JVM reads Two local reads, applies iadd and writes 5 to Stack[5]." class="zx-sum" role="img"><div><span class="zx-stack"><b>3</b><b>2</b></span></div><code>iadd</code><div><span class="zx-stack"><b>5</b></span></div></div></div></figure>
+<p>In a static method with two integer arguments, <a href="https://docs.oracle.com/javase/specs/jvms/se24/html/jvms-6.html">JVM bytecode</a> <code>1a 1b 60 ac</code> loads the arguments, adds and returns. Only <code>60</code> is the add. The <a href="https://docs.oracle.com/javase/specs/jvms/se24/html/jvms-4.html">class file</a> carries additional information about the method. The <a href="https://docs.oracle.com/en/java/javase/24/docs/specs/jar/jar.html">JAR specification</a> describes how to package it.</p>
+<p><strong>Idea for ZX01</strong> — Keep a single portable file. Explain the contents of a package separately from what happens inside a function.</p>
+<h3 id="compare-zx01-and-lua-54">ZX01 and Lua 5.4<a aria-label="Link to ZX01 and Lua 5.4" href="#compare-zx01-and-lua-54">#</a></h3>
+<p>Both machines refer to numbered values. Lua can reuse a register for a later result. ZX01 gives each new result its own number within the block.</p>
+<figure class="zx-pair"><div class="zx-lane"><strong>ZX01<small>12 bytes</small></strong><div aria-label="ZX01 reads v0,v1, applies add.i32 and writes 5 to Next IDv2." class="zx-sum" role="img"><div><span><small>v0</small><b>2</b></span><span><small>v1</small><b>3</b></span></div><code>add.i32</code><div><span><small>v2</small><b>5</b></span></div></div></div><div class="zx-lane"><strong>Lua 5.4<small>4 bytes</small></strong><div aria-label="Lua 5.4 reads Registers B, C, applies ADD and writes 5 to Register A." class="zx-sum" role="img"><div><span><small>B</small><b>2</b></span><span><small>C</small><b>3</b></span></div><code>ADD</code><div><span><small>A</small><b>5</b></span></div></div></div></figure>
+<p>A <a href="https://www.lua.org/source/5.4/lopcodes.h.html">Lua 5.4 instruction</a> usually occupies four bytes. The compiler pairs <code>ADD</code> with <code>MMBIN</code>, which can invoke a user-defined rule when ordinary arithmetic does not apply. The pair occupies eight bytes even when the numbers take the fast path.</p>
+<p><strong>Idea for ZX01</strong> — Keep plain integer addition predictable. Let the Lua compatibility module handle Lua’s special cases.</p>
+<h3 id="compare-what-to-simplify-first">What to simplify first<a aria-label="Link to What to simplify first" href="#compare-what-to-simplify-first">#</a></h3>
+<p>Start with what the compiler writes. Look for repeated instructions that only fill constant tables and values carried between blocks that nobody reads. Keep the existing format while measuring the effect on complete apps, startup time and memory. A shorter instruction is only useful if the whole application benefits.</p>
+<p>These comparisons are design notes. The <a href="#image">ZX01 rules</a> define the bytes that readers accept today.</p></article></div><div id="panel-image" class="zx-panel" aria-labelledby="tab-image"><article class="zx-book" id="image"><h2 id="image-zx-portable-image-and-instruction-set">ZX portable image and instruction set<a aria-label="Link to ZX portable image and instruction set" href="#image-zx-portable-image-and-instruction-set">#</a></h2>
 <p>Start with <a href="#guide">the illustrated guide</a>, use the <a href="#reference">opcode and algorithm reference</a>,
 or inspect <a href="#audit">verification coverage</a>. This page is the authoritative prose
 contract; generated indexes and examples derive from it and the shared C99 headers.</p>
@@ -1492,7 +1550,7 @@ complete block body includes parameter and instruction counts, defines value
 </code></pre>
 <p>Changing the last word to <code>03000000</code> must fail the definition check. Changing
 the add header to <code>0c070200</code> must fail type checking. A trailing word, nonzero
-text padding or an out-of-range initializer must fail before startup.</p></article><article class="zx-book" id="reference"><h2 id="reference-zx01-reader-reference">ZX01 reader reference<a aria-label="Link to ZX01 reader reference" href="#reference-zx01-reader-reference">#</a></h2>
+text padding or an out-of-range initializer must fail before startup.</p></article></div><div id="panel-reference" class="zx-panel" aria-labelledby="tab-reference"><article class="zx-book" id="reference"><h2 id="reference-zx01-reader-reference">ZX01 reader reference<a aria-label="Link to ZX01 reader reference" href="#reference-zx01-reader-reference">#</a></h2>
 <p>Generated by <code>python3 tools/reader.py</code> from <a href="#image">the canonical specification</a>,
 <a href="#reference-wireh">wire declarations</a> and the checked reader sources.
 Do not edit this file. Start with <a href="#guide">the illustrated guide</a>.</p>
@@ -4151,7 +4209,7 @@ int main(int argc, char **argv) {
   free(buffer);
   return 0;
 }
-</code></pre></article><article class="zx-book" id="audit"><h2 id="audit-zx01-completeness-and-evidence">ZX01 completeness and evidence<a aria-label="Link to ZX01 completeness and evidence" href="#audit-zx01-completeness-and-evidence">#</a></h2>
+</code></pre></article></div><div id="panel-audit" class="zx-panel" aria-labelledby="tab-audit"><article class="zx-book" id="audit"><h2 id="audit-zx01-completeness-and-evidence">ZX01 completeness and evidence<a aria-label="Link to ZX01 completeness and evidence" href="#audit-zx01-completeness-and-evidence">#</a></h2>
 <p>This audit separates the complete published wire layout and reader algorithms
 from runtime semantics that this standalone repository cannot execute or prove.
 No complete semantic verifier, finished language-policy extraction, format freeze
@@ -4317,6 +4375,10 @@ ZX01 is the sole magic. Revisions 1 and 2 are layouts within ZX01, not new magic
 <td>Beginner entry, illustrations, annotated examples and glossary</td>
 </tr>
 <tr>
+<td><a href="#compare">compare.md</a></td>
+<td>Worked comparisons with Dis, Uxn, WebAssembly, the JVM and Lua 5.4</td>
+</tr>
+<tr>
 <td><a href="#image">image.md</a></td>
 <td>Authoritative prose facts and hex vectors</td>
 </tr>
@@ -4399,7 +4461,7 @@ owns these source inputs. Coordinate any path change before either side commits.
 Read <a href="#guide">the illustrated walkthrough</a> first.
 Offsets and values below are decimal unless marked hex. Each row is four bytes.
 The rows cover all 132 bytes without gaps. Table indices start at zero.</p>
-<div class="zx-scroll" tabindex="0"><table>
+<div class="zx-scroll" tabindex="0"><table class="zx-offsets">
 <thead>
 <tr>
 <th>Offset</th>
@@ -4410,199 +4472,199 @@ The rows cover all 132 bytes without gaps. Table indices start at zero.</p>
 </thead>
 <tbody>
 <tr>
-<td>0</td>
+<td><a href="#byte-0">0</a></td>
 <td><code>5a 58 30 31</code></td>
 <td>magic</td>
-<td>ZX01 identifies this container</td>
+<td>The first four bytes spell ZX01</td>
 </tr>
 <tr>
-<td>4</td>
+<td><a href="#byte-4">4</a></td>
 <td><code>01 00 00 00</code></td>
 <td>revision</td>
 <td>Revision 1 has no descriptor table</td>
 </tr>
 <tr>
-<td>8</td>
+<td><a href="#byte-8">8</a></td>
 <td><code>84 00 00 00</code></td>
 <td>total bytes</td>
 <td>132 bytes, including this header</td>
 </tr>
 <tr>
-<td>12</td>
+<td><a href="#byte-12">12</a></td>
 <td><code>00 00 00 00</code></td>
 <td>required features</td>
 <td>No required features</td>
 </tr>
 <tr>
-<td>16</td>
+<td><a href="#byte-16">16</a></td>
 <td><code>01 00 00 00</code></td>
 <td>text count</td>
 <td>One text record</td>
 </tr>
 <tr>
-<td>20</td>
+<td><a href="#byte-20">20</a></td>
 <td><code>01 00 00 00</code></td>
 <td>text unit count</td>
 <td>One UTF-16 unit</td>
 </tr>
 <tr>
-<td>24</td>
+<td><a href="#byte-24">24</a></td>
 <td><code>6d 00 00 00</code></td>
 <td>text and padding</td>
-<td>6d 00 is m; the last two bytes are zero padding</td>
+<td>6d 00 spells m. Two zero bytes fill the word.</td>
 </tr>
 <tr>
-<td>28</td>
+<td><a href="#byte-28">28</a></td>
 <td><code>00 00 00 00</code></td>
 <td>bytes count</td>
 <td>No byte strings</td>
 </tr>
 <tr>
-<td>32</td>
+<td><a href="#byte-32">32</a></td>
 <td><code>01 00 00 00</code></td>
 <td>signature count</td>
 <td>One signature</td>
 </tr>
 <tr>
-<td>36</td>
+<td><a href="#byte-36">36</a></td>
 <td><code>00 00 00 00</code></td>
 <td>parameter count</td>
 <td>No parameters</td>
 </tr>
 <tr>
-<td>40</td>
+<td><a href="#byte-40">40</a></td>
 <td><code>00 00 00 00</code></td>
 <td>result type</td>
 <td>void</td>
 </tr>
 <tr>
-<td>44</td>
+<td><a href="#byte-44">44</a></td>
 <td><code>00 00 00 00</code></td>
 <td>convention</td>
-<td>Exact positional</td>
+<td>Give exactly the arguments listed, in order</td>
 </tr>
 <tr>
-<td>48</td>
+<td><a href="#byte-48">48</a></td>
 <td><code>00 00 00 00</code></td>
 <td>import count</td>
 <td>No host imports</td>
 </tr>
 <tr>
-<td>52</td>
+<td><a href="#byte-52">52</a></td>
 <td><code>01 00 00 00</code></td>
 <td>module count</td>
 <td>One module</td>
 </tr>
 <tr>
-<td>56</td>
+<td><a href="#byte-56">56</a></td>
 <td><code>00 00 00 00</code></td>
 <td>module identity</td>
 <td>Text index 0: m</td>
 </tr>
 <tr>
-<td>60</td>
+<td><a href="#byte-60">60</a></td>
 <td><code>00 00 00 00</code></td>
 <td>initializer</td>
 <td>Function index 0</td>
 </tr>
 <tr>
-<td>64</td>
+<td><a href="#byte-64">64</a></td>
 <td><code>00 00 00 00</code></td>
 <td>dependency count</td>
 <td>No dependencies</td>
 </tr>
 <tr>
-<td>68</td>
+<td><a href="#byte-68">68</a></td>
 <td><code>00 00 00 00</code></td>
 <td>global count</td>
 <td>No global slots</td>
 </tr>
 <tr>
-<td>72</td>
+<td><a href="#byte-72">72</a></td>
 <td><code>00 00 00 00</code></td>
 <td>export count</td>
 <td>No exports</td>
 </tr>
 <tr>
-<td>76</td>
+<td><a href="#byte-76">76</a></td>
 <td><code>01 00 00 00</code></td>
 <td>function count</td>
 <td>One function</td>
 </tr>
 <tr>
-<td>80</td>
+<td><a href="#byte-80">80</a></td>
 <td><code>00 00 00 00</code></td>
 <td>function owner</td>
 <td>Module index 0</td>
 </tr>
 <tr>
-<td>84</td>
+<td><a href="#byte-84">84</a></td>
 <td><code>00 00 00 00</code></td>
 <td>function name</td>
 <td>Text index 0: m</td>
 </tr>
 <tr>
-<td>88</td>
+<td><a href="#byte-88">88</a></td>
 <td><code>00 00 00 00</code></td>
 <td>function signature</td>
 <td>Signature index 0</td>
 </tr>
 <tr>
-<td>92</td>
+<td><a href="#byte-92">92</a></td>
 <td><code>00 00 00 00</code></td>
 <td>capture count</td>
 <td>No captured cells</td>
 </tr>
 <tr>
-<td>96</td>
+<td><a href="#byte-96">96</a></td>
 <td><code>01 00 00 00</code></td>
 <td>block count</td>
 <td>One block</td>
 </tr>
 <tr>
-<td>100</td>
+<td><a href="#byte-100">100</a></td>
 <td><code>00 00 00 00</code></td>
 <td>block parameter count</td>
 <td>No parameters</td>
 </tr>
 <tr>
-<td>104</td>
+<td><a href="#byte-104">104</a></td>
 <td><code>01 00 00 00</code></td>
 <td>instruction count</td>
 <td>One instruction</td>
 </tr>
 <tr>
-<td>108</td>
+<td><a href="#byte-108">108</a></td>
 <td><code>52 00 00 00</code></td>
 <td>return header</td>
-<td>Opcode 82, void, zero operands</td>
+<td>Return without a value (opcode 82)</td>
 </tr>
 <tr>
-<td>112</td>
+<td><a href="#byte-112">112</a></td>
 <td><code>00 00 00 00</code></td>
 <td>resource count</td>
 <td>No resources</td>
 </tr>
 <tr>
-<td>116</td>
+<td><a href="#byte-116">116</a></td>
 <td><code>00 00 00 00</code></td>
 <td>entry root</td>
 <td>Module index 0</td>
 </tr>
 <tr>
-<td>120</td>
+<td><a href="#byte-120">120</a></td>
 <td><code>ff ff ff ff</code></td>
 <td>program entry</td>
 <td>none: no program launch</td>
 </tr>
 <tr>
-<td>124</td>
+<td><a href="#byte-124">124</a></td>
 <td><code>ff ff ff ff</code></td>
 <td>view entry</td>
 <td>none: no UI launch</td>
 </tr>
 <tr>
-<td>128</td>
+<td><a href="#byte-128">128</a></td>
 <td><code>00 00 00 00</code></td>
 <td>location count</td>
 <td>No source locations</td>
@@ -4642,10 +4704,10 @@ entry 4 with result type <code>text</code>.</figcaption></figure></section><sect
 ./ziran run build/hello.zx
 ./ziran build examples/module-libraries/embedded-guest.tsx -o build/guest.zx
 ./ziran inspect build/guest.zx --details
-./ziran inspect build/guest.zx --graph</code></pre><p>The first image opens a window titled “hello” with one heading; its sha256 is <code>6d6ec0784480d1df0b386d431533f3d586a03fe321ffed7912d7a173e430fcdb</code>. The guest’s exports carry the typed signatures shown above; its sha256 is <code>35cc39db9d36959f28ba88a550e41bc140d279466d524ef24f57dc79ee4d0ec0</code>.</p></details></section></div></main>
-  <footer><nav aria-label="Related pages">
+./ziran inspect build/guest.zx --graph</code></pre><p>The first image opens a window titled “hello” with one heading; its sha256 is <code>6d6ec0784480d1df0b386d431533f3d586a03fe321ffed7912d7a173e430fcdb</code>. The guest’s exports carry the typed signatures shown above; its sha256 is <code>35cc39db9d36959f28ba88a550e41bc140d279466d524ef24f57dc79ee4d0ec0</code>.</p></details></section></div></div></main>
+  <footer><p class="zx01-pdf-hint">Source · <a href="https://git.waozi.xyz/ziran/zx-spec/src/commit/ce7f2842d83b5cc3243aba57597362d516dd7d2d">ziran/zx-spec · ce7f2842d83b</a></p><nav aria-label="Related pages">
     <a href="#main">Back to top ↑</a>
   </nav></footer>
 </body>
 </html>
-<!-- print-input 7008075aa15c9ae4a8b2b4f7810413ecc6cb62711ea342737783a6c5c43edc13 outputs de3be9a594792885767f5cfe146431a7e30301516585785a34927314f0457050 -->
+<!-- print-input d48db0a0eda882054e0a97df81dcee77d43c532131f64c446650fdc0378b1c68 outputs 7af59570eeffa8cf26c850951345cc9124e8ea2dd52fce30186a2e5f26e082f0 -->

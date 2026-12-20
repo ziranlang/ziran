@@ -4,6 +4,7 @@
   "revisions": [1, 2],
   "documents": {
     "guide": "docs/guide.md",
+    "comparison": "docs/compare.md",
     "specification": "docs/image.md",
     "reference": "docs/reference.md",
     "audit": "docs/audit.md",

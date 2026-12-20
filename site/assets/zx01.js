@@ -242,10 +242,16 @@
   const fields = [...lab.querySelectorAll("li")];
   const panel = lab.querySelector(".zx-step");
   const [back, next] = panel.querySelectorAll("button");
+  const map = document.querySelector(".zx-map");
+  const stripes = [...map.querySelectorAll("[data-offset]")];
   let current = 0;
   function select(index) {
     current = index;
     const item = fields[index];
+    map.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    map.querySelector(".is-selected")?.classList.remove("is-selected");
+    stripes[index].classList.add("is-selected");
+    stripes[index].closest("a").setAttribute("aria-current", "location");
     for (const field of fields) {
       field.querySelector("a").tabIndex = field === item ? 0 : -1;
       field.querySelector("a").removeAttribute("aria-current");
@@ -270,6 +276,8 @@
         return tile;
       })
     );
+    panel.querySelector(".zx-key").textContent =
+      index === 0 ? "Hex above · letters below" : "Hex above · decimal bytes below";
     panel.querySelector("p").textContent = item.querySelector("p").textContent;
     panel
       .querySelector(".zx-digits")
@@ -286,6 +294,24 @@
       fields[current].querySelector("a").focus({ preventScroll: true });
     }
   }
+  // Keep the map and explanation together when exploring a group, including
+  // repeated activation of the current hash. Modified clicks remain real links.
+  map.addEventListener("click", (event) => {
+    const group = event.target.closest("a");
+    if (!group || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const stripe = event.target.closest("[data-offset]") || group.querySelector("[data-offset]");
+    move(stripes.indexOf(stripe), false);
+  });
+  map.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const positions = { ArrowLeft: current - 1, ArrowRight: current + 1,
+      Home: 0, End: fields.length - 1 };
+    if (!Object.hasOwn(positions, event.key)) return;
+    event.preventDefault();
+    move(positions[event.key], false);
+    map.querySelector("[aria-current]").focus({ preventScroll: true });
+  });
   back.onclick = () => move(current - 1, false);
   next.onclick = () => move(current + 1, false);
   fields.forEach((field, index) => {
@@ -324,6 +350,9 @@
   const text = links.map((link) => {
     let node = document.getElementById(link.hash.slice(1));
     let copy = node.textContent;
+    if (!/^H[1-6]$/.test(node.tagName)) {
+      return copy.toLowerCase();
+    }
     while ((node = node.nextElementSibling) && !/^H[1-6]$/.test(node.tagName)) {
       copy += " " + node.textContent;
     }
@@ -340,27 +369,111 @@
       index.open = false;
     }
   });
+  // The ordinary fragment links and chapter titles also work in exported HTML.
+  const route = document.querySelector(".zx-route");
+  const tabs = [...route.querySelectorAll("a")];
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls")));
+  route.setAttribute("role", "tablist");
+  tabs.forEach((tab, i) => {
+    tab.setAttribute("role", "tab");
+    panels[i].setAttribute("role", "tabpanel");
+    panels[i].tabIndex = 0;
+    tab.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const next = {ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1};
+      if (event.key === " ") {
+        event.preventDefault();
+        tab.click();
+      } else if (Object.hasOwn(next, event.key)) {
+        event.preventDefault();
+        const other = tabs[(next[event.key] + tabs.length) % tabs.length];
+        other.focus({preventScroll: true});
+        other.click();
+      }
+    });
+  });
+
+  // Keep the two long technical chapters scannable. The print source stays expanded.
+  for (const book of document.querySelectorAll("#image, #reference, #audit, #integration")) {
+    for (const heading of book.querySelectorAll(":scope > h3")) {
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      details.className = "zx-topic";
+      heading.before(details);
+      details.append(summary);
+      summary.append(heading);
+      while (details.nextSibling && details.nextSibling.nodeName !== "H3") {
+        details.append(details.nextSibling);
+      }
+    }
+  }
+  const peerLinks = [...document.querySelectorAll(".zx-comparison a")];
+  const peers = peerLinks.map(link => {
+    const heading = document.getElementById(link.hash.slice(1));
+    const section = document.createElement("section");
+    section.className = "zx-match";
+    section.setAttribute("aria-labelledby", heading.id);
+    heading.before(section);
+    section.append(heading);
+    while (section.nextSibling && section.nextSibling.nodeName !== "H3") section.append(section.nextSibling);
+    const backLink = document.createElement("a");
+    backLink.href = "#compare";
+    backLink.className = "zx-compare-back";
+    backLink.textContent = "↑ All six machines";
+    section.append(backLink);
+    return section;
+  });
   function navigate() {
     const target = document.getElementById(location.hash.slice(1));
-    if (!target) {
-      return;
-    }
+    const active = target?.closest(".zx-panel") ?? (location.hash ? panels.find(panel => !panel.hidden) : panels[0]);
+    tabs.forEach((tab, i) => {
+      const selected = panels[i] === active;
+      panels[i].hidden = !selected;
+      tab.tabIndex = selected ? 0 : -1;
+      tab.setAttribute("aria-selected", String(selected));
+    });
+    const peer = target?.closest(".zx-match") ?? peers[1];
+    peers.forEach((section, i) => {
+      section.hidden = section !== peer;
+      if (section === peer) peerLinks[i].setAttribute("aria-current", "location");
+      else peerLinks[i].removeAttribute("aria-current");
+    });
+    if (!target) return;
+    const topic = target.closest(".zx-topic");
+    if (topic) topic.open = true;
     if (fields.includes(target)) {
       select(fields.indexOf(target));
+      target.querySelector("a").focus({ preventScroll: true });
       lab.scrollIntoView({ block: "center" });
     } else if (target.matches(".zx01-ops tr")) {
       query.value = "";
       query.dispatchEvent(new Event("input"));
       target.scrollIntoView({ block: "center" });
+    } else if (target.closest(".zx-panel")) {
+      if (tabs.some(tab => tab.hash === location.hash)) {
+        window.scrollTo(0, 0);
+      } else {
+        target.scrollIntoView({block: "start"});
+      }
     }
   }
+  document.addEventListener("click", event => {
+    const anchor = event.target.closest('a[href^="#"]');
+    if (anchor && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey &&
+        !event.altKey && anchor.hash === location.hash) {
+      event.preventDefault();
+      navigate();
+    }
+  });
   window.addEventListener("hashchange", navigate);
   window.addEventListener("load", navigate);
+  navigate();
 })();
 "use strict";
 (() => {
   // print.ts
   var dialog = document.querySelector("#zx-print-dialog");
+  var editions = dialog.querySelector("#zx-edition");
   var preview = dialog.querySelector("img");
   var link = dialog.querySelector(".zx-controls a");
   var parts = dialog.querySelector("#zx-booklet-parts");
@@ -369,16 +482,22 @@
   function updatePreview() {
     const choice = dialog.querySelector("input:checked");
     const booklet = choice.value === "booklet";
-    const count = Number(choice.dataset.pages);
-    parts.hidden = !booklet;
-    link.href = `zx01-${choice.value}.pdf`;
+    const edition = JSON.parse(editions.selectedOptions[0].dataset.edition);
+    const count = edition.pages[choice.value];
+    parts.hidden = !booklet || edition.map.sheets === 1;
+    link.href = `${edition.path}zx01-${choice.value}.pdf`;
+    const files = ["cover", "fronts", "backs"];
+    parts.querySelectorAll("a").forEach((item, i) => {
+      if (parts.hidden) item.removeAttribute("href");
+      else item.href = `${edition.path}zx01-booklet-${files[i]}.pdf`;
+    });
     link.textContent = booklet ? "Save full PDF" : "Save PDF";
-    preview.src = `assets/zx-spec/${choice.value}-${index}.jpg`;
+    preview.src = `${edition.previews}${choice.value}-${index}.jpg`;
     preview.alt = booklet ? `Printed side ${index}` : `Page ${index}`;
     dialog.querySelector("output").textContent = `${preview.alt} of ${count}`;
     dialog.querySelector("#zx-hint").textContent = booklet ? "Print at actual size on both sides. Flip on the short edge, stack the sheets and fold down the middle." : "One page per side. Choose " + (choice.value === "a5" ? "A5" : "A4") + " paper and portrait orientation.";
     if (booklet) {
-      const map = JSON.parse(choice.dataset.map);
+      const map = edition.map;
       const inside = map.sheets - 1;
       for (const caption of parts.querySelectorAll("a:not(:first-child) small")) {
         caption.textContent = `${inside} inside ${inside === 1 ? "sheet" : "sheets"}`;
@@ -395,6 +514,11 @@
     following.disabled = index === count;
   }
   document.querySelector("#zx-print").onclick = () => {
+    const active = document.querySelector('.zx-route [aria-selected="true"]');
+    const hash = location.hash.slice(1);
+    const pair = [...editions.options].find((o) => o.value === hash && hash.startsWith("compare-"));
+    editions.value = pair?.value ?? active.id.slice(4);
+    index = 1;
     updatePreview();
     dialog.showModal();
     dialog.querySelector("input:checked").focus();

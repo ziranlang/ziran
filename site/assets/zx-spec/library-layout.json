@@ -8,7 +8,7 @@
       "bytes": 4,
       "field": "magic",
       "hex": "5a583031",
-      "meaning": "ZX01 identifies this container"
+      "meaning": "The first four bytes spell ZX01"
     },
     {
       "offset": 4,
@@ -50,7 +50,7 @@
       "bytes": 4,
       "field": "text and padding",
       "hex": "6d000000",
-      "meaning": "6d 00 is m; the last two bytes are zero padding"
+      "meaning": "6d 00 spells m. Two zero bytes fill the word."
     },
     {
       "offset": 28,
@@ -85,7 +85,7 @@
       "bytes": 4,
       "field": "convention",
       "hex": "00000000",
-      "meaning": "Exact positional"
+      "meaning": "Give exactly the arguments listed, in order"
     },
     {
       "offset": 48,
@@ -197,7 +197,7 @@
       "bytes": 4,
       "field": "return header",
       "hex": "52000000",
-      "meaning": "Opcode 82, void, zero operands"
+      "meaning": "Return without a value (opcode 82)"
     },
     {
       "offset": 112,

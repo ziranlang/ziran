@@ -60,6 +60,7 @@ import { cases as backgroundCases } from "./css/background.ts";
 import { cases as cornerCases } from "./css/corner.ts";
 import { cases as borderCases } from "./css/border.ts";
 import { cases as gridCases } from "./css/grid.ts";
+import { backendCounts } from "./scoring.ts";
 import { publish } from "./publish.ts";
 
 type Feature = {
@@ -1109,9 +1110,13 @@ function requirePublishableTree(commit: string) {
   const changed = requireCommand("git", [
     "status",
     "--porcelain",
-    "--untracked-files=no",
+    "--untracked-files=normal",
+    "--ignore-submodules=none",
     "--",
     "src",
+    "modules",
+    "tools",
+    "scripts",
     "tests/coverage",
     "ziran",
     "Makefile",
@@ -1130,6 +1135,9 @@ const percent = (n: number, total: number) =>
   total ? Number(((100 * n) / total).toFixed(2)) : 0;
 const commit = rootCommit();
 if (selected === "publish") {
+  if (only) {
+    throw Error("Cannot publish a filtered run");
+  }
   requirePublishableTree(commit);
 }
 try {
@@ -1296,13 +1304,7 @@ try {
       (result) => result.status === "unresolved"
     ).length;
     const tested = features.filter((feature) => feature.status !== "untested").length;
-    const backends: Record<string, { passed: number; failed: number }> = {};
-    for (const result of results) {
-      for (const [backend, status] of Object.entries(result.backends ?? {})) {
-        backends[backend] ??= { passed: 0, failed: 0 };
-        backends[backend][status === "fail" ? "failed" : "passed"]++;
-      }
-    }
+    const backends = backendCounts(results);
     suites.push({
       name,
       inventory_version: reference.sources[0].version,
@@ -1358,6 +1360,10 @@ try {
     fs.writeFileSync(output, text);
   }
   if (selected === "publish") {
+    if (rootCommit() !== commit) {
+      throw Error("Checkout changed during measurement");
+    }
+    requirePublishableTree(commit);
     const published = await publish(report, text);
     console.log(`Published ${published.report}\nIndex ${published.index}`);
   }

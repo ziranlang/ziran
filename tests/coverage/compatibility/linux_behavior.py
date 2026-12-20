@@ -77,15 +77,15 @@ def measure(inventory, guest=False):
     if platform.system() != "Linux" or platform.machine() != "x86_64" or struct.calcsize('P') != 8:
         raise RuntimeError("The current Linux behavior fixtures require the x86_64 LP64 ABI")
     entries = inventory['symbols']
-    expanded = command(['cc', '-E', '-P', '-nostdinc', '-Isrc/compiler/c99/include', SOURCE])
+    expanded = command(['cc', '-E', '-P', '-nostdinc', '-Isrc/compiler/frontends/c99/include', SOURCE])
     expected = set(re.findall(r'record\(\s*"(\w+)"', expanded))
     if not expected:
         raise ValueError('Empty Linux behavior suite')
     sources = [SOURCE, HERE / 'linux-boundary.c', HERE / 'linux_behavior.py', HERE / 'native.py',
                ROOT / 'src/platform/posix/linux.h', ROOT / 'src/platform/posix/linux_syscalls.h',
-               ROOT / 'src/compiler/c99/include/ziran_linux.h',
-               ROOT / 'src/compiler/c99/include/ziran_value.h',
-               ROOT / 'src/compiler/c99/lower.c', ROOT / 'src/compiler/natives.c',
+               ROOT / 'src/compiler/frontends/c99/include/ziran_linux.h',
+               ROOT / 'src/compiler/frontends/c99/include/ziran_value.h',
+               ROOT / 'src/compiler/frontends/c99/lower.c', ROOT / 'src/compiler/driver/natives.c',
                ROOT / 'src/platform/posix/host.c']
     if guest:
         from linux_guest import measure_guest, sources as guest_sources

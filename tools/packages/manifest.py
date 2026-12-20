@@ -312,7 +312,7 @@ def service_referenced_files(root, service_path, link_service, module_name):
                 elif sub == "providers" and key == "android":
                     # The compiler records each object as a JSON line in
                     # services.providers for the Android manifest merger
-                    # (src/compiler/services.c).
+                    # (src/compiler/driver/services.c).
                     if not isinstance(items, list) or any(
                         not isinstance(item, dict)
                         or any(

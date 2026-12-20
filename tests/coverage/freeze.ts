@@ -18,7 +18,7 @@ const liveInputs = (
       (item) =>
         item.path.startsWith("modules/") ||
         item.path.startsWith("node_modules/playwright-core/") ||
-        item.path.startsWith("src/compiler/c99/include/") ||
+        item.path.startsWith("src/compiler/frontends/c99/include/") ||
         item.path.startsWith(`tests/coverage/${suite}/`)
     )
     .map((item) => [item.path, item.sha256]);
@@ -34,7 +34,7 @@ function freezePythonImports(
   const sdk = path.join(directory, "python-sdk");
   const isImport = (name: string) =>
     name.startsWith("modules/") ||
-    name.startsWith("src/compiler/c99/include/") ||
+    name.startsWith("src/compiler/frontends/c99/include/") ||
     name === "tests/coverage/pylibs/java_values.c";
   const imported = inputs.filter((item) => isImport(item.path));
   for (const item of imported) {

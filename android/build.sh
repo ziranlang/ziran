@@ -255,7 +255,7 @@ if [ -n "$GUEST_LLVM" ] || [ "$GUEST_PROFILE" != 0 ]; then
     if [ -n "$GUEST_LLVM" ]; then
         GUEST_LLVM=$(realpath "$GUEST_LLVM")
         CFLAGS="$CFLAGS -DZIRAN_GUEST_LLVM"
-        SOURCES="$SOURCES src/compiler/llvm.c"
+        SOURCES="$SOURCES src/compiler/codegen/native/llvm.c"
         LDFLAGS="$LDFLAGS -ldl"
         MIN_SDK=28
     fi

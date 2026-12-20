@@ -15,7 +15,7 @@ import zipfile
 import run
 
 ROOT = Path(__file__).resolve().parents[3]
-HEADER = ROOT / 'src/compiler/java/android_constants.h'
+HEADER = ROOT / 'src/compiler/frontends/java/android_constants.h'
 
 
 def inventory(jar):

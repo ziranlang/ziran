@@ -1,6 +1,6 @@
 #include "dump.h"
 #include "library.h"
-#include "../../compiler/compiler.h"
+#include "../../compiler/codegen/compiler.h"
 #include "../opcodes.h"
 #include <stdlib.h>
 #include <string.h>

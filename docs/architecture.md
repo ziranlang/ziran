@@ -52,8 +52,8 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
 | Path | Owns |
 | --- | --- |
 | `src/compiler/` | Language parsers and lowering, type checking, linking, ZX encoding and build commands |
-| `src/compiler/llvm.c` | Direct lowering from ZX instructions to LLVM IR |
-| `src/compiler/encode.h`, `src/compiler/zx01.c` | Compiler-only encoding interface and ZX01 graph emission |
+| `src/compiler/codegen/native/llvm.c` | Direct lowering from ZX instructions to LLVM IR |
+| `src/compiler/codegen/encode.h`, `src/compiler/codegen/zx01.c` | Compiler-only encoding interface and ZX01 graph emission |
 | `src/zx/wire.h` | Shared C99 wire declarations and neutral memory schema |
 | `src/zx/ops01.h`, `src/zx/read01.h` | Remaining execution metadata and checked runtime reader |
 | `src/zx/compiled.c` | Shared operations for native code |

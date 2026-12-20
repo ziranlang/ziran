@@ -226,7 +226,7 @@ def report(name, rows, results):
             paths += [HERE / f'{name}.json']
         module = ROOT / 'modules' / ('csv' if name in {'csv', 'tsv'} else 'text')
         paths += [p for p in module.iterdir() if p.is_file() and p.suffix in {'.c', '.h', '.ts', '.json'}]
-    paths += [ROOT / 'src/compiler/c99/include/ziran_value.h']
+    paths += [ROOT / 'src/compiler/frontends/c99/include/ziran_value.h']
     if name in {'csv', 'tsv'}:
         paths += [ROOT / 'modules/text/rope.h']
     if name == 'commonmark':

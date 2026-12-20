@@ -35,7 +35,7 @@ RULES = {
     "web-math-dispatch": re.compile(r"(?:[:=]\s*|\breturn\s+)Math(?:\s*[,;}]|\.[A-Za-z_$][\w$]*\s*[,;}]|\[)|\bMath\[(?:[^\]]+)\]"),
 }
 BUILD_VARS = ("ZX_CORE", "ZX_PORTABLE", "ZX_HEADERS", "ZX_LAUNCH", "ZX_RUN_SRCS")
-BACKENDS = ("src/compiler/native_emit.h", "src/compiler/llvm.c", "src/compiler/native_io.c")
+BACKENDS = ("src/compiler/codegen/native/native_emit.h", "src/compiler/codegen/native/llvm.c", "src/compiler/codegen/native/native_io.c")
 # These two existing files are value-facing adapters, not numeric algorithms.
 # All other C99 math files, including newly added ones, must be value-free.
 MATH_ADAPTERS = {"modules/math/native.c", "modules/math/range.c"}

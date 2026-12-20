@@ -26,7 +26,7 @@ integrity without exercising APIs or adding passing credit.
   `ConstantValue` fields in the `android` namespace. Fully qualified names,
   explicit class imports, package wildcard imports and static imports resolve
   to their pinned values while retaining the declared Java type. Generate
-  `src/compiler/java/android_constants.h` with
+  `src/compiler/frontends/java/android_constants.h` with
   `python3 tests/coverage/android/constants.py`; `--check` verifies reproducibility.
   This is compile-time constant support, not an Android JVM or framework host.
 - The behavior runner generates comparison programs from the pinned jar and

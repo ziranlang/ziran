@@ -101,7 +101,7 @@ def build(command, directory, fs, source, abi, macro, entries):
     flags = [cc, '-m' + abi, *args, '-std=gnu11', '-O2', '-Isrc', '-static']
     case = directory / f'cases-{abi}.c'
     case.write_text(case_source(source, abi, macro, entries))
-    expanded = command([cc, '-E', '-P', '-nostdinc', '-Isrc/compiler/c99/include', case])
+    expanded = command([cc, '-E', '-P', '-nostdinc', '-Isrc/compiler/frontends/c99/include', case])
     expected = re.findall(r'record\(\s*"(\w+)"', expanded)
     image = fs / f'cases-{abi}.zx'
     command([ROOT / 'ziran', 'build', case, '--target', 'zx', '-o', image])

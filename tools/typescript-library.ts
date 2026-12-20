@@ -374,4 +374,7 @@ for (const key of references) {
     throw Error(`Unresolved declaration ${key}`);
   }
 }
-fs.writeFileSync(path.join(import.meta.dirname, "../src/compiler/library.inc"), output);
+fs.writeFileSync(
+  path.join(import.meta.dirname, "../src/compiler/frontends/typescript/library.inc"),
+  output
+);

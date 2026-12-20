@@ -18,7 +18,7 @@ class Retention(unittest.TestCase):
                         "tests/cache_retention.c", "-o", cls.binary], check=True)
         cls.wrapper = Path(cls.build.name) / "ziran-cache"
         subprocess.run(["cc", "-std=c99", "-Wall", "-Wextra", "-Werror",
-                        "tools/cache-retain.c", "-o", cls.wrapper], check=True)
+                        "src/compiler/tools/cache-retain.c", "-o", cls.wrapper], check=True)
 
     @classmethod
     def tearDownClass(cls):

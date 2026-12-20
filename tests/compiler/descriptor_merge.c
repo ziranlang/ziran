@@ -1,5 +1,5 @@
 /* Descriptor imports must preserve anonymous names and rebase local edges. */
-#include "compiler/type_records.h"
+#include "compiler/semantics/types/type_records.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>

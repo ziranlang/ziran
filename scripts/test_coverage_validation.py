@@ -63,7 +63,7 @@ class CoverageEvidenceTest(unittest.TestCase):
         paths = {item['path'] for item in site.capture('c')['inputs']}
         self.assertTrue({'tests/coverage/freeze.ts', 'tests/coverage/native.ts',
                          'tests/coverage/portable.ts', 'tests/coverage/c/run.ts',
-                         'src/compiler/c99/include/ziran_value.h'} <= paths)
+                         'src/compiler/frontends/c99/include/ziran_value.h'} <= paths)
 
     def test_c_live_report_is_not_frozen_evidence(self):
         capture = dict(suite='c', commit='a' * 40,

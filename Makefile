@@ -47,11 +47,11 @@ clean:
 	rm -rf $(BUILD_DIR) "$(PROJECT_CACHE)"
 
 # Bootstrap the shared native retention policy without the compiler archive.
-$(BUILD_DIR)/ziran-cache: tools/cache-retain.c src/compiler/cache_retention.h
+$(BUILD_DIR)/ziran-cache: src/compiler/tools/cache-retain.c src/compiler/driver/cache_retention.h
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.ziran-cache.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
-	$(CC) -std=c99 -O2 -Wall -Wextra -o "$$output" tools/cache-retain.c; \
+	$(CC) -std=c99 -O2 -Wall -Wextra -o "$$output" src/compiler/tools/cache-retain.c; \
 	chmod u+x "$$output"; mv -f "$$output" "$@"
 
 .PHONY: all check android android-install android-run clean
@@ -79,35 +79,28 @@ ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/t
 ZX_HEADERS += src/zx/native_abi.h src/zx/aot_profile.h src/zx/closure.h src/zx/ops01.h src/zx/i32.h src/zx/typed.h src/zx/memory.h src/zx/read01.h
 ZX_HEADERS += src/zx/module_import.h src/zx/disposal.h src/zx/function_members.h src/zx/uri.h src/zx/regexp.h src/zx/string_api.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/intl.h src/zx/intl_format.h src/zx/proxy.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/date.h src/zx/temporal.h src/zx/temporal_iso.h src/zx/temporal_duration.h src/zx/date_methods.h src/zx/locale_number.h
 
-COMPILER_SRCS := src/compiler/main.c src/compiler/zx01.c src/compiler/llvm.c
-COMPILER_SRCS += src/compiler/native_profile.c src/compiler/native_io.c src/compiler/native_features.c
-COMPILER_SRCS += src/compiler/process.c src/compiler/run_image.c src/compiler/services.c src/compiler/natives.c src/compiler/build.c src/compiler/inspect.c
-COMPILER_SRCS += src/compiler/packages.c src/compiler/package_update.c
-COMPILER_SRCS += src/zx/execute.c
-COMPILER_SRCS += $(wildcard src/compiler/arena.c) src/compiler/strings.c src/compiler/memory.c src/compiler/lexer.c src/compiler/parser.c src/compiler/type_syntax.c src/compiler/jsx.c src/compiler/modules.c src/compiler/link.c src/compiler/bind.c src/compiler/types.c src/compiler/library.c src/compiler/type_operators.c src/compiler/check.c src/compiler/check_types.c src/compiler/check_flow.c src/compiler/check_discriminant.c src/compiler/check_expression.c src/compiler/interface.c src/compiler/lower.c src/compiler/type_records.c src/compiler/type_views.c
-COMPILER_SRCS += src/compiler/member_lookup.c src/compiler/object_spread.c
-COMPILER_SRCS += src/compiler/java/parser.c src/compiler/python/parser.c
-COMPILER_SRCS += src/compiler/lua/lexer.c src/compiler/lua/parser.c src/compiler/lua/modules.c src/compiler/lua/lower.c
-COMPILER_SRCS += src/compiler/c99/lexer.c src/compiler/c99/preproc.c src/compiler/c99/parser.c src/compiler/c99/types.c src/compiler/c99/lower.c
+# The standalone build and this SDK compile the same translation units.
+COMPILER_LIST := src/compiler/tools/sources.list
+COMPILER_SRCS := $(addprefix src/compiler/,$(file <$(COMPILER_LIST))) src/zx/execute.c
 HTML_DOCUMENT_SRCS := src/ui/html/attributes.c src/ui/html/reflection.c src/ui/html/document.c src/ui/html/storage.c src/ui/html/tokenizer.c src/ui/html/references.c
-COMPILER_SRCS += src/compiler/inspect_html.c src/compiler/html.c src/compiler/website.c $(HTML_DOCUMENT_SRCS)
+COMPILER_SRCS += $(HTML_DOCUMENT_SRCS)
 HTML_DOCUMENT_HEADERS := src/ui/html/foreign.h src/ui/html/reflected_strings.h src/ui/html/document.h src/ui/html/internal.h src/ui/html/named-references.inc
 HOST_COMMON := src/platform/files.c src/platform/streams.c
 HOST_POSIX := src/platform/posix/environment.c src/platform/posix/files.c src/platform/posix/process.c
 HOST_WINDOWS := src/platform/windows/environment.c src/platform/windows/files.c src/platform/windows/process.c src/platform/windows/host.c
 HOST_HEADERS := src/platform/environment.h src/platform/files.h src/platform/streams.h src/platform/process.h
-COMPILER_SRCS += src/compiler/environment.c $(HOST_COMMON) $(HOST_POSIX)
-COMPILER_GLOBS := src/compiler/*.h src/compiler/java/*.h src/compiler/python/*.h src/compiler/lua/*.h src/compiler/c99/*.h
-COMPILER_FIXED_HEADERS := src/compiler/encode.h src/platform/compat.h $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/elements.h src/zx/run_config.h
+COMPILER_SRCS += $(HOST_COMMON) $(HOST_POSIX)
+COMPILER_GLOBS := src/compiler/*/*.h src/compiler/*/*/*.h src/compiler/frontends/c99/include/*.h
+COMPILER_FIXED_HEADERS := $(COMPILER_LIST) src/compiler/codegen/encode.h src/platform/compat.h $(HTML_DOCUMENT_HEADERS) src/compiler/frontends/typescript/library.inc src/elements.h src/zx/run_config.h
 COMPILER_HEADERS := $(wildcard $(COMPILER_GLOBS)) $(COMPILER_FIXED_HEADERS)
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
-$(BUILD_DIR)/ziran-icons: src/compiler/icons.c
+$(BUILD_DIR)/ziran-icons: src/compiler/tools/icons.c
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra $(shell pkg-config --cflags libpng) -o $@ $< $(shell pkg-config --libs libpng)
 
-$(BUILD_DIR)/ziran-android-crypto: src/compiler/android_crypto/main.c src/compiler/android_crypto/profile.c src/compiler/android_crypto/profile.h
+$(BUILD_DIR)/ziran-android-crypto: src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c src/compiler/tools/android_crypto/profile.h
 	@mkdir -p $(BUILD_DIR)
-	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/android_crypto/main.c src/compiler/android_crypto/profile.c
+	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c
 
 CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py
 # Keep patterns in the compiler so a new header is visible before the next build.
@@ -227,7 +220,7 @@ $(BUILD_DIR)/zx-data.so: src/zx/provider_abi.c src/platform/posix/zx_data.c src/
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o $@ $(filter %.c,$^) -lsqlite3 -lm
 
 ZX_PACK_MODULES := src/zx/lua modules/math modules/json modules/host
-ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) $(wildcard src/compiler/lua/*) $(wildcard src/compiler/arena.c) src/compiler/strings.c src/compiler/source.h src/compiler/frontend.h src/compiler/emit.h src/compiler/zx01.c src/compiler/inline_number.h src/compiler/word_range.h $(ZX_HEADERS)
+ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) $(wildcard src/compiler/frontends/lua/*) src/compiler/core/arena.c src/compiler/core/strings.c src/compiler/core/source.h src/compiler/core/frontend.h src/compiler/codegen/emit.h src/compiler/codegen/zx01.c src/compiler/codegen/inline_number.h src/compiler/codegen/word_range.h $(ZX_HEADERS)
 
 ZX_SERVICE_NAMES := clipboard desktop namespace process scroll terminal theme
 ZX_SERVICES := $(addprefix $(BUILD_DIR)/zx-,$(addsuffix .so,$(ZX_SERVICE_NAMES)))

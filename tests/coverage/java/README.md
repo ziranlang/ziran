@@ -11,7 +11,7 @@ object, exception, string, bitwise and dynamic-operation compatibility paths.
 Those dependencies remain debt even when all three executors match the JDK.
 
 Numeric conversions and binary32 rounding are owned by
-`src/compiler/java/numeric.c`, imported as portable C99 bodies by the Java
+`src/compiler/frontends/java/numeric.c`, imported as portable C99 bodies by the Java
 frontend. Typed float conversion, checked float-to-integer conversion after
 Java saturation, and unsigned low-word multiplication share ZX typed operations.
 No JavaScript Math namespace is required for these generated calls. This does

@@ -32,7 +32,7 @@ def inputs(name):
         paths += [manifest, directory / 'zx-package.json']
         paths += [directory / filename for filename in files + json.loads(manifest.read_text())['native']['sources']]
     return paths + [ROOT / 'modules/formula/decimal.h', ROOT / 'src/zx/provider_abi.c',
-                    ROOT / 'src/compiler/run_image.c', ROOT / 'tools/native-env']
+                    ROOT / 'src/compiler/driver/run_image.c', ROOT / 'tools/native-env']
 
 
 def gnumeric(path):

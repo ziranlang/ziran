@@ -88,7 +88,7 @@ class PolicyGateTests(unittest.TestCase):
 
     def test_instruction_backend_and_web_policies_are_checked(self):
         self.source("src/zx/instructions.def", "ZX_INSTRUCTION(BINARY, 1)\n")
-        self.source("src/compiler/native_emit.h", "if (frontend_language == LANG_JAVA) emit_call();\n")
+        self.source("src/compiler/codegen/native/native_emit.h", "if (frontend_language == LANG_JAVA) emit_call();\n")
         self.source("src/platform/web/engine.ts", "const dispatch = Reflect.get;\n")
         self.source("src/platform/web/conversion.ts", "return Reflect.apply(value.toString, value, []);\n")
         self.source("src/platform/web/math.ts", "const dispatch = { 9: Math.sqrt };\n")

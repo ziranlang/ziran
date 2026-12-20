@@ -78,7 +78,7 @@ public class LongEditorTest {
 
     @Implements(value = ZxActivity.class, isInAndroidSdk = false)
     public static class Bridge extends ShadowActivity {
-        static int anchor, caret, scroll;
+        static int anchor, caret, scroll, backspaces;
         @Implementation
         protected void runtimeEditorScroll(int dy) {
             scroll += dy;
@@ -89,6 +89,8 @@ public class LongEditorTest {
         @Implementation
         protected boolean runtimeKey(
             int key, String text, int modifiers, boolean editing) {
+            if (editing && key == 0xff08)
+                backspaces++;
             return editing
                 && (key == KeyInput.ENTER || (key == 0xff08 && nextField != null));
         }
@@ -142,7 +144,7 @@ public class LongEditorTest {
     private void frame(String id, String text, int token, int caret, int revision,
         int clipTop, int y, int height) {
         String[] in = field(id, text, token, caret, clipTop, y, height);
-        callInstanceMethod(host, "syncEditor", ClassParameter.from(String[].class, in),
+        callInstanceMethod(host, "applyEditor", ClassParameter.from(String[].class, in),
             ClassParameter.from(int.class, revision));
         editor = getField(host, "editor");
     }
@@ -194,7 +196,7 @@ public class LongEditorTest {
     public void paste() {
         Queue.delayed = false;
         Bridge.deferred = true;
-        Bridge.scroll = 0;
+        Bridge.scroll = Bridge.backspaces = 0;
         Bridge.nextField = null;
         Bridge.edits.clear();
         host = Robolectric.buildActivity(Host.class).create().get();
@@ -299,6 +301,107 @@ public class LongEditorTest {
     @Test
     public void surroundingJoin() {
         joinAndContinue(false);
+    }
+
+    private enum DeletePath { UTF16, CODE_POINTS, IME_KEY, HARDWARE }
+
+    private void backspace(DeletePath path) {
+        if (path == DeletePath.UTF16) {
+            assertTrue(ime.deleteSurroundingText(1, 0));
+        } else if (path == DeletePath.CODE_POINTS) {
+            assertTrue(ime.deleteSurroundingTextInCodePoints(1, 0));
+        } else {
+            KeyEvent down = new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL);
+            KeyEvent up = KeyEvent.changeAction(down, KeyEvent.ACTION_UP);
+            if (path == DeletePath.IME_KEY) {
+                assertTrue(ime.sendKeyEvent(down));
+                ime.sendKeyEvent(up);
+            } else {
+                assertTrue(host.dispatchKeyEvent(down));
+                host.dispatchKeyEvent(up);
+            }
+        }
+    }
+
+    private void consecutiveJoins(DeletePath path) {
+        layoutWindow();
+        Queue.delayed = true;
+        ime.beginBatchEdit();
+        assertTrue(ime.setComposingRegion(2, 5));
+        assertTrue(ime.setSelection(0, 0));
+        assertEquals(2, BaseInputConnection.getComposingSpanStart(editor.getText()));
+        // Joining an empty predecessor can leave the same ID, text and tokens.
+        Bridge.nextField = field("diary-entry-text", PASTE, 0, 0, 0, 0, 180);
+        backspace(path);
+        assertEquals(1, Bridge.backspaces);
+        assertEquals(0, Bridge.caret);
+        assertEquals(-1, BaseInputConnection.getComposingSpanStart(editor.getText()));
+        Bridge.nextField = field("empty", PASTE, 0, 0, 0, 0, 180);
+        backspace(path);
+        assertEquals(0, editor.getSelectionStart());
+        Bridge.nextField = field("previous", "ab" + PASTE, 0, 2, 0, 0, 180);
+        backspace(path);
+        assertEquals(2, editor.getSelectionStart());
+        backspace(path);
+        ime.endBatchEdit();
+        Queue.drain();
+        assertEquals(3, Bridge.backspaces);
+        assertEquals("a" + PASTE, Bridge.value);
+        assertEquals(1, Bridge.caret);
+    }
+
+    @Test
+    public void consecutiveSurroundingJoins() {
+        consecutiveJoins(DeletePath.UTF16);
+    }
+
+    @Test
+    public void consecutiveCodePointJoins() {
+        consecutiveJoins(DeletePath.CODE_POINTS);
+    }
+
+    @Test
+    public void consecutiveImeKeyJoins() {
+        consecutiveJoins(DeletePath.IME_KEY);
+    }
+
+    @Test
+    public void consecutiveHardwareJoins() {
+        consecutiveJoins(DeletePath.HARDWARE);
+    }
+
+    @Test
+    public void mixedDeletesThroughEmptyFields() {
+        layoutWindow();
+        Queue.delayed = true;
+        ime.beginBatchEdit();
+        ime.setSelection(0, PASTE.length());
+        assertTrue(ime.commitText("", 1));
+        Bridge.nextField = field("empty", "", 0, 0, 0, 0, 180);
+        backspace(DeletePath.IME_KEY);
+        assertEquals("", Bridge.value);
+        assertEquals("empty", getField(host, "focused"));
+        Bridge.nextField = field("previous", "ab", 0, 2, 0, 0, 180);
+        backspace(DeletePath.CODE_POINTS);
+        backspace(DeletePath.HARDWARE);
+        backspace(DeletePath.UTF16);
+        ime.endBatchEdit();
+        Queue.drain();
+        assertEquals(2, Bridge.backspaces);
+        assertEquals("", editor.getText().toString());
+        assertEquals("", Bridge.value);
+        assertEquals(0, Bridge.caret);
+    }
+
+    @Test
+    public void declinedJoinKeepsComposition() {
+        assertTrue(ime.setComposingRegion(0, 4));
+        assertTrue(ime.setSelection(0, 0));
+        assertTrue(ime.deleteSurroundingText(1, 0));
+        assertEquals(1, Bridge.backspaces);
+        assertEquals(0, BaseInputConnection.getComposingSpanStart(editor.getText()));
+        assertEquals(4, BaseInputConnection.getComposingSpanEnd(editor.getText()));
+        assertEquals(PASTE, editor.getText().toString());
     }
 
     @Test
@@ -606,7 +709,7 @@ public class LongEditorTest {
         int width = host.measure(text, 15, 0, 0);
         String[] f = field("diary-entry-text", text, 1, text.length(), 0, 0, 180);
         f[6] = f[28] = Integer.toString(width);
-        callInstanceMethod(host, "syncEditor", ClassParameter.from(String[].class, f),
+        callInstanceMethod(host, "applyEditor", ClassParameter.from(String[].class, f),
             ClassParameter.from(int.class, revision()));
         layout();
         int before = editor.getLayout().getLineCount();
@@ -638,7 +741,7 @@ public class LongEditorTest {
         // All lines fit the field. Only 180px of it fit above the IME.
         String[] in = field("diary-entry-text", PASTE, 1, MID, 0, 0, 180);
         in[7] = "4800";
-        callInstanceMethod(host, "syncEditor", ClassParameter.from(String[].class, in),
+        callInstanceMethod(host, "applyEditor", ClassParameter.from(String[].class, in),
             ClassParameter.from(int.class, revision()));
         layout();
         assertEquals("parent owns the offset", 0, editor.getScrollY());

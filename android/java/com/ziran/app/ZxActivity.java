@@ -189,7 +189,7 @@ public class ZxActivity extends ResultActivity {
         });
         if (handled) {
             editorRevision = revision;
-            applyEditor(next.get(), revision);
+            applyEditor(next.get(), revision, key == BACKSPACE);
         }
         return handled;
     }
@@ -1717,18 +1717,22 @@ public class ZxActivity extends ResultActivity {
     }
 
     private void applyEditor(String[] input, int revision) {
+        applyEditor(input, revision, false);
+    }
+
+    private void applyEditor(String[] input, int revision, boolean joined) {
         boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
         if (tracing)
             Trace.beginSection("ZX editor sync");
         try {
-            syncEditor(input, revision);
+            syncEditor(input, revision, joined);
         } finally {
             if (tracing)
                 Trace.endSection();
         }
     }
 
-    private void syncEditor(String[] input, int revision) {
+    private void syncEditor(String[] input, int revision, boolean joined) {
         if (!started || revision != editorRevision)
             return;
         if (input == null) {
@@ -1769,13 +1773,23 @@ public class ZxActivity extends ResultActivity {
                         private boolean join(int before, int after) {
                             if (field != editor || !started || updating || before != 1
                                 || after != 0 || field.getSelectionStart() != 0
-                                || field.getSelectionEnd() != 0
-                                || BaseInputConnection.getComposingSpanStart(
-                                       field.getText())
-                                    >= 0)
+                                || field.getSelectionEnd() != 0 || !field.isEnabled()
+                                || field.getKeyListener() == null)
                                 return false;
                             flushEditor();
                             return nativeKey(BACKSPACE, "", 0, true);
+                        }
+                        @Override
+                        public boolean sendKeyEvent(KeyEvent event) {
+                            // Keep consecutive IME key and surrounding-text deletes
+                            // ordered even when they arrive in the same batch.
+                            if (field == editor && started && !updating
+                                && field.hasFocus()
+                                && event.getKeyCode() == KeyEvent.KEYCODE_DEL
+                                && event.hasNoModifiers() && field.isEnabled()
+                                && field.getKeyListener() != null)
+                                return ZxActivity.this.dispatchKeyEvent(event);
+                            return super.sendKeyEvent(event);
                         }
                         @Override
                         public boolean deleteSurroundingText(int before, int after) {
@@ -1939,8 +1953,14 @@ public class ZxActivity extends ResultActivity {
         boolean placeCaret = newCaret && caretValue >= 0;
         appliedCaretToken = caretToken;
         int selectionToken = Integer.parseInt(input[35]);
-        boolean placeSelection =
-            selectionToken != appliedSelectionToken || (newCaret && !placeCaret);
+        // An empty predecessor can leave the field ID, value and request
+        // tokens unchanged. Only a handled join ends the old composition.
+        if (joined)
+            BaseInputConnection.removeComposingSpans(editor.getText());
+        boolean placeSelection = selectionToken != appliedSelectionToken
+            || (newCaret && !placeCaret)
+            || (joined && !placeCaret && !input[36].equals("-1")
+                && !input[37].equals("-1"));
         boolean replaceText =
             !android.text.TextUtils.equals(editor.getText(), input[1]);
         if (replaceText || changed) {

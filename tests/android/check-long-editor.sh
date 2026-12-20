@@ -43,6 +43,8 @@ for module in org.robolectric/{annotations,junit,nativeruntime,pluginapi,plugins
     classpath+=:${jar[0]}
 done
 mapfile -t sources < <(find android/java -name '*.java' ! -name LoveActivity.java | sort)
-javac -proc:none -d "$work" -cp "$android:$classpath" "${sources[@]}" tests/android/LongEditorTest.java
+javac -proc:none -d "$work" -cp "$android:$classpath" "${sources[@]}" tests/android/LongEditorTest.java \
+    tests/android/ParagraphBackspaceTest.java
 java -Xmx768m -Drobolectric.offline=true -Drobolectric.dependency.dir="$work" \
-    -cp "$classpath:$android" org.junit.runner.JUnitCore com.ziran.app.LongEditorTest
+    -cp "$classpath:$android" org.junit.runner.JUnitCore com.ziran.app.LongEditorTest \
+    com.ziran.app.ParagraphBackspaceTest

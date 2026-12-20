@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Check transitive package pins against clean local commits and reduce
+  temporary allocations while validating and decoding ZX01 images.
+
 - Keep the caret visible and discard stale Android selection callbacks when
   splitting or joining paragraphs. Reuse unchanged wrapped rows while typing
   and focus tall fields directly when activated through accessibility.

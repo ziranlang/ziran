@@ -260,6 +260,7 @@ zx_value __zxv_array_from(const zx_value *values, unsigned int count);
  * one engine builtin; language behavior stays in the module. */
 zx_value __zxv_table_new(zx_value array_hint, zx_value record_hint);
 zx_value __zxv_table_get(zx_value table, zx_value key);
+double __zxv_table_length(zx_value table);
 void __zxv_table_set(zx_value table, zx_value key, zx_value value);
 zx_value __zxv_table_meta(zx_value table);
 void __zxv_table_set_meta(zx_value table, zx_value metatable);
@@ -290,6 +291,7 @@ zx_value __zxv_userdata_class(zx_value value);
 
 #define zxv_table_new __zxv_table_new
 #define zxv_table_get __zxv_table_get
+#define zxv_table_length __zxv_table_length
 #define zxv_table_set __zxv_table_set
 #define zxv_table_meta __zxv_table_meta
 #define zxv_table_set_meta __zxv_table_set_meta

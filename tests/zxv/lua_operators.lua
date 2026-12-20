@@ -1,4 +1,10 @@
 -- Use parameters so both operands reach the dynamic operator entries.
+local function length(t) return #t end
+local fish = { 'gold', 'koi', 'minnow', length = 99 }
+assert(length(fish) == 3 and length({}) == 0 and length('abc') == 3)
+fish[3] = nil
+assert(length(fish) == 2 and fish.length == 99)
+
 local function check(a, b, eq, lt, le, gt, ge)
   assert((a == b) == eq and (a ~= b) == (not eq))
   assert((a < b) == lt and (a <= b) == le)

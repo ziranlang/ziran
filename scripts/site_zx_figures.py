@@ -2,7 +2,7 @@
 
 The specification's reference vector and a one-function TypeScript library,
 compiled by the current compiler, supply every byte, offset, name and label.
-A word-by-word walk of each image must agree with `inspect --graph` on every
+A field-by-field walk of each image must agree with `inspect --graph` on every
 table boundary, function record and instruction before a figure is drawn.
 """
 
@@ -60,7 +60,7 @@ def quoted(text: str) -> str:
 
 
 class Image:
-    """One decoded image: each word with its table, field and decoded value."""
+    """One decoded image: each field with its width, table and decoded value."""
 
     def __init__(self, name: str, data: bytes, info: dict):
         self.name, self.data, self.info, self.graph = name, data, info, info['graph']

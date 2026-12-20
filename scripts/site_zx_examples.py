@@ -41,7 +41,7 @@ class Page(Image):
         self.labels = {rid: self.label(rid) for rid in sorted({r['rid'] for r in self.records.values()})}
 
     def collect_records(self) -> dict[int, dict]:
-        """Map each word offset to the record it belongs to."""
+        """Map each field offset to the record it belongs to."""
         spans: list[tuple[int, int, str, str]] = []
         for table, field in RECORD_FIELD.items():
             if table == 'Descriptors':

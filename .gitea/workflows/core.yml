@@ -7,6 +7,7 @@ on:
       - .gitmodules
       - spec/zx-spec
       - zx-runtime
+      - src/compiler
       - modules/**
       - examples/core/**
       - examples/module-libraries/**
@@ -34,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the pinned SDK modules
-        run: git submodule update --init -- spec/zx-spec zx-runtime modules
+        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -8,8 +8,11 @@ native host or package it for the web or Android.
 
 The command-line tools need a C11 compiler, Make, Python 3 and `ar`.
 Initialize the pinned dependencies from the repository root. Use a checkout
-with symbolic links enabled. The SDK reads its wire headers and fixtures from
-`spec/zx-spec` and its portable loader and execution engine from `zx-runtime`.
+with symbolic links enabled. The SDK pins three repositories.
+
+- [Specification](https://git.waozi.xyz/ziran/zx-spec) at `spec/zx-spec` defines the wire format and conformance tests.
+- [Runtime](https://git.waozi.xyz/ziran/zx-runtime) at `zx-runtime` loads and executes images.
+- [Compiler](https://git.waozi.xyz/ziran/ziran-compiler) at `src/compiler` builds images from source.
 
 ```sh
 git submodule update --init --recursive

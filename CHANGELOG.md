@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Share value-free C99 scalar operations and exact decimal/radix conversion
+  through the math core, reusing portable binary rounding from bytes. Guard
+  integer helpers against nonfinite inputs and correct large integer roots.
+
 - Move Lua math bindings into the Lua compatibility module. Decode resident
   function bodies on demand for `string.dump`. Remove the 70 resolved runtime
   findings so the policy check catches their reintroduction.

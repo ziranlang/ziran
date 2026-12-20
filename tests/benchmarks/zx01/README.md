@@ -1,146 +1,76 @@
-# Where ZX01 spends bytes
+# ZX01 image measurements
 
-The [saved counts and input hashes](../suites/zx01-instruction-size.json) cover
-three small examples and four applications in the SDK checkout. The four apps
-contain 563,667 instructions. Their operands take **51.47%** of the files, and
-98.59% of those words fit in 16 bits. The count includes immediates, lengths
-and indices as well as references to values.
+ZX01 has one instruction encoding: a two-byte header, then every operand at the
+width of the widest one. The [specification](../../../spec/zx-spec/docs/image.md#encoding)
+defines it. This folder measures the images that the production compiler
+writes and the production runtime reads.
 
-| Whole images, in bytes | Current | Common width | Unsigned LEB128 | Short header |
-| --- | ---: | ---: | ---: | ---: |
-| Explorer, Kanban, Terminal and Workbook | 9,571,628 | 6,750,680 | 6,784,760 | 5,809,428 |
-| Library, Hello and Guest | 3,332 | 2,688 | 2,672 | 2,432 |
-| All seven | 9,574,960 | 6,753,368 | 6,787,432 | 5,811,860 |
+## Shipped images
 
-Only **Current** is a measured file size. The other columns estimate whole
-images after changing how instructions are stored. They say nothing about
-execution speed. Tiny files can grow. The 132-byte library becomes 136 bytes
-in all three models.
-
-The [paired execution study](execution.md) measures two compiler changes on
-five workloads using the current reader. It separates stored bytes, transfer
-size, register use, loading and execution.
-
-## Why changing one opcode has a small effect
-
-An `add.i32` takes four header bytes and two four-byte operands. There are
-57,171 such additions in the four applications. Even if every one could use
-just four bytes, that would save at most 457,368 bytes, or 4.78%. Choosing a
-common operand width for each instruction across all operations projects a
-29.47% saving. A loader experiment would still need to measure decoding,
-validation, memory, time to first frame and compressed download size.
-
-## Reproduce the counts
-
-Run from the SDK root with its pinned submodules initialized.
+[`production.py`](production.py) measures seven shipped images and compares
+them with the [saved record](../suites/zx01-production.json). It requires
+feature word `1`. It reads every function and instruction span from the
+production inspector's `--graph` output. The [SDK wire suite](../../zx-image/wire-framing.md)
+checks that these spans tile each function exactly. The script then accounts
+for every function byte. The check fails if any input hash or total changes.
+Use `--json` to record a new measurement.
 
 ```sh
 make -j1 build/ziran-compile
-python3 tests/benchmarks/zx01/size.py
+python3 tests/benchmarks/zx01/production.py
 ```
 
-The benchmark checks each image through `inspect --details`, verifies the
-reported digest, walks the [function records](../../../spec/zx-spec/docs/image.md)
-and checks the measured boundary of every function. The default check fails if
-any saved hash or total differs. Use `--json` to inspect a new measurement.
-`--compiler PATH` selects an explicitly built SDK compiler. The check never
-runs a guest, emits a new image or changes the accepted format.
+The record was made at SDK `96d84cd14` (compiler `ae5eea1`, runtime `b020183`,
+specification `fbbf533`), using gzip level 9 with zlib 1.3.1 and a zero timestamp.
 
-## Storage assumptions
+| Image | Bytes | gzip -9 | Instructions |
+| --- | ---: | ---: | ---: |
+| Explorer | 654,952 | 227,323 | 56,962 |
+| Kanban | 2,550,136 | 885,350 | 238,693 |
+| Terminal | 1,253,500 | 474,896 | 122,272 |
+| Workbook | 653,828 | 237,279 | 67,582 |
+| Four applications | 5,112,416 | 1,824,848 | 485,509 |
+| Library, Hello and Guest | 2,432 | 1,177 | 140 |
 
-Keep the original pools, function metadata, block parameters and instruction
-counts. Each proposed encoding adds a four-byte length to each function so a
-reader can skip its body. Round every block's instruction payload up to a
-multiple of four bytes. There is no padding between instructions.
+In the four applications, instructions take 2,823,730 bytes, or **5.82 bytes
+per instruction**:
 
-- **Common width** keeps a four-byte header with eight bits each for opcode
-  and type. Two bits select one, two or four bytes for every operand in that
-  instruction. The largest operand sets the width. A count of 16,383 or more
-  uses the reserved 14-bit value followed by a full four-byte count.
-- **Unsigned LEB128** keeps the existing header and extended count. Encode
-  every operand independently in groups of seven bits, using one to five bytes.
-- **Short header** uses seven opcode bits, five type bits, two width bits and
-  two count bits. Counts of three or more follow the header as unsigned LEB128.
-  The benchmark rejects an opcode or type outside that header's range.
+- 971,018 header bytes;
+- 159,225 bytes of LEB128 counts for three or more operands;
+- 1,693,487 bytes for 1,107,157 operands.
 
-The sample excludes generated gallery files. They depend on local build state
-and often share code. The recorded inputs are available at SDK revision
-`eccada2c9b7e9c4ec1d7a133a34086d2c6ceb12b` and its specification pin.
+Their operands use one byte in 252,824 instructions, two bytes in 217,265
+and four bytes in 15,420. Block padding adds 119,330 bytes. The 5,554
+function lengths add 22,216 bytes. Block counts and parameter types take
+1,311,012 bytes, and the other function fields take 111,080.
 
-## How much survives compression?
+There are 56,876 `add.i32` instructions. **26,274 take four bytes and 30,602
+take six.** None takes ten. An addition takes six bytes when one input lies
+256 or more definitions back. Fewer than half of these additions reach the
+four-byte minimum, so one addition is no estimate of the average instruction.
 
-[Storage results](../suites/zx01-storage.json) record the original size and
-three experimental layouts for every input above. Run the second benchmark
-with the same compiler. The checked snapshot uses zlib 1.3.1.
+## Loading on Linux
 
-```sh
-python3 tests/benchmarks/zx01/storage.py
-```
+The [load study](load/README.md) times eager and resident loading, peak memory,
+four complete workloads and a graphical counter in the production host. Its
+control is the pinned word-format host. Both hosts load identical graphs:
+[`load/recode.c`](load/recode.c) writes each control image in production bytes
+with the production encoder.
 
-| Four applications | Stored bytes | Reduction | Gzip bytes | Reduction |
-| --- | ---: | ---: | ---: | ---: |
-| Current ZX01 | 9,571,628 | — | 2,308,984 | — |
-| Common width | 6,750,680 | 29.47% | 2,137,204 | 7.44% |
-| Unsigned LEB128 | 6,784,760 | 29.12% | 2,144,167 | 7.14% |
-| Short header | 5,809,428 | 39.31% | 2,093,450 | 9.33% |
+## Historical records
 
-The second benchmark builds the proposed layouts in memory. It copies the
-unmodified sections around each function, prefixes each function body with its
-encoded byte length, pads block payloads and updates the total length at byte 8.
-For each block it decodes the new instruction stream using the original count
-and checks the bytes against the input. The original inspector supplies all
-function boundaries. The test includes 88 combinations of operand values and
-counts around width transitions. The measured sizes must agree with the
-independent arithmetic in `size.py`.
+These records come from the design study of 2026-12-20. They used the
+word-format images of SDK `eccada2c9b7e9c4ec1d7a133a34086d2c6ceb12b` and
+benchmark-only code. That code remains at
+[commit `0fc762578`](https://git.waozi.xyz/ziran/ziran/src/commit/0fc762578e5d3e5c94d966b8144f658c8b8b6de9/tests/benchmarks/zx01).
+The data here is unchanged and describes those inputs only:
 
-Gzip uses level 9 with zero timestamp, separately per image, before adding
-sizes. This compares one transport setting. A different compressor, cache
-policy or asset mix can change the result. On the 132-byte library each
-proposal costs four extra stored bytes. On Hello the common width saves more
-after gzip than the smallest raw layout. The four applications may share
-compiled libraries, so their byte-weighted total is no estimate of the average
-Ziran app. Use `--json` for a fresh run with your local zlib version.
+- [instruction census](../suites/zx01-instruction-size.json), with input hashes;
+- [storage models and gzip](../suites/zx01-storage.json);
+- [arithmetic distances](../suites/zx01-distances.json);
+- [codec decode timing](packed/README.md) ([data](packed/results.json));
+- [patched-reader load timing](load/candidate-results.json);
+- the [paired compiler study](execution.md).
 
-The packed buffers exist only for measuring storage. No compiler, reader or
-runtime accepts them as ZX01. The round trip covers the instruction records,
-not a loader, verifier, startup latency or execution speed.
-
-## Can more additions fit in four bytes?
-
-The [distance experiment](../suites/zx01-distances.json) changes how the short
-layout names both inputs of binary arithmetic and bit operations 12 through 26.
-For the next result `v1000`, `v999` lies zero places back and `v998` lies one
-place back. They fit in one byte each. Subtract an input ID from `next ID − 1`
-using unsigned 32-bit arithmetic. Applying the same operation again restores
-the original ID, including a reference to a later block in file order.
-Parameters and non-void results advance the next ID. Counts and immediates keep
-their original meaning.
-
-| Four apps | Four-byte adds | Six-byte adds | Whole bytes | gzip level 9 |
-| --- | ---: | ---: | ---: | ---: |
-| Current ZX01, twelve-byte adds | 0 | 0 | 9,571,628 | 2,308,984 |
-| Short header, absolute IDs | 11,239 | 45,932 | 5,809,428 | 2,093,450 |
-| Short header, distances | 38,773 | 18,398 | 5,745,876 | 1,953,064 |
-
-Ten bytes are possible when either input needs four bytes. No addition in the
-sample needed that width. Each of the 57,171 additions uses twelve bytes today.
-The distance model saves 39.97% raw and 15.41% compressed across the four files.
-The smaller three examples have no such arithmetic savings. The tiny library
-still grows by four bytes. These are measurements of storage alone.
-
-```sh
-python3 tests/benchmarks/zx01/distance.py
-```
-
-The check validates all seven original hashes, compares the absolute model with
-the prior gzip study, reconstructs every block byte for byte in both models and
-exercises 64 pairs at value boundaries. The compiler and runtime still use the
-published encoding.
-
-## What happens when the reader unpacks the file?
-
-The [C99 codec study](packed/README.md) tests the encoding and measures a
-standalone decoder. The [Linux load study](load/README.md) compares complete
-reader builds on twelve inputs. It measures the cost of eager decoding,
-resident loading, peak memory, four programs and a graphical counter.
-The experimental representation stays inside the benchmark.
+For those twelve graphs, the production encoder writes exactly the bytes that
+the study recorded for its `Nearby` layout, apart from feature word `1`.

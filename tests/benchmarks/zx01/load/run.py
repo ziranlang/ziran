@@ -1,4 +1,4 @@
-"""Compare the pinned loader with a benchmark-only packed build on Linux."""
+"""Compare the pinned word-format loader with the committed production loader on Linux."""
 import json
 import math
 import os
@@ -11,7 +11,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from execution import clean, condition, counter, digest
 
-LABELS = ('control', 'packed')
+LABELS = ('control', 'production')
+KEYS = ('original', 'production')
 
 
 def probe(folder, name, mode, expected):
@@ -28,23 +29,45 @@ def probe(folder, name, mode, expected):
     return result
 
 
+def environment(work, label):
+    root = work / label
+    os.chdir(root)
+    os.environ.update(ZIRAN_ROOT=str(root), ZIRAN_APPS_ROOT=str(work / 'apps'))
+    return root
+
+
 def verify(work, images, basis):
     for name, info in images.items():
+        if not info.get('same_as_candidate', True):
+            raise ValueError(f'{name}: production bytes differ from the design study')
         output = basis['cases'][name]['stdout'] if info['run'] else None
-        for label, key in zip(LABELS, ('original', 'candidate')):
+        for label, key in zip(LABELS, KEYS):
             root = work / label
             if digest((root / f'{name}.bin').read_bytes()) != info[key]:
                 raise ValueError(f'{name} {label} input changed')
             for mode in ('eager', 'resident'):
                 probe(root, name, mode, output)
         print('Checked', name, 'execution' if output else 'load only', flush=True)
+    # Each reader accepts only its own feature word: 0 before, 1 now.
     for label, other in (LABELS, LABELS[::-1]):
         rejected = sp.run(['build/probe', work / other / 'counter.bin', 'eager', 'load'],
                           cwd=work / label, capture_output=True, timeout=10)
-        reason = b'unsupported features' if label == 'control' else b'packed benchmark marker'
-        if rejected.returncode == 0 or reason not in rejected.stderr:
+        if rejected.returncode == 0 or b'unsupported features' not in rejected.stderr:
             raise ValueError(f'Unexpected handling of cross-input by {label}: {rejected.stderr!r}')
-    print('Both hosts rejected the other representation by its feature word.', flush=True)
+    print('Both hosts rejected the other feature word.', flush=True)
+
+
+def screens(work, basis):
+    """Require the recorded counter label pixels from both hosts once."""
+    from Xlib.display import Display
+    if '/xvfb-run.' not in os.environ.get('XAUTHORITY', ''):
+        raise RuntimeError('private Xvfb required')
+    display = Display()
+    for label in LABELS:
+        root = environment(work, label)
+        counter(display, root / 'counter.bin', basis['labels'])
+        print('Counter frames matched on', label, flush=True)
+    display.close()
 
 
 def measure(work, images, basis, pairs):
@@ -63,9 +86,7 @@ def measure(work, images, basis, pairs):
                         row = dict(pair=i, name=name, mode=mode, warm=warm)
                         order = LABELS if (i // 2 + j + warm) % 2 else LABELS[::-1]
                         for label in order:
-                            root = work / label
-                            os.chdir(root)
-                            os.environ.update(ZIRAN_ROOT=str(root), ZIRAN_APPS_ROOT=str(work / 'apps'))
+                            root = environment(work, label)
                             image = root / f'{name}.bin'
                             condition(image, warm)
                             if mode == 'screen':
@@ -78,7 +99,8 @@ def measure(work, images, basis, pairs):
     display.close()
 
 
-def summarize(work, images, pairs):
+def summarize(work, setup, pairs):
+    images = setup['images']
     groups = {}
     with (work / f'rows-{pairs}.jsonl').open() as stream:
         for line in stream:
@@ -90,28 +112,40 @@ def summarize(work, images, pairs):
     trim = max(k for k in range(pairs // 2) if 40 * sum(math.comb(pairs, i) for i in range(k)) <= 2**pairs)
     stats = {}
     for key, rows in groups.items():
-        if [r['pair'] for r in rows] != list(range(pairs)) or sum(list(r)[-1] == 'packed' for r in rows) != pairs // 2:
+        if [r['pair'] for r in rows] != list(range(pairs)) or sum(list(r)[-1] == LABELS[1] for r in rows) != pairs // 2:
             raise ValueError('Unbalanced trial order')
         metrics = stats[key] = {}
-        for kind in rows[0]['control']:
+        for kind in rows[0][LABELS[0]]:
             left, right = ([r[label][kind] for r in rows] for label in LABELS)
             diff = sorted(b - a for a, b in zip(left, right))
             metrics[kind] = [statistics.median(t) for t in (left, right, diff)] + [diff[trim], diff[-1 - trim]]
-    result = {'pairs': pairs, 'inputs': images, 'measurements': stats}
+    cpu = next(line.split(':', 1)[1].strip() for line in Path('/proc/cpuinfo').read_text().splitlines()
+               if line.startswith('model name'))
+    result = {'pairs': pairs, 'labels': LABELS, 'cpu': cpu, 'production': setup['production'],
+              'inputs': images, 'measurements': stats}
     (work / f'medians-{pairs}.json').write_text(json.dumps(result, indent=2) + '\n')
     print(pairs * len(stats), 'paired comparisons across', len(stats), 'groups')
+
+
+def private_display(*arguments):
+    sp.run(['xvfb-run', '-a', '-s', '-screen 0 800x600x24 -nolisten tcp',
+            sys.executable, '-B', __file__, *map(str, arguments)], check=True)
 
 
 if __name__ == '__main__':
     action, path, *rest = sys.argv[1:]
     work = Path(path).resolve()
-    images = json.loads((work / 'inputs.json').read_bytes())
+    setup = json.loads((work / 'inputs.json').read_bytes())
+    images = setup['images']
     basis = json.loads((HERE.parent / 'execution.json').read_bytes())
-    if action != '_private':
+    if not action.startswith('_'):
         clean()
         os.environ['TMPDIR'] = str(work / 'scratch')
     if action == 'check':
         verify(work, images, basis)
+        private_display('_screens', work)
+    elif action == '_screens':
+        screens(work, basis)
     elif action in ('run', '_private', 'summarize'):
         pairs = int(rest[0])
         if pairs < 8 or pairs % 4:
@@ -120,8 +154,7 @@ if __name__ == '__main__':
             measure(work, images, basis, pairs)
         else:
             if action == 'run':
-                sp.run(['xvfb-run', '-a', '-s', '-screen 0 800x600x24 -nolisten tcp',
-                        sys.executable, '-B', __file__, '_private', work, str(pairs)], check=True)
-            summarize(work, images, pairs)
+                private_display('_private', work, pairs)
+            summarize(work, setup, pairs)
     else:
         raise ValueError('expected check, run or summarize')

@@ -1,4 +1,9 @@
-# ZX01 execution and image size
+# ZX01 execution and image size, 2026-12
+
+This historical record compares two compilers. Both wrote word-format images,
+which no current reader accepts. `execution.py prepare` archives the pinned
+revisions, so the record stays reproducible. For current images, see the
+[measurements of shipped images](README.md).
 
 The [paired results](execution.json) compare `d60a7f2` with `f5c28ba` after
 entry constant sharing and empty transfer elimination together. Both compilers

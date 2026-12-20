@@ -5,7 +5,7 @@ import {
   type ZxFunction,
   type ZxProgram
 } from "../../zx/format.ts";
-import { GUARD, ZX01, ZX01_TYPE } from "../../zx/opcodes.ts";
+import { GUARD, VALUE_BUILTIN, ZX01, ZX01_TYPE } from "../../zx/opcodes.ts";
 import {
   LinearMemory,
   type Typed,
@@ -120,8 +120,6 @@ const intrinsicFunctions: Record<number, Function> = {
   20: Array.isArray,
   21: Object.keys,
   22: String.fromCharCode,
-  30: Math.sin,
-  31: Math.cos,
   65: String.fromCodePoint,
   85: Array.from,
   95: Date.parse,
@@ -141,9 +139,6 @@ const intrinsicFunctions: Record<number, Function> = {
   136: Object.values,
   137: Object.getOwnPropertyNames,
   138: Object.entries,
-  139: Object.fromEntries,
-  140: Object.is,
-  141: Object.hasOwn,
   142: Object.groupBy,
   143: Object.assign,
   145: Object.getOwnPropertyDescriptor,
@@ -184,12 +179,15 @@ const mathBuiltins: Record<number, (...args: number[]) => number> = {
   9: Math.sqrt,
   10: Math.min,
   11: Math.max,
+  30: Math.sin,
+  31: Math.cos,
   33: Math.tan,
   34: Math.asin,
   35: Math.acos,
   36: Math.atan,
   37: Math.atan2,
-  38: Math.pow,
+  38: (x, y) =>
+    Math.abs(x) === 1 && !Number.isFinite(y) && !Number.isNaN(y) ? 1 : Math.pow(x, y),
   39: Math.exp,
   40: Math.log,
   41: Math.log2,
@@ -347,52 +345,6 @@ interface Task {
   next?: Task;
 }
 
-// Accumulate exact multiples of the smallest subnormal, then round once
-// to a binary64 significand using round-to-nearest, ties-to-even.
-function sumPrecise(values: Iterable<number>) {
-  const bits = new DataView(new ArrayBuffer(8));
-  let sum = 0n,
-    exceptional = 0,
-    minusZero = true,
-    count = 0;
-  for (const value of values) {
-    if (++count > Number.MAX_SAFE_INTEGER) {
-      throw new RangeError("Too many numbers");
-    }
-    if (typeof value !== "number") {
-      throw new TypeError("Math.sumPrecise requires numbers");
-    }
-    if (!Number.isFinite(value)) {
-      exceptional += value;
-      continue;
-    }
-    minusZero &&= Object.is(value, -0);
-    bits.setFloat64(0, value);
-    const raw = bits.getBigUint64(0);
-    const exponent = (raw >> 52n) & 2047n;
-    const fraction = raw & ((1n << 52n) - 1n);
-    const term = exponent ? ((1n << 52n) | fraction) << (exponent - 1n) : fraction;
-    sum += value < 0 ? -term : term;
-  }
-  if (exceptional !== 0) {
-    return exceptional;
-  }
-  if (!sum) {
-    return minusZero ? -0 : 0;
-  }
-  const magnitude = sum < 0n ? -sum : sum;
-  const shift = BigInt(Math.max(0, magnitude.toString(2).length - 53));
-  let significand = magnitude >> shift;
-  const rest = magnitude - (significand << shift);
-  if (shift) {
-    const half = 1n << (shift - 1n);
-    if (rest > half || (rest === half && significand & 1n)) {
-      significand++;
-    }
-  }
-  return Number(sum < 0n ? -significand : significand) * 2 ** (Number(shift) - 1074);
-}
-
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const asyncIteratorPrototype = Object.getPrototypeOf(
   Object.getPrototypeOf(async function* () {}.prototype)
@@ -509,7 +461,6 @@ export class Runtime {
   private errorPrototypes = new Map<Function, object>();
   private moduleNamespaces?: ModuleNamespaces;
   private reflectNamespace?: object;
-  private mathNamespace?: object;
   private jsonNamespace?: object;
   program: ZxProgram;
   globals: any[][];
@@ -759,7 +710,8 @@ export class Runtime {
         return value == null
           ? Object.create(runtime.objectPrototype)
           : Object(runtime.boxString(value));
-      }
+      },
+      ["fromEntries", "is", "hasOwn"]
     );
     Object.defineProperty(this.objectConstructor, "getPrototypeOf", {
       value: this.builtin(103)
@@ -850,11 +802,20 @@ export class Runtime {
       }
     }[Symbol.hasInstance];
   }
-  private realmConstructor(intrinsic: Function, prototype: object, ctor: Function) {
+  private realmConstructor(
+    intrinsic: Function,
+    prototype: object,
+    ctor: Function,
+    omitted: readonly string[] = []
+  ) {
     this.prototypes.set(intrinsic.prototype, prototype);
     Object.setPrototypeOf(ctor, this.functionPrototype);
+    const descriptors = Object.getOwnPropertyDescriptors(intrinsic);
+    for (const name of omitted) {
+      delete descriptors[name];
+    }
     Object.defineProperties(ctor, {
-      ...Object.getOwnPropertyDescriptors(intrinsic),
+      ...descriptors,
       prototype: { value: prototype, writable: false }
     });
     Object.defineProperty(prototype, "constructor", {
@@ -922,7 +883,20 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 198 || id === 23 || id === 24) {
+    const valueABI = [
+      VALUE_BUILTIN.SAME_VALUE,
+      VALUE_BUILTIN.CALL_WITH_RECEIVER,
+      VALUE_BUILTIN.VALUE_TYPE,
+      VALUE_BUILTIN.USERDATA_CLASS
+    ].includes(id);
+    if (
+      !Number.isInteger(id) ||
+      id < 0 ||
+      (id >= 198 && !valueABI) ||
+      id === 23 ||
+      id === 24 ||
+      (id >= 139 && id <= 141)
+    ) {
       throw Error("invalid builtin");
     }
     // Return the intrinsic itself where identity is observable through a
@@ -955,13 +929,6 @@ export class Runtime {
     }
     if (id === 175) {
       return this.regexpConstructor;
-    }
-    if (
-      mathBuiltins[id] &&
-      mathBuiltins[id].name &&
-      Math[mathBuiltins[id].name] === mathBuiltins[id]
-    ) {
-      return mathBuiltins[id];
     }
     if (intrinsicFunctions[id]) {
       return intrinsicFunctions[id];
@@ -1018,6 +985,25 @@ export class Runtime {
         return isError(args[0]);
       }
       switch (id) {
+        case VALUE_BUILTIN.SAME_VALUE:
+          return Number(args.length === 2 && args[0] === args[1]);
+        case VALUE_BUILTIN.CALL_WITH_RECEIVER:
+          if (args.length !== 3 || !Array.isArray(args[2])) {
+            throw Error(
+              "a receiver call requires a function, a receiver and arguments"
+            );
+          }
+          return Reflect.apply(args[0], args[1], args[2]);
+        case VALUE_BUILTIN.VALUE_TYPE:
+          return typeof args[0] === "symbol" || typeof args[0] === "bigint"
+            ? 9
+            : valueType(args[0]);
+        case VALUE_BUILTIN.USERDATA_CLASS:
+          return typeof args[0] === "symbol"
+            ? "Symbol"
+            : typeof args[0] === "bigint"
+              ? "BigInt"
+              : undefined;
         case 0:
           let line = "";
           for (let i = 0; i < args.length; i++) {
@@ -1291,16 +1277,6 @@ export class Runtime {
               }
             });
             return this.reflectNamespace;
-          }
-          if (args[0] === "Math") {
-            // Namespaces inherit the realm's Object.prototype so descriptor
-            // lookups observe the program's own prototype extensions.
-            this.mathNamespace ??= Object.create(this.objectPrototype, {
-              ...Object.getOwnPropertyDescriptors(Math),
-              sumPrecise: { value: sumPrecise, writable: true, configurable: true },
-              f16round: { value: f16round, writable: true, configurable: true }
-            });
-            return this.mathNamespace;
           }
           if (args[0] === "JSON") {
             this.jsonNamespace ??= Object.create(
@@ -1703,38 +1679,44 @@ export class Runtime {
           );
         default: {
           const math = mathBuiltins[id];
+          const reduction = id === 10 || id === 11 || id === 46;
+          const arity = id === 78 ? 0 : id === 37 || id === 38 || id === 77 ? 2 : 1;
           if (
             !math ||
-            (id < 10 && !args.length) ||
-            (((id >= 33 && id < 46) || id >= 66) && args.length !== math.length) ||
+            (!reduction && args.length !== arity) ||
             args.some((a) => typeof a !== "number")
           ) {
-            throw Error("Math requires numbers");
+            throw Error("numeric primitive requires numbers and valid arity");
           }
           return math(...args);
         }
       }
     };
-    const arity = [
-      3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86, 87, 90, 191
-    ].includes(id)
-      ? 0
-      : id === 49 || id === 195
-        ? 4
-        : id === 4 || id === 12 || id === 13 || id === 24 || id === 192
-          ? 3
-          : id === 23 ||
-              id === 37 ||
-              id === 38 ||
-              id === 46 ||
-              id === 77 ||
-              id === 84 ||
-              id === 89 ||
-              id === 91 ||
-              id === 115 ||
-              id === 116
-            ? 2
-            : 1;
+    const arity =
+      id === VALUE_BUILTIN.CALL_WITH_RECEIVER
+        ? 3
+        : id === VALUE_BUILTIN.SAME_VALUE
+          ? 2
+          : [
+                3, 18, 26, 27, 47, 48, 50, 51, 52, 53, 56, 61, 63, 78, 86, 87, 90, 191
+              ].includes(id)
+            ? 0
+            : id === 49 || id === 195
+              ? 4
+              : id === 4 || id === 12 || id === 13 || id === 24 || id === 192
+                ? 3
+                : id === 23 ||
+                    id === 37 ||
+                    id === 38 ||
+                    id === 46 ||
+                    id === 77 ||
+                    id === 84 ||
+                    id === 89 ||
+                    id === 91 ||
+                    id === 115 ||
+                    id === 116
+                  ? 2
+                  : 1;
     Object.defineProperties(fn, { builtin: { value: id }, arity: { value: arity } });
     if (id === 127) {
       Object.defineProperties(fn, {

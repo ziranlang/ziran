@@ -68,7 +68,7 @@ ZX_HEADERS += src/zx/mapping.h src/platform/image.h src/platform/image_file.h
 ZX_HEADERS += src/zx/lua_scalar.h src/zx/byte_ops.h
 ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/platform/window.h src/zx/host_bindings.h
 ZX_HEADERS += src/zx/string_methods.h src/zx/string_case.h modules/text/case.h modules/text/unicode_lower.h modules/text/unicode_upper.h
-ZX_HEADERS += modules/math/random.h modules/math/scalar.h modules/math/decimal.h modules/math/sum.h modules/math/bigint.h modules/math/digits.h modules/text/pattern.h modules/time/gregorian.h modules/time/zone.h modules/bytes/ieee754.h modules/json/lex.h
+ZX_HEADERS += modules/math/random.h modules/math/scalar.h modules/math/decimal.h modules/math/bigint.h modules/math/digits.h modules/text/pattern.h modules/time/gregorian.h modules/time/zone.h modules/bytes/ieee754.h modules/json/lex.h
 ZX_HEADERS += src/zx/small_heap.h src/zx/packed_leaf.h
 ZX_HEADERS += src/zx/wire.h src/zx/descriptors.h src/zx/ssa.h src/zx/capabilities.h
 ZX_HEADERS += src/zx/signatures.h src/zx/intrinsics01.h src/zx/builtin_ids.h
@@ -94,6 +94,15 @@ COMPILER_GLOBS := src/compiler/*/*.h src/compiler/*/*/*.h src/compiler/frontends
 COMPILER_FIXED_HEADERS := $(COMPILER_LIST) src/compiler/codegen/encode.h src/platform/compat.h $(HTML_DOCUMENT_HEADERS) src/compiler/frontends/typescript/library.inc src/elements.h src/zx/run_config.h
 COMPILER_HEADERS := $(wildcard $(COMPILER_GLOBS)) $(COMPILER_FIXED_HEADERS)
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
+# The Java frontend publishes its host parser as a standalone archive. Keep the
+# complete source inventory for Windows and dependency reporting.
+CLI_COMPILER_SRCS := $(filter-out src/compiler/frontends/java/parser.c,$(COMPILER_SRCS))
+JAVA_FRONTEND_ROOT := src/compiler/frontends/java
+JAVA_FRONTEND_SDK := .
+JAVA_FRONTEND_BUILD := $(BUILD_DIR)
+JAVA_FRONTEND_CACHE := $(PROJECT_CACHE)
+JAVA_FRONTEND_FLAGS := $(COMPILER_FLAGS)
+include $(JAVA_FRONTEND_ROOT)/frontend.mk
 $(BUILD_DIR)/ziran-icons: src/compiler/tools/icons.c
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra $(shell pkg-config --cflags libpng) -o $@ $< $(shell pkg-config --libs libpng)
@@ -102,16 +111,16 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/tools/android_crypto/main.c src/
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c
 
-CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py
+CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py $(JAVA_FRONTEND_ROOT)/frontend.mk
 # Keep patterns in the compiler so a new header is visible before the next build.
 # Expand the runner list at recipe time, after both targets have been declared.
 CLI_CHECK_FLAGS = '-DZIRAN_COMPILER_INPUTS="$(sort $(CLI_COMPILER_INPUTS) $(COMPILER_GLOBS))"' '-DZIRAN_RUNNER_INPUTS="$(sort $(CLI_RUNNER_INPUTS) $(RUNNER_GLOBS))"'
-$(BUILD_DIR)/ziran-compile: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) | ziran-compiler-mode
+$(BUILD_DIR)/ziran-compile: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) $(JAVA_FRONTEND_ARCHIVE) | ziran-compiler-mode
 	@mkdir -p $(BUILD_DIR)
 	# Concurrent inspect-html calls must never see a half-linked compiler.
 	@set -e; output=$$(mktemp "$(@D)/.ziran-compile.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
-	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" "$$output" $(CC) $(COMPILER_FLAGS) $(CLI_CHECK_FLAGS) -- $(COMPILER_SRCS) $(ZX_CORE); \
+	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" "$$output" $(CC) $(COMPILER_FLAGS) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(JAVA_FRONTEND_ARCHIVE) -lm; \
 	chmod u+x "$$output"; \
 	mv -f "$$output" "$@"
 

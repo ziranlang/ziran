@@ -303,6 +303,7 @@ export function buildNatives(
       "table",
       "lua",
       "protect",
+      "frontend",
       "number",
       "load",
       "json",

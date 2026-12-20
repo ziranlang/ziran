@@ -1,0 +1,2 @@
+examples.Library ./binding.c
+examples.Values ../../../python-libs/values.c

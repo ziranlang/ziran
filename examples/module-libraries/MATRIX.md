@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no example authored. U is not a pass or a proven implementation defect.
 
-246 example entries / 246 manifest library entries outside the Python compatibility inventory.
+248 example entries / 250 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -85,6 +85,8 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/icons:coin` | [icons/coin.tsx](../../modules/icons/coin.tsx) | P | P | P | P | P | P |
 | `ziran/icons:lucide-react` | [icons/lucide-react.ts](../../modules/icons/lucide-react.ts) | P | P | P | P | P | P |
 | `ziran/image-folders:image-folders` | [image-folders/image-folders.ts](../../modules/image-folders/image-folders.ts) | P | P | P | P | P | P |
+| `ziran/javascript:object` | [javascript/object.c](../../modules/javascript/object.c) | P | P | P | P | P | P |
+| `ziran/javascript:math` | [javascript/math.c](../../modules/javascript/math.c) | P | P | P | P | P | P |
 | `ziran/json:json` | [json/json.ts](../../modules/json/json.ts) | P | P | P | P | P | P |
 | `ziran/json:members` | [json/members.ts](../../modules/json/members.ts) | P | P | P | P | P | P |
 | `ziran/json:patch` | [json/patch.ts](../../modules/json/patch.ts) | P | P | P | P | P | P |
@@ -159,7 +161,9 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/ocr:ocr` | [ocr/ocr.ts](../../modules/ocr/ocr.ts) | P | P | P | P | P | P |
 | `ziran/oqs:keys` | [oqs/keys.c](../../modules/oqs/keys.c) | P | P | P | P | P | P |
 | `ziran/paint:paint` | [paint/paint.ts](../../modules/paint/paint.ts) | P | P | P | P | P | P |
+| `ziran/pdf:pdf` | [pdf/pdf.ts](../../modules/pdf/pdf.ts) | U | U | U | U | U | U |
 | `ziran/place:place` | [place/place.ts](../../modules/place/place.ts) | P | P | P | P | P | P |
+| `ziran/print:booklet` | [print/booklet.ts](../../modules/print/booklet.ts) | U | U | U | U | U | U |
 | `ziran/print:print` | [print/print.ts](../../modules/print/print.ts) | P | P | P | P | P | P |
 | `ziran/private-storage:scope` | [private-storage/scope.ts](../../modules/private-storage/scope.ts) | P | P | P | P | P | P |
 | `ziran/process:async-hooks` | [process/async-hooks.c](../../modules/process/async-hooks.c) | P | P | P | P | P | P |
@@ -253,6 +257,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 246}; ts {'passed': 246}; js {'passed': 246}; lua {'passed': 246}; c99 {'passed': 246}; java {'passed': 246}.
+Per frontend: python {'passed': 248}; ts {'passed': 248}; js {'passed': 248}; lua {'passed': 248}; c99 {'passed': 248}; java {'passed': 248}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

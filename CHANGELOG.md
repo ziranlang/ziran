@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Publish the portable JavaScript Math and Object adapters as an explicit SDK package. Preserve compiler-defined namespace order, reject retired Object selectors across readers, and share typed numeric primitives across native and web execution. Add six-frontend examples and saved-image adapter, realm, linkage and numerical checks; retain the outstanding runtime policy debt. Integrate the Java frontend parser archive in the native compiler build.
+
 - Remove the unused legacy Shovey download from the public website.
 
 - Read ZX01 with diagrams, a byte-by-byte example and a searchable reference

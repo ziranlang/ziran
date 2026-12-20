@@ -65,6 +65,16 @@ class PolicyGateTests(unittest.TestCase):
         self.assertEqual(next(iter(hits))[1], "src/zx/wire.h")
         self.assertFalse(POLICY.result(hits, hits, True)[0])
 
+    def test_linked_runtime_inputs_keep_logical_paths(self):
+        self.source("src/zx/entry.c", '#include "instructions.def"\n#include "../numeric_text.h"\n')
+        logical = ["src/zx/instructions.def", "src/numeric_text.h", "src/zx/value.c"]
+        for path in logical:
+            target = self.source("zx-runtime/" + path, 'const char *text = "True";\n')
+            (self.root / path).symlink_to(target)
+        hits = self.scan({"dependencies": logical + ["zx-runtime/" + p for p in logical]})
+        self.assertEqual(sum(hits.values()), len(logical))
+        self.assertEqual({key[1] for key in hits}, set(logical))
+
     def test_transitive_language_header_and_build_input(self):
         self.source("src/zx/entry.c", '#include "../shared.h"\n')
         self.source("src/shared.h", '#include "compiler/private.h"\n')

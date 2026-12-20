@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Pin the portable ZX loader, execution engine and host ABI in `zx-runtime`.
+  Existing SDK source paths link to the independent runtime repository.
+
 - Pin the standalone ZX01 specification, wire headers and conformance suite
   in `spec/zx-spec`. Initialize the submodule before building the SDK.
 

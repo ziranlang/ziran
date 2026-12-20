@@ -9,7 +9,7 @@ native host or package it for the web or Android.
 The command-line tools need a C11 compiler, Make, Python 3 and `ar`.
 Initialize the pinned dependencies from the repository root. Use a checkout
 with symbolic links enabled. The SDK reads its wire headers and fixtures from
-`spec/zx-spec`.
+`spec/zx-spec` and its portable loader and execution engine from `zx-runtime`.
 
 ```sh
 git submodule update --init --recursive

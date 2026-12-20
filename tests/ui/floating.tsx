@@ -66,15 +66,38 @@ export default (
         position={() => ({ x: 230, y: 220 })}
         width={140}
       >
-        <button
-          id="player-button"
-          style="width:140px;height:60px;background:#0066ff;color:#ffffff"
-          onClick={() => {
-            count.value++;
-          }}
+        <div
+          id="player-panel"
+          style="position:relative;display:flex;flex-direction:column;width:140px;height:92px"
         >
-          <span id={"count-" + count.value}>Player {count.value}</span>
-        </button>
+          <button
+            id="player-button"
+            style="width:140px;height:60px;background:#0066ff;color:#ffffff"
+            onClick={() => {
+              count.value++;
+            }}
+          >
+            <span id={"count-" + count.value}>Player {count.value}</span>
+          </button>
+          <button
+            id="player-expand"
+            style="position:absolute;top:60px;right:32px;width:32px;height:32px;margin:0;padding:0;border:0;box-sizing:border-box"
+            onClick={() => {
+              count.value += 10;
+            }}
+          >
+            +
+          </button>
+          <button
+            id="player-hide"
+            style="position:absolute;top:60px;right:0;width:32px;height:32px;margin:0;padding:0;border:0;box-sizing:border-box"
+            onClick={() => {
+              count.value += 20;
+            }}
+          >
+            −
+          </button>
+        </div>
       </Popover>
     </main>
   </window>

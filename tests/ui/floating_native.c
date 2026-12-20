@@ -26,6 +26,12 @@ static void activate(const char *id) {
 
 static void player_above(void) {
   int player = find("player"), button = find("player-button");
+  const Node *panel = &zx_ui.bundle->node[find("player-panel")];
+  const Node *expand = &zx_ui.bundle->node[find("player-expand")];
+  const Node *hide = &zx_ui.bundle->node[find("player-hide")];
+  assert(expand->x == panel->x + panel->w - 64);
+  assert(hide->x == expand->x + 32 && hide->x + hide->w == panel->x + panel->w);
+  assert(expand->y == panel->y + 60 && hide->y == expand->y);
   assert(zx_ui.bundle->node[player].popover_order == (int)zx_ui.popovers.count);
   assert(ui_dialog_pointer_allows(zx_ui.bundle, button));
   if (zx_ui.bundle->modal_root) {
@@ -82,6 +88,10 @@ int main(int argc, char **argv) {
   assert(!zx_ui.bundle->modal_root && zx_ui.popovers.count == 1);
   assert(!zx_ui_dismiss());
   player_above();
+  click("player-expand");
+  find("count-12");
+  click("player-hide");
+  find("count-32");
   zx_ui_close();
   zx_dispose(&runtime);
   free(bytes);

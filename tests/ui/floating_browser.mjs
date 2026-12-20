@@ -19,11 +19,11 @@ const browser = await chromium.launch({
   headless: true,
   env,
   args: [
-      "--no-sandbox",
-      "--use-gl=angle",
-      "--use-angle=swiftshader",
-      "--enable-unsafe-swiftshader"
-    ]
+    "--no-sandbox",
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader"
+  ]
 });
 try {
   const page = await browser.newPage({ viewport: { width: 600, height: 480 } });
@@ -39,10 +39,7 @@ try {
   const player = page.locator("#player-button");
   await player.waitFor();
   async function above(dialog) {
-    assert.equal(
-      await page.locator("#" + dialog).getAttribute("aria-modal"),
-      "true"
-    );
+    assert.equal(await page.locator("#" + dialog).getAttribute("aria-modal"), "true");
     assert.equal(
       await player.evaluate((node) => {
         const r = node.getBoundingClientRect();
@@ -79,6 +76,19 @@ try {
   await page.locator("#background").click();
   await player.click();
   assert.equal(await player.textContent(), "Player 3");
+  const panel = await page.locator("#player-panel").boundingBox();
+  const expand = page.locator("#player-expand");
+  const hide = page.locator("#player-hide");
+  for (const [control, inset] of [
+    [expand, 64],
+    [hide, 32]
+  ]) {
+    const box = await control.boundingBox();
+    assert.equal(box.x, panel.x + panel.width - inset);
+    assert.equal(box.y, panel.y + 60);
+    await control.click();
+  }
+  assert.equal(await player.textContent(), "Player 33");
   assert.deepEqual(errors, []);
   console.log(
     "PASS web floating player above nested dialogs; reconciliation, pointer access, focus and dismissal"

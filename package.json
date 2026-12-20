@@ -46,6 +46,7 @@
     "coverage:xterm": "node --experimental-transform-types tests/coverage/run.ts xterm",
     "coverage:cui": "node tests/coverage/run.ts cui",
     "coverage:mui": "node tests/coverage/run.ts mui",
+    "check:layout": "python3 tests/repository-layout/test_layout.py && python3 tools/check-repository-layout.py",
     "check:core": "python3 tests/benchmarks/core/run.py --check",
     "bench:core": "python3 tests/benchmarks/core/run.py",
     "site:core": "python3 scripts/site_core.py",

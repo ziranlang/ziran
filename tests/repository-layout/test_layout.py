@@ -1,0 +1,116 @@
+"""Exercise committed trees in isolated, local Git repositories."""
+
+from pathlib import Path
+import runpy
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+layout = runpy.run_path(ROOT / 'tools/check-repository-layout.py')
+git = layout['git']
+audit = layout['audit']
+
+
+def initialize(path):
+    path.mkdir(parents=True, exist_ok=True)
+    git(path, 'init', '-q', '-b', 'master')
+    git(path, 'config', 'user.name', 'Layout fixture')
+    git(path, 'config', 'user.email', 'fixture@example.org')
+    git(path, 'config', 'commit.gpgsign', 'false')
+
+
+class Layout(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name).resolve()
+        initialize(self.root)
+        config = []
+        docs = []
+        for path, owner in {**layout['INFRA'], 'modules/sample': 'sample'}.items():
+            mount = self.root / path
+            initialize(mount)
+            (mount / 'file').write_text('data')
+            (mount / 'alias').symlink_to('file')
+            git(mount, 'add', 'file', 'alias')
+            git(mount, 'commit', '-qm', 'pin')
+            pin = git(mount, 'rev-parse', 'HEAD').strip()
+            git(self.root, 'update-index', '--add', '--cacheinfo', f'160000,{pin},{path}')
+            url = layout['BASE'] + owner
+            config.append(f'[submodule "{path}"]\n path = {path}\n url = {url}.git\n')
+            docs.append(f'| `{path}` | [ziran/{owner}]({url}) |\n')
+        (self.root / '.gitmodules').write_text(''.join(config))
+        (self.root / 'modules/repositories.md').write_text(''.join(docs))
+        self.catalog = self.root / 'modules/catalog.json'
+        self.catalog.write_text('{"service":["sample"]}')
+        self.link = self.root / 'src/link'
+        self.link.symlink_to('../modules/sample/alias')
+        git(self.root, 'add', '.gitmodules', 'modules/catalog.json', 'modules/repositories.md', 'src/link')
+        git(self.root, 'commit', '-qm', 'sdk')
+
+    def reject(self, message):
+        git(self.root, 'commit', '-qm', 'bad tree')
+        with self.assertRaisesRegex(ValueError, message):
+            audit(self.root, 'HEAD')
+        self.assertEqual(audit(self.root, 'HEAD^'), (5, 1, 1))
+
+    def test_checkout_changes_do_not_change_pin(self):
+        self.assertEqual(audit(self.root, 'HEAD'), (5, 1, 1))
+        mount = self.root / 'modules/sample'
+        git(mount, 'rm', 'file')
+        git(mount, 'commit', '-qm', 'changed checkout')
+        self.catalog.write_text('{}')
+        git(self.root, 'add', 'modules/catalog.json', 'modules/sample')
+        self.assertEqual(audit(self.root, 'HEAD'), (5, 1, 1))
+
+    def test_missing_object(self):
+        git(self.root, 'update-index', '--cacheinfo', '160000,' + '1' * 40 + ',modules/sample')
+        self.reject('missing object')
+
+    def test_missing_catalog_key(self):
+        self.catalog.write_text('{}')
+        git(self.root, 'add', 'modules/catalog.json')
+        self.reject('missing catalog key')
+
+    def test_duplicate_owner(self):
+        self.catalog.write_text('{"service":["sample"],"component":["sample"]}')
+        git(self.root, 'add', 'modules/catalog.json')
+        self.reject('duplicate ownership')
+
+    def test_url(self):
+        git(self.root, 'config', '-f', '.gitmodules', 'submodule.modules/sample.url', 'wrong')
+        git(self.root, 'add', '.gitmodules')
+        self.reject('URL mismatch')
+
+    def test_map(self):
+        (self.root / 'modules/repositories.md').write_text('')
+        git(self.root, 'add', 'modules/repositories.md')
+        self.reject('stale modules/repositories')
+
+    def bad_link(self, target, error):
+        self.link.unlink()
+        self.link.symlink_to(target)
+        git(self.root, 'add', 'src/link')
+        self.reject(error)
+
+    def test_cycle(self):
+        self.bad_link('link', 'cycle')
+
+    def test_traversal(self):
+        self.bad_link('../../outside', 'escapes')
+
+    def test_dangling(self):
+        self.bad_link('../modules/sample/missing', 'dangling target modules/sample/missing')
+
+    def test_absolute(self):
+        self.bad_link('/file', 'absolute')
+
+
+class Parser(unittest.TestCase):
+    def test_duplicate_path(self):
+        with self.assertRaisesRegex(ValueError, 'duplicate ownership'):
+            layout['configuration'](''.join(f'submodule.{n}.path\na\0submodule.{n}.url\nb\0' for n in '12'))
+
+
+if __name__ == '__main__':
+    unittest.main()

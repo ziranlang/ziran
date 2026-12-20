@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Verify SDK repository ownership, catalog membership and symbolic links
+  against the recorded Git objects before core checks and full package staging.
+
 - Check transitive package pins against clean local commits and reduce
   temporary allocations while validating and decoding ZX01 images.
 

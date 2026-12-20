@@ -382,11 +382,6 @@ static int typed01(Decode01 *d, uint32_t op, uint32_t type, const uint32_t *a,
     }
     uint32_t source = a[n - 1], mode = op == ZX01_BITS ? 9 : a[0];
     uint32_t from = value_type01(d, source, "undefined conversion input");
-    if (op == ZX01_CONVERT && mode >= 3 && mode <= 6 &&
-        ((from == ZX01_I32 && type == ZX01_F64) ||
-         (from == ZX01_F64 && type == ZX01_I32))) {
-      return 0;
-    }
     int ok;
     switch (mode) {
     case 0:
@@ -1309,6 +1304,7 @@ static void body01(Decode01 *d) {
   }
   fn->code = code;
   fn->packed_operands = 1;
+  fn->decoded = 1;
   uint32_t *operands = (uint32_t *)(code + fn->length);
   memcpy(operands, d->operands->words, bytes);
   for (uint32_t i = 0; i < fn->length; i++) {

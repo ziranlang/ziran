@@ -516,7 +516,7 @@ void type_views_ts_roots(ZxRuntime *runtime, FILE *out, const uint32_t *roots,
       ts_type(&v, e->descriptor, out);
       fprintf(out, ";\nexport { _kw_%s as %s };\n", name, name);
     } else {
-      fprintf(out, "export const %s: ", name);
+      fprintf(out, "export declare const %s: ", name);
       ts_type(&v, e->descriptor, out);
       fputs(";\n", out);
     }

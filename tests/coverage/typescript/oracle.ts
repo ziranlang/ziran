@@ -13,12 +13,7 @@ type Command = (
   stderr: string;
 };
 
-export function oracle(
-  directory: string,
-  probes: Probes,
-  command: Command,
-  referenceNode: string
-) {
+export function prepareOracle(directory: string, probes: Probes, command: Command) {
   const checker = path.join(
     path.dirname(
       fileURLToPath(import.meta.resolve("typescript-reference/package.json"))
@@ -163,6 +158,15 @@ export function oracle(
     }
     console.log(JSON.stringify(results));`
   );
+}
+
+export function oracle(
+  directory: string,
+  probes: Probes,
+  command: Command,
+  referenceNode: string
+) {
+  prepareOracle(directory, probes, command);
   const run = command(referenceNode, ["oracle-run.js"], directory);
   if (!run.ok) {
     throw Error(`Reference runtime failed: ${run.stderr}`);

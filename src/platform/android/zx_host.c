@@ -22,6 +22,7 @@
 #include "../../accessibility.h"
 #include "../../platform.h"
 #include "../../ui/text_input.h"
+#include "../../ui/tree.h"
 #include "../../ui/scroll.h"
 #include "../../ui/masks.h"
 #include "../../ui/css/gradient.h"
@@ -33,6 +34,35 @@
 #include "zx/launch.h"
 #include "zx/image.h"
 #include "zx/json.h"
+#endif
+
+/* Opt in at native compile time; disabled builds make no timing calls. */
+#ifndef ZIRAN_ANDROID_STARTUP_TIMING
+#define ZIRAN_ANDROID_STARTUP_TIMING 0
+#endif
+#if ZIRAN_ANDROID_STARTUP_TIMING && !defined(ZIRAN_ANDROID_RUNNER)
+#include <android/log.h>
+#include <time.h>
+static double startup_begin, startup_previous;
+
+static double startup_now(void) {
+  struct timespec now;
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  return now.tv_sec * 1000.0 + now.tv_nsec / 1000000.0;
+}
+
+static void startup_mark(const char *phase) {
+  double now = startup_now();
+  __android_log_print(ANDROID_LOG_INFO, "ZXStartup", "%s phase_ms=%.3f total_ms=%.3f",
+                      phase, now - startup_previous, now - startup_begin);
+  startup_previous = now;
+}
+
+#define STARTUP_BEGIN() (startup_begin = startup_previous = startup_now())
+#define STARTUP_MARK(phase) startup_mark(phase)
+#else
+#define STARTUP_BEGIN() ((void)0)
+#define STARTUP_MARK(phase) ((void)0)
 #endif
 
 /* Supplied only by the Three Android native provider. */
@@ -109,6 +139,34 @@ static jmethodID schedule_wake;
 void zx_data_prepare(ZxRuntime *);
 void zx_host_prepare(ZxRuntime *);
 void zx_native_bind(ZxRuntime *);
+
+#ifndef ZIRAN_ANDROID_RUNNER
+static void load_packaged_image(ZxRuntime *runtime, AAssetManager *manager) {
+  AAsset *asset = AAssetManager_open(manager, "app.zx", AASSET_MODE_BUFFER);
+  if (!asset) {
+    zx_error("missing checked app.zx asset");
+  }
+  off_t length = AAsset_getLength(asset);
+  if (length < 8 || length > 64 * 1024 * 1024) {
+    AAsset_close(asset);
+    zx_error("invalid ZX asset size");
+  }
+  const unsigned char *bytes = AAsset_getBuffer(asset);
+  if (!bytes) {
+    AAsset_close(asset);
+    zx_error("cannot access ZX asset buffer");
+  }
+  STARTUP_MARK("asset_buffer");
+  /* Keep the asset alive throughout the full checked decode. The resident
+   * loader defers cold-body validation, so it cannot replace this load.
+   * Eager loading owns its decoded data and resources after returning. */
+  zx_load(runtime, bytes, (size_t)length);
+  STARTUP_MARK("image_validate_decode");
+  AAsset_close(asset);
+  zx_native_bind(runtime);
+  STARTUP_MARK("native_bind");
+}
+#endif
 
 static jstring java_text(const char *s) {
   ZxValue text = zx_utf8(&machine, s);
@@ -450,6 +508,7 @@ static ZxValue keep_screen_on(ZxRuntime *r, ZxValue self, const ZxValue *args,
 JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(
     JNIEnv *env, jclass host, jobject application, jobject assets, jstring directory,
     jobject window, jobject image) {
+  STARTUP_BEGIN();
   runtime_owner = pthread_self();
   (void)host;
   (void)application;
@@ -475,22 +534,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(
   }
 #else
   (void)image;
-  AAsset *asset = AAssetManager_open(manager, "app.zx", AASSET_MODE_BUFFER);
-  if (!asset) {
-    zx_error("missing checked app.zx asset");
-  }
-  off_t length = AAsset_getLength(asset);
-  if (length < 8 || length > 64 * 1024 * 1024) {
-    zx_error("invalid ZX asset size");
-  }
-  void *bytes = malloc((size_t)length);
-  if (!bytes || AAsset_read(asset, bytes, (size_t)length) != length) {
-    zx_error("cannot read ZX asset");
-  }
-  AAsset_close(asset);
-  zx_load(&machine, bytes, (size_t)length);
-  free(bytes);
-  zx_native_bind(&machine);
+  load_packaged_image(&machine, manager);
 #endif
   zx_host_prepare(&machine);
   picture_callback = picture_action = zx_void();
@@ -516,7 +560,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_runtimeInitialize(
 #endif
   zx_data_prepare(&machine);
 #ifndef ZIRAN_ANDROID_RUNNER
+  STARTUP_MARK("host_prepare");
   zx_initialize(&machine);
+  STARTUP_MARK("initialize");
 #endif
 }
 
@@ -1045,8 +1091,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeSelection(JNIEnv *en
   zx_ui_selection((int)anchor, (int)caret);
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeEditorScroll(
-    JNIEnv *env, jobject self, jint pixels) {
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeEditorScroll(JNIEnv *env,
+                                                                         jobject self,
+                                                                         jint pixels) {
   assert_runtime_owner();
   (void)self;
   jni = env;
@@ -1918,10 +1965,7 @@ static int visible_paint(AppPaint command, AppClip view) {
   return box.w > 0 && box.h > 0;
 }
 
-enum {
-  FullFrame,
-  CaptureFrame
-};
+enum { FullFrame, CaptureFrame };
 
 static AppClip capture_bounds;
 static int capture_white;
@@ -3155,6 +3199,15 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeAction(JNIEnv *e
     return JNI_FALSE;
   }
   if (action == 16 && (node->flags & (A11Y_CLICKABLE | A11Y_FOCUSABLE))) {
+    // A multiline field's center can be outside the viewport. Activate the
+    // actual editor without synthesizing a tap or moving an existing caret.
+    if (node->role && !strcmp(node->role, "textbox") && node->source >= 0 &&
+        node->source < bundle_active()->nnode) {
+      const Node *source = &bundle_active()->node[node->source];
+      if (ui_node_tag(source, "textarea") || ui_node_tag(source, "input")) {
+        return zx_ui_activate(node->source) ? JNI_TRUE : JNI_FALSE;
+      }
+    }
     if (node->click_event != 0xffff) {
       return zx_ui_activate(node->click_arg) ? JNI_TRUE : JNI_FALSE;
     }

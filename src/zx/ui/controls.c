@@ -291,14 +291,17 @@ int zx_ui_activate(int index) {
     return 0;
   }
   Node *node = &zx_ui.bundle->node[index];
-  if ((node->event == 0xffff && !choice_kind(node) && !zx_ui_form_button(index) &&
-       !ui_node_web_link(node)) ||
+  int editor = select_tag(node, "textarea") ||
+               (select_tag(node, "input") && !choice_kind(node) && !range_kind(node) &&
+                !ui_form_submit_button(zx_ui.bundle, index));
+  if ((!editor && node->event == 0xffff && !choice_kind(node) &&
+       !zx_ui_form_button(index) && !ui_node_web_link(node)) ||
       node->w <= 0 || node->h <= 0 || zx_ui_node_flag(node, SEM_DISABLED) ||
       zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
     return 0;
   }
   ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, index, 1);
-  zx_ui_input_focus(-1);
+  zx_ui_input_focus(editor ? index : -1);
   free(zx_ui.dropdown.id);
   zx_ui.dropdown.id = NULL;
   zx_ui.dropdown.open = 0;

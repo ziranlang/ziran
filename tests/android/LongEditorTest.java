@@ -636,6 +636,70 @@ public class LongEditorTest {
         }
     }
 
+    private void contentFrame(
+        String id, String text, int token, int caret, int clipTop) {
+        String[] in = field(id, text, token, caret, clipTop, 0, 180);
+        in[7] = "4800";
+        callInstanceMethod(host, "applyEditor", ClassParameter.from(String[].class, in),
+            ClassParameter.from(int.class, revision()));
+        layout();
+    }
+
+    @Test
+    public void explicitCaretAfterMiddleSplitAndJoinRevealsThroughParent() {
+        ime.setSelection(MID, MID);
+        Bridge.nextField = field("tail", PASTE.substring(MID), 1, 0, 0, 0, 180);
+        assertTrue(ime.commitText("\n", 1));
+        assertEquals(0, editor.getSelectionEnd());
+        Bridge.nextField = field("diary-entry-text", PASTE, 2, MID, 0, 0, 180);
+        assertTrue(ime.deleteSurroundingText(1, 0));
+        assertEquals(PASTE, editor.getText().toString());
+        assertEquals(MID, editor.getSelectionEnd());
+        contentFrame("diary-entry-text", PASTE, 2, MID, 2200);
+        assertEquals(0, editor.getScrollY());
+        Bridge.scroll = 0;
+        assertTrue(ime.setSelection(PASTE.length(), PASTE.length()));
+        layout();
+        int down = Bridge.scroll;
+        assertTrue("explicit caret needs parent reveal", down > 0);
+        for (int i = 0; i < 3; i++) {
+            editor.onPreDraw();
+            assertEquals(
+                "one request while awaiting the parent frame", down, Bridge.scroll);
+        }
+        contentFrame("diary-entry-text", PASTE, 2, PASTE.length(), 2200 + down);
+        visible("end after middle split/join");
+        assertEquals(0, editor.getScrollY());
+        Bridge.scroll = 0;
+        assertTrue(ime.setSelection(0, 0));
+        layout();
+        int up = Bridge.scroll;
+        assertTrue("caret at start needs upward reveal", up < 0);
+        contentFrame("diary-entry-text", PASTE, 2, 0, 2200 + down + up);
+        visible("start after middle split/join");
+        assertEquals(0, editor.getScrollY());
+    }
+
+    @Test
+    public void parentPanAndRepeatedSelectionDoNotRevealUnchangedCaret() {
+        ime.setSelection(MID, MID);
+        contentFrame("diary-entry-text", PASTE, 1, MID, 2200);
+        Bridge.scroll = 0;
+        for (int i = 0; i < 3; i++) {
+            contentFrame("diary-entry-text", PASTE, 1, MID, 2800 + i * 5);
+            assertTrue(ime.setSelection(MID, MID));
+            editor.onPreDraw();
+            assertEquals(0, Bridge.scroll);
+            assertEquals(0, editor.getScrollY());
+        }
+    }
+
+    @Test
+    public void explicitCaretParentRevealConvertsFractionalDensity() {
+        setField(host, "scale", 1.75f);
+        explicitCaretAfterMiddleSplitAndJoinRevealsThroughParent();
+    }
+
     @Test
     public void pasteEndIsVisible() {
         visible("paste");

@@ -191,6 +191,59 @@ public class ParagraphBackspaceTest {
         ime.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
     }
 
+    @Test
+    public void oldSelectionAfterFreshSplitCannotBlockGboardBackspace() {
+        String original = "A pasted paragraph with a wrapped last line. ".repeat(36);
+        ime.setSelection(0, editor.length());
+        ime.commitText(original, 1);
+        Document doc = new Document(getField(host, "editorLayout"));
+        Bridge.document = doc;
+        Queue.delayed = true;
+        for (int cycle = 0; cycle < 3; cycle++) {
+            for (int i = 1; i <= 16; i++) {
+                int previousCaret = editor.getSelectionEnd() + 1;
+                assertTrue(ime.commitText("\n", 1));
+                assertEquals(i, doc.previous.size());
+                caret(0);
+                // Moto with Gboard sends the selection of the just-detached
+                // Editable after the new paragraph has been bound to the view.
+                callInstanceMethod(editor, "onSelectionChanged",
+                    ClassParameter.from(int.class, previousCaret),
+                    ClassParameter.from(int.class, previousCaret));
+                Queue.drain();
+                assertEquals(0, Bridge.anchor);
+                assertEquals(0, Bridge.caret);
+            }
+            for (int i = 15; i >= 0; i--) {
+                key(KeyEvent.KEYCODE_DEL);
+                assertEquals(i, doc.previous.size());
+                caret(i == 0 ? original.length() : 0);
+            }
+            assertEquals(original, editor.getText().toString());
+            assertEquals(original, Bridge.value);
+        }
+        assertEquals(48, Bridge.backspaces);
+    }
+
+    @Test
+    public void oldSelectionInsideTheNewParagraphIsAlsoStale() {
+        ime.setSelection(0, editor.length());
+        ime.commitText("a longer suffix", 1);
+        ime.setSelection(1, 1);
+        Document doc = new Document(getField(host, "editorLayout"));
+        Bridge.document = doc;
+        assertTrue(ime.commitText("\n", 1));
+        caret(0);
+        callInstanceMethod(editor, "onSelectionChanged", ClassParameter.from(int.class, 2),
+            ClassParameter.from(int.class, 2));
+        key(KeyEvent.KEYCODE_DEL);
+        assertTrue(doc.previous.isEmpty());
+        assertEquals("a longer suffix", editor.getText().toString());
+        caret(1);
+        assertTrue(ime.setSelection(2, 2));
+        assertEquals(2, Bridge.caret);
+    }
+
     private enum Enter { KEY, COMMIT, ACTION, BATCH, SAME_FIELD }
 
     private void cycles(Enter path) {

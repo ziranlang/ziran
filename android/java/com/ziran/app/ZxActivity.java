@@ -1762,6 +1762,7 @@ public class ZxActivity extends ResultActivity {
         if (editor == null) {
             editor = new EditText(this) {
                 private boolean revealInsertion;
+                private int revealAnchor = -1, revealCaret = -1;
 
                 @Override
                 public InputConnection onCreateInputConnection(EditorInfo info) {
@@ -1836,8 +1837,18 @@ public class ZxActivity extends ResultActivity {
 
                 @Override
                 protected void onSelectionChanged(int start, int end) {
+                    // A newline commit can replace the Editable during Android's
+                    // batch. Its old selection callback can arrive after the new
+                    // paragraph is focused, even when both use this same view.
+                    if (editor == this
+                        && (start != getSelectionStart() || end != getSelectionEnd()))
+                        return;
                     super.onSelectionChanged(start, end);
-                    revealInsertion = true;
+                    if (start != revealAnchor || end != revealCaret) {
+                        revealInsertion = true;
+                        revealAnchor = start;
+                        revealCaret = end;
+                    }
                     if (editor == this) {
                         updateSelectionColor();
                         if (!updating && started && textChangeDepth == 0 && start >= 0
@@ -1856,17 +1867,17 @@ public class ZxActivity extends ResultActivity {
                 @Override
                 public boolean onPreDraw() {
                     boolean ready = super.onPreDraw();
+                    android.text.Layout layout = getLayout();
                     // A pan or a parent scroll alone must not move the text back.
                     // A content-sized block moves with its parent. A previous
                     // smaller layout may still have an internal scroll offset.
+                    boolean contentFits = layout != null
+                        && layout.getHeight() <= getHeight() - getCompoundPaddingTop()
+                                - getCompoundPaddingBottom();
                     if ((getInputType() & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
-                        && getLayout() != null
-                        && getLayout().getHeight() <= getHeight()
-                                - getCompoundPaddingTop()
-                                - getCompoundPaddingBottom()) {
+                        && contentFits) {
                         if (getScrollY() != 0)
                             scrollTo(getScrollX(), 0);
-                        revealInsertion = false;
                     }
                     if (!revealInsertion)
                         return ready;
@@ -1874,7 +1885,6 @@ public class ZxActivity extends ResultActivity {
                     // TextView reveals the insertion line against its full height.
                     // A scroll container can leave only part of that area visible.
                     Rect clip = getClipBounds();
-                    android.text.Layout layout = getLayout();
                     int caret = getSelectionEnd();
                     if (isFocused() && caret >= 0 && caret == getSelectionStart()
                         && layout != null && clip != null && !clip.isEmpty()
@@ -1885,10 +1895,26 @@ public class ZxActivity extends ResultActivity {
                         int top = layout.getLineTop(line) + getExtendedPaddingTop();
                         int bottom =
                             layout.getLineBottom(line) + getExtendedPaddingTop();
-                        int y = Math.min(Math.max(0, top - clip.top),
-                            Math.max(getScrollY(), bottom - clip.bottom));
-                        if (y != getScrollY())
-                            scrollTo(getScrollX(), y);
+                        if (contentFits) {
+                            // A content-sized field has no internal scroll range.
+                            // Reveal the measured line through its ZX parent,
+                            // without measuring or laying out the text again.
+                            int delta = top < clip.top
+                                ? top - clip.top
+                                : Math.max(0, bottom - clip.bottom);
+                            int pixels = delta < 0 ? (int) Math.floor(delta / scale)
+                                                   : (int) Math.ceil(delta / scale);
+                            if (pixels != 0)
+                                CheckedRuntime.post(() -> {
+                                    runtimeEditorScroll(pixels);
+                                    view.frames.request(true);
+                                });
+                        } else {
+                            int y = Math.min(Math.max(0, top - clip.top),
+                                Math.max(getScrollY(), bottom - clip.bottom));
+                            if (y != getScrollY())
+                                scrollTo(getScrollX(), y);
+                        }
                     }
                     return ready;
                 }

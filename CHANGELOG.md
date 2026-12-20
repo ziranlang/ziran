@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Keep the caret visible and discard stale Android selection callbacks when
+  splitting or joining paragraphs. Reuse unchanged wrapped rows while typing
+  and focus tall fields directly when activated through accessibility.
+
 - Correct the SDK repository map and restore the conformance test link to
   the pinned ZX01 specification.
 
@@ -10,6 +14,13 @@
   reusable page selection helper in the print module.
 
 - Publish the portable JavaScript Math and Object adapters as an explicit SDK package. Preserve compiler-defined namespace order, reject retired Object selectors across readers, and share typed numeric primitives across native and web execution. Add six-frontend examples and saved-image adapter, realm, linkage and numerical checks; retain the outstanding runtime policy debt. Integrate the Java frontend parser archive in the native compiler build.
+
+- Load packaged Android ZX images directly from the asset buffer, removing the
+  host's full-image allocation and read copy while preserving eager validation
+  of every function before native binding. Add opt-in startup phase timing.
+
+- Render scene textures larger than GPU limits as full-resolution tiles, preserving
+  linear filtering, clipping and paint order, including long Android text masks.
 
 - Remove the unused legacy Shovey download from the public website.
 

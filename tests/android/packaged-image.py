@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Focused packaged-host check. Build libzx.a and ziran-compile first; no APK."""
+from pathlib import Path
+import argparse
+import os
+import re
+import struct
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def run(*args, success=True):
+    result = subprocess.run([str(arg) for arg in args], cwd=ROOT,
+                            capture_output=True, text=True, timeout=180)
+    assert (result.returncode == 0) == success, (
+        args, result.returncode, result.stdout[-3000:], result.stderr[-3000:])
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--ndk', type=Path, help='Also compile the complete host with this NDK')
+    args = parser.parse_args()
+    host = (ROOT / 'src/platform/android/zx_host.c').read_text()
+    helper = re.search(r'static void load_packaged_image\(.*?\n}', host, re.S).group()
+    assert 'AAsset_read' not in helper and 'malloc(' not in helper
+    assert 'zx_load_resident' not in helper and 'trusted' not in helper
+    with tempfile.TemporaryDirectory(prefix='ziran-packaged-image-') as scratch:
+        work = Path(scratch)
+        (work / 'packaged-image-helper.h').write_text(helper)
+        source = work / 'probe.ts'
+        source.write_text('export function probe(): number { return 43; }\n')
+        image, ir, obj, consumer = (work / name for name in
+                                   ('probe.zx', 'probe.ll', 'probe.o', 'consumer'))
+        run('build/ziran-compile', 'build', source, '-o', image)
+        run('build/ziran-compile', 'emit-native', image, '-o', ir)
+        run(os.environ.get('CLANG', 'clang'), '-c', '-O1', ir, '-o', obj)
+        run(os.environ.get('CC', 'cc'), '-std=gnu11', '-O1', '-Isrc', '-Isrc/zx',
+            '-I' + str(work), 'tests/android/packaged-image.c', 'src/zx/compiled.c',
+            'src/zx/context.c', obj, 'build/libzx.a', '-lm', '-o', consumer)
+        print(run(consumer, image, 'valid').stdout.strip())
+        for mode in ('missing', 'short', 'large', 'null'):
+            result = run(consumer, image, mode, success=False)
+            assert 'ZX asset' in result.stderr or 'app.zx asset' in result.stderr
+        data = image.read_bytes()
+        # Append a MIME text and blob without changing existing table indices.
+        # The eager loader must copy this resource before the asset is unmapped.
+        resources = int(run(consumer, image, 'layout').stdout)
+        texts = struct.unpack_from('<I', data, 16)[0]
+        at = 20
+        for _ in range(texts):
+            length = struct.unpack_from('<I', data, at)[0]
+            at += 4 + ((length * 2 + 3) & ~3)
+        assert struct.unpack_from('<I', data, at)[0] == 0
+        mime = 'application/octet-stream'.encode('utf-16le')
+        text = struct.pack('<I', len(mime) // 2) + mime
+        text += bytes((-len(text)) % 4)
+        blob = struct.pack('<II', 1, 5) + b'asset' + bytes(3)
+        resource = struct.pack('<III', 1, texts, 0)
+        augmented = (data[:16] + struct.pack('<I', texts + 1) + data[20:at] +
+                     text + blob + data[at + 4:resources] + resource + data[resources + 4:])
+        augmented = augmented[:8] + struct.pack('<I', len(augmented)) + augmented[12:]
+        resource_image = work / 'resource.zx'
+        resource_image.write_bytes(augmented)
+        run(consumer, resource_image, 'resource')
+        # Corrupt an instruction in the non-initializer probe body. Finding
+        # the constant 43's wire instruction keeps this independent of tables.
+        literal = struct.pack('<d', 43.0)
+        offset = data.index(literal)
+        # The immediate belongs to a const.f64 frame. Corrupt its
+        # opcode, preserving all framing and keeping it on the cold path.
+        header = offset - 4
+        bad = bytearray(data)
+        bad[header] = 255
+        broken = work / 'cold-invalid.zx'
+        broken.write_bytes(bad)
+        # Demonstrate why the resident path cannot replace full validation:
+        # the same invalid cold body is accepted until its first invocation.
+        run(consumer, broken, 'resident-check')
+        result = run(consumer, broken, 'valid', success=False)
+        assert 'ZX01' in result.stderr
+        for name, offset, value in (('magic', 0, 0), ('revision', 4, 99),
+                                    ('length', 8, len(data) + 4), ('flags', 12, 1)):
+            broken.write_bytes(data[:offset] + struct.pack('<I', value) + data[offset + 4:])
+            result = run(consumer, broken, 'valid', success=False)
+            assert 'ZX01' in result.stderr
+        print('PASS packaged failures: missing/short/oversize/null buffer, malformed headers and cold body')
+        print('PASS resource payload and MIME survive asset close')
+        if args.ndk:
+            tools = args.ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
+            for target in ('aarch64-linux-android21', 'armv7a-linux-androideabi21'):
+                for mode, defines in (
+                        ('packaged', ['-DZIRAN_NATIVE']),
+                        ('timed', ['-DZIRAN_NATIVE', '-DZIRAN_ANDROID_STARTUP_TIMING=1']),
+                        ('runner', ['-DZIRAN_ANDROID_RUNNER', '-DZIRAN_ANDROID_STARTUP_TIMING=1'])):
+                    native = work / (target + '-' + mode + '.o')
+                    run(tools / (target + '-clang'), '-std=gnu11', '-O1',
+                        '-Isrc', '-Isrc/zx', '-Imodules/host', *defines,
+                        '-c', 'src/platform/android/zx_host.c', '-o', native)
+                    symbols = run(tools / 'llvm-nm', '-u', native).stdout
+                    assert ('__android_log_print' in symbols) == (mode == 'timed')
+                    assert ('clock_gettime' in symbols) == (mode == 'timed')
+            print('PASS NDK API 21 ARM64/ARMv7: packaged, timed, runner objects; timing absent when disabled')
+
+
+if __name__ == '__main__':
+    main()

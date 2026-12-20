@@ -50,6 +50,8 @@ function Editor() {
       />
       <p id="events">{events.value}</p>
       <p id="saved">{saved.value}</p>
+      <textarea id="tall" style="height:1200px" value="Long entry" />
+      <textarea id="disabled" disabled value="Disabled" />
     </main>
   );
 }

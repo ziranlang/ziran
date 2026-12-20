@@ -173,7 +173,27 @@ public class ZxActivity extends ResultActivity {
     private native boolean runtimeKey(
         int key, String text, int modifiers, boolean editing);
     private boolean nativeKey(int key, String text, int modifiers, boolean editing) {
-        return CheckedRuntime.call(() -> runtimeKey(key, text, modifiers, editing));
+        if (!editing || key != KeyInput.ENTER)
+            return CheckedRuntime.call(() -> runtimeKey(key, text, modifiers, editing));
+        int revision = editorRevision + 1;
+        AtomicReference<String[]> next = new AtomicReference<>();
+        boolean handled = CheckedRuntime.call(() -> {
+            if (!runtimeKey(key, text, modifiers, true))
+                return false;
+            next.set(afterLineBreak(revision));
+            return true;
+        });
+        if (handled) {
+            editorRevision = revision;
+            applyEditor(next.get(), revision);
+        }
+        return handled;
+    }
+
+    private String[] afterLineBreak(int revision) {
+        textRevision = revision;
+        view.frames.request(true);
+        return runtimeInput();
     }
     private native void runtimeFinishKey();
     private void nativeFinishKey() {
@@ -224,6 +244,18 @@ public class ZxActivity extends ResultActivity {
     private TextPost textPost;
     private void nativeText(String value, int anchor, int caret) {
         int revision = editorRevision;
+        // A newline can split a rich field. Drain earlier edits and bind the
+        // new field before another IME commit can send the previous block again.
+        if (editorLineBreak) {
+            editorLineBreak = false;
+            String[] input = CheckedRuntime.call(() -> {
+                runtimeText(value, anchor, caret);
+                return afterLineBreak(revision);
+            });
+            if (input != null && !focused.equals(input[0]))
+                applyEditor(input, revision);
+            return;
+        }
         TextPost post = textPost;
         synchronized (CheckedRuntime.class) {
             if (post != null && post.sequence == CheckedRuntime.posted()
@@ -235,7 +267,7 @@ public class ZxActivity extends ResultActivity {
         post.sequence = CheckedRuntime.post(post);
         textPost = post;
     }
-    private boolean editorBatch, editorBatchText, editorBatchSelection;
+    private boolean editorBatch, editorBatchText, editorBatchSelection, editorLineBreak;
     private void flushEditor() {
         boolean text = editorBatchText, selection = editorBatchSelection;
         editorBatchText = editorBatchSelection = false;
@@ -1648,7 +1680,8 @@ public class ZxActivity extends ResultActivity {
                 editor = null;
                 editorLayout = null;
                 editorRuns.clear();
-                editorBatch = editorBatchText = editorBatchSelection = false;
+                editorBatch = editorBatchText = editorBatchSelection = editorLineBreak =
+                    false;
                 editorSelectionSpan = null;
                 configuredType = -1;
                 maximumLength = -2;
@@ -1758,6 +1791,12 @@ public class ZxActivity extends ResultActivity {
                 }
                 public void onTextChanged(
                     CharSequence s, int start, int before, int count) {
+                    if (!updating && started && count > 0 && count <= 2) {
+                        char c = s.charAt(start);
+                        editorLineBreak |= count == 1
+                            ? c == '\n' || c == '\r'
+                            : c == '\r' && s.charAt(start + 1) == '\n';
+                    }
                 }
                 public void afterTextChanged(Editable e) {
                     if (--textChangeDepth > 0 || editor == null

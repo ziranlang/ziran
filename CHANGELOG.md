@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep trailing spaces on the current line and move Android input to the new
+  paragraph before accepting another edit after Enter.
+
 - Use the table sequence border for Lua `#` and array arguments. This fixes
   Shovey exiting while loading the board on Android.
 

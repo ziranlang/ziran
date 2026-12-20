@@ -101,7 +101,7 @@ static void layout_lines(TextLayout *layout, int width, TextBreakMode mode) {
   for (;;) {
     int line_width = width - (layout->count ? 0 : layout->first_advance);
     size_t at = start, boundary = start;
-    int wrapped = 0;
+    int wrapped = 0, has_word = 0;
     /* Preformatted rows are already broken by the producer. Avoid shaping
      * growing prefixes to find wrap points that cannot be used. */
     if (mode == TEXT_HARD_BREAKS) {
@@ -109,7 +109,11 @@ static void layout_lines(TextLayout *layout, int width, TextBreakMode mode) {
     }
     while (at < layout->length && text[at] != '\n' && text[at] != '\r') {
       size_t end = next_point(text, at);
-      if (at > start && text_layout_width(layout, start, end) > line_width) {
+      /* Spaces after a fitted word stay on its row. Rewinding to the previous
+       * boundary here makes Space move a whole word before Enter splits it.
+       * Keep the bytes for selection and wrap at the next printable glyph. */
+      int trailing = has_word && text[at] == ' ';
+      if (!trailing && at > start && text_layout_width(layout, start, end) > line_width) {
         if (boundary > start) {
           at = boundary;
         }
@@ -118,6 +122,8 @@ static void layout_lines(TextLayout *layout, int width, TextBreakMode mode) {
       }
       if (text[at] == ' ' || text[at] == '\t') {
         boundary = end;
+      } else {
+        has_word = 1;
       }
       at = end;
     }

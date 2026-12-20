@@ -6,13 +6,17 @@ import static org.robolectric.util.ReflectionHelpers.*;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.Layout;
+import android.view.KeyEvent;
 import android.view.View.MeasureSpec;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.concurrent.Callable;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -36,17 +40,36 @@ public class LongEditorTest {
     private EditText editor;
     private InputConnection ime;
 
-    // Run posted edits synchronously and intercept only the JNI boundary. The
-    // test delivers the corresponding scene frames independently of edits.
+    // Control runtime delivery independently from the framework input connection.
+    // Only the JNI boundary and its dispatcher are replaced.
     @Implements(value = CheckedRuntime.class, isInAndroidSdk = false)
     public static class Queue {
         @Implementation
         protected static void __staticInitializer__() {
         }
+        static long sequence;
+        static boolean delayed;
+        static final ArrayDeque<Runnable> pending = new ArrayDeque<>();
+        @Implementation
+        protected static long posted() {
+            return sequence;
+        }
         @Implementation
         protected static long post(Runnable task) {
-            task.run();
-            return 1;
+            if (delayed)
+                pending.add(task);
+            else
+                task.run();
+            return ++sequence;
+        }
+        static void drain() {
+            while (!pending.isEmpty())
+                pending.remove().run();
+        }
+        @Implementation
+        protected static <T> T call(Callable<T> task) throws Exception {
+            drain();
+            return task.call();
         }
     }
 
@@ -54,8 +77,20 @@ public class LongEditorTest {
     public static class Bridge extends ShadowActivity {
         static int anchor, caret;
         static String value;
+        static String[] nextField;
+        @Implementation
+        protected boolean runtimeKey(
+            int key, String text, int modifiers, boolean editing) {
+            return editing && key == KeyInput.ENTER;
+        }
+        static final ArrayList<String> edits = new ArrayList<>();
+        @Implementation
+        protected String[] runtimeInput() {
+            return nextField;
+        }
         @Implementation
         protected void runtimeText(String text, int start, int end) {
+            edits.add(text);
             value = text;
             runtimeSelection(start, end);
         }
@@ -96,6 +131,14 @@ public class LongEditorTest {
 
     private void frame(String id, String text, int token, int caret, int revision,
         int clipTop, int y, int height) {
+        String[] in = field(id, text, token, caret, clipTop, y, height);
+        callInstanceMethod(host, "syncEditor", ClassParameter.from(String[].class, in),
+            ClassParameter.from(int.class, revision));
+        editor = getField(host, "editor");
+    }
+
+    private String[] field(
+        String id, String text, int token, int caret, int clipTop, int y, int height) {
         String[] in = new String[41];
         Arrays.fill(in, "0");
         in[0] = id;
@@ -114,9 +157,7 @@ public class LongEditorTest {
         in[33] = Integer.toString(token);
         in[34] = "-1";
         in[36] = in[37] = Integer.toString(caret);
-        callInstanceMethod(host, "syncEditor", ClassParameter.from(String[].class, in),
-            ClassParameter.from(int.class, revision));
-        editor = getField(host, "editor");
+        return in;
     }
 
     private void layout() {
@@ -141,6 +182,9 @@ public class LongEditorTest {
 
     @Before
     public void paste() {
+        Queue.delayed = false;
+        Bridge.nextField = null;
+        Bridge.edits.clear();
         host = Robolectric.buildActivity(Host.class).create().get();
         frame("diary-entry-text", "", 0, 0, 0, 0);
         layout();
@@ -228,5 +272,96 @@ public class LongEditorTest {
     @Test
     public void pasteEndIsVisible() {
         visible("paste");
+    }
+
+    @Test
+    public void typingAndSpaceAtSoftWrap() {
+        String words = "the quiet morning over the hills ".repeat(55);
+        ime.setSelection(0, editor.length());
+        ime.commitText(words, 1);
+        layout();
+        int at = editor.getLayout().getLineEnd(19) - 1;
+        ime.setSelection(at, at);
+        layout();
+        int line = editor.getLayout().getLineForOffset(at);
+        editor.scrollTo(0, editor.getLayout().getLineBottom(line) - 180);
+        String expected = words;
+        for (String key :
+            new String[] {" ", "t", "h", "e", " ", "n", "e", "w", " ", "\n"}) {
+            int before = editor.getLayout().getLineForOffset(at);
+            int scroll = editor.getScrollY();
+            expected = expected.substring(0, at) + key + expected.substring(at);
+            ime.commitText(key, 1);
+            at++;
+            assertEquals(expected, Bridge.value);
+            assertEquals(at, Bridge.caret);
+            visible(key.equals(" ") ? "Space" : key.equals("\n") ? "Enter" : key);
+            assertTrue(Math.abs(editor.getLayout().getLineForOffset(at) - before) <= 1);
+            assertTrue(Math.abs(editor.getScrollY() - scroll) <= 26);
+        }
+    }
+
+    private void rapidSplit(boolean delayed) {
+        ime.setSelection(MID, MID);
+        String prefix = PASTE.substring(0, MID), tail = PASTE.substring(MID);
+        Bridge.nextField = field("diary-entry-text-block-1", tail, 1, 0, 0, 358, 26);
+        Bridge.edits.clear();
+        Queue.delayed = delayed;
+        ime.commitText("x", 1);
+        ime.commitText("\n", 1);
+        ime.commitText(" ", 1);
+        ime.commitText("a", 1);
+        Queue.drain();
+        System.out.printf("delayed=%s posted lengths=%s caret=%d%n", delayed,
+            Bridge.edits.stream().map(String::length).toList(), Bridge.caret);
+        assertTrue(Bridge.edits.contains(prefix + "x\n" + tail));
+        assertEquals(" a" + tail, Bridge.value);
+        assertEquals(2, Bridge.caret);
+        assertEquals(Bridge.value, editor.getText().toString());
+    }
+    @Test
+    public void typingBeforeSplitFrame() {
+        rapidSplit(false);
+    }
+    @Test
+    public void typingBeforeRuntimeDrains() {
+        rapidSplit(true);
+    }
+
+    @Test
+    public void handledEnterAndImmediateSpace() {
+        ime.setSelection(MID, MID);
+        int old = revision();
+        Bridge.nextField =
+            field("diary-entry-text-block-1", PASTE.substring(MID), 1, 0, 0, 358, 26);
+        assertTrue(host.dispatchKeyEvent(
+            new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER)));
+        frame("diary-entry-text", PASTE, 0, MID, old, 0);
+        ime.commitText(" ", 1);
+        assertEquals(1, Bridge.caret);
+        assertEquals(" " + PASTE.substring(MID), Bridge.value);
+    }
+
+    @Test
+    public void trailingSpaceAtMeasuredWidth() {
+        String text = "the quiet morning over the hills and into the evening";
+        int width = host.measure(text, 15, 0, 0);
+        String[] f = field("diary-entry-text", text, 1, text.length(), 0, 0, 180);
+        f[6] = f[28] = Integer.toString(width);
+        callInstanceMethod(host, "syncEditor", ClassParameter.from(String[].class, f),
+            ClassParameter.from(int.class, revision()));
+        layout();
+        int before = editor.getLayout().getLineCount();
+        assertEquals(1, before);
+        assertTrue(host.measure(text + " ", 15, 0, 0) > width);
+        ime.commitText(" ", 1);
+        layout();
+        System.out.printf(
+            "trailing Space measured width=%d withSpace=%d lines=%d -> %d caret=%d%n",
+            width, host.measure(text + " ", 15, 0, 0), before,
+            editor.getLayout().getLineCount(), editor.getSelectionEnd());
+        assertEquals(text + " ", Bridge.value);
+        assertEquals(text.length() + 1, editor.getSelectionEnd());
+        assertEquals(before, editor.getLayout().getLineCount());
     }
 }

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Pass swipes from focused Android fields to their scrolling parent at the
+  field edge. Measure styled input with the same fonts used for drawing.
+
 - Keep trailing spaces on the current line and move Android input to the new
   paragraph before accepting another edit after Enter.
 

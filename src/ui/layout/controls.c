@@ -216,10 +216,13 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   if (st->field_sizing && !fixed_h && select_tag(n, "textarea")) {
     const char *value = select_string(n, SEM_VALUE);
     TextLayout text;
-    text_layout_init(&text, value, iw - pl - pr - 2 * border, 1,
-                     (TextFont){font, size, weight, italic, st->letter_spacing});
+    TextFont face = {font, size, weight, italic, st->letter_spacing};
+    RichTextRuns rich = rich_text_runs(b, n, value, face, color);
+    text_layout_init_runs(&text, value, iw - pl - pr - 2 * border, 1, face,
+                          rich.items, rich.count);
     lines = text.count > 0 ? (int)text.count : 1;
     text_layout_dispose(&text);
+    free(rich.items);
   }
   int ih = layout_limit_height(st, fixed_h ? fixed_h : line * lines + pt + pb, edges_y);
   const SemAttr *val = NULL;

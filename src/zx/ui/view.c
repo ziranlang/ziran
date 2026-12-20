@@ -634,6 +634,19 @@ static void scroll_target(int hit, int x, int y, int px, int py, int handled) {
   }
 }
 
+/* The system editor owns this gesture, so the scene pointer may still be
+ * over a different pane. Resolve the focused node after any deferred edit
+ * has laid out and revealed its caret, before applying the user's drag. */
+void zx_ui_scroll_input(int pixels) {
+  if (zx_ui.editor_refresh_at) {
+    zx_ui_update();
+  }
+  Node *input = zx_ui_input_node();
+  if (input) {
+    scroll_target((int)(input - zx_ui.bundle->node), 0, pixels, input->x, input->y, 0);
+  }
+}
+
 void zx_ui_scroll_delta(int x, int y) {
   if (select_scroll(&zx_ui.dropdown, y)) {
     zx_ui_update();

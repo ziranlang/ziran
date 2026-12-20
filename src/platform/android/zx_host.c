@@ -1044,6 +1044,14 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeSelection(JNIEnv *en
   zx_ui_selection((int)anchor, (int)caret);
 }
 
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeEditorScroll(
+    JNIEnv *env, jobject self, jint pixels) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  zx_ui_scroll_input(pixels);
+}
+
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeScroll(JNIEnv *env,
                                                                    jobject self, jint x,
                                                                    jint y) {

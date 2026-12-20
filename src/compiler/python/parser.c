@@ -95,6 +95,11 @@ static const char grammar[] =
     "                node = '\"' + node + '\"'\n"
     "            elif type(node) is str:\n"
     "                from _json import encode_basestring_ascii\n"
+    /* Quote explicit high surrogates before JSON expands supplementary scalars.
+     * U+FFFF outside this two-unit token is always literal. */
+    "                if not node.isascii():\n"
+    "                    node = ''.join(c + chr(0xffff) if 0xd800 <= ord(c) <= 0xdbff "
+    "else c for c in node)\n"
     "                node = encode_basestring_ascii(node)\n"
     "            elif type(node) is float and -1e999 < node < 1e999:\n"
     "                node = repr(node)\n"
@@ -3631,6 +3636,8 @@ static size_t link_intrinsics(Python *p) {
                       {"$patterns", "python-pathlib/fnmatch.c"},
                       {"$schedHeap", "python-collections/heapq.c"},
                       {"$sliceAPI", "python/slices.c"},
+                      {"$stringAPI", "python/string_methods.c"},
+                      {"$textCase", "text/casing.c"},
                       {"$binaryStruct", "python-struct/struct.c"},
                       {"$stats", "python-statistics/statistics.c"},
                       {"$system", "python/system.c"},

@@ -1,5 +1,22 @@
 """Observable module operations rendered into each frontend, not a demo bridge."""
 CASES = {
+    'string_methods.c': [
+        ('high = m.character(55296)', None),
+        ('low = m.character(56320)', None),
+        ('m.ordinal(high)', 55296), ('m.ordinal(low)', 56320),
+        ('m.ordinal(m.character(65536))', 65536),
+        ('m.compare(high, m.character(65536))', -1),
+        ('m.scalarLength("😀a")', 2),
+        ('m.compare("😀", "Ａ")', 1),
+        ('points = m.characters("😀b")', None),
+        ('points[0]', '😀'), ('points[1]', 'b'),
+        ('m.method(" \\u001ca\\u2000 ", "strip", [])', 'a'),
+        ('parts = m.method(" a  b c ", "split", [None, 1])', None),
+        ('parts[0]', 'a'), ('parts[1]', 'b c '),
+        ('m.method("😀abc", "find", ["b", 1])', 2),
+        ('m.method("😀abc", "startswith", ["a", 1])', True),
+        ('m.method("😀abc", "endswith", ["bc"])', True),
+    ],
     'opcode.c': [
         ('m.is_valid(83)', True), ('m.is_valid(1000)', False),
         ('m.has_const(83)', True), ('m.has_arg(83)', True),

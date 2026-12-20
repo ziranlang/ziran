@@ -2029,15 +2029,6 @@ export class Runtime {
         const [range, start, stop, step] = args;
         return callee(range(start, stop, step));
       }
-      case GUARD.TEXT_CHAIN: {
-        let receiver = args[0];
-        for (let i = 1; i + 1 < args.length; i++) {
-          receiver = callee(receiver, args[i]);
-        }
-        return receiver;
-      }
-      case GUARD.MEMBER:
-        return callee(...args.slice(0, -1));
       case GUARD.ITER_VALUE:
         // The browser has no native dense-iterator state to consume.
         return undefined;

@@ -21,6 +21,7 @@ def inventory():
     table = parser.split('static const char *stdlib_module(', 1)[1].split('for (size_t i', 1)[0]
     entries = re.findall(r'\{"([^"\\]+)", "([^"\\]+)"\}', table)
     entries.extend([('builtins.buffers', 'python/buffers.c'), ('builtins.io', 'python/builtin_io.c'), ('builtins.exceptions', 'python/exceptions.c'), ('builtins.slices', 'python/slices.c'), ('builtins.descriptors', 'python/descriptors.c'), ('builtins.dictionary', 'python/dictionary.c'), ('builtins.floats', 'python/floats.c'), ('builtins.system', 'python/system.c')])
+    entries.append(('builtins.string_methods', 'python/string_methods.c'))
     result = []
     for name, source in entries:
         package = json.loads((ROOT / 'modules' / source.split('/')[0] / 'zx-package.json').read_text())
@@ -56,7 +57,14 @@ def literal(x, lang):
             part += char
         parts.append(json.dumps(part, ensure_ascii=False))
         return '(' + ' + '.join(parts) + ')'
-    return json.dumps(x, ensure_ascii=False)
+    text = json.dumps(x, ensure_ascii=False)
+    if isinstance(x, str) and lang in ('c99', 'lua'):
+        # JSON's control-code Unicode escapes are not C99 or Lua literals.
+        # Three digits also prevent a following digit from joining the escape.
+        text = re.sub(r'\\u00([01][0-9a-f])',
+                      lambda match: '\\' + format(int(match[1], 16),
+                                                 '03o' if lang == 'c99' else '03d'), text)
+    return text
 
 
 def render(node, lang):
@@ -254,8 +262,7 @@ def generate():
         bridge = ['#include <zx.h>', 'static void zx_module_init(void) {', 'Value api = zx_object();']
         for export in exports:
             bridge.append(f'zx_set(api, "{export}", zx_import("{PREFIX}{entry["source"]}", "{export}"));')
-        signature = '{ ' + '; '.join(e + ': any' for e in exports) + ' }'
-        bridge.extend([f'zxv_export("Library", api, {json.dumps(signature)});', '}'])
+        bridge.extend(['zxv_export("Library", api);', '}'])
         if Path(entry['source']).name == 'pil.c':
             bridge = ['#include <zx.h>', 'static void zx_module_init(void) {', f'Value image = zx_import("{PREFIX}{entry["source"]}", "Image");', 'Value api = zx_props("create", zx_get(image, "new"));', 'zxv_export("Library", zx_props("Image", api), "{ Image: { create(...args: any[]): any } }");', '}']
         (folder / 'binding.c').write_text('\n'.join(bridge) + '\n')
@@ -268,7 +275,7 @@ def generate():
             path = PREFIX + entry['source']
             if lang == 'python':
                 text = '# ' + provenance + '\nimport ' + ('builtins' if entry['module'].startswith('builtins.') else entry['module']) + ' as m\nimport tkinter as tk\n\ndef add(a, b):\n    return a + b\n\n' + code + '\n'
-                if entry['module'] in ('builtins.dictionary', 'builtins.system'):
+                if entry['module'] in ('builtins.dictionary', 'builtins.system', 'builtins.string_methods'):
                     text = text.replace('import builtins as m', 'from binding import Library as m')
                 filename = 'main.py'
             elif lang in ('ts', 'js'):

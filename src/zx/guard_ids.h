@@ -32,11 +32,8 @@ enum {
   ZX_GUARD_RANGE_SUM,
   ZX_GUARD_MAP_GET,
   ZX_GUARD_MAP_GET_DEFAULT,
-  ZX_GUARD_MEMBER,
-  ZX_GUARD_INT,
-  ZX_GUARD_TEXT,
-  ZX_GUARD_TEXT_CHAIN,
-  ZX_GUARD_BIT_AND,
+  /* 26..29 are retired Python method/conversion selectors. */
+  ZX_GUARD_BIT_AND = 30,
   ZX_GUARD_BIT_OR,
   ZX_GUARD_BIT_XOR,
   ZX_GUARD_LEFT_SHIFT,
@@ -46,7 +43,7 @@ enum {
 };
 
 static inline int zx_guard_unary(unsigned op) {
-  return op == ZX_GUARD_INT || op == ZX_GUARD_FLOAT || op == ZX_GUARD_ABS;
+  return op == ZX_GUARD_FLOAT || op == ZX_GUARD_ABS;
 }
 
 static inline int zx_guard_bits(unsigned op) {
@@ -57,5 +54,4 @@ static inline int zx_guard_comparison(unsigned op) {
   return op >= ZX_GUARD_EQ && op <= ZX_GUARD_GE;
 }
 
-enum { ZX_TEXT_CHAIN_LIMIT = 8 };
 #endif

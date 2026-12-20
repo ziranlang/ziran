@@ -20,27 +20,6 @@ static inline ZxHeap *zx_trace_container(const ZxFrame *frame, ZxValue **extra,
 }
 
 #ifdef ZX_TRACE_LLVM
-/* Parsing a prefix has no visible effects. Unsupported input ends it before
-   any later row is observed. Numeric values in map slots stay live. */
-static unsigned zx_loop_rows(const ZxLoopCode *code, ZxTraceProjection projection,
-                             ZxHeap *target, const ZxHeap *source, size_t cursor,
-                             ZxValue **slots) {
-  ZxTraceRow rows[ZX_TRACE_ROWS] = {0};
-  double *numbers = (double *)(slots + ZX_TRACE_BATCH);
-  size_t available = source->length - cursor;
-  unsigned count = 0;
-  while (count < code->lookahead && count < available) {
-    const ZxTraceRow *row =
-        zx_trace_row(rows, projection, source->items[cursor + count], target);
-    if (!row) {
-      break;
-    }
-    slots[count] = row->slot;
-    numbers[count++] = row->number;
-  }
-  return count;
-}
-
 /* Resolve addresses only. Each iteration reads the latest value, even
    after an aliased write. No call, insertion or collection can relocate
    these slots. Never prefetch keys from an array the trace can modify. */
@@ -76,8 +55,8 @@ static unsigned zx_loop_slots(const ZxLoopCode *code, ZxHeap *target,
 static inline int zx_trace_update_map(const ZxScalarTrace *t, ZxHeap *map,
                                       const ZxHeap *source, size_t cursor,
                                       unsigned limit, double *values,
-                                      ZxTraceMapSlot *slots, ZxTraceRow *rows,
-                                      ZxTraceWrite *undo, unsigned *iteration) {
+                                      ZxTraceMapSlot *slots, ZxTraceWrite *undo,
+                                      unsigned *iteration) {
   if (t->carried || t->forks || t->append || t->commit || map->type != ZX_USERDATA ||
       map->items[2].type != ZX_VOID || t->count != t->invariant + 3 ||
       t->element != ZX_TRACE_REGS + t->count - 1) {
@@ -85,20 +64,16 @@ static inline int zx_trace_update_map(const ZxScalarTrace *t, ZxHeap *map,
   }
   unsigned input = ZX_TRACE_REGS + t->invariant;
   const ZxTraceStep *pull = t->steps + t->invariant, *load = pull + 1, *op = load + 1;
-  if (t->row) {
-    if (pull->op != ZX_TRACE_ROW || load->op != ZX_TRACE_ROW_GET) {
-      return 0;
-    }
-  } else if (pull->op != ZX_TRACE_KEY_NEXT || t->key != input ||
-             (load->op != ZX_GUARD_MAP_GET && load->op != ZX_GUARD_MAP_GET_DEFAULT &&
-              load->op != ZX_GUARD_INDEX) ||
-             load->left + 1u != t->store || load->right != input) {
+  if (pull->op != ZX_TRACE_KEY_NEXT || t->key != input ||
+      (load->op != ZX_GUARD_MAP_GET && load->op != ZX_GUARD_MAP_GET_DEFAULT &&
+       load->op != ZX_GUARD_INDEX) ||
+      load->left + 1u != t->store || load->right != input) {
     return 0;
   }
   int reverse = op->right == input + 1;
   unsigned operand = reverse ? op->left : op->right;
   if (op->op > ZX_GUARD_FLOOR_MOD || (!reverse && op->left != input + 1) ||
-      operand > input || (operand == input && !t->row)) {
+      operand >= input) {
     return 0;
   }
   for (unsigned i = 0; i < t->invariant; ++i) {
@@ -107,30 +82,21 @@ static inline int zx_trace_update_map(const ZxScalarTrace *t, ZxHeap *map,
     }
     values[ZX_TRACE_REGS + i] = zx_scalar_constant(t->steps[i].bits);
   }
-  double amount = operand == input ? 0 : values[operand];
+  double amount = values[operand];
   size_t available = source->length - cursor;
   unsigned i = 0;
   for (; i < limit && i < available; ++i) {
     ZxValue key = source->items[cursor + i];
     ZxValue *slot;
-    if (t->row) {
-      const ZxTraceRow *row = zx_trace_row(rows, t->projection, key, map);
-      if (!row) {
-        break;
-      }
-      slot = row->slot;
-      if (operand == input) {
-        amount = row->number;
-      }
-    } else {
-      if (key.type != ZX_NUMBER && key.type != ZX_STRING) {
-        break;
-      }
-      slot = zx_trace_map_slot(map, key, slots);
-      if (!slot || slot->type != ZX_NUMBER) {
-        break;
-      }
+
+    if (key.type != ZX_NUMBER && key.type != ZX_STRING) {
+      break;
     }
+    slot = zx_trace_map_slot(map, key, slots);
+    if (!slot || slot->type != ZX_NUMBER) {
+      break;
+    }
+
     double current = slot->number, result;
     if (!zx_guard_number(op->op, reverse ? amount : current, reverse ? current : amount,
                          &result)) {
@@ -257,8 +223,8 @@ done:
    iteration for ordinary execution, including its debug location and locals. */
 static int zx_trace_scan(const ZxScalarTrace *t, ZxFrame *frame, ZxValue **extra,
                          const double *v) {
-  if (t->carried != 1 || t->store || t->append || t->iterator || t->row || t->commit ||
-      t->split || t->unrolled || !t->invariant || t->invariant > 2 || t->count != 8) {
+  if (t->carried != 1 || t->store || t->append || t->iterator || t->commit ||
+      t->unrolled || !t->invariant || t->invariant > 2 || t->count != 8) {
     return 0;
   }
   unsigned id = t->carry[0], base = ZX_TRACE_REGS + t->invariant;
@@ -493,13 +459,11 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       if (!llvm_loop_array_input(&output, source)) {
         return 0;
       }
-    } else if (t->store || t->row) {
+    } else if (t->store) {
       output.slots = compiler->output;
       ZxHeap *target = t->store ? zx_trace_container(frame, extra, t->store - 1) : NULL;
       output.capacity =
-          t->row ? zx_loop_rows(code, t->projection, target, state[0].heap, cursor,
-                                output.slots)
-                 : zx_loop_slots(code, target, state[0].heap, cursor, output.slots);
+          zx_loop_slots(code, target, state[0].heap, cursor, output.slots);
       if (output.capacity > mapping_limit) {
         output.capacity = mapping_limit;
       }
@@ -524,7 +488,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     unsigned completed = loop_entry(code, 0)(v, previous, &output);
     compiler->entries++;
     compiler->iterations += completed;
-    if (t->store || t->row) {
+    if (t->store) {
       /* Stop speculating far ahead of an arithmetic guard that keeps
          failing. Grow back to a full batch after successful entries. */
       if (completed < output.capacity) {
@@ -572,17 +536,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
 #endif
   ZxTraceMapSlot slots[ZX_TRACE_MAP_SLOTS];
   ZxTraceMapSlot *cache = NULL;
-  ZxTraceWords words;
-  ZxTraceRow rows[ZX_TRACE_ROWS];
-  const ZxTraceRow *row = NULL;
-  ZxHeap *row_target = NULL;
-  if (t->row) {
-    memset(rows, 0, sizeof rows);
-    if (t->store) {
-      row_target = zx_trace_container(frame, extra, t->store - 1);
-    }
-  }
-  if (!t->split && t->store && zx_trace_boxed_key(t, t->key)) {
+  if (t->store && zx_trace_boxed_key(t, t->key)) {
     memset(slots, 0, sizeof slots);
     cache = slots;
   }
@@ -599,8 +553,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
 #endif
   if (state && t->store &&
       zx_trace_update_map(t, zx_trace_container(frame, extra, t->store - 1),
-                          state[0].heap, cursor, limit, v, cache, rows, &undo,
-                          &iteration)) {
+                          state[0].heap, cursor, limit, v, cache, &undo, &iteration)) {
     goto done;
   }
   for (; iteration < limit; ++iteration) {
@@ -657,18 +610,6 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         break;
       case ZX_TRACE_NOT:
         *out = !v[s->left];
-        break;
-      case ZX_TRACE_ROW:
-        if (!state || cursor + iteration >= state[0].heap->length ||
-            !(row =
-                  zx_trace_row(rows, t->projection,
-                               state[0].heap->items[cursor + iteration], row_target))) {
-          goto done;
-        }
-        *out = row->number;
-        break;
-      case ZX_TRACE_ROW_GET:
-        *out = row->slot->number;
         break;
       case ZX_TRACE_I32:
       case ZX_TRACE_TYPED_STEP:
@@ -773,21 +714,6 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         write = s;
         break;
       }
-      case ZX_TRACE_SPLIT:
-        if (!zx_trace_words(&words, *keys[s->left - ZX_TRACE_REGS], s->bits)) {
-          goto done;
-        }
-        break;
-      case ZX_TRACE_WORD:
-        if (!(keys[i] = zx_trace_word(&words, v[s->right]))) {
-          goto done;
-        }
-        break;
-      case ZX_TRACE_INT:
-        if (!zx_plain_int(*keys[s->left - ZX_TRACE_REGS], out)) {
-          goto done;
-        }
-        break;
       case ZX_TRACE_KEY_NEXT:
         if (!state ||
             !(keys[i] = zx_trace_key_at(
@@ -856,10 +782,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         break;
       }
     }
-    if (row_target) {
-      undo = (ZxTraceWrite){row->slot, row->slot->number, NULL};
-      row->slot->number = v[t->element];
-    } else if (t->store) {
+    if (t->store) {
       ZxHeap *h = zx_trace_container(frame, extra, t->store - 1);
       if (zx_trace_boxed_key(t, t->key)
               ? !zx_trace_key_store(h, *keys[t->key - ZX_TRACE_REGS], v[t->element],

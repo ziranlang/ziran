@@ -41,29 +41,6 @@ static int python_range_guard(const SourceModule *module, const Symbol *outer,
   return !strcmp(outer->name, "$sum") ? ZX_GUARD_RANGE_SUM : 0;
 }
 
-/* Walk only calls to the same private dispatcher with literal names and
-   no further arguments. The outermost operation may return a list. */
-static unsigned python_text_chain(const SourceModule *module, const Symbol *method,
-                                  Node *call, Node **names) {
-  if (!python_private_function(module, method) || strcmp(method->name, "$method")) {
-    return 0;
-  }
-  unsigned count = 0;
-  while (count < ZX_TEXT_CHAIN_LIMIT && call->kind == N_CALL &&
-         !(call->flags & (F_CONSTRUCT | F_SPREAD)) && call->a->kind == N_NAME &&
-         frontend_resolve(call->a->symbol) == method && call->items) {
-    Node *name = call->items->next;
-    if (!name || name->next || name->kind != N_STRING || name->text_length != 5 ||
-        (memcmp(name->text, "strip", 5) && memcmp(name->text, "lower", 5) &&
-         memcmp(name->text, "upper", 5) && (count || memcmp(name->text, "split", 5)))) {
-      break;
-    }
-    names[count++] = name;
-    call = call->items;
-  }
-  return count;
-}
-
 static int python_guard(const SourceModule *module, const Symbol *symbol,
                         const Node *first, size_t count) {
   if (!python_private_function(module, symbol)) {
@@ -78,17 +55,8 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
   if (count == 2 && !strcmp(symbol->name, "$max")) {
     return ZX_GUARD_MAX;
   }
-  if (count == 2 && !strcmp(symbol->name, "$str")) {
-    return ZX_GUARD_TEXT;
-  }
-  if (count == 2 && !strcmp(symbol->name, "$int")) {
-    return ZX_GUARD_INT;
-  }
   if (count == 2 && !strcmp(symbol->name, "$abs")) {
     return ZX_GUARD_ABS;
-  }
-  if (count == 2 && !strcmp(symbol->name, "$len")) {
-    return ZX_GUARD_LENGTH;
   }
   if (count == 2 && !strcmp(symbol->name, "$bool")) {
     return ZX_GUARD_TRUTH;
@@ -108,7 +76,7 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
     if (count == 4 && name->text_length == 6 && !memcmp(name->text, "append", 6)) {
       return ZX_GUARD_APPEND;
     }
-    return ZX_GUARD_MEMBER;
+    return -1;
   }
   if (count != 4 || !first || first->kind != N_STRING) {
     return -1;

@@ -96,11 +96,11 @@ def source_files(root, inputs):
 def inspect_sources(root, inputs):
     hits, locations = Counter(), {}
     pending = list(source_files(root, inputs))
-    # Preserve the SDK spelling when the include walk resolves a linked header
+    # Preserve the SDK spelling when the include walk resolves a linked source
     # to its external source. Scan its contents once under the original path.
     linked = {
         (root / p).resolve(): p for p in sorted(pending)
-        if p.suffix == ".h" and p.parent == Path("src/zx") and (root / p).is_symlink()
+        if p.parent in {Path("src"), Path("src/zx")} and (root / p).is_symlink()
     }
     visited = set()
     while pending:

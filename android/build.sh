@@ -365,6 +365,10 @@ compile_source() {
     if [ -n "$CRYPTO_PREFIX" ]; then
         set -- "$@" "-ffile-prefix-map=$CRYPTO_PREFIX=/ziran-android-openssl"
     fi
+    if [ "$source" = src/platform/android/zx_host.c ] &&
+       [ "${ZIRAN_ANDROID_STARTUP_TIMING:-0}" = 1 ]; then
+        set -- "$@" -DZIRAN_ANDROID_STARTUP_TIMING=1
+    fi
     # NDK tracing starts at API 23. Guard the Three host’s weak imports on API 21.
     if [ "$source" = modules/three/android.c ]; then
         set -- "$@" -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ -Werror=unguarded-availability

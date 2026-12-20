@@ -1,6 +1,7 @@
 #include "renderer.h"
 #include "internal.h"
 #include <GLES3/gl3.h>
+#include <float.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -14,13 +15,20 @@ typedef struct {
 
 typedef struct {
   GLuint id;
+  float bounds[4], mapping[4];
+} Tile;
+
+typedef struct {
+  Tile *tiles;
+  size_t count;
+  int ready;
   uint64_t hash, image;
   int width, height, mask;
 } Texture;
 
 typedef struct {
   GLuint program;
-  GLint size, clips, clip_a, clip_b, clip_c;
+  GLint size, clips, clip_a, clip_b, clip_c, tile_bounds, tile_mapping;
 } Program;
 
 typedef struct {
@@ -34,7 +42,7 @@ struct GpuRenderer {
   GpuRenderHost host;
   uint64_t uploaded_id, drawn_id;
   unsigned last_target;
-  int output_w, output_h, limit;
+  int output_w, output_h, limit, texture_limit;
   Program general, simple;
   const Program *current;
   GLuint vao, buffer;
@@ -66,10 +74,17 @@ static const char *vertex_source =
     "main(){gl_Position=vec4(position.x/size.x*2.-1.,1.-position.y/"
     "size.y*2.,0.,1.);p=local;screen=position;tex=uv;tint=color;bounds=box;shape="
     "params;}";
+/* Half-open UV rectangles assign each fragment to exactly one tile. */
+#define TILE_UNIFORMS "uniform vec4 tileBounds;uniform vec4 tileMapping;"
+#define TILE_SAMPLE "texture(image,tex*tileMapping.xy+tileMapping.zw)"
+#define TILE_CLIP                                                                      \
+  "if(shape.z>.5&&(any(lessThan(tex,tileBounds.xy))||any(greaterThanEqual(tex,"        \
+  "tileBounds.zw))))discard;"
+
 static const char *fragment_source =
     "#version 300 es\nprecision highp float;\n"
     "in vec2 p;in vec2 screen;in vec2 tex;in vec4 tint;in vec4 bounds;in vec4 "
-    "shape;uniform sampler2D image;uniform int clips;uniform "
+    "shape;uniform sampler2D image;" TILE_UNIFORMS "uniform int clips;uniform "
     "vec4 clipA[16];uniform vec4 clipB[16];uniform vec4 clipC[16];out vec4 outputColor;"
     "float distanceBox(vec2 p,vec4 b,float r){vec2 "
     "q=abs(p-b.xy-b.zw*.5)-b.zw*.5+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}"
@@ -84,14 +99,15 @@ static const char *fragment_source =
     "float d=distanceBox(p,bounds,shape.x);cover*=coverage(d);if(shape.y>0.){vec4 "
     "inner=vec4(bounds.xy+shape.y,bounds.zw-2.*shape.y);if(inner.z>0.&&inner.w>0.)"
     "cover*=1.-coverage(distanceBox(p,inner,max(0.,shape.x-shape.y)));}vec4 "
-    "c=tint;if(shape.z>1.5)c*=texture(image,tex).r;else "
-    "if(shape.z>.5)c*=texture(image,tex);outputColor=c*cover;}";
+    "c=tint;if(shape.z>1.5)c*=" TILE_SAMPLE ".r;else "
+    "if(shape.z>.5)c*=" TILE_SAMPLE ";" TILE_CLIP "outputColor=c*cover;}";
 static const char *simple_source =
     "#version 300 es\nprecision highp float;\n"
-    "in vec2 tex;in vec4 tint;in vec4 shape;uniform sampler2D image;out vec4 "
+    "in vec2 tex;in vec4 tint;in vec4 shape;uniform sampler2D image;" TILE_UNIFORMS
+    "out vec4 "
     "outputColor;"
-    "void main(){vec4 c=tint;if(shape.z>1.5)c*=texture(image,tex).r;else "
-    "if(shape.z>.5)c*=texture(image,tex);outputColor=c;}";
+    "void main(){vec4 c=tint;if(shape.z>1.5)c*=" TILE_SAMPLE ".r;else "
+    "if(shape.z>.5)c*=" TILE_SAMPLE ";" TILE_CLIP "outputColor=c;}";
 
 static int fail(GpuRenderer *r, const char *s) {
   snprintf(r->error, sizeof r->error, "%s", s);
@@ -264,6 +280,8 @@ static int build(GpuRenderer *r, Program *p, GLuint vs, const char *fragment) {
     return 0;
   }
   p->size = glGetUniformLocation(p->program, "size");
+  p->tile_bounds = glGetUniformLocation(p->program, "tileBounds");
+  p->tile_mapping = glGetUniformLocation(p->program, "tileMapping");
   p->clips = glGetUniformLocation(p->program, "clips");
   p->clip_a = glGetUniformLocation(p->program, "clipA[0]");
   p->clip_b = glGetUniformLocation(p->program, "clipB[0]");
@@ -294,6 +312,7 @@ GpuRenderer *gpu_renderer_create(const GpuRenderHost *host, char *error, size_t 
   GLint texture_limit = 0, renderbuffer_limit = 0;
   glGetIntegerv(GL_MAX_TEXTURE_SIZE, &texture_limit);
   glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &renderbuffer_limit);
+  r->texture_limit = texture_limit;
   r->limit = texture_limit < renderbuffer_limit ? texture_limit : renderbuffer_limit;
   glGenVertexArrays(1, &r->vao);
   glGenBuffers(1, &r->buffer);
@@ -362,7 +381,10 @@ const char *gpu_renderer_error(const GpuRenderer *r) {
 
 static void textures_free(Texture *t, size_t n) {
   for (size_t i = 0; i < n; i++) {
-    glDeleteTextures(1, &t[i].id);
+    for (size_t j = 0; j < t[i].count; j++) {
+      glDeleteTextures(1, &t[i].tiles[j].id);
+    }
+    free(t[i].tiles);
   }
   free(t);
 }
@@ -393,13 +415,17 @@ static int upload(GpuRenderer *r, const GpuScene *s) {
   }
   for (size_t i = 0; i < s->texture_count; i++) {
     const GpuTexture *t = &s->textures[i];
-    next[i] = (Texture){0, t->hash, t->id, t->width, t->height, t->mask};
+    next[i] = (Texture){.hash = t->hash,
+                        .image = t->id,
+                        .width = t->width,
+                        .height = t->height,
+                        .mask = t->mask};
     for (size_t j = 0; j < r->texture_count; j++) {
       Texture *old = &r->textures[j];
-      if (old->id && old->image == t->id && old->hash == t->hash &&
+      if (old->ready && old->image == t->id && old->hash == t->hash &&
           old->width == t->width && old->height == t->height && old->mask == t->mask) {
-        next[i].id = old->id;
-        old->id = 0;
+        next[i] = *old;
+        memset(old, 0, sizeof *old);
         break;
       }
     }
@@ -414,26 +440,114 @@ static int upload(GpuRenderer *r, const GpuScene *s) {
   glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
   for (size_t i = 0; i < s->texture_count; i++) {
     const GpuTexture *t = &s->textures[i];
-    if (next[i].id) {
+    Texture *out = &next[i];
+    if (out->ready) {
       continue;
     }
-    if (t->width > r->limit || t->height > r->limit) {
-      return fail(r, "scene texture exceeds GPU limit");
+    if (t->width <= 0 || t->height <= 0 || r->texture_limit < 3) {
+      return fail(r, "invalid scene texture dimensions or GPU limit");
     }
-    glGenTextures(1, &next[i].id);
-    glBindTexture(GL_TEXTURE_2D, next[i].id);
-    glTexImage2D(GL_TEXTURE_2D, 0, t->mask ? GL_R8 : GL_RGBA8, t->width, t->height, 0,
-                 t->mask ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE,
-                 t->image ? t->image->pixels : t->pixels);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    int step_x = t->width > r->texture_limit ? r->texture_limit - 2 : t->width;
+    int step_y = t->height > r->texture_limit ? r->texture_limit - 2 : t->height;
+    size_t cols = 1 + (t->width - 1) / step_x;
+    size_t rows = 1 + (t->height - 1) / step_y;
+    if (cols > SIZE_MAX / rows / sizeof(Tile) ||
+        (size_t)t->width > SIZE_MAX / (size_t)t->height / (t->mask ? 1 : 4)) {
+      return fail(r, "GPU tile size overflow");
+    }
+    out->tiles = calloc(cols * rows, sizeof *out->tiles);
+    if (!out->tiles) {
+      return fail(r, "GPU tile allocation failed");
+    }
+    out->count = cols * rows;
+    const unsigned char *pixels = t->image ? t->image->pixels : t->pixels;
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, t->width);
+    /* A one-texel halo on each interior edge preserves linear filtering. */
+    for (size_t row = 0; row < rows; row++) {
+      for (size_t col = 0; col < cols; col++) {
+        int x = (int)(col * step_x), y = (int)(row * step_y);
+        int cw = t->width - x < step_x ? t->width - x : step_x;
+        int ch = t->height - y < step_y ? t->height - y : step_y;
+        int left = x > 0, top = y > 0;
+        int tw = cw + left + (cw < t->width - x);
+        int th = ch + top + (ch < t->height - y);
+        Tile *tile = &out->tiles[row * cols + col];
+        *tile = (Tile){
+            .bounds = {x ? x / (float)t->width : -FLT_MAX,
+                       y ? y / (float)t->height : -FLT_MAX,
+                       cw < t->width - x ? (x + cw) / (float)t->width : FLT_MAX,
+                       ch < t->height - y ? (y + ch) / (float)t->height : FLT_MAX},
+            .mapping = {t->width / (float)tw, t->height / (float)th,
+                        -(x - left) / (float)tw, -(y - top) / (float)th}};
+        glGenTextures(1, &tile->id);
+        glBindTexture(GL_TEXTURE_2D, tile->id);
+        glPixelStorei(GL_UNPACK_SKIP_PIXELS, x - left);
+        glPixelStorei(GL_UNPACK_SKIP_ROWS, y - top);
+        glTexImage2D(GL_TEXTURE_2D, 0, t->mask ? GL_R8 : GL_RGBA8, tw, th, 0,
+                     t->mask ? GL_RED : GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+      }
+    }
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+    glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+    if (glGetError() != GL_NO_ERROR) {
+      return fail(r, "GPU scene texture upload failed");
+    }
+    out->ready = 1;
   }
   glBindBuffer(GL_ARRAY_BUFFER, r->buffer);
   glBufferData(GL_ARRAY_BUFFER, s->vertex_count * sizeof(GpuVertex), s->vertices,
                GL_STATIC_DRAW);
   return 1;
+}
+
+static void draw_tile(GpuRenderer *r, GLuint id, const Tile *tile, int first,
+                      int count) {
+  static const Tile whole = {.bounds = {-FLT_MAX, -FLT_MAX, FLT_MAX, FLT_MAX},
+                             .mapping = {1, 1, 0, 0}};
+  if (!tile) {
+    tile = &whole;
+  }
+  glUniform4fv(r->current->tile_bounds, 1, tile->bounds);
+  glUniform4fv(r->current->tile_mapping, 1, tile->mapping);
+  glBindTexture(GL_TEXTURE_2D, id);
+  glDrawArrays(GL_TRIANGLES, first, count);
+}
+
+static void draw_texture(GpuRenderer *r, const GpuScene *s, const GpuBatch *b,
+                         const Texture *t) {
+  if (t->count == 1) {
+    draw_tile(r, t->tiles[0].id, &t->tiles[0], b->first, b->count);
+    return;
+  }
+  /* Batches mix overlapping textured and solid quads. Preserve paint order,
+   * and draw solids once even when their batch uses a tiled texture. */
+  for (int first = b->first; first < b->first + b->count; first += 6) {
+    const GpuVertex *v = &s->vertices[first];
+    if (v->params[2] <= .5f) {
+      draw_tile(r, 0, NULL, first, 6);
+      continue;
+    }
+    float lo[2] = {v->uv[0], v->uv[1]}, hi[2] = {v->uv[0], v->uv[1]};
+    for (int j = 1; j < 6; j++) {
+      for (int k = 0; k < 2; k++) {
+        lo[k] = fminf(lo[k], v[j].uv[k]);
+        hi[k] = fmaxf(hi[k], v[j].uv[k]);
+      }
+    }
+    for (size_t j = 0; j < t->count; j++) {
+      const Tile *tile = &t->tiles[j];
+      if (hi[0] < tile->bounds[0] || hi[1] < tile->bounds[1] ||
+          lo[0] >= tile->bounds[2] || lo[1] >= tile->bounds[3]) {
+        continue;
+      }
+      draw_tile(r, tile->id, tile, first, 6);
+    }
+  }
 }
 
 static int by_key(const void *a, const void *b) {
@@ -623,7 +737,7 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
   GLuint current = fbo;
   for (size_t i = 0; i < s->batch_count; i++) {
     const GpuBatch *b = &s->batches[i];
-    GLuint tex = b->texture >= 0 ? r->textures[b->texture].id : 0;
+    GLuint tex = 0;
     if (b->kind == GPU_GROUP_BEGIN) {
       if (partial && !touches(b->bounds, repair)) {
         i = (size_t)b->end;
@@ -691,8 +805,11 @@ int gpu_renderer_draw(GpuRenderer *r, const GpuScene *s, unsigned fbo, int force
       continue;
     }
     set_clips(r, b);
-    glBindTexture(GL_TEXTURE_2D, tex);
-    glDrawArrays(GL_TRIANGLES, b->first, b->count);
+    if (b->kind == GPU_DRAW && b->texture >= 0) {
+      draw_texture(r, s, b, &r->textures[b->texture]);
+    } else {
+      draw_tile(r, tex, NULL, b->first, b->count);
+    }
   }
   r->scissoring = 0;
   glDisable(GL_SCISSOR_TEST);

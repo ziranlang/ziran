@@ -91,8 +91,134 @@ int text_layout_width(TextLayout *layout, size_t start, size_t end) {
   return width;
 }
 
-static void layout_lines(TextLayout *layout, int width, TextBreakMode mode) {
+static int same_font(TextFont a, TextFont b) {
+  return a.font == b.font && a.size == b.size && a.weight == b.weight &&
+         a.italic == b.italic && a.spacing == b.spacing;
+}
+
+/* Editing one paragraph changes its whole-text cache key. Remember the exact
+ * bytes that decided each visual row instead, including the first overflowing
+ * character (often beyond a word boundary). Never retain a view or a pointer
+ * into an editor's mutable buffer. */
+enum { ROW_SLOTS = 1024, ROW_PROBES = 8, ROW_BYTES = 192 };
+
+typedef struct {
+  TextFont font;
+  int width;
+  uint32_t used;
+  unsigned char checked, end, next;
+  char bytes[ROW_BYTES];
+} WrappedRow;
+
+static WrappedRow rows[ROW_SLOTS];
+static uint32_t row_clock;
+
+/* Widths are shaped within one run. A row that needs more than one font or
+ * crosses a run boundary must go through the normal run-aware measurement. */
+static WrappedRow *find_row(const char *text, size_t available, int width,
+                            TextFont font, int *hit) {
+  uint32_t hash = (uint32_t)width;
+  for (size_t i = 0; i < 32 && i < available; i++) {
+    hash = (hash ^ (unsigned char)text[i]) * 16777619u;
+  }
+  WrappedRow *oldest = &rows[hash % ROW_SLOTS];
+  for (unsigned i = 0; i < ROW_PROBES; i++) {
+    WrappedRow *row = &rows[(hash + i) % ROW_SLOTS];
+    if (!row->checked) {
+      return row;
+    }
+    if (row->width == width && row->checked <= available &&
+        same_font(row->font, font) && !memcmp(row->bytes, text, row->checked)) {
+      row->used = ++row_clock;
+      *hit = 1;
+      return row;
+    }
+    if (row->used < oldest->used) {
+      oldest = row;
+    }
+  }
+  return oldest;
+}
+
+static TextLine measure_row(TextLayout *layout, size_t start, int width,
+                            TextBreakMode mode, int reuse_rows) {
   const char *text = layout->text;
+  TextFont font = layout->font;
+  size_t available = 0;
+  WrappedRow *row = NULL;
+  if (reuse_rows && start < layout->length) {
+    size_t stop = layout->length;
+    if (layout->run_count) {
+      const TextRun *run = &layout->runs[text_layout_run(layout, start)];
+      if (run->end < stop) {
+        stop = run->end;
+      }
+      if (run->box_width) {
+        stop = start;
+      }
+      font = run->font;
+    }
+    /* Only the final run may include the terminating NUL in a cache key. */
+    available = stop - start + (stop == layout->length);
+    if (available >= 2) {
+      int hit = 0;
+      row = find_row(text + start, available, width, font, &hit);
+      if (hit) {
+        return (TextLine){start, start + row->end, start + row->next};
+      }
+    }
+  }
+  size_t at = start, boundary = start, checked = 0;
+  int has_word = 0;
+  /* Preformatted rows are already broken by the producer. */
+  if (mode == TEXT_HARD_BREAKS) {
+    at += strcspn(text + at, "\r\n");
+  }
+  while (at < layout->length && text[at] != '\n' && text[at] != '\r') {
+    size_t end = next_point(text, at);
+    /* Spaces after a fitted word stay on its row. Rewinding to the previous
+     * boundary here makes Space move a whole word before Enter splits it.
+     * Keep the bytes for selection and wrap at the next printable glyph. */
+    int trailing = has_word && text[at] == ' ';
+    if (!trailing && at > start && text_layout_width(layout, start, end) > width) {
+      checked = end - start;
+      if (boundary > start) {
+        at = boundary;
+      }
+      break;
+    }
+    if (text[at] == ' ' || text[at] == '\t') {
+      boundary = end;
+    } else {
+      has_word = 1;
+    }
+    at = end;
+  }
+  size_t next = at;
+  if (!checked) {
+    if (at < layout->length) {
+      next++;
+      if (text[at] == '\r' && text[next] == '\n') {
+        next++;
+      }
+    }
+    /* Guard the end of input and changes from CR to CRLF as well. */
+    checked = next - start + 1;
+  }
+  if (row && checked <= available && checked <= ROW_BYTES) {
+    row->width = width;
+    row->font = font;
+    row->used = ++row_clock;
+    row->checked = (unsigned char)checked;
+    row->end = (unsigned char)(at - start);
+    row->next = (unsigned char)(next - start);
+    memcpy(row->bytes, text + start, checked);
+  }
+  return (TextLine){start, at, next};
+}
+
+static void layout_lines(TextLayout *layout, int width, TextBreakMode mode,
+                         int reuse_rows) {
   if (mode == TEXT_SINGLE_LINE) {
     line(layout, 0, layout->length, layout->length);
     return;
@@ -100,48 +226,15 @@ static void layout_lines(TextLayout *layout, int width, TextBreakMode mode) {
   size_t start = 0;
   for (;;) {
     int line_width = width - (layout->count ? 0 : layout->first_advance);
-    size_t at = start, boundary = start;
-    int wrapped = 0, has_word = 0;
-    /* Preformatted rows are already broken by the producer. Avoid shaping
-     * growing prefixes to find wrap points that cannot be used. */
-    if (mode == TEXT_HARD_BREAKS) {
-      at += strcspn(text + at, "\r\n");
-    }
-    while (at < layout->length && text[at] != '\n' && text[at] != '\r') {
-      size_t end = next_point(text, at);
-      /* Spaces after a fitted word stay on its row. Rewinding to the previous
-       * boundary here makes Space move a whole word before Enter splits it.
-       * Keep the bytes for selection and wrap at the next printable glyph. */
-      int trailing = has_word && text[at] == ' ';
-      if (!trailing && at > start && text_layout_width(layout, start, end) > line_width) {
-        if (boundary > start) {
-          at = boundary;
-        }
-        wrapped = 1;
-        break;
-      }
-      if (text[at] == ' ' || text[at] == '\t') {
-        boundary = end;
-      } else {
-        has_word = 1;
-      }
-      at = end;
-    }
-    size_t next = at;
-    if (!wrapped && at < layout->length) {
-      next++;
-      if (text[at] == '\r' && text[next] == '\n') {
-        next++;
-      }
-    }
-    line(layout, start, at, next);
-    if (next == layout->length) {
-      if (at < next) {
-        line(layout, next, next, next);
+    TextLine row = measure_row(layout, start, line_width, mode, reuse_rows);
+    line(layout, start, row.end, row.next);
+    if (row.next == layout->length) {
+      if (row.end < row.next) {
+        line(layout, row.next, row.next, row.next);
       }
       break;
     }
-    start = next;
+    start = row.next;
   }
 }
 
@@ -165,7 +258,8 @@ void text_layout_init_runs(TextLayout *layout, const char *text, int width,
                            int multiline, TextFont font, const TextRun *runs,
                            size_t run_count) {
   init_layout(layout, text, font, runs, run_count);
-  layout_lines(layout, width, multiline ? TEXT_WRAP : TEXT_SINGLE_LINE);
+  layout_lines(layout, width, multiline ? TEXT_WRAP : TEXT_SINGLE_LINE,
+               multiline && layout->length >= 32);
 }
 
 enum {
@@ -197,14 +291,11 @@ static void wrap_dispose(CachedWrap *wrap) {
 }
 
 void text_layout_clear_cache(void) {
+  memset(rows, 0, sizeof rows);
+  row_clock = 0;
   for (size_t i = 0; i < WRAP_CACHE_SLOTS; i++) {
     wrap_dispose(&wraps[i]);
   }
-}
-
-static int same_font(TextFont a, TextFont b) {
-  return a.font == b.font && a.size == b.size && a.weight == b.weight &&
-         a.italic == b.italic && a.spacing == b.spacing;
 }
 
 static int wrap_matches(const CachedWrap *wrap, const TextLayout *layout, int width,
@@ -250,7 +341,7 @@ void text_layout_init_flow(TextLayout *layout, const char *text, int width,
   size_t length = layout->length;
   if (mode != TEXT_WRAP || length < 2 || length > WRAP_CACHE_BYTES ||
       run_count > WRAP_CACHE_RUNS) {
-    layout_lines(layout, width, mode);
+    layout_lines(layout, width, mode, 0);
     return;
   }
   /* Offsets depend on the original wrapping metrics and bytes, but not where
@@ -284,7 +375,7 @@ void text_layout_init_flow(TextLayout *layout, const char *text, int width,
       wrap = slot;
     }
   }
-  layout_lines(layout, width, mode);
+  layout_lines(layout, width, mode, 0);
   if (layout->count <= WRAP_CACHE_LINES) {
     wrap_dispose(wrap);
     *wrap = (CachedWrap){

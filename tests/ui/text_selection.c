@@ -115,6 +115,20 @@ static void check_password(ZxRuntime *r) {
   assert(zx_ui_update_count() == before);
 }
 
+static void check_activation(void) {
+  int index = ui_node_find(zx_ui.bundle, "tall");
+  int disabled = ui_node_find(zx_ui.bundle, "disabled");
+  assert(index >= 0 && disabled >= 0);
+  Node *node = &zx_ui.bundle->node[index];
+  assert(node->y + node->h / 2 >= zx_ui.bundle->scene.h);
+  assert(zx_ui_activate(index));
+  verify("tall", "Long entry", 10, 10);
+  zx_ui_selection(1, 3);
+  assert(zx_ui_activate(index));
+  assert(!zx_ui_activate(disabled));
+  verify("tall", "Long entry", 1, 3);
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
   ZxRuntime r = {0};
@@ -124,6 +138,7 @@ int main(int argc, char **argv) {
   focus_field("draft");
   check_edits(&r);
   check_password(&r);
+  check_activation();
   zx_ui_close();
   zx_dispose(&r);
   puts("Native editor selection, controlled input, blur and focus passed");

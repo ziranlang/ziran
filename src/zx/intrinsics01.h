@@ -65,13 +65,10 @@ static inline uint32_t zx_wire_guard_count(uint32_t selector) {
   case 17:
   case 20:
   case 21:
-  case 22:
     return 4;
   case 13:
   case 19:
     return 5;
-  case 14:
-    return 10;
   case 15:
   case 16:
   case 24:

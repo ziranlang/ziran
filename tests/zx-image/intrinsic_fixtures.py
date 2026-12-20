@@ -31,6 +31,8 @@ def fixtures():
                (70, [0, 1], 'vv'), (71, [0, 1, 2], 'vvv'),
                (72, [0, 1, 2], 'vvv'), (73, [0, 0, 1, 2], 'vsvv'),
                (74, [12, 0, 1], 'ivv'))
+    # Preserve the old width and both adjacent malformed cases for retired guards.
+    retired = {14, 22}
     widths = {**{i: 6 for i in range(12)}, 12: 4, 13: 5, 14: 10,
               15: 6, 16: 6, 17: 4, 19: 5, 20: 4, 21: 4, 22: 4, 24: 6, 25: 7,
               **{i: 6 for i in range(30, 35)}}
@@ -67,7 +69,7 @@ def fixtures():
         for selector in (*range(38), NONE):
             width = widths.get(selector, 4)
             operands = [selector, *([0] * (width - 2))]
-            yield case(f'guard-{selector}', selector in widths, 74, operands)
+            yield case(f'guard-{selector}', selector in widths and selector not in retired, 74, operands)
             if selector in widths:
                 yield case(f'guard-short-{selector}', False, 74, operands[:-1])
                 yield case(f'guard-long-{selector}', False, 74, operands + [0])

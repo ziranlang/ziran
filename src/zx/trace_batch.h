@@ -312,7 +312,6 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     const ZxValue *value =
         i < frame->nregisters ? regs + i : extra[i - frame->nregisters];
     if (t->type[i] == ZX_TRACE_INDEXABLE ? !zx_trace_indexable(*value)
-        : t->type[i] == ZX_TRACE_SIZED   ? !zx_trace_sized(*value)
                                          : value->type != t->type[i]) {
       if (t->byte_source == i + 1 && zx_trace_borrow_bytes(*value, &bytes)) {
         continue;
@@ -344,19 +343,11 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   }
   for (unsigned i = 0; i < t->method_count; ++i) {
     const ZxTraceMethod *m = t->methods + i;
-    if (m->marker == UINT32_MAX) {
-      const ZxValue *fn =
-          m->name == UINT32_MAX
-              ? regs + m->object
-              : zx_plain_field(regs[m->object], r->program.strings[m->name]);
-      if (!fn ||
-          !zx_call_binding(r, *fn, regs[m->object], m->id, m->receiver, m->arity)) {
-        return 0;
-      }
-      continue;
-    }
-    if (!zx_bound_binding(r, regs[m->object], m->marker, m->name, m->id, m->captures,
-                          m->receiver, m->prepend, m->arity)) {
+    const ZxValue *fn =
+        m->name == UINT32_MAX
+            ? regs + m->object
+            : zx_plain_field(regs[m->object], r->program.strings[m->name]);
+    if (!fn || !zx_call_binding(r, *fn, m->id, m->receiver, m->arity)) {
       return 0;
     }
   }
@@ -376,7 +367,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   }
   for (unsigned i = 0; i < t->callee_count; ++i) {
     const ZxTraceCallee *c = t->callees + i;
-    if (!zx_numeric_binding(r, c->module, c->slot, c->id, c->captures)) {
+    if (!zx_call_binding(r, *zx_global(r, c->module, c->slot), c->id, 0, c->arity)) {
       return 0;
     }
   }
@@ -721,7 +712,6 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         }
         break;
       case ZX_TRACE_KEY_AT:
-      case ZX_TRACE_INDEX_LENGTH:
       case ZX_GUARD_INDEX:
       case ZX_GUARD_MAP_GET:
       case ZX_GUARD_MAP_GET_DEFAULT: {
@@ -733,8 +723,8 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
           if (!(keys[i] = zx_trace_key_at(h, key))) {
             goto done;
           }
-        } else if (s->op == ZX_GUARD_INDEX || s->op == ZX_TRACE_INDEX_LENGTH) {
-          if (!zx_trace_index(h, key, s->op == ZX_TRACE_INDEX_LENGTH, out)) {
+        } else if (s->op == ZX_GUARD_INDEX) {
+          if (!zx_trace_index(h, key, out)) {
             goto done;
           }
         } else if (!zx_trace_get(h, key, s->op == ZX_GUARD_MAP_GET_DEFAULT, s->bits,

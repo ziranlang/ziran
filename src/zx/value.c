@@ -16,7 +16,7 @@ _Thread_local ZxHeapProfile *zx_heap_profile;
 #include "json.h"
 #include "lua_ops.h"
 #include "lua_scalar.h"
-#include "packed_leaf.h"
+#include "guarded.h"
 #include <limits.h>
 #include <math.h>
 #include <stdarg.h>
@@ -235,26 +235,6 @@ ZxValue zx_number_bits(uint64_t bits) {
 
 ZxValue zx_boolean(int n) {
   return (ZxValue){ZX_BOOLEAN, .number = !!n};
-}
-
-/* Python length and search results count Unicode code points. JavaScript
-   keeps UTF-16 offsets. An isolated surrogate counts as one point. */
-static size_t codepoint_count(const ZxHeap *s, size_t length) {
-  size_t count = length;
-  for (size_t i = 1; i < length; ++i) {
-    if ((s->text[i] & 0xfc00) == 0xdc00 && (s->text[i - 1] & 0xfc00) == 0xd800) {
-      --count;
-    }
-  }
-  return count;
-}
-
-size_t zx_codepoints(ZxHeap *s) {
-  if (s->codepoints || s->length <= 1 || s->builtin == ZX_HEAP_BYTES) {
-    return s->codepoints ? s->codepoints : s->length;
-  }
-  s->codepoints = codepoint_count(s, s->length);
-  return s->codepoints;
 }
 
 ZxValue zx_string(ZxRuntime *r, const uint16_t *p, size_t n) {
@@ -515,9 +495,7 @@ ZxValue zx_cell(ZxRuntime *r, ZxValue item) {
   return v;
 }
 
-/* Installs the scalar or packed-leaf cache for a closure whose function has
-   just decoded; closures made before the decode ran against types=NULL and
-   code=NULL, so both analyzers declined. */
+/* Closures created before decoding had no code to analyze. */
 static void attach_closure_cache(ZxRuntime *r, ZxValue fn) {
   if (((ZxClosureHeap *)fn.heap)->scalar_cache) {
     return;
@@ -528,13 +506,6 @@ static void attach_closure_cache(ZxRuntime *r, ZxValue fn) {
     ((ZxClosureHeap *)fn.heap)->scalar_cache = allocate(sizeof(ZxScalarCache));
     ((ZxScalarCache *)((ZxClosureHeap *)fn.heap)->scalar_cache)->fields = fields;
     r->allocation_bytes += sizeof(ZxScalarCache);
-  } else if (!f->native && f->arity == 1) {
-    ZxPackedLeaf leaf;
-    if (zx_analyze_pack(&r->program, f, &leaf)) {
-      size_t size = sizeof leaf;
-      ((ZxClosureHeap *)fn.heap)->scalar_cache = memcpy(allocate(size), &leaf, size);
-      r->allocation_bytes += size;
-    }
   }
 }
 
@@ -2775,19 +2746,6 @@ static ZxValue run_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t
   }
   if (f->native) {
     return f->native(r, fn, args, n);
-  }
-  if (f->result != ZX_RESULT_PACK && ((ZxClosureHeap *)fn.heap)->scalar_cache) {
-    ZxValue result;
-    if (zx_run_pack(r, fn, args, n, ((ZxClosureHeap *)fn.heap)->scalar_cache,
-                    &result)) {
-#ifdef ZIRAN_POSIX_RUNNER
-      ZxModuleTrace *trace = zx_module_trace(r);
-      if (trace && trace->active && !trace->dropped) {
-        trace->spans[trace->active].tier = "packed";
-      }
-#endif
-      return result;
-    }
   }
 #ifndef ZIRAN_NATIVE
   return zx_interpret(r, fn, args, n);

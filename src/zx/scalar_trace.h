@@ -28,7 +28,6 @@ enum {
   ZX_TRACE_LISTS = 8,
   ZX_TRACE_ITEMS = 8,
   ZX_TRACE_CALLEES = 4,
-  ZX_TRACE_SIZED = 251,
   ZX_TRACE_FLEX_ITEM = 252,
   ZX_TRACE_BOXED_KEY = 253,
   ZX_TRACE_INDEXABLE = 254
@@ -56,8 +55,7 @@ enum {
   ZX_TRACE_FALSE,
   ZX_TRACE_NEXT,
   ZX_TRACE_JS_ITEM,
-  ZX_TRACE_INDEX_LENGTH,
-  ZX_TRACE_NOT,
+  ZX_TRACE_NOT = 61,
   /* Typed scalar steps: the plan whitelists the operations whose portable
      results stay numeric or boolean, and the batch re-checks every dynamic
      error edge (divisor zero, conversion range) before replaying it. */
@@ -80,13 +78,11 @@ typedef struct {
 } ZxTraceField;
 
 typedef struct {
-  unsigned id, module, slot;
-  uint64_t captures;
+  unsigned id, module, slot, arity;
 } ZxTraceCallee;
 
 typedef struct {
-  unsigned object, marker, name, receiver, prepend, id, arity;
-  uint64_t captures;
+  unsigned object, name, receiver, id, arity;
 } ZxTraceMethod;
 
 typedef struct {
@@ -167,19 +163,6 @@ static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) 
   if (t->type[id] == ZX_TRACE_FLEX_ITEM && type == ZX_NUMBER) {
     t->type[id] = ZX_NUMBER;
   }
-  /* A Python length is valid for plain text, arrays and collections.
-     An additional subscript must independently prove indexability. */
-  if (id < ZX_TRACE_REGS) {
-    if (type == ZX_TRACE_SIZED &&
-        (t->type[id] == ZX_ARRAY || t->type[id] == ZX_STRING ||
-         t->type[id] == ZX_TRACE_INDEXABLE)) {
-      return 1;
-    }
-    if (t->type[id] == ZX_TRACE_SIZED &&
-        (type == ZX_ARRAY || type == ZX_STRING || type == ZX_TRACE_INDEXABLE)) {
-      t->type[id] = type;
-    }
-  }
   /* An independent JS array guard narrows a generic index. */
   if (id < ZX_TRACE_REGS && t->type[id] == ZX_ARRAY && type == ZX_TRACE_INDEXABLE) {
     return 1;
@@ -243,14 +226,10 @@ static inline int zx_trace_leaf_steps(ZxScalarTrace *t, const ZxPackedLeaf *leaf
 }
 
 static inline int zx_trace_arithmetic(ZxScalarTrace *t, const ZxPackedLeaf *leaf,
-                                      const ZxInstruction *call, unsigned regs,
-                                      unsigned first, const unsigned *fields) {
+                                      const ZxInstruction *call, unsigned regs) {
   unsigned char map[ZX_PACK_INPUTS + ZX_PACK_STEPS] = {0};
-  for (unsigned i = 0; i < leaf->fields; ++i) {
-    map[ZX_PACK_ARGS + i] = t->alias[fields[i]];
-  }
-  for (unsigned i = first; i < leaf->arity; ++i) {
-    unsigned reg = call->args[(first ? 4 : 2) + i];
+  for (unsigned i = 0; i < leaf->arity; ++i) {
+    unsigned reg = call->args[2 + i];
     if (reg >= regs || t->alias[reg] == 255 ||
         !zx_trace_expect(t, t->alias[reg], ZX_NUMBER)) {
       return 0;
@@ -260,127 +239,7 @@ static inline int zx_trace_arithmetic(ZxScalarTrace *t, const ZxPackedLeaf *leaf
       t->read[map[i]] = 1;
     }
   }
-  return zx_trace_leaf_steps(t, leaf, map, fields, call->args[0]);
-}
-
-/* Follow the frontend's function wrapper back to its closure. This only
-   predicts a target. No assignment is assumed to dominate a call, and the
-   generated loop must check the current global and captures at entry. */
-static inline unsigned zx_trace_wrapped(const ZxFunction *f, unsigned end,
-                                        unsigned value) {
-  if (end < 6) {
-    return UINT32_MAX;
-  }
-  const ZxInstruction *op = f->code + end - 6;
-  if (op[0].op != ZX_OP_CLOSURE || op[1].op != ZX_OP_BUILTIN ||
-      op[1].args[1] != ZX_BUILTIN_FUNCTION_WRAP || op[2].op != ZX_OP_NUMBER ||
-      op[3].op != ZX_OP_NUMBER || op[4].op != ZX_OP_NUMBER || op[5].op != ZX_OP_CALL ||
-      op[5].count != 6 || op[5].args[0] != value || op[5].args[1] != op[1].args[0] ||
-      op[5].args[2] != op[0].args[0]) {
-    return UINT32_MAX;
-  }
-  return op[0].args[1];
-}
-
-/* A module-level definition may call a factory to capture defaults. Follow
-   that call through its returned wrapper, even if the module has other
-   functions with the same signature. Limit work per ambiguous call site. */
-static inline unsigned zx_trace_assignment(const ZxProgram *p, unsigned module,
-                                           unsigned slot, int bound) {
-  unsigned budget = 65536;
-  for (unsigned i = 0; i < p->function_count; ++i) {
-    const ZxFunction *f = p->functions + i;
-    if (f->module != module) {
-      continue;
-    }
-    for (unsigned j = 0; j < f->length; ++j) {
-      if (!budget--) {
-        return UINT32_MAX;
-      }
-      const ZxInstruction *store = f->code + j;
-      if (bound) {
-        /* A class initializer assigns a wrapper to a literal property. A
-           nearby key is enough to predict the body. The receiver and the
-           actual property must still match at every batch entry. */
-        if (store->op != ZX_OP_SET) {
-          continue;
-        }
-        unsigned k = j;
-        while (k && j - k < 24) {
-          const ZxInstruction *key = f->code + --k;
-          if (key->op == ZX_OP_STRING && key->args[0] == store->args[1]) {
-            break;
-          }
-        }
-        if (f->code[k].op != ZX_OP_STRING || f->code[k].args[0] != store->args[1] ||
-            f->code[k].args[1] != slot) {
-          continue;
-        }
-      } else if (store->op != ZX_OP_GLOBAL_SET || store->args[0] != module ||
-                 store->args[1] != slot) {
-        continue;
-      }
-      unsigned value = store->args[2];
-      unsigned id = zx_trace_wrapped(f, j, value);
-      if (id < p->function_count) {
-        return id;
-      }
-      if (j < 8 || store[-1].op != ZX_OP_CALL || store[-1].count != 3 ||
-          store[-1].args[0] != value || store[-2].op != ZX_OP_ARRAY ||
-          store[-2].args[0] != store[-1].args[2]) {
-        continue;
-      }
-      unsigned factory = zx_trace_wrapped(f, j - 2, store[-1].args[1]);
-      if (factory >= p->function_count) {
-        continue;
-      }
-      const ZxFunction *body = p->functions + factory;
-      if (body->length && body->code[body->length - 1].op == ZX_OP_RETURN) {
-        id = zx_trace_wrapped(body, body->length - 1,
-                              body->code[body->length - 1].args[0]);
-        if (id < p->function_count) {
-          return id;
-        }
-      }
-    }
-  }
-  return UINT32_MAX;
-}
-
-/* Direct execution can inspect the current binding. AOT uses a unique body
-   or resolves the slot assignment when several bodies match. Both tiers
-   guard the actual wrapper and its captures on every batch. */
-static inline unsigned zx_trace_target(const ZxProgram *p, const ZxValue *fn,
-                                       unsigned module, unsigned slot, unsigned arity,
-                                       int bound, ZxPackedLeaf *leaf) {
-  unsigned id = UINT32_MAX;
-  if (fn) {
-    if (fn->type != ZX_FUNCTION || fn->heap->builtin != ZX_HEAP_NATIVE ||
-        fn->heap->length != 4 || fn->heap->items[0].type != ZX_FUNCTION ||
-        fn->heap->items[0].heap->builtin != ZX_HEAP_CLOSURE) {
-      return UINT32_MAX;
-    }
-    id = fn->heap->items[0].heap->function;
-  } else if (p->function_count <= 2048) {
-    for (unsigned i = 0; i < p->function_count; ++i) {
-      const ZxFunction *f = p->functions + i;
-      if (f->module == module && zx_analyze_pack(p, f, leaf) &&
-          !!leaf->receiver == bound && !leaf->conditional && leaf->arity == arity) {
-        if (id != UINT32_MAX) {
-          id = zx_trace_assignment(p, module, slot, bound);
-          break;
-        }
-        id = i;
-      }
-    }
-  }
-  if (id >= p->function_count || (!fn && p->functions[id].module != module) ||
-      !(fn ? zx_analyze_call(p, p->functions + id, bound, leaf)
-           : zx_analyze_pack(p, p->functions + id, leaf)) ||
-      !!leaf->receiver != bound || leaf->conditional || leaf->arity != arity) {
-    return UINT32_MAX;
-  }
-  return id;
+  return zx_trace_leaf_steps(t, leaf, map, NULL, call->args[0]);
 }
 
 static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
@@ -391,8 +250,18 @@ static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
     return 0;
   }
   const ZxValue *globals = p->modules[module].globals;
-  const ZxValue *fn = globals && globals[slot].type != ZX_VOID ? globals + slot : NULL;
+  const ZxValue *fn = globals ? globals + slot : NULL;
+  if (!fn || fn->type != ZX_FUNCTION || fn->heap->builtin != ZX_HEAP_NATIVE ||
+      fn->heap->length != 4 || fn->heap->items[0].type != ZX_FUNCTION ||
+      fn->heap->items[0].heap->builtin != ZX_HEAP_CLOSURE) {
+    return 0;
+  }
+  unsigned id = fn->heap->items[0].heap->function;
   ZxPackedLeaf leaf;
+  if (id >= p->function_count || !zx_analyze_call(p, p->functions + id, 0, &leaf) ||
+      leaf.arity != call->count - 2) {
+    return 0;
+  }
   /* The batch cannot change a global or call user code. Repeated uses of
      a slot share its entry check, including calls nested in arguments. */
   unsigned i = 0;
@@ -404,17 +273,12 @@ static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
     if (i == ZX_TRACE_CALLEES) {
       return 0;
     }
-    unsigned id = zx_trace_target(p, fn, module, slot, call->count - 2, 0, &leaf);
-    if (id == UINT32_MAX) {
-      return 0;
-    }
-    t->callees[t->callee_count++] = (ZxTraceCallee){id, module, slot, leaf.captures};
-  } else if (!zx_analyze_pack(p, p->functions + t->callees[i].id, &leaf) ||
-             leaf.arity != call->count - 2) {
+    t->callees[t->callee_count++] = (ZxTraceCallee){id, module, slot, leaf.arity};
+  } else if (t->callees[i].id != id) {
     return 0;
   }
   return t->count + leaf.count <= ZX_TRACE_STEPS &&
-         zx_trace_arithmetic(t, &leaf, call, regs, 0, NULL);
+         zx_trace_arithmetic(t, &leaf, call, regs);
 }
 
 /* Integer left shifts can temporarily need more than 53 bits even when
@@ -540,10 +404,10 @@ static inline void zx_trace_hoist(ZxScalarTrace *t) {
     }
     int pure = op <= ZX_GUARD_TRUTH || zx_guard_bits(op) || op == ZX_TRACE_REMAINDER ||
                (op >= ZX_TRACE_PLAIN && op < ZX_TRACE_PLAIN + 4) || op == ZX_TRACE_NOT;
-    int load = readonly && (op == ZX_TRACE_LEN || op == ZX_TRACE_ITEM ||
-                            op == ZX_TRACE_JS_ITEM || op == ZX_TRACE_INDEX_LENGTH ||
-                            op == ZX_GUARD_INDEX || op == ZX_TRACE_KEY_AT ||
-                            op == ZX_GUARD_MAP_GET || op == ZX_GUARD_MAP_GET_DEFAULT);
+    int load = readonly &&
+               (op == ZX_TRACE_LEN || op == ZX_TRACE_ITEM || op == ZX_TRACE_JS_ITEM ||
+                op == ZX_GUARD_INDEX || op == ZX_TRACE_KEY_AT ||
+                op == ZX_GUARD_MAP_GET || op == ZX_GUARD_MAP_GET_DEFAULT);
     if (op == ZX_TRACE_CONSTANT ||
         ((pure || load) && stable[s->left] &&
          (op == ZX_TRACE_LEN || op == ZX_TRACE_NOT || stable[s->right]))) {
@@ -573,26 +437,6 @@ static inline void zx_trace_hoist(ZxScalarTrace *t) {
   }
   t->element = map[t->element];
   t->key = map[t->key];
-}
-
-static inline int zx_trace_plan_length(ZxScalarTrace *t, const ZxTraceList *lists,
-                                       ZxTraceStep *step, unsigned *left,
-                                       unsigned *op) {
-  unsigned id = *left;
-  if (id >= ZX_TRACE_FIRST_LIST && id != 255) {
-    const ZxTraceList *list = lists + id - ZX_TRACE_FIRST_LIST;
-    double n = list->count;
-    memcpy(&step->bits, &n, sizeof n);
-    *op = ZX_TRACE_CONSTANT;
-    *left = 0;
-    return 1;
-  }
-  if (id >= ZX_TRACE_REGS || !zx_trace_expect(t, id, ZX_TRACE_SIZED)) {
-    return 0;
-  }
-  t->read[id] = 1;
-  *op = ZX_TRACE_LEN;
-  return 1;
 }
 
 /* Treat each invariant object and literal key pair as another scalar slot.
@@ -733,9 +577,6 @@ static inline int zx_trace_globals(ZxScalarTrace *t, const ZxProgram *p,
   return 1;
 }
 
-/* A candidate is only a code generation choice. The actual wrapper, body,
-   receiver cell, field and prepend operation are verified at batch entry.
-   A detached method bound to another instance must not update this one. */
 /* Predict a private dispatch closure from its actual live value. Entry
    authenticates the native entry and its private adapter captures again. */
 static inline int zx_trace_mapping(ZxScalarTrace *t, const ZxProgram *p,
@@ -758,58 +599,7 @@ static inline int zx_trace_mapping(ZxScalarTrace *t, const ZxProgram *p,
   return 1;
 }
 
-static inline unsigned zx_trace_binder_target(const ZxProgram *p, const ZxValue *fn,
-                                              const ZxValue *self, unsigned *receiver);
-
-/* Python publishes bound members through its private rest binder: the
-   public wrapper dispatches to a generated spread body that forwards the
-   captured self plus the call arguments onto the definition wrapper.
-   Resolve that protocol to the real body and receiver flag. The captured
-   self must be exactly the traced object, and only a member field may take
-   this route because a direct callable has no register holding `self`. */
-static inline unsigned zx_trace_binder_target(const ZxProgram *p, const ZxValue *fn,
-                                              const ZxValue *self, unsigned *receiver) {
-  if (fn->type != ZX_FUNCTION || fn->heap->builtin != ZX_HEAP_NATIVE ||
-      fn->heap->length != 4 || fn->heap->items[1].type != ZX_NUMBER ||
-      fn->heap->items[1].number != 0 || fn->heap->items[2].type != ZX_NUMBER ||
-      fn->heap->items[2].number != ZX_WRAP_REST ||
-      fn->heap->items[3].type != ZX_NUMBER || fn->heap->items[3].number != 0) {
-    return UINT32_MAX;
-  }
-  const ZxValue dispatcher = fn->heap->items[0];
-  if (dispatcher.type != ZX_FUNCTION || dispatcher.heap->builtin != ZX_HEAP_CLOSURE ||
-      dispatcher.heap->length != 2 || dispatcher.heap->function >= p->function_count ||
-      !zx_rest_binder(p->functions + dispatcher.heap->function) ||
-      dispatcher.heap->items[1].type != ZX_CELL || !dispatcher.heap->items[1].heap ||
-      dispatcher.heap->items[1].heap->items[0].type != ZX_OBJECT ||
-      self->type != ZX_OBJECT ||
-      dispatcher.heap->items[1].heap->items[0].heap != self->heap) {
-    return UINT32_MAX;
-  }
-  const ZxValue bound = dispatcher.heap->items[0];
-  if (bound.type != ZX_CELL || !bound.heap) {
-    return UINT32_MAX;
-  }
-  const ZxValue inner = bound.heap->items[0];
-  if (inner.type != ZX_FUNCTION || inner.heap->builtin != ZX_HEAP_NATIVE ||
-      inner.heap->length != 4 || inner.heap->items[0].type != ZX_FUNCTION ||
-      inner.heap->items[0].heap->builtin != ZX_HEAP_CLOSURE ||
-      inner.heap->items[0].heap->function >= p->function_count ||
-      inner.heap->items[1].type != ZX_NUMBER ||
-      inner.heap->items[2].type != ZX_NUMBER ||
-      (inner.heap->items[2].number != 0 &&
-       inner.heap->items[2].number != ZX_WRAP_REST) ||
-      inner.heap->items[3].type != ZX_NUMBER || inner.heap->items[3].number != 0) {
-    return UINT32_MAX;
-  }
-  *receiver = inner.heap->items[1].number == 1;
-  return inner.heap->items[0].heap->function;
-}
-
-/* A live callable predicts a pure ordinary body. No name, assignment order or
-   signature coincidence authorizes it: the exact wrapper and calling mode are
-   checked again before any scalar work. UINT32_MAX distinguishes these guards
-   from packed receiver bindings; a second sentinel denotes a direct callable. */
+/* The live wrapper predicts the target. Batch entry verifies the call ABI. */
 static inline unsigned zx_trace_call_method(ZxScalarTrace *t, const ZxProgram *p,
                                             const ZxValue *live, unsigned regs,
                                             unsigned object, unsigned name) {
@@ -832,21 +622,11 @@ static inline unsigned zx_trace_call_method(ZxScalarTrace *t, const ZxProgram *p
   ZxPackedLeaf leaf;
   if (id >= p->function_count ||
       !zx_analyze_call(p, p->functions + id, receiver, &leaf)) {
-    /* A miss may be Python's private rest binder. Only a member field may
-       resolve it: a direct callable has no register holding `self`, so the
-       captured object could not be pinned to a traced slot. */
-    if (name == UINT32_MAX) {
-      return 0;
-    }
-    id = zx_trace_binder_target(p, fn, live + object, &receiver);
-    if (id == UINT32_MAX || !zx_analyze_call(p, p->functions + id, receiver, &leaf)) {
-      return 0;
-    }
+    return 0;
   }
   for (unsigned i = 0; i < t->method_count; ++i) {
     const ZxTraceMethod *method = t->methods + i;
-    if (method->marker == UINT32_MAX && method->object == object &&
-        method->name == name) {
+    if (method->object == object && method->name == name) {
       return method->id == id ? i + 1 : 0;
     }
   }
@@ -854,8 +634,7 @@ static inline unsigned zx_trace_call_method(ZxScalarTrace *t, const ZxProgram *p
     return 0;
   }
   unsigned index = t->method_count++;
-  t->methods[index] = (ZxTraceMethod){object, UINT32_MAX, name,       receiver,
-                                      0,      id,         leaf.arity, leaf.captures};
+  t->methods[index] = (ZxTraceMethod){object, name, receiver, id, leaf.arity};
   t->read[object] = 1;
   return index + 1;
 }
@@ -1413,9 +1192,6 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
           return 0;
         }
         double at = zx_scalar_constant(t->steps[index - ZX_TRACE_REGS].bits);
-        if (indexed && at < 0) {
-          at += list->count;
-        }
         if (!(at >= 0 && at < list->count) || at != (unsigned)at) {
           return 0;
         }
@@ -2149,18 +1925,6 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
           exit = 1;
           break;
         }
-        if (op == ZX_GUARD_LENGTH) {
-          if (ins->count != 4 || a[3] >= regs || t->store) {
-            return 0;
-          }
-          left = t->alias[a[3]];
-          /* A deferred append through any alias would invalidate this read. */
-          t->reads_array = 1;
-          if (!zx_trace_plan_length(t, lists, step, &left, &op)) {
-            return 0;
-          }
-          break;
-        }
         if (op == ZX_GUARD_APPEND) {
           if (f->result == ZX_RESULT_PACK || t->store || t->append || ins->count != 6 ||
               a[2] >= regs || a[3] >= regs || a[4] >= regs || a[5] >= regs ||
@@ -2264,19 +2028,6 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
             !zx_trace_expect(t, left, ZX_TRACE_INDEXABLE)) {
           return 0;
         }
-        /* A length immediately consuming this item needs no boxed result.
-           Mark the original register unavailable so any later use of the
-           item itself disqualifies this path. */
-        const ZxInstruction *next = &f->code[pc + 1];
-        if (next->op == ZX_OP_GUARDED && next->count == 4 &&
-            next->args[1] == ZX_GUARD_LENGTH && next->args[3] == dst &&
-            next->args[0] < regs) {
-          path[dst] = 0;
-          t->alias[dst] = 255;
-          dst = next->args[0];
-          op = ZX_TRACE_INDEX_LENGTH;
-          ++pc;
-        }
         /* A proven plain Array with a numeric key reads through the same
            step as the subscript path. A negative index, a hole, an
            out-of-range index or a non-numeric element fails the step and
@@ -2297,7 +2048,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         }
         if (ins->op == ZX_OP_BINARY && op == 4) {
           /* The ordinary numeric remainder truncates toward zero. It must
-             not acquire the guarded Python floor semantics. */
+             not acquire the guarded floor semantics. */
           op = ZX_TRACE_REMAINDER;
         } else if (!guard && op < ZX_GUARD_EQ) {
           op += ZX_TRACE_PLAIN;
@@ -2372,7 +2123,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
        the batch. Only numeric values can cross a backedge under a new ID. */
     if (i >= regs && t->type[i] && t->type[i] != ZX_NUMBER &&
         t->type[i] != ZX_BOOLEAN && t->type[i] != ZX_TRACE_INDEXABLE &&
-        t->type[i] != ZX_TRACE_SIZED && t->append != i + 1) {
+        t->append != i + 1) {
       return 0;
     }
     if (t->read[i] && id != i) {

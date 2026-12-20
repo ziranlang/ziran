@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Keep Python argument binding, negative array indexing and length dispatch in
+  the frontend. Retire ZX01 selectors 14 and 22 and check saved images against
+  CPython across the core, web and native executors.
+
 - Share pure C99 callable signature and legacy intrinsic wire declarations with
   the independent ZX01 checker. Validate revision 1/2 calls, closures, argument
   packs, operand roles and exact result proofs without loading the SDK runtime.

@@ -60,13 +60,9 @@ static inline int zx_trace_field(ZxValue **extra, unsigned id, ZxValue obj, ZxVa
   return 1;
 }
 
-static inline int zx_trace_sized(ZxValue v) {
-  return v.type == ZX_STRING || v.type == ZX_ARRAY || v.type == ZX_USERDATA;
-}
-
 static inline int zx_trace_length(const ZxHeap *h, double *out) {
   if (h->type != ZX_TABLE) {
-    return zx_plain_length((ZxValue){h->type, .heap = (ZxHeap *)h}, out);
+    return zx_dense_length((ZxValue){h->type, .heap = (ZxHeap *)h}, out);
   }
   if (!zx_table_dense_end(h) ||
       (h->length && h->items[h->length - 1].type == ZX_VOID)) {
@@ -183,16 +179,9 @@ static inline const ZxValue *zx_trace_key_at(const ZxHeap *h, ZxValue key) {
   return v && (v->type == ZX_STRING || v->type == ZX_NUMBER) ? v : NULL;
 }
 
-static inline int zx_trace_index(const ZxHeap *h, ZxValue key, int length,
-                                 double *out) {
+static inline int zx_trace_index(const ZxHeap *h, ZxValue key, double *out) {
   const ZxValue *v = zx_trace_subscript(h, key);
-  if (!v) {
-    return 0;
-  }
-  if (length) {
-    return zx_plain_length(*v, out);
-  }
-  if (v->type != ZX_NUMBER) {
+  if (!v || v->type != ZX_NUMBER) {
     return 0;
   }
   *out = v->number;

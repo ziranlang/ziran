@@ -297,7 +297,10 @@ static const struct {
     {"$bind",
      "function $bind(args, names, posOnly, positional, defaults, rest, kw) {\n"
      "  const last = args[args.length - 1];\n"
-     "  const keys = last && last.$keywords ? args.pop().$keywords : {};\n"
+     "  const keywords = last && last.$keywords;\n"
+     "  if (!keywords && !rest && !kw && names.length === positional &&\n"
+     "      args.length === positional && !args.includes(undefined)) return args;\n"
+     "  const keys = keywords ? args.pop().$keywords : {};\n"
      "  const result = [];\n"
      "  if (!rest && args.length > positional)\n"
      "    throw $TypeError(\"too many positional arguments\");\n"

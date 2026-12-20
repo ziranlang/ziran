@@ -1015,24 +1015,6 @@ int zx_list_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b, ZxValue *out
   return 1;
 }
 
-int zx_default_prepend(ZxRuntime *r, ZxValue key) {
-  if (!named(key, "unshift")) {
-    return 0;
-  }
-  if (r->prototypes.type != ZX_OBJECT) {
-    return 1;
-  }
-  if (!plain_array_chain(r)) {
-    return 0;
-  }
-  ZxValue array = known_prototype(r, "Array");
-  if (array.type == ZX_VOID) {
-    return 1;
-  }
-  return !(property_state(r, array, key).flags & PROP_ACCESSOR) &&
-         array_intrinsic(r, raw_field(r, array_fields(r, array, 0), key), key);
-}
-
 static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                             size_t n) {
   if (named(name, "join") || named(name, "toString") || named(name, "toLocaleString")) {

@@ -6,7 +6,6 @@
 #ifdef ZIRAN_POSIX_RUNNER
 #include "execution_profile.h"
 #endif
-#include "lua_ops.h"
 #include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -41,83 +40,6 @@ void zx_raise_runtime(ZxRuntime *r) {
   current = r;
 }
 
-/* The function whose code a frame runs, or NULL for host frames. */
-static ZxFunction *frame_function(ZxRuntime *r, ZxFrame *frame) {
-  if (frame->closure.type == ZX_FUNCTION &&
-      frame->closure.heap->builtin == ZX_HEAP_CLOSURE) {
-    return &r->program.functions[frame->closure.heap->function];
-  }
-  return NULL;
-}
-
-/* A Lua-source frame: compiled from Lua, so it owns debug positions. The
-   runtime's own bridge frames carry one call instruction each and have no
-   source of their own. */
-int zx_lua_frame_is_lua(ZxRuntime *r, ZxFrame *frame) {
-  ZxFunction *fn = frame_function(r, frame);
-  return fn && fn->debug_info ? 1 : 0;
-}
-
-int zx_lua_frame_chain(ZxRuntime *r) {
-  for (ZxFrame *scan = r ? r->frame : NULL; scan; scan = scan->parent) {
-    if (zx_lua_frame_is_lua(r, scan)) {
-      return 1;
-    }
-  }
-  return 0;
-}
-
-/* The frame LEVEL Lua levels above TOP. Bridge frames fold into the call
-   they carry, and a running native shares its invoking frame, so both are
-   invisible here. Returns NULL past the top of the Lua levels. */
-ZxFrame *zx_lua_frame_above(ZxRuntime *r, ZxFrame *top, unsigned level) {
-  for (ZxFrame *scan = top; scan; scan = scan->parent) {
-    if (zx_lua_frame_is_lua(r, scan)) {
-      if (!level) {
-        return scan;
-      }
-      level--;
-    }
-  }
-  return NULL;
-}
-
-ZxFrame *zx_lua_level_frame(ZxRuntime *r, unsigned level) {
-  return zx_lua_frame_above(r, r ? r->frame : NULL, level);
-}
-
-/* Writes "module:line:" for the Lua frame LEVEL steps up the call chain. */
-size_t zx_location(ZxRuntime *r, unsigned level, char *out, size_t size) {
-  ZxFrame *frame;
-  if (zx_lua_frame_chain(r)) {
-    frame = zx_lua_level_frame(r, level);
-    if (!frame || !frame->line) {
-      if (size) {
-        *out = 0;
-      }
-      return 0;
-    }
-  } else {
-    /* No Lua-source frame runs here: plain ziran code reports its own
-       frames directly, so walk the raw chain for the position. */
-    frame = r ? r->frame : NULL;
-    for (unsigned i = 0; frame && i < level; i++) {
-      frame = frame->parent;
-    }
-    if (!frame || !frame->line || !frame_function(r, frame)) {
-      if (size) {
-        *out = 0;
-      }
-      return 0;
-    }
-  }
-  ZxFunction *f = frame_function(r, frame);
-  char *module = zx_to_utf8(r, r->program.strings[r->program.modules[f->module].id]);
-  int written = snprintf(out, size, "%s:%u:", module, frame->line);
-  free(module);
-  return written > 0 ? (size_t)written : 0;
-}
-
 static void locate(char *out, size_t size, const char *message) {
   char where[512];
   if (zx_location(current, 0, where, sizeof where)) {
@@ -127,40 +49,14 @@ static void locate(char *out, size_t size, const char *message) {
   }
 }
 
-/* The Lua bridge raises runtime errors as values through the THROW
-   instruction. Lua prefixes those messages with the position of the
-   statement that ran the failing operation; error() and the library
-   checks raise through natives and position themselves. Plain ziran
-   images have no Lua-source frame and keep their messages unchanged. */
-void zx_throw_bridge(ZxRuntime *r, ZxValue value) {
-  if (value.type == ZX_STRING && r && r->frame && zx_lua_frame_chain(r) &&
-      !zx_lua_frame_is_lua(r, r->frame)) {
-    char where[512];
-    if (zx_location(r, 0, where, sizeof where)) {
-      char *text = zx_to_utf8(r, value);
-      size_t size = strlen(where) + strlen(text) + 2;
-      char *joined = malloc(size);
-      if (!joined) {
-        free(text);
-        zx_error("out of memory");
-      }
-      snprintf(joined, size, "%s %s", where, text);
-      free(text);
-      value = zx_lua_string(r, joined, size - 1);
-      free(joined);
-    }
-  }
-  zx_throw(r, value);
-}
-
 /* xpcall's message handler runs where the error happened, before the stack
-   unwinds, so it can still see the failing frames. */
+   unwinds, so it can still see the failing frames. The bridge owns the
+   handler call: conventions and result packs are frontend policy. */
 static _Noreturn void handle(ZxValue error) {
   ZxProtection *target = protection;
   ZxValue handler = target->handler;
   target->handler = zx_void();
-  ZxValue result = zx_lua_first(zx_lua_call(current, ZX_LUA_KEEP, handler, &error, 1));
-  pending.value = result;
+  pending.value = zx_protect_dispatch(current, handler, &error);
   pending.has_value = 1;
   longjmp(target->jump, 1);
 }
@@ -172,7 +68,7 @@ void zx_raise_message(const char *message) {
   char located[2048];
   locate(located, sizeof located, message);
   if (protection->handler.type == ZX_FUNCTION && current) {
-    handle(zx_lua_string(current, located, strlen(located)));
+    handle(zx_bridge_string(current, located, strlen(located)));
   }
   free(pending.message);
   size_t length = strlen(located) + 1;
@@ -195,39 +91,7 @@ static void report(const char *message, int with_location) {
   __android_log_write(ANDROID_LOG_ERROR, "Ziran", located);
 #endif
   fprintf(stderr, "ziran: %s\n", located);
-  if (!current || !current->frame) {
-    return;
-  }
-  int header = 0;
-  int lua = zx_lua_frame_chain(current);
-  for (ZxFrame *frame = current->frame; frame; frame = frame->parent) {
-    if (lua && !zx_lua_frame_is_lua(current, frame)) {
-      continue;
-    }
-    ZxFunction *f = frame_function(current, frame);
-    if (!f) {
-      continue;
-    }
-    char *module = zx_to_utf8(
-        current, current->program.strings[current->program.modules[f->module].id]);
-    char *name = zx_to_utf8(current, current->program.strings[f->name]);
-    if (!header) {
-      fputs("stack traceback:\n", stderr);
-      header = 1;
-    }
-    if (frame->line) {
-      snprintf(located, sizeof located, "%s:%u: in %s", module, frame->line, name);
-    } else {
-      snprintf(located, sizeof located, "%s: in %s (ZX function %u)", module, name,
-               frame->closure.heap->function);
-    }
-#ifdef __ANDROID__
-    __android_log_write(ANDROID_LOG_ERROR, "Ziran", located);
-#endif
-    fprintf(stderr, "\t%s\n", located);
-    free(module);
-    free(name);
-  }
+  zx_report_traceback(current);
 }
 
 void zx_report_error(const char *message) {
@@ -371,7 +235,7 @@ static int protected_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
 #endif
   if (!setjmp(frame.jump)) {
     *result = body ? zx_closure_body_call(r, fn, args, count)
-                   : zx_lua_call(r, ZX_LUA_KEEP, fn, args, count);
+                   : zx_bridge_call(r, fn, args, count);
     protection = frame.parent;
     return 1;
   }
@@ -393,7 +257,7 @@ static int protected_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     pending.value = zx_void();
   } else {
     const char *message = pending.message ? pending.message : "error";
-    *result = zx_lua_string(r, message, strlen(message));
+    *result = zx_bridge_string(r, message, strlen(message));
     free(pending.message);
     pending.message = NULL;
   }

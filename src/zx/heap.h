@@ -236,6 +236,15 @@ static inline void zx_enter_untyped(ZxRuntime *r, ZxFrame *frame, ZxValue closur
 
 void zx_report_error(const char *message);
 size_t zx_location(ZxRuntime *, unsigned level, char *out, size_t size);
+/* The stderr traceback after a report's message line. */
+void zx_report_traceback(ZxRuntime *);
+
+/* The Lua bridge owns call conventions, string identity, result packs and
+   handler dispatch. The neutral error paths name only these entry points;
+   the bridge library defines them. */
+ZxValue zx_bridge_call(ZxRuntime *, ZxValue fn, const ZxValue *, size_t);
+ZxValue zx_bridge_string(ZxRuntime *, const char *, size_t);
+ZxValue zx_protect_dispatch(ZxRuntime *, ZxValue handler, ZxValue *error);
 
 /* The frame LEVEL Lua-source levels above the running frame: bridge frames
    and running natives fold into the call that carries them. Returns NULL

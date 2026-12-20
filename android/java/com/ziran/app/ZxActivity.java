@@ -2019,7 +2019,15 @@ public class ZxActivity extends ResultActivity {
         if (replaceText || changed) {
             textPost = null;
             int anchor = editor.getSelectionStart(), end = editor.getSelectionEnd();
-            editor.setText(input[1]);
+            Editable current = editor.getText();
+            if (structural && current != null) {
+                // A paragraph split or join keeps this field and its keyboard.
+                // TextView.setText restarts the input method, which stops a held
+                // Backspace after one join and reactivates the keyboard each time.
+                current.replace(0, current.length(), input[1]);
+            } else {
+                editor.setText(input[1]);
+            }
             if (!placeCaret) {
                 anchor = changed ? input[1].length()
                                  : Math.max(0, Math.min(anchor, input[1].length()));

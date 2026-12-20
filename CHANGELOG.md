@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Keep the Android keyboard connected when Enter or Backspace splits or joins
+  paragraphs, so a held Backspace removes every new line and typing stays smooth.
 - Measure compact ZX01 instructions in C99 and compare eager and on-demand
   loading on Linux. The experiments leave the production encoding unchanged.
 - Link the Lua bit library from the Lua module only where programs can use it.

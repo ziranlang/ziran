@@ -8,7 +8,7 @@ native host or package it for the web or Android.
 
 The command-line tools need a C11 compiler, Make, Python 3 and `ar`.
 Initialize the pinned dependencies from the repository root. Use a checkout
-with symbolic links enabled. The SDK pins three repositories.
+with symbolic links enabled. These three repositories define the toolchain.
 
 - [Specification](https://git.waozi.xyz/ziran/zx-spec) at `spec/zx-spec` defines the wire format and conformance tests.
 - [Runtime](https://git.waozi.xyz/ziran/zx-runtime) at `zx-runtime` loads and executes images.
@@ -24,6 +24,6 @@ To run the example directly, use `./ziran run examples/greetings/main.ts`.
 
 ## Explore
 
-- [Examples](examples/) and [SDK modules](modules/README.md)
+- [Examples](examples/) · [SDK modules](modules/README.md) · [Repository map](modules/repositories.md)
 - [CLI and runners](docs/cli.md) · [Web development](docs/web.md) · [Packaging](docs/packaging.md)
 - [Architecture](docs/architecture.md) · [Adding a module](modules/compatibility.md) · [Language coverage](tests/coverage/README.md)

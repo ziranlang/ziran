@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Correct the SDK repository map and restore the conformance test link to
+  the pinned ZX01 specification.
+
 - Offer separate cover, front and back PDFs in the ZX01 booklet print dialog.
   Keep all three in the same sheet order as the full A5 booklet and provide a
   reusable page selection helper in the print module.

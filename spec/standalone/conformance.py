@@ -1,1 +1,1 @@
-../zx-spec/conformance.py
+../zx-spec/tests/conformance.py

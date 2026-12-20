@@ -97,12 +97,6 @@ ZX_TRACE_INLINE int zx_guard_number(unsigned op, double x, double y, double *val
   case ZX_GUARD_GE:
     *value = x >= y;
     return 1;
-  case ZX_GUARD_FLOAT:
-    *value = x;
-    return 1;
-  case ZX_GUARD_ABS:
-    *value = fabs(x);
-    return 1;
   case ZX_GUARD_TRUTH:
     *value = x != 0 && !isnan(x);
     return 1;
@@ -541,14 +535,6 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
     ZxValue value;
     if (zx_reduce_array(r, op, args, &value)) {
       return value;
-    }
-  }
-  if (zx_guard_unary(op) && n == 1 && r->depth < 504 && !r->lua_debug_event) {
-    ZxValue v = args[0];
-    double result;
-    if ((v.type == ZX_NUMBER || v.type == ZX_BOOLEAN) &&
-        zx_guard_number(op, v.number, 0, &result)) {
-      return zx_number(result);
     }
   }
   if (op == ZX_GUARD_LENGTH && n == 1 && r->depth < 504 && !r->lua_debug_event) {

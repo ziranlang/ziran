@@ -55,9 +55,6 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
   if (count == 2 && !strcmp(symbol->name, "$max")) {
     return ZX_GUARD_MAX;
   }
-  if (count == 2 && !strcmp(symbol->name, "$abs")) {
-    return ZX_GUARD_ABS;
-  }
   if (count == 2 && !strcmp(symbol->name, "$bool")) {
     return ZX_GUARD_TRUTH;
   }

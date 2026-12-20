@@ -1,0 +1,197 @@
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { join, extname, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+
+// Serve complete compiler outputs, including website _zx/ script assets.
+export async function runBrowser(root, name, validation) {
+  assert.match(name, /^[a-z]+$/);
+  const profile = await mkdtemp(join(tmpdir(), "ziran-web-browser-"));
+  const types = {
+    ".html": "text/html",
+    ".js": "text/javascript",
+    ".mjs": "text/javascript",
+    ".wasm": "application/wasm",
+    ".zx": "application/octet-stream"
+  };
+  const server = createServer(async (req, res) => {
+    try {
+      if (req.url === "/favicon.ico") {
+        res.writeHead(204).end();
+        return;
+      }
+      if (!req.url.startsWith("/") || req.url.includes("..")) {
+        res.writeHead(404).end();
+        return;
+      }
+      const data = await readFile(join(root, name, req.url.slice(1)));
+      res.setHeader(
+        "Content-Type",
+        types[extname(req.url)] || "application/octet-stream"
+      );
+      res.end(data);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const env = { ...process.env, HARMONY_DESKTOP_RECOVERY: "0" };
+  for (const key of [
+    "DISPLAY",
+    "WAYLAND_DISPLAY",
+    "XAUTHORITY",
+    "DBUS_SESSION_BUS_ADDRESS"
+  ]) {
+    delete env[key];
+  }
+  const chrome = spawn(
+    process.env.CHROMIUM || "chromium",
+    [
+      "--headless",
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--remote-debugging-port=0",
+      "--user-data-dir=" + profile,
+      "about:blank"
+    ],
+    { env, stdio: ["ignore", "ignore", "pipe"] }
+  );
+  let stderr = "",
+    ws;
+  chrome.stderr.on("data", (chunk) => {
+    stderr = (stderr + chunk).slice(-12000);
+  });
+  try {
+    let endpoint;
+    for (let i = 0; i < 300; i++) {
+      endpoint = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/)?.[1];
+      if (endpoint) {
+        break;
+      }
+      if (chrome.exitCode !== null) {
+        throw Error("Chromium exited: " + stderr);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    if (!endpoint) {
+      throw Error("Chromium debugger not available: " + stderr);
+    }
+    ws = new WebSocket(endpoint);
+    await new Promise((resolve, reject) => {
+      ws.addEventListener("open", resolve, { once: true });
+      ws.addEventListener("error", reject, { once: true });
+    });
+    let next = 0,
+      session;
+    const pending = new Map(),
+      lines = [],
+      errors = [];
+    ws.addEventListener("message", ({ data }) => {
+      const message = JSON.parse(data);
+      if (message.id) {
+        const entry = pending.get(message.id);
+        if (!entry) {
+          return;
+        }
+        pending.delete(message.id);
+        clearTimeout(entry.timer);
+        message.error
+          ? entry.reject(Error(JSON.stringify(message.error)))
+          : entry.resolve(message.result);
+      } else if (message.sessionId === session) {
+        if (message.method === "Debugger.paused") {
+          console.error(
+            "Browser exception:",
+            message.params.data?.description || message.params.reason,
+            message.params.callFrames.slice(0, 5).map((frame) => ({
+              function: frame.functionName,
+              location: frame.location
+            }))
+          );
+          void call("Debugger.resume", {}, session);
+        }
+        if (message.method === "Runtime.consoleAPICalled") {
+          const { type, args } = message.params;
+          const text = args
+            .map((arg) => String(arg.value ?? arg.description))
+            .join(" ");
+          if (type === "error") {
+            errors.push(text);
+          } else if (type === "log") {
+            lines.push(text);
+          }
+        }
+        if (message.method === "Runtime.exceptionThrown") {
+          errors.push(
+            message.params.exceptionDetails.exception?.description ||
+              message.params.exceptionDetails.text
+          );
+        }
+      }
+    });
+    function call(method, params = {}, sessionId) {
+      return new Promise((resolve, reject) => {
+        const id = ++next;
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject(Error("CDP timeout " + method));
+        }, 15000);
+        pending.set(id, { resolve, reject, timer });
+        ws.send(JSON.stringify({ id, method, params, sessionId }));
+      });
+    }
+    const { targetId } = await call("Target.createTarget", { url: "about:blank" });
+    session = (await call("Target.attachToTarget", { targetId, flatten: true }))
+      .sessionId;
+    await call("Runtime.enable", {}, session);
+    await call("Page.enable", {}, session);
+    if (process.env.ZIRAN_BROWSER_DIAGNOSTIC) {
+      await call("Debugger.enable", {}, session);
+      await call("Debugger.setPauseOnExceptions", { state: "all" }, session);
+    }
+    await call(
+      "Page.navigate",
+      { url: `http://127.0.0.1:${server.address().port}/client.html` },
+      session
+    );
+    const expected = validation
+      ? undefined
+      : (await readFile(join(root, name + ".txt"), "utf8")).trimEnd();
+    const complete = () =>
+      validation
+        ? validation.complete(lines.join("\n"))
+        : lines.join("\n").length >= expected.length;
+    for (let i = 0; i < 600 && !errors.length && !complete(); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    assert.deepEqual(errors, []);
+    if (validation) {
+      validation.check(lines.join("\n"));
+    } else {
+      assert.equal(lines.join("\n").trimEnd(), expected);
+    }
+    const version = await call("Browser.getVersion");
+    console.log("PASS headless Chromium " + name + ": " + version.product);
+    await call("Target.closeTarget", { targetId });
+  } finally {
+    if (ws) {
+      ws.close();
+    }
+    chrome.kill("SIGTERM");
+    if (chrome.exitCode === null) {
+      await new Promise((resolve) => chrome.once("exit", resolve));
+    }
+    await new Promise((resolve) => server.close(resolve));
+    await rm(profile, { recursive: true, force: true });
+  }
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href
+) {
+  await runBrowser(process.argv[2], process.argv[3]);
+}

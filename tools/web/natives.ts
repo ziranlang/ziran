@@ -333,12 +333,13 @@ export function buildNatives(
       "-Wall",
       "-Wextra",
       "--no-entry",
+      // Both execution modes run the same interpreter and C callbacks. The
+      // default 64 KiB Wasm stack cannot hold large guest call/array operands.
+      "-sSTACK_SIZE=2097152",
       ...(asyncify
         ? [
             "-sASYNCIFY=1",
             "-sSUPPORT_LONGJMP=emscripten",
-            // Give the main interpreter stack as much space as a Lua coroutine.
-            "-sSTACK_SIZE=2097152",
             // Browser image decoding can suspend inside a guest called by Lua.
             "-sASYNCIFY_STACK_SIZE=65536"
           ]

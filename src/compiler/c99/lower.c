@@ -331,8 +331,10 @@ static uint32_t const32(Emit *e, double value) {
 }
 
 static uint32_t float_round(Emit *e, uint32_t v) {
-  uint32_t fround = TEMP(e, BUILTIN, ZX_BUILTIN_FROUND);
-  return TEMP(e, CALL, fround, v);
+  /* C component narrowing is a typed conversion, not a boxed Math call. */
+  uint32_t value = TEMP(e, TYPED_UNBOX, ZX01_F64, v);
+  uint32_t narrowed = TEMP(e, TYPED_CONVERT, 8, ZX01_F64, ZX01_F32, value);
+  return TEMP(e, TYPED_CONVERT, 7, ZX01_F32, ZX01_F64, narrowed);
 }
 
 /* Static layout: one area per unit holding statics and string literals with
@@ -662,23 +664,32 @@ static uint32_t complex_binary(Emit *e, int op, uint32_t a, uint32_t b, CType *t
     imag = branch_select(e, TEMP(e, BINARY, compare, y, v));
     return TEMP(e, BINARY, op == C_TOK_EQUAL ? BIN_BAND : BIN_BOR, real, imag);
   }
+  /* These components are C numbers. Use typed arithmetic rather than the
+   * dynamic language operator/coercion path. */
+  x = TEMP(e, TYPED_UNBOX, ZX01_F64, x);
+  y = TEMP(e, TYPED_UNBOX, ZX01_F64, y);
+  u = TEMP(e, TYPED_UNBOX, ZX01_F64, u);
+  v = TEMP(e, TYPED_UNBOX, ZX01_F64, v);
   if (op == '+' || op == '-') {
-    unsigned operation = op == '+' ? BIN_ADD : BIN_SUB;
-    real = TEMP(e, BINARY, operation, x, u);
-    imag = TEMP(e, BINARY, operation, y, v);
+    unsigned operation = op == '+' ? ZX01_ADD : ZX01_SUB;
+    real = TEMP(e, TYPED, ZX01_F64, operation, x, u);
+    imag = TEMP(e, TYPED, ZX01_F64, operation, y, v);
   } else if (op == '*' || op == '/') {
     if (op == '/') {
-      v = TEMP(e, UNARY, UNARY_NEG, v);
+      v = TEMP(e, TYPED, ZX01_F64, ZX01_MUL, v, number(e, -1.0));
     }
-    uint32_t xu = TEMP(e, BINARY, BIN_MUL, x, u), yv = TEMP(e, BINARY, BIN_MUL, y, v);
-    uint32_t xv = TEMP(e, BINARY, BIN_MUL, x, v), yu = TEMP(e, BINARY, BIN_MUL, y, u);
-    real = TEMP(e, BINARY, BIN_SUB, xu, yv);
-    imag = TEMP(e, BINARY, BIN_ADD, xv, yu);
+    uint32_t xu = TEMP(e, TYPED, ZX01_F64, ZX01_MUL, x, u),
+             yv = TEMP(e, TYPED, ZX01_F64, ZX01_MUL, y, v);
+    uint32_t xv = TEMP(e, TYPED, ZX01_F64, ZX01_MUL, x, v),
+             yu = TEMP(e, TYPED, ZX01_F64, ZX01_MUL, y, u);
+    real = TEMP(e, TYPED, ZX01_F64, ZX01_SUB, xu, yv);
+    imag = TEMP(e, TYPED, ZX01_F64, ZX01_ADD, xv, yu);
     if (op == '/') {
-      uint32_t uu = TEMP(e, BINARY, BIN_MUL, u, u), vv = TEMP(e, BINARY, BIN_MUL, v, v);
-      uint32_t norm = TEMP(e, BINARY, BIN_ADD, uu, vv);
-      real = TEMP(e, BINARY, BIN_DIV, real, norm);
-      imag = TEMP(e, BINARY, BIN_DIV, imag, norm);
+      uint32_t uu = TEMP(e, TYPED, ZX01_F64, ZX01_MUL, u, u),
+               vv = TEMP(e, TYPED, ZX01_F64, ZX01_MUL, v, v);
+      uint32_t norm = TEMP(e, TYPED, ZX01_F64, ZX01_ADD, uu, vv);
+      real = TEMP(e, TYPED, ZX01_F64, ZX01_DIV, real, norm);
+      imag = TEMP(e, TYPED, ZX01_F64, ZX01_DIV, imag, norm);
     }
   } else {
     c99_error(e->m->c, 0, e->m->module->path, "invalid complex operator");

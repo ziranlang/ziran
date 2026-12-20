@@ -49,6 +49,7 @@ public class LongEditorTest {
         protected static void __staticInitializer__() {
         }
         static long sequence;
+        static int calls;
         static boolean delayed;
         static final ArrayDeque<Runnable> pending = new ArrayDeque<>();
         @Implementation
@@ -69,6 +70,7 @@ public class LongEditorTest {
         }
         @Implementation
         protected static <T> T call(Callable<T> task) throws Exception {
+            calls++;
             drain();
             return task.call();
         }
@@ -86,7 +88,8 @@ public class LongEditorTest {
         @Implementation
         protected boolean runtimeKey(
             int key, String text, int modifiers, boolean editing) {
-            return editing && key == KeyInput.ENTER;
+            return editing
+                && (key == KeyInput.ENTER || (key == 0xff08 && nextField != null));
         }
         static final ArrayList<String> edits = new ArrayList<>();
         @Implementation
@@ -198,6 +201,150 @@ public class LongEditorTest {
         assertTrue(ime.commitText(PASTE, 1));
         assertEquals(PASTE, Bridge.value);
         layout();
+    }
+
+    private void layoutWindow() {
+        android.view.View decor = host.getWindow().getDecorView();
+        decor.measure(MeasureSpec.makeMeasureSpec(390, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(400, MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 390, 400);
+    }
+
+    private void deleteBurst(boolean hardware) {
+        layoutWindow();
+        String tail = "abcdefghi\n".repeat(32);
+        String prefix = PASTE.repeat(20);
+        assertTrue(ime.commitText(prefix + tail, 1));
+        Queue.delayed = true;
+        Queue.calls = 0;
+        Bridge.edits.clear();
+        long start = System.nanoTime();
+        for (int i = 0; i < tail.length(); i++) {
+            if (hardware) {
+                host.dispatchKeyEvent(
+                    new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL));
+                host.dispatchKeyEvent(
+                    new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL));
+            } else {
+                assertTrue(ime.deleteSurroundingText(1, 0));
+            }
+        }
+        long elapsed = System.nanoTime() - start;
+        // The queued snapshot should still be the first deletion, with later
+        // deletes represented by offsets until the runtime takes the task.
+        Object post = getField(host, "textPost");
+        String snapshot = getField(post, "value");
+        assertEquals(
+            PASTE.length() + prefix.length() + tail.length() - 1, snapshot.length());
+        Queue.drain();
+        System.out.printf(
+            "sdk=%d hardware=%s chars=%d deletes=%d ms=%.2f waits=%d deliveries=%d%n",
+            android.os.Build.VERSION.SDK_INT, hardware,
+            PASTE.length() + prefix.length() + tail.length(), tail.length(),
+            elapsed / 1e6, Queue.calls, Bridge.edits.size());
+        assertEquals(0, Queue.calls);
+        assertEquals(1, Bridge.edits.size());
+        assertEquals((PASTE + prefix).length(), editor.length());
+        assertEquals(PASTE + prefix, editor.getText().toString());
+        assertEquals(PASTE + prefix, Bridge.value);
+        assertEquals(editor.length(), Bridge.anchor);
+        assertEquals(editor.length(), Bridge.caret);
+    }
+
+    private void joinAndContinue(boolean hardware) {
+        layoutWindow();
+        int old = revision();
+        Queue.delayed = true;
+        ime.setSelection(0, 0);
+        Bridge.nextField = field("previous", "abc" + PASTE, 1, 3, 0, 0, 180);
+        if (hardware)
+            assertTrue(host.dispatchKeyEvent(
+                new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL)));
+        else
+            assertTrue(ime.deleteSurroundingText(1, 0));
+        assertEquals(3, editor.getSelectionStart());
+        assertTrue(ime.deleteSurroundingTextInCodePoints(1, 0));
+        frame("diary-entry-text", PASTE, 0, 0, old, 0);
+        assertTrue(ime.commitText("!", 1));
+        Queue.drain();
+        assertEquals("ab!" + PASTE, Bridge.value);
+        assertEquals(Bridge.value, editor.getText().toString());
+        assertEquals(3, Bridge.caret);
+    }
+
+    @Test
+    public void hardwareJoin() {
+        joinAndContinue(true);
+    }
+
+    @Test
+    public void surroundingJoin() {
+        joinAndContinue(false);
+    }
+
+    @Test
+    public void deleteAroundCompositionAndSelection() {
+        layoutWindow();
+        Queue.delayed = true;
+        ime.setSelection(MID, MID);
+        ime.setComposingText("xyz", 1);
+        ime.deleteSurroundingText(1, 0);
+        ime.deleteSurroundingText(1, 0);
+        assertEquals(
+            MID - 2, BaseInputConnection.getComposingSpanStart(editor.getText()));
+        assertEquals(
+            MID + 1, BaseInputConnection.getComposingSpanEnd(editor.getText()));
+        ime.finishComposingText();
+        ime.setSelection(MID + 1, MID - 2);
+        host.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL));
+        Queue.drain();
+        assertEquals(PASTE.substring(0, MID - 2) + PASTE.substring(MID), Bridge.value);
+        assertEquals(MID - 2, Bridge.anchor);
+        assertEquals(Bridge.anchor, Bridge.caret);
+    }
+
+    @Test
+    public void batchFlushKeepsMixedEditsAndFinalSelection() {
+        Queue.delayed = true;
+        ime.beginBatchEdit();
+        ime.setSelection(MID, MID);
+        ime.commitText("abc", 1);
+        ime.deleteSurroundingText(1, 0);
+        ime.deleteSurroundingText(1, 0);
+        ime.setSelection(8, 4);
+        callInstanceMethod(host, "flushEditor");
+        Queue.drain();
+        assertEquals(
+            PASTE.substring(0, MID) + "a" + PASTE.substring(MID), Bridge.value);
+        assertEquals(8, Bridge.anchor);
+        assertEquals(4, Bridge.caret);
+        ime.endBatchEdit();
+        assertTrue(Queue.pending.isEmpty());
+    }
+
+    @Test
+    public void runtimeCanTakeSnapshotsBetweenDeletes() {
+        Queue.delayed = true;
+        ime.setSelection(MID, MID);
+        for (int i = 1; i <= 4; i++) {
+            assertTrue(ime.deleteSurroundingText(1, 0));
+            if (i % 2 == 0) {
+                Queue.drain();
+                assertEquals(
+                    PASTE.substring(0, MID - i) + PASTE.substring(MID), Bridge.value);
+                assertEquals(MID - i, Bridge.caret);
+            }
+        }
+    }
+
+    @Test
+    public void surroundingBurst() {
+        deleteBurst(false);
+    }
+
+    @Test
+    public void hardwareBurst() {
+        deleteBurst(true);
     }
 
     @Test

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Link the Lua bit library from the Lua module only where programs can use it.
+  Check its interpreter and native behavior against recorded LuaJIT output.
 - Measure four-byte additions using both absolute input IDs and backward
   distances in the seven-image instruction study.
 - Convert Lua numeric strings in the Math adapter and correct logarithms,

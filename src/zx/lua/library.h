@@ -72,7 +72,6 @@ void lua_open_table(ZxRuntime *, ZxValue globals);
 void lua_open_os(ZxRuntime *, ZxValue globals);
 void lua_open_io(ZxRuntime *, ZxValue globals);
 void lua_open_os_guest(ZxRuntime *, ZxValue globals);
-void lua_open_bit(ZxRuntime *, ZxValue globals);
 void lua_open_coroutine(ZxRuntime *, ZxValue globals);
 void lua_open_debug(ZxRuntime *, ZxValue globals, int guest);
 ZxValue lua_debug_current_thread(ZxRuntime *);

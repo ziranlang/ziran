@@ -123,12 +123,22 @@ static inline int zx_descriptors_read(ZxDescriptors *d, const unsigned char *dat
         zx_descriptors_ref(d, "invalid function descriptor");
       }
       uint32_t flags = zx_descriptors_word(d);
-      zx_descriptors_require(d, !(flags & ~0x13u), "invalid function flags");
+      zx_descriptors_require(
+          d, !(flags & ~(3u | ZX_TYPE_FN_PARAM_FLAGS | ZX_TYPE_FN_PROPERTIES)),
+          "invalid function flags");
       if (flags & ZX_TYPE_FN_PARAM_FLAGS) {
         uint32_t mask = zx_descriptors_word(d);
         /* All mask bits are in range for arities of 32 or more. */
         zx_descriptors_require(d, count >= 32 || (mask >> count) == 0,
                                "invalid parameter flags");
+      }
+      if (flags & ZX_TYPE_FN_PROPERTIES) {
+        uint32_t ref = zx_descriptors_word(d);
+        zx_descriptors_require(
+            d,
+            zx_descriptors_has(d, ref) &&
+                zx_image_word(d->data + d->begin + (size_t)ref * 4) == ZX_TYPE_OBJECT,
+            "invalid function properties");
       }
       break;
     }

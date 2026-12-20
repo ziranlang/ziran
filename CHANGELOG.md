@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve callable signatures and properties together in public ZX01 type
+  descriptors. Validate the optional properties reference as an exact earlier
+  object record in both production and the standalone C99 checker.
+
 - Add approximate solar and lunar longitudes and lunar phase in `ziran/time/sky`.
   Convert Python floats for imported numeric parameters while preserving object
   identity in dynamic arguments.

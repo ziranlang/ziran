@@ -42,9 +42,12 @@ enum {
 
 /* Function descriptor flags bit 4: a word of per-parameter optional bits
    (one bit per parameter, set for optional, trailing parameters first)
-   follows the flags word. Readers that predate the bit skip flags values
-   above 3. */
+   follows the flags word. Readers reject unsupported flags. */
 #define ZX_TYPE_FN_PARAM_FLAGS 0x10u
+
+/* Bit 5 appends one earlier OBJECT descriptor reference after any optional
+   parameter mask, preserving both the callable signature and its fields. */
+#define ZX_TYPE_FN_PROPERTIES 0x20u
 
 /* The common instruction fits in one word. Extended counts retain the full
    operand range, with one canonical encoding for each size. */

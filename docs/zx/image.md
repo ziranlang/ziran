@@ -81,15 +81,24 @@ any record start in the completed table, or `none`.
 | 0 scalar | kind, in the existing public value-kind range 0 through 15 |
 | 1 array | child descriptor offset |
 | 2 object | text name or `none`, field count, then `(text name, child offset, flags)` per field |
-| 3 function | parameter count, child offset per parameter, result child offset, flags, optional mask if flag `0x10` is set |
+| 3 function | parameter count, child offset per parameter, result child offset, flags, optional mask if flag `0x10` is set, properties child offset if flag `0x20` is set |
 | 4 union | member count, child offset per member |
 | 5 named | text name |
 | 6 alias | text name, target child offset |
 | 7 literal | kind (`1` number, `2` boolean, `3` string), text index of exact spelling |
 
-Function flags permit only bits 0, 1 and 4. The optional mask uses bit `i` for
+Function flags permit only bits 0, 1, 4 and 5. The optional mask uses bit `i` for
 parameter `i`; bits beyond the parameter count must be zero. The mask remains
 one word for arities of 32 or greater; no extra mask words are implied.
+Bit 5 (`0x20`) preserves properties of a callable value alongside its parameter
+and result types. It appends exactly one descriptor offset after the optional
+mask, or immediately after flags when bit 4 is clear. That offset must name a
+completed earlier record with tag 2 (object), whose fields describe the callable's
+properties. An alias to an object, a named type, an interior word, the function
+itself, a later record or `none` is invalid. Both trailing words occur when both
+flags are set, in mask-then-properties order. With bit 5 clear, the function
+record has exactly its previous encoding. This metadata introduces no runtime
+operation, property lookup rule or source-language behavior.
 Descriptor text references use the text pool, excluding the bytes pool.
 
 - A binding is `text name, value`. Names at a location describe the visible bindings until the next location in that block. Lines and columns start at one, columns count UTF-16 units. Locations sort by unique `(function, block, instruction)`. Keep binding data when required by reflection or the debug library. Files use reproducible module-relative names.

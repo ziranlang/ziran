@@ -15,6 +15,9 @@
 - Let Android keyboards delete consecutive blank paragraphs with Backspace.
   Restore the cursor after each join and clear stale composition on success.
 
+- Switch between six languages and three runnable source examples on the homepage,
+  getting started guide and examples page. Copy source or terminal commands.
+
 - Pin the independent compiler at `src/compiler` and initialize it in SDK builds.
 
 - Pin the portable ZX loader, execution engine and host ABI in `zx-runtime`.

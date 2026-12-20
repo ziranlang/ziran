@@ -153,11 +153,27 @@
         </p>
         <h2>Compatibility and C99 modules</h2>
         <p>
-          The overview groups compatibility targets into languages, frameworks,
-          libraries, web standards and platform APIs. They share C99 implementations
-          compiled to ZX. The
-          <a href="/modules">module inventory</a> lists the reusable implementation
-          modules.
+          A passing example shows what the recorded runtime did for that input. A legacy
+          runtime can supply the behavior. Even a pass on the portable interpreter
+          leaves frontend lowering and C99 module ownership unverified. To establish
+          those, inspect the generated ZX image and verify which adapter and module
+          executed. The
+          <a href="/modules">module inventory</a> lists implementations separately.
+        </p>
+        <p>
+          A stale run has at least one missing or changed source input at page
+          generation. Saved runs describe only the listed checkout and local changes.
+          Compiler and runner identifiers are SHA-256 prefixes from the measurement. An
+          unavailable hash means the report cannot establish that tool’s identity. The
+          input list and frozen artifact hashes are available in each report where
+          recorded.
+        </p>
+        <p>
+          A correct rejection can satisfy a negative test. Backend tables count
+          rejections separately from passes, even for older reports that combined them.
+          Unresolved checks receive no passing credit. The TypeScript diagnostic profile
+          has its own
+          <a href="/coverage/behavior">measurement date and evidence</a>.
         </p>
         <p>
           <a href="/coverage/android">Android Java APIs</a> measure constant field

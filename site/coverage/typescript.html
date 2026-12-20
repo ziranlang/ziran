@@ -146,6 +146,19 @@
           <div>
             <h1 id="typescript-title">TypeScript language</h1>
             <p>
+              <strong>Stale run · source inputs changed</strong> · 2026-12-16 ·
+              <code>5a14a029083d</code><br />Compiler <code>6ac25f7462e6</code> · Runner
+              <code>38ec4af25d64</code>
+            </p>
+            <p>
+              The <a href="/coverage/behavior">diagnostic chart</a> uses a separate
+              saved run.
+            </p>
+            <p>
+              These checks measure behavior. Portable adapter support is unverified.
+              <a href="/coverage/method">How to read the evidence</a>
+            </p>
+            <p>
               <strong>1,966 / 1,966 inventory features exercised.</strong> 2,141 / 2,141
               cases passed, 0 failed.
             </p>
@@ -419,6 +432,7 @@
                 <th scope="col">Backend</th>
                 <th scope="col">Passed</th>
                 <th scope="col">Failed</th>
+                <th scope="col">Rejected</th>
               </tr>
             </thead>
             <tbody>
@@ -430,6 +444,7 @@
                   >
                 </td>
                 <td>0</td>
+                <td>0</td>
               </tr>
               <tr>
                 <th scope="row">portable</th>
@@ -439,6 +454,7 @@
                     >1,313</a
                   >
                 </td>
+                <td>0</td>
                 <td>0</td>
               </tr>
               <tr>
@@ -450,26 +466,39 @@
                   >
                 </td>
                 <td>0</td>
+                <td>0</td>
               </tr>
               <tr>
                 <th scope="row">reference</th>
                 <td>
                   <a
                     href="/coverage/typescript?outcome=reference%3Apass#typescript-features"
-                    >828</a
+                    >704</a
                   >
                 </td>
                 <td>0</td>
+                <td>
+                  <a
+                    href="/coverage/typescript?outcome=reference%3Areject#typescript-features"
+                    >124</a
+                  >
+                </td>
               </tr>
               <tr>
                 <th scope="row">ziran</th>
                 <td>
                   <a
                     href="/coverage/typescript?outcome=ziran%3Apass#typescript-features"
-                    >828</a
+                    >704</a
                   >
                 </td>
                 <td>0</td>
+                <td>
+                  <a
+                    href="/coverage/typescript?outcome=ziran%3Areject#typescript-features"
+                    >124</a
+                  >
+                </td>
               </tr>
             </tbody>
           </table>
@@ -524,7 +553,9 @@
                 <option value="portable:pass">portable · passed</option>
                 <option value="native:pass">native · passed</option>
                 <option value="reference:pass">reference · passed</option>
+                <option value="reference:reject">reference · rejected</option>
                 <option value="ziran:pass">ziran · passed</option>
+                <option value="ziran:reject">ziran · rejected</option>
               </select></label
             >
             <button type="button" id="typescript-reset">Reset</button

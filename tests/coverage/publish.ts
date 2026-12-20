@@ -1,4 +1,5 @@
 // Uploads one coverage report to the Gitea generic package registry.
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -104,9 +105,33 @@ async function latestIndex() {
 }
 
 export async function publish(report: Report, text: string) {
+  if (text !== JSON.stringify(report, null, 2) + "\n") {
+    throw Error("Report payload mismatch");
+  }
+  execFileSync(
+    "python3",
+    [
+      "-c",
+      "import json, sys; from coverage_validation import validate_publication; validate_publication(json.load(sys.stdin))"
+    ],
+    {
+      cwd: new URL("../../scripts/", import.meta.url),
+      input: text
+    }
+  );
   const secret = token();
   const url = reportUrl(report.commit);
   if (!(await put(url, Buffer.from(text), secret))) {
+    const previous = await get(url, secret);
+    if (
+      !previous ||
+      !(
+        Date.parse(JSON.parse(previous.toString("utf8")).generated_at) <
+        Date.parse(report.generated_at)
+      )
+    ) {
+      throw Error("Cannot replace a newer or conflicting measurement");
+    }
     await remove(url, secret);
     if (!(await put(url, Buffer.from(text), secret))) {
       throw Error(`Cannot replace the report for ${report.commit}`);

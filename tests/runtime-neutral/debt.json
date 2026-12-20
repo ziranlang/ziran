@@ -2241,10 +2241,8 @@
       "rule": "frontend-identity",
       "path": "src/zx/table.c",
       "statements": {
-        "35910feb16a13dbf24cfb720dda4798a02a37fa1667d573b6c55111b7e133f09": 1,
         "95e6fd3cac7423b1b5bf90f74c12bc755c2c57351ed88b7542c59f4e69eae097": 1,
         "c5954163e01546455b6f4fffcf425d9cbe835a6f7c29207f4f24f6b584424ce9": 1,
-        "cf64bd53335a0ed32a820114bfe73e634ca6802237d13d58e36de8bc923af73e": 1,
         "e1bbc673773bd41732c451cb7b46123515539785f7f5acde6200e359476d4871": 1
       }
     },

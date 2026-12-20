@@ -5,6 +5,7 @@ on:
     paths:
       - .gitea/workflows/core.yml
       - .gitmodules
+      - spec/zx-spec
       - modules/**
       - examples/core/**
       - examples/module-libraries/**
@@ -32,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the pinned SDK modules
-        run: git submodule update --init -- modules
+        run: git submodule update --init -- spec/zx-spec modules
       - uses: actions/setup-node@v4
         with:
           node-version: 22

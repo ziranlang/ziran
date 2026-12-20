@@ -5,6 +5,9 @@
 - Pin the standalone ZX01 specification, wire headers and conformance suite
   in `spec/zx-spec`. Initialize the submodule before building the SDK.
 
+- Let Android defer scene redraws while the native editor displays text changes.
+  Keep the pending editor refresh scheduled.
+
 - Route Python tracing through portable compatibility calls; retire its runtime
   guard shortcuts and automatic integer representation conversion. Reject old
   selectors when decoding saved images.

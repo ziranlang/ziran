@@ -83,6 +83,7 @@ public class LongEditorTest {
         protected void runtimeEditorScroll(int dy) {
             scroll += dy;
         }
+        static boolean deferred;
         static String value;
         static String[] nextField;
         @Implementation
@@ -97,10 +98,11 @@ public class LongEditorTest {
             return nextField;
         }
         @Implementation
-        protected void runtimeText(String text, int start, int end) {
+        protected boolean runtimeText(String text, int start, int end) {
             edits.add(text);
             value = text;
             runtimeSelection(start, end);
+            return deferred;
         }
         @Implementation
         protected void runtimeSelection(int start, int end) {
@@ -191,6 +193,7 @@ public class LongEditorTest {
     @Before
     public void paste() {
         Queue.delayed = false;
+        Bridge.deferred = true;
         Bridge.scroll = 0;
         Bridge.nextField = null;
         Bridge.edits.clear();
@@ -208,6 +211,25 @@ public class LongEditorTest {
         decor.measure(MeasureSpec.makeMeasureSpec(390, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(400, MeasureSpec.EXACTLY));
         decor.layout(0, 0, 390, 400);
+    }
+
+    @Test
+    public void onlyDeferredEditsSkipImmediateCaptureAndLayout() {
+        Object view = getField(host, "view");
+        Object frames = getField(view, "frames");
+        setField(frames, "dirty", false);
+        setField(frames, "sync", false);
+        assertTrue(ime.deleteSurroundingText(1, 0));
+        assertFalse((boolean) getField(frames, "dirty"));
+        assertFalse((boolean) getField(frames, "sync"));
+        Bridge.deferred = false;
+        assertTrue(ime.deleteSurroundingText(1, 0));
+        assertTrue((boolean) getField(frames, "dirty"));
+        assertTrue((boolean) getField(frames, "sync"));
+        Bridge.deferred = true;
+        assertTrue(ime.deleteSurroundingText(1, 0));
+        assertTrue((boolean) getField(frames, "dirty"));
+        assertTrue((boolean) getField(frames, "sync"));
     }
 
     private void deleteBurst(boolean hardware) {

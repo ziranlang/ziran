@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Measure compact ZX01 instructions in C99 and compare eager and on-demand
+  loading on Linux. The experiments leave the production encoding unchanged.
 - Link the Lua bit library from the Lua module only where programs can use it.
   Check its interpreter and native behavior against recorded LuaJIT output.
 - Measure four-byte additions using both absolute input IDs and backward

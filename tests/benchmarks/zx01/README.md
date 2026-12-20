@@ -136,3 +136,11 @@ The check validates all seven original hashes, compares the absolute model with
 the prior gzip study, reconstructs every block byte for byte in both models and
 exercises 64 pairs at value boundaries. The compiler and runtime still use the
 published encoding.
+
+## What happens when the reader unpacks the file?
+
+The [C99 codec study](packed/README.md) tests the encoding and measures a
+standalone decoder. The [Linux load study](load/README.md) compares complete
+reader builds on twelve inputs. It measures the cost of eager decoding,
+resident loading, peak memory, four programs and a graphical counter.
+The experimental representation stays inside the benchmark.

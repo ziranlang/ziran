@@ -1,0 +1,494 @@
+{
+  "label": "final",
+  "cpu": "Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz",
+  "machine": "x86_64",
+  "cpu_before": {
+    "governor": "powersave",
+    "scaling_driver": "intel_pstate",
+    "intel_no_turbo": "0",
+    "loadavg": [
+      3.51,
+      3.13,
+      3.27
+    ]
+  },
+  "cpu_after": {
+    "governor": "powersave",
+    "scaling_driver": "intel_pstate",
+    "intel_no_turbo": "0",
+    "loadavg": [
+      3.19,
+      3.09,
+      3.25
+    ]
+  },
+  "cc": "cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "flags": [
+    "-std=c99",
+    "-pedantic-errors",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-O2"
+  ],
+  "zlib": "1.3.1",
+  "python": "3.14.4",
+  "sources": {
+    "packed.h": "90cdcbd28bad7e66aa4a4cb1578f6f3367d25b471873af89450fe69a9b9ce0ed",
+    "packed.c": "5d302a730758f711eb4022ec45fb119c3b98daa5a2740bfbbab5910df3db4ea7",
+    "bench.c": "f0b28f7aa37b01bc3520e47411b7972f6f01390db96c12c400310e34316df87e",
+    "packed.py": "2497f50acf9ce6dbecf5b117a109637a472876cee0ed69a4e5ab49912bff5240"
+  },
+  "clock": "CLOCK_MONOTONIC",
+  "runs": 51,
+  "instructions_per_sample": 2000000,
+  "selftest": [
+    "add.i32 v0,v1: 12 ordinary bytes -> 4 packed bytes 0c 82 00 01",
+    "boundaries: 879 cases, every truncation point rejected",
+    "malformed: 30 exact named rejections, 5 valid controls",
+    "fuzz instructions: 200000",
+    "fuzz blocks: 20000",
+    "fuzz random words: 400000, 50848 accepted",
+    "fuzz bytes: 2000000, 750323 accepted",
+    "statuses: ok=801171 truncated-header=149253 truncated-escape=30672 truncated-count=24615 truncated-operands=482413 escape-bad-width=1256 escape-reserved-bits=321929 escape-noncanonical=5264 noncanonical-count=9111 count-overflow=9437 noncanonical-width=131292 truncated-words=302972 noncanonical-extended=46180 output-full=84435",
+    "checks: 915155613, seed 0x5a5830315a583031"
+  ],
+  "checks": {
+    "prepared_streams_identical": true,
+    "prepared": {
+      "storage_stream_identical": true,
+      "storage_snapshot": true,
+      "census": true,
+      "gzip_snapshot": true,
+      "notes": []
+    }
+  },
+  "images": {
+    "spec/zx-spec/examples/library.zx": {
+      "group": "examples",
+      "original": [
+        132,
+        52
+      ],
+      "packed": [
+        136,
+        54
+      ],
+      "stream_sha256": "7d926ccb5dbe16948e9612c00cfa89122bb2f1dc063e2f2a04f09b43ee3ae550",
+      "functions": 1,
+      "blocks": 1,
+      "instructions": 1,
+      "operands": 0,
+      "escapes": 0,
+      "extended": 0,
+      "ordinary_instruction_bytes": 4,
+      "packed_instruction_bytes": 2,
+      "packed_padded_bytes": 4,
+      "add_i32": 0,
+      "add_4_bytes": 0,
+      "add_6_bytes": 0,
+      "add_10_bytes": 0,
+      "add_other_bytes": 0,
+      "ns_per_instruction": {
+        "walk": {
+          "median": 5.5607465,
+          "p25": 5.506607750000001,
+          "p75": 5.67467525
+        },
+        "load": {
+          "median": 8.0350025,
+          "p25": 7.9492855,
+          "p75": 8.160753249999999
+        },
+        "packed": {
+          "median": 10.107809,
+          "p25": 9.998713500000001,
+          "p75": 10.27101675
+        }
+      }
+    },
+    "site/assets/hello.zx": {
+      "group": "examples",
+      "original": [
+        1372,
+        516
+      ],
+      "packed": [
+        980,
+        500
+      ],
+      "stream_sha256": "4410be06e4b523d627b32276136f5cae51fdb19babf9cefd556335f51e7c7246",
+      "functions": 4,
+      "blocks": 8,
+      "instructions": 60,
+      "operands": 109,
+      "escapes": 0,
+      "extended": 0,
+      "ordinary_instruction_bytes": 676,
+      "packed_instruction_bytes": 257,
+      "packed_padded_bytes": 268,
+      "add_i32": 0,
+      "add_4_bytes": 0,
+      "add_6_bytes": 0,
+      "add_10_bytes": 0,
+      "add_other_bytes": 0,
+      "ns_per_instruction": {
+        "walk": {
+          "median": 1.7996140077198457,
+          "p25": 1.7966480670386593,
+          "p75": 1.8365982680346393
+        },
+        "load": {
+          "median": 2.573080038399232,
+          "p25": 2.558807573848523,
+          "p75": 2.623088038239235
+        },
+        "packed": {
+          "median": 5.331638867222655,
+          "p25": 5.309897052058959,
+          "p75": 5.411703015939681
+        }
+      }
+    },
+    "site/assets/guest.zx": {
+      "group": "examples",
+      "original": [
+        1828,
+        638
+      ],
+      "packed": [
+        1316,
+        624
+      ],
+      "stream_sha256": "3eae4c6f4f41ba10b61046b6bf3d39c8be296f6c8c7c163c97245b3623f4f0a4",
+      "functions": 5,
+      "blocks": 14,
+      "instructions": 79,
+      "operands": 143,
+      "escapes": 0,
+      "extended": 0,
+      "ordinary_instruction_bytes": 888,
+      "packed_instruction_bytes": 331,
+      "packed_padded_bytes": 356,
+      "add_i32": 0,
+      "add_4_bytes": 0,
+      "add_6_bytes": 0,
+      "add_10_bytes": 0,
+      "add_other_bytes": 0,
+      "ns_per_instruction": {
+        "walk": {
+          "median": 1.6422481916638791,
+          "p25": 1.6243158272097151,
+          "p75": 1.6800051298897074
+        },
+        "load": {
+          "median": 2.768362980195926,
+          "p25": 2.6756842227892097,
+          "p75": 2.8325620999148517
+        },
+        "packed": {
+          "median": 5.518753846792294,
+          "p25": 5.4902787090077565,
+          "p75": 5.607304442954476
+        }
+      }
+    },
+    "site-kryon/live/explorer/index-web.zx": {
+      "group": "applications",
+      "original": [
+        1074204,
+        256497
+      ],
+      "packed": [
+        660500,
+        230691
+      ],
+      "stream_sha256": "5555db031eba5b8c5ab1895896a34f79bccbd1dbd279586b3c3f954c4980fd2a",
+      "functions": 1110,
+      "blocks": 9726,
+      "instructions": 58512,
+      "operands": 121468,
+      "escapes": 0,
+      "extended": 0,
+      "ordinary_instruction_bytes": 719920,
+      "packed_instruction_bytes": 286578,
+      "packed_padded_bytes": 301776,
+      "add_i32": 2212,
+      "add_4_bytes": 1346,
+      "add_6_bytes": 866,
+      "add_10_bytes": 0,
+      "add_other_bytes": 0,
+      "ns_per_instruction": {
+        "walk": {
+          "median": 2.217340032813782,
+          "p25": 2.1943286358842142,
+          "p75": 2.248679147622954
+        },
+        "load": {
+          "median": 6.386699187468261,
+          "p25": 6.338633100902379,
+          "p75": 6.5048261162545415
+        },
+        "packed": {
+          "median": 9.927712020000781,
+          "p25": 9.882906314699792,
+          "p75": 10.045761064885347
+        }
+      }
+    },
+    "site-kryon/live/kanban/index-web.zx": {
+      "group": "applications",
+      "original": [
+        4464032,
+        1075908
+      ],
+      "packed": [
+        2784756,
+        981103
+      ],
+      "stream_sha256": "0e1e3fa8176cfb1261a1c6f70d2163ddf447d3822ab777df797f92a440304f9c",
+      "functions": 1829,
+      "blocks": 54500,
+      "instructions": 264030,
+      "operands": 575936,
+      "escapes": 0,
+      "extended": 0,
+      "ordinary_instruction_bytes": 3359864,
+      "packed_instruction_bytes": 1588572,
+      "packed_padded_bytes": 1673272,
+      "add_i32": 35208,
+      "add_4_bytes": 3298,
+      "add_6_bytes": 31910,
+      "add_10_bytes": 0,
+      "add_other_bytes": 0,
+      "ns_per_instruction": {
+        "walk": {
+          "median": 2.1456108207400675,
+          "p25": 2.11667282127031,
+          "p75": 2.187217835094497
+        },
+        "load": {
+          "median": 4.853647312805363,
+          "p25": 4.776916448888384,
+          "p75": 4.928387635874712
+        },
+        "packed": {
+          "median": 8.901116823845776,
+          "p25": 8.86491497178351,
+          "p75": 8.9734085615271
+        }
+      }
+    },
+    "site-kryon/live/terminal/index-web.zx": {
+      "group": "applications",
+      "original": [
+        2581612,
+        655496
+      ],
+      "packed": [
+        1540240,
+        591581
+      ],
+      "stream_sha256": "489b7ba2b9e5a879effa37f720ec0dc6ad60fbf5fefbabad0b4cfdbe04653699",
+      "functions": 1236,
+      "blocks": 31503,
+      "instructions": 152260,
+      "operands": 351102,
+      "escapes": 0,
+      "extended": 0,
+      "ordinary_instruction_bytes": 2013448,
+      "packed_instruction_bytes": 913460,
+      "packed_padded_bytes": 967132,
+      "add_i32": 17383,
+      "add_4_bytes": 5108,
+      "add_6_bytes": 12275,
+      "add_10_bytes": 0,
+      "add_other_bytes": 0,
+      "ns_per_instruction": {
+        "walk": {
+          "median": 2.1505362068641984,
+          "p25": 2.127681034320992,
+          "p75": 2.1685272841567995
+        },
+        "load": {
+          "median": 5.386362612823929,
+          "p25": 5.32231990392374,
+          "p75": 5.459943517667148
+        },
+        "packed": {
+          "median": 9.593867632433243,
+          "p25": 9.55473274098816,
+          "p75": 9.686950657709557
+        }
+      }
+    },
+    "site-kryon/live/workbook/index-web.zx": {
+      "group": "applications",
+      "original": [
+        1451780,
+        321083
+      ],
+      "packed": [
+        823932,
+        290075
+      ],
+      "stream_sha256": "b4df71f83d5baaa9cd8b23d0bbf8d4e3d3d538d147528306ab991efe4ef76624",
+      "functions": 2332,
+      "blocks": 15363,
+      "instructions": 88865,
+      "operands": 183033,
+      "escapes": 0,
+      "extended": 0,
+      "ordinary_instruction_bytes": 1087592,
+      "packed_instruction_bytes": 426501,
+      "packed_padded_bytes": 450416,
+      "add_i32": 2368,
+      "add_4_bytes": 1487,
+      "add_6_bytes": 881,
+      "add_10_bytes": 0,
+      "add_other_bytes": 0,
+      "ns_per_instruction": {
+        "walk": {
+          "median": 2.293720567837389,
+          "p25": 2.279546405270329,
+          "p75": 2.3012072537972843
+        },
+        "load": {
+          "median": 6.552780842460106,
+          "p25": 6.46912463702881,
+          "p75": 6.630498142027844
+        },
+        "packed": {
+          "median": 10.089899921473462,
+          "p25": 10.050396179842899,
+          "p75": 10.231833827080159
+        }
+      }
+    }
+  },
+  "groups": {
+    "examples": {
+      "functions": 10,
+      "blocks": 23,
+      "instructions": 140,
+      "operands": 252,
+      "escapes": 0,
+      "extended": 0,
+      "ordinary_instruction_bytes": 1568,
+      "packed_instruction_bytes": 590,
+      "packed_padded_bytes": 628,
+      "add_i32": 0,
+      "add_4_bytes": 0,
+      "add_6_bytes": 0,
+      "add_10_bytes": 0,
+      "add_other_bytes": 0,
+      "original": [
+        3332,
+        1206
+      ],
+      "packed": [
+        2432,
+        1178
+      ],
+      "ns_per_instruction": {
+        "walk": {
+          "median": 1.7452682000306208,
+          "p25": 1.7319700236290565,
+          "p75": 1.7656904126486366
+        },
+        "load": {
+          "median": 2.7231175893642217,
+          "p25": 2.6780311499770604,
+          "p75": 2.7792150798258284
+        },
+        "packed": {
+          "median": 5.48496472281716,
+          "p25": 5.453978492532459,
+          "p75": 5.552709488873974
+        }
+      }
+    },
+    "applications": {
+      "functions": 6507,
+      "blocks": 111092,
+      "instructions": 563667,
+      "operands": 1231539,
+      "escapes": 0,
+      "extended": 0,
+      "ordinary_instruction_bytes": 7180824,
+      "packed_instruction_bytes": 3215111,
+      "packed_padded_bytes": 3392596,
+      "add_i32": 57171,
+      "add_4_bytes": 11239,
+      "add_6_bytes": 45932,
+      "add_10_bytes": 0,
+      "add_other_bytes": 0,
+      "original": [
+        9571628,
+        2308984
+      ],
+      "packed": [
+        5809428,
+        2093450
+      ],
+      "ns_per_instruction": {
+        "walk": {
+          "median": 2.1904566754078965,
+          "p25": 2.159970846322672,
+          "p75": 2.2010215966076268
+        },
+        "load": {
+          "median": 5.428007238966375,
+          "p25": 5.381567723507339,
+          "p75": 5.469800947653259
+        },
+        "packed": {
+          "median": 9.404310179140063,
+          "p25": 9.369952615326037,
+          "p75": 9.464802879573394
+        }
+      }
+    },
+    "all": {
+      "functions": 6517,
+      "blocks": 111115,
+      "instructions": 563807,
+      "operands": 1231791,
+      "escapes": 0,
+      "extended": 0,
+      "ordinary_instruction_bytes": 7182392,
+      "packed_instruction_bytes": 3215701,
+      "packed_padded_bytes": 3393224,
+      "add_i32": 57171,
+      "add_4_bytes": 11239,
+      "add_6_bytes": 45932,
+      "add_10_bytes": 0,
+      "add_other_bytes": 0,
+      "original": [
+        9574960,
+        2310190
+      ],
+      "packed": [
+        5811860,
+        2094628
+      ],
+      "ns_per_instruction": {
+        "walk": {
+          "median": 2.190341940969831,
+          "p25": 2.159864115894613,
+          "p75": 2.2009081304488873
+        },
+        "load": {
+          "median": 5.427331573244509,
+          "p25": 5.380895426287038,
+          "p75": 5.469111515512737
+        },
+        "packed": {
+          "median": 9.403324625100565,
+          "p25": 9.36900054176414,
+          "p75": 9.46382804286705
+        }
+      }
+    }
+  }
+}

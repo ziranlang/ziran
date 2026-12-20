@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Descriptor fixtures usable without a compiler/runtime; --production checks both."""
 import argparse
+import json
 import os
 from pathlib import Path
 import struct
@@ -98,12 +99,16 @@ def check(executable, work, production=False):
         saved.write_bytes(data)
         readers = [[str(executable), str(saved)]]
         if production:
-            readers.append([str(ROOT / 'build/ziran-compile'), 'inspect', str(saved)])
+            readers.append([str(ROOT / 'build/ziran-compile'), 'inspect', str(saved), '--graph'])
         for reader in readers:
             result = subprocess.run(reader, cwd=ROOT, capture_output=True,
                                     text=True, timeout=30)
             assert (result.returncode == 0) == valid, (name, reader, result.stderr)
             assert 'Sanitizer' not in result.stderr, (name, result.stderr)
+            if valid and '--graph' in reader:
+                graph = json.loads(result.stdout)['graph']
+                assert graph['imports'] == [], (name, graph['imports'])
+                assert len(graph['modules']) == len(graph['functions']) == 1, name
         total += 1
     return total
 
@@ -127,7 +132,7 @@ def main():
             [os.environ.get('CC', 'cc'), '-std=c99', '-Isrc', '-MM',
              'tests/zx-image/wire-framing.c'], cwd=ROOT, text=True)
         headers = set(re.findall(r'src/[^\s\\]+', dependencies))
-        assert headers == {'src/zx/wire.h', 'src/zx/descriptors.h'}, dependencies
+        assert headers == {'src/zx/wire.h', 'src/zx/descriptors.h', 'src/zx/ssa.h'}, dependencies
         undefined = subprocess.check_output(['nm', '-u', str(executable)], text=True)
         assert not re.search(r'\b(?:zx_|ziran_)\w+', undefined), undefined
         count = check(executable, work, args.production)

@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Read graph-inspection descriptor tables with the shared ZX01 reader,
+  including function optional-parameter masks, so valid typed images keep
+  their import table aligned.
+
+- Share C99 dominator and SSA-availability checks between the production
+  reader and independent wire scanner. Check neutral operands, edge arguments,
+  reachable blocks and later-serialized dominating definitions with standalone
+  graph-oracle and malformed-image fixtures; retain intrinsic policy validation
+  in the production reader until its operand schema is separated.
+
 - Keep exported Linux PDFs and collected print files in the user’s Documents
   folder with private permissions and a unique name for each export.
 

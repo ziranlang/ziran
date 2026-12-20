@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Report conformance runner attempts separately from compilation and native
+  build failures. Preserve backend results when references are unresolved.
+  Use the shared numeric selector map and single-pass reductions in ZX.
+
 - Verify SDK repository ownership, catalog membership and symbolic links
   against the recorded Git objects before core checks and full package staging.
 

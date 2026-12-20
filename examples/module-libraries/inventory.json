@@ -562,6 +562,20 @@
     "example": true
   },
   {
+    "module": "javascript/object",
+    "source": "javascript/object.c",
+    "package": "ziran/javascript",
+    "entry": "object",
+    "example": true
+  },
+  {
+    "module": "javascript/math",
+    "source": "javascript/math.c",
+    "package": "ziran/javascript",
+    "entry": "math",
+    "example": true
+  },
+  {
     "module": "json/json",
     "source": "json/json.ts",
     "package": "ziran/json",
@@ -1081,11 +1095,27 @@
     "example": true
   },
   {
+    "module": "pdf/pdf",
+    "source": "pdf/pdf.ts",
+    "package": "ziran/pdf",
+    "entry": "pdf",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
     "module": "place/place",
     "source": "place/place.ts",
     "package": "ziran/place",
     "entry": "place",
     "example": true
+  },
+  {
+    "module": "print/booklet",
+    "source": "print/booklet.ts",
+    "package": "ziran/print",
+    "entry": "booklet",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
   },
   {
     "module": "print/print",

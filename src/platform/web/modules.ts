@@ -51,15 +51,11 @@ export class ModuleNamespaces {
     }
     const value = Object.create(null);
     const { program, globals } = this.runtime;
-    const exports = new Map(
-      program.modules[module].exports.map((item) => [
-        program.strings[item.name],
-        item.slot
-      ])
-    );
-    exports.delete("[[evaluate]]");
-    for (const key of Array.from(exports.keys()).sort()) {
-      const slot = exports.get(key);
+    for (const { name, slot } of program.modules[module].exports) {
+      const key = program.strings[name];
+      if (key === "[[evaluate]]") {
+        continue;
+      }
       Object.defineProperty(value, key, {
         enumerable: true,
         get: () => globals[module][slot]

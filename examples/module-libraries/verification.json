@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 246,
+  "library_entries": 250,
   "spec_groups": [
     "adapters",
     "capture_state",
@@ -23,6 +23,7 @@
     "html_format",
     "http_mime",
     "images",
+    "javascript",
     "local_ui",
     "markdown",
     "media",
@@ -35,26 +36,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 246,
-  "unexercised_entries": 0,
+  "example_entries": 248,
+  "unexercised_entries": 2,
   "matrix": {
     "python": {
-      "passed": 246
+      "passed": 248
     },
     "ts": {
-      "passed": 246
+      "passed": 248
     },
     "js": {
-      "passed": 246
+      "passed": 248
     },
     "lua": {
-      "passed": 246
+      "passed": 248
     },
     "c99": {
-      "passed": 246
+      "passed": 248
     },
     "java": {
-      "passed": 246
+      "passed": 248
     }
   },
   "modules": [
@@ -22010,6 +22011,438 @@
         "nested.entries[0].name",
         "fixture(\"image-inputs.ts\", \"parse\", m.request('{\"op\":\"up\"}')).depth",
         "fixture(\"image-inputs.ts\", \"parse\", m.request('{\"op\":\"close\"}')).state"
+      ]
+    },
+    {
+      "module": "javascript/math",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "target": "Linux SDK ZX interpreter with frontend providers",
+      "source": "examples/module-libraries/entries/javascript_math/main.c",
+      "source_sha256": "a3cd0d1867165c5e1c7bc75fad21439379e27fc11342c64edab7e58057d70304",
+      "module_sha256": "f6d30858bd14ccd702614943b1279124829bc16f0cd3bf49612c5669acc4df9a",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_math/main.c": "a3cd0d1867165c5e1c7bc75fad21439379e27fc11342c64edab7e58057d70304",
+        "examples/module-libraries/entries/javascript_math/binding.c": "f8e3b7f30b0e007e2247cf76579896884ba89e6e5e0d7660ffd2606269f8ead7",
+        "examples/module-libraries/entries/javascript_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-realm.ts": "9e9651c113da4521bd519f84f61dc19f93da958819ea93e32ca6de4bd2cbf923"
+      },
+      "compiler_sha256": "1725421b2cccdbef2710d8e893a1517699f4d631527b049c8be983a126ad4ee7",
+      "runner_sha256": "987a350686b71d73e36d9e17f5f8bcd79f7bb84837242530faaf819a03c8a36b",
+      "image_sha256": "5c0eaa308f0d4cd55abf6f27fe686034db8b159d9b69b942c19805ad489d601c",
+      "stdout": "PASS javascript/math -> modules/javascript/math.c",
+      "verified_at": "2026-12-20T16:57:52.060123+00:00",
+      "package": "ziran/javascript",
+      "entry": "math",
+      "module_source": "modules/javascript/math.c",
+      "assertions": 5,
+      "operations": [
+        "namespace = fixture(\"javascript-realm.ts\", \"mathNamespace\")",
+        "m.getMath() == namespace",
+        "namespace.abs(-43)",
+        "namespace.pow(2, 5)",
+        "namespace.sumPrecise(fixture(\"javascript-realm.ts\", \"numbers\", 10000000000000000.0, 1, -10000000000000000.0))",
+        "sum = m.createSumPrecise(fixture(\"javascript-realm.ts\", \"iteratorKey\"))",
+        "sum(fixture(\"javascript-realm.ts\", \"numbers\", 1, 42, 0))"
+      ]
+    },
+    {
+      "module": "javascript/math",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "target": "Linux SDK ZX interpreter with frontend providers",
+      "source": "examples/module-libraries/entries/javascript_math/Main.java",
+      "source_sha256": "eec1c16c2a6a82a79439df642510642b9fddb41e473148b2ff9c71c83af99cae",
+      "module_sha256": "f6d30858bd14ccd702614943b1279124829bc16f0cd3bf49612c5669acc4df9a",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_math/Main.java": "eec1c16c2a6a82a79439df642510642b9fddb41e473148b2ff9c71c83af99cae",
+        "examples/module-libraries/entries/javascript_math/binding.c": "f8e3b7f30b0e007e2247cf76579896884ba89e6e5e0d7660ffd2606269f8ead7",
+        "examples/module-libraries/entries/javascript_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-realm.ts": "9e9651c113da4521bd519f84f61dc19f93da958819ea93e32ca6de4bd2cbf923"
+      },
+      "compiler_sha256": "1725421b2cccdbef2710d8e893a1517699f4d631527b049c8be983a126ad4ee7",
+      "runner_sha256": "987a350686b71d73e36d9e17f5f8bcd79f7bb84837242530faaf819a03c8a36b",
+      "image_sha256": "7b52bc7b4b890323536a7c5a276a389762dab85b4f8282babeebd75c979b6e21",
+      "stdout": "PASS javascript/math -> modules/javascript/math.c",
+      "verified_at": "2026-12-20T16:57:52.060352+00:00",
+      "package": "ziran/javascript",
+      "entry": "math",
+      "module_source": "modules/javascript/math.c",
+      "assertions": 5,
+      "operations": [
+        "namespace = fixture(\"javascript-realm.ts\", \"mathNamespace\")",
+        "m.getMath() == namespace",
+        "namespace.abs(-43)",
+        "namespace.pow(2, 5)",
+        "namespace.sumPrecise(fixture(\"javascript-realm.ts\", \"numbers\", 10000000000000000.0, 1, -10000000000000000.0))",
+        "sum = m.createSumPrecise(fixture(\"javascript-realm.ts\", \"iteratorKey\"))",
+        "sum(fixture(\"javascript-realm.ts\", \"numbers\", 1, 42, 0))"
+      ]
+    },
+    {
+      "module": "javascript/math",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "target": "Linux SDK ZX interpreter with frontend providers",
+      "source": "examples/module-libraries/entries/javascript_math/main.js",
+      "source_sha256": "9364e36a5d2f2c664935b2af72295f8a5044f64d36dfb5fde3eee74258f5108e",
+      "module_sha256": "f6d30858bd14ccd702614943b1279124829bc16f0cd3bf49612c5669acc4df9a",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_math/main.js": "9364e36a5d2f2c664935b2af72295f8a5044f64d36dfb5fde3eee74258f5108e",
+        "examples/module-libraries/entries/javascript_math/binding.c": "f8e3b7f30b0e007e2247cf76579896884ba89e6e5e0d7660ffd2606269f8ead7",
+        "examples/module-libraries/entries/javascript_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-realm.ts": "9e9651c113da4521bd519f84f61dc19f93da958819ea93e32ca6de4bd2cbf923"
+      },
+      "compiler_sha256": "1725421b2cccdbef2710d8e893a1517699f4d631527b049c8be983a126ad4ee7",
+      "runner_sha256": "987a350686b71d73e36d9e17f5f8bcd79f7bb84837242530faaf819a03c8a36b",
+      "image_sha256": "deb74c6ba17efa1024dfc30a3f86806923f5f22c989c3feae2a58e8ad06da9f7",
+      "stdout": "PASS javascript/math -> modules/javascript/math.c",
+      "verified_at": "2026-12-20T16:57:52.060424+00:00",
+      "package": "ziran/javascript",
+      "entry": "math",
+      "module_source": "modules/javascript/math.c",
+      "assertions": 5,
+      "operations": [
+        "namespace = fixture(\"javascript-realm.ts\", \"mathNamespace\")",
+        "m.getMath() == namespace",
+        "namespace.abs(-43)",
+        "namespace.pow(2, 5)",
+        "namespace.sumPrecise(fixture(\"javascript-realm.ts\", \"numbers\", 10000000000000000.0, 1, -10000000000000000.0))",
+        "sum = m.createSumPrecise(fixture(\"javascript-realm.ts\", \"iteratorKey\"))",
+        "sum(fixture(\"javascript-realm.ts\", \"numbers\", 1, 42, 0))"
+      ]
+    },
+    {
+      "module": "javascript/math",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "target": "Linux SDK ZX interpreter with frontend providers",
+      "source": "examples/module-libraries/entries/javascript_math/main.lua",
+      "source_sha256": "c1ceaa739997f5151a74951f4aa74f9f36ad379f43ce1c16ce87df168770a06e",
+      "module_sha256": "f6d30858bd14ccd702614943b1279124829bc16f0cd3bf49612c5669acc4df9a",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_math/main.lua": "c1ceaa739997f5151a74951f4aa74f9f36ad379f43ce1c16ce87df168770a06e",
+        "examples/module-libraries/entries/javascript_math/binding.c": "f8e3b7f30b0e007e2247cf76579896884ba89e6e5e0d7660ffd2606269f8ead7",
+        "examples/module-libraries/entries/javascript_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-realm.ts": "9e9651c113da4521bd519f84f61dc19f93da958819ea93e32ca6de4bd2cbf923"
+      },
+      "compiler_sha256": "1725421b2cccdbef2710d8e893a1517699f4d631527b049c8be983a126ad4ee7",
+      "runner_sha256": "987a350686b71d73e36d9e17f5f8bcd79f7bb84837242530faaf819a03c8a36b",
+      "image_sha256": "63e1c9ea20786cab36f4d455c3a82bfee0d05b8aab71371396941ed5f90dc325",
+      "stdout": "PASS javascript/math -> modules/javascript/math.c",
+      "verified_at": "2026-12-20T16:57:52.060490+00:00",
+      "package": "ziran/javascript",
+      "entry": "math",
+      "module_source": "modules/javascript/math.c",
+      "assertions": 5,
+      "operations": [
+        "namespace = fixture(\"javascript-realm.ts\", \"mathNamespace\")",
+        "m.getMath() == namespace",
+        "namespace.abs(-43)",
+        "namespace.pow(2, 5)",
+        "namespace.sumPrecise(fixture(\"javascript-realm.ts\", \"numbers\", 10000000000000000.0, 1, -10000000000000000.0))",
+        "sum = m.createSumPrecise(fixture(\"javascript-realm.ts\", \"iteratorKey\"))",
+        "sum(fixture(\"javascript-realm.ts\", \"numbers\", 1, 42, 0))"
+      ]
+    },
+    {
+      "module": "javascript/math",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "target": "Linux SDK ZX interpreter with frontend providers",
+      "source": "examples/module-libraries/entries/javascript_math/main.py",
+      "source_sha256": "26f6653ca3f28bdc95ceda47f78c4e92844f8e2a4460871330e390e53ba42879",
+      "module_sha256": "f6d30858bd14ccd702614943b1279124829bc16f0cd3bf49612c5669acc4df9a",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_math/main.py": "26f6653ca3f28bdc95ceda47f78c4e92844f8e2a4460871330e390e53ba42879",
+        "examples/module-libraries/entries/javascript_math/binding.c": "f8e3b7f30b0e007e2247cf76579896884ba89e6e5e0d7660ffd2606269f8ead7",
+        "examples/module-libraries/entries/javascript_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-realm.ts": "9e9651c113da4521bd519f84f61dc19f93da958819ea93e32ca6de4bd2cbf923"
+      },
+      "compiler_sha256": "1725421b2cccdbef2710d8e893a1517699f4d631527b049c8be983a126ad4ee7",
+      "runner_sha256": "987a350686b71d73e36d9e17f5f8bcd79f7bb84837242530faaf819a03c8a36b",
+      "image_sha256": "dd9de607db2ec23472469039625902d5cde435db2fec9c6e6a87d3a3d3ed9f9d",
+      "stdout": "PASS javascript/math -> modules/javascript/math.c",
+      "verified_at": "2026-12-20T16:57:52.060552+00:00",
+      "package": "ziran/javascript",
+      "entry": "math",
+      "module_source": "modules/javascript/math.c",
+      "assertions": 5,
+      "operations": [
+        "namespace = fixture(\"javascript-realm.ts\", \"mathNamespace\")",
+        "m.getMath() == namespace",
+        "namespace.abs(-43)",
+        "namespace.pow(2, 5)",
+        "namespace.sumPrecise(fixture(\"javascript-realm.ts\", \"numbers\", 10000000000000000.0, 1, -10000000000000000.0))",
+        "sum = m.createSumPrecise(fixture(\"javascript-realm.ts\", \"iteratorKey\"))",
+        "sum(fixture(\"javascript-realm.ts\", \"numbers\", 1, 42, 0))"
+      ]
+    },
+    {
+      "module": "javascript/math",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "target": "Linux SDK ZX interpreter with frontend providers",
+      "source": "examples/module-libraries/entries/javascript_math/main.ts",
+      "source_sha256": "97648119a677afc6fdd75b77257f10480c676d09f36ee71cccb17eab8914541b",
+      "module_sha256": "f6d30858bd14ccd702614943b1279124829bc16f0cd3bf49612c5669acc4df9a",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_math/main.ts": "97648119a677afc6fdd75b77257f10480c676d09f36ee71cccb17eab8914541b",
+        "examples/module-libraries/entries/javascript_math/binding.c": "f8e3b7f30b0e007e2247cf76579896884ba89e6e5e0d7660ffd2606269f8ead7",
+        "examples/module-libraries/entries/javascript_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-realm.ts": "9e9651c113da4521bd519f84f61dc19f93da958819ea93e32ca6de4bd2cbf923"
+      },
+      "compiler_sha256": "1725421b2cccdbef2710d8e893a1517699f4d631527b049c8be983a126ad4ee7",
+      "runner_sha256": "987a350686b71d73e36d9e17f5f8bcd79f7bb84837242530faaf819a03c8a36b",
+      "image_sha256": "e376bb81ef09f4e32d7703224b2c3f2b15b63705e1e953a43c8224101528674a",
+      "stdout": "PASS javascript/math -> modules/javascript/math.c",
+      "verified_at": "2026-12-20T16:57:52.060612+00:00",
+      "package": "ziran/javascript",
+      "entry": "math",
+      "module_source": "modules/javascript/math.c",
+      "assertions": 5,
+      "operations": [
+        "namespace = fixture(\"javascript-realm.ts\", \"mathNamespace\")",
+        "m.getMath() == namespace",
+        "namespace.abs(-43)",
+        "namespace.pow(2, 5)",
+        "namespace.sumPrecise(fixture(\"javascript-realm.ts\", \"numbers\", 10000000000000000.0, 1, -10000000000000000.0))",
+        "sum = m.createSumPrecise(fixture(\"javascript-realm.ts\", \"iteratorKey\"))",
+        "sum(fixture(\"javascript-realm.ts\", \"numbers\", 1, 42, 0))"
+      ]
+    },
+    {
+      "module": "javascript/object",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "target": "Linux SDK ZX interpreter with frontend providers",
+      "source": "examples/module-libraries/entries/javascript_object/main.c",
+      "source_sha256": "cb7ca22645eb8229f672b6492ea3dbff6ee48637792e45513fea63bd1eeed50b",
+      "module_sha256": "7e873763462b66708b9033c4169e6d1cb020b2fde275a197f7d35bd98518ea5d",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_object/main.c": "cb7ca22645eb8229f672b6492ea3dbff6ee48637792e45513fea63bd1eeed50b",
+        "examples/module-libraries/entries/javascript_object/binding.c": "f47cc980969f8048a2e959fef361d7949596fbe3507ba3cdd3f9b09404c8f7e7",
+        "examples/module-libraries/entries/javascript_object/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-realm.ts": "9e9651c113da4521bd519f84f61dc19f93da958819ea93e32ca6de4bd2cbf923"
+      },
+      "compiler_sha256": "1725421b2cccdbef2710d8e893a1517699f4d631527b049c8be983a126ad4ee7",
+      "runner_sha256": "987a350686b71d73e36d9e17f5f8bcd79f7bb84837242530faaf819a03c8a36b",
+      "image_sha256": "813e2c009de0331243bcc0f3d757e0a746142f719a62eb922d76fccf00617167",
+      "stdout": "PASS javascript/object -> modules/javascript/object.c",
+      "verified_at": "2026-12-20T16:57:52.060672+00:00",
+      "package": "ziran/javascript",
+      "entry": "object",
+      "module_source": "modules/javascript/object.c",
+      "assertions": 6,
+      "operations": [
+        "realm = fixture(\"javascript-realm.ts\", \"objectRealm\")",
+        "m.installObject(realm.target, realm.descriptor, realm.iterator, realm.primitive)",
+        "record = realm.fromEntries(fixture(\"javascript-realm.ts\", \"entries\"))",
+        "record.answer",
+        "record[\"__proto__\"]",
+        "realm.hasOwn(record, \"answer\")",
+        "realm.hasOwn(record, \"toString\")",
+        "realm.sameValue(record, record)",
+        "realm.sameValue(0, -0.0)"
+      ]
+    },
+    {
+      "module": "javascript/object",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "target": "Linux SDK ZX interpreter with frontend providers",
+      "source": "examples/module-libraries/entries/javascript_object/Main.java",
+      "source_sha256": "27b7d2d02a2879a77e959966f7accaf6070325a09562185c3a12e6ea87fc2e02",
+      "module_sha256": "7e873763462b66708b9033c4169e6d1cb020b2fde275a197f7d35bd98518ea5d",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_object/Main.java": "27b7d2d02a2879a77e959966f7accaf6070325a09562185c3a12e6ea87fc2e02",
+        "examples/module-libraries/entries/javascript_object/binding.c": "f47cc980969f8048a2e959fef361d7949596fbe3507ba3cdd3f9b09404c8f7e7",
+        "examples/module-libraries/entries/javascript_object/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-realm.ts": "9e9651c113da4521bd519f84f61dc19f93da958819ea93e32ca6de4bd2cbf923"
+      },
+      "compiler_sha256": "1725421b2cccdbef2710d8e893a1517699f4d631527b049c8be983a126ad4ee7",
+      "runner_sha256": "987a350686b71d73e36d9e17f5f8bcd79f7bb84837242530faaf819a03c8a36b",
+      "image_sha256": "141e5095e552c3f9995568f770ba5cb76bd03816bac5572998013d2117af9eba",
+      "stdout": "PASS javascript/object -> modules/javascript/object.c",
+      "verified_at": "2026-12-20T16:57:52.060736+00:00",
+      "package": "ziran/javascript",
+      "entry": "object",
+      "module_source": "modules/javascript/object.c",
+      "assertions": 6,
+      "operations": [
+        "realm = fixture(\"javascript-realm.ts\", \"objectRealm\")",
+        "m.installObject(realm.target, realm.descriptor, realm.iterator, realm.primitive)",
+        "record = realm.fromEntries(fixture(\"javascript-realm.ts\", \"entries\"))",
+        "record.answer",
+        "record[\"__proto__\"]",
+        "realm.hasOwn(record, \"answer\")",
+        "realm.hasOwn(record, \"toString\")",
+        "realm.sameValue(record, record)",
+        "realm.sameValue(0, -0.0)"
+      ]
+    },
+    {
+      "module": "javascript/object",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "target": "Linux SDK ZX interpreter with frontend providers",
+      "source": "examples/module-libraries/entries/javascript_object/main.js",
+      "source_sha256": "be9c1abd26f9a6cc4e68c835908d997664fb03f68abc20d2286df0cbe38312bb",
+      "module_sha256": "7e873763462b66708b9033c4169e6d1cb020b2fde275a197f7d35bd98518ea5d",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_object/main.js": "be9c1abd26f9a6cc4e68c835908d997664fb03f68abc20d2286df0cbe38312bb",
+        "examples/module-libraries/entries/javascript_object/binding.c": "f47cc980969f8048a2e959fef361d7949596fbe3507ba3cdd3f9b09404c8f7e7",
+        "examples/module-libraries/entries/javascript_object/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-realm.ts": "9e9651c113da4521bd519f84f61dc19f93da958819ea93e32ca6de4bd2cbf923"
+      },
+      "compiler_sha256": "1725421b2cccdbef2710d8e893a1517699f4d631527b049c8be983a126ad4ee7",
+      "runner_sha256": "987a350686b71d73e36d9e17f5f8bcd79f7bb84837242530faaf819a03c8a36b",
+      "image_sha256": "36642eca522234ca7e28dee87a1636d24e5047f5f44161ad2903867fe7b095e5",
+      "stdout": "PASS javascript/object -> modules/javascript/object.c",
+      "verified_at": "2026-12-20T16:57:52.060795+00:00",
+      "package": "ziran/javascript",
+      "entry": "object",
+      "module_source": "modules/javascript/object.c",
+      "assertions": 6,
+      "operations": [
+        "realm = fixture(\"javascript-realm.ts\", \"objectRealm\")",
+        "m.installObject(realm.target, realm.descriptor, realm.iterator, realm.primitive)",
+        "record = realm.fromEntries(fixture(\"javascript-realm.ts\", \"entries\"))",
+        "record.answer",
+        "record[\"__proto__\"]",
+        "realm.hasOwn(record, \"answer\")",
+        "realm.hasOwn(record, \"toString\")",
+        "realm.sameValue(record, record)",
+        "realm.sameValue(0, -0.0)"
+      ]
+    },
+    {
+      "module": "javascript/object",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "target": "Linux SDK ZX interpreter with frontend providers",
+      "source": "examples/module-libraries/entries/javascript_object/main.lua",
+      "source_sha256": "72d2525a3ec6bf5e31621c1916eb2952606989d8751c77e4408445af33ee41ac",
+      "module_sha256": "7e873763462b66708b9033c4169e6d1cb020b2fde275a197f7d35bd98518ea5d",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_object/main.lua": "72d2525a3ec6bf5e31621c1916eb2952606989d8751c77e4408445af33ee41ac",
+        "examples/module-libraries/entries/javascript_object/binding.c": "f47cc980969f8048a2e959fef361d7949596fbe3507ba3cdd3f9b09404c8f7e7",
+        "examples/module-libraries/entries/javascript_object/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-realm.ts": "9e9651c113da4521bd519f84f61dc19f93da958819ea93e32ca6de4bd2cbf923"
+      },
+      "compiler_sha256": "1725421b2cccdbef2710d8e893a1517699f4d631527b049c8be983a126ad4ee7",
+      "runner_sha256": "987a350686b71d73e36d9e17f5f8bcd79f7bb84837242530faaf819a03c8a36b",
+      "image_sha256": "461052a75437a69c53bb2f4295dbc74c00f5fa59c1eed8c2e26b2f5ec6b72e02",
+      "stdout": "PASS javascript/object -> modules/javascript/object.c",
+      "verified_at": "2026-12-20T16:57:52.060853+00:00",
+      "package": "ziran/javascript",
+      "entry": "object",
+      "module_source": "modules/javascript/object.c",
+      "assertions": 6,
+      "operations": [
+        "realm = fixture(\"javascript-realm.ts\", \"objectRealm\")",
+        "m.installObject(realm.target, realm.descriptor, realm.iterator, realm.primitive)",
+        "record = realm.fromEntries(fixture(\"javascript-realm.ts\", \"entries\"))",
+        "record.answer",
+        "record[\"__proto__\"]",
+        "realm.hasOwn(record, \"answer\")",
+        "realm.hasOwn(record, \"toString\")",
+        "realm.sameValue(record, record)",
+        "realm.sameValue(0, -0.0)"
+      ]
+    },
+    {
+      "module": "javascript/object",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "target": "Linux SDK ZX interpreter with frontend providers",
+      "source": "examples/module-libraries/entries/javascript_object/main.py",
+      "source_sha256": "2717d7417f0fbcddde016bb27d9bf7b6f7a2281ea3f010d1e5c19c605b98651b",
+      "module_sha256": "7e873763462b66708b9033c4169e6d1cb020b2fde275a197f7d35bd98518ea5d",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_object/main.py": "2717d7417f0fbcddde016bb27d9bf7b6f7a2281ea3f010d1e5c19c605b98651b",
+        "examples/module-libraries/entries/javascript_object/binding.c": "f47cc980969f8048a2e959fef361d7949596fbe3507ba3cdd3f9b09404c8f7e7",
+        "examples/module-libraries/entries/javascript_object/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-realm.ts": "9e9651c113da4521bd519f84f61dc19f93da958819ea93e32ca6de4bd2cbf923"
+      },
+      "compiler_sha256": "1725421b2cccdbef2710d8e893a1517699f4d631527b049c8be983a126ad4ee7",
+      "runner_sha256": "987a350686b71d73e36d9e17f5f8bcd79f7bb84837242530faaf819a03c8a36b",
+      "image_sha256": "0da4056b8834bb9638f84d60d062e56f2c01a74a2a1e24fafc332094a255d561",
+      "stdout": "PASS javascript/object -> modules/javascript/object.c",
+      "verified_at": "2026-12-20T16:57:52.060908+00:00",
+      "package": "ziran/javascript",
+      "entry": "object",
+      "module_source": "modules/javascript/object.c",
+      "assertions": 6,
+      "operations": [
+        "realm = fixture(\"javascript-realm.ts\", \"objectRealm\")",
+        "m.installObject(realm.target, realm.descriptor, realm.iterator, realm.primitive)",
+        "record = realm.fromEntries(fixture(\"javascript-realm.ts\", \"entries\"))",
+        "record.answer",
+        "record[\"__proto__\"]",
+        "realm.hasOwn(record, \"answer\")",
+        "realm.hasOwn(record, \"toString\")",
+        "realm.sameValue(record, record)",
+        "realm.sameValue(0, -0.0)"
+      ]
+    },
+    {
+      "module": "javascript/object",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "target": "Linux SDK ZX interpreter with frontend providers",
+      "source": "examples/module-libraries/entries/javascript_object/main.ts",
+      "source_sha256": "9ae43c2c10cccc6d0833e310a1cb68576cf71e3b4129126426d690f83a73fb14",
+      "module_sha256": "7e873763462b66708b9033c4169e6d1cb020b2fde275a197f7d35bd98518ea5d",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_object/main.ts": "9ae43c2c10cccc6d0833e310a1cb68576cf71e3b4129126426d690f83a73fb14",
+        "examples/module-libraries/entries/javascript_object/binding.c": "f47cc980969f8048a2e959fef361d7949596fbe3507ba3cdd3f9b09404c8f7e7",
+        "examples/module-libraries/entries/javascript_object/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/javascript-realm.ts": "9e9651c113da4521bd519f84f61dc19f93da958819ea93e32ca6de4bd2cbf923"
+      },
+      "compiler_sha256": "1725421b2cccdbef2710d8e893a1517699f4d631527b049c8be983a126ad4ee7",
+      "runner_sha256": "987a350686b71d73e36d9e17f5f8bcd79f7bb84837242530faaf819a03c8a36b",
+      "image_sha256": "09054e97fdeb88965a3ed34ec9ae9b7a8dd8e29c9ff53037e7f8405b36653a95",
+      "stdout": "PASS javascript/object -> modules/javascript/object.c",
+      "verified_at": "2026-12-20T16:57:52.060963+00:00",
+      "package": "ziran/javascript",
+      "entry": "object",
+      "module_source": "modules/javascript/object.c",
+      "assertions": 6,
+      "operations": [
+        "realm = fixture(\"javascript-realm.ts\", \"objectRealm\")",
+        "m.installObject(realm.target, realm.descriptor, realm.iterator, realm.primitive)",
+        "record = realm.fromEntries(fixture(\"javascript-realm.ts\", \"entries\"))",
+        "record.answer",
+        "record[\"__proto__\"]",
+        "realm.hasOwn(record, \"answer\")",
+        "realm.hasOwn(record, \"toString\")",
+        "realm.sameValue(record, record)",
+        "realm.sameValue(0, -0.0)"
       ]
     },
     {
@@ -58049,9 +58482,10 @@
       ]
     }
   ],
-  "updated_at": "2026-12-20T02:37:59.377179+00:00",
+  "updated_at": "2026-12-20T16:57:52.065596+00:00",
   "refreshed_modules": [
-    "time/sky"
+    "javascript/math",
+    "javascript/object"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

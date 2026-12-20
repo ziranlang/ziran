@@ -135,6 +135,11 @@
 	path = modules/namespace
 	url = https://git.waozi.xyz/ziran/namespace.git
 	branch = master
+
+[submodule "modules/javascript"]
+	path = modules/javascript
+	url = https://git.waozi.xyz/ziran/javascript.git
+	branch = master
 [submodule "modules/tasks"]
 	path = modules/tasks
 	url = https://git.waozi.xyz/ziran/tasks.git

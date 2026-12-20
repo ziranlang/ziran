@@ -31,6 +31,7 @@ Habits, and UI components use the optional UI host.
 | `clipboard/` | Text clipboard, file lists with copy or cut intent and file drag and drop through the UI platform |
 | `desktop/` | Rooted file handlers, URI launch, system icons, thumbnails, volumes and independent windows |
 | `namespace/` | Headless paged directories, file identity, watches, binary streams, Trash and cancellable jobs |
+| `javascript/` | Portable ECMAScript Math and Object compatibility over shared C99 cores |
 | `ocr/` | Real OCR word bounds, ISO date registration and bounded C99 original-ink geometry tracing |
 | `pcre2/` | Unmodified upstream PCRE2 regular expression compiler and matcher for 16-bit Unicode text, linked into every runtime for JavaScript RegExp |
 | `pdf/` | Sheet previews and PDF export for ruled documents and illustrated books on Linux and Android |

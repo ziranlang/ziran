@@ -1567,6 +1567,13 @@
     "example": true
   },
   {
+    "module": "time/sky",
+    "source": "time/sky.ts",
+    "package": "ziran/time",
+    "entry": "sky",
+    "example": true
+  },
+  {
     "module": "time/time",
     "source": "time/time.ts",
     "package": "ziran/time",

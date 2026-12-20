@@ -3378,13 +3378,22 @@ static void import_module(Python *p, Tree *n, unsigned id) {
         }
         emit(p->imports, "import {%s as $export%u} from '%s';\n", text(a, "name"), id,
              path);
-        emit(p, "$v_%s=$export%u", name, id);
+        emit(p, "$v_%s=$typedImport.member($export%u)", name, id);
       } else {
+        const char *extension = local_module_suffix(p, module);
+        int foreign = !strcmp(extension, ".c");
         emit(p->imports, "import * as $module%u from './%s%s';\n", id, module,
-             local_module_suffix(p, module));
-        emit(p, "$v_%s=$module%u", name, id);
+             extension);
+        emit(p, "$v_%s=", name);
+        if (foreign) {
+          emit(p, from ? "$typedImport.member(" : "$typedImport.namespaceView(");
+        }
+        emit(p, "$module%u", id);
         if (from) {
           emit(p, ".%s", text(a, "name"));
+        }
+        if (foreign) {
+          emit(p, ")");
         }
       }
     }
@@ -3648,6 +3657,7 @@ static size_t link_intrinsics(Python *p) {
                       {"$sliceAPI", "python/slices.c"},
                       {"$stringAPI", "python/string_methods.c"},
                       {"$textCase", "text/casing.c"},
+                      {"$typedImport", "python/typed_import.c"},
                       {"$binaryStruct", "python-struct/struct.c"},
                       {"$stats", "python-statistics/statistics.c"},
                       {"$system", "python/system.c"},

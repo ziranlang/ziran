@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add approximate solar and lunar longitudes and lunar phase in `ziran/time/sky`.
+  Convert Python floats for imported numeric parameters while preserving object
+  identity in dynamic arguments.
+
 - Preserve anonymous type names and relocate imported descriptor child offsets
   when linking saved ZX libraries, avoiding a Java binary-client compiler crash.
 

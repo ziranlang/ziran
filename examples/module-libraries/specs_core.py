@@ -144,6 +144,14 @@ CASES = {
     'time/duration': [('m.durationText(3661)', '1h 01m')],
     'time/month': [('m.monthStart(20240229, 1)', 20240301), ('grid = m.monthGrid(20240229, 0, 1)', None), ('grid.days', 29), ('grid.month', 2)],
     'time/rfc3339': [('m.parseRfc3339("1970-01-01T01:00:00+01:00")', 0), ('m.parseRfc3339("1970-01-01T00:00:01.234Z")', 1234)],
+    # USNO June solstice and January 2024 phases, Astronomy Engine lunar longitude.
+    # Compare tenths of a degree and thousandths of a cycle.
+    'time/sky': [
+        ('fixture("entries/time_sky/round.ts", "rounded", m.sunLongitude(20240620, 20.85), 10)', 900),
+        ('fixture("entries/time_sky/round.ts", "rounded", m.moonLongitude(20240104, 3.5), 10)', 1932),
+        ('fixture("entries/time_sky/round.ts", "rounded", m.moonPhase(20240104, 3.5), 1000)', 750),
+        ('fixture("entries/time_sky/round.ts", "rounded", m.moonPhase(20240125, 17.9), 1000)', 500),
+    ],
     'time/utc': [('m.parseUtc("1970-01-01T00:00:01.234Z")', 1234), ('m.formatUtc(1234)', '1970-01-01T00:00:01.234Z')],
     'time/time': [('m.clockText(m.clockMinute("09:30"))', '09:30'), ('m.dateText(20240229)', '2024-02-29')],
     'time/picker': [('m.pickerPart(571, 0)', 9), ('m.pickerPart(571, 1)', 31)],
@@ -169,3 +177,8 @@ CASES['json/members'] += [
     ('unicode = m.objectMembers(\'{"😀":"café"}\')', None),
     ('unicode[0].name', '😀'), ('unicode[0].text', '"café"'),
 ]
+
+FIXTURES = {'time/sky': [
+    'examples/module-libraries/entries/time_sky/round.ts',
+    'modules/time/sky.c', 'modules/time/sky.h', 'modules/time/gregorian.h',
+]}

@@ -35,26 +35,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 245,
-  "unexercised_entries": 1,
+  "example_entries": 246,
+  "unexercised_entries": 0,
   "matrix": {
     "python": {
-      "passed": 245
+      "passed": 246
     },
     "ts": {
-      "passed": 245
+      "passed": 246
     },
     "js": {
-      "passed": 245
+      "passed": 246
     },
     "lua": {
-      "passed": 245
+      "passed": 246
     },
     "c99": {
-      "passed": 245
+      "passed": 246
     },
     "java": {
-      "passed": 245
+      "passed": 246
     }
   },
   "modules": [
@@ -52565,6 +52565,222 @@
       ]
     },
     {
+      "module": "time/sky",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_sky/main.c",
+      "source_sha256": "bc24eec142cddda71f6979543ee34f545dc3fca56bc88ac18516dedadf75b1d6",
+      "runner_entry": "examples/module-libraries/entries/time_sky/main.c",
+      "module_sha256": "30fc5f920925bc74e6d0b338f835456fef744ea4e3ca94673d184f7e030e9347",
+      "inputs": {
+        "examples/module-libraries/entries/time_sky/main.c": "bc24eec142cddda71f6979543ee34f545dc3fca56bc88ac18516dedadf75b1d6",
+        "examples/module-libraries/entries/time_sky/binding.c": "c71e2ee16b159bac28b89339654067b1b41c8e46dd4b085e41635f40dcf53cce",
+        "examples/module-libraries/entries/time_sky/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/entries/time_sky/round.ts": "64a47ffcd21fa5b8ff364b0e0c3dbda922a101e84a416de49f5bbb57e3d64324",
+        "modules/time/sky.c": "018584a710c095d9793b555686194540681b341a186da284541439fe956ff9d7",
+        "modules/time/sky.h": "abd04e4c91756bfe8d03fe63a690d24eb4f898758f1514522ffc8a9fb08b48f4",
+        "modules/time/gregorian.h": "e9974a38eb4911a01623ccae0e69c82f1f5ec10f4049d6e534d90289daf88532"
+      },
+      "compiler_sha256": "57d646aa3c91bd3faf880214e001cede6312edbada67ffd756651ffba1fa2b28",
+      "runner_sha256": "377fc5fc6e8787fec04fed574f357c5f3e05644ff6ba698f4deca742e4d09ebf",
+      "prepared_fixture": {},
+      "seconds": 0.069,
+      "diagnostic": "",
+      "verified_at": "2026-12-20T02:37:59.376580+00:00",
+      "package": "ziran/time",
+      "entry": "sky",
+      "module_source": "modules/time/sky.ts",
+      "assertions": 4,
+      "operations": [
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.sunLongitude(20240620, 20.85), 10)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonLongitude(20240104, 3.5), 10)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonPhase(20240104, 3.5), 1000)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonPhase(20240125, 17.9), 1000)"
+      ]
+    },
+    {
+      "module": "time/sky",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_sky/Main.java",
+      "source_sha256": "e78405bcc25d7229c90703b85cc04f8c1765ab143c0868823af83830c71feb39",
+      "runner_entry": "examples/module-libraries/entries/time_sky/Main.java",
+      "module_sha256": "30fc5f920925bc74e6d0b338f835456fef744ea4e3ca94673d184f7e030e9347",
+      "inputs": {
+        "examples/module-libraries/entries/time_sky/Main.java": "e78405bcc25d7229c90703b85cc04f8c1765ab143c0868823af83830c71feb39",
+        "examples/module-libraries/entries/time_sky/binding.c": "c71e2ee16b159bac28b89339654067b1b41c8e46dd4b085e41635f40dcf53cce",
+        "examples/module-libraries/entries/time_sky/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/entries/time_sky/round.ts": "64a47ffcd21fa5b8ff364b0e0c3dbda922a101e84a416de49f5bbb57e3d64324",
+        "modules/time/sky.c": "018584a710c095d9793b555686194540681b341a186da284541439fe956ff9d7",
+        "modules/time/sky.h": "abd04e4c91756bfe8d03fe63a690d24eb4f898758f1514522ffc8a9fb08b48f4",
+        "modules/time/gregorian.h": "e9974a38eb4911a01623ccae0e69c82f1f5ec10f4049d6e534d90289daf88532"
+      },
+      "compiler_sha256": "57d646aa3c91bd3faf880214e001cede6312edbada67ffd756651ffba1fa2b28",
+      "runner_sha256": "377fc5fc6e8787fec04fed574f357c5f3e05644ff6ba698f4deca742e4d09ebf",
+      "prepared_fixture": {},
+      "seconds": 0.069,
+      "diagnostic": "",
+      "verified_at": "2026-12-20T02:37:59.376826+00:00",
+      "package": "ziran/time",
+      "entry": "sky",
+      "module_source": "modules/time/sky.ts",
+      "assertions": 4,
+      "operations": [
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.sunLongitude(20240620, 20.85), 10)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonLongitude(20240104, 3.5), 10)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonPhase(20240104, 3.5), 1000)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonPhase(20240125, 17.9), 1000)"
+      ]
+    },
+    {
+      "module": "time/sky",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_sky/main.js",
+      "source_sha256": "0b2ca30de5d58eb8f97ef490dae59c9df63dbe311de32d964efffa5086cbef8f",
+      "runner_entry": "examples/module-libraries/entries/time_sky/main.js",
+      "module_sha256": "30fc5f920925bc74e6d0b338f835456fef744ea4e3ca94673d184f7e030e9347",
+      "inputs": {
+        "examples/module-libraries/entries/time_sky/main.js": "0b2ca30de5d58eb8f97ef490dae59c9df63dbe311de32d964efffa5086cbef8f",
+        "examples/module-libraries/entries/time_sky/binding.c": "c71e2ee16b159bac28b89339654067b1b41c8e46dd4b085e41635f40dcf53cce",
+        "examples/module-libraries/entries/time_sky/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/entries/time_sky/round.ts": "64a47ffcd21fa5b8ff364b0e0c3dbda922a101e84a416de49f5bbb57e3d64324",
+        "modules/time/sky.c": "018584a710c095d9793b555686194540681b341a186da284541439fe956ff9d7",
+        "modules/time/sky.h": "abd04e4c91756bfe8d03fe63a690d24eb4f898758f1514522ffc8a9fb08b48f4",
+        "modules/time/gregorian.h": "e9974a38eb4911a01623ccae0e69c82f1f5ec10f4049d6e534d90289daf88532"
+      },
+      "compiler_sha256": "57d646aa3c91bd3faf880214e001cede6312edbada67ffd756651ffba1fa2b28",
+      "runner_sha256": "377fc5fc6e8787fec04fed574f357c5f3e05644ff6ba698f4deca742e4d09ebf",
+      "prepared_fixture": {},
+      "seconds": 0.119,
+      "diagnostic": "",
+      "verified_at": "2026-12-20T02:37:59.376924+00:00",
+      "package": "ziran/time",
+      "entry": "sky",
+      "module_source": "modules/time/sky.ts",
+      "assertions": 4,
+      "operations": [
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.sunLongitude(20240620, 20.85), 10)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonLongitude(20240104, 3.5), 10)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonPhase(20240104, 3.5), 1000)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonPhase(20240125, 17.9), 1000)"
+      ]
+    },
+    {
+      "module": "time/sky",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_sky/main.lua",
+      "source_sha256": "54c0c66d24d0180ca49eaf059fe2e3555c36992862cb35b8be47a77b0e3c3d92",
+      "runner_entry": "examples/module-libraries/entries/time_sky/main.lua",
+      "module_sha256": "30fc5f920925bc74e6d0b338f835456fef744ea4e3ca94673d184f7e030e9347",
+      "inputs": {
+        "examples/module-libraries/entries/time_sky/main.lua": "54c0c66d24d0180ca49eaf059fe2e3555c36992862cb35b8be47a77b0e3c3d92",
+        "examples/module-libraries/entries/time_sky/binding.c": "c71e2ee16b159bac28b89339654067b1b41c8e46dd4b085e41635f40dcf53cce",
+        "examples/module-libraries/entries/time_sky/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/entries/time_sky/round.ts": "64a47ffcd21fa5b8ff364b0e0c3dbda922a101e84a416de49f5bbb57e3d64324",
+        "modules/time/sky.c": "018584a710c095d9793b555686194540681b341a186da284541439fe956ff9d7",
+        "modules/time/sky.h": "abd04e4c91756bfe8d03fe63a690d24eb4f898758f1514522ffc8a9fb08b48f4",
+        "modules/time/gregorian.h": "e9974a38eb4911a01623ccae0e69c82f1f5ec10f4049d6e534d90289daf88532"
+      },
+      "compiler_sha256": "57d646aa3c91bd3faf880214e001cede6312edbada67ffd756651ffba1fa2b28",
+      "runner_sha256": "377fc5fc6e8787fec04fed574f357c5f3e05644ff6ba698f4deca742e4d09ebf",
+      "prepared_fixture": {},
+      "seconds": 0.119,
+      "diagnostic": "",
+      "verified_at": "2026-12-20T02:37:59.377012+00:00",
+      "package": "ziran/time",
+      "entry": "sky",
+      "module_source": "modules/time/sky.ts",
+      "assertions": 4,
+      "operations": [
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.sunLongitude(20240620, 20.85), 10)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonLongitude(20240104, 3.5), 10)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonPhase(20240104, 3.5), 1000)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonPhase(20240125, 17.9), 1000)"
+      ]
+    },
+    {
+      "module": "time/sky",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_sky/main.py",
+      "source_sha256": "096a0e51a26ede4ea0c47a7c6a5166dfc28b5987453da319f0ee6829c88f597d",
+      "runner_entry": "examples/module-libraries/entries/time_sky/main.py",
+      "module_sha256": "30fc5f920925bc74e6d0b338f835456fef744ea4e3ca94673d184f7e030e9347",
+      "inputs": {
+        "examples/module-libraries/entries/time_sky/main.py": "096a0e51a26ede4ea0c47a7c6a5166dfc28b5987453da319f0ee6829c88f597d",
+        "examples/module-libraries/entries/time_sky/binding.c": "c71e2ee16b159bac28b89339654067b1b41c8e46dd4b085e41635f40dcf53cce",
+        "examples/module-libraries/entries/time_sky/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/entries/time_sky/round.ts": "64a47ffcd21fa5b8ff364b0e0c3dbda922a101e84a416de49f5bbb57e3d64324",
+        "modules/time/sky.c": "018584a710c095d9793b555686194540681b341a186da284541439fe956ff9d7",
+        "modules/time/sky.h": "abd04e4c91756bfe8d03fe63a690d24eb4f898758f1514522ffc8a9fb08b48f4",
+        "modules/time/gregorian.h": "e9974a38eb4911a01623ccae0e69c82f1f5ec10f4049d6e534d90289daf88532"
+      },
+      "compiler_sha256": "57d646aa3c91bd3faf880214e001cede6312edbada67ffd756651ffba1fa2b28",
+      "runner_sha256": "377fc5fc6e8787fec04fed574f357c5f3e05644ff6ba698f4deca742e4d09ebf",
+      "prepared_fixture": {},
+      "seconds": 0.221,
+      "diagnostic": "",
+      "verified_at": "2026-12-20T02:37:59.377095+00:00",
+      "package": "ziran/time",
+      "entry": "sky",
+      "module_source": "modules/time/sky.ts",
+      "assertions": 4,
+      "operations": [
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.sunLongitude(20240620, 20.85), 10)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonLongitude(20240104, 3.5), 10)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonPhase(20240104, 3.5), 1000)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonPhase(20240125, 17.9), 1000)"
+      ]
+    },
+    {
+      "module": "time/sky",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/time_sky/main.ts",
+      "source_sha256": "9246127b756be7109e6d8de7bf04501b247ac4c22195fbc6870ade52fdf22081",
+      "runner_entry": "examples/module-libraries/entries/time_sky/main.ts",
+      "module_sha256": "30fc5f920925bc74e6d0b338f835456fef744ea4e3ca94673d184f7e030e9347",
+      "inputs": {
+        "examples/module-libraries/entries/time_sky/main.ts": "9246127b756be7109e6d8de7bf04501b247ac4c22195fbc6870ade52fdf22081",
+        "examples/module-libraries/entries/time_sky/binding.c": "c71e2ee16b159bac28b89339654067b1b41c8e46dd4b085e41635f40dcf53cce",
+        "examples/module-libraries/entries/time_sky/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "45a3e3c1457987c9aabd7938bdb80c77f219a2c808c6b94016a320ce2dd62421",
+        "examples/module-libraries/entries/time_sky/round.ts": "64a47ffcd21fa5b8ff364b0e0c3dbda922a101e84a416de49f5bbb57e3d64324",
+        "modules/time/sky.c": "018584a710c095d9793b555686194540681b341a186da284541439fe956ff9d7",
+        "modules/time/sky.h": "abd04e4c91756bfe8d03fe63a690d24eb4f898758f1514522ffc8a9fb08b48f4",
+        "modules/time/gregorian.h": "e9974a38eb4911a01623ccae0e69c82f1f5ec10f4049d6e534d90289daf88532"
+      },
+      "compiler_sha256": "57d646aa3c91bd3faf880214e001cede6312edbada67ffd756651ffba1fa2b28",
+      "runner_sha256": "377fc5fc6e8787fec04fed574f357c5f3e05644ff6ba698f4deca742e4d09ebf",
+      "prepared_fixture": {},
+      "seconds": 0.07,
+      "diagnostic": "",
+      "verified_at": "2026-12-20T02:37:59.377179+00:00",
+      "package": "ziran/time",
+      "entry": "sky",
+      "module_source": "modules/time/sky.ts",
+      "assertions": 4,
+      "operations": [
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.sunLongitude(20240620, 20.85), 10)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonLongitude(20240104, 3.5), 10)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonPhase(20240104, 3.5), 1000)",
+        "fixture(\"entries/time_sky/round.ts\", \"rounded\", m.moonPhase(20240125, 17.9), 1000)"
+      ]
+    },
+    {
       "module": "time/time",
       "language": "c99",
       "status": "passed",
@@ -57833,9 +58049,9 @@
       ]
     }
   ],
-  "updated_at": "2026-12-18T00:20:50.049331+00:00",
+  "updated_at": "2026-12-20T02:37:59.377179+00:00",
   "refreshed_modules": [
-    "lua/lua"
+    "time/sky"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

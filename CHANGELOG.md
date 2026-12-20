@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep exported Linux PDFs and collected print files in the user’s Documents
+  folder with private permissions and a unique name for each export.
+
 - Benchmark Jungle Academy on Linux with the same ZX01 image in the interpreter
   and native AOT runtime, checking illustrated screens and saved progress.
 

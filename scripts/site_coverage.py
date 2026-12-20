@@ -17,6 +17,7 @@ from string import Template
 from urllib.parse import urljoin
 
 import coverage_evidence as evidence_ui
+from coverage_provenance import HISTORICAL_COMPILER, original_input, published_inputs
 import site_behavior
 import site_linux
 import site_android
@@ -245,14 +246,21 @@ def write_page(name, title, description, content, snapshot=None, catalog_head=''
 def read_snapshot(name):
     page = SITE / 'coverage' / f'{name}.html'
     data = page.read_text().split('<script type="application/json" id="snapshot-data">', 1)[1]
-    return json.loads(data.split('</script>', 1)[0])
+    return json.loads(data.split('</script>', 1)[0], object_hook=original_input)
 
 
 def write_suite(name, suite, measured):
     label = SUITES[name][0]
+    content = section(name, suite, measured)
+    if 'inputs' in measured:
+        measured = dict(measured, inputs=published_inputs(measured['inputs']))
+    if suite.get('measurement'):
+        capture = suite['measurement']['capture']
+        published = dict(capture, inputs=published_inputs(capture['inputs']))
+        suite = dict(suite, measurement=dict(suite['measurement'], capture=published))
     write_page(name, f'{label} coverage',
                f'Ziran {label} test results, searchable inventory, case evidence and pinned sources.',
-               section(name, suite, measured),
+               content,
                {name: suite, 'measurements': {name: measured},
                 'groups': evidence_ui.groups(name, suite, measured)})
 
@@ -1699,9 +1707,14 @@ def section(name, suite, measured):
     backend_table = f'<h3>Execution backends</h3><div class="table-wrap"><table aria-label="{label} backend results"><thead><tr><th scope="col">{backend_label}</th><th scope="col">Passed</th><th scope="col">Failed</th></tr></thead><tbody>{backend_rows}</tbody></table></div>' if backends else ""
     evidence = []
     for item in measured.get("inputs", []):
-        path = escape(item["path"])
+        # Link retired source files to their captured directory, never to the current compiler.
+        if HISTORICAL_COMPILER.fullmatch(item["path"]):
+            path = "Historical compiler source" if item["modified"] else "Historical compiler directory"
+            source_url = f'https://git.waozi.xyz/ziran/ziran/src/commit/{measured["commit"]}/src/compiler'
+        else:
+            path = escape(item["path"])
+            source_url = item.get("source_url") or f'https://git.waozi.xyz/ziran/ziran/src/commit/{measured["commit"]}/{item["path"]}'
         # Modified/untracked files have no immutable source link for these bytes.
-        source_url = item.get("source_url") or f'https://git.waozi.xyz/ziran/ziran/src/commit/{measured["commit"]}/{item["path"]}'
         link = f'<code>{path}</code>' if name == "cui" or item["modified"] else f'<a href="{escape(source_url)}">{path}</a>'
         note = " · local source changes" if item["modified"] else ""
         evidence.append(f'<li>{link}{note}<code class="digest">SHA-256 {item["sha256"]}</code></li>')

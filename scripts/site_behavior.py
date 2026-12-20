@@ -10,6 +10,8 @@ import re
 import sys
 from urllib.parse import urlencode
 
+from coverage_provenance import original_input, published_inputs
+
 SITE = Path(__file__).resolve().parents[1] / 'site'
 REPORT = SITE / 'assets/behavior.json'
 STATES = ('pass', 'fail', 'unresolved')
@@ -81,7 +83,7 @@ def validate(suite):
 
 
 def load():
-    suites = json.loads(REPORT.read_text())['suites']
+    suites = json.loads(REPORT.read_text(), object_hook=original_input)['suites']
     for suite in suites:
         validate(suite)
     by_name = {s['name']: s for s in suites}
@@ -123,7 +125,12 @@ def update(paths):
             suites[name] = suite
     if not seen:
         raise ValueError('No measured profiles')
-    payload = {'suites': [suites[k] for k in sorted(suites)]}
+    write_report(suites)
+
+
+def write_report(suites):
+    payload = {'suites': [dict(suite, inputs=published_inputs(suite['inputs']))
+                          for _, suite in sorted(suites.items())]}
     REPORT.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + '\n')
 
 

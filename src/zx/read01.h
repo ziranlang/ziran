@@ -477,8 +477,7 @@ static void primitive01(Decode01 *d, uint32_t *a, uint32_t n, Value01 *v) {
         [ZX_GUARD_MAP_GET] = 6,     [ZX_GUARD_MAP_GET_DEFAULT] = 7,
         [ZX_GUARD_BIT_AND] = 6,     [ZX_GUARD_BIT_OR] = 6,
         [ZX_GUARD_BIT_XOR] = 6,     [ZX_GUARD_LEFT_SHIFT] = 6,
-        [ZX_GUARD_RIGHT_SHIFT] = 6, [ZX_GUARD_FLOAT] = 4,
-        [ZX_GUARD_ABS] = 4,
+        [ZX_GUARD_RIGHT_SHIFT] = 6,
     };
     require01(in, a[1] < sizeof widths && (a[1] <= ZX_GUARD_GE || widths[a[1]]),
               "unknown or retired guard selector");

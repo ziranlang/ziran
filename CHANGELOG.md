@@ -24,6 +24,10 @@
   starts and exports to record starts; check revision 1/2 fixtures without
   changing wire identity or linking compiler/runtime internals.
 
+- Handle Python numeric conversions and absolute value in the frontend.
+  Validate conversion results and exceptions before calling numeric primitives.
+  Retire ZX01 selectors 35 and 36 in the readers and native traces.
+
 - Preserve explicit Python surrogate code points across ZX01 literals, string
   operations and slices. Move string methods and conversion call paths out of
   the runtime and retire guard selectors 26 through 29.

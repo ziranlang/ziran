@@ -90,9 +90,7 @@ export const GUARD = {
   BIT_OR: 31,
   BIT_XOR: 32,
   LEFT_SHIFT: 33,
-  RIGHT_SHIFT: 34,
-  FLOAT: 35,
-  ABS: 36
+  RIGHT_SHIFT: 34
 } as const;
 
 export const VALUE_BUILTIN = {

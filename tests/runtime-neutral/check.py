@@ -26,7 +26,7 @@ RULES = {
     # conversion-hook dispatch remain language-policy observations.
     "prototype-policy": re.compile(r"\b(?:getPrototypeOf|setPrototypeOf|defineProperty|ownKeys|Symbol\.(?:iterator|toPrimitive|hasInstance)|Reflect\.(?!apply\b))|\bReflect\.apply\s*\(\s*\(?\s*(?:(?:Object|Array|Function|Number|String|Promise|RegExp|Date|Atomics)\b|[^,\n]*(?:\.toString|\.valueOf)\b)|(?:[:=]\s*|\breturn\s+)Reflect\.apply\b(?!\s*\()"),
     "runtime-language-import": re.compile(r"(?:compiler|modules/(?:python|lua|java|javascript|typescript))/"),
-    "compatibility-selector": re.compile(r"\bZX_GUARD_(?:MEMBER|TEXT(?:_CHAIN)?|POSITIONAL|RANGE_LIST|RANGE_SUM)\b|\b(?:ZX_OP_|OP\.)(?:BINARY|UNARY|BUILTIN)\b|ZX_INSTRUCTION\((?:BINARY|UNARY|BUILTIN)\b"),
+    "compatibility-selector": re.compile(r"\b(?:ZX_GUARD_|GUARD\.)(?:ABS|FLOAT|INT|MEMBER|TEXT(?:_CHAIN)?)\b|\bZX_GUARD_(?:POSITIONAL|RANGE_LIST|RANGE_SUM)\b|\b(?:ZX_OP_|OP\.)(?:BINARY|UNARY|BUILTIN)\b|ZX_INSTRUCTION\((?:BINARY|UNARY|BUILTIN)\b"),
     "frontend-dispatch": re.compile(r"\b(?:F|LANG|FRONTEND)_(?:C|C99|CPP|JAVA|PYTHON|LUA|JS|TS|JAVASCRIPT|TYPESCRIPT)\b|\b(?:is_python|is_java|is_lua|is_javascript|frontend_language)\b"),
     # Namespace exposure/function tables/dynamic dispatch select JS Math
     # behavior. Direct typed numeric leaf operations remain mechanisms.

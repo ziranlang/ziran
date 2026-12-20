@@ -14,10 +14,10 @@ trace recognition. Its oracle is the existing portable scalar guard contract,
 with explicit floor/not expectations and the signed-i32 remainder admission
 contract. The numeric matrix compares every finite bit and the sign of zero;
 NaN payloads are equivalent. It checks checked/plain arithmetic, comparisons,
-truth, conversions, bit operations, shifts, floor operations and remainder,
+truth, rejection of retired conversions, bit operations, shifts, floor operations and remainder,
 parallel carried copies, live repeated aliased map slots, exact restoration of
 the last map write, append capacity and numeric/type guard exits, filtered fork
-arms with one iterator pull, row projection writes, positive/negative two-limb
+arms with one iterator pull, interleaved map writes, positive/negative two-limb
 wide sums and final replay terms. Every compiled slot is retired through the
 runtime's real retirement function before replacement. The harness compiles
 independent plans directly; the runtime's 32-attempt admission budget remains

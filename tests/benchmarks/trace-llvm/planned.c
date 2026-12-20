@@ -126,13 +126,12 @@ static int reference(unsigned op, double x, double y, double *result) {
 
 static void numbers(ZxLoopCompiler *compiler) {
   const unsigned ops[] = {
-      ZX_GUARD_ADD,         ZX_GUARD_SUB,       ZX_GUARD_MUL,       ZX_GUARD_DIV,
-      ZX_GUARD_FLOOR_DIV,   ZX_GUARD_FLOOR_MOD, ZX_GUARD_EQ,        ZX_GUARD_NE,
-      ZX_GUARD_LT,          ZX_GUARD_LE,        ZX_GUARD_GT,        ZX_GUARD_GE,
-      ZX_GUARD_BIT_AND,     ZX_GUARD_BIT_OR,    ZX_GUARD_BIT_XOR,   ZX_GUARD_LEFT_SHIFT,
-      ZX_GUARD_RIGHT_SHIFT, ZX_GUARD_INT,       ZX_GUARD_FLOAT,     ZX_GUARD_ABS,
-      ZX_GUARD_TRUTH,       ZX_TRACE_PLAIN,     ZX_TRACE_PLAIN + 1, ZX_TRACE_PLAIN + 2,
-      ZX_TRACE_PLAIN + 3,   ZX_TRACE_NOT,       ZX_TRACE_REMAINDER};
+      ZX_GUARD_ADD,         ZX_GUARD_SUB,       ZX_GUARD_MUL,     ZX_GUARD_DIV,
+      ZX_GUARD_FLOOR_DIV,   ZX_GUARD_FLOOR_MOD, ZX_GUARD_EQ,      ZX_GUARD_NE,
+      ZX_GUARD_LT,          ZX_GUARD_LE,        ZX_GUARD_GT,      ZX_GUARD_GE,
+      ZX_GUARD_BIT_AND,     ZX_GUARD_BIT_OR,    ZX_GUARD_BIT_XOR, ZX_GUARD_LEFT_SHIFT,
+      ZX_GUARD_RIGHT_SHIFT, ZX_GUARD_TRUTH,     ZX_TRACE_PLAIN,   ZX_TRACE_PLAIN + 1,
+      ZX_TRACE_PLAIN + 2,   ZX_TRACE_PLAIN + 3, ZX_TRACE_NOT,     ZX_TRACE_REMAINDER};
   const double values[] = {-INFINITY,
                            -9007199254740991.,
                            -4294967295.,
@@ -290,8 +289,7 @@ static void append(ZxLoopCompiler *compiler) {
   unsigned completed = enter(code, v, previous, &output);
   if (completed != 3) {
     fprintf(stderr, "append completed=%u count=%u previous=%u items=%a %a %a\n",
-            completed, output.count, output.previous, items[0], items[1],
-            items[2]);
+            completed, output.count, output.previous, items[0], items[1], items[2]);
   }
   CHECK(completed == 3);
   CHECK(v[0] == 3 && previous[0] == 2);
@@ -422,37 +420,53 @@ static void wide(ZxLoopCompiler *compiler) {
   CHECK(v[0] == 1 && previous[0] == 0);
 }
 
-static void rows(ZxLoopCompiler *compiler) {
+/* A retired selector must not retain a scalar implementation, even when a
+ * caller constructs a trace directly instead of reading a saved image. */
+static void retired_conversions(void) {
+  const unsigned retired[] = {27, 35, 36};
+  const double values[] = {-INFINITY, -1.5, -0., 0., 1., INFINITY, NAN};
+  for (unsigned i = 0; i < sizeof retired / sizeof *retired; ++i) {
+    ZxScalarTrace t;
+    init(&t);
+    t.count = 1;
+    t.steps[0] = (ZxTraceStep){retired[i], 0, 0, 0};
+    t.alias[0] = ZX_TRACE_REGS;
+    size_t length = 0;
+    CHECK(!llvm_loop_source(&t, NULL, ZX_TRACE_STEPS, ZX_TRACE_REGS, &length));
+    for (unsigned j = 0; j < sizeof values / sizeof *values; ++j) {
+      double result;
+      CHECK(!zx_guard_number(retired[i], values[j], 0, &result));
+    }
+  }
+}
+
+static void interleaved_slots(ZxLoopCompiler *compiler) {
   ZxScalarTrace t;
   init(&t);
-  t.carried = 0;
+  t.carried = 1;
+  t.carry[0] = 1;
   t.iterator = 1;
   t.store = 1;
   t.type[0] = ZX_TRACE_INDEXABLE;
-  t.row = ZX_TRACE_REGS;
+  t.key = ZX_TRACE_REGS;
   t.element = ZX_TRACE_REGS + 2;
-  t.count = 3;
-  t.steps[0] = (ZxTraceStep){ZX_TRACE_ROW, 0, 0, 0};
-  t.steps[1] = (ZxTraceStep){ZX_TRACE_ROW_GET, 0, 0, 0};
-  t.steps[2] = (ZxTraceStep){ZX_GUARD_ADD, ZX_TRACE_REGS, ZX_TRACE_REGS + 1, 0};
+  t.count = 4;
+  t.steps[0] = (ZxTraceStep){ZX_TRACE_KEY_NEXT, 0, 0, 0};
+  t.steps[1] = (ZxTraceStep){ZX_GUARD_MAP_GET, 0, ZX_TRACE_REGS, 0};
+  t.steps[2] = (ZxTraceStep){ZX_GUARD_ADD, ZX_TRACE_REGS + 1, 1, 0};
+  t.steps[3] = (ZxTraceStep){ZX_GUARD_ADD, 1, 2, 0};
+  t.alias[1] = ZX_TRACE_REGS + 3;
   ZxLoopCode *code = generate(compiler, &t, NULL, ZX_TRACE_STEPS);
-  unsigned char *buffer = calloc(ZX_TRACE_BATCH, sizeof(ZxValue *) + sizeof(double));
-  CHECK(buffer);
-  ZxValue **slots = (ZxValue **)buffer;
-  double *parsed = (double *)(buffer + ZX_TRACE_BATCH * sizeof(ZxValue *));
-  ZxValue cell = {ZX_NUMBER, .number = 10};
-  for (unsigned i = 0; i < 4; ++i) {
-    slots[i] = &cell;
-    parsed[i] = i + 1;
-  }
-  double v[ZX_TRACE_FIRST_LIST] = {0}, previous[6] = {0};
+  ZxValue first = {ZX_NUMBER, .number = 10}, second = {ZX_NUMBER, .number = 20};
+  ZxValue *slots[] = {&first, &second, &second, &first};
+  double v[ZX_TRACE_FIRST_LIST] = {0, 1, 1}, previous[6] = {0};
   ZxLoopOutput output = {.slots = slots, .capacity = 4};
   CHECK(enter(code, v, previous, &output) == 4);
-  CHECK(cell.number == 20 && output.overwritten == 16);
-  cell.number = output.overwritten;
-  cell.number += parsed[3];
-  CHECK(cell.number == 20);
-  free(buffer);
+  CHECK(first.number == 15 && second.number == 25 && output.overwritten == 11);
+  CHECK(previous[0] == 4 && v[1] == 5);
+  first.number = output.overwritten;
+  first.number += previous[0];
+  CHECK(first.number == 15 && second.number == 25);
 }
 
 static ZxGuestCompile actual_compile;
@@ -593,7 +607,8 @@ int main(int argc, char **argv) {
   append(&compiler);
   filtered(&compiler);
   wide(&compiler);
-  rows(&compiler);
+  retired_conversions();
+  interleaved_slots(&compiler);
   async_lifetime(&compiler);
   zx_loop_finish(&compiler);
   zx_jit_retire(&runtime, 0);

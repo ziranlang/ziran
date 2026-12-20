@@ -538,8 +538,7 @@ static inline void zx_trace_hoist(ZxScalarTrace *t) {
       }
       continue;
     }
-    int pure = op <= ZX_GUARD_TRUTH || zx_guard_bits(op) || zx_guard_unary(op) ||
-               op == ZX_TRACE_REMAINDER ||
+    int pure = op <= ZX_GUARD_TRUTH || zx_guard_bits(op) || op == ZX_TRACE_REMAINDER ||
                (op >= ZX_TRACE_PLAIN && op < ZX_TRACE_PLAIN + 4) || op == ZX_TRACE_NOT;
     int load = readonly && (op == ZX_TRACE_LEN || op == ZX_TRACE_ITEM ||
                             op == ZX_TRACE_JS_ITEM || op == ZX_TRACE_INDEX_LENGTH ||
@@ -2150,23 +2149,6 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
           exit = 1;
           break;
         }
-        if (zx_guard_unary(op)) {
-          if (ins->count != 4 || a[2] >= regs || a[3] >= regs) {
-            return 0;
-          }
-          left = t->alias[a[3]];
-          if (left >= ZX_TRACE_FIRST_LIST) {
-            return 0;
-          }
-          if (left < ZX_TRACE_REGS) {
-            t->read[left] = 1;
-          }
-          if (t->type[left] != ZX_BOOLEAN && !zx_trace_expect(t, left, ZX_NUMBER)) {
-            return 0;
-          }
-          right = left;
-          break;
-        }
         if (op == ZX_GUARD_LENGTH) {
           if (ins->count != 4 || a[3] >= regs || t->store) {
             return 0;
@@ -2550,7 +2532,7 @@ static inline int zx_trace_sum(const ZxScalarTrace *t, unsigned id, int allow_pl
   }
   for (unsigned i = 0; i < t->count; ++i) {
     const ZxTraceStep *s = t->steps + i;
-    if (!(s->op <= ZX_GUARD_TRUTH || zx_guard_bits(s->op) || zx_guard_unary(s->op) ||
+    if (!(s->op <= ZX_GUARD_TRUTH || zx_guard_bits(s->op) ||
           (s->op >= ZX_TRACE_REMAINDER && s->op < ZX_TRACE_PLAIN + 4) ||
           s->op == ZX_TRACE_CONSTANT || s->op == ZX_TRACE_NOT ||
           s->op == ZX_TRACE_NEXT || s->op == ZX_TRACE_TRUE ||

@@ -196,11 +196,6 @@ static int llvm_loop_step(ZxLoopIR *b, const ZxTraceStep *s, unsigned slot,
     unsigned check = llvm_loop_ir(b, "fcmp %s double %%n%u, 0.0",
                                   op == ZX_TRACE_NOT ? "oeq" : "one", x);
     result = llvm_loop_ir(b, "uitofp i1 %%n%u to double", check);
-  } else if (zx_guard_unary(op)) {
-    result = x;
-    if (op == ZX_GUARD_ABS) {
-      result = llvm_loop_ir(b, "call double @llvm.fabs.f64(double %%n%u)", x);
-    }
   } else if (zx_guard_bits(op)) {
     unsigned left = llvm_loop_integer(b, x, 0), right = llvm_loop_integer(b, y, 0);
     if (op <= ZX_GUARD_BIT_XOR) {

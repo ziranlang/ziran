@@ -76,6 +76,16 @@ class PolicyGateTests(unittest.TestCase):
         rules = {key[0] for key in self.scan()}
         self.assertTrue({"compatibility-selector", "frontend-dispatch", "prototype-policy", "web-math-dispatch"} <= rules)
 
+    def test_retired_conversion_guards_are_observable(self):
+        for name in ("INT", "FLOAT", "ABS", "MEMBER", "TEXT", "TEXT_CHAIN"):
+            with self.subTest(name=name):
+                self.source("src/zx/guard.h", f"case ZX_GUARD_{name}: break;\n")
+                self.source("src/platform/web/runtime.ts", f"case GUARD.{name}: break;\n")
+                hits = self.scan()
+                self.assertEqual(sum(hits.values()), 2)
+                self.assertEqual({key[0] for key in hits}, {"compatibility-selector"})
+                self.assertFalse(POLICY.result(hits, Counter(), False)[0])
+
     def test_neutral_call_does_not_hide_conversion_hooks(self):
         for target in ("value.toString", "value.valueOf", "Object.prototype.toString",
                        "Promise.any", "RegExp.prototype[Symbol.match]", "String"):

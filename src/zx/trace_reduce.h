@@ -86,8 +86,6 @@ static int zx_reduce_column(const ZxColumn *c, unsigned n) {
     ZX_COLUMN_OP(ZX_GUARD_BIT_XOR);
     ZX_COLUMN_OP(ZX_GUARD_LEFT_SHIFT);
     ZX_COLUMN_OP(ZX_GUARD_RIGHT_SHIFT);
-    ZX_COLUMN_OP(ZX_GUARD_FLOAT);
-    ZX_COLUMN_OP(ZX_GUARD_ABS);
     ZX_COLUMN_OP(ZX_GUARD_FLOOR_MOD);
     ZX_COLUMN_OP(ZX_GUARD_FLOOR_DIV);
     ZX_COLUMN_OP(ZX_GUARD_TRUTH);
@@ -357,7 +355,7 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
       }
       continue;
     } else {
-      int unary = s->op == ZX_TRACE_NOT || zx_guard_unary(s->op);
+      int unary = s->op == ZX_TRACE_NOT;
       if (s->left >= ZX_TRACE_REGS + i || (!unary && s->right >= ZX_TRACE_REGS + i)) {
         return 0;
       }

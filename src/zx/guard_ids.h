@@ -37,14 +37,9 @@ enum {
   ZX_GUARD_BIT_OR,
   ZX_GUARD_BIT_XOR,
   ZX_GUARD_LEFT_SHIFT,
-  ZX_GUARD_RIGHT_SHIFT,
-  ZX_GUARD_FLOAT,
-  ZX_GUARD_ABS
+  ZX_GUARD_RIGHT_SHIFT
+  /* 35 and 36 are retired Python conversion selectors. */
 };
-
-static inline int zx_guard_unary(unsigned op) {
-  return op == ZX_GUARD_FLOAT || op == ZX_GUARD_ABS;
-}
 
 static inline int zx_guard_bits(unsigned op) {
   return op >= ZX_GUARD_BIT_AND && op <= ZX_GUARD_RIGHT_SHIFT;

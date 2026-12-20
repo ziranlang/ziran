@@ -176,8 +176,7 @@ static int zx_trace_wide(ZxRuntime *r, const ZxScalarTrace *primary,
         }
       } else if (s->op == ZX_TRACE_NOT) {
         *out = !v[s->left];
-      } else if (!zx_guard_number(s->op, v[s->left],
-                                  zx_guard_unary(s->op) ? 0 : v[s->right], out)) {
+      } else if (!zx_guard_number(s->op, v[s->left], v[s->right], out)) {
         goto done;
       }
     }

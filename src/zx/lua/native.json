@@ -13,7 +13,6 @@
       "tablelib.c",
       "os.c",
       "io.c",
-      "bit.c",
       "coroutine.c",
       "debug.c"
     ],
@@ -50,7 +49,6 @@
       "tablelib.c",
       "os.c",
       "io.c",
-      "bit.c",
       "coroutine.c",
       "debug.c"
     ],
@@ -87,7 +85,6 @@
       "tablelib.c",
       "os.c",
       "io.c",
-      "bit.c",
       "coroutine.c",
       "debug.c"
     ],
@@ -124,7 +121,6 @@
       "tablelib.c",
       "os.c",
       "io.c",
-      "bit.c",
       "coroutine.c",
       "debug.c"
     ],

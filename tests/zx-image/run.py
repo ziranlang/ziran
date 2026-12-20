@@ -32,6 +32,13 @@ def main():
         run(os.environ.get('CC', 'cc'), '-std=gnu11', '-O1', '-Isrc',
             'tests/zx-image/consumer.c', 'src/zx/context.c', 'build/libzx.a',
             '-lm', '-o', consumer)
+        guest = work / 'lua-guest'
+        provider = run('python3', 'tools/runner/sources.py', 'native',
+                       'src/zx/lua/native.json').splitlines()
+        run(os.environ.get('CC', 'cc'), '-std=gnu11', '-Isrc',
+            'tests/zx-image/lua-guest.c', 'src/zx/context.c', *provider,
+            'build/libzx.a', '-lm', '-o', guest)
+        print(run(guest).strip())
         # Published minimal-library vector in docs/zx/image.md, written as bytes.
         words = [0x3130585a, 1, 132, 0, 1, 1, 0x6d, 0,
                  1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Build Lua fibers through the SDK runtime mounts and link frontend dispatch
+  once. Restore the caller’s error context after nested guest calls.
+
 - Split the ZX01 specification into six tabs. Compare an addition with Dis,
   Uxn, WebAssembly, the JVM or Lua and print one comparison, one tab or the
   complete guide in A4, A5 or booklet layout.

@@ -1,3 +1,4 @@
+#include "platform/image.h"
 #include "surface.h"
 #include "zx/launch.h"
 #include "zx/sha256.h"

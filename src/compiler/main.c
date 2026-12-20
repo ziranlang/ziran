@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include "../platform/image.h"
 #include "native_emit.h"
 #include "../zx/opcodes.h"
 #include "providers.h"

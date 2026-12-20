@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include "../platform/image.h"
 #include "../zx/json.h"
 #include "../zx/image.h"
 #include "../zx/link_strings.h"

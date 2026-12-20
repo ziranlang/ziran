@@ -4,6 +4,7 @@ export type Case = {
   source: string;
   diagnostic?: RegExp;
   abort?: boolean;
+  typedComplex?: boolean;
 };
 
 export function fixture(

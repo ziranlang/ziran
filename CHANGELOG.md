@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Lower C99 complex arithmetic and float-component narrowing to typed ZX operations, with host-C99 and same-image regression checks.
+
 - Lower Java numeric conversions, binary32 rounding and integer products to
   Java-owned portable C99 bodies instead of JavaScript Math calls. Compare
   boundary behavior with the JDK and all three current-image executors.

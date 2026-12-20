@@ -154,6 +154,44 @@ export function c(): Result[] {
       let bytes: Buffer;
       try {
         bytes = compileImage(source);
+        if (test.typedComplex) {
+          // The portable decoder lowers typed instructions to its execution
+          // view. Inspect the wire graph to distinguish typed arithmetic from
+          // dynamic BINARY operations.
+          const image = source + ".zx";
+          fs.writeFileSync(image, bytes);
+          const inspected = command(path.join(root, "build/ziran-compile"), [
+            "inspect",
+            image,
+            "--graph"
+          ]);
+          if (!inspected.ok) {
+            throw Error(inspected.stderr);
+          }
+          const graph = JSON.parse(inspected.stdout).graph as {
+            functions: {
+              blocks: {
+                instructions: { intrinsic?: string; operands: number[] }[];
+              }[];
+            }[];
+          };
+          const operations = graph.functions.flatMap((fn) =>
+            fn.blocks.flatMap((block) => block.instructions)
+          );
+          if (
+            operations.some(
+              (op) =>
+                (op.intrinsic === "BUILTIN" && op.operands[1] === 72) ||
+                (op.intrinsic === "BINARY" &&
+                  op.operands[1] >= 0 &&
+                  op.operands[1] <= 3)
+            )
+          ) {
+            throw Error(
+              "C complex lowering still depends on boxed FROUND or dynamic arithmetic"
+            );
+          }
+        }
       } catch (error) {
         result.backends.compile = "fail";
         result.detail = String(error)

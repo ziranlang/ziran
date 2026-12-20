@@ -1,12 +1,14 @@
 // Original behavior fixtures, keyed to the pinned C99 TC3 section inventory.
 // Assertions are checked first by an independent system C99 compiler.
 import { language } from "./language.ts";
+import { floats } from "./float.ts";
 import { library } from "./library.ts";
 import { streams } from "./streams.ts";
 import { fixture, type Case } from "./fixture.ts";
 
 export const cases: Case[] = [
   ...language,
+  ...floats,
   ...library,
   ...streams,
   fixture(

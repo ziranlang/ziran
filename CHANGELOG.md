@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Shorten the quick start to one ZX01 example. Move command-line, runner and
+  web development instructions to [the CLI guide](docs/cli.md) and
+  [the web guide](docs/web.md).
+
 - Share value-free C99 scalar operations and exact decimal/radix conversion
   through the math core, reusing portable binary rounding from bytes. Guard
   integer helpers against nonfinite inputs and correct large integer roots.

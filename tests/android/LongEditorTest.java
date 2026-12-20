@@ -86,24 +86,29 @@ public class LongEditorTest {
         static boolean deferred;
         static String value;
         static String[] nextField;
+        static ParagraphBackspaceTest.Document document;
         @Implementation
         protected boolean runtimeKey(
             int key, String text, int modifiers, boolean editing) {
             if (editing && key == 0xff08)
                 backspaces++;
+            if (editing && document != null)
+                return document.key(key);
             return editing
                 && (key == KeyInput.ENTER || (key == 0xff08 && nextField != null));
         }
         static final ArrayList<String> edits = new ArrayList<>();
         @Implementation
         protected String[] runtimeInput() {
-            return nextField;
+            return document == null ? nextField : document.input();
         }
         @Implementation
         protected boolean runtimeText(String text, int start, int end) {
             edits.add(text);
             value = text;
             runtimeSelection(start, end);
+            if (document != null)
+                document.edit();
             return deferred;
         }
         @Implementation
@@ -197,6 +202,7 @@ public class LongEditorTest {
         Queue.delayed = false;
         Bridge.deferred = true;
         Bridge.scroll = Bridge.backspaces = 0;
+        Bridge.document = null;
         Bridge.nextField = null;
         Bridge.edits.clear();
         host = Robolectric.buildActivity(Host.class).create().get();

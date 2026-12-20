@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep Android paragraph edits in order when the keyboard sends Enter,
+  Backspace and text together. Restore the cursor after each split or join.
+
 - Organize the compiler by frontend, semantic analysis, code generation and
   driver. Use one source list for the SDK and standalone compiler builds.
 

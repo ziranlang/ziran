@@ -189,7 +189,7 @@ public class ZxActivity extends ResultActivity {
         });
         if (handled) {
             editorRevision = revision;
-            applyEditor(next.get(), revision, key == BACKSPACE);
+            applyEditor(next.get(), revision, true);
         }
         return handled;
     }
@@ -305,8 +305,8 @@ public class ZxActivity extends ResultActivity {
                 runtimeText(value, anchor, caret);
                 return afterStructuralKey(revision);
             });
-            if (input != null && !focused.equals(input[0]))
-                applyEditor(input, revision);
+            if (input != null && (!focused.equals(input[0]) || !value.equals(input[1])))
+                applyEditor(input, revision, true);
             return;
         }
         synchronized (CheckedRuntime.class) {
@@ -1720,19 +1720,19 @@ public class ZxActivity extends ResultActivity {
         applyEditor(input, revision, false);
     }
 
-    private void applyEditor(String[] input, int revision, boolean joined) {
+    private void applyEditor(String[] input, int revision, boolean structural) {
         boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
         if (tracing)
             Trace.beginSection("ZX editor sync");
         try {
-            syncEditor(input, revision, joined);
+            syncEditor(input, revision, structural);
         } finally {
             if (tracing)
                 Trace.endSection();
         }
     }
 
-    private void syncEditor(String[] input, int revision, boolean joined) {
+    private void syncEditor(String[] input, int revision, boolean structural) {
         if (!started || revision != editorRevision)
             return;
         if (input == null) {
@@ -1770,6 +1770,24 @@ public class ZxActivity extends ResultActivity {
                         return null;
                     EditText field = this;
                     return new InputConnectionWrapper(base, false) {
+                        // An outer IME batch can span several paragraphs. Finish
+                        // each split after Android has placed the commit cursor,
+                        // before the next operation reads or edits this field.
+                        private boolean finishCommit(boolean result) {
+                            if (field == editor && editorLineBreak && editorBatchText)
+                                flushEditor();
+                            return result;
+                        }
+                        @Override
+                        public boolean commitText(CharSequence text, int cursor) {
+                            return finishCommit(super.commitText(text, cursor));
+                        }
+                        @Override
+                        public boolean commitText(CharSequence text, int cursor,
+                            android.view.inputmethod.TextAttribute attributes) {
+                            return finishCommit(
+                                super.commitText(text, cursor, attributes));
+                        }
                         private boolean join(int before, int after) {
                             if (field != editor || !started || updating || before != 1
                                 || after != 0 || field.getSelectionStart() != 0
@@ -1781,11 +1799,14 @@ public class ZxActivity extends ResultActivity {
                         }
                         @Override
                         public boolean sendKeyEvent(KeyEvent event) {
-                            // Keep consecutive IME key and surrounding-text deletes
-                            // ordered even when they arrive in the same batch.
+                            // Queuing Enter lets a synchronous delete or commit
+                            // overtake the split on the same input connection.
+                            int code = event.getKeyCode();
                             if (field == editor && started && !updating
                                 && field.hasFocus()
-                                && event.getKeyCode() == KeyEvent.KEYCODE_DEL
+                                && (code == KeyEvent.KEYCODE_DEL
+                                    || code == KeyEvent.KEYCODE_ENTER
+                                    || code == KeyEvent.KEYCODE_NUMPAD_ENTER)
                                 && event.hasNoModifiers() && field.isEnabled()
                                 && field.getKeyListener() != null)
                                 return ZxActivity.this.dispatchKeyEvent(event);
@@ -1894,7 +1915,13 @@ public class ZxActivity extends ResultActivity {
             editor.setHintTextColor(Color.TRANSPARENT);
             // The keyboard's Done action can arrive without a hardware Enter event.
             editor.setOnEditorActionListener((field, action, event) -> {
-                if (event != null || action != EditorInfo.IME_ACTION_DONE
+                boolean multilineEnter =
+                    (action == EditorInfo.IME_ACTION_NONE
+                        || action == EditorInfo.IME_ACTION_UNSPECIFIED)
+                    && (field.getInputType() & InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+                        != 0;
+                if (event != null
+                    || (!multilineEnter && action != EditorInfo.IME_ACTION_DONE)
                     || field != editor || !started || updating)
                     return false;
                 flushEditor();
@@ -1953,13 +1980,13 @@ public class ZxActivity extends ResultActivity {
         boolean placeCaret = newCaret && caretValue >= 0;
         appliedCaretToken = caretToken;
         int selectionToken = Integer.parseInt(input[35]);
-        // An empty predecessor can leave the field ID, value and request
-        // tokens unchanged. Only a handled join ends the old composition.
-        if (joined)
+        // A split or join can reuse both request tokens. The returned selection
+        // is authoritative even when an empty join also preserves ID and text.
+        if (structural)
             BaseInputConnection.removeComposingSpans(editor.getText());
         boolean placeSelection = selectionToken != appliedSelectionToken
             || (newCaret && !placeCaret)
-            || (joined && !placeCaret && !input[36].equals("-1")
+            || (structural && !placeCaret && !input[36].equals("-1")
                 && !input[37].equals("-1"));
         boolean replaceText =
             !android.text.TextUtils.equals(editor.getText(), input[1]);

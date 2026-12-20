@@ -5,11 +5,14 @@ import static org.robolectric.util.ReflectionHelpers.*;
 
 import android.text.Layout;
 import android.view.KeyEvent;
+import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.widget.EditText;
 import com.ziran.app.LongEditorTest.Bridge;
 import com.ziran.app.LongEditorTest.Host;
 import com.ziran.app.LongEditorTest.Queue;
+import java.util.ArrayDeque;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -129,5 +132,169 @@ public class ParagraphBackspaceTest {
         assertEquals(prefix + "!", Bridge.value);
         assertEquals(prefix.length() + 1, Bridge.anchor);
         assertEquals(Bridge.anchor, Bridge.caret);
+    }
+
+    // Derive each JNI reply from the actual edit stream. Empty predecessors
+    // disappear without changing the active field or its request tokens.
+    static final class Document {
+        final ArrayDeque<String> previous = new ArrayDeque<>();
+        final String[] layout;
+        int id;
+        boolean reuseId;
+
+        Document(String[] layout) {
+            this.layout = layout;
+        }
+
+        String[] input() {
+            String[] field = layout.clone();
+            field[0] = "block-" + id;
+            field[1] = Bridge.value;
+            field[36] = Integer.toString(Bridge.anchor);
+            field[37] = Integer.toString(Bridge.caret);
+            return field;
+        }
+
+        void split(int start, int end) {
+            previous.push(Bridge.value.substring(0, start));
+            Bridge.value = Bridge.value.substring(end);
+            Bridge.anchor = Bridge.caret = 0;
+            if (!reuseId)
+                id++;
+        }
+
+        void edit() {
+            int newline = Bridge.value.indexOf('\n');
+            if (newline >= 0)
+                split(newline, newline + 1);
+        }
+
+        boolean key(int key) {
+            if (key == KeyInput.ENTER) {
+                split(Bridge.anchor, Bridge.caret);
+                return true;
+            }
+            if (key != 0xff08 || Bridge.anchor != 0 || Bridge.caret != 0
+                || previous.isEmpty())
+                return false;
+            String prefix = previous.pop();
+            if (!prefix.isEmpty())
+                id++;
+            Bridge.value = prefix + Bridge.value;
+            Bridge.anchor = Bridge.caret = prefix.length();
+            return true;
+        }
+    }
+
+    private void key(int code) {
+        ime.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
+        ime.sendKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+    }
+
+    private enum Enter { KEY, COMMIT, ACTION, BATCH, SAME_FIELD }
+
+    private void cycles(Enter path) {
+        ime.setSelection(0, editor.length());
+        ime.commitText("aTail", 1);
+        Document doc = new Document(getField(host, "editorLayout"));
+        Bridge.document = doc;
+        Queue.delayed = true;
+        // First remove two blank lines successfully, then add more in the
+        // middle of the same field, using the original InputConnection.
+        for (int i = 0; i < 2; i++) {
+            ime.commitText("\n", 1);
+            ime.deleteSurroundingText(1, 0);
+            assertTrue(doc.previous.isEmpty());
+            assertEquals("aTail", editor.getText().toString());
+            caret(5);
+        }
+        assertEquals(2, Bridge.backspaces);
+        doc.reuseId = path == Enter.SAME_FIELD;
+        ime.setSelection(1, 1);
+        String prefix = "a";
+        for (int i = 0; i < 12; i++) {
+            String[] stale = doc.input();
+            int revision = getField(host, "textRevision");
+            ime.setComposingText("b", 1);
+            ime.finishComposingText();
+            prefix += "b";
+            if (path == Enter.BATCH)
+                doc.layout[35] = Integer.toString(i + 1);
+            if (path == Enter.KEY)
+                key(KeyEvent.KEYCODE_ENTER);
+            else if (path == Enter.ACTION)
+                ime.performEditorAction(i % 2 == 0 ? EditorInfo.IME_ACTION_NONE
+                                                   : EditorInfo.IME_ACTION_UNSPECIFIED);
+            else
+                ime.commitText("\n", 1);
+            assertEquals("split " + i, 1, doc.previous.size());
+            assertEquals(prefix, doc.previous.peek());
+            assertEquals("Tail", editor.getText().toString());
+            caret(0);
+            ime.beginBatchEdit();
+            ime.commitText("\n", 1);
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                ime.commitText("\n", 1, null);
+            else
+                ime.commitText("\n", 1);
+            ime.endBatchEdit();
+            assertEquals(3, doc.previous.size());
+            if (i == 5)
+                assertNotNull(editor.onCreateInputConnection(new EditorInfo()));
+            ime.commitText("x", 1);
+            key(KeyEvent.KEYCODE_DEL);
+            caret(0);
+            assertEquals("Tail", editor.getText().toString());
+            ime.setComposingRegion(0, 2);
+            String focus = getField(host, "focused");
+            ime.deleteSurroundingText(1, 0);
+            assertEquals(focus, getField(host, "focused"));
+            assertEquals("Tail", editor.getText().toString());
+            assertEquals(
+                -1, BaseInputConnection.getComposingSpanStart(editor.getText()));
+            caret(0);
+            key(KeyEvent.KEYCODE_DEL);
+            ime.deleteSurroundingTextInCodePoints(1, 0);
+            assertTrue(doc.previous.isEmpty());
+            assertEquals(2 + (i + 1) * 3, Bridge.backspaces);
+            caret(prefix.length());
+            ime.commitText("c", 1);
+            prefix += "c";
+            callInstanceMethod(host, "applyEditor",
+                ClassParameter.from(String[].class, stale),
+                ClassParameter.from(int.class, revision));
+            Queue.drain();
+            assertEquals(prefix + "Tail", Bridge.value);
+            assertEquals(Bridge.value, editor.getText().toString());
+            assertEquals(doc.input()[0], getField(host, "focused"));
+            caret(prefix.length());
+            assertEquals(prefix.length(), Bridge.caret);
+            assertEquals(Bridge.caret, Bridge.anchor);
+        }
+    }
+
+    @Test
+    public void repeatedImeEnterKeys() {
+        cycles(Enter.KEY);
+    }
+
+    @Test
+    public void repeatedCommittedNewlines() {
+        cycles(Enter.COMMIT);
+    }
+
+    @Test
+    public void repeatedSameFieldSplits() {
+        cycles(Enter.SAME_FIELD);
+    }
+
+    @Test
+    public void repeatedBatchSplits() {
+        cycles(Enter.BATCH);
+    }
+
+    @Test
+    public void repeatedMultilineEditorActions() {
+        cycles(Enter.ACTION);
     }
 }

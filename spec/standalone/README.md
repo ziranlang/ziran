@@ -62,7 +62,9 @@ directly by the existing generators into a temporary directory. Add
 `--fixtures /absolute/path/to/new-corpus` to retain the binary files and a manifest
 of their exact hashes, case names and expected acceptance. They cover valid
 and malformed revision 1/2 descriptors and exports, SSA/CFG availability and
-dominance, import declarations and memory operand types, plus the specification's
+dominance, import declarations, memory operand types, callable signatures,
+direct calls, closures, argument packs, compatibility intrinsic frames and exact
+result proofs, plus the specification's
 reference vector and malformed containers. The graph oracle checks 15,349 small
 graphs and a 10,000-block chain. Running `make -f spec/standalone/Makefile check`
 from the SDK root uses exactly the same canonical files without exporting.
@@ -72,18 +74,24 @@ prints a JSON layout; exit 1 rejects malformed wire data; exit 2 reports command
 usage or file I/O failure. JSON names the checked scope and reports
 `semantic_complete: false`. Passing this checker is not authorization to execute
 an image. It checks container bounds, canonical instruction framing, descriptors,
-selected table references, CFG/neutral SSA, import ABI declarations and memory
-operand types. It does not execute guest instructions or resolve providers.
+selected table references, CFG/neutral SSA, import ABI declarations, memory
+operand types, signatures, direct-call/closure agreement, argument pack uses,
+compatibility intrinsic selectors and operand roles, and exact result proofs.
+It does not execute guest instructions or resolve providers.
 
-Remaining semantic gaps are explicit: intrinsic selector/operand roles and result
-proofs still live in production execution metadata; general signature/calling
-convention agreement and non-memory instruction type agreement are incomplete;
-module dependency cycles and host/provider availability are unchecked. The
-production loader remains responsible for these checks. Host availability and
+Remaining semantic gaps are explicit: general non-memory instruction type
+agreement, module dependency cycles and host/provider availability are unchecked.
+The production loader remains responsible for these checks. Host availability and
 authorization are separate from portable declaration conformance. Nonempty
 location tables are framed, without claiming current engine execution support.
 The package is an independent wire conformance boundary, not a complete semantic
 verifier or evidence of full runtime neutrality.
+
+The compatibility schema records existing legacy wire IDs and selectors so both
+readers reject the same malformed records. It adds no language behavior to the
+neutral runtime contract. Adapter extraction may retire entries; it must preserve
+remaining IDs and reject retired holes. The builtin declarations retain their
+existing attribution and order. Production adapters consume the same declarations.
 
 See [the normative image specification](docs/zx/image.md). BSD 3-Clause terms and
 attribution are preserved in [LICENSE](LICENSE).

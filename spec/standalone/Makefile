@@ -4,7 +4,7 @@ PYTHON = python3
 CPPFLAGS = -Isrc
 CFLAGS = -O2 -std=c99 -pedantic-errors -Wall -Wextra -Werror
 PACKAGE_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
-HEADERS := src/zx/wire.h src/zx/descriptors.h src/zx/ssa.h src/zx/capabilities.h
+HEADERS := src/zx/wire.h src/zx/descriptors.h src/zx/ssa.h src/zx/capabilities.h src/zx/signatures.h src/zx/intrinsics01.h src/zx/builtin_ids.h
 
 .PHONY: all check clean
 all: build/zx01-check

@@ -97,7 +97,7 @@ def main():
         retained.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='zx01-conformance-') as temporary:
         work = retained or Path(temporary)
-        for name in ('descriptor', 'ssa', 'capability', 'memory_operand'):
+        for name in ('descriptor', 'ssa', 'capability', 'memory_operand', 'signature', 'intrinsic'):
             fixture = importlib.import_module(name + '_fixtures')
             # No production mode, SDK build, host runtime or Node import is invoked.
             count = 0
@@ -116,7 +116,7 @@ def main():
         layout = invoke(reader, saved, True)
         images.append({'path': str(saved), 'sha256': hashlib.sha256(saved.read_bytes()).hexdigest(),
                        'layout': layout})
-    print(json.dumps({'result': 'pass', 'scope': 'wire-framing-descriptors-ssa-capabilities-memory',
+    print(json.dumps({'result': 'pass', 'scope': 'wire-framing-descriptors-ssa-capabilities-memory-signatures-intrinsics',
                       'fixtures': counts, 'oracle': oracle_result.stdout.strip(),
                       'inventory_sha256': inventory, 'saved_images': images},
                      sort_keys=True))

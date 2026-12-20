@@ -280,7 +280,7 @@ lists. This list describes the current semantic operation space.
 | 72, 73 | `CALL_SPREAD, METHOD_SPREAD`  | `v` or `v s` followed by repeated `v v` groups                             |
 | 74     | `GUARDED`                     | `selector callee arg…` where the callee and each argument are `dyn` values |
 
-The current portable builtin table has 198 slots (`0..197`); reserved slots
+The current portable builtin table has 227 slots (`0..226`); reserved slots
 remain rejected. Builtin `197` is the private ordered-map protocol, with two
 arguments: an integer operation and a plain payload array. Both the native and
 portable readers use this same table boundary. C99 reaches it through

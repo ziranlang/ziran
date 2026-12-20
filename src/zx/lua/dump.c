@@ -10,6 +10,7 @@
 static const char binary_header[] = "\033ZXL1";
 
 typedef struct {
+  ZxRuntime *r;
   const ZxProgram *source;
   ZxProgram chunk;
   uint32_t *functions;
@@ -76,6 +77,10 @@ static int enqueue(Dump *dump, uint32_t index) {
   if (index >= dump->source->function_count) {
     return 0;
   }
+  /* Resident images decode a body the first time its function runs, and a
+     dump reaches functions no caller has run yet. Decode on demand — a no-op
+     for bodies already decoded or for eager loads. */
+  zx_lazy_function(dump->r, index);
   const ZxFunction *fn = &dump->source->functions[index];
   if (fn->module != dump->module || fn->result != ZX_RESULT_PACK) {
     return 0;
@@ -235,7 +240,8 @@ ZxValue lua_dump(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
     image_modules[1].exports[i].name = p->modules[0].exports[i].name;
     image_modules[1].exports[i].descriptor = UINT32_MAX;
   }
-  Dump dump = {.source = p,
+  Dump dump = {.r = r,
+               .source = p,
                .chunk = {.modules = image_modules,
                          .module_count = 2,
                          .entry = -1,

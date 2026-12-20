@@ -542,7 +542,6 @@ static ZxValue open_globals(ZxRuntime *r, const ZxValue *args, size_t n, int gue
   lua_open_base(r, globals, guest);
   lua_open_string(r, globals);
   lua_open_table(r, globals);
-  lua_open_math(r, globals);
   if (guest) {
     lua_open_os_guest(r, globals);
   } else {
@@ -553,7 +552,7 @@ static ZxValue open_globals(ZxRuntime *r, const ZxValue *args, size_t n, int gue
   lua_open_coroutine(r, globals);
   lua_open_debug(r, globals, guest);
   ZxValue loaded = zx_table_get_text(r, registry, "_LOADED");
-  static const char *const libraries[] = {"string",    "table", "math",    "os", "bit",
+  static const char *const libraries[] = {"string",    "table", "os", "bit",
                                           "coroutine", "debug", "package", NULL};
   for (int i = 0; libraries[i]; i++) {
     zx_table_set(r, loaded, lua_text(r, libraries[i]),

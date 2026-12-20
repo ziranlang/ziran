@@ -62,7 +62,6 @@ void lua_open_base(ZxRuntime *, ZxValue globals, int guest);
 void lua_open_package(ZxRuntime *, ZxValue globals, int guest);
 void lua_open_string(ZxRuntime *, ZxValue globals);
 void lua_open_table(ZxRuntime *, ZxValue globals);
-void lua_open_math(ZxRuntime *, ZxValue globals);
 void lua_open_os(ZxRuntime *, ZxValue globals);
 void lua_open_io(ZxRuntime *, ZxValue globals);
 void lua_open_os_guest(ZxRuntime *, ZxValue globals);

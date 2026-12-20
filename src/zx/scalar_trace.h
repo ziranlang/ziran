@@ -28,7 +28,6 @@ enum {
   ZX_TRACE_LISTS = 8,
   ZX_TRACE_ITEMS = 8,
   ZX_TRACE_CALLEES = 4,
-  ZX_TRACE_PARTS = 250,
   ZX_TRACE_SIZED = 251,
   ZX_TRACE_FLEX_ITEM = 252,
   ZX_TRACE_BOXED_KEY = 253,
@@ -52,18 +51,13 @@ typedef struct {
 enum {
   ZX_TRACE_KEY_AT = 45,
   ZX_TRACE_KEY_NEXT,
-  ZX_TRACE_SPLIT = ZX_TRACE_PLAIN + 4,
-  ZX_TRACE_WORD,
-  ZX_TRACE_INT,
-  ZX_TRACE_CONSTANT,
+  ZX_TRACE_CONSTANT = ZX_TRACE_PLAIN + 7,
   ZX_TRACE_TRUE,
   ZX_TRACE_FALSE,
   ZX_TRACE_NEXT,
   ZX_TRACE_JS_ITEM,
   ZX_TRACE_INDEX_LENGTH,
   ZX_TRACE_NOT,
-  ZX_TRACE_ROW,
-  ZX_TRACE_ROW_GET,
   /* Typed scalar steps: the plan whitelists the operations whose portable
      results stay numeric or boolean, and the batch re-checks every dynamic
      error edge (divisor zero, conversion range) before replaying it. */
@@ -131,12 +125,10 @@ typedef struct {
   ZxTraceMapping mappings[2];
   unsigned store, key;      /* one plus the container register, numeric index */
   unsigned append, element; /* one plus the array register, 255 skips this append */
-  unsigned reads_array, commit, split, unrolled, sampled;
-  unsigned byte_source; /* one plus the register eligible for a borrowed byte view */
-  unsigned row;
+  unsigned reads_array, commit, unrolled, sampled;
+  unsigned byte_source;  /* one plus the register eligible for a borrowed byte view */
   unsigned memory;       /* linear C memory is read live per step */
   unsigned memory_store; /* one deferred write after the last load */
-  ZxTraceProjection projection;
 } ZxScalarTrace;
 
 /* A batch borrows one rooted, invariant JS view. Admit only numeric steps
@@ -147,7 +139,7 @@ static inline unsigned zx_trace_byte_source(const ZxScalarTrace *t, unsigned for
   if (!t->reads_array || fork != ZX_TRACE_STEPS || t->store || t->append ||
       t->iterator || t->binding_count || t->method_count || t->map_method_count ||
       t->callee_count || t->native_count || t->field_count || t->length_name ||
-      t->row || t->split || t->memory) {
+      t->memory) {
     return 0;
   }
   unsigned source = 0;
@@ -204,7 +196,7 @@ static inline int zx_trace_boxed_key(const ZxScalarTrace *t, unsigned id) {
     return 0;
   }
   unsigned op = t->steps[id - ZX_TRACE_REGS].op;
-  return op == ZX_TRACE_KEY_AT || op == ZX_TRACE_KEY_NEXT || op == ZX_TRACE_WORD;
+  return op == ZX_TRACE_KEY_AT || op == ZX_TRACE_KEY_NEXT;
 }
 
 static inline int zx_trace_plan_key(ZxScalarTrace *t, unsigned id) {
@@ -473,87 +465,6 @@ static inline void zx_trace_fold_shifts(ZxScalarTrace *t, unsigned *uses) {
   }
 }
 
-/* Fuse a private split with constant field reads and integer conversion.
-   Account for every use before discarding any operation, including unused
-   field reads that could raise. A miss replays the original iteration. */
-static inline void zx_trace_project(ZxScalarTrace *t, unsigned *used) {
-  if (t->append || t->unrolled || !t->iterator) {
-    return;
-  }
-  unsigned pull = 0, split = 0, number = 0, reads = 0, fields = 0;
-  ZxTraceProjection p = {0};
-  for (unsigned i = 0; i < t->count; ++i) {
-    ZxTraceStep s = t->steps[i];
-    unsigned id = ZX_TRACE_REGS + i;
-    switch (s.op) {
-    case ZX_TRACE_KEY_NEXT:
-      if (pull || used[id] != 1) {
-        return;
-      }
-      pull = id;
-      break;
-    case ZX_TRACE_SPLIT:
-      if (!pull || s.left != pull || split) {
-        return;
-      }
-      split = id;
-      p.change = (int)s.bits;
-      break;
-    case ZX_TRACE_WORD: {
-      if (!split || s.left != split || s.right < ZX_TRACE_REGS ||
-          t->steps[s.right - ZX_TRACE_REGS].op != ZX_TRACE_CONSTANT) {
-        return;
-      }
-      double column = zx_scalar_constant(t->steps[s.right - ZX_TRACE_REGS].bits);
-      if (!(column >= -ZX_TRACE_COLUMNS && column < ZX_TRACE_COLUMNS &&
-            column == (int)column)) {
-        return;
-      }
-      ++fields;
-      if (t->store && t->key == id) {
-        p.key = (int)column;
-      } else {
-        if (number || used[id] != 1) {
-          return;
-        }
-        number = id;
-        p.number = (int)column;
-      }
-      break;
-    }
-    case ZX_TRACE_INT:
-      if (!number || s.left != number) {
-        return;
-      }
-      ++reads;
-      break;
-    case ZX_GUARD_INDEX:
-    case ZX_GUARD_MAP_GET:
-    case ZX_GUARD_MAP_GET_DEFAULT:
-      if (!t->store || s.left + 1u != t->store || s.right != t->key) {
-        return;
-      }
-      break;
-    case ZX_TRACE_KEY_AT:
-    case ZX_TRACE_INDEX_LENGTH:
-    case ZX_TRACE_NEXT:
-      return;
-    }
-  }
-  if (reads != 1 || fields != 1 + !!t->store || used[split] != fields) {
-    return;
-  }
-  /* The projection now owns the field indices. Remove constants that
-     have no other consumers, without changing a shared literal. */
-  for (unsigned i = 0; i < t->count; ++i) {
-    if (t->steps[i].op == ZX_TRACE_WORD) {
-      --used[t->steps[i].right];
-    }
-  }
-  t->projection = p;
-  t->row = pull;
-}
-
 /* Folding an index or a type check may leave a literal with no consumers.
    Apart from operations guarded by a fused pull, drop only constants.
    Even an unused calculation can raise an exception. */
@@ -574,26 +485,12 @@ static inline void zx_trace_prune_literals(ZxScalarTrace *t) {
   ++used[t->key];
   if (!t->forks) {
     zx_trace_fold_shifts(t, used);
-    if (t->split) {
-      zx_trace_project(t, used);
-    }
   }
   unsigned count = 0;
   for (unsigned i = 0; i < t->count; ++i) {
     unsigned id = ZX_TRACE_REGS + i;
     ZxTraceStep step = t->steps[i];
-    if (t->row) {
-      if (id == t->row) {
-        step = (ZxTraceStep){.op = ZX_TRACE_ROW};
-      } else if (step.op == ZX_TRACE_SPLIT || step.op == ZX_TRACE_WORD ||
-                 step.op == ZX_TRACE_INT) {
-        map[id] = map[t->row];
-        continue;
-      } else if (step.op == ZX_GUARD_INDEX || step.op == ZX_GUARD_MAP_GET ||
-                 step.op == ZX_GUARD_MAP_GET_DEFAULT) {
-        step = (ZxTraceStep){.op = ZX_TRACE_ROW_GET};
-      }
-    }
+
     if (step.op == ZX_TRACE_CONSTANT && !used[id]) {
       continue;
     }
@@ -864,59 +761,6 @@ static inline int zx_trace_mapping(ZxScalarTrace *t, const ZxProgram *p,
 
 static inline unsigned zx_trace_binder_target(const ZxProgram *p, const ZxValue *fn,
                                               const ZxValue *self, unsigned *receiver);
-
-static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
-                                  const ZxInstruction *call, unsigned module,
-                                  unsigned regs, const ZxValue *live, unsigned name,
-                                  unsigned marker) {
-  unsigned arity = call->count - 5;
-  unsigned object = t->alias[call->args[3]];
-  if (object >= regs || arity > ZX_PACK_ARGS) {
-    return 0;
-  }
-  const ZxValue *fn = live ? zx_plain_field(live[object], p->strings[name]) : NULL;
-  if (live && !fn) {
-    return 0;
-  }
-  ZxPackedLeaf leaf;
-  unsigned receiver = 1;
-  unsigned id = zx_trace_target(p, fn, module, name, arity, receiver, &leaf);
-  if (id == UINT32_MAX) {
-    /* Python's guarded member call carries the same private rest binder as
-       its ordinary member path. Resolve it against the traced object before
-       declining a scalar method. */
-    id = fn ? zx_trace_binder_target(p, fn, live + object, &receiver) : UINT32_MAX;
-    if (id == UINT32_MAX || id >= p->function_count ||
-        !zx_analyze_call(p, p->functions + id, receiver, &leaf)) {
-      return 0;
-    }
-  }
-  if (id == UINT32_MAX || t->count + leaf.count > ZX_TRACE_STEPS) {
-    return 0;
-  }
-  unsigned fields[ZX_PACK_FIELDS];
-  for (unsigned i = 0; i < leaf.fields; ++i) {
-    fields[i] = zx_trace_field_slot(t, regs, object, leaf.keys[i], ZX_FIELD_OBJECT, 0);
-    if (fields[i] == UINT32_MAX) {
-      return 0;
-    }
-  }
-  if (!zx_trace_arithmetic(t, &leaf, call, regs, 1, fields)) {
-    return 0;
-  }
-  for (unsigned i = 0; i < t->method_count; ++i) {
-    if (t->methods[i].object == object && t->methods[i].name == name &&
-        t->methods[i].marker == marker) {
-      return t->methods[i].id == id;
-    }
-  }
-  if (t->method_count == ZX_TRACE_CALLEES) {
-    return 0;
-  }
-  t->methods[t->method_count++] = (ZxTraceMethod){
-      object, marker, name, leaf.receiver, leaf.prepend, id, leaf.arity, leaf.captures};
-  return 1;
-}
 
 /* Python publishes bound members through its private rest binder: the
    public wrapper dispatches to a generated spread body that forwards the
@@ -1554,79 +1398,6 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         continue;
       }
     }
-    /* A trailing whitespace split already strips both edges. Only the last
-       ASCII case conversion matters. Track one nonescaping list per pass. */
-    if (ins->op == ZX_OP_GUARDED && f->result != ZX_RESULT_PACK &&
-        (a[1] == ZX_GUARD_TEXT_CHAIN || (a[1] == ZX_GUARD_MEMBER && ins->count == 6)) &&
-        ins->count >= 6 && a[3] < regs && a[ins->count - 2] < regs &&
-        path[a[ins->count - 2]] >= STRING_AT &&
-        zx_trace_method_name(
-            program
-                ->strings[f->code[top + path[a[ins->count - 2]] - STRING_AT].args[1]],
-            "split")) {
-      unsigned input = t->alias[a[3]], change = 0;
-      if (t->split || !t->iterator || t->store || input < ZX_TRACE_REGS ||
-          input >= ZX_TRACE_FIRST_LIST || !zx_trace_plan_key(t, input) ||
-          !zx_trace_boxed_key(t, input)) {
-        return 0;
-      }
-      for (unsigned i = 4; i + 2 < ins->count; ++i) {
-        if (a[i] >= regs || path[a[i]] < STRING_AT) {
-          return 0;
-        }
-        ZxValue name = program->strings[f->code[top + path[a[i]] - STRING_AT].args[1]];
-        if (zx_trace_method_name(name, "lower")) {
-          change = 'A';
-        } else if (zx_trace_method_name(name, "upper")) {
-          change = 'a';
-        } else if (!zx_trace_method_name(name, "strip")) {
-          return 0;
-        }
-      }
-      *step = (ZxTraceStep){ZX_TRACE_SPLIT, input, 0, change};
-      ++t->count;
-      t->split = 1;
-      t->alias[dst] = result;
-      t->type[result] = ZX_TRACE_PARTS;
-      path[dst] = 0;
-      continue;
-    }
-    if (ins->op == ZX_OP_GUARDED && a[1] == ZX_GUARD_MEMBER && ins->count == 8 &&
-        a[2] < regs && path[a[2]] && path[a[2]] <= ZX_TRACE_STEPS && a[3] < regs &&
-        a[4] < regs && path[a[4]] >= STRING_AT && a[5] < regs && a[6] < regs &&
-        zx_get_name(program->strings[f->code[top + path[a[4]] - STRING_AT].args[1]])) {
-      unsigned map = t->alias[a[3]], key = t->alias[a[5]], fallback = t->alias[a[6]];
-      const ZxInstruction *global = f->code + top + path[a[2]] - 1;
-      if (global->op == ZX_OP_GLOBAL_GET &&
-          zx_trace_mapping(t, program, global->args, map, 0)) {
-        if (t->store || !zx_trace_plan_key(t, key) || fallback < ZX_TRACE_REGS ||
-            fallback >= ZX_TRACE_FIRST_LIST || t->type[fallback] != ZX_NUMBER ||
-            t->steps[fallback - ZX_TRACE_REGS].op != ZX_TRACE_CONSTANT) {
-          return 0;
-        }
-        reads_map = 1;
-        *step = (ZxTraceStep){ZX_GUARD_MAP_GET_DEFAULT, map, key,
-                              t->steps[fallback - ZX_TRACE_REGS].bits};
-        ++t->count;
-        t->alias[dst] = result;
-        t->type[result] = ZX_NUMBER;
-        path[dst] = 0;
-        continue;
-      }
-    }
-    if (ins->op == ZX_OP_GUARDED && a[1] == ZX_GUARD_MEMBER) {
-      unsigned last = ins->count - 1;
-      if (f->result == ZX_RESULT_PACK || ins->count < 6 || a[3] >= regs ||
-          a[4] >= regs || a[last] >= regs || path[a[4]] < STRING_AT ||
-          path[a[last]] < STRING_AT ||
-          !zx_trace_member(t, program, ins, f->module, regs, live,
-                           f->code[top + path[a[4]] - STRING_AT].args[1],
-                           f->code[top + path[a[last]] - STRING_AT].args[1])) {
-        return 0;
-      }
-      path[dst] = 0;
-      continue;
-    }
     int indexed = ins->op == ZX_OP_GUARDED && ins->count == 5 && a[1] == ZX_GUARD_INDEX;
     if (indexed || ins->op == ZX_OP_GET) {
       unsigned object = a[indexed ? 3 : 1], key = a[indexed ? 4 : 2];
@@ -1634,20 +1405,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         return 0;
       }
       unsigned id = t->alias[object], index = t->alias[key];
-      if (indexed && id < ZX_TRACE_FIRST_LIST && t->type[id] == ZX_TRACE_PARTS) {
-        if (index >= ZX_TRACE_FIRST_LIST || !zx_trace_expect(t, index, ZX_NUMBER)) {
-          return 0;
-        }
-        if (index < ZX_TRACE_REGS) {
-          t->read[index] = 1;
-        }
-        *step = (ZxTraceStep){ZX_TRACE_WORD, id, index, 0};
-        ++t->count;
-        t->alias[dst] = result;
-        t->type[result] = ZX_TRACE_BOXED_KEY;
-        path[dst] = 0;
-        continue;
-      }
+
       if (id >= ZX_TRACE_FIRST_LIST && id != 255) {
         ZxTraceList *list = &lists[id - ZX_TRACE_FIRST_LIST];
         if (index < ZX_TRACE_REGS || index >= ZX_TRACE_FIRST_LIST ||
@@ -2400,16 +2158,6 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
           if (left >= ZX_TRACE_FIRST_LIST) {
             return 0;
           }
-          /* Keep integer conversion of text pulls on the boxed path. Numeric
-             intermediates and comparison results stay in scalar registers. */
-          if (op == ZX_GUARD_INT &&
-              (t->type[left] == ZX_TRACE_FLEX_ITEM || zx_trace_boxed_key(t, left))) {
-            if (t->store || !zx_trace_plan_key(t, left)) {
-              return 0;
-            }
-            op = ZX_TRACE_INT;
-            break;
-          }
           if (left < ZX_TRACE_REGS) {
             t->read[left] = 1;
           }
@@ -2616,9 +2364,8 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
           (op == ZX_GUARD_INDEX || op == ZX_TRACE_NEXT) ? ZX_TRACE_FLEX_ITEM : kind;
     }
   }
-  if (t->mapping_count &&
-      (t->mapping_count != 2 || !t->store || !t->iterator || t->forks || t->append ||
-       t->row || t->split || !zx_trace_boxed_key(t, t->key))) {
+  if (t->mapping_count && (t->mapping_count != 2 || !t->store || !t->iterator ||
+                           t->forks || t->append || !zx_trace_boxed_key(t, t->key))) {
     return 0;
   }
   /* Only whole, side-effect-free rows can restart at the outer header.
@@ -2794,7 +2541,7 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
    gives its signed increment. Prove this for each arm, including a filter
    that skips the update. Neither the old nor the new total may escape. */
 static inline int zx_trace_sum(const ZxScalarTrace *t, unsigned id, int allow_plain) {
-  if (t->store || t->append || t->row || t->split || t->reads_array) {
+  if (t->store || t->append || t->reads_array) {
     return 0;
   }
   unsigned result = t->alias[id];
@@ -2868,10 +2615,10 @@ static inline int zx_trace_can_commit(const ZxScalarTrace *t, const ZxFunction *
 static inline unsigned zx_trace_fork(ZxScalarTrace *t, ZxScalarTrace *other,
                                      const ZxProgram *p, const ZxFunction *f,
                                      unsigned top, unsigned tail, unsigned reverse) {
-  if (t->split || t->field_count != t->globals || t->length_name || t->method_count ||
+  if (t->field_count != t->globals || t->length_name || t->method_count ||
       t->map_method_count || t->store || !t->forks || t->forks > 8 ||
       !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1)), NULL) ||
-      other->split || other->field_count != t->globals || other->method_count ||
+      other->field_count != t->globals || other->method_count ||
       other->map_method_count || other->length_name || other->store ||
       other->iterator != t->iterator || other->next != t->next ||
       other->missing != t->missing || other->invariant != t->invariant ||

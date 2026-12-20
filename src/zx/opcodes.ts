@@ -86,10 +86,6 @@ export const GUARD = {
   RANGE_SUM: 23,
   MAP_GET: 24,
   MAP_GET_DEFAULT: 25,
-  MEMBER: 26,
-  INT: 27,
-  TEXT: 28,
-  TEXT_CHAIN: 29,
   BIT_AND: 30,
   BIT_OR: 31,
   BIT_XOR: 32,
@@ -97,6 +93,13 @@ export const GUARD = {
   RIGHT_SHIFT: 34,
   FLOAT: 35,
   ABS: 36
+} as const;
+
+export const VALUE_BUILTIN = {
+  SAME_VALUE: 206,
+  CALL_WITH_RECEIVER: 216,
+  VALUE_TYPE: 218,
+  USERDATA_CLASS: 225
 } as const;
 
 export const ZX01 = {

@@ -10,6 +10,10 @@
   starts and exports to record starts; check revision 1/2 fixtures without
   changing wire identity or linking compiler/runtime internals.
 
+- Preserve explicit Python surrogate code points across ZX01 literals, string
+  operations and slices. Move string methods and conversion call paths out of
+  the runtime and retire guard selectors 26 through 29.
+
 - Benchmark Jungle Academy on Linux with the same ZX01 image in the interpreter
   and native AOT runtime, checking illustrated screens and saved progress.
 

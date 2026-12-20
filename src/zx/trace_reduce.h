@@ -86,7 +86,6 @@ static int zx_reduce_column(const ZxColumn *c, unsigned n) {
     ZX_COLUMN_OP(ZX_GUARD_BIT_XOR);
     ZX_COLUMN_OP(ZX_GUARD_LEFT_SHIFT);
     ZX_COLUMN_OP(ZX_GUARD_RIGHT_SHIFT);
-    ZX_COLUMN_OP(ZX_GUARD_INT);
     ZX_COLUMN_OP(ZX_GUARD_FLOAT);
     ZX_COLUMN_OP(ZX_GUARD_ABS);
     ZX_COLUMN_OP(ZX_GUARD_FLOOR_MOD);
@@ -209,9 +208,9 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
   int chain = primary->unrolled && primary->count > ZX_REDUCE_STEPS;
   if (primary->carried > 3 || primary->count < body ||
       primary->count > ZX_TRACE_STEPS ||
-      (chain && (state || destination || wide != ZX_TRACE_REGS ||
-                 fork != ZX_TRACE_STEPS || primary->store || primary->append ||
-                 primary->row || primary->split || primary->reads_array)) ||
+      (chain &&
+       (state || destination || wide != ZX_TRACE_REGS || fork != ZX_TRACE_STEPS ||
+        primary->store || primary->append || primary->reads_array)) ||
       (fork < ZX_TRACE_STEPS && (fork < body || other->count > ZX_REDUCE_STEPS))) {
     return 0;
   }
@@ -259,8 +258,8 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
   unsigned term = 0;
   if (destination) {
     if (sum != ZX_TRACE_REGS || wide != ZX_TRACE_REGS || primary->commit ||
-        primary->store || primary->reads_array || primary->row || primary->split ||
-        primary->method_count || primary->callee_count) {
+        primary->store || primary->reads_array || primary->method_count ||
+        primary->callee_count) {
       return 0;
     }
     if (idle && primary->element == 255) {

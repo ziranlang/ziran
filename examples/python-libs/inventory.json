@@ -551,5 +551,12 @@
     "package": "ziran/python",
     "entry": "system",
     "limit": null
+  },
+  {
+    "module": "builtins.string_methods",
+    "source": "python/string_methods.c",
+    "package": "ziran/python",
+    "entry": "string_methods",
+    "limit": null
   }
 ]

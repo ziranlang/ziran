@@ -372,36 +372,10 @@ returns null and `25` returns the supplied default. Neither operation inserts
 an entry. Call the supplied operation with the original arguments on a guard
 miss, including a user-defined receiver or another method name.
 
-Selector `26` takes a receiver, method name, zero or more arguments and a
-class marker key. When the marker and method are both own function values
-on a plain record, invoke the current method with the receiver and the
-arguments. Read both fields after evaluating the arguments. For ordinary
-text, zero-argument `lower` and `upper` use default Unicode case mapping.
-`strip` removes Python whitespace from both ends. `split()` returns a fresh
-list of the nonempty runs between Python whitespace characters. With one
-nonempty text separator, `split` consumes nonoverlapping matches and keeps
-empty fields, including a trailing empty field. For a single text argument,
-`startswith` and `endswith` compare the corresponding end of the receiver.
-`find` returns the first matching Unicode code point index or `-1` when
-absent. On a guard miss, call the supplied operation with all operands
-except the marker key.
-
-Selector `27` takes one value. Truncate a finite number toward zero or
-convert a signed or unsigned decimal string of at most 16 ASCII digits when
-its magnitude is at most `2^53 − 1`. On a miss call the original integer
-conversion once with that value.
-
-Selector `28` converts one value to text. Preserve plain text, format a safe
-integer in decimal or return `True`, `False` or `None` for Boolean and null
-values. Byte strings, objects, other numbers and user conversions call the
-original operation once with the evaluated argument.
-
-Selector `29` takes a receiver, two to eight literal method names in call
-order and a class marker key. Apply selector `26` with no extra arguments at
-each step, using the previous result as the next receiver. A plain text
-implementation can combine `strip`, `lower`, `upper` and a final `split`
-when it preserves the case mapping, whitespace rules and fresh list identity.
-Dynamic methods run exactly once in order and an exception ends the chain.
+Selectors `26..29` are reserved and rejected. Python method calls, integer
+construction, string conversion and string chains lower to explicit frontend
+and compatibility-module calls. They have no interpreter, trace, native/AOT or
+browser handlers. Remaining selector values keep their existing numeric IDs.
 
 Selectors `30..34` take the operator label and two operands in the same order
 as `0..11`. They compute integer AND, OR, XOR, left shift and arithmetic right
@@ -413,7 +387,7 @@ arguments, preserving overloads, larger shifts and exceptions.
 
 Selectors `35` and `36` take one number or Boolean. Convert to binary64 or
 compute the absolute value respectively. Boolean false and true convert to
-zero and one, including for selector `27`. Absolute value clears the sign of
+zero and one. Absolute value clears the sign of
 negative zero. Other values call the supplied operation once, preserving
 object methods and conversions of arbitrary precision integers.
 

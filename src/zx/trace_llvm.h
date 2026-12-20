@@ -26,8 +26,7 @@ typedef struct {
    Its identity is rooted by the checked frame for this invocation only.
    Iterator/output protocols retain exclusive use of those same fields. */
 static inline unsigned llvm_loop_array_source(const ZxScalarTrace *t) {
-  if (!t->reads_array || t->iterator || t->store || t->append || t->row || t->split ||
-      t->cells) {
+  if (!t->reads_array || t->iterator || t->store || t->append || t->cells) {
     return 0;
   }
   unsigned source = 0;
@@ -201,15 +200,6 @@ static int llvm_loop_step(ZxLoopIR *b, const ZxTraceStep *s, unsigned slot,
     result = x;
     if (op == ZX_GUARD_ABS) {
       result = llvm_loop_ir(b, "call double @llvm.fabs.f64(double %%n%u)", x);
-    } else if (op == ZX_GUARD_INT) {
-      unsigned magnitude =
-          llvm_loop_ir(b, "call double @llvm.fabs.f64(double %%n%u)", x);
-      llvm_loop_guard(
-          b, llvm_loop_ir(b, "fcmp olt double %%n%u, 0x7FF0000000000000", magnitude),
-          0);
-      unsigned truncated =
-          llvm_loop_ir(b, "call double @llvm.trunc.f64(double %%n%u)", x);
-      result = llvm_loop_ir(b, "fadd double %%n%u, 0.0", truncated);
     }
   } else if (zx_guard_bits(op)) {
     unsigned left = llvm_loop_integer(b, x, 0), right = llvm_loop_integer(b, y, 0);
@@ -301,10 +291,8 @@ static int llvm_loop_path(ZxLoopIR *b, const ZxScalarTrace *t, unsigned first,
       unsigned numberp = llvm_loop_ir(b, "getelementptr i8, ptr %%n%u, i64 %zu", item,
                                       offsetof(ZxValue, number));
       result = llvm_loop_ir(b, "load double, ptr %%n%u", numberp);
-    } else if (s->op == ZX_TRACE_ROW || s->op == ZX_TRACE_KEY_NEXT) {
-      if (pulled || i < t->invariant || !t->iterator ||
-          (s->op == ZX_TRACE_ROW ? (!t->row || fork < ZX_TRACE_STEPS || t->append)
-                                 : (!t->store || t->key != slot))) {
+    } else if (s->op == ZX_TRACE_KEY_NEXT) {
+      if (pulled || i < t->invariant || !t->iterator || (!t->store || t->key != slot)) {
         return 0;
       }
       pulled = 1;
@@ -314,22 +302,10 @@ static int llvm_loop_path(ZxLoopIR *b, const ZxScalarTrace *t, unsigned first,
         unsigned pointer = llvm_loop_element(b, iteration);
         fprintf(b->out, "  store ptr %%n%u, ptr %%element\n", pointer);
       }
-      if (s->op == ZX_TRACE_ROW) {
-        unsigned address = llvm_loop_output(b, offsetof(ZxLoopOutput, slots));
-        unsigned items = llvm_loop_ir(b, "load ptr, ptr %%n%u", address);
-        unsigned start = llvm_loop_ir(b, "getelementptr i8, ptr %%n%u, i64 %zu", items,
-                                      ZX_TRACE_BATCH * sizeof(ZxValue *));
-        unsigned index = llvm_loop_ir(b, "zext i32 %%n%u to i64", iteration);
-        unsigned pointer =
-            llvm_loop_ir(b, "getelementptr double, ptr %%n%u, i64 %%n%u", start, index);
-        result = llvm_loop_ir(b, "load double, ptr %%n%u", pointer);
-      }
-    } else if (s->op == ZX_TRACE_ROW_GET || s->op == ZX_GUARD_INDEX ||
-               s->op == ZX_GUARD_MAP_GET || s->op == ZX_GUARD_MAP_GET_DEFAULT) {
-      if (!t->store || !pulled ||
-          (s->op == ZX_TRACE_ROW_GET
-               ? !t->row
-               : (s->left + 1u != t->store || s->right != t->key))) {
+
+    } else if (s->op == ZX_GUARD_INDEX || s->op == ZX_GUARD_MAP_GET ||
+               s->op == ZX_GUARD_MAP_GET_DEFAULT) {
+      if (!t->store || !pulled || (s->left + 1u != t->store || s->right != t->key)) {
         return 0;
       }
       unsigned element = llvm_loop_ir(b, "load ptr, ptr %%element");
@@ -567,8 +543,8 @@ zx_jit_compile(ZxLoopCompiler *compiler, ZxLoopCode *code, const ZxScalarTrace *
       break;
     }
   }
-  job->lookahead = (t->append || t->store || t->row) ? ZX_TRACE_BATCH : 0;
-  if (t->store || t->row) {
+  job->lookahead = (t->append || t->store) ? ZX_TRACE_BATCH : 0;
+  if (t->store) {
     for (unsigned i = 0; i < t->count; ++i) {
       unsigned op = t->steps[i].op;
       job->map_only |= op == ZX_GUARD_MAP_GET || op == ZX_GUARD_MAP_GET_DEFAULT;

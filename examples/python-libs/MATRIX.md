@@ -85,6 +85,7 @@ P = asserted behavior passed; C = limited checks only; F = failed.
 | `_opcode` | [python/opcode.c](../../modules/python/opcode.c) | P | P | P | P | P | P |
 | `builtins.floats` | [python/floats.c](../../modules/python/floats.c) | P | P | P | P | P | P |
 | `builtins.system` | [python/system.c](../../modules/python/system.c) | P | P | P | P | P | P |
+| `builtins.string_methods` | [python/string_methods.c](../../modules/python/string_methods.c) | P | P | P | P | P | P |
 
 The six complete entry points: python passed (72 entries), ts passed (72 entries), js passed (72 entries), lua passed (72 entries), c99 passed (72 entries), java passed (72 entries).
 
@@ -93,4 +94,4 @@ The Tk examples verify No and Cancel responses from real dialogs on a private di
 The descriptor row comes from a separate focused six-frontend run. Earlier rows
 and complete entry-point results retain their original hashes and run scope.
 
-The complete entry-point results above retain their earlier input hashes. Current aggregate sources contain 79 entries and were not reverified by this focused update.
+The complete entry-point results above retain their earlier input hashes. The current inventory contains 80 entries. This focused update did not rerun the aggregate programs.

@@ -97,12 +97,6 @@ ZX_TRACE_INLINE int zx_guard_number(unsigned op, double x, double y, double *val
   case ZX_GUARD_GE:
     *value = x >= y;
     return 1;
-  case ZX_GUARD_INT:
-    if (!isfinite(x)) {
-      return 0;
-    }
-    *value = x > -1 && x < 1 ? 0 : trunc(x);
-    return 1;
   case ZX_GUARD_FLOAT:
     *value = x;
     return 1;
@@ -235,9 +229,6 @@ int zx_trace_map_method(ZxRuntime *, ZxValue, ZxValue, int);
 int zx_mapping_binding(ZxRuntime *, ZxValue, ZxValue, int);
 unsigned zx_mapping_prefix(ZxValue, const ZxHeap *, size_t, unsigned);
 void zx_mapping_finish(ZxValue);
-ZxValue zx_text_chain(ZxRuntime *, ZxValue, const ZxValue *, size_t);
-int zx_plain_string_call(ZxRuntime *, ZxValue, ZxValue, ZxValue *);
-int zx_plain_string_arg(ZxRuntime *, ZxValue, ZxValue, ZxValue, ZxValue *);
 ZxValue zx_iterator_value(ZxRuntime *, ZxValue, ZxValue);
 ZxValue *zx_iterator_values(ZxRuntime *, ZxValue, ZxValue);
 
@@ -390,22 +381,6 @@ static inline int string_space(uint16_t unit) {
          unit == 0x202f || unit == 0x205f || unit == 0x3000 || unit == 0xfeff;
 }
 
-static inline int python_space(uint16_t unit) {
-  return (unit >= 0x1c && unit <= 0x1f) || unit == 0x85 ||
-         (unit != 0xfeff && string_space(unit));
-}
-
-static inline int zx_ascii_case_units(const uint16_t *s, size_t length, unsigned first,
-                                      uint16_t *mapped) {
-  for (size_t i = 0; i < length; ++i) {
-    if (s[i] >= 128) {
-      return 0;
-    }
-    mapped[i] = s[i] - first < 26 ? s[i] ^ 32 : s[i];
-  }
-  return 1;
-}
-
 static inline int zx_get_name(ZxValue key) {
   static const uint16_t name[] = {'g', 'e', 't'};
   return key.type == ZX_STRING && key.heap->length == 3 &&
@@ -538,36 +513,6 @@ static inline int zx_reduce_array(ZxRuntime *r, unsigned op, const ZxValue *args
   return 1;
 }
 
-/* Only accept decimal digits whose complete magnitude fits in the exact
-   integer range. Other syntaxes and conversions retain normal dispatch. */
-static inline int zx_plain_int(ZxValue value, double *number) {
-  if (value.type == ZX_NUMBER || value.type == ZX_BOOLEAN) {
-    return zx_guard_number(ZX_GUARD_INT, value.number, 0, number);
-  }
-  if (value.type != ZX_STRING || !value.heap->length ||
-      value.heap->builtin == ZX_HEAP_BYTES) {
-    return 0;
-  }
-  const uint16_t *s = value.heap->text;
-  size_t n = value.heap->length, first = s[0] == '+' || s[0] == '-';
-  if (n == first || n - first > 16) {
-    return 0;
-  }
-  uint64_t result = 0;
-  for (size_t i = first; i < n; ++i) {
-    unsigned digit = s[i] - '0';
-    if (digit > 9) {
-      return 0;
-    }
-    result = result * 10 + digit;
-  }
-  if (result > UINT64_C(9007199254740991)) {
-    return 0;
-  }
-  *number = s[0] == '-' && result ? -(double)result : (double)result;
-  return 1;
-}
-
 /* Both execution engines use the same guard. The function and operands are
    already evaluated in source order. A miss runs the full language operation
    on those exact values, without repeating a read or a user callback. */
@@ -598,27 +543,11 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
       return value;
     }
   }
-  if (op == ZX_GUARD_TEXT && n == 1 && r->depth < 504 && !r->lua_debug_event) {
-    ZxValue v = args[0];
-    if (v.type == ZX_STRING && v.heap->builtin != ZX_HEAP_BYTES) {
-      return v;
-    }
-    if (v.type == ZX_NUMBER && fabs(v.number) <= 9007199254740991.0 &&
-        trunc(v.number) == v.number && (v.number != 0 || !signbit(v.number))) {
-      zx_heap_safepoint(r);
-      return zx_text(r, v);
-    }
-    if (v.type == ZX_BOOLEAN || v.type == ZX_NULL) {
-      zx_heap_safepoint(r);
-      return zx_utf8(r, v.type == ZX_NULL ? "None" : v.number ? "True" : "False");
-    }
-  }
   if (zx_guard_unary(op) && n == 1 && r->depth < 504 && !r->lua_debug_event) {
     ZxValue v = args[0];
     double result;
-    if (op == ZX_GUARD_INT ? zx_plain_int(v, &result)
-                           : (v.type == ZX_NUMBER || v.type == ZX_BOOLEAN) &&
-                                 zx_guard_number(op, v.number, 0, &result)) {
+    if ((v.type == ZX_NUMBER || v.type == ZX_BOOLEAN) &&
+        zx_guard_number(op, v.number, 0, &result)) {
       return zx_number(result);
     }
   }
@@ -634,36 +563,6 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
       args[0].heap->items[2].type == ZX_VOID && r->depth < 504 && !r->lua_debug_event) {
     ZxValue *slot = zx_map_slot(args[0], args[2]);
     return slot ? *slot : n == 4 ? args[3] : zx_null();
-  }
-  if (op == ZX_GUARD_TEXT_CHAIN && n >= 4 && n <= 2 + ZX_TEXT_CHAIN_LIMIT) {
-    zx_heap_safepoint(r);
-    return zx_text_chain(r, fn, args, n);
-  }
-  if (op == ZX_GUARD_MEMBER && n >= 3) {
-    zx_heap_safepoint(r);
-    if (args[0].type == ZX_STRING && r->depth < 504 && !r->lua_debug_event) {
-      ZxValue result;
-      if ((n == 3 && zx_plain_string_call(r, args[0], args[1], &result)) ||
-          (n == 4 && zx_plain_string_arg(r, args[0], args[1], args[2], &result))) {
-        return result;
-      }
-    }
-    if (args[0].type == ZX_OBJECT && r->depth < 504 && !r->lua_debug_event) {
-      ZxValue *tag = zx_plain_field(args[0], args[n - 1]);
-      if (tag && tag->type == ZX_FUNCTION) {
-        ZxValue *method = zx_plain_field(args[0], args[1]);
-        if (method && method->type == ZX_FUNCTION) {
-          /* The call can replace its own field and collect the old target. */
-          ZxValue target = *method;
-          ZxRoots roots = {r->roots, &target, 1};
-          r->roots = &roots;
-          ZxValue result = zx_call_receiver(r, target, args[0], args + 2, n - 3);
-          r->roots = roots.parent;
-          return result;
-        }
-      }
-    }
-    return zx_call(r, fn, args, n - 1);
   }
   if (op == ZX_GUARD_ITER_VALUE && n == 1) {
     zx_heap_safepoint(r);

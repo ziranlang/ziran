@@ -175,12 +175,9 @@
       "rule": "compatibility-selector",
       "path": "src/zx/guard_ids.h",
       "statements": {
-        "0437412acfef74bb525d6c487bd55b586912e2ec0534c65ab7f412dd045cc14e": 1,
         "a211086a157da370b65f486526a1ee086e959eb385f39ed72bfd40199efe8a4c": 1,
         "c08116222f73dccd07313a86788921e834087bbe15aa90ac20dce921267daf02": 1,
-        "d005c648c095ebfb83806fc7db8ca5e3f87d9ffd077c90eebea86e9def566af4": 1,
-        "d00fbc702fa35ae7105cb443551228d061d90c5a119adbf83e493f8e25c30a55": 1,
-        "d78beab6c3f33a85a28ead722fc59fd6fbadc6d136dc8c8bfb41583e4e95134d": 1
+        "d00fbc702fa35ae7105cb443551228d061d90c5a119adbf83e493f8e25c30a55": 1
       }
     },
     {
@@ -188,10 +185,7 @@
       "path": "src/zx/guarded.h",
       "statements": {
         "3024a6c2ec9c99b8d35e932ce87e5742cf19ba4adf08de9203293afd6e3bfe12": 1,
-        "5421fd2866be471a6f6eaebf889cc8eaa789c92d8e0d901b6c26e15fbbaf8920": 1,
         "658f7cec9fbaad42ce32b7dd45ca6c6c8975a9375ab4ae7e01cf5580c5a64e43": 1,
-        "a83aada95d81fcc75bdb8ab7a4bcec60f63b20e4dc5c0c4585afa45daa917aec": 1,
-        "ddea1bb9e9ff9451e91cb210e54c6e3ce4ed3ec5245763c8360e9e284a9c843c": 1,
         "f68f7265fcb8ce3a85120784fbbc08f46770b5abfc8bbb68bf4b10fe56ace8cb": 1
       }
     },
@@ -253,7 +247,6 @@
         "09ab1982e0e900c8f34169ec829e0c49fa4640a717c9df97017f42a024703069": 1,
         "19cc3b02edc5047e399e3cf57e747e02d51e905c3cca5f4171483059c9100c55": 1,
         "2ea31602ffd1fbd8d31f18ea60308a933b7a03b3c8b91f91129861d5ef5051e4": 1,
-        "45313fc1e40222d4bc0d5f726644c100ab635a96b4cdb32e2f4e75e55edcd8cf": 1,
         "45c8873709ae2bd0f0f042a443e1e602c328e88e19808d8d2b098923ee4cffe5": 1,
         "53ffc86965bb4f6100a7a82662b9df042586544d99c876266231bc537e57ceb9": 1,
         "54a449493fcbb335cc76bf5ac4a49fa33536e002e9b106fcffffd1b086f44a5b": 1,
@@ -261,10 +254,8 @@
         "709ba37bee2bfb8fe470d0c5fa22ec7f04a0e6a925b8c65c2c254c917ff76328": 1,
         "904e84d30bc445d212bdb9cf7792502f8dce5a576f72e680582e04f6a29c20db": 1,
         "accd95bd2d952f8eb3697dd1687013356af1a5e85cb88e6dea78332d894fedb5": 1,
-        "cdffa749eee0373e0ba301ec9b6f400011a2b8b7435c8b47a44d4ad21f2a9776": 1,
         "d491dc89be0154f4853ceb2f44afa089d37aeb08e23c382200288c747d8a4b24": 1,
-        "f22b9b76acf814bfe2883989a6bfbd488a8b69a9a6d8739fa2c79eeb3ab777cf": 2,
-        "f28aef6ccd20b1fb3bba0c8fedf28386aa88c53517891c78a06e06a3512b8f1a": 1
+        "f22b9b76acf814bfe2883989a6bfbd488a8b69a9a6d8739fa2c79eeb3ab777cf": 2
       }
     },
     {
@@ -279,25 +270,15 @@
       "rule": "compatibility-selector",
       "path": "src/zx/scalar_trace.h",
       "statements": {
-        "20611762235879c24aa0aa920f2e7b247ee6d3b4d8c9c84fe0154f82a1f7b1cc": 1,
         "2ea31602ffd1fbd8d31f18ea60308a933b7a03b3c8b91f91129861d5ef5051e4": 1,
         "52f00c20094bf0ca04699344e1dde6c81f002199eb6b5bb4d6987086ccc40335": 1,
         "54a449493fcbb335cc76bf5ac4a49fa33536e002e9b106fcffffd1b086f44a5b": 1,
         "709ba37bee2bfb8fe470d0c5fa22ec7f04a0e6a925b8c65c2c254c917ff76328": 2,
         "795c6b1165c6c61a3032a2779fc45189a36e3fc8447a697e51fe985e295ba492": 1,
-        "7ccc326c62db2724231d92180f16a6ff4f1d38f6a4b1a208cca26f556361e530": 1,
         "831f94cdd0d0e3d6654a51f509b5ce88e28fd5f56612116a4b1a5b94e53e51f0": 1,
         "98048a8f3921a3ee96f50d42073c605b5a1824b11c361546417ff63c9ec06d06": 1,
         "db6d39446221b82fa86f1ce09f4e3c041d110d276beca70b02ce924fb3ebd180": 1,
-        "e398a644627941e2da64c7996ef0e0728f6ae9df7aacee5a3071d836645ad310": 1,
         "f16790417fb9ef7bf445a689ac886bff6ebf88624041948df6adc5556a705b95": 1
-      }
-    },
-    {
-      "rule": "compatibility-selector",
-      "path": "src/zx/string_methods.h",
-      "statements": {
-        "f5be2780b6900589bad0962cb1d76936f3258e0607b2975dd23e4d2fb2175fcd": 1
       }
     },
     {
@@ -964,16 +945,12 @@
       "path": "src/zx/guarded.h",
       "statements": {
         "14ac1146a00ebe3eb8397a8cf515de6dfff57eef625a4d57d2b4ab3fcec2d334": 2,
-        "21d59c9e1dd5de5ca3682938a3df3756d3ce740950bf7820f2980022d1e16fb2": 1,
         "23efe5fdc51d22d1ac4da8e4a4aaa67f26d4f31681c087d8802e6aaebe9c3c2a": 1,
         "2c44e5233371158f5543618fb22a00836669357b83e2b4163f4fd2cd4ddd870d": 1,
         "2e5419959045bcd1d3f5ee59ace5aecd04e0cdc6a42f6e6205975312fe47aeae": 1,
         "4112710afa5b74bc9acc1b9faa352b2b0b0cd341e0d42c385bac36df32a7968d": 1,
-        "51d8b945971e6f45432fe3afa8a97772843a61b8aefeaaaee84c8f5b6423d92e": 1,
         "722ff971df8d5f38ef5ea70ab053b6503983693bb3233ab600ce77b93bf175a6": 1,
-        "83a985018a4653a8fcbea404cb1934d753ef697a9b623d228f23a5ffb5908257": 1,
         "9ba4d03f5847b1d00d5cd3dfd80a4b750ff8de24c2d5bdc1e702fed2bc3d82f6": 1,
-        "ddea1bb9e9ff9451e91cb210e54c6e3ce4ed3ec5245763c8360e9e284a9c843c": 1,
         "ee24de02550a5b3c17629140a2824e07400e5b7dc7f5cadeae624d9f9617ef1f": 1,
         "ef90a942ae318db5825d831a3e54ec90187c6d78b29aaa8f1562eeb8b74b9d25": 1
       }
@@ -2538,21 +2515,6 @@
     },
     {
       "rule": "frontend-identity",
-      "path": "src/zx/string_methods.h",
-      "statements": {
-        "48dbea9d6a7ccb6ef9b616c7a7a72fbb2913ee8e698365b6038df0206cd0e54c": 1,
-        "68a832c3c66a28c0b72e332ce37b58e2ef1ccfc0975e1caffe019e0b964f9f5a": 1,
-        "69ab512f355d2a080b7fb88d871f388f725c22ee168fd5e22e78f25e4b2ebdb5": 1,
-        "7a81842e5a41d17f586fcf8596b472ce43cd05bb5210000f52d10a456f0bc911": 1,
-        "7fd97ad6c67c917e5138a48484f186210a581f797744654a34a48d383e30ca92": 1,
-        "9ce9b7a347b82f0961d30a4e419f56a27c9a6fae2f75a2befd2cc750f81871cc": 1,
-        "cde43584756c48e7bae5ec77f725d37c4bf77644ea85c27a87f4165a35f57dc9": 2,
-        "e04f6da5bd24da623f58156fada168eede806a2261c63e3afebb28c9db969a03": 1,
-        "ee15e84e4ae789fd8665d1eb8f1d6458cca8fbe056518f7db2fbbf0af318e395": 1
-      }
-    },
-    {
-      "rule": "frontend-identity",
       "path": "src/zx/table.c",
       "statements": {
         "35910feb16a13dbf24cfb720dda4798a02a37fa1667d573b6c55111b7e133f09": 1,
@@ -2576,8 +2538,6 @@
       "rule": "frontend-identity",
       "path": "src/zx/trace_lua.h",
       "statements": {
-        "319ff8669cf6e415a73a0c4e79e30fdab553ff63e01ef55427759e18704fbc56": 1,
-        "7fd97ad6c67c917e5138a48484f186210a581f797744654a34a48d383e30ca92": 1,
         "95e6fd3cac7423b1b5bf90f74c12bc755c2c57351ed88b7542c59f4e69eae097": 1,
         "9ba4d03f5847b1d00d5cd3dfd80a4b750ff8de24c2d5bdc1e702fed2bc3d82f6": 1
       }
@@ -2753,13 +2713,6 @@
         "af50045e96de2f6d91388f79ca40b7b5703d19bece4be6648ae64b8a109e0275": 1,
         "bd183bfc021af8d1990adb59e513c7a45d8d2fe517255d938be81dd7178432b9": 1,
         "d5a9ca22409dc2bc75848766005ffbdf492093a563f6c244cc7a4e00e546a421": 1
-      }
-    },
-    {
-      "rule": "language-spelling",
-      "path": "src/zx/guarded.h",
-      "statements": {
-        "79868c3a12cc7a15a7bf47d278b8a28c81d0dfacc5661769c2a51604a69ccb95": 1
       }
     },
     {

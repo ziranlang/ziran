@@ -56,8 +56,8 @@ def focused(modules, paths):
             at = text.index('\nThe six complete entry points:')
             text = text[:at] + line + '\n' + text[at:]
     note = ('The complete entry-point results above retain their earlier input hashes. '
-            'Current aggregate sources contain ' + str(len(entries)) +
-            ' entries and were not reverified by this focused update.')
+            'The current inventory contains ' + str(len(entries)) +
+            ' entries. This focused update did not rerun the aggregate programs.')
     text = re.sub(r'\nThe complete entry-point results above retain their earlier input hashes\.[^\n]*\n', '\n', text)
     text = text.rstrip() + '\n\n' + note + '\n'
     path.write_text(text)

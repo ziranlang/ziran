@@ -1,0 +1,26 @@
+{
+  "examples": {
+    "ids": {
+      "bytes": 2432,
+      "gzip_9": 1178
+    },
+    "distances": {
+      "bytes": 2432,
+      "gzip_9": 1178
+    }
+  },
+  "applications": {
+    "ids": {
+      "add_4_bytes": 11239,
+      "add_6_bytes": 45932,
+      "bytes": 5809428,
+      "gzip_9": 2093450
+    },
+    "distances": {
+      "add_4_bytes": 38773,
+      "add_6_bytes": 18398,
+      "bytes": 5745876,
+      "gzip_9": 1953064
+    }
+  }
+}

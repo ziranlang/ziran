@@ -33,6 +33,7 @@ def measure(compiler, path):
         raise ValueError(f'{path}: image changed after inspection')
 
     original = headers = operands = small8 = small16 = adds = instructions = 0
+    add_widths = {4: 0, 6: 0, 10: 0}
     # All three proposals add one u32 body length per function for skipping.
     width = variable = short = 4 * detail['functions']
     for function in detail['functionTable']:
@@ -66,7 +67,11 @@ def measure(compiler, path):
                 headers += header_size
                 small8 += sum(value < 256 for value in args)
                 small16 += sum(value < 65536 for value in args)
-                adds += op == 12 and kind == 4  # add.i32 in the ZX01 wire table
+                if op == 12 and kind == 4:  # add.i32 in the ZX01 wire table
+                    if n != 2:
+                        raise ValueError(f'{path}: invalid add.i32 arity')
+                    adds += 1
+                    add_widths[2 + n * step] += 1
                 block_width += 4 + (4 if n >= 0x3fff else 0) + n * step
                 block_variable += header_size + sum(map(leb_size, args))
                 block_short += 2 + (leb_size(n) if n >= 3 else 0) + n * step
@@ -81,7 +86,8 @@ def measure(compiler, path):
     other = len(data) - original
     return digest, dict(bytes=len(data), instructions=instructions, header_bytes=headers,
                         operands=operands, below_256=small8, below_65536=small16,
-                        add_i32=adds, common_width=other + width,
+                        add_i32=adds, add_4_bytes=add_widths[4], add_6_bytes=add_widths[6],
+                        add_10_bytes=add_widths[10], common_width=other + width,
                         unsigned_leb128=other + variable, short_header=other + short)
 
 

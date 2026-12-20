@@ -13,6 +13,9 @@
       "below_256": 246,
       "below_65536": 246,
       "add_i32": 0,
+      "add_4_bytes": 0,
+      "add_6_bytes": 0,
+      "add_10_bytes": 0,
       "common_width": 2688,
       "unsigned_leb128": 2672,
       "short_header": 2432
@@ -33,6 +36,9 @@
       "below_256": 751140,
       "below_65536": 1214150,
       "add_i32": 57171,
+      "add_4_bytes": 11239,
+      "add_6_bytes": 45932,
+      "add_10_bytes": 0,
       "common_width": 6750680,
       "unsigned_leb128": 6784760,
       "short_header": 5809428

@@ -83,7 +83,7 @@ jobs:
             done
             printf 'DESKTOP_MODULES=%s\n' "$modules" >> "$GITHUB_ENV"
           else
-            set -- modules
+            set -- modules tools/vscode
           fi
           # Git starts a separate repository operation for each private module.
           auth_key="http.${GITHUB_SERVER_URL%/}/.extraheader"
@@ -98,6 +98,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Verify the full SDK repository layout
+        if: env.PACKAGE_GROUP == 'cohort'
+        run: npm run check:layout
 
       - name: Install the core TypeScript toolchain
         run: npm ci

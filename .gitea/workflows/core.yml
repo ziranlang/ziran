@@ -25,6 +25,10 @@ on:
       - tests/benchmarks/modules/peak.c
       - tests/benchmarks/tk/run.py
       - site/assets/core-results.json
+      - tools/check-repository-layout.py
+      - tools/vscode
+      - tests/repository-layout/**
+      - package.json
       - tools/core_modules.py
       - Makefile
   workflow_dispatch:
@@ -35,10 +39,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the pinned SDK modules
-        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules
+        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules tools/vscode
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm run check:layout
       - run: npm ci
       - name: Check dependencies, shared algorithms, output and performance budgets
         run: npm run check:core

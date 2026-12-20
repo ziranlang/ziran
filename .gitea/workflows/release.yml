@@ -17,7 +17,7 @@ jobs:
       - name: Verify version and ZX instruction definitions
         run: |
           set -eu
-          git submodule update --init -- spec/zx-spec zx-runtime
+          git submodule update --init -- spec/zx-spec zx-runtime src/compiler
           ./update_version.sh
           git diff --exit-code -- VERSION
           python3 tools/zx-opcodes.py --check

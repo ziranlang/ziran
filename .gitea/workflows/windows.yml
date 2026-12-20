@@ -2,10 +2,10 @@ name: Windows hosts
 
 on:
   pull_request:
-    paths: [spec/zx-spec, zx-runtime, src/**, tools/runner/**, tests/windows/**, Makefile, .gitea/workflows/windows.yml]
+    paths: [spec/zx-spec, zx-runtime, src/compiler, src/**, tools/runner/**, tests/windows/**, Makefile, .gitea/workflows/windows.yml]
   push:
     branches: [master]
-    paths: [spec/zx-spec, zx-runtime, src/**, tools/runner/**, tests/windows/**, Makefile, .gitea/workflows/windows.yml]
+    paths: [spec/zx-spec, zx-runtime, src/compiler, src/**, tools/runner/**, tests/windows/**, Makefile, .gitea/workflows/windows.yml]
   workflow_dispatch:
 
 # Keep one Windows build running and only the newest master push waiting.
@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init -- spec/zx-spec zx-runtime modules/crypto modules/host modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
+        run: git submodule update --init -- spec/zx-spec zx-runtime src/compiler modules/crypto modules/host modules/math modules/json modules/time modules/bytes modules/pcre2 modules/text
       - name: Verify build host prerequisites
         run: |
           set -eu

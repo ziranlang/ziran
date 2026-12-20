@@ -11,6 +11,7 @@ on:
       - .gitmodules
       - spec/zx-spec
       - zx-runtime
+      - src/compiler
       - modules/**
       - tools/web/**
       - tests/runtime-neutral/**
@@ -25,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load runtime and numeric dependencies
-        run: git submodule update --init --recursive -- spec/zx-spec zx-runtime modules
+        run: git submodule update --init --recursive -- spec/zx-spec zx-runtime src/compiler modules
       - name: Check the pinned ZX01 specification independently
         run: make -C spec/zx-spec -j1 check
       - name: Test the policy gate and build the current archive

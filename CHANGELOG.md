@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Pin the independent compiler at `src/compiler` and initialize it in SDK builds.
+
 - Pin the portable ZX loader, execution engine and host ABI in `zx-runtime`.
   Existing SDK source paths link to the independent runtime repository.
 

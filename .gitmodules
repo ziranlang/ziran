@@ -1,3 +1,6 @@
+[submodule "src/compiler"]
+	path = src/compiler
+	url = https://git.waozi.xyz/ziran/ziran-compiler.git
 [submodule "zx-runtime"]
 	path = zx-runtime
 	url = https://git.waozi.xyz/ziran/zx-runtime.git

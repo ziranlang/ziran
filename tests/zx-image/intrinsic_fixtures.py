@@ -1,1 +1,1 @@
-../../spec/zx-spec/tests/zx-image/intrinsic_fixtures.py
+../../spec/zx-spec/tests/intrinsic_fixtures.py

@@ -1,1 +1,1 @@
-../../spec/zx-spec/src/zx/builtin_ids.h
+../../spec/zx-spec/src/builtin_ids.h

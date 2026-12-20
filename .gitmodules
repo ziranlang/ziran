@@ -202,6 +202,10 @@
 	path = modules/device-secret
 	url = https://git.waozi.xyz/ziran/device-secret.git
 	branch = master
+[submodule "modules/pdf"]
+	path = modules/pdf
+	url = https://git.waozi.xyz/ziran/pdf.git
+	branch = master
 [submodule "modules/print"]
 	path = modules/print
 	url = https://git.waozi.xyz/ziran/print.git

@@ -1,1 +1,1 @@
-../../spec/zx-spec/tests/zx-image/wire-framing.c
+../../spec/zx-spec/tests/wire-framing.c

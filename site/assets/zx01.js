@@ -1,4 +1,4 @@
-// ZX01 specification page: byte view, diagram and record cross-highlighting.
+// ZX01 specification page: byte views, diagram and record cross-highlighting.
 (() => {
   // Printing expands every section so no content hides behind a closed details.
   const openStates = [];
@@ -11,44 +11,66 @@
   });
   window.addEventListener("afterprint", () => {
     const items = document.querySelectorAll("details");
-    for (let index = 0; index < items.length; index++) items[index].open = openStates[index];
+    for (let index = 0; index < items.length; index++) {
+      items[index].open = openStates[index];
+    }
   });
 
-  const hex = document.getElementById("zx01-hex");
-  const detail = document.getElementById("zx01-detail");
-  if (!hex || !detail) return;
-  const words = [...hex.querySelectorAll(".zx01-w")];
+  // Each byte view scopes its own words and detail line; words, chips and
+  // diagram segments only partner within the same image (data-image).
   const segments = [...document.querySelectorAll(".zx01-seg, .zx01-node")];
   const chips = [...document.querySelectorAll(".zx01-chip")];
-  const defaultDetail = detail.textContent;
+  const views = [...document.querySelectorAll(".zx01-hex")].map((hex) => ({
+    hex,
+    words: [...hex.querySelectorAll(".zx01-w")],
+    detail: document.getElementById(hex.dataset.detail ?? "zx01-detail")
+  }));
+  const allWords = views.flatMap((view) => view.words);
+  const viewOf = new Map(
+    views.flatMap((view) => view.words.map((word) => [word, view]))
+  );
+  const detailOf = (el) =>
+    views.find((view) => view.hex.dataset.image === el.dataset.image)?.detail;
+  const matches = (a, b) => a.dataset.image === b.dataset.image;
+  const recordLabel = (word) =>
+    chips.find((chip) => chip.dataset.r === word.dataset.r && matches(chip, word))
+      ?.textContent ?? word.dataset.r;
+  const byTable = (el) => ({
+    words: allWords.filter(
+      (word) => word.dataset.t === el.dataset.t && matches(word, el)
+    ),
+    segments: segments.filter(
+      (segment) => segment.dataset.t === el.dataset.t && matches(segment, el)
+    )
+  });
+  const byRecord = (el) => ({
+    words: allWords.filter(
+      (word) => word.dataset.r === el.dataset.r && matches(word, el)
+    ),
+    chips: chips.filter((chip) => chip.dataset.r === el.dataset.r && matches(chip, el))
+  });
   let pinned = null;
 
-  const recordLabel = (rid) =>
-    chips.find((chip) => chip.dataset.r === rid)?.textContent ?? rid;
-  const byTable = (table) => ({
-    words: words.filter((word) => word.dataset.t === table),
-    segments: segments.filter((segment) => segment.dataset.t === table)
-  });
-  const byRecord = (rid) => ({
-    words: words.filter((word) => word.dataset.r === rid),
-    chips: chips.filter((chip) => chip.dataset.r === rid)
-  });
-
   function clearMarks() {
-    for (const item of document.querySelectorAll(".lit")) item.classList.remove("lit");
+    for (const item of document.querySelectorAll(".lit")) {
+      item.classList.remove("lit");
+    }
   }
 
   const describe = (word) => {
     const rid = word.dataset.r;
     const record = /(-count|^header$|^entry$)/.test(rid)
       ? ""
-      : ` · ${recordLabel(rid)}`;
-    detail.textContent = `${word.dataset.o} · ${word.dataset.t} — ${word.dataset.v}${record}`;
+      : ` · ${recordLabel(word)}`;
+    const detail = viewOf.get(word)?.detail;
+    if (detail) {
+      detail.textContent = `${word.dataset.o} · ${word.dataset.t} — ${word.dataset.v}${record}`;
+    }
   };
 
-  function scrollIntoView(word) {
-    hex.scrollTo({
-      top: word.offsetTop - hex.clientHeight / 2 + word.offsetHeight,
+  function scrollIntoView(view, word) {
+    view.hex.scrollTo({
+      top: word.offsetTop - view.hex.clientHeight / 2 + word.offsetHeight,
       behavior: "smooth"
     });
   }
@@ -56,9 +78,12 @@
   function show(word) {
     clearMarks();
     word.classList.add("lit");
-    for (const segment of byTable(word.dataset.t).segments)
+    for (const segment of byTable(word).segments) {
       segment.classList.add("lit");
-    for (const chip of byRecord(word.dataset.r).chips) chip.classList.add("lit");
+    }
+    for (const chip of byRecord(word).chips) {
+      chip.classList.add("lit");
+    }
     describe(word);
   }
 
@@ -73,51 +98,78 @@
       pinned.setAttribute("aria-pressed", "true");
       describe(pinned);
     } else {
-      detail.textContent = defaultDetail;
+      const view = viewOf.get(word);
+      if (view?.detail) {
+        view.detail.textContent = "Select a word, diagram segment or record.";
+      }
     }
   }
 
-  for (const word of words) {
-    word.addEventListener("mouseenter", () => show(word));
-    word.addEventListener("focus", () => show(word));
-    word.addEventListener("mouseleave", () => (pinned ? show(pinned) : clearMarks()));
-    word.addEventListener("blur", () => (pinned ? show(pinned) : clearMarks()));
-    word.addEventListener("click", () => pin(word));
-    word.addEventListener("keydown", (event) => {
-      const at = words.indexOf(word);
-      const moves = {
-        ArrowRight: 1,
-        ArrowLeft: -1,
-        ArrowDown: 4,
-        ArrowUp: -4,
-        Home: -at,
-        End: words.length - 1 - at
-      };
-      if (!(event.key in moves)) return;
-      event.preventDefault();
-      const next =
-        words[Math.min(words.length - 1, Math.max(0, at + moves[event.key]))];
-      next.focus();
-    });
-  }
-  if (words.length) {
-    for (const word of words) word.tabIndex = -1;
-    words[0].tabIndex = 0;
-    hex.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || !pinned) return;
-      const word = pinned;
-      pin(word);
-      word.focus();
-    });
+  for (const view of views) {
+    for (const word of view.words) {
+      word.addEventListener("mouseenter", () => show(word));
+      word.addEventListener("focus", () => show(word));
+      word.addEventListener("mouseleave", () => (pinned ? show(pinned) : clearMarks()));
+      word.addEventListener("blur", () => (pinned ? show(pinned) : clearMarks()));
+      word.addEventListener("click", () => pin(word));
+      word.addEventListener("keydown", (event) => {
+        const at = view.words.indexOf(word);
+        const moves = {
+          ArrowRight: 1,
+          ArrowLeft: -1,
+          ArrowDown: 4,
+          ArrowUp: -4,
+          Home: -at,
+          End: view.words.length - 1 - at
+        };
+        if (!(event.key in moves)) {
+          return;
+        }
+        event.preventDefault();
+        const next =
+          view.words[
+            Math.min(view.words.length - 1, Math.max(0, at + moves[event.key]))
+          ];
+        word.tabIndex = -1;
+        next.tabIndex = 0;
+        next.focus();
+      });
+    }
+    if (view.words.length) {
+      for (const word of view.words) {
+        word.tabIndex = -1;
+      }
+      view.words[0].tabIndex = 0;
+      view.hex.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || !pinned) {
+          return;
+        }
+        const word = pinned;
+        pin(word);
+        word.focus();
+      });
+    }
   }
 
   for (const segment of segments) {
-    const table = segment.dataset.t;
+    segment.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        segment.dispatchEvent(new Event("click"));
+      }
+    });
     const light = () => {
       clearMarks();
-      for (const item of byTable(table).segments) item.classList.add("lit");
-      for (const item of byTable(table).words) item.classList.add("lit");
-      detail.textContent = `${segment.getAttribute("aria-label")}`;
+      for (const item of byTable(segment).segments) {
+        item.classList.add("lit");
+      }
+      for (const item of byTable(segment).words) {
+        item.classList.add("lit");
+      }
+      const detail = detailOf(segment);
+      if (detail) {
+        detail.textContent = `${segment.getAttribute("aria-label")}`;
+      }
     };
     const dim = () => (pinned ? show(pinned) : clearMarks());
     segment.addEventListener("mouseenter", light);
@@ -125,8 +177,11 @@
     segment.addEventListener("mouseleave", dim);
     segment.addEventListener("blur", dim);
     segment.addEventListener("click", () => {
-      const first = byTable(table).words[0];
-      if (first) scrollIntoView(first);
+      const first = byTable(segment).words[0];
+      const view = first && viewOf.get(first);
+      if (view) {
+        scrollIntoView(view, first);
+      }
     });
   }
 
@@ -134,13 +189,22 @@
     const rid = chip.dataset.r;
     const light = () => {
       clearMarks();
-      for (const item of byRecord(rid).chips) item.classList.add("lit");
-      for (const item of byRecord(rid).words) item.classList.add("lit");
-      const first = byRecord(rid).words[0];
-      if (first)
-        for (const segment of byTable(first.dataset.t).segments)
+      for (const item of byRecord(chip).chips) {
+        item.classList.add("lit");
+      }
+      for (const item of byRecord(chip).words) {
+        item.classList.add("lit");
+      }
+      const first = byRecord(chip).words[0];
+      if (first) {
+        for (const segment of byTable(first).segments) {
           segment.classList.add("lit");
-      detail.textContent = `${chip.textContent} — ${rid}`;
+        }
+      }
+      const detail = detailOf(chip);
+      if (detail) {
+        detail.textContent = `${chip.textContent} — ${rid}`;
+      }
     };
     const dim = () => (pinned ? show(pinned) : clearMarks());
     chip.addEventListener("mouseenter", light);
@@ -148,8 +212,11 @@
     chip.addEventListener("mouseleave", dim);
     chip.addEventListener("blur", dim);
     chip.addEventListener("click", () => {
-      const first = byRecord(rid).words[0];
-      if (first) scrollIntoView(first);
+      const first = byRecord(chip).words[0];
+      const view = first && viewOf.get(first);
+      if (view) {
+        scrollIntoView(view, first);
+      }
     });
   }
 
@@ -170,4 +237,180 @@
     query.addEventListener("input", filter);
     filter();
   }
+  // A link per field keeps the whole annotated file readable without scripting.
+  const lab = document.querySelector(".zx-lab");
+  const fields = [...lab.querySelectorAll("li")];
+  const panel = lab.querySelector(".zx-step");
+  const [back, next] = panel.querySelectorAll("button");
+  let current = 0;
+  function select(index) {
+    current = index;
+    const item = fields[index];
+    for (const field of fields) {
+      field.querySelector("a").tabIndex = field === item ? 0 : -1;
+      field.querySelector("a").removeAttribute("aria-current");
+    }
+    item.querySelector("a").setAttribute("aria-current", "step");
+    panel.querySelector("small").textContent =
+      `Step ${index + 1} of ${fields.length} · Byte ${item.id.slice(5)}`;
+    panel.querySelector("h3").textContent = item
+      .querySelector("small")
+      .textContent.split(" · ")
+      .slice(1)
+      .join(" · ");
+    const bytes = item.querySelector("code").textContent.split(" ");
+    panel.querySelector(".zx-digits").replaceChildren(
+      ...bytes.map((byte) => {
+        const tile = document.createElement("code");
+        tile.textContent = byte;
+        const label = document.createElement("small");
+        const value = parseInt(byte, 16);
+        label.textContent = index === 0 ? String.fromCharCode(value) : String(value);
+        tile.append(label);
+        return tile;
+      })
+    );
+    panel.querySelector("p").textContent = item.querySelector("p").textContent;
+    panel
+      .querySelector(".zx-digits")
+      .setAttribute("aria-label", index === 0 ? "Hex to letters" : "Hex to decimal");
+    back.disabled = index === 0;
+    next.disabled = index === fields.length - 1;
+    const list = item.parentElement;
+    list.scrollTop = item.offsetTop - (list.clientHeight - item.clientHeight) / 2;
+  }
+  function move(index, focus) {
+    select(Math.max(0, Math.min(fields.length - 1, index)));
+    history.replaceState(null, "", "#" + fields[current].id);
+    if (focus) {
+      fields[current].querySelector("a").focus({ preventScroll: true });
+    }
+  }
+  back.onclick = () => move(current - 1, false);
+  next.onclick = () => move(current + 1, false);
+  fields.forEach((field, index) => {
+    field.querySelector("a").onclick = (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+      event.preventDefault();
+      move(index, true);
+    };
+    field.onkeydown = (event) => {
+      const columns = fields.filter(
+        (entry) => entry.offsetTop === fields[0].offsetTop
+      ).length;
+      const to = {
+        Home: 0,
+        End: fields.length - 1,
+        ArrowLeft: index - 1,
+        ArrowRight: index + 1,
+        ArrowUp: index - columns,
+        ArrowDown: index + columns
+      };
+      if (event.key in to) {
+        event.preventDefault();
+        move(to[event.key], true);
+      }
+    };
+  });
+  panel.hidden = false;
+  lab.classList.add("is-ready");
+  select(0);
+
+  const index = document.querySelector(".zx-index");
+  const search = index.querySelector("input");
+  const links = [...index.querySelectorAll("a")];
+  const text = links.map((link) => {
+    let node = document.getElementById(link.hash.slice(1));
+    let copy = node.textContent;
+    while ((node = node.nextElementSibling) && !/^H[1-6]$/.test(node.tagName)) {
+      copy += " " + node.textContent;
+    }
+    return copy.toLowerCase();
+  });
+  search.addEventListener("input", () => {
+    const needle = search.value.trim().toLowerCase();
+    links.forEach((link, i) => (link.hidden = !text[i].includes(needle)));
+    index.querySelector("p").textContent =
+      `${links.filter((link) => !link.hidden).length} matching sections`;
+  });
+  index.addEventListener("click", (event) => {
+    if (event.target.closest("a")) {
+      index.open = false;
+    }
+  });
+  function navigate() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target) {
+      return;
+    }
+    if (fields.includes(target)) {
+      select(fields.indexOf(target));
+      lab.scrollIntoView({ block: "center" });
+    } else if (target.matches(".zx01-ops tr")) {
+      query.value = "";
+      query.dispatchEvent(new Event("input"));
+      target.scrollIntoView({ block: "center" });
+    }
+  }
+  window.addEventListener("hashchange", navigate);
+  window.addEventListener("load", navigate);
+})();
+"use strict";
+(() => {
+  // print.ts
+  var dialog = document.querySelector("#zx-print-dialog");
+  var preview = dialog.querySelector("img");
+  var link = dialog.querySelector("a");
+  var [previous, following] = dialog.querySelectorAll(".zx-preview button");
+  var index = 1;
+  function updatePreview() {
+    const choice = dialog.querySelector("input:checked");
+    const booklet = choice.value === "booklet";
+    const count = Number(choice.dataset.pages);
+    link.href = `zx01-${choice.value}.pdf`;
+    preview.src = `assets/zx-spec/${choice.value}-${index}.jpg`;
+    preview.alt = booklet ? `Printed side ${index}` : `Page ${index}`;
+    dialog.querySelector("output").textContent = `${preview.alt} of ${count}`;
+    dialog.querySelector("#zx-hint").textContent = booklet ? "Print at actual size on both sides. Flip on the short edge, stack the sheets and fold down the middle." : "One page per side. Choose " + (choice.value === "a5" ? "A5" : "A4") + " paper and portrait orientation.";
+    if (booklet) {
+      const map = JSON.parse(choice.dataset.map);
+      const side = index % 2 ? "Front" : "Back";
+      const pages = map.sides[index - 1].map((page) => page ?? "blank");
+      preview.alt = `${side} \xB7 Left ${pages[0]}, right ${pages[1]}`;
+      dialog.querySelector("output").textContent = `Sheet ${Math.ceil(index / 2)} of ${map.sheets} \xB7 ${side}`;
+      if (map.blanks) {
+        dialog.querySelector("#zx-hint").textContent += ` Keep ${map.blanks} blank ${map.blanks === 1 ? "page" : "pages"} for folding.`;
+      }
+    }
+    previous.disabled = index === 1;
+    following.disabled = index === count;
+  }
+  document.querySelector("#zx-print").onclick = () => {
+    updatePreview();
+    dialog.showModal();
+    dialog.querySelector("input:checked").focus();
+  };
+  dialog.onchange = () => {
+    index = 1;
+    updatePreview();
+  };
+  previous.onclick = () => {
+    index--;
+    updatePreview();
+  };
+  following.onclick = () => {
+    index++;
+    updatePreview();
+  };
+  dialog.querySelector(".zx-controls button").onclick = () => {
+    const frame = document.createElement("iframe");
+    frame.title = "Print PDF";
+    frame.className = "zx-print-frame";
+    frame.onload = () => frame.contentWindow.print();
+    frame.src = link.href;
+    document.querySelector(".zx-print-frame")?.remove();
+    document.body.append(frame);
+  };
 })();

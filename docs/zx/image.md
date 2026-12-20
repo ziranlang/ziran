@@ -1,1 +1,1 @@
-../../spec/zx-spec/docs/zx/image.md
+../../spec/zx-spec/docs/image.md

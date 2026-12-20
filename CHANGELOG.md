@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Read ZX01 with diagrams, a byte-by-byte example and a searchable reference
+  from the standalone specification. Preview, print or save A4 pages, A5 pages
+  or an A5 booklet on A4 using the shared PDF and print modules.
+
 - Keep Android paragraph edits in order when the keyboard sends Enter,
   Backspace and text together. Restore the cursor after each split or join.
 

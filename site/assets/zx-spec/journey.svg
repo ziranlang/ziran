@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 428" role="img" aria-labelledby="title desc"><title id="title">A tiny file, a short journey</title><desc id="desc">The library is checked, connected and can return; the checker itself does not execute.</desc>
+<rect width="680" height="100%" rx="20" fill="#f5f8fc"/>
+<g font-family="sans-serif" fill="#102a43">
+<text x="28" y="36" font-size="23" font-weight="bold">A tiny file, a short journey</text>
+<rect x="24" y="55" width="632" height="64" rx="12" fill="#dceefb" stroke="#52677a"/>
+<text x="40" y="80" font-size="19" font-weight="bold">1 · Open 132 bytes</text>
+<text x="40" y="104" font-size="16">ZX01 is the label. Revision 1 tells us the layout.</text>
+<path d="M340 120v15m-5-5 5 5 5-5" stroke="#102a43" stroke-width="2" fill="none"/>
+<rect x="24" y="137" width="632" height="64" rx="12" fill="#d9f0e7" stroke="#52677a"/>
+<text x="40" y="162" font-size="19" font-weight="bold">2 · Check each piece</text>
+<text x="40" y="186" font-size="16">Read counts, references and the one instruction.</text>
+<path d="M340 202v15m-5-5 5 5 5-5" stroke="#102a43" stroke-width="2" fill="none"/>
+<rect x="24" y="219" width="632" height="64" rx="12" fill="#fce9c4" stroke="#52677a"/>
+<text x="40" y="244" font-size="19" font-weight="bold">3 · Connect module m</text>
+<text x="40" y="268" font-size="16">Module 0 owns initializer function 0, block 0.</text>
+<path d="M340 284v15m-5-5 5 5 5-5" stroke="#102a43" stroke-width="2" fill="none"/>
+<rect x="24" y="301" width="632" height="64" rx="12" fill="#dceefb" stroke="#52677a"/>
+<text x="40" y="326" font-size="19" font-weight="bold">4 · Follow return</text>
+<text x="40" y="350" font-size="16">No value, no print, no window: this is a library.</text>
+<text x="28" y="413" font-size="15">The standalone checker stops after checks; it does not run the file.</text>
+</g></svg>

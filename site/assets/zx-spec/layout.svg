@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 510" role="img" aria-labelledby="title desc"><title id="title">Read from top to bottom</title><desc id="desc">File order is header, text, bytes, signatures, revision 2 descriptors, imports, modules, functions, resources, entry, locations.</desc>
+<rect width="680" height="100%" rx="20" fill="#f5f8fc"/>
+<g font-family="sans-serif" fill="#102a43">
+<text x="28" y="36" font-size="23" font-weight="bold">Read from top to bottom</text>
+<rect x="24" y="55" width="632" height="64" rx="12" fill="#dceefb" stroke="#52677a"/>
+<text x="40" y="80" font-size="19" font-weight="bold">Header · 16 bytes</text>
+<text x="40" y="104" font-size="16">Magic &gt; revision &gt; total bytes &gt; required features</text>
+<path d="M340 120v15m-5-5 5 5 5-5" stroke="#102a43" stroke-width="2" fill="none"/>
+<rect x="24" y="137" width="632" height="64" rx="12" fill="#d9f0e7" stroke="#52677a"/>
+<text x="40" y="162" font-size="19" font-weight="bold">Text &gt; Bytes &gt; Signatures</text>
+<text x="40" y="186" font-size="16">Counted tables: names, payloads and call shapes</text>
+<path d="M340 202v15m-5-5 5 5 5-5" stroke="#102a43" stroke-width="2" fill="none"/>
+<rect x="24" y="219" width="632" height="64" rx="12" fill="#fce9c4" stroke="#52677a"/>
+<text x="40" y="244" font-size="19" font-weight="bold">Descriptors · revision 2 only</text>
+<text x="40" y="268" font-size="16">Absent in revision 1, including the count word</text>
+<path d="M340 284v15m-5-5 5 5 5-5" stroke="#102a43" stroke-width="2" fill="none"/>
+<rect x="24" y="301" width="632" height="64" rx="12" fill="#dceefb" stroke="#52677a"/>
+<text x="40" y="326" font-size="19" font-weight="bold">Imports &gt; Modules &gt; Functions</text>
+<text x="40" y="350" font-size="16">Connections &gt; owners and slots &gt; blocks of instructions</text>
+<path d="M340 366v15m-5-5 5 5 5-5" stroke="#102a43" stroke-width="2" fill="none"/>
+<rect x="24" y="383" width="632" height="64" rx="12" fill="#d9f0e7" stroke="#52677a"/>
+<text x="40" y="408" font-size="19" font-weight="bold">Resources &gt; Entry &gt; Locations</text>
+<text x="40" y="432" font-size="16">Payload references &gt; launches &gt; source positions</text>
+<text x="28" y="495" font-size="15">Finish exactly at total bytes. Entry is a record, not a vector.</text>
+</g></svg>

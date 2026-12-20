@@ -33,19 +33,20 @@ def main():
         cc = os.environ.get('CC', 'cc')
         run(cc, '-std=c99', '-pedantic-errors', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
             '-fsanitize=address,undefined', '-fno-omit-frame-pointer', '-fno-pie', '-no-pie',
-            '-Isrc', 'tests/zx-image/wire-framing.c', '-o', executable, env=env)
+            '-Isrc/zx', 'tests/zx-image/wire-framing.c', '-o', executable, env=env)
         oracle = work / 'ssa-oracle'
         run(cc, '-std=c99', '-pedantic-errors', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
             '-fsanitize=address,undefined', '-fno-omit-frame-pointer', '-fno-pie', '-no-pie',
-            '-Isrc', 'tests/zx-image/ssa.c', '-o', oracle, env=env)
+            '-Isrc/zx', 'tests/zx-image/ssa.c', '-o', oracle, env=env)
         run(oracle, env=env)
         # This consumer has no libzx, compiler, context or host-provider linkage.
         undefined = run('nm', '-u', executable, env=env)
         assert not re.search(r'\b(?:zx_|ziran_)\w+', undefined)
-        descriptor_cases = check_descriptors(executable, work, production=True)
-        ssa_cases = check_ssa(executable, work, production=True)
-        capability_cases = check_capabilities(executable, work, production=True)
-        memory_operand_cases = check_memory_operands(executable, work, production=True)
+        compiler = ROOT / 'build/ziran-compile'
+        descriptor_cases = check_descriptors(executable, work, production=compiler)
+        ssa_cases = check_ssa(executable, work, production=compiler)
+        capability_cases = check_capabilities(executable, work, production=compiler)
+        memory_operand_cases = check_memory_operands(executable, work, production=compiler)
         spec = (ROOT / 'docs/zx/image.md').read_text().split('## Reference vector', 1)[1]
         reference = bytes.fromhex(re.search(r'```hex\n(.*?)```', spec, re.S)[1])
         image = work / 'reference.zx'
@@ -132,7 +133,7 @@ def main():
                           'await new Runtime(decode(fs.readFileSync(process.argv[2]))).start();\n')
         run('node', '--experimental-transform-types', runner, memory, env=env)
         # Include closure is evidence for the remaining split, not a runtime link.
-        dependencies = run(cc, '-std=c99', '-Isrc', '-MM', 'tests/zx-image/wire-framing.c', env=env)
+        dependencies = run(cc, '-std=c99', '-Isrc/zx', '-MM', 'tests/zx-image/wire-framing.c', env=env)
         assert 'src/zx/wire.h' in dependencies
         assert 'src/zx/descriptors.h' in dependencies
         assert 'src/zx/ssa.h' in dependencies

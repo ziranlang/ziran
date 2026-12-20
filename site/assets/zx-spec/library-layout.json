@@ -1,0 +1,238 @@
+{
+  "format": 1,
+  "file": "library.zx",
+  "bytes": 132,
+  "fields": [
+    {
+      "offset": 0,
+      "bytes": 4,
+      "field": "magic",
+      "hex": "5a583031",
+      "meaning": "ZX01 identifies this container"
+    },
+    {
+      "offset": 4,
+      "bytes": 4,
+      "field": "revision",
+      "hex": "01000000",
+      "meaning": "Revision 1 has no descriptor table"
+    },
+    {
+      "offset": 8,
+      "bytes": 4,
+      "field": "total bytes",
+      "hex": "84000000",
+      "meaning": "132 bytes, including this header"
+    },
+    {
+      "offset": 12,
+      "bytes": 4,
+      "field": "required features",
+      "hex": "00000000",
+      "meaning": "No required features"
+    },
+    {
+      "offset": 16,
+      "bytes": 4,
+      "field": "text count",
+      "hex": "01000000",
+      "meaning": "One text record"
+    },
+    {
+      "offset": 20,
+      "bytes": 4,
+      "field": "text unit count",
+      "hex": "01000000",
+      "meaning": "One UTF-16 unit"
+    },
+    {
+      "offset": 24,
+      "bytes": 4,
+      "field": "text and padding",
+      "hex": "6d000000",
+      "meaning": "6d 00 is m; the last two bytes are zero padding"
+    },
+    {
+      "offset": 28,
+      "bytes": 4,
+      "field": "bytes count",
+      "hex": "00000000",
+      "meaning": "No byte strings"
+    },
+    {
+      "offset": 32,
+      "bytes": 4,
+      "field": "signature count",
+      "hex": "01000000",
+      "meaning": "One signature"
+    },
+    {
+      "offset": 36,
+      "bytes": 4,
+      "field": "parameter count",
+      "hex": "00000000",
+      "meaning": "No parameters"
+    },
+    {
+      "offset": 40,
+      "bytes": 4,
+      "field": "result type",
+      "hex": "00000000",
+      "meaning": "void"
+    },
+    {
+      "offset": 44,
+      "bytes": 4,
+      "field": "convention",
+      "hex": "00000000",
+      "meaning": "Exact positional"
+    },
+    {
+      "offset": 48,
+      "bytes": 4,
+      "field": "import count",
+      "hex": "00000000",
+      "meaning": "No host imports"
+    },
+    {
+      "offset": 52,
+      "bytes": 4,
+      "field": "module count",
+      "hex": "01000000",
+      "meaning": "One module"
+    },
+    {
+      "offset": 56,
+      "bytes": 4,
+      "field": "module identity",
+      "hex": "00000000",
+      "meaning": "Text index 0: m"
+    },
+    {
+      "offset": 60,
+      "bytes": 4,
+      "field": "initializer",
+      "hex": "00000000",
+      "meaning": "Function index 0"
+    },
+    {
+      "offset": 64,
+      "bytes": 4,
+      "field": "dependency count",
+      "hex": "00000000",
+      "meaning": "No dependencies"
+    },
+    {
+      "offset": 68,
+      "bytes": 4,
+      "field": "global count",
+      "hex": "00000000",
+      "meaning": "No global slots"
+    },
+    {
+      "offset": 72,
+      "bytes": 4,
+      "field": "export count",
+      "hex": "00000000",
+      "meaning": "No exports"
+    },
+    {
+      "offset": 76,
+      "bytes": 4,
+      "field": "function count",
+      "hex": "01000000",
+      "meaning": "One function"
+    },
+    {
+      "offset": 80,
+      "bytes": 4,
+      "field": "function owner",
+      "hex": "00000000",
+      "meaning": "Module index 0"
+    },
+    {
+      "offset": 84,
+      "bytes": 4,
+      "field": "function name",
+      "hex": "00000000",
+      "meaning": "Text index 0: m"
+    },
+    {
+      "offset": 88,
+      "bytes": 4,
+      "field": "function signature",
+      "hex": "00000000",
+      "meaning": "Signature index 0"
+    },
+    {
+      "offset": 92,
+      "bytes": 4,
+      "field": "capture count",
+      "hex": "00000000",
+      "meaning": "No captured cells"
+    },
+    {
+      "offset": 96,
+      "bytes": 4,
+      "field": "block count",
+      "hex": "01000000",
+      "meaning": "One block"
+    },
+    {
+      "offset": 100,
+      "bytes": 4,
+      "field": "block parameter count",
+      "hex": "00000000",
+      "meaning": "No parameters"
+    },
+    {
+      "offset": 104,
+      "bytes": 4,
+      "field": "instruction count",
+      "hex": "01000000",
+      "meaning": "One instruction"
+    },
+    {
+      "offset": 108,
+      "bytes": 4,
+      "field": "return header",
+      "hex": "52000000",
+      "meaning": "Opcode 82, void, zero operands"
+    },
+    {
+      "offset": 112,
+      "bytes": 4,
+      "field": "resource count",
+      "hex": "00000000",
+      "meaning": "No resources"
+    },
+    {
+      "offset": 116,
+      "bytes": 4,
+      "field": "entry root",
+      "hex": "00000000",
+      "meaning": "Module index 0"
+    },
+    {
+      "offset": 120,
+      "bytes": 4,
+      "field": "program entry",
+      "hex": "ffffffff",
+      "meaning": "none: no program launch"
+    },
+    {
+      "offset": 124,
+      "bytes": 4,
+      "field": "view entry",
+      "hex": "ffffffff",
+      "meaning": "none: no UI launch"
+    },
+    {
+      "offset": 128,
+      "bytes": 4,
+      "field": "location count",
+      "hex": "00000000",
+      "meaning": "No source locations"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 # Ziran
 
 Ziran compiles TypeScript, JavaScript, Lua, C99, Python and a subset of Java
-into a portable `.zx` file. Run the same [ZX01 image](https://git.waozi.xyz/ziran/zx-spec/src/branch/master/docs/zx/image.md) on a
+into a portable `.zx` file. Run the same [ZX01 image](https://git.waozi.xyz/ziran/zx-spec/src/branch/master/docs/image.md) on a
 native host or package it for the web or Android.
 
 ## Build and run

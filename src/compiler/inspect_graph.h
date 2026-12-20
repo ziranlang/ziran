@@ -2,6 +2,7 @@
    just verified. Execution IR has already lost block arguments, discarded
    boxes and rewritten some calls, so it cannot reconstruct these records. */
 #include "../zx/ops01.h"
+#include "../zx/descriptors.h"
 
 typedef struct {
   const unsigned char *bytes;
@@ -9,7 +10,7 @@ typedef struct {
 } GraphReader;
 
 static uint32_t graph_word(GraphReader *g) {
-  if (g->end - g->at < 4) {
+  if (g->at > g->end || g->end - g->at < 4) {
     zx_error("missing ZX01 inspection record at byte %zu", g->at);
   }
   g->at += 4;
@@ -56,17 +57,15 @@ static void graph_list(GraphReader *g, int types) {
   graph_words(g, types, graph_word(g));
 }
 
-static void graph_skip_words(GraphReader *g, uint32_t n) {
-  for (uint32_t i = 0; i < n; i++) {
-    graph_word(g);
-  }
-}
-
 static void graph_pools(Driver *d, GraphReader *g, uint32_t version) {
   ZxProgram *p = &d->runtime->program;
+  uint32_t texts = 0;
   for (unsigned pool = 0; pool < 2; pool++) {
     fputs(pool ? "],\"bytes\":[" : "\"text\":[", stdout);
     uint32_t n = graph_word(g);
+    if (!pool) {
+      texts = n;
+    }
     for (uint32_t i = 0; i < n; i++) {
       if (i) {
         putchar(',');
@@ -92,26 +91,15 @@ static void graph_pools(Driver *d, GraphReader *g, uint32_t version) {
     uint32_t result = graph_word(g);
     printf(",\"result\":\"%s\",\"convention\":%u}", graph_type(result), graph_word(g));
   }
-  if (version >= ZX_IMAGE_REV_TYPES) {
-    /* Rev 2 internes the public type descriptor table here, self-delimiting
-       by tag; the loader validated the entries, so the walk only skips
-       them before reading the import table. */
-    uint32_t entries = graph_word(g);
-    for (uint32_t i = 0; i < entries; i++) {
-      uint32_t tag = graph_word(g) & 0xffffu;
-      if (tag == ZX_TYPE_SCALAR || tag == ZX_TYPE_ARRAY || tag == ZX_TYPE_NAMED) {
-        graph_skip_words(g, 1);
-      } else if (tag == ZX_TYPE_OBJECT) {
-        graph_skip_words(g, 1);
-        graph_skip_words(g, 3 * graph_word(g));
-      } else if (tag == ZX_TYPE_FUNCTION) {
-        graph_skip_words(g, 2 + graph_word(g));
-      } else if (tag == ZX_TYPE_UNION) {
-        graph_skip_words(g, graph_word(g));
-      } else if (tag == ZX_TYPE_ALIAS || tag == ZX_TYPE_LITERAL) {
-        graph_skip_words(g, 2);
-      }
-    }
+  /* Reuse the wire reader, including function optional-mask tails. A second
+     descriptor walk can silently shift every table after a valid record. */
+  ZxDescriptors descriptors;
+  int ok = zx_descriptors_read(&descriptors, g->bytes, g->end, g->at, version, texts);
+  g->at = descriptors.at;
+  const char *error = descriptors.error;
+  zx_descriptors_dispose(&descriptors);
+  if (!ok) {
+    zx_error("ZX01 inspection %s at byte %zu", error, g->at);
   }
   fputs("],\"imports\":[", stdout);
   uint32_t imports = graph_word(g);

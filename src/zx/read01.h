@@ -2,6 +2,7 @@
  * each typed operation. No wire bytes are reinterpreted as host structs. */
 #include "ops01.h"
 #include "descriptors.h"
+#include "ssa.h"
 #include "sha256.h"
 
 typedef struct {
@@ -115,7 +116,7 @@ typedef struct {
      emitted for the operation being decoded. */
   unsigned char *result_types;
   uint32_t op_start;
-  struct Dom01 *dom;
+  ZxSsaDominator *dom;
   Block01 *cfg;
 } Decode01;
 
@@ -216,95 +217,18 @@ static uint32_t *emit01(Decode01 *d, uint32_t op, uint32_t n) {
   return pool->words + (end - n);
 }
 
-/* Only graphs with direct references across non-entry blocks need the
-   dominator tree. Predecessor lists and the DFS stack are temporary. */
-typedef struct Dom01 {
-  uint32_t rank, parent, first, next, begin, end;
-} Dom01;
-
-typedef struct {
-  uint32_t from, next;
-} Pred01;
-
-static Dom01 *dominators01(Decode01 *d, uint32_t *stack) {
-  uint32_t n = d->blocks, size = 1, left = n;
-  Dom01 *dom = alloc(n, sizeof *dom);
-  uint32_t *order = alloc(n, sizeof *order);
-  Pred01 *edges = alloc(n, 2 * sizeof *edges);
-  stack[0] = 0;
-  dom[0].parent = UINT32_MAX;
-  while (size) {
-    uint32_t id = stack[size - 1];
-    Block01 *b = &d->cfg[id];
-    if (dom[id].next == b->count) {
-      dom[id].rank = --left;
-      order[left] = id;
-      size--;
-      continue;
-    }
-    uint32_t i = dom[id].next++, child = b->edges[i], edge = id * 2 + i;
-    edges[edge] = (Pred01){id, dom[child].first};
-    dom[child].first = edge + 1;
-    if (!dom[child].parent) {
-      dom[child].parent = UINT32_MAX;
-      stack[size++] = child;
-    }
+/* Only cross-block uses need a persistent dominator tree in production. */
+static ZxSsaDominator *dominators01(Decode01 *d) {
+  ZxSsaBlock *blocks = alloc(d->blocks, sizeof *blocks);
+  for (uint32_t i = 0; i < d->blocks; i++) {
+    blocks[i].count = d->cfg[i].count;
+    memcpy(blocks[i].edges, d->cfg[i].edges, sizeof blocks[i].edges);
   }
-  /* In reverse postorder at least one incoming edge is already known.
-     Intersect the predecessor chains until backedges stop changing them. */
-  dom[0].parent = 0;
-  int changed;
-  do {
-    changed = 0;
-    for (uint32_t i = 1; i < n; i++) {
-      Dom01 *b = dom + order[i];
-      uint32_t idom = UINT32_MAX;
-      for (uint32_t k = b->first; k; k = edges[k - 1].next) {
-        uint32_t j = edges[k - 1].from;
-        if (dom[j].parent == UINT32_MAX) {
-          continue;
-        }
-        if (idom == UINT32_MAX) {
-          idom = j;
-        }
-        while (j != idom) {
-          if (dom[j].rank > dom[idom].rank) {
-            j = dom[j].parent;
-          } else {
-            idom = dom[idom].parent;
-          }
-        }
-      }
-      if (b->parent != idom) {
-        b->parent = idom;
-        changed = 1;
-      }
-    }
-  } while (changed);
-  free(order);
-  free(edges);
-  /* Number subtrees for constant-time dominance checks, without recursion. */
-  for (uint32_t i = 0; i < n; ++i) {
-    dom[i].first = 0;
-  }
-  for (uint32_t i = 1; i < n; ++i) {
-    Dom01 *parent = dom + dom[i].parent;
-    dom[i].next = parent->first;
-    parent->first = i;
-  }
-  uint32_t stamp = 1;
-  stack[size++] = 0;
-  while (size) {
-    Dom01 *b = dom + stack[size - 1];
-    if (b->first) {
-      uint32_t child = b->first;
-      b->first = dom[child].next;
-      dom[child].begin = stamp++;
-      stack[size++] = child;
-    } else {
-      b->end = stamp;
-      size--;
-    }
+  const char *error;
+  ZxSsaDominator *dom = zx_ssa_dominators(blocks, d->blocks, &error);
+  free(blocks);
+  if (!dom) {
+    zx_error("ZX01 %s at byte %zu", error, d->in->at);
   }
   return dom;
 }
@@ -393,6 +317,10 @@ static uint32_t value_type01(Decode01 *d, uint32_t i, const char *message) {
 static Value01 input01(Decode01 *d, uint32_t i, uint32_t type) {
   value_type01(d, i, "undefined SSA input");
   Value01 v = d->values[i];
+  if (d->dom) {
+    require01(d->in, zx_ssa_use(d->dom, d->blocks, v.block, d->block, i, d->count),
+              "non-dominating SSA input");
+  }
   require01(d->in, v.slot != UINT32_MAX, "argument pack requires projection");
   if (v.block && v.block != d->block) {
     if (!d->dom) {
@@ -401,9 +329,6 @@ static Value01 input01(Decode01 *d, uint32_t i, uint32_t type) {
         d->values[i].saved = 1;
       }
     } else {
-      Dom01 from = d->dom[v.block], to = d->dom[d->block];
-      require01(d->in, from.begin <= to.begin && to.begin < from.end,
-                "non-dominating SSA input");
       if (v.saved) {
         v.slot = v.saved - 1;
       }
@@ -1356,7 +1281,7 @@ static void body01(Decode01 *d) {
     /* Local temporaries overlap between blocks. Give only shared definitions
        a persistent home beyond both the scratch range and parallel copies.
        Cells already live in stable slots. Re-emit after the graph is known. */
-    d->dom = dominators01(d, work);
+    d->dom = dominators01(d);
     for (uint32_t i = 0; i < d->count; ++i) {
       if (d->values[i].saved) {
         require01(in, fn->registers < UINT32_MAX, "shared register limit");

@@ -68,10 +68,12 @@ def descriptors(project, image):
 def check_field_flags(project):
     # A native CUI surface exposed this mismatch between declaration capture
     # and the reader. Exercise both readonly field combinations independently.
+    # The optional function parameter also carries a mask word after flags;
+    # graph inspection must consume it before reading the import table.
     (project / "fields.c").write_text(r'''#include <zx.h>
 static void zx_module_init(void) {
   zxv_type_source("export interface Result { readonly id: number; readonly name?: string; }\n"
-                  "export declare function get(): Result;\n");
+                  "export declare function get(id?: number): Result;\n");
   zxv_export("get", zxv_native("test.get"));
 }
 ''')

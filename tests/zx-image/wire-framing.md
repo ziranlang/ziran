@@ -2,7 +2,7 @@
 
 Run `python3 tests/zx-image/wire_framing.py` after building
 `make -j1 runner-portable runner-core build/ziran-compile`. The C99 consumer
-itself needs only a C compiler and `src/zx/wire.h` plus `descriptors.h`; it links neither
+itself needs only a C compiler and `src/zx/wire.h`, `descriptors.h` and `ssa.h`; it links neither
 the compiler nor `libzx.a`, runtime context, provider or guest compatibility module.
 
 The driver reads the reference vector directly from the current specification,
@@ -16,7 +16,7 @@ second opcode table or alternate image version.
 
 This is a first independently buildable conformance boundary, not the complete
 ZX verifier or an authorization to execute its output. It does not validate SSA
-use/definition, dominance, instruction-specific operand types,
+intrinsic operand use/definition or dominance, instruction-specific operand types,
 calling conventions, dependency cycles or host capabilities.
 
 `python3 tests/zx-image/descriptor_fixtures.py` builds only the independent C99
@@ -28,6 +28,30 @@ and actual earlier record starts. Export offsets must also name record starts;
 revision 1 permits only `none`. `wire_framing.py` includes these dual-reader checks.
 The shared reader borrows wire bytes and owns a sorted entry-start index;
 production alone materializes the validated words into runtime storage.
+
+`python3 tests/zx-image/ssa_fixtures.py` builds only C99 and checks the shared
+`ssa.h` graph core against an independent block-removal reachability oracle.
+It exhaustively covers two-successor graphs through four blocks, invalid and
+unreachable graphs, and a 10,000-block chain without recursive traversal.
+Image fixtures cover same-block forward/self references, unknown IDs,
+diamonds with missing dominance, block-parameter transfers, loops, invalid
+edges and terminators, and dominating definitions serialized after their uses.
+Add `--production` within the coordinated compiler slot to require the same
+accept/reject results from the production reader's graph inspection.
+
+The scanner collects all block parameter and nonvoid-result declarations
+before checking neutral wire operands and edge arguments. Edge arguments use
+the source block's definitions; edge arities match destination parameters.
+The shared tree builder checks targets and reachability before computing
+dominance, and the shared availability predicate checks strict same-block
+ordering without rejecting later-serialized dominating blocks. Production
+keeps its lazy second decode and runtime storage decisions.
+
+Intrinsic operand roles still depend on the existing runtime policy schema;
+they remain production-only validation. This boundary does not duplicate that
+schema or claim a complete independent semantic verifier. Signature/type
+agreement, intrinsic references, capability/provider checks and full runtime
+neutrality remain separate work.
 
 The C99 memory consumer exercises allocation, zeroed allocation, resize,
 copy, comparison, fill, free and typed loads/stores. The independent reader

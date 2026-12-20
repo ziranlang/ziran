@@ -50,7 +50,7 @@ struct Function {
   Locations bindings, captures;
   Loop *loop;
   Symbol *generator;
-  int tries, finishing;
+  int tries, finishing, lua_tables;
   Node *pending; /* First parameter whose default has not been evaluated. */
 };
 
@@ -281,6 +281,76 @@ static uint32_t declared_read(Function *f, Node *member, uint32_t value) {
   return kind == ZX_BOOLEAN ? TEMP(f, TYPED_UNBOX, ZX01_BOOL, value) : value;
 }
 
+/* Lua values can reach a different module through an untyped argument. In a
+   mixed graph test the actual receiver before any property-key coercion. */
+static uint32_t value_kind_is(Function *f, uint32_t value, int kind) {
+  uint32_t type = TEMP(f, BUILTIN, ZX_BUILTIN_VALUE_TYPE);
+  uint32_t actual = TEMP(f, CALL, type, value);
+  return TEMP(f, BINARY, binary_id("==="), actual, number(f, kind));
+}
+
+static uint32_t table_index(Function *f, uint32_t key) {
+  uint32_t index = TEMP(f, MOVE, key);
+  uint32_t numeric = value_kind_is(f, key, ZX_NUMBER);
+  uint32_t other = EMIT(f, BRANCH, numeric, 0);
+  EMIT(f, MOVE, index, TEMP(f, BINARY, binary_id("+"), key, number(f, 1)));
+  uint32_t done = EMIT(f, JUMP, 0);
+  output(f)->code[other].args[1] = output(f)->length;
+  uint32_t bytes = TEMP(f, BUILTIN, ZX_BUILTIN_AS_BYTES);
+  EMIT(f, MOVE, index, TEMP(f, CALL, bytes, key));
+  output(f)->code[done].args[0] = output(f)->length;
+  return index;
+}
+
+static uint32_t property_read(Function *f, uint32_t object, uint32_t key, int has) {
+  uint32_t ordinary = 0, done = 0, result = 0;
+  if (f->lua_tables) {
+    uint32_t table = value_kind_is(f, object, ZX_TABLE);
+    ordinary = EMIT(f, BRANCH, table, 0);
+    uint32_t index = table_index(f, key);
+    uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_TABLE_GET);
+    uint32_t value = TEMP(f, CALL, get, object, index);
+    /* Only a missing field exposes the sequence border. An explicit zero or
+       false is still an own property. */
+    uint32_t missing = TEMP(f, BINARY, binary_id("==="), value, undefined(f));
+    uint32_t present = EMIT(f, BRANCH, missing, 0);
+    uint32_t length = TEMP(f, BINARY, binary_id("==="), key, string(f, "length"));
+    uint32_t skip = EMIT(f, BRANCH, length, 0);
+    uint32_t border = TEMP(f, BUILTIN, ZX_BUILTIN_TABLE_LENGTH);
+    EMIT(f, MOVE, value, TEMP(f, CALL, border, object));
+    output(f)->code[present].args[1] = output(f)->length;
+    output(f)->code[skip].args[1] = output(f)->length;
+    result = has ? TEMP(f, BINARY, binary_id("!=="), value, undefined(f))
+                 : TEMP(f, CALL, TEMP(f, BUILTIN, ZX_BUILTIN_AS_TEXT), value);
+    done = EMIT(f, JUMP, 0);
+    output(f)->code[ordinary].args[1] = output(f)->length;
+  }
+  uint32_t value =
+      has ? TEMP(f, BINARY, binary_id("in"), key, object) : TEMP(f, GET, object, key);
+  if (!f->lua_tables) {
+    return value;
+  }
+  EMIT(f, MOVE, result, value);
+  output(f)->code[done].args[0] = output(f)->length;
+  return result;
+}
+
+static void property_write(Function *f, uint32_t object, uint32_t key, uint32_t value) {
+  if (!f->lua_tables) {
+    EMIT(f, SET, object, key, value);
+    return;
+  }
+  uint32_t table = value_kind_is(f, object, ZX_TABLE);
+  uint32_t ordinary = EMIT(f, BRANCH, table, 0);
+  uint32_t index = table_index(f, key);
+  uint32_t set = TEMP(f, BUILTIN, ZX_BUILTIN_TABLE_SET);
+  TEMP(f, CALL, set, object, index, value);
+  uint32_t done = EMIT(f, JUMP, 0);
+  output(f)->code[ordinary].args[1] = output(f)->length;
+  EMIT(f, SET, object, key, value);
+  output(f)->code[done].args[0] = output(f)->length;
+}
+
 static uint32_t member_read(Function *f, Node *member, uint32_t receiver) {
   uint32_t key =
       member->kind == N_GET ? string(f, member->text) : expression(f, member->b);
@@ -293,7 +363,7 @@ static uint32_t member_read(Function *f, Node *member, uint32_t receiver) {
     uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_GET);
     return TEMP(f, CALL, get, base, key, receiver);
   }
-  uint32_t value = TEMP(f, GET, base, key);
+  uint32_t value = property_read(f, base, key, 0);
   return constructor_value(f, member->symbol, declared_read(f, member, value));
 }
 
@@ -693,6 +763,16 @@ static void start(Function *f, Frontend *frontend, SourceModule *module,
                   Function *parent, const char *name, size_t at) {
   *f = (Function){.frontend = frontend, .module = module, .parent = parent};
   ZxProgram *p = &frontend->runtime->program;
+  if (parent) {
+    f->lua_tables = parent->lua_tables;
+  } else {
+    for (SourceModule *m = frontend->modules; m; m = m->next) {
+      if (m->lua) {
+        f->lua_tables = 1;
+        break;
+      }
+    }
+  }
   f->index = p->function_count++;
   p->functions = resize(p->functions, p->function_count, sizeof *p->functions);
   ZxFunction *fn = output(f);
@@ -1261,7 +1341,7 @@ static void bind_items(Function *f, Node *p, uint32_t value, BindMode mode) {
       uint32_t key = p->kind == N_ARRAY ? number(f, i)
                      : b->c             ? computed[i]
                                         : string(f, b->text);
-      item = TEMP(f, GET, value, key);
+      item = property_read(f, value, key, 0);
     }
     if (b->kind == N_EMPTY) {
       continue;
@@ -1643,7 +1723,8 @@ static uint32_t read_reference(Function *f, Reference *ref) {
     uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_GET);
     return TEMP(f, CALL, get, r.object, r.key, r.receiver);
   }
-  return r.symbol ? read_symbol(f, r.symbol, r.node) : TEMP(f, GET, r.object, r.key);
+  return r.symbol ? read_symbol(f, r.symbol, r.node)
+                  : property_read(f, r.object, r.key, 0);
 }
 
 /* Strictness follows the parser's per-source rule: modules are strict and
@@ -1737,7 +1818,7 @@ static void write_reference(Function *f, Reference r, uint32_t value) {
     EMIT(f, THROW, TEMP(f, CALL, error, string(f, message)));
     output(f)->code[skip].args[1] = output(f)->length;
   } else {
-    EMIT(f, SET, r.object, r.key, value);
+    property_write(f, r.object, r.key, value);
   }
 }
 
@@ -2838,6 +2919,9 @@ static uint32_t expression(Function *f, Node *n) {
                    op);
     }
     uint32_t a = expression(f, n->a), b = expression(f, n->b);
+    if (!strcmp(op, "in")) {
+      return property_read(f, b, a, 1);
+    }
     return TEMP(f, BINARY, id, a, b);
   }
   case N_UNARY:
@@ -3442,12 +3526,12 @@ static void statement(Function *f, Node *n, int global) {
       more = TEMP(f, UNARY, 0, done);
     } else {
       /* Re-read the length each time, including after mutation in the body. */
-      uint32_t length = TEMP(f, GET, collection, length_name);
+      uint32_t length = property_read(f, collection, length_name, 0);
       more = TEMP(f, BINARY, binary_id("<"), index, length);
     }
     uint32_t skip = EMIT(f, BRANCH, more, 0);
     uint32_t item = n->kind == N_FOR_IN ? TEMP(f, GET, record, string(f, "value"))
-                                        : TEMP(f, GET, collection, index);
+                                        : property_read(f, collection, index, 0);
     if (n->kind == N_FOR_OF && frontend_kind(n->b->type) == ZX_STRING) {
       /* A string iterator consumes a valid UTF-16 surrogate pair as one
        * value, but yields lone surrogates unchanged. */
@@ -3463,7 +3547,7 @@ static void statement(Function *f, Node *n, int global) {
       uint32_t too_low = EMIT(f, BRANCH, lower, 0);
       upper = TEMP(f, BINARY, binary_id("<"), unit, number(f, 0xe000));
       uint32_t too_high = EMIT(f, BRANCH, upper, 0);
-      uint32_t second = TEMP(f, GET, collection, next);
+      uint32_t second = property_read(f, collection, next, 0);
       uint32_t pair = TEMP(f, BINARY, 0, item, second);
       EMIT(f, MOVE, item, pair);
       EMIT(f, MOVE, index, next);

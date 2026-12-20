@@ -384,8 +384,7 @@ void zx_table_set(ZxRuntime *r, ZxValue table, ZxValue key, ZxValue value) {
 /* A fresh dense table can accept a complete consecutive span in one growth.
    The caller fills every slot before the table escapes; the loop leaves its
    final iteration to the interpreter, so the reserve includes one extra. */
-ZxValue *zx_table_append_span(ZxRuntime *r, ZxValue table, size_t first,
-                              size_t count) {
+ZxValue *zx_table_append_span(ZxRuntime *r, ZxValue table, size_t first, size_t count) {
   if (table.type != ZX_TABLE || table.heap->length + 1 != first ||
       !zx_table_dense_end(table.heap) || table_of(table)->metatable.type != ZX_VOID ||
       count >= SIZE_MAX - table.heap->length) {
@@ -465,33 +464,4 @@ ZxValue zx_table_metatable(ZxValue table) {
 
 void zx_table_set_metatable(ZxValue table, ZxValue metatable) {
   table_of(table)->metatable = metatable;
-}
-
-/* TypeScript reads Lua tables as records and zero-based sequences: index 0
-   is Lua key 1, and length is the sequence border unless the table has its
-   own length field. Byte strings are returned as UTF-16 text. */
-static ZxValue typescript_key(ZxRuntime *r, ZxValue key) {
-  if (key.type == ZX_NUMBER) {
-    return zx_number(key.number + 1);
-  }
-  return key.type == ZX_STRING ? zx_lua_bytes(r, key) : key;
-}
-
-ZxValue zx_table_read(ZxRuntime *r, ZxValue table, ZxValue key) {
-  ZxValue value = zx_table_get(table, typescript_key(r, key));
-  if (value.type == ZX_VOID && key.type == ZX_STRING && key.heap->length == 6) {
-    static const char length[] = "length";
-    int match = 1;
-    for (size_t i = 0; i < 6; i++) {
-      match = match && key.heap->text[i] == (unsigned char)length[i];
-    }
-    if (match) {
-      return zx_number((double)zx_table_length(table));
-    }
-  }
-  return value.type == ZX_STRING ? zx_lua_text(r, value) : value;
-}
-
-void zx_table_write(ZxRuntime *r, ZxValue table, ZxValue key, ZxValue value) {
-  zx_table_set(r, table, typescript_key(r, key), value);
 }

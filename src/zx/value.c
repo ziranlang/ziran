@@ -1185,9 +1185,6 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
     }
     return zx_userdata_get(r, v, key);
   }
-  if (v.type == ZX_TABLE) {
-    return zx_table_read(r, v, key);
-  }
   property_error(r, "property access requires an object");
 }
 
@@ -1250,10 +1247,6 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
   if (v.type == ZX_USERDATA && v.heap->builtin == ZX_USERDATA_ACCESSOR) {
     ZxValue args[] = {v, key, value};
     zx_call(r, v.heap->items[0], args, 3);
-    return;
-  }
-  if (v.type == ZX_TABLE) {
-    zx_table_write(r, v, key, value);
     return;
   }
   if (v.type == ZX_ARRAY) {
@@ -1329,7 +1322,7 @@ int zx_has(ZxRuntime *r, ZxValue v, ZxValue key) {
       return proxy_object(parent) && zx_has(r, parent, name);
     }
   }
-  if (v.type == ZX_USERDATA || v.type == ZX_TABLE) {
+  if (v.type == ZX_USERDATA) {
     return zx_get(r, v, key).type != ZX_VOID;
   }
   property_error(r, "right operand of in must be an object");

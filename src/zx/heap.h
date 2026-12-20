@@ -249,7 +249,5 @@ void zx_table_mark(ZxHeap *, void (*mark)(ZxValue), ZxHeap **weak);
 void zx_table_clear_weak(ZxHeap *weak);
 
 void zx_async_mark(ZxRuntime *, void (*mark)(ZxValue));
-ZxValue zx_table_read(ZxRuntime *, ZxValue table, ZxValue key);
-void zx_table_write(ZxRuntime *, ZxValue table, ZxValue key, ZxValue value);
 size_t zx_encode_utf8(const ZxHeap *string, char *out);
 #endif

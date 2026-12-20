@@ -19,6 +19,9 @@
 
 - Freeze C99 coverage execution artifacts and reject reports without verified frozen evidence.
 
+- Lower TypeScript reads and writes of Lua tables in the frontend, preserving
+  zero-based indexing, distinct string keys and explicit length fields.
+
 - Lower C99 complex arithmetic and float-component narrowing to typed ZX operations, with host-C99 and same-image regression checks.
 
 - Lower Java numeric conversions, binary32 rounding and integer products to

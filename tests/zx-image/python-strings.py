@@ -5,9 +5,9 @@ import difflib
 import os
 from pathlib import Path
 import random
-import struct
 import subprocess
 import tempfile
+from wire_framing import graph_instructions, inspect_graph, operand_position
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = Path(os.environ.get("ZIRAN_TEST_BUILD_DIR", ROOT / "build"))
@@ -172,15 +172,20 @@ def program():
 
 
 def retired_guards(image, portable, env):
-    # Mutate just the selector of a real iterator transport hint.
+    # Mutate just the selector of a real iterator transport hint: the first
+    # dyn intrinsic for operation 74 with four operands, at its compact width.
     # Both readers must reject the selector before considering its arity.
     data = image.read_bytes()
-    header = struct.pack("<II", (4 << 16) | (8 << 8) | 41, 74)
-    offset = data.index(header) + len(header)
-    assert offset % 4 == 0
+    graph = inspect_graph(BUILD / "ziran-compile", image, env)
+    hint = min((item for item in graph_instructions(graph).values()
+                if item["op"] == "intrinsic" and item["type"] == "dyn"
+                and len(item["operands"]) == 4 and item["operands"][0] == 74),
+               key=lambda item: item["offset"])
+    assert hint["operands"][1] == 17, hint
+    offset, width = operand_position(data, hint["offset"], 1)
     bad = image.with_name("retired.zx")
     for selector in (value for value in range(37) if value != 17):
-        bad.write_bytes(data[:offset] + struct.pack("<I", selector) + data[offset+4:])
+        bad.write_bytes(data[:offset] + selector.to_bytes(width, "little") + data[offset + width:])
         for command in ((str(BUILD / "ziran-compile"), "inspect", bad),
                         ("node", "--experimental-transform-types", portable, bad)):
             result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True,

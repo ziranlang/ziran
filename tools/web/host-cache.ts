@@ -31,7 +31,10 @@ export function hostCache(
       const file = path.join(directory, item.name);
       if (item.isDirectory()) {
         collect(file, resources);
-      } else if (item.isFile() && (resources || /\.(h|inc|def)$/.test(item.name))) {
+      } else if (
+        (resources || /\.(h|inc|def)$/.test(item.name)) &&
+        (item.isFile() || (item.isSymbolicLink() && fs.statSync(file).isFile()))
+      ) {
         files.add(file);
       }
     }

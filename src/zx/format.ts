@@ -13,7 +13,8 @@ export function isCurrentZxImage(bytes: Uint8Array): boolean {
     header.getUint32(0, true) === 0x3130585a &&
     (revision === 1 || revision === 2) &&
     header.getUint32(8, true) === bytes.length &&
-    header.getUint32(12, true) === 0
+    // ZX01_FEATURES in wire.h requires compact instructions (bit 0 only).
+    header.getUint32(12, true) === 1
   );
 }
 

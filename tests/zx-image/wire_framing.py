@@ -8,11 +8,27 @@ import struct
 import subprocess
 import tempfile
 from descriptor_fixtures import check as check_descriptors
-from ssa_fixtures import check as check_ssa
+from ssa_fixtures import check as check_ssa, words
 from capability_fixtures import check as check_capabilities
 from memory_operand_fixtures import check as check_memory_operands
+from signature_fixtures import check as check_signatures, image as reference_library
+from intrinsic_fixtures import check as check_intrinsics
 
 ROOT = Path(__file__).resolve().parents[2]
+NONE = 0xffffffff
+
+# Reference library offsets named by docs/zx/image.md. Each reader reports
+# them independently; the callers compare before mutating these bytes.
+TEXT_PADDING = 26  # after the one UTF-16 unit of module name `m`
+INITIALIZER = 60  # second word of the module record at byte 56
+FUNCTION = 80  # function byte length, excluding itself
+FUNCTION_SIZE = 36  # length word plus the 32 bytes it counts
+RETURN = 112  # `52 00`, then two block padding bytes
+
+# A compact instruction header is one little-endian u16: opcode bits 0..6,
+# result type bits 7..11, width code bits 12..13, count code bits 14..15.
+TYPE_BITS = 31 << 7
+WIDTH_AND_COUNT_BITS = 15 << 12
 
 
 def run(*args, env=None):
@@ -21,6 +37,117 @@ def run(*args, env=None):
     if result.returncode:
         raise RuntimeError(f'{args}: {result.stdout[-2000:]}{result.stderr[-2000:]}')
     return result.stdout
+
+
+def reference_vector():
+    """Return the specification's reference library after checking its sources agree."""
+    spec = (ROOT / 'docs/zx/image.md').read_text().split('## Reference vector', 1)[1]
+    vector = bytes.fromhex(re.search(r'```hex\n(.*?)```', spec, re.S)[1])
+    assert vector == reference_library(), 'reference vector differs from independent producer'
+    assert vector == (ROOT / 'spec/zx-spec/examples/library.zx').read_bytes()
+    assert struct.unpack_from('<4I', vector) == (0x3130585a, 1, len(vector), 1)
+    assert vector[RETURN:RETURN + 4] == bytes.fromhex('52000000')
+    return vector
+
+
+def reference_mutations(reference):
+    """Yield every malformed reference library that all readers must reject."""
+    cases = {
+        'magic': (0, b'ZX00'),
+        'revision': (4, words(99)),
+        'size': (8, words(len(reference) + 4)),
+        'features-0': (12, words(0)),
+        'features-2': (12, words(2)),
+        'features-3': (12, words(3)),
+        'text-count-overflow': (16, words(NONE)),
+        'text-size-overflow': (20, words(NONE)),
+        'text-padding': (TEXT_PADDING, b'\x01'),
+        'initializer': (INITIALIZER, words(99)),
+        'unknown-op': (RETURN, b'\x7f'),
+        'unknown-type': (RETURN + 1, b'\x0f'),
+        'block-padding-2': (RETURN + 2, b'\x01'),
+        'block-padding-3': (RETURN + 3, b'\x01'),
+    }
+    for size in (0, 28, 31, 33, 36, 56, 0xfffffffc):
+        cases[f'function-length-{size}'] = (FUNCTION, words(size))
+    # Replace the whole instruction area while keeping both outer lengths. The
+    # resource count after it must never supply missing count or operand bytes.
+    for name, raw in (('width-code-3', '52300000'), ('empty-width-2', '52100000'),
+                      ('empty-width-4', '52200000'), ('count-zero', '52c00000'),
+                      ('count-unterminated', '52c08080'),
+                      ('operand-truncated', '52600000')):
+        cases[name] = (RETURN, bytes.fromhex(raw))
+    for name, (offset, replacement) in cases.items():
+        yield name, reference[:offset] + replacement + reference[offset + len(replacement):]
+    for size in range(len(reference)):
+        data = bytearray(reference[:size])
+        if size >= 12:
+            struct.pack_into('<I', data, 8, size)
+        yield f'truncated-{size}', bytes(data)
+    trailing = bytearray(reference + b'\0\0\0\0')
+    struct.pack_into('<I', trailing, 8, len(trailing))
+    yield 'trailing', bytes(trailing)
+
+
+def inspect_graph(compiler, image, env=None):
+    """Return the production inspector's graph after checking its byte spans.
+
+    Function spans include their length word and tile the function table.
+    Instruction spans tile each block, followed by zero to three zero bytes.
+    """
+    data = image.read_bytes()
+    graph = json.loads(run(compiler, 'inspect', image, '--graph', env=env))['graph']
+    functions = graph['functions']
+    for function, following in zip(functions, functions[1:]):
+        assert function['offset'] + function['size'] == following['offset'], following
+    for function in functions:
+        start, size = function['offset'], function['size']
+        assert size % 4 == 0 and struct.unpack_from('<I', data, start)[0] == size - 4, function
+        at = start + 24  # length, module, name, signature, captures, block count
+        for block in function['blocks']:
+            at += 8 + 4 * len(block['parameters'])  # parameter and instruction counts
+            for item in block['instructions']:
+                assert item['offset'] == at and item['size'] >= 2, (at, item)
+                header = int.from_bytes(data[at:at + 2], 'little')
+                assert header & 127 == item['opcode'], item
+                at += item['size']
+            padding = -at % 4
+            assert data[at:at + padding] == bytes(padding), (function['name'], at)
+            at += padding
+        assert at == start + size, function
+    return graph
+
+
+def graph_instructions(graph):
+    """Map each instruction start to the production inspector's view of it."""
+    return {item['offset']: item
+            for function in graph['functions']
+            for block in function['blocks']
+            for item in block['instructions']}
+
+
+def operand_position(data, offset, index):
+    """Return the byte position and shared width of one stored operand."""
+    header = int.from_bytes(data[offset:offset + 2], 'little')
+    width = 1 << (header >> 12 & 3)
+    position = offset + 2
+    if header >> 14 == 3:
+        # Skip the shortest unsigned LEB128 count of three or more operands.
+        while data[position] & 128:
+            position += 1
+        position += 1
+    return position + index * width, width
+
+
+def operand_mutations(data, offset):
+    """Selector, result and count mutations made inside one compact instruction."""
+    header = int.from_bytes(data[offset:offset + 2], 'little')
+    selector, width = operand_position(data, offset, 0)
+    return {
+        'selector': (selector, b'\xff' * width),
+        'result': (offset, (header & ~TYPE_BITS | 1 << 7).to_bytes(2, 'little')),
+        'count': (offset, (header & ~WIDTH_AND_COUNT_BITS).to_bytes(2, 'little')),
+    }
 
 
 def main():
@@ -47,38 +174,17 @@ def main():
         ssa_cases = check_ssa(executable, work, production=compiler)
         capability_cases = check_capabilities(executable, work, production=compiler)
         memory_operand_cases = check_memory_operands(executable, work, production=compiler)
-        spec = (ROOT / 'docs/zx/image.md').read_text().split('## Reference vector', 1)[1]
-        reference = bytes.fromhex(re.search(r'```hex\n(.*?)```', spec, re.S)[1])
+        signature_cases = check_signatures(executable, work, production=compiler)
+        intrinsic_cases = check_intrinsics(executable, work, production=compiler)
+        reference = reference_vector()
         image = work / 'reference.zx'
         image.write_bytes(reference)
         layout = json.loads(run(executable, image, env=env))
         assert layout['modules'] == layout['functions'] == layout['instructions'] == 1
-        assert layout['padding'] and layout['instruction']
-        cases = {
-            'magic': (0, b'ZX00'), 'revision': (4, struct.pack('<I', 99)),
-            'size': (8, struct.pack('<I', len(reference) + 4)),
-            'features': (12, struct.pack('<I', 1)),
-            'text-count-overflow': (16, struct.pack('<I', 0xffffffff)),
-            'text-size-overflow': (20, struct.pack('<I', 0xffffffff)),
-            'padding': (layout['padding'], b'\x01'),
-            'unknown-op': (layout['instruction'], b'\xff'),
-            'unknown-type': (layout['instruction'] + 1, b'\xff'),
-            'extended-count': (layout['instruction'] + 2, b'\xff\xff'),
-            'operand-span': (layout['instruction'] + 2, b'\xfe\xff'),
-        }
-        malformed = []
-        for name, (offset, replacement) in cases.items():
-            malformed.append((name, reference[:offset] + replacement + reference[offset + len(replacement):]))
-        for size in range(len(reference)):
-            data = bytearray(reference[:size])
-            if size >= 12:
-                struct.pack_into('<I', data, 8, size)
-            malformed.append((f'truncated-{size}', data))
-        trailing = bytearray(reference + b'\0\0\0\0')
-        struct.pack_into('<I', trailing, 8, len(trailing))
-        malformed.append(('trailing', trailing))
+        assert (layout['padding'], layout['instruction']) == (TEXT_PADDING, RETURN), layout
+        malformed = list(reference_mutations(reference))
         for name, data in malformed:
-            bad = work / (name + '.zx')
+            bad = work / ('reference-' + name + '.zx')
             bad.write_bytes(data)
             result = subprocess.run([executable, bad], cwd=ROOT, env=env,
                                     capture_output=True, text=True, timeout=10)
@@ -96,25 +202,28 @@ def main():
             run('build/ziran-compile', 'build', source, '-o', saved, env=env)
             observed = json.loads(run(executable, saved, env=env))
             assert observed['functions'] > 0 and observed['instructions'] > 1
-            run('build/ziran-compile', 'inspect', saved, env=env)
+            # Both readers count the same compact records.
+            graph = inspect_graph(compiler, saved, env)
+            assert len(graph_instructions(graph)) == observed['instructions']
         # Current C99 heap/typed-memory output is checked by both readers.
         memory = work / 'memory.zx'
         run('build/ziran-compile', 'build', 'tests/zx-image/wire-memory.c',
             '-o', memory, env=env)
         memory_layout = json.loads(run(executable, memory, env=env))
-        run('build/ziran-compile', 'inspect', memory, env=env)
+        inspected = graph_instructions(inspect_graph(compiler, memory, env))
         run('build/zx-core', memory, env=env)
         memory_data = memory.read_bytes()
         memory_cases = 0
         for operation in ('load', 'store', 'memory'):
             offset = memory_layout[operation]
             assert offset > 0, memory_layout
-            header = struct.unpack_from('<I', memory_data, offset)[0]
-            selector = offset + (8 if header >> 16 == 0xffff else 4)
-            mutations = {'selector': (selector, struct.pack('<I', 0xffffffff)),
-                         'result': (offset + 1, b'\x01'),
-                         'count': (offset + 2, b'\x00\x00')}
-            for name, (at, replacement) in mutations.items():
+            # The inspector reports the same start and logical selector.
+            item = inspected[offset]
+            assert item['op'] == operation, item
+            header = int.from_bytes(memory_data[offset:offset + 2], 'little')
+            assert item['opcode'] == header & 127 and len(item['operands']) >= 1, item
+            for name, (at, replacement) in operand_mutations(memory_data, offset).items():
+                assert at + len(replacement) <= offset + item['size'], (operation, name, item)
                 bad = work / (operation + '-' + name + '.zx')
                 bad.write_bytes(memory_data[:at] + replacement + memory_data[at + len(replacement):])
                 for reader in ([executable, bad], ['build/ziran-compile', 'inspect', bad]):
@@ -141,7 +250,7 @@ def main():
         for forbidden in ('image.h', 'ops01.h', 'opcodes.h', 'guard_ids.h',
                           'instructions.def', 'runtime.h'):
             assert 'src/zx/' + forbidden not in dependencies, dependencies
-    print(f'PASS independent C99 wire framing: documented vector, {descriptor_cases} descriptor fixtures, {ssa_cases} SSA fixtures, {capability_cases} capability fixtures, {memory_operand_cases} memory operand fixtures, {len(malformed)} malformed frames, {memory_cases} malformed memory shapes, saved C99/TS + core/TypeScript memory execution; ASan/UBSan; no runtime/compiler linkage')
+    print(f'PASS independent C99 compact wire framing: documented vector, {descriptor_cases} descriptor fixtures, {ssa_cases} SSA fixtures, {capability_cases} capability fixtures, {memory_operand_cases} memory operand fixtures, {signature_cases} signature fixtures, {intrinsic_cases} intrinsic fixtures, {len(malformed)} malformed frames, {memory_cases} malformed memory shapes, saved C99/TS + core/TypeScript memory execution; ASan/UBSan; no runtime/compiler linkage')
 
 
 if __name__ == '__main__':

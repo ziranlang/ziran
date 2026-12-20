@@ -14,14 +14,57 @@ itself needs only a C compiler and `src/zx/wire.h`, `descriptors.h`, `ssa.h`,
 `capabilities.h`, `signatures.h`, `intrinsics01.h` and `builtin_ids.h`; it links neither
 the compiler nor `libzx.a`, runtime context, provider or guest compatibility module.
 
-The driver reads the reference vector directly from the current specification,
-rejects malformed container headers, padding, lengths, opcodes, result tags,
-operand spans, truncations and trailing bytes, and scans actual C99 and
-TypeScript saved images under AddressSanitizer and UndefinedBehaviorSanitizer.
-The scanner bounds each record before reading or skipping it, checks selected
-pool/table references and initializer ownership, and derives operation/type
-identifiers and instruction headers from the existing definitions. There is no
-second opcode table or alternate image version.
+Every reader here consumes the one compact ZX01 encoding. The header's
+feature word is exactly `1`. Each function starts with a byte length that
+excludes itself, covers its block padding and is a multiple of four. Each
+instruction is a little-endian `u16` header (opcode, result type, operand
+width 1/2/4 and operand count) followed by its operands at that shared width.
+A count of three or more follows as a shortest unsigned LEB128. Only the two
+value operands of operations 12–26 are stored as `next - 1 - id` modulo 2³²,
+where `next` counts the IDs defined earlier in the function.
+Every block ends with zero to three zero bytes, so the next record is aligned
+to four bytes. All readers here decode instructions with the shared
+`zx01_decode_instruction`/`zx01_operands` helpers in `wire.h`. They restore
+logical IDs before any SSA, type or arity check.
+
+The driver reads the reference vector from the current specification. It
+requires that vector to equal the independent fixture producer and
+`spec/zx-spec/examples/library.zx`. It then checks that the independent
+scanner reports the documented return at byte 112 and text padding at byte 26.
+The malformed images come from one table, `reference_mutations`. It covers
+magic, revision, size and the feature words `0`, `2` and `3`, plus text count
+and size overflow, nonzero text and block padding, an out-of-range
+initializer, and function lengths 0, 28, 31, 33, 36, 56 and `0xfffffffc`.
+It also covers an unknown opcode or result type, width code 3, two- or
+four-byte widths without operands, a zero or unterminated LEB128 count,
+operands truncated before the function end, every truncation and a trailing
+word. The driver also scans actual C99 and TypeScript saved images under
+AddressSanitizer and UndefinedBehaviorSanitizer. For each image, the
+independent scanner and the production inspector must count the same
+instructions. The scanner bounds each record before reading or skipping it.
+It checks selected pool and table references and initializer ownership. It
+also requires each function to end exactly at its length. It derives
+operation and type identifiers from the existing definitions. There is no
+second opcode table, alternate image version or runtime translation layer.
+Old images are rebuilt from source.
+
+`python3 tests/zx-image/run.py` feeds the same `reference_mutations` table to
+the production runtime: a `libzx.a` consumer with no compiler, provider
+registry or file loader. It also feeds the table to `ziran-compile inspect`,
+so the independent scanner, runtime and inspector reject identical inputs.
+It loads the reference vector and the documented `(i32, i32) → i32` block,
+`0c 82 01 00` then `52 40 02` and one padding byte, both eagerly and
+resident. It requires the inspector to report that add as `[0, 1] → 2` in
+four bytes and the return as `[2]` in three bytes.
+`inspect_graph` checks every inspected image's byte spans against the wire.
+Each function's `offset` and `size` include its length word, and functions
+tile the function table. Each instruction's `offset` and `size` tile its
+block. Only zero padding follows the last instruction, up to the next
+four-byte boundary. Saved TS and C99 bodies also run on the TypeScript
+consumer; the C99 body also runs on the core runner. `web-contract.ts`
+requires the web header gate to accept only feature word `1` under both
+revisions at a nonzero byte offset. It also requires the browser host cache
+to rebuild after a linked `wire.h` changes.
 
 This is a first independently buildable conformance boundary, not the complete
 ZX verifier or an authorization to execute its output. General non-memory
@@ -33,7 +76,8 @@ scanner and runs revision 1/2 descriptor fixtures under ASan/UBSan. Add
 the production reader. These cover every descriptor tag, text references,
 flags, count overflow, truncation, optional masks at arities 0/1/31/32/33,
 and actual earlier record starts. Export offsets must also name record starts;
-revision 1 permits only `none`. `wire_framing.py` includes these dual-reader checks.
+revision 1 permits only `none`. `wire_framing.py` includes these dual-reader
+checks for every fixture suite below.
 Callable property records use function flag `0x20`, followed by one earlier
 object reference after any optional-parameter mask. Fixtures cover empty and
 populated objects, nested callables, both flag words, every other descriptor
@@ -67,7 +111,8 @@ reader supplies borrowed wire views to production's parameter adapter.
 `python3 tests/zx-image/intrinsic_fixtures.py` checks existing compatibility IDs,
 selectors, exact/minimum arity, operand groups, text and dyn SSA references,
 retired holes, builtin bounds and exact result proofs. Both suites support
-`--production` after the coordinated rebuild. Production consumes the same
+`--production` after the coordinated rebuild; `wire_framing.py` runs both with
+the production inspector. Production consumes the same
 roles, result proofs and builtin declarations; execution-specific checks and
 storage remain in its adapter. The compatibility schema records existing debt;
 adapter extraction may retire entries without reusing their IDs. This does not
@@ -91,9 +136,16 @@ identity or compatibility behavior enters this wire reader.
 The C99 memory consumer exercises allocation, zeroed allocation, resize,
 copy, comparison, fill, free and typed loads/stores. The independent reader
 checks selectors, operand counts and result types against the shared current
-memory schema. Nine mutations (selector, result and count for each operation
-family) must fail in both this reader and the current semantic reader. The
+memory schema. The first load, store and memory instruction start where the
+production inspector also reports that operation. The test then mutates each
+instruction in place, within the inspector's byte span. It sets the selector
+to all ones at the instruction's operand width, changes the header's result
+type to `bool`, and clears the header's width and count codes. All nine
+mutations must fail in both this reader and the current semantic reader. The
 unchanged saved memory body executes on core and the TypeScript consumer.
+`python-strings.py` likewise finds a real guarded-iterator intrinsic through
+the inspector. It rewrites only the selector at that instruction's compact
+width.
 
 `python3 tests/zx-image/memory_operand_fixtures.py` additionally checks declared
 SSA operand types for every load/store kind and memory selector. Addresses
@@ -107,8 +159,8 @@ records are framed as specified; current runtime readers reject nonempty locatio
 tables, so these checks make no execution support claim for them.
 
 The shared `wire.h` header owns the container/type descriptor declarations,
-instruction header helpers, wire opcode/type tables and neutral memory selectors
-and shape rules. It includes only C99 standard headers. The dependency check rejects runtime loading headers,
+`ZX01_FEATURES`, the compact instruction encoder and decoder, wire opcode/type
+tables and neutral memory selectors and shape rules. It includes only C99 standard headers. The dependency check rejects runtime loading headers,
 execution IR metadata and instruction bodies in this consumer's include closure.
 Current `image.h` and `ops01.h` consume the same definitions; the test contains
 no second declaration set.

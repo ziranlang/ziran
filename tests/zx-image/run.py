@@ -2,11 +2,14 @@
 """Current ZX01 conformance through the standalone archive and SDK readers."""
 from pathlib import Path
 import os
-import struct
 import subprocess
 import tempfile
+from ssa_fixtures import block, image as ssa_image, op
+from wire_framing import (FUNCTION, FUNCTION_SIZE, RETURN, inspect_graph,
+                          reference_mutations, reference_vector)
 
 ROOT = Path(__file__).resolve().parents[2]
+COMPILER = ROOT / 'build/ziran-compile'
 
 
 def run(*args):
@@ -39,29 +42,30 @@ def main():
             'tests/zx-image/lua-guest.c', 'src/zx/context.c', *provider,
             'build/libzx.a', '-lm', '-o', guest)
         print(run(guest).strip())
-        # Published minimal-library vector in docs/zx/image.md, written as bytes.
-        words = [0x3130585a, 1, 132, 0, 1, 1, 0x6d, 0,
-                 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
-                 1, 0, 0, 0, 0, 1, 0, 1, 0x52,
-                 0, 0, 0xffffffff, 0xffffffff, 0]
-        # The header size is derived here so accidental edits fail the vector gate.
-        data = struct.pack('<' + 'I' * len(words), *words)
-        assert len(data) == 132
+        # The published reference library, read from docs/zx/image.md.
         image = work / 'minimal.zx'
-        image.write_bytes(data)
+        image.write_bytes(reference_vector())
         run(consumer, image, 'valid')
-        run('build/ziran-compile', 'inspect', image, '--graph')
-        cases = {'magic': (0, b'ZX00'), 'revision': (4, struct.pack('<I', 99)),
-                 'features': (12, struct.pack('<I', 1)),
-                 'length': (8, struct.pack('<I', 136)),
-                 'initializer': (60, struct.pack('<I', 99)),
-                 'instruction': (108, bytes.fromhex('5200ffff'))}
-        for name, (offset, replacement) in cases.items():
+        [function] = inspect_graph(COMPILER, image)['functions']
+        assert (function['offset'], function['size']) == (FUNCTION, FUNCTION_SIZE), function
+        assert function['blocks'] == [{'parameters': [], 'instructions': [
+            {'offset': RETURN, 'size': 2, 'opcode': 82, 'op': 'return',
+             'type': 'void', 'operands': []}]}], function
+        # The documented (i32, i32) -> i32 block: `0c 82 01 00`, `52 40 02`, one pad byte.
+        add = work / 'add.zx'
+        add.write_bytes(ssa_image([block([4, 4], op(12, 4, 0, 1), op(82, 0, 2))], [4, 4]))
+        run(consumer, add, 'valid')
+        instructions = inspect_graph(COMPILER, add)['functions'][1]['blocks'][0]['instructions']
+        assert [(i['op'], i['size'], i['operands'], i.get('result')) for i in instructions] == [
+            ('add', 4, [0, 1], 2), ('return', 3, [2], None)], instructions
+        assert add.read_bytes()[instructions[0]['offset']:][:8] == bytes.fromhex('0c820100 52400200')
+        malformed = list(reference_mutations(image.read_bytes()))
+        for name, data in malformed:
             bad = work / (name + '.zx')
-            bad.write_bytes(data[:offset] + replacement + data[offset + 4:])
+            bad.write_bytes(data)
             run(consumer, bad, 'invalid')
-            result = subprocess.run(['build/ziran-compile', 'inspect', str(bad)],
-                                    cwd=ROOT, capture_output=True)
+            result = subprocess.run([COMPILER, 'inspect', bad],
+                                    cwd=ROOT, capture_output=True, text=True)
             assert result.returncode != 0, name
         sources = {
             'ts': 'export function probe(): number { let n = 1; for (let i = 0; i < 7; i++) n += 6; return n; }',
@@ -71,14 +75,19 @@ def main():
             source = work / ('program.' + language)
             source.write_text(text)
             image = work / (language + '.zx')
-            run('build/ziran-compile', 'build', source, '-o', image)
+            run(COMPILER, 'build', source, '-o', image)
             run(consumer, image, 'valid', *(['probe'] if language == 'ts' else []))
-            run('build/ziran-compile', 'inspect', image, '--graph')
+            inspect_graph(COMPILER, image)
             if language == 'c':
                 run('build/zx-core', image)
         print(run('node', '--experimental-transform-types',
                   'tests/zx-image/portable.ts', work / 'ts.zx', work / 'c.zx').strip())
-        print('PASS ZX01: vector, six malformed images, TS/C99 bodies, eager/resident ownership; standalone archive, inspector and core runner')
+        # The web header gate and its linked-header host cache use the same feature word.
+        print(run('node', '--experimental-transform-types',
+                  'tests/zx-image/web-contract.ts').strip())
+        print(f'PASS compact ZX01: reference vector and add block, {len(malformed)} malformed images '
+              'rejected by runtime and inspector, inspector byte spans, TS/C99 bodies, '
+              'eager/resident ownership; standalone archive, inspector and core runner')
 
 
 if __name__ == '__main__':

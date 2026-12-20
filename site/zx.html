@@ -5,10 +5,10 @@
   <meta name="description" content="The ZX01 portable image: file layout, table references, execution model, instruction set and targets, generated from the compiler's own output.">
   <title>ZX01 specification · Ziran</title><link rel="canonical" href="https://ziran-lang.org/zx">
   <link rel="icon" href="assets/logo-capybara.png" type="image/png">
-  <script src="assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="assets/header.css?v=a26bb50647ca">
-  <link rel="stylesheet" href="styles.css?v=f747ff90f05d"><link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24">
-  <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
-  <link rel="stylesheet" href="assets/zx01.css?v=e5a9b9b822d3"><script defer src="assets/zx01.js?v=49531dcee9e3"></script>
+  <script src="assets/header.js"></script><link rel="stylesheet" href="assets/header.css">
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="assets/syntax.css">
+  <script defer data-manual src="assets/syntax.js"></script>
+  <link rel="stylesheet" href="assets/zx01.css"><script defer src="assets/zx01.js"></script>
 </head>
 <body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
   <div class="site-header-inner">
@@ -98,6 +98,15 @@
       <p id="zx-hint"></p>
       <div class="zx-controls"><a download href="zx01-specification.pdf">Save PDF</a><button type="button">Print</button></div>
     </div>
+    <section id="zx-booklet-parts" aria-labelledby="zx-parts-title" hidden>
+      <h3 id="zx-parts-title">Download separate PDFs</h3>
+      <div class="zx-parts-links">
+        <a download href="zx01-booklet-cover.pdf">Cover<small>Both sides</small></a>
+        <a download href="zx01-booklet-fronts.pdf">Fronts<small>Inside sheets</small></a>
+        <a download href="zx01-booklet-backs.pdf">Backs<small>Inside sheets</small></a>
+      </div>
+      <p>Use the cover for the outer sheet. Match page 1 of Fronts with page 1 of Backs, then pair the rest in order. Turn each sheet on the short edge.</p>
+    </section>
     <div class="zx-preview">
       <img alt="">
       <div><button type="button" aria-label="Previous preview">←</button><output></output><button type="button" aria-label="Next preview">→</button></div>
@@ -110,7 +119,7 @@
     <nav class="zx-route" aria-label="Explore ZX"><a href="#walk">Read the bytes</a>
     <a href="#guide">Picture guide</a><a href="#image">Format rules</a>
     <a href="#reference">Reference</a><a href="#layout">SDK examples</a></nav>
-    <p class="zx01-pdf-hint"><a href="https://git.waozi.xyz/ziran/zx-spec/src/commit/af70291272cfa504667da445915421fb09fe11e1">ziran/zx-spec · af70291272cf</a></p>
+    <p class="zx01-pdf-hint"><a href="https://git.waozi.xyz/ziran/zx-spec/src/commit/83998594d2674dc677cbd53ce321ab65d6b2507f">ziran/zx-spec · 83998594d267</a></p>
   </div>
 <details class="zx-index"><summary>Find a definition</summary><input type="search" aria-label="Search the specification" placeholder="Try padding or signature"><p role="status"></p><nav class="zx-contents" aria-label="Specification sections"><a class="level-1" href="#guide-open-a-zx01-file-one-step-at-a-time">Open a ZX01 file, one step at a time</a><a class="level-2" href="#guide-your-first-file">Your first file</a><a class="level-2" href="#guide-a-word-is-four-bytes">A word is four bytes</a><a class="level-2" href="#guide-walk-through-the-whole-box">Walk through the whole box</a><a class="level-2" href="#guide-how-an-instruction-fits-together">How an instruction fits together</a><a class="level-2" href="#guide-try-a-tiny-calculation">Try a tiny calculation</a><a class="level-2" href="#guide-follow-a-path-through-blocks">Follow a path through blocks</a><a class="level-2" href="#guide-names-types-and-host-connections">Names, types and host connections</a><a class="level-2" href="#guide-why-does-the-same-name-keep-coming-back">Why does the same name keep coming back?</a><a class="level-2" href="#guide-when-a-file-is-wrong">When a file is wrong</a><a class="level-2" href="#guide-small-glossary">Small glossary</a><a class="level-2" href="#guide-choose-your-next-page">Choose your next page</a><a class="level-1" href="#image-zx-portable-image-and-instruction-set">ZX portable image and instruction set</a><a class="level-2" href="#image-encoding">Encoding</a><a class="level-2" href="#image-types-storage-and-control-flow">Types, storage and control flow</a><a class="level-3" href="#image-core-operations">Core operations</a><a class="level-3" href="#image-terminators">Terminators</a><a class="level-3" href="#image-numeric-and-memory-rules">Numeric and memory rules</a><a class="level-3" href="#image-effects-and-code-motion">Effects and code motion</a><a class="level-2" href="#image-current-compatibility-operations-and-extraction-debt">Current compatibility operations and extraction debt</a><a class="level-2" href="#image-current-reader-profile">Current reader profile</a><a class="level-2" href="#image-verification-and-errors">Verification and errors</a><a class="level-2" href="#image-exact-intrinsic-result-types">Exact intrinsic result types</a><a class="level-2" href="#image-reference-vector">Reference vector</a><a class="level-1" href="#reference-zx01-reader-reference">ZX01 reader reference</a><a class="level-2" href="#reference-opcode-index">Opcode index</a><a class="level-2" href="#reference-compatibility-frame-index">Compatibility frame index</a><a class="level-2" href="#reference-rejection-diagnostics">Rejection diagnostics</a><a class="level-2" href="#reference-exact-reader-algorithms">Exact reader algorithms</a><a class="level-3" href="#reference-builtin_idsh">builtin_ids.h</a><a class="level-3" href="#reference-capabilitiesh">capabilities.h</a><a class="level-3" href="#reference-descriptorsh">descriptors.h</a><a class="level-3" href="#reference-intrinsics01h">intrinsics01.h</a><a class="level-3" href="#reference-signaturesh">signatures.h</a><a class="level-3" href="#reference-ssah">ssa.h</a><a class="level-3" href="#reference-wireh">wire.h</a><a class="level-3" href="#reference-wire-framingc">wire-framing.c</a><a class="level-1" href="#audit-zx01-completeness-and-evidence">ZX01 completeness and evidence</a><a class="level-2" href="#audit-one-authority-for-each-fact">One authority for each fact</a><a class="level-2" href="#audit-findings-reconciled-in-this-milestone">Findings reconciled in this milestone</a><a class="level-2" href="#audit-remaining-implementation-gaps">Remaining implementation gaps</a><a class="level-2" href="#audit-repeatable-evidence">Repeatable evidence</a><a class="level-1" href="#integration-reader-source-and-verification-contract">Reader source and verification contract</a><a class="level-2" href="#integration-stable-inputs">Stable inputs</a><a class="level-2" href="#integration-markdown-and-assets">Markdown and assets</a><a class="level-2" href="#integration-reproduce-and-verify">Reproduce and verify</a><a class="level-2" href="#integration-authoring-boundary">Authoring boundary</a><a class="level-1" href="#library-layout-every-word-in-the-first-library">Every word in the first library</a></nav></details><div id="walk"><h2>Read a tiny program</h2>
           <p>Each pair of digits is one byte. Start at zero. Pick a box to see what the computer finds.</p>
@@ -1331,8 +1340,12 @@ lists. This list describes the current semantic operation space.</p>
 </tr>
 </tbody>
 </table></div>
-<p>The current portable builtin table has 227 slots (<code>0..226</code>); reserved slots
-remain rejected. Builtin <code>197</code> is the private ordered-map protocol, with two
+<p>The portable builtin table has 227 slots (<code>0..226</code>). Readers reject retired
+slots <code>23</code>, <code>24</code>, <code>139</code>, <code>140</code> and <code>141</code>. The last three formerly selected
+<code>Object.fromEntries</code>, <code>Object.is</code> and <code>Object.hasOwn</code>, respectively. Rebuild
+images that use them with the ECMAScript adapter. The surrounding IDs stay
+fixed at <code>138</code> for <code>Object.entries</code> and <code>142</code> for <code>Object.groupBy</code>.</p>
+<p>Builtin <code>197</code> is the private ordered-map protocol, with two
 arguments: an integer operation and a plain payload array. Both the native and
 portable readers use this same table boundary. C99 reaches it through
 <code>__zxv_mapping</code>; no legacy builtin mapping is accepted.</p>
@@ -1430,7 +1443,7 @@ spread-object groups have three; call-spread has a callee then two-input groups;
 method-spread has callee and text name then two-input groups. VARARGS ID 44 has
 one immediate mode and dyn result; this reader imposes no mode range. It does
 not establish language-level meaning. BUILTIN accepts IDs below
-ZX_BUILTIN_COUNT except retired holes 23 and 24. Full numeric declarations and
+<code>ZX_BUILTIN_COUNT</code> except <code>23</code>, <code>24</code> and <code>139</code> through <code>141</code>. Full numeric declarations and
 all frame predicates are included in <a href="#reference-exact-reader-algorithms">the exact algorithms</a>.</p>
 <h3 id="image-verification-and-errors">Verification and errors<a aria-label="Link to Verification and errors" href="#image-verification-and-errors">#</a></h3>
 <ol>
@@ -2328,6 +2341,8 @@ See <a href="#audit">verification scope and completeness</a> before interpreting
 <pre><code class="language-c">#ifndef ZIRAN_ZX_BUILTIN_IDS_H
 #define ZIRAN_ZX_BUILTIN_IDS_H
 
+#include &lt;stdint.h&gt;
+
 /* Exact current builtin IDs extracted from runtime.h. Existing
  * compatibility debt, not new neutral operations. Preserve retired holes
  * when adapters remove entries; do not renumber remaining IDs. */
@@ -2448,10 +2463,8 @@ enum {
   ZX_BUILTIN_OBJECT_VALUES,
   ZX_BUILTIN_OBJECT_NAMES,
   ZX_BUILTIN_OBJECT_ENTRIES,
-  ZX_BUILTIN_OBJECT_FROM_ENTRIES,
-  ZX_BUILTIN_OBJECT_IS,
-  ZX_BUILTIN_OBJECT_HAS_OWN,
-  ZX_BUILTIN_OBJECT_GROUP_BY,
+  /* Retired slots 139 through 141 stay unassigned. */
+  ZX_BUILTIN_OBJECT_GROUP_BY = 142,
   ZX_BUILTIN_OBJECT_ASSIGN,
   ZX_BUILTIN_OBJECT,
   ZX_BUILTIN_OBJECT_DESCRIPTOR,
@@ -2543,6 +2556,11 @@ enum {
   ZX_BUILTIN_AS_LITERAL_BYTES,
   ZX_BUILTIN_COUNT
 };
+
+/* Table capacity includes holes. Check before decoding or dispatching a slot. */
+static inline int zx_wire_builtin_valid(uint32_t id) {
+  return id &lt; ZX_BUILTIN_COUNT &amp;&amp; id != 23 &amp;&amp; id != 24 &amp;&amp; (id &lt; 139 || id &gt; 141);
+}
 
 #endif
 </code></pre>
@@ -2984,7 +3002,7 @@ static inline int zx_wire_intrinsic_shape(ZxWireIntrinsic schema, uint32_t count
   case ZX01_COMPAT_GUARDED:
     return count == zx_wire_guard_count(selector);
   case ZX01_COMPAT_BUILTIN:
-    return selector &lt; ZX_BUILTIN_COUNT &amp;&amp; selector != 23 &amp;&amp; selector != 24;
+    return zx_wire_builtin_valid(selector);
   case ZX01_COMPAT_OBJECT:
   case ZX01_COMPAT_SPREAD_ARRAY:
     return (count - 1) % 2 == 0;
@@ -4630,4 +4648,4 @@ entry 4 with result type <code>text</code>.</figcaption></figure></section><sect
   </nav></footer>
 </body>
 </html>
-<!-- print-input 74299a169170dd2998a5ce9f43f5d8f069e0fe6cde26e38789270b2f02afe69d outputs 689c589f246705a72e0e5939c3f221e00b0939a0a85fffabfb85e16b9ef8d3a9 -->
+<!-- print-input 7008075aa15c9ae4a8b2b4f7810413ecc6cb62711ea342737783a6c5c43edc13 outputs de3be9a594792885767f5cfe146431a7e30301516585785a34927314f0457050 -->

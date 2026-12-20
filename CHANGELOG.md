@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Offer separate cover, front and back PDFs in the ZX01 booklet print dialog.
+  Keep all three in the same sheet order as the full A5 booklet and provide a
+  reusable page selection helper in the print module.
+
 - Publish the portable JavaScript Math and Object adapters as an explicit SDK package. Preserve compiler-defined namespace order, reject retired Object selectors across readers, and share typed numeric primitives across native and web execution. Add six-frontend examples and saved-image adapter, realm, linkage and numerical checks; retain the outstanding runtime policy debt. Integrate the Java frontend parser archive in the native compiler build.
 
 - Remove the unused legacy Shovey download from the public website.

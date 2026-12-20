@@ -362,20 +362,27 @@
   // print.ts
   var dialog = document.querySelector("#zx-print-dialog");
   var preview = dialog.querySelector("img");
-  var link = dialog.querySelector("a");
+  var link = dialog.querySelector(".zx-controls a");
+  var parts = dialog.querySelector("#zx-booklet-parts");
   var [previous, following] = dialog.querySelectorAll(".zx-preview button");
   var index = 1;
   function updatePreview() {
     const choice = dialog.querySelector("input:checked");
     const booklet = choice.value === "booklet";
     const count = Number(choice.dataset.pages);
+    parts.hidden = !booklet;
     link.href = `zx01-${choice.value}.pdf`;
+    link.textContent = booklet ? "Save full PDF" : "Save PDF";
     preview.src = `assets/zx-spec/${choice.value}-${index}.jpg`;
     preview.alt = booklet ? `Printed side ${index}` : `Page ${index}`;
     dialog.querySelector("output").textContent = `${preview.alt} of ${count}`;
     dialog.querySelector("#zx-hint").textContent = booklet ? "Print at actual size on both sides. Flip on the short edge, stack the sheets and fold down the middle." : "One page per side. Choose " + (choice.value === "a5" ? "A5" : "A4") + " paper and portrait orientation.";
     if (booklet) {
       const map = JSON.parse(choice.dataset.map);
+      const inside = map.sheets - 1;
+      for (const caption of parts.querySelectorAll("a:not(:first-child) small")) {
+        caption.textContent = `${inside} inside ${inside === 1 ? "sheet" : "sheets"}`;
+      }
       const side = index % 2 ? "Front" : "Back";
       const pages = map.sides[index - 1].map((page) => page ?? "blank");
       preview.alt = `${side} \xB7 Left ${pages[0]}, right ${pages[1]}`;

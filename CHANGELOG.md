@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve validated typed operands when importing saved images, and carry
+  declared C export signatures into TypeScript source imports. Honor explicit
+  public names on C enum literals when generating descriptors and bindings.
+
 - Pass swipes from focused Android fields to their scrolling parent at the
   field edge. Measure styled input with the same fonts used for drawing.
 

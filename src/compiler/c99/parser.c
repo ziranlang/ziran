@@ -447,6 +447,7 @@ static CType *enum_specifier(C99 *c) {
         c99_error(c, c->line, c->file, "enumerator name expected");
       }
       const char *name = c->tokens[c->at].text;
+      size_t line = c->tokens[c->at].line;
       c->at++;
       if (accept(c, '=')) {
         value = const_int(c, constant_expression(c));
@@ -454,7 +455,7 @@ static CType *enum_specifier(C99 *c) {
       CVar *constant = declare(c, name, c99_int_type(C_INT), 4);
       constant->enum_value = value;
       CEnumerator *member = node_memory(c, sizeof *member);
-      *member = (CEnumerator){name, value, enumeration->members};
+      *member = (CEnumerator){name, value, enumeration->members, line};
       enumeration->members = member;
       enumeration->count++;
       value++;

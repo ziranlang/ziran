@@ -953,11 +953,27 @@ static char *declared_types_text(Frontend *f, SourceModule *m, C99 *c) {
   uint32_t root_count = 0;
   /* Snapshot the declared roots before finish frees the capture map. */
   uint32_t *roots = type_records_declared(records, &root_count);
+  ZxModule public = {0};
+  for (CExport *e = c->exports; e; e = e->next) {
+    uint32_t descriptor = type_records_signature(records, e->name);
+    if (descriptor == UINT32_MAX) {
+      continue;
+    }
+    public.exports =
+        grow(public.exports, public.export_count + 1, sizeof *public.exports);
+    public.exports[public.export_count++] = (ZxExport){
+        .name = frontend_string(f, e->name, strlen(e->name)), .descriptor = descriptor};
+  }
   type_records_finish(records);
-  if (!root_count) {
+  if (!root_count && !public.export_count) {
     free(roots);
     return NULL;
   }
+  /* Project this module's descriptors before its exports join the live root. */
+  ZxRuntime view = {.program = runtime->program};
+  view.program.modules = &public;
+  view.program.module_count = 1;
+  view.program.root = 0;
   char *text = NULL;
   size_t length = 0;
   FILE *out;
@@ -966,14 +982,14 @@ static char *declared_types_text(Frontend *f, SourceModule *m, C99 *c) {
   if (!out) {
     zx_error("cannot format the module's declared public types");
   }
-  type_views_ts_roots(runtime, out, roots, root_count);
+  type_views_ts_roots(&view, out, roots, root_count);
   fclose(out);
 #else
   out = tmpfile();
   if (!out) {
     zx_error("cannot format the module's declared public types");
   }
-  type_views_ts_roots(runtime, out, roots, root_count);
+  type_views_ts_roots(&view, out, roots, root_count);
   long size = ftell(out);
   if (size < 0) {
     zx_error("cannot size the module's declared public types");
@@ -987,6 +1003,7 @@ static char *declared_types_text(Frontend *f, SourceModule *m, C99 *c) {
   text[length] = 0;
   fclose(out);
 #endif
+  free(public.exports);
   free(roots);
   return text;
 }

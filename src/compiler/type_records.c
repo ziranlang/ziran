@@ -1600,6 +1600,10 @@ static uint32_t cdecl_enum(CDecl *d, CType *t, const char *name) {
         lit = it->name + n + 1;
       }
     }
+    const char *declared = cdecl_annotation_name(d, it->line);
+    if (declared) {
+      lit = declared;
+    }
     members[count++] = decl_literal(&d->shim, 3, lit);
   }
   {

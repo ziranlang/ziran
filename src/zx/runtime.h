@@ -213,6 +213,8 @@ struct ZxFunction {
   unsigned char result;
   /* Decoded operands may share the allocation that owns code. */
   unsigned char packed_operands;
+  /* Instructions came from a validated portable typed graph. */
+  unsigned char decoded;
   unsigned char *parameters;
   /* A decoded function whose every value is a bool, integer or float keeps
      its portable parameter types, its result type and then the result type

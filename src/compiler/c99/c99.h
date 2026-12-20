@@ -45,6 +45,7 @@ struct CEnumerator {
   const char *name;
   long long value;
   CEnumerator *next;
+  size_t line;
 };
 
 struct CEnum {

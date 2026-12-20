@@ -443,6 +443,13 @@ static uint32_t read_typed(Lower *l, uint32_t reg, uint32_t type) {
     if (has_bits(x)) {
       return word_bits(l, x);
     }
+    if (l->fn->decoded) {
+      /* The validating reader checked this decoded operand as i32. Its
+       * dynamic spill holds the exact unsigned Number of those bits. */
+      uint32_t boxed = read_value(l, reg);
+      uint32_t number = EMIT(UNBOX, F64, boxed);
+      return EMIT(CONVERT, I32, 6, number);
+    }
   }
   {
     char name[64] = {0};
@@ -543,7 +550,7 @@ static uint32_t defined_type(const Lower *l, const ZxInstruction *op,
     return result;
   }
   case ZX_OP_TYPED_SELECT:
-    return state[a[2]];
+    return state[a[2]] == state[a[3]] ? state[a[2]] : ZX01_DYN;
   case ZX_OP_MOVE:
     return state[a[1]];
   case ZX_OP_LOCAL_GET:
@@ -1161,11 +1168,19 @@ static uint32_t direct_call(Lower *l, uint32_t id, const ZxInstruction *call) {
   for (uint32_t k = 0; k < target->arity; k++) {
     uint32_t type = parameter(target, k);
     uint32_t reg = call->args[k + 2];
+    /* A validated decoded DIRECT can carry its Number through a dynamic
+     * spill. Restore the target's f64 with the explicit unbox below. A
+     * source closure-call optimization still requires a numeric proof. */
     if (typed_parameter(target, k)
-            ? l->typed[reg] != type && !(type == ZX01_I32 && word_proven(l, reg))
+            ? l->typed[reg] != type &&
+                  !(type == ZX01_I32 &&
+                    (word_proven(l, reg) ||
+                     (call->op == ZX_OP_DIRECT && l->fn->decoded && !l->typed[reg])))
             : type != ZX01_DYN && (type != ZX01_F64 || !l->numbers[reg]) &&
                   value_type(l, l->value[reg]) != type &&
-                  !(type == ZX01_F64 && number_source(l, reg))) {
+                  !(type == ZX01_F64 &&
+                    (number_source(l, reg) ||
+                     (call->op == ZX_OP_DIRECT && !l->typed[reg])))) {
       return NONE;
     }
   }
@@ -1720,8 +1735,13 @@ static void lower_function(Lower *l) {
     }
     case ZX_OP_TYPED_SELECT: {
       uint32_t type = l->typed[a[2]];
-      if (!type) {
-        zx_error("ZX01 select of an untyped register");
+      if (!type || type != l->typed[a[3]]) {
+        /* Decoded Number and boolean values may live in dynamic spills.
+         * Select those aliases without inventing a raw operand type. */
+        uint32_t words[3] = {read_typed(l, a[1], ZX01_BOOL), read_value(l, a[2]),
+                             read_value(l, a[3])};
+        v = instruction(l, ZX01_SELECT, ZX01_DYN, 3, words);
+        break;
       }
       uint32_t words[3] = {read_typed(l, a[1], ZX01_BOOL), read_typed(l, a[2], type),
                            read_typed(l, a[3], type)};

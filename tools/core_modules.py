@@ -4,6 +4,7 @@ from graphlib import CycleError, TopologicalSorter
 from hashlib import sha256
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -63,12 +64,28 @@ def source_files(paths):
 
 
 def sources(folder, revision=None):
+    git = ['git', '-C', folder, '--git-dir=.git', '--work-tree=.']
+    checkout = (folder / '.git').exists()
+    if not checkout:
+        # Unpacked source distributions have no index. Inside an SDK checkout,
+        # a missing module must not silently resolve to the parent repository.
+        if (revision is not None or not (folder / 'zx-package.json').is_file()
+                or any((parent / '.git').exists() for parent in folder.resolve().parents)):
+            raise ValueError(f'Missing module checkout: {folder}')
     if revision is None:
-        for path in source_files(p.relative_to(folder) for p in folder.rglob('*')):
-            yield folder / path, (folder / path).read_text()
+        if checkout:
+            files = subprocess.check_output([*git, 'ls-files', '-z', '--cached', '--others',
+                                             '--exclude-standard', '--deduplicate'])
+            paths = (Path(os.fsdecode(name)) for name in files.split(b'\0') if name)
+        else:
+            paths = (p.relative_to(folder) for p in folder.rglob('*'))
+        for path in source_files(paths):
+            # The index still lists tracked files deleted in the working tree.
+            source = folder / path
+            if source.is_file():
+                yield source, source.read_text()
         return
     # Site generation reads the selected SDK revision without changing a module checkout.
-    git = ['git', '-C', folder]
     files = subprocess.check_output([*git, 'ls-tree', '-r', '--name-only', revision], text=True)
     paths = list(source_files(map(Path, files.splitlines())))
     requests = ''.join(f'{revision}:{path}\n' for path in paths).encode()

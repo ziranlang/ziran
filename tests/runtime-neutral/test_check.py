@@ -76,14 +76,24 @@ class PolicyGateTests(unittest.TestCase):
         rules = {key[0] for key in self.scan()}
         self.assertTrue({"compatibility-selector", "frontend-dispatch", "prototype-policy", "web-math-dispatch"} <= rules)
 
-    def test_retired_conversion_guards_are_observable(self):
-        for name in ("INT", "FLOAT", "ABS", "MEMBER", "RANGE_LIST", "RANGE_SUM", "TEXT", "TEXT_CHAIN"):
+    def test_retired_guards_are_observable(self):
+        for name in ("INT", "FLOAT", "ABS", "MEMBER", "POSITIONAL", "LENGTH", "RANGE_LIST", "RANGE_SUM", "TEXT", "TEXT_CHAIN"):
             with self.subTest(name=name):
                 self.source("src/zx/guard.h", f"case ZX_GUARD_{name}: break;\n")
                 self.source("src/platform/web/runtime.ts", f"case GUARD.{name}: break;\n")
                 hits = self.scan()
                 self.assertEqual(sum(hits.values()), 2)
                 self.assertEqual({key[0] for key in hits}, {"compatibility-selector"})
+                self.assertFalse(POLICY.result(hits, Counter(), False)[0])
+
+    def test_trace_cannot_restore_binding_or_length_shortcuts(self):
+        for name in ("zx_rest_binder", "zx_trace_binder_target", "zx_exact_positional",
+                     "zx_analyze_pack", "zx_run_pack", "zx_bound_binding", "zx_bound_numbers",
+                     "zx_plain_length", "zx_trace_plan_length", "ZX_TRACE_INDEX_LENGTH"):
+            with self.subTest(name=name):
+                self.source("src/zx/trace.h", f"return {name};\n")
+                hits = self.scan()
+                self.assertEqual({key[0] for key in hits}, {"binding-and-length-policy"})
                 self.assertFalse(POLICY.result(hits, Counter(), False)[0])
 
     def test_neutral_call_does_not_hide_conversion_hooks(self):

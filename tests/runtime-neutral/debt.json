@@ -173,20 +173,6 @@
     },
     {
       "rule": "compatibility-selector",
-      "path": "src/zx/guard_ids.h",
-      "statements": {
-        "c08116222f73dccd07313a86788921e834087bbe15aa90ac20dce921267daf02": 1
-      }
-    },
-    {
-      "rule": "compatibility-selector",
-      "path": "src/zx/guarded.h",
-      "statements": {
-        "3024a6c2ec9c99b8d35e932ce87e5742cf19ba4adf08de9203293afd6e3bfe12": 1
-      }
-    },
-    {
-      "rule": "compatibility-selector",
       "path": "src/zx/instructions.def",
       "statements": {
         "2cb34e2920da1ca7778262c13ed1dc2f4cc75ab937dabe29fb854a65e8da3289": 1,
@@ -232,7 +218,6 @@
       "rule": "compatibility-selector",
       "path": "src/zx/packed_leaf.h",
       "statements": {
-        "3ce0937053886cbc4d8306c9538349213c6a62677fbad4f44c1c4d7d66aaa1c1": 1,
         "795c6b1165c6c61a3032a2779fc45189a36e3fc8447a697e51fe985e295ba492": 1
       }
     },
@@ -248,7 +233,6 @@
         "709ba37bee2bfb8fe470d0c5fa22ec7f04a0e6a925b8c65c2c254c917ff76328": 1,
         "904e84d30bc445d212bdb9cf7792502f8dce5a576f72e680582e04f6a29c20db": 1,
         "accd95bd2d952f8eb3697dd1687013356af1a5e85cb88e6dea78332d894fedb5": 1,
-        "d491dc89be0154f4853ceb2f44afa089d37aeb08e23c382200288c747d8a4b24": 1,
         "f22b9b76acf814bfe2883989a6bfbd488a8b69a9a6d8739fa2c79eeb3ab777cf": 2
       }
     },
@@ -270,7 +254,6 @@
         "709ba37bee2bfb8fe470d0c5fa22ec7f04a0e6a925b8c65c2c254c917ff76328": 2,
         "795c6b1165c6c61a3032a2779fc45189a36e3fc8447a697e51fe985e295ba492": 1,
         "831f94cdd0d0e3d6654a51f509b5ce88e28fd5f56612116a4b1a5b94e53e51f0": 1,
-        "98048a8f3921a3ee96f50d42073c605b5a1824b11c361546417ff63c9ec06d06": 1,
         "db6d39446221b82fa86f1ce09f4e3c041d110d276beca70b02ce924fb3ebd180": 1,
         "f16790417fb9ef7bf445a689ac886bff6ebf88624041948df6adc5556a705b95": 1
       }
@@ -793,7 +776,6 @@
       "path": "src/zx/guarded.h",
       "statements": {
         "14ac1146a00ebe3eb8397a8cf515de6dfff57eef625a4d57d2b4ab3fcec2d334": 2,
-        "23efe5fdc51d22d1ac4da8e4a4aaa67f26d4f31681c087d8802e6aaebe9c3c2a": 1,
         "2c44e5233371158f5543618fb22a00836669357b83e2b4163f4fd2cd4ddd870d": 1,
         "2e5419959045bcd1d3f5ee59ace5aecd04e0cdc6a42f6e6205975312fe47aeae": 1,
         "4112710afa5b74bc9acc1b9faa352b2b0b0cd341e0d42c385bac36df32a7968d": 1,
@@ -2806,10 +2788,8 @@
       "rule": "object-policy",
       "path": "src/zx/guarded.h",
       "statements": {
-        "06bcc84c411b27f3acfdd3a7274e6aed655265046162d958796c0c3ee19ede40": 1,
         "348c789be520d48ef07ab274a23f91a2bb50ab7e401c49db2158b3b41c078c01": 1,
         "64fc4094667464c9f45ea46740f3e7c1a58af4276190d1f716a6e97c349f0849": 1,
-        "b6ed05cf0f35e04644bfe7a593f5e1dca87f429d181d6c06e16d20fb22be002f": 1,
         "d224f025772f862ff604d98715edeec1cf956821c4d0a58c27f9b63fa4b3bd63": 1,
         "dfd279a8cb7017541a950125396f7d7620f7af126f4ca18c7aae20f65e5a4f13": 1,
         "e1c0517a0b9d23fc38ce46282a7bb5bde7d05321d397c70c212ecbe27d7f38b7": 1
@@ -2944,13 +2924,6 @@
       "path": "src/zx/native_abi.h",
       "statements": {
         "e8550035ec29c9fb5420264075e8aeedc52e53fedecd0a332b4be1dc038ddff4": 1
-      }
-    },
-    {
-      "rule": "object-policy",
-      "path": "src/zx/packed_leaf.h",
-      "statements": {
-        "263fdc9abe55910d20764dce378b0e93af8269ac08173325d3238e5d589fc77c": 1
       }
     },
     {

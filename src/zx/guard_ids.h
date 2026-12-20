@@ -20,15 +20,15 @@ enum {
   ZX_GUARD_GE,
   ZX_GUARD_TRUTH,
   ZX_GUARD_INDEX,
-  ZX_GUARD_POSITIONAL,
-  ZX_GUARD_STORE,
+  /* 14 was positional binding. */
+  ZX_GUARD_STORE = 15,
   ZX_GUARD_APPEND,
   ZX_GUARD_ITER_VALUE,
   /* 18 and 23 are retired range selectors. */
   ZX_GUARD_SUM = 19,
   ZX_GUARD_MIN,
   ZX_GUARD_MAX,
-  ZX_GUARD_LENGTH,
+  /* 22 was polymorphic length. */
   ZX_GUARD_MAP_GET = 24,
   ZX_GUARD_MAP_GET_DEFAULT,
   /* 26..29 are retired Python method/conversion selectors. */

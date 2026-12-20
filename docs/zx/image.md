@@ -321,13 +321,13 @@ count gives an empty list. Both create a fresh outer list, preserve each element
 by reference and require a representable length and ordinary built-in behavior.
 The list guard declines holes, extra properties and observable prototype hooks.
 Selector `12` tests a single number
-or Boolean for truth. Selector `13` reads a present dense array element at an
-integer index, counting negative indices from the end, or reads an existing
-Map key. Selector `14` takes a private argument array, names, positional-only
-count, positional count, defaults and two rest flags. It reuses an exact
-positional array when no defaults, keyword access or rest packing are needed.
+or Boolean for truth. Selector `13` reads a present dense array element at a
+nonnegative integer index or reads an existing Map key. Selector `14` is
+reserved and rejected. The frontend binds positional and named arguments.
 Selector `15` takes receiver, key and value and stores into an existing plain
-array slot or a Map, returning undefined. Selector `16` takes a plain array,
+array slot at a nonnegative integer index or a Map, returning undefined.
+Negative array indices on reads and writes go to the supplied operation.
+Selector `16` takes a plain array,
 the string `append` and one element. It appends the element and returns null.
 Stores and appends are effects and cannot be replayed. If a guard in `0..16` fails,
 call the supplied language operation with all original arguments. This call
@@ -348,12 +348,10 @@ Selectors `19..21` consume a plain array with no custom properties or
 prototype. `19` takes an array and numeric initial value (undefined means
 zero). Add numeric elements in order, with the same widening check as `0`.
 `20` and `21` take one nonempty array of finite numbers and select the minimum
-and maximum respectively. Equal values select the later operand. `22` takes
-one value and returns the length of a plain array, the Unicode code point
-count of a string, or the live entry count of a plain Map or Set. Count a
-paired UTF-16 surrogate once and an unpaired unit once. An invalid element,
+and maximum respectively. Equal values select the later operand. An invalid element,
 widening result or unproven layout calls the original operation once with its
-original arguments.
+original arguments. Selector `22` is reserved and rejected. The frontend
+selects the length operation for each kind of value.
 
 Selectors `24` and `25` take a Map, the string `get` and a key. `25` also
 takes a default evaluated before the lookup. For a plain Map, return the

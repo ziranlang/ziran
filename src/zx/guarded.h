@@ -122,9 +122,6 @@ ZX_TRACE_INLINE int zx_guard_number(unsigned op, double x, double y, double *val
 }
 
 static inline ZxValue *zx_guard_element(const ZxHeap *h, double x) {
-  if (x < 0) {
-    x += h->length;
-  }
   if (!h->data && !h->array_prototype && x >= 0 && x < h->length && (size_t)x == x &&
       h->items[(size_t)x].type != ZX_VOID) {
     return h->items + (size_t)x;
@@ -183,9 +180,7 @@ ZX_TRACE_INLINE int zx_trace_read_byte(const ZxTraceBytes *bytes, double index,
   return 1;
 }
 
-int zx_collection_size(ZxValue, double *);
 ZxValue *zx_plain_field(ZxValue, ZxValue);
-int zx_default_prepend(ZxRuntime *, ZxValue);
 
 /* A full size_t count of signed 53-bit terms fits in these two limbs.
    Use unsigned arithmetic for both the carry and sign extension. */
@@ -263,109 +258,23 @@ static inline int zx_trace_cells(const ZxFrame *frame, unsigned mask, ZxValue **
   return 1;
 }
 
-int zx_numeric_binding(ZxRuntime *, unsigned, unsigned, unsigned, uint64_t);
-int zx_call_binding(ZxRuntime *, ZxValue, ZxValue, unsigned, unsigned, unsigned);
-int zx_bound_binding(ZxRuntime *, ZxValue, unsigned, unsigned, unsigned, uint64_t,
-                     unsigned, unsigned, unsigned);
+int zx_call_binding(ZxRuntime *, ZxValue, unsigned, unsigned, unsigned);
 
-/* The wrapper has already made a private argument vector. When its elements
-   match the fixed slots, the binder can give that vector directly to the
-   function body. Objects in the final slot may have a keyword accessor. */
-static inline int zx_exact_positional(const ZxValue *a) {
-  if (a[0].type != ZX_ARRAY || a[0].heap->data || a[0].heap->array_prototype ||
-      a[1].type != ZX_ARRAY || a[3].type != ZX_NUMBER || a[5].type != ZX_NUMBER ||
-      a[5].number || a[6].type != ZX_NUMBER || a[6].number) {
-    return 0;
-  }
-  const ZxHeap *v = a[0].heap;
-  if (v->length != a[1].heap->length || v->length != a[3].number) {
-    return 0;
-  }
-  for (size_t i = 0; i < v->length; ++i) {
-    if (v->items[i].type == ZX_VOID) {
-      return 0;
-    }
-  }
-  if (!v->length) {
-    return 1;
-  }
-  ZxValue last = v->items[v->length - 1];
-  return last.type == ZX_NUMBER || last.type == ZX_BOOLEAN || last.type == ZX_STRING ||
-         last.type == ZX_NULL ||
-         (last.type == ZX_ARRAY && !last.heap->data && !last.heap->array_prototype);
-}
-
-/* A scalar call may elide a frame only when no debug hook, argument check,
-   getter, collector or depth error could observe it. Captures used as binding
-   metadata must still be valid cells, even though their values are unused. */
-static inline int zx_numeric_closure(const ZxRuntime *r, ZxValue closure,
-                                     uint64_t captures) {
+/* A scalar call may elide a frame only when no hook or collection is due. */
+static inline int zx_numeric_closure(const ZxRuntime *r) {
   if (r->depth >= 512 || r->lua_debug_event || r->heap_count > r->next_collection ||
       (r->next_collection_bytes && r->allocation_bytes >= r->next_collection_bytes)) {
     return 0;
   }
-  for (unsigned i = 0; captures; ++i, captures >>= 1) {
-    if ((captures & 1) &&
-        (i >= closure.heap->length || closure.heap->items[i].type != ZX_CELL)) {
-      return 0;
-    }
-  }
   return 1;
 }
 
-static inline int zx_numeric_args(const ZxRuntime *r, ZxValue closure,
-                                  const ZxValue *args, size_t n, unsigned arity,
-                                  uint64_t captures) {
-  if (n != arity || !zx_numeric_closure(r, closure, captures)) {
-    return 0;
-  }
-  for (unsigned i = 0; i < arity; ++i) {
-    if (args[i].type != ZX_NUMBER) {
-      return 0;
-    }
-  }
-  return 1;
-}
-
-/* Only a private rest wrapper owns its argument vector. Check the live
-   capture on every call, including calls through a detached bound method. */
-static inline int zx_bound_numbers(ZxRuntime *r, ZxValue closure, unsigned capture,
-                                   unsigned method, const unsigned *keys,
-                                   unsigned count, ZxValue **slots) {
-  if (r->depth >= 504 || !zx_default_prepend(r, r->program.strings[method])) {
-    return 0;
-  }
-  ZxValue self = closure.heap->items[capture].heap->items[0];
-  for (unsigned i = 0; i < count; ++i) {
-    ZxValue *slot = zx_plain_field(self, r->program.strings[keys[i]]);
-    if (!slot || slot->type != ZX_NUMBER) {
-      return 0;
-    }
-    /* Distinct string IDs can designate the same property. */
-    for (unsigned j = 0; j < i; ++j) {
-      if (slots[j] == slot) {
-        return 0;
-      }
-    }
-    slots[i] = slot;
-  }
-  return 1;
-}
-
-/* Count Unicode scalar positions without allocating an array of strings.
-   A valid surrogate pair contributes one position. Lone units also count. */
-size_t zx_codepoints(ZxHeap *);
-
-static inline int zx_plain_length(ZxValue v, double *out) {
-  if (v.type == ZX_STRING) {
-    *out = (double)zx_codepoints(v.heap);
-    return 1;
-  }
+static inline int zx_dense_length(ZxValue v, double *out) {
   if (v.type == ZX_ARRAY && !v.heap->data && !v.heap->array_prototype) {
     *out = (double)v.heap->length;
     return 1;
   }
-  return v.type == ZX_USERDATA && zx_collection_size(v, out);
+  return 0;
 }
 
 static inline int string_space(uint16_t unit) {
@@ -478,12 +387,6 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
       return value;
     }
   }
-  if (op == ZX_GUARD_LENGTH && n == 1 && r->depth < 504 && !r->lua_debug_event) {
-    double size;
-    if (zx_plain_length(args[0], &size)) {
-      return (ZxValue){ZX_NUMBER, .number = size};
-    }
-  }
   if (((op == ZX_GUARD_MAP_GET && n == 3) ||
        (op == ZX_GUARD_MAP_GET_DEFAULT && n == 4)) &&
       zx_get_name(args[1]) && zx_collection_kind(args[0]) == ZX_BUILTIN_MAP &&
@@ -506,9 +409,6 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
     if (v) {
       return *v;
     }
-  }
-  if (op == ZX_GUARD_POSITIONAL && n == 7 && zx_exact_positional(args)) {
-    return args[0];
   }
   if (op == ZX_GUARD_INDEX && n == 2 && args[0].type == ZX_USERDATA) {
     ZxValue item;

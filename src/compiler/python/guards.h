@@ -36,9 +36,6 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
   if (count == 3 && !strcmp(symbol->name, "$sequenceGet")) {
     return ZX_GUARD_INDEX;
   }
-  if (count == 8 && !strcmp(symbol->name, "$bind")) {
-    return ZX_GUARD_POSITIONAL;
-  }
   if (count == 4 && !strcmp(symbol->name, "$sequencePut")) {
     return ZX_GUARD_STORE;
   }

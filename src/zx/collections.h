@@ -135,16 +135,6 @@ ZxValue *zx_map_slot(ZxValue receiver, ZxValue key) {
   return entry ? &entry->value : NULL;
 }
 
-int zx_collection_size(ZxValue receiver, double *out) {
-  int kind = zx_collection_kind(receiver);
-  if ((kind != ZX_BUILTIN_MAP && kind != ZX_BUILTIN_SET) ||
-      receiver.heap->items[2].type != ZX_VOID) {
-    return 0;
-  }
-  *out = (double)((Collection *)receiver.heap->data)->size;
-  return 1;
-}
-
 int zx_map_read(ZxValue receiver, ZxValue key, ZxValue *out) {
   ZxValue *slot = zx_map_slot(receiver, key);
   if (!slot) {

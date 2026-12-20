@@ -1,15 +1,19 @@
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { readFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { join, extname, resolve } from "node:path";
-import { tmpdir } from "node:os";
+import { homedir } from "node:os";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
 // Serve complete compiler outputs, including website _zx/ script assets.
 export async function runBrowser(root, name, validation) {
   assert.match(name, /^[a-z]+$/);
-  const profile = await mkdtemp(join(tmpdir(), "ziran-web-browser-"));
+  // Chromium's singleton socket must fit the Unix-domain path limit, even
+  // when the caller puts its build artifacts under a deep temporary path.
+  const cache = join(homedir(), ".cache");
+  await mkdir(cache, { recursive: true });
+  const profile = await mkdtemp(join(cache, "zx-web-"));
   const types = {
     ".html": "text/html",
     ".js": "text/javascript",
@@ -38,7 +42,7 @@ export async function runBrowser(root, name, validation) {
     }
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const env = { ...process.env, HARMONY_DESKTOP_RECOVERY: "0" };
+  const env = { ...process.env, TMPDIR: profile, HARMONY_DESKTOP_RECOVERY: "0" };
   for (const key of [
     "DISPLAY",
     "WAYLAND_DISPLAY",
@@ -59,8 +63,15 @@ export async function runBrowser(root, name, validation) {
     ],
     { env, stdio: ["ignore", "ignore", "pipe"] }
   );
+  // A signal exit leaves exitCode null. Observe close before Chrome can exit
+  // so a failed launch never strands this test waiting for a second exit.
+  const closed = new Promise((resolve) => chrome.once("close", resolve));
   let stderr = "",
+    launchError,
     ws;
+  chrome.once("error", (error) => {
+    launchError = error;
+  });
   chrome.stderr.on("data", (chunk) => {
     stderr = (stderr + chunk).slice(-12000);
   });
@@ -71,8 +82,11 @@ export async function runBrowser(root, name, validation) {
       if (endpoint) {
         break;
       }
-      if (chrome.exitCode !== null) {
-        throw Error("Chromium exited: " + stderr);
+      if (launchError) throw launchError;
+      if (chrome.exitCode !== null || chrome.signalCode !== null) {
+        throw Error(
+          `Chromium exited (${chrome.signalCode ?? chrome.exitCode}): ${stderr}`
+        );
       }
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
@@ -180,10 +194,10 @@ export async function runBrowser(root, name, validation) {
     if (ws) {
       ws.close();
     }
-    chrome.kill("SIGTERM");
-    if (chrome.exitCode === null) {
-      await new Promise((resolve) => chrome.once("exit", resolve));
+    if (chrome.pid && chrome.exitCode === null && chrome.signalCode === null) {
+      chrome.kill("SIGTERM");
     }
+    await closed;
     await new Promise((resolve) => server.close(resolve));
     await rm(profile, { recursive: true, force: true, maxRetries: 5 });
   }

@@ -170,6 +170,12 @@ const intrinsicFunctions: Record<number, Function> = {
   183: decodeURIComponent
 };
 
+// Consume 53 bits from the host, as in the native random primitive.
+function randomUnit() {
+  const words = crypto.getRandomValues(new Uint32Array(2));
+  return (words[1] * 2 ** 21 + (words[0] >>> 11)) * 2 ** -53;
+}
+
 // Indexed by the ZX builtin IDs. Share the table across calls and runtimes.
 const mathBuiltins: Record<number, (...args: number[]) => number> = {
   5: Math.floor,
@@ -208,7 +214,7 @@ const mathBuiltins: Record<number, (...args: number[]) => number> = {
   75: Math.sinh,
   76: Math.tanh,
   77: Math.imul,
-  78: Math.random
+  78: randomUnit
 };
 
 // Keep browser File objects in the host. Portable code sees only paths, and

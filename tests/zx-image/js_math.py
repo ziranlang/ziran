@@ -63,7 +63,17 @@ for(const host of [undefined, ()=>{{throw Error("HOST SUM MUST NOT RUN")}}]) {{
   if(r.export(p.strings[p.modules[p.root].id],"probe")()!==43) throw Error("probe");
   const same=r.builtin(VALUE_BUILTIN.SAME_VALUE);
   if(same()!==0 || same(undefined)!==0 || same(undefined,undefined)!==1 || same(1,1,1)!==0) throw Error("raw arity");
-  for(const [id,args] of [[8,[]],[8,["1"]],[38,[1]],[30,["0"]]]) {{
+  const getRandomValues=crypto.getRandomValues;
+  try {{
+   for(const [high,low,expected] of [[0,0,0],[0x80000000,0,0.5],[0xffffffff,0xffffffff,1-2**-53]]) {{
+    crypto.getRandomValues=words=>{{
+     if(!(words instanceof Uint32Array) || words.length!==2) throw Error("entropy width");
+     words.set([low,high]); return words;
+    }};
+    if(r.builtin(78)()!==expected) throw Error("random primitive rounding");
+   }}
+  }} finally {{crypto.getRandomValues=getRandomValues;}}
+  for(const [id,args] of [[78,[1]],[8,[]],[8,["1"]],[38,[1]],[30,["0"]]]) {{
    let rejected=false; try {{r.builtin(id)(...args)}} catch {{rejected=true}}
    if(!rejected) throw Error("numeric primitive accepted invalid arguments");
   }}

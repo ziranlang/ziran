@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Share repeated constants and bypass redundant jumps across ZX01 blocks.
+  Use shared numeric arity and check the host random primitive separately
+  from JavaScript argument handling.
+- Isolate Chromium test sockets from long build paths and report early exits
+  even when a signal ends the browser process.
 - Compare six machines, examine file sizes before and after compression and
   print each ZX01 study independently.
 

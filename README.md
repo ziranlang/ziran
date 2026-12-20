@@ -1,15 +1,18 @@
 # Ziran
 
 Ziran compiles TypeScript, JavaScript, Lua, C99, Python and a subset of Java
-into a portable `.zx` file. Run the same [ZX01 image](docs/zx/image.md) on a
+into a portable `.zx` file. Run the same [ZX01 image](https://git.waozi.xyz/ziran/zx-spec/src/branch/master/docs/zx/image.md) on a
 native host or package it for the web or Android.
 
 ## Build and run
 
 The command-line tools need a C11 compiler, Make, Python 3 and `ar`.
-Run these commands from the repository root.
+Initialize the pinned dependencies from the repository root. Use a checkout
+with symbolic links enabled. The SDK reads its wire headers and fixtures from
+`spec/zx-spec`.
 
 ```sh
+git submodule update --init --recursive
 ./ziran build examples/greetings/main.ts -o build/greetings.zx
 ./ziran run build/greetings.zx
 ```

@@ -23,6 +23,7 @@ on:
     paths:
       - .gitea/workflows/package.yml
       - .gitmodules
+      - spec/zx-spec
       - Makefile
       - modules/**
       - package.json
@@ -89,7 +90,7 @@ jobs:
           # Publication proves each new package descends from the live version.
           # The root can recommend shallow checkouts for interactive development.
           git --config-env="$auth_key=TAO_CHECKOUT_AUTH" \
-            submodule update --init --recursive --no-recommend-shallow -- "$@"
+            submodule update --init --recursive --no-recommend-shallow -- spec/zx-spec "$@"
 
       - name: Use Node 22
         uses: actions/setup-node@v4

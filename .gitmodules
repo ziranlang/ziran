@@ -1,3 +1,6 @@
+[submodule "spec/zx-spec"]
+	path = spec/zx-spec
+	url = https://git.waozi.xyz/ziran/zx-spec.git
 [submodule "modules/mesh"]
 	path = modules/mesh
 	url = https://git.waozi.xyz/ziran/mesh.git

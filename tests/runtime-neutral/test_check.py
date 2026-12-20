@@ -56,6 +56,15 @@ class PolicyGateTests(unittest.TestCase):
         path.write_text('const char *text = "True";\n')
         self.assertFalse(POLICY.result(self.scan(), trimmed, False)[0])
 
+    def test_linked_header_counted_once_under_sdk_path(self):
+        self.source("src/zx/entry.c", '#include "wire.h"\n')
+        header = self.source("spec/schema/wire.h", 'const char *text = "True";\n')
+        (self.root / "src/zx/wire.h").symlink_to(header)
+        hits = self.scan({"dependencies": ["spec/schema/wire.h"]})
+        self.assertEqual(sum(hits.values()), 1)
+        self.assertEqual(next(iter(hits))[1], "src/zx/wire.h")
+        self.assertFalse(POLICY.result(hits, hits, True)[0])
+
     def test_transitive_language_header_and_build_input(self):
         self.source("src/zx/entry.c", '#include "../shared.h"\n')
         self.source("src/shared.h", '#include "compiler/private.h"\n')

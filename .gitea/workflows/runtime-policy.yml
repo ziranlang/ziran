@@ -9,6 +9,7 @@ on:
       - package.json
       - src/**
       - .gitmodules
+      - spec/zx-spec
       - modules/**
       - tools/web/**
       - tests/runtime-neutral/**
@@ -23,7 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load runtime and numeric dependencies
-        run: git submodule update --init --recursive -- modules
+        run: git submodule update --init --recursive -- spec/zx-spec modules
+      - name: Check the pinned ZX01 specification independently
+        run: make -C spec/zx-spec -j1 check
       - name: Test the policy gate and build the current archive
         run: |
           python3 tests/runtime-neutral/test_check.py

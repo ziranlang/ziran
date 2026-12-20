@@ -1,10 +1,10 @@
 # Independent wire framing boundary
 
-The [standalone package contract](../../spec/standalone/README.md) exports the
-canonical specification, seven wire headers, C99 CLI and fixture sources by an
-explicit path mapping. Its own Makefile and conformance driver run without
-compiler, engine, Node or generated production artifacts. The SDK integration
-suite below additionally compares production acceptance and execution.
+Initialize the recorded specification with `git submodule update --init -- spec/zx-spec`.
+Run `make -C spec/zx-spec check` for the independent suite. The SDK links its
+specification, wire headers, C99 CLI and fixtures to that checkout. Update the
+Git pin together with affected consumers. The SDK integration suite below
+additionally compares production acceptance and execution.
 
 Run `python3 tests/zx-image/wire_framing.py` after building
 `make -j1 runner-portable runner-core build/ziran-compile build/zx-reader.wasm`.

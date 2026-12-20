@@ -1,15 +1,29 @@
 # Repository boundaries
 
-Ziran keeps the C compiler, execution engine, native UI and platform adapters in
-`ziran/ziran`. Each generic SDK module has its own repository, pinned under
-`modules/` as a Git submodule. All Ziran modules live in public `ziran`
-repositories, including visual modules and library forks such as
-[libvterm](https://git.waozi.xyz/ziran/libvterm). SDK packages use the `ziran`
-registry namespace. Generic standalone applications built with Ziran live in
-`kryon`. [Taiji](https://git.waozi.xyz/taijios/taiji)
-uses the runtime from `Projects/ziran`. Its checkout lives in `Projects/taijios/taiji`.
-Product repositories live under their owners in `Projects`, including `waozi/`
-and `kryon/`. Only SDK modules are pinned here. Examples stay in `examples/`.
+`ziran/ziran` is the SDK. It brings together the tools, runners, shared UI
+layout, platform adapters, packaging, examples and integration tests. A checkout
+also contains other repositories pinned at specific commits.
+
+| Checkout path | Repository | Responsibility |
+| --- | --- | --- |
+| `src/compiler` | [ziran/ziran-compiler](https://git.waozi.xyz/ziran/ziran-compiler) | Compile source and emit ZX01 or native code |
+| `zx-runtime` | [ziran/zx-runtime](https://git.waozi.xyz/ziran/zx-runtime) | Validate, load and execute images |
+| `spec/zx-spec` | [ziran/zx-spec](https://git.waozi.xyz/ziran/zx-spec) | Define the format and supply conformance tests |
+| `tools/vscode` | [ziran/ziran-vscode](https://git.waozi.xyz/ziran/ziran-vscode) | Provide editor support |
+
+Check the target of a symbolic link before editing. For example,
+`src/zx/execute.c` points into the runtime and `docs/zx/image.md` points into
+the specification. Commit the change in the repository that owns the target,
+then update its SDK pin and check the affected consumers.
+
+Generic applications belong in `kryon`. Product apps stay with their owners,
+including `waozi`. [Taiji](https://git.waozi.xyz/taijios/taiji) consumes the
+runtime through `Projects/ziran`. Its checkout is `Projects/taijios/taiji`.
+
+## SDK modules
+
+Generic modules live in public `ziran` repositories and use the `ziran`
+registry namespace. The SDK pins each one under `modules/`.
 
 | Checkout path | Repository |
 | --- | --- |
@@ -45,7 +59,6 @@ and `kryon/`. Only SDK modules are pinned here. Examples stay in `examples/`.
 | `modules/image-folders` | [ziran/image-folders](https://git.waozi.xyz/ziran/image-folders) |
 | `modules/json` | [ziran/json](https://git.waozi.xyz/ziran/json) |
 | `modules/kanban` | [ziran/kanban](https://git.waozi.xyz/ziran/kanban) |
-| `modules/libvterm` | [ziran/libvterm](https://git.waozi.xyz/ziran/libvterm) |
 | `modules/love` | [ziran/love](https://git.waozi.xyz/ziran/love) |
 | `modules/lua` | [ziran/lua](https://git.waozi.xyz/ziran/lua) |
 | `modules/math` | [ziran/math](https://git.waozi.xyz/ziran/math) |

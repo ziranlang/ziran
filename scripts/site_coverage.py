@@ -464,7 +464,7 @@ def capture(name):
         directories.append("tests/coverage/conformance")
     if name == "typescript":
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
-    if name in {"java", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
+    if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
         paths.add("tests/coverage/freeze.ts")
     if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
         paths.add("tools/web/reader.c")
@@ -1875,6 +1875,7 @@ def validated_capture(suite):
         "raygui": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "raylib": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "direct2d": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "c": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "java": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},

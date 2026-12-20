@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Convert Lua numeric strings in the Math adapter and correct logarithms,
+  exponent handling and the modulo alias. Check both execution paths and
+  track five outstanding differences separately.
 - Compare image size, loading and execution across five source workloads with
   paired cold and warm measurements, private UI checks and reference outputs.
 - Share repeated constants and bypass redundant jumps across ZX01 blocks.

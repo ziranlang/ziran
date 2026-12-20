@@ -1,0 +1,462 @@
+abs#1 -> 1 0
+abs#2 -> 1 0
+abs#3 -> 1 0.5
+abs#4 -> 1 0.5
+abs#5 -> 1 1.5
+abs#6 -> 1 1.5
+abs#7 -> 1 2.5
+abs#8 -> 1 2.5
+abs#9 -> 1 1e+308
+abs#10 -> 1 9.9999999999999694e-311
+abs#11 -> 1 9007199254740992
+abs#12 -> 1 inf
+abs#13 -> 1 inf
+abs#14 -> 1 nan
+abs#15 -> 1 3
+abs#16 -> 1 7
+ceil#1 -> 1 0
+ceil#2 -> 1 -0
+ceil#3 -> 1 1
+ceil#4 -> 1 -0
+ceil#5 -> 1 2
+ceil#6 -> 1 -1
+ceil#7 -> 1 3
+ceil#8 -> 1 -2
+ceil#9 -> 1 1e+308
+ceil#10 -> 1 -0
+ceil#11 -> 1 9007199254740992
+ceil#12 -> 1 inf
+ceil#13 -> 1 -inf
+ceil#14 -> 1 nan
+ceil#15 -> 1 3
+ceil#16 -> 1 -7
+floor#1 -> 1 0
+floor#2 -> 1 -0
+floor#3 -> 1 0
+floor#4 -> 1 -1
+floor#5 -> 1 1
+floor#6 -> 1 -2
+floor#7 -> 1 2
+floor#8 -> 1 -3
+floor#9 -> 1 1e+308
+floor#10 -> 1 -1
+floor#11 -> 1 9007199254740992
+floor#12 -> 1 inf
+floor#13 -> 1 -inf
+floor#14 -> 1 nan
+floor#15 -> 1 3
+floor#16 -> 1 -7
+sqrt#1 -> 1 0
+sqrt#2 -> 1 -0
+sqrt#3 -> 1 0.70710678118654757
+sqrt#4 -> 1 nan
+sqrt#5 -> 1 1.2247448713915889
+sqrt#6 -> 1 nan
+sqrt#7 -> 1 1.5811388300841898
+sqrt#8 -> 1 nan
+sqrt#9 -> 1 1e+154
+sqrt#10 -> 1 nan
+sqrt#11 -> 1 94906265.624251559
+sqrt#12 -> 1 inf
+sqrt#13 -> 1 nan
+sqrt#14 -> 1 nan
+sqrt#15 -> 1 1.7320508075688772
+sqrt#16 -> 1 nan
+exp#1 -> 1 1
+exp#2 -> 1 1
+exp#3 -> 1 1.6487212707001282
+exp#4 -> 1 0.60653065971263342
+exp#5 -> 1 4.4816890703380645
+exp#6 -> 1 0.22313016014842982
+exp#7 -> 1 12.182493960703473
+exp#8 -> 1 0.0820849986238988
+exp#9 -> 1 inf
+exp#10 -> 1 1
+exp#11 -> 1 inf
+exp#12 -> 1 inf
+exp#13 -> 1 0
+exp#14 -> 1 nan
+exp#15 -> 1 20.085536923187668
+exp#16 -> 1 0.00091188196555451624
+log10#1 -> 1 -inf
+log10#2 -> 1 -inf
+log10#3 -> 1 -0.3010299956639812
+log10#4 -> 1 nan
+log10#5 -> 1 0.17609125905568124
+log10#6 -> 1 nan
+log10#7 -> 1 0.3979400086720376
+log10#8 -> 1 nan
+log10#9 -> 1 308
+log10#10 -> 1 nan
+log10#11 -> 1 15.954589770191003
+log10#12 -> 1 inf
+log10#13 -> 1 nan
+log10#14 -> 1 nan
+log10#15 -> 1 0.47712125471966244
+log10#16 -> 1 nan
+sin#1 -> 1 0
+sin#2 -> 1 -0
+sin#3 -> 1 0.47942553860420301
+sin#4 -> 1 -0.47942553860420301
+sin#5 -> 1 0.99749498660405445
+sin#6 -> 1 -0.99749498660405445
+sin#7 -> 1 0.59847214410395655
+sin#8 -> 1 -0.59847214410395655
+sin#9 -> 1 0.4533964905016491
+sin#10 -> 1 -9.9999999999999694e-311
+sin#11 -> 1 -0.84892596481465499
+sin#12 -> 1 nan
+sin#13 -> 1 nan
+sin#14 -> 1 nan
+sin#15 -> 1 0.14112000805986721
+sin#16 -> 1 -0.65698659871878906
+cos#1 -> 1 1
+cos#2 -> 1 1
+cos#3 -> 1 0.87758256189037276
+cos#4 -> 1 0.87758256189037276
+cos#5 -> 1 0.070737201667702906
+cos#6 -> 1 0.070737201667702906
+cos#7 -> 1 -0.8011436155469337
+cos#8 -> 1 -0.8011436155469337
+cos#9 -> 1 -0.89130893768703345
+cos#10 -> 1 1
+cos#11 -> 1 -0.52851178441308866
+cos#12 -> 1 nan
+cos#13 -> 1 nan
+cos#14 -> 1 nan
+cos#15 -> 1 -0.98999249660044542
+cos#16 -> 1 0.7539022543433046
+tan#1 -> 1 0
+tan#2 -> 1 -0
+tan#3 -> 1 0.54630248984379048
+tan#4 -> 1 -0.54630248984379048
+tan#5 -> 1 14.101419947171719
+tan#6 -> 1 -14.101419947171719
+tan#7 -> 1 -0.74702229723866032
+tan#8 -> 1 0.74702229723866032
+tan#9 -> 1 -0.50868612591075679
+tan#10 -> 1 -9.9999999999999694e-311
+tan#11 -> 1 1.6062574002155612
+tan#12 -> 1 nan
+tan#13 -> 1 nan
+tan#14 -> 1 nan
+tan#15 -> 1 -0.1425465430742778
+tan#16 -> 1 -0.87144798272431878
+asin#1 -> 1 0
+asin#2 -> 1 -0
+asin#3 -> 1 0.52359877559829893
+asin#4 -> 1 -0.52359877559829893
+asin#5 -> 1 nan
+asin#6 -> 1 nan
+asin#7 -> 1 nan
+asin#8 -> 1 nan
+asin#9 -> 1 nan
+asin#10 -> 1 -9.9999999999999694e-311
+asin#11 -> 1 nan
+asin#12 -> 1 nan
+asin#13 -> 1 nan
+asin#14 -> 1 nan
+asin#15 -> 1 nan
+asin#16 -> 1 nan
+acos#1 -> 1 1.5707963267948966
+acos#2 -> 1 1.5707963267948966
+acos#3 -> 1 1.0471975511965979
+acos#4 -> 1 2.0943951023931957
+acos#5 -> 1 nan
+acos#6 -> 1 nan
+acos#7 -> 1 nan
+acos#8 -> 1 nan
+acos#9 -> 1 nan
+acos#10 -> 1 1.5707963267948966
+acos#11 -> 1 nan
+acos#12 -> 1 nan
+acos#13 -> 1 nan
+acos#14 -> 1 nan
+acos#15 -> 1 nan
+acos#16 -> 1 nan
+atan#1 -> 1 0
+atan#2 -> 1 -0
+atan#3 -> 1 0.46364760900080609
+atan#4 -> 1 -0.46364760900080609
+atan#5 -> 1 0.98279372324732905
+atan#6 -> 1 -0.98279372324732905
+atan#7 -> 1 1.1902899496825317
+atan#8 -> 1 -1.1902899496825317
+atan#9 -> 1 1.5707963267948966
+atan#10 -> 1 -9.9999999999999694e-311
+atan#11 -> 1 1.5707963267948966
+atan#12 -> 1 1.5707963267948966
+atan#13 -> 1 -1.5707963267948966
+atan#14 -> 1 nan
+atan#15 -> 1 1.2490457723982544
+atan#16 -> 1 -1.4288992721907328
+sinh#1 -> 1 0
+sinh#2 -> 1 -0
+sinh#3 -> 1 0.52109530549374738
+sinh#4 -> 1 -0.52109530549374738
+sinh#5 -> 1 2.1292794550948173
+sinh#6 -> 1 -2.1292794550948173
+sinh#7 -> 1 6.0502044810397875
+sinh#8 -> 1 -6.0502044810397875
+sinh#9 -> 1 inf
+sinh#10 -> 1 -9.9999999999999694e-311
+sinh#11 -> 1 inf
+sinh#12 -> 1 inf
+sinh#13 -> 1 -inf
+sinh#14 -> 1 nan
+sinh#15 -> 1 10.017874927409903
+sinh#16 -> 1 -548.31612327324649
+cosh#1 -> 1 1
+cosh#2 -> 1 1
+cosh#3 -> 1 1.1276259652063807
+cosh#4 -> 1 1.1276259652063807
+cosh#5 -> 1 2.3524096152432472
+cosh#6 -> 1 2.3524096152432472
+cosh#7 -> 1 6.1322894796636858
+cosh#8 -> 1 6.1322894796636858
+cosh#9 -> 1 inf
+cosh#10 -> 1 1
+cosh#11 -> 1 inf
+cosh#12 -> 1 inf
+cosh#13 -> 1 inf
+cosh#14 -> 1 nan
+cosh#15 -> 1 10.067661995777765
+cosh#16 -> 1 548.31703515521201
+tanh#1 -> 1 0
+tanh#2 -> 1 -0
+tanh#3 -> 1 0.46211715726000974
+tanh#4 -> 1 -0.46211715726000974
+tanh#5 -> 1 0.9051482536448664
+tanh#6 -> 1 -0.9051482536448664
+tanh#7 -> 1 0.98661429815143031
+tanh#8 -> 1 -0.98661429815143031
+tanh#9 -> 1 1
+tanh#10 -> 1 -9.9999999999999694e-311
+tanh#11 -> 1 1
+tanh#12 -> 1 1
+tanh#13 -> 1 -1
+tanh#14 -> 1 nan
+tanh#15 -> 1 0.99505475368673046
+tanh#16 -> 1 -0.99999833694394469
+deg#1 -> 1 0
+deg#2 -> 1 -0
+deg#3 -> 1 28.647889756541161
+deg#4 -> 1 -28.647889756541161
+deg#5 -> 1 85.943669269623484
+deg#6 -> 1 -85.943669269623484
+deg#7 -> 1 143.23944878270581
+deg#8 -> 1 -143.23944878270581
+deg#9 -> 1 inf
+deg#10 -> 1 -5.7295779513082142e-309
+deg#11 -> 1 5.160745025300393e+17
+deg#12 -> 1 inf
+deg#13 -> 1 -inf
+deg#14 -> 1 nan
+deg#15 -> 1 171.88733853924697
+deg#16 -> 1 -401.07045659157626
+rad#1 -> 1 0
+rad#2 -> 1 -0
+rad#3 -> 1 0.0087266462599716477
+rad#4 -> 1 -0.0087266462599716477
+rad#5 -> 1 0.026179938779914945
+rad#6 -> 1 -0.026179938779914945
+rad#7 -> 1 0.043633231299858237
+rad#8 -> 1 -0.043633231299858237
+rad#9 -> 1 1.7453292519943295e+306
+rad#10 -> 1 -1.7453292519952423e-312
+rad#11 -> 1 157205283378409.78
+rad#12 -> 1 inf
+rad#13 -> 1 -inf
+rad#14 -> 1 nan
+rad#15 -> 1 0.05235987755982989
+rad#16 -> 1 -0.12217304763960307
+fmod#1 -> 1 1
+pow#1 -> 1 343
+atan2#1 -> 1 1.1659045405098132
+ldexp#1 -> 1 56
+log2#1 -> 1 1.7712437491614226
+fmod#2 -> 1 -1
+pow#2 -> 1 -343
+atan2#2 -> 1 -1.1659045405098132
+ldexp#2 -> 1 -56
+log2#2 -> 1 nan
+fmod#3 -> 1 1
+pow#3 -> 1 0.0029154518950437317
+atan2#3 -> 1 1.9756881130799799
+ldexp#3 -> 1 0.875
+log2#3 -> 1 nan
+fmod#4 -> 1 -1
+pow#4 -> 1 -0.0029154518950437317
+atan2#4 -> 1 -1.9756881130799799
+ldexp#4 -> 1 -0.875
+log2#4 -> 1 nan
+fmod#5 -> 1 1.5
+pow#5 -> 1 30.25
+atan2#5 -> 1 1.2220253232109897
+ldexp#5 -> 1 22
+log2#5 -> 1 2.4594316186372973
+fmod#6 -> 1 nan
+pow#6 -> 1 1
+atan2#6 -> 1 1.5707963267948966
+ldexp#6 -> 1 1
+log2#6 -> 1 -0
+fmod#7 -> 1 nan
+pow#7 -> 1 1
+atan2#7 -> 1 -1.5707963267948966
+ldexp#7 -> 1 -1
+log2#7 -> 1 nan
+fmod#8 -> 1 nan
+pow#8 -> 1 1
+atan2#8 -> 1 0
+ldexp#8 -> 1 0
+log2#8 -> 1 nan
+fmod#9 -> 1 nan
+pow#9 -> 1 inf
+atan2#9 -> 1 1.5707963267948966
+ldexp#9 -> 1 inf
+log2#9 -> 1 inf
+fmod#10 -> 1 2
+pow#10 -> 1 inf
+atan2#10 -> 1 0
+ldexp#10 -> 1 inf
+log2#10 -> 1 0
+fmod#11 -> 1 nan
+pow#11 -> 1 nan
+atan2#11 -> 1 nan
+ldexp#11 -> 1 nan
+log2#11 -> 1 nan
+fmod#12 -> 1 nan
+pow#12 -> 1 1
+atan2#12 -> 1 nan
+ldexp#12 -> 1 nan
+log2#12 -> 1 nan
+fmod#13 -> 1 -0
+pow#13 -> 1 -0
+atan2#13 -> 1 -0
+ldexp#13 -> 1 -0
+log2#13 -> 1 -inf
+fmod#14 -> 1 0
+pow#14 -> 1 1.4142135623730951
+atan2#14 -> 1 1.3258176636680326
+ldexp#14 -> 1 2
+log2#14 -> 1 -1
+fmod#15 -> 1 -4.4408920985006262e-16
+pow#15 -> 1 nan
+atan2#15 -> 1 -1.5291537476963082
+ldexp#15 -> 1 -8
+log2#15 -> 1 nan
+fmod#16 -> 1 0
+pow#16 -> 1 inf
+atan2#16 -> 1 3.1415926535897931
+ldexp#16 -> 1 0
+log2#16 -> 1 nan
+fmod#17 -> 1 -0
+pow#17 -> 1 -inf
+atan2#17 -> 1 -3.1415926535897931
+ldexp#17 -> 1 -0
+log2#17 -> 1 nan
+fmod#18 -> 1 10
+pow#18 -> 1 inf
+atan2#18 -> 1 0.032351168596102264
+ldexp#18 -> 1 1.0429624198832569e+94
+log2#18 -> 1 0.40161312257343101
+fmod#19 -> 1 1
+pow#19 -> 1 1
+atan2#19 -> 1 3.1406624212999739
+ldexp#19 -> 1 0
+log2#19 -> 1 nan
+log#1 -> 1 -inf
+modf#1 -> 2 0 0
+frexp#1 -> 2 0 0
+tostring#1 -> 1 string:0
+log#2 -> 1 -inf
+modf#2 -> 2 -0 -0
+frexp#2 -> 2 -0 0
+tostring#2 -> 1 string:0
+log#3 -> 1 -0.69314718055994529
+modf#3 -> 2 0 0.5
+frexp#3 -> 2 0.5 0
+tostring#3 -> 1 string:0.5
+log#4 -> 1 nan
+modf#4 -> 2 -0 -0.5
+frexp#4 -> 2 -0.5 0
+tostring#4 -> 1 string:-0.5
+log#5 -> 1 0.40546510810816438
+modf#5 -> 2 1 0.5
+frexp#5 -> 2 0.75 1
+tostring#5 -> 1 string:1.5
+log#6 -> 1 nan
+modf#6 -> 2 -1 -0.5
+frexp#6 -> 2 -0.75 1
+tostring#6 -> 1 string:-1.5
+log#7 -> 1 0.91629073187415511
+modf#7 -> 2 2 0.5
+frexp#7 -> 2 0.625 2
+tostring#7 -> 1 string:2.5
+log#8 -> 1 nan
+modf#8 -> 2 -2 -0.5
+frexp#8 -> 2 -0.625 2
+tostring#8 -> 1 string:-2.5
+log#9 -> 1 709.19620864216608
+modf#9 -> 2 1e+308 0
+frexp#9 -> 2 0.55626846462680035 1024
+tostring#9 -> 1 string:1e+308
+log#10 -> 1 nan
+modf#10 -> 2 -0 -9.9999999999999694e-311
+frexp#10 -> 2 -0.57526180315593933 -1029
+tostring#10 -> 1 string:-1e-310
+log#11 -> 1 36.736800569677101
+modf#11 -> 2 9007199254740992 0
+frexp#11 -> 2 0.5 54
+tostring#11 -> 1 string:9.007199254741e+15
+log#12 -> 1 inf
+modf#12 -> 2 inf 0
+frexp#12 -> 2 inf 0
+tostring#12 -> 1 string:inf
+log#13 -> 1 nan
+modf#13 -> 2 -inf -0
+frexp#13 -> 2 -inf 0
+tostring#13 -> 1 string:-inf
+log#14 -> 1 nan
+modf#14 -> 2 nan nan
+frexp#14 -> 2 nan 0
+tostring#14 -> 1 string:nan
+log#15 -> 1 1.0986122886681098
+modf#15 -> 2 3 0
+frexp#15 -> 2 0.75 2
+tostring#15 -> 1 string:3
+log#16 -> 1 nan
+modf#16 -> 2 -7 -0
+frexp#16 -> 2 -0.875 3
+tostring#16 -> 1 string:-7
+max-nan-order -> 2 nan 1
+min-nan-order -> 2 nan 1
+max-many -> 1 9.5
+min-many -> 1 -1.25
+max-one -> 1 -0
+min-zero-order -> 2 -0 0
+max-zero-order -> 2 -0 0
+max-string -> 1 16
+floor-string -> 1 2
+abs-hex -> 1 16
+log-base-10 -> 3 3 -3 2
+ldexp-truncate -> 3 6 1.5 inf
+mod-alias -> 2 -1 boolean:true
+hex-float -> 3 0.5 0.25 24
+hex-wide -> 1 4.7223664828696452e+21
+hex-inner-sign -> 2 nil:nil nil:nil
+pi-huge -> 3 3.1415926535897931 inf -inf
+err-floor-nil !! bad argument #1 to 'floor' (number expected, got no value)
+err-floor-string !! bad argument #1 to 'floor' (number expected, got string)
+err-floor-table !! bad argument #1 to 'floor' (number expected, got table)
+err-max-none !! bad argument #1 to 'max' (number expected, got no value)
+err-max-second !! bad argument #2 to 'max' (number expected, got boolean)
+err-atan2-second !! bad argument #2 to 'atan2' (number expected, got no value)
+err-ldexp !! bad argument #2 to 'ldexp' (number expected, got no value)
+err-random-empty -> 1 1
+err-random-pair -> 1 5
+err-floor-alias !! bad argument #1 to 'round' (number expected, got string)
+err-method-receiver !! calling 'abs' on bad self (number expected, got table)
+random-shape -> 3 boolean:true boolean:true boolean:true
+random-seeded-repeat -> 1 boolean:true
+library-shape -> 3 29 string:number boolean:true

@@ -5,7 +5,6 @@
 #include "../zx/ops01.h"
 #include "frontend.h"
 #include "resource_mime.h"
-#include "python/guards.h"
 #include "parser.h"
 #include <math.h>
 #include <stdlib.h>
@@ -2757,18 +2756,10 @@ static uint32_t expression(Function *f, Node *n) {
       args.data[0] = callee;
       direct = 0;
     }
-    int guard =
-        !method ? python_guard(f->module, callee_symbol, n->items, args.count) : -1;
-    if (guard >= 0) {
-      push(&args, 0);
-      memmove(args.data + 1, args.data, (args.count - 1) * sizeof *args.data);
-      args.data[0] = guard;
-    }
     uint32_t result = temporary(f,
-                                direct       ? ZX_OP_DIRECT
-                                : guard >= 0 ? ZX_OP_GUARDED
-                                : method     ? ZX_OP_METHOD
-                                             : ZX_OP_CALL,
+                                direct   ? ZX_OP_DIRECT
+                                : method ? ZX_OP_METHOD
+                                         : ZX_OP_CALL,
                                 args.data, args.count);
     free(args.data);
     if ((n->flags & F_CONSTRUCT) &&

@@ -1176,9 +1176,8 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         continue;
       }
     }
-    int indexed = ins->op == ZX_OP_GUARDED && ins->count == 5 && a[1] == ZX_GUARD_INDEX;
-    if (indexed || ins->op == ZX_OP_GET) {
-      unsigned object = a[indexed ? 3 : 1], key = a[indexed ? 4 : 2];
+    if (ins->op == ZX_OP_GET) {
+      unsigned object = a[1], key = a[2];
       if (object >= regs || key >= regs) {
         return 0;
       }
@@ -1207,8 +1206,8 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
          interpreter, so the wrap and coercion semantics stay untouched. A
          boxed key keeps its guarded container read because only that form
          can name the borrowed entry. */
-      if (!indexed && id < t->slots && index != 255 &&
-          zx_trace_expect(t, id, ZX_TRACE_INDEXABLE) && zx_trace_plan_key(t, index)) {
+      if (id < t->slots && index != 255 && zx_trace_expect(t, id, ZX_TRACE_INDEXABLE) &&
+          zx_trace_plan_key(t, index)) {
         t->read[id] = 1;
         unsigned load = ZX_GUARD_INDEX;
         if (t->type[id] == ZX_ARRAY && !zx_trace_boxed_key(t, index)) {
@@ -1222,55 +1221,10 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         continue;
       }
     }
-    if (ins->op == ZX_OP_GUARDED &&
-        (a[1] == ZX_GUARD_MAP_GET || a[1] == ZX_GUARD_MAP_GET_DEFAULT)) {
-      int optional = a[1] == ZX_GUARD_MAP_GET_DEFAULT;
-      if (f->result == ZX_RESULT_PACK || ins->count != 6u + optional || a[3] >= regs ||
-          a[4] >= regs || a[5] >= regs || path[a[4]] < STRING_AT ||
-          !zx_get_name(
-              program->strings[f->code[top + path[a[4]] - STRING_AT].args[1]])) {
-        return 0;
-      }
-      uint64_t bits = 0;
-      if (optional) {
-        unsigned value = a[6] < regs ? t->alias[a[6]] : 255;
-        if (value < ZX_TRACE_REGS || value >= ZX_TRACE_FIRST_LIST ||
-            t->type[value] != ZX_NUMBER ||
-            t->steps[value - ZX_TRACE_REGS].op != ZX_TRACE_CONSTANT) {
-          return 0;
-        }
-        bits = t->steps[value - ZX_TRACE_REGS].bits;
-      }
-      if (path[a[5]] < STRING_AT) {
-        unsigned map = t->alias[a[3]], index = t->alias[a[5]];
-        if (t->store || map >= t->slots ||
-            !zx_trace_expect(t, map, ZX_TRACE_INDEXABLE) ||
-            !zx_trace_plan_key(t, index)) {
-          return 0;
-        }
-        reads_map = 1;
-        t->read[map] = 1;
-        *step = (ZxTraceStep){a[1], map, index, bits};
-        ++t->count;
-        path[dst] = 0;
-        t->alias[dst] = result;
-        t->type[result] = ZX_NUMBER;
-        continue;
-      }
-      unsigned key = f->code[top + path[a[5]] - STRING_AT].args[1];
-      if (!zx_trace_plan_field(t, regs, t->alias[a[3]], key,
-                               optional ? ZX_FIELD_DEFAULT : ZX_FIELD_GET, 0, dst,
-                               bits)) {
-        return 0;
-      }
-      path[dst] = 0;
-      continue;
-    }
-    int store = ins->op == ZX_OP_GUARDED && a[1] == ZX_GUARD_STORE;
     int property = ins->op == ZX_OP_GET || ins->op == ZX_OP_SET;
-    if (indexed || store || property) {
-      int write = store || ins->op == ZX_OP_SET;
-      unsigned start = property ? (write ? 0 : 1) : 3;
+    if (property) {
+      int write = ins->op == ZX_OP_SET;
+      unsigned start = write ? 0 : 1;
       if (ins->count < start + 2 + write || a[start] >= regs || a[start + 1] >= regs ||
           (write && a[start + 2] >= regs)) {
         return 0;
@@ -1301,46 +1255,16 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
           t->type[result] = ZX_NUMBER;
           continue;
         }
-        unsigned access = property ? ZX_FIELD_OBJECT : ZX_FIELD_MAP;
+        unsigned access = ZX_FIELD_OBJECT;
         if (!zx_trace_plan_field(t, regs, object, key, access, write,
                                  write ? a[start + 2] : dst, 0)) {
           return 0;
         }
         if (ins->op != ZX_OP_SET) {
           path[dst] = 0;
-          if (store) {
-            t->alias[dst] = 255;
-          }
         }
         continue;
       }
-    }
-    if (store) {
-      unsigned arg = 3;
-      if (t->store || t->append || ins->count != arg + 3 || a[arg] >= regs ||
-          a[arg + 1] >= regs || a[arg + 2] >= regs) {
-        return 0;
-      }
-      unsigned array = t->alias[a[arg]], key = t->alias[a[arg + 1]],
-               item = t->alias[a[arg + 2]];
-      if (array >= ZX_TRACE_REGS || key == 255 || item == 255 ||
-          !zx_trace_expect(t, array, ZX_TRACE_INDEXABLE) ||
-          !zx_trace_plan_key(t, key) || !zx_trace_expect(t, item, ZX_NUMBER)) {
-        return 0;
-      }
-      t->read[array] = 1;
-      if (key < ZX_TRACE_REGS) {
-        t->read[key] = 1;
-      }
-      if (item < ZX_TRACE_REGS) {
-        t->read[item] = 1;
-      }
-      t->store = array + 1;
-      t->key = key;
-      t->element = item;
-      path[dst] = 0;
-      t->alias[dst] = 255;
-      continue;
     }
     switch (ins->op) {
     case ZX_OP_GET: {
@@ -1925,37 +1849,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
           exit = 1;
           break;
         }
-        if (op == ZX_GUARD_APPEND) {
-          if (f->result == ZX_RESULT_PACK || t->store || t->append || ins->count != 6 ||
-              a[2] >= regs || a[3] >= regs || a[4] >= regs || a[5] >= regs ||
-              path[a[4]] < STRING_AT ||
-              !zx_append_name(
-                  program->strings[f->code[top + path[a[4]] - STRING_AT].args[1]])) {
-            return 0;
-          }
-          unsigned array = t->alias[a[3]], item = t->alias[a[5]];
-          if (array >= ZX_TRACE_REGS || item == 255 ||
-              !zx_trace_expect(t, array, ZX_ARRAY) ||
-              !zx_trace_expect(t, item, ZX_NUMBER)) {
-            return 0;
-          }
-          t->read[array] = 1;
-          if (item < ZX_TRACE_REGS) {
-            t->read[item] = 1;
-          }
-          t->append = array + 1;
-          t->element = item;
-          path[dst] = 0;
-          t->alias[dst] = 255;
-          continue;
-        }
-        if ((op > ZX_GUARD_INDEX && !zx_guard_bits(op)) ||
-            ins->count != (op == ZX_GUARD_TRUTH   ? 4
-                           : op == ZX_GUARD_INDEX ? 5
-                                                  : 6)) {
-          return 0;
-        }
-        first = op == ZX_GUARD_TRUTH || op == ZX_GUARD_INDEX ? 3 : 4;
+        return 0;
       } else {
         if (op > ZX_GUARD_GE || op == 5) {
           return 0;

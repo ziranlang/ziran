@@ -316,31 +316,12 @@ calls, exceptions, insertion order, foreign writes and synchronization. Keep
 captures rooted through calls and stores. The protocol is shared across
 frontends and providers and does not itself prove that an LLVM loop entered.
 
-`GUARDED` evaluates the callee and arguments once, in source order. Selectors
-`0..11` take the original operation label followed by two operands. Numeric
-operands use add, subtract, multiply, divide, floor divide, floor modulo, equal,
-unequal, less, less-or-equal, greater and greater-or-equal respectively. The
-first three operations keep a numeric result up to magnitude `2^53 − 1`.
-For exact integer operands they can widen into arbitrary-precision integers
-and narrow again whenever the result returns to that range.
-Division forms require a nonzero divisor. For two plain text values, selector `0`
-concatenates their UTF-16 units. For plain dense lists, `0` concatenates
-two lists and `2` repeats a list by a safe integer on either side. A nonpositive
-count gives an empty list. Both create a fresh outer list, preserve each element
-by reference and require a representable length and ordinary built-in behavior.
-The list guard declines holes, extra properties and observable prototype hooks.
-Selector `12` tests a single number
-or Boolean for truth. Selector `13` reads a present dense array element at a
-nonnegative integer index or reads an existing Map key. Selector `14` is
-reserved and rejected. The frontend binds positional and named arguments.
-Selector `15` takes receiver, key and value and stores into an existing plain
-array slot at a nonnegative integer index or a Map, returning undefined.
-Negative array indices on reads and writes go to the supplied operation.
-Selector `16` takes a plain array,
-the string `append` and one element. It appends the element and returns null.
-Stores and appends are effects and cannot be replayed. If a guard in `0..16` fails,
-call the supplied language operation with all original arguments. This call
-can throw, allocate or reenter. No user-visible effect may precede that call.
+`GUARDED` evaluates the callee and arguments once, in source order.
+Selectors `0..16`, `18..36` are retired and rejected by current readers.
+Python arithmetic, truth, indexing, stores, append, reductions, conversions,
+argument binding and range operations call explicit frontend-selected portable
+compatibility bodies. The runtime does not select Python semantics from a
+callee name, operand shape or trace hotness.
 
 Selector `17` takes the saved `next` method as callee and a synchronous iterator
 as its only argument. With the original array values method and a present,
@@ -349,41 +330,6 @@ Otherwise it returns undefined without advancing or invoking the method. The
 caller then performs the full iterator step exactly once. Length is read on
 every advance. Exhaustion, abrupt completion and iterator close retain their
 ordinary behavior.
-
-Selectors `18` and `23` are reserved and rejected. Python constructs ranges,
-materializes lists and sums integer progressions in portable frontend code.
-
-Selectors `19..21` consume a plain array with no custom properties or
-prototype. `19` takes an array and numeric initial value (undefined means
-zero). Add numeric elements in order, with the same widening check as `0`.
-`20` and `21` take one nonempty array of finite numbers and select the minimum
-and maximum respectively. Equal values select the later operand. An invalid element,
-widening result or unproven layout calls the original operation once with its
-original arguments. Selector `22` is reserved and rejected. The frontend
-selects the length operation for each kind of value.
-
-Selectors `24` and `25` take a Map, the string `get` and a key. `25` also
-takes a default evaluated before the lookup. For a plain Map, return the
-stored value when the key exists, including a stored null. On absence `24`
-returns null and `25` returns the supplied default. Neither operation inserts
-an entry. Call the supplied operation with the original arguments on a guard
-miss, including a user-defined receiver or another method name.
-
-Selectors `26..29` are reserved and rejected. Python method calls, integer
-construction, string conversion and string chains lower to explicit frontend
-and compatibility-module calls. They have no interpreter, trace, native/AOT or
-browser handlers. Remaining selector values keep their existing numeric IDs.
-
-Selectors `30..34` take the operator label and two operands in the same order
-as `0..11`. They compute integer AND, OR, XOR, left shift and arithmetic right
-shift with infinite sign extension. The numeric path requires exact integers in
-`[-(2^53-1), 2^53-1]` for both inputs and the output. It accepts shift counts
-from 0 through 52. The same operations can widen and narrow exact integers
-as in `0..2`. Other inputs call the original callee with the evaluated
-arguments, preserving overloads, larger shifts and exceptions.
-
-Selectors `35` and `36` are reserved and rejected. The Python frontend owns
-float construction, absolute value and their special-method calls.
 
 For the function wrapper builtin, argument mode `2` supplies a fresh array
 of only the rest arguments as the last private parameter. Mode `1` keeps the

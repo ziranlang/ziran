@@ -86,6 +86,15 @@ class PolicyGateTests(unittest.TestCase):
                 self.assertEqual({key[0] for key in hits}, {"compatibility-selector"})
                 self.assertFalse(POLICY.result(hits, Counter(), False)[0])
 
+    def test_python_trace_shortcuts_cannot_return(self):
+        for name in ("wide_sum", "wide_integer", "list_binary", "reduce_array",
+                     "append_name", "accumulator_start", "accumulator_result"):
+            with self.subTest(name=name):
+                self.source("src/zx/trace.h", f"return zx_{name}(state);\n")
+                hits = self.scan()
+                self.assertEqual({key[0] for key in hits}, {"python-trace-policy"})
+                self.assertFalse(POLICY.result(hits, Counter(), False)[0])
+
     def test_trace_cannot_restore_binding_or_length_shortcuts(self):
         for name in ("zx_rest_binder", "zx_trace_binder_target", "zx_exact_positional",
                      "zx_analyze_pack", "zx_run_pack", "zx_bound_binding", "zx_bound_numbers",

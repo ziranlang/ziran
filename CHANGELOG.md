@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Route Python tracing through portable compatibility calls; retire its runtime
+  guard shortcuts and automatic integer representation conversion. Reject old
+  selectors when decoding saved images.
+
 - Preserve validated typed operands when importing saved images, and carry
   declared C export signatures into TypeScript source imports. Honor explicit
   public names on C enum literals when generating descriptors and bindings.

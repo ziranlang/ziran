@@ -111,111 +111,6 @@ static inline int zx_trace_update_map(const ZxScalarTrace *t, ZxHeap *map,
 
 #include "trace_reduce.h"
 
-/* Evaluate only scalar steps. Keep all changes private until an exact
-   restart point is available, then box at most one integer per batch. */
-static int zx_trace_wide(ZxRuntime *r, const ZxScalarTrace *primary,
-                         const ZxScalarTrace *other, unsigned fork, ZxFrame *frame,
-                         ZxValue **extra, double *v, unsigned id, ZxValue *state,
-                         size_t cursor, size_t slot, unsigned *initial) {
-  ZxValue *regs = frame->registers;
-  ZxValue *acc = id < frame->nregisters ? regs + id : extra[id - frame->nregisters];
-  ZxAccumulator total, previous;
-  if (r->depth >= 504 || r->lua_debug_event || !zx_accumulator_start(*acc, &total) ||
-      !zx_trace_reduction(primary, id) ||
-      (fork < ZX_TRACE_STEPS && !zx_trace_reduction(other, id))) {
-    return 0;
-  }
-  double next[ZX_TRACE_REGS], last[ZX_TRACE_REGS];
-  unsigned iteration = 0, limit = zx_trace_limit(primary);
-#ifdef ZX_TRACE_LLVM
-  ZxLoopCompiler *compiler = zx_loop_compiler;
-  ZxLoopCode *code = zx_loop_code(compiler, r, slot);
-  if (code && code->wide.entry && code->wide_slot == id &&
-      code->heat >= ZX_JIT_THRESHOLD) {
-    ZxLoopOutput output = {.total = total};
-    if (state) {
-      output.input = state[0].heap->items + cursor;
-      output.end = state[0].heap->items + state[0].heap->length;
-    }
-    iteration = loop_entry(code, 1)(v, last, &output);
-    compiler->entries++;
-    compiler->iterations += iteration;
-    if (iteration <= !primary->commit) {
-      code->heat = 0;
-      return 0;
-    }
-    total = previous = output.total;
-    if (!primary->commit) {
-      /* Undo only the last exact term, including zero on a skipped arm. */
-      zx_accumulate(&previous, -output.term);
-    }
-    goto done;
-  }
-  limit = zx_loop_trial(compiler, r, initial, limit, primary->commit);
-#else
-  (void)slot;
-  (void)initial;
-#endif
-  for (; iteration < limit; ++iteration) {
-    const ZxScalarTrace *t = primary;
-    for (unsigned i = iteration ? t->invariant : 0; i < t->count; ++i) {
-      const ZxTraceStep *s = t->steps + i;
-      double *out = v + ZX_TRACE_REGS + i;
-      if (s->op == ZX_TRACE_CONSTANT) {
-        *out = zx_scalar_constant(s->bits);
-      } else if (s->op == ZX_TRACE_TRUE || s->op == ZX_TRACE_FALSE) {
-        if ((v[s->left] != 0) != (s->op == ZX_TRACE_TRUE)) {
-          if (i != fork) {
-            goto done;
-          }
-          t = other;
-        }
-      } else if (s->op == ZX_TRACE_NEXT) {
-        if (!state || !zx_trace_next(state, cursor + iteration, out)) {
-          goto done;
-        }
-      } else if (s->op == ZX_TRACE_NOT) {
-        *out = !v[s->left];
-      } else if (!zx_guard_number(s->op, v[s->left], v[s->right], out)) {
-        goto done;
-      }
-    }
-    if (!zx_accumulator_step(&total, &previous, v[t->alias[id]])) {
-      break;
-    }
-    for (unsigned j = 0; j < t->carried; ++j) {
-      unsigned reg = t->carry[j];
-      last[j] = v[reg];
-      next[j] = v[t->alias[reg]];
-    }
-    for (unsigned j = 0; j < t->carried; ++j) {
-      v[t->carry[j]] = next[j];
-    }
-    v[id] = 0;
-  }
-done:
-  if (iteration <= !primary->commit) {
-    return 0;
-  }
-#ifdef ZX_TRACE_LLVM
-  zx_loop_heat(code, initial, iteration - !primary->commit);
-#endif
-  for (unsigned j = 0; j < primary->carried; ++j) {
-    unsigned reg = primary->carry[j];
-    if (reg != id) {
-      ZxValue *value =
-          reg < frame->nregisters ? regs + reg : extra[reg - frame->nregisters];
-      value->number = primary->commit ? v[reg] : last[j];
-    }
-  }
-  if (state) {
-    /* Iterator batches always replay the last successful pull. */
-    state[1].number = cursor + iteration - 1;
-  }
-  *acc = zx_accumulator_result(r, primary->commit ? total : previous);
-  return primary->commit ? ZX_TRACE_COMMITTED : ZX_TRACE_REPLAY;
-}
-
 /* A counted search reads consecutive numeric slots until a comparison
    changes direction. The trace has already validated the
    table, captures and callee. Check the range once and keep the last complete
@@ -304,7 +199,6 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     }
     cursor = (size_t)state[1].number;
   }
-  unsigned wide = ZX_TRACE_REGS;
   for (unsigned i = 0; i < t->slots; ++i) {
     if (!t->type[i]) {
       continue;
@@ -316,21 +210,13 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       if (t->byte_source == i + 1 && zx_trace_borrow_bytes(*value, &bytes)) {
         continue;
       }
-      if (wide == ZX_TRACE_REGS && t->type[i] == ZX_NUMBER &&
-          value->type == ZX_USERDATA &&
-          (i < frame->nregisters + t->globals || t->cells) && frame == r->frame &&
-          !r->program.functions[frame->closure.heap->function].native) {
-        wide = i;
-        v[i] = 0;
-        continue;
-      }
       return 0;
     }
     if (t->type[i] == ZX_NUMBER || t->type[i] == ZX_BOOLEAN) {
       v[i] = value->number;
     }
   }
-  if (bytes.data && wide == ZX_TRACE_REGS && zx_trace_byte_range(t)) {
+  if (bytes.data && zx_trace_byte_range(t)) {
     const ZxTraceStep *test = t->steps + t->invariant;
     zx_trace_check_range(&bytes, v[test->left], v[test->right]);
   }
@@ -383,7 +269,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   ZxValue mapping = zx_void();
   unsigned mapping_limit = ZX_TRACE_BATCH;
   if (t->mapping_count) {
-    if (!state || !t->store || wide != ZX_TRACE_REGS || fork != ZX_TRACE_STEPS) {
+    if (!state || !t->store || fork != ZX_TRACE_STEPS) {
       return 0;
     }
     for (unsigned i = 0; i < t->mapping_count; ++i) {
@@ -424,20 +310,16 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   int portable = 1;
 #endif
   if (!t->mapping_count && portable && fork == ZX_TRACE_STEPS &&
-      wide == ZX_TRACE_REGS && zx_trace_scan(primary, frame, extra, v)) {
+      zx_trace_scan(primary, frame, extra, v)) {
     return ZX_TRACE_REPLAY;
   }
   if (!t->mapping_count && portable && (primary->carried || destination) &&
       (primary->count <= ZX_REDUCE_STEPS || primary->unrolled)) {
-    int reduced = zx_trace_columns(r, primary, other, fork, frame, extra, v, wide,
-                                   state, cursor, destination);
+    int reduced = zx_trace_columns(primary, other, fork, frame, extra, v, state, cursor,
+                                   destination);
     if (reduced) {
       return reduced;
     }
-  }
-  if (wide != ZX_TRACE_REGS) {
-    return zx_trace_wide(r, primary, other, fork, frame, extra, v, wide, state, cursor,
-                         slot, initial);
   }
 #ifdef ZX_TRACE_LLVM
   if (code && code->native.entry && code->heat >= ZX_JIT_THRESHOLD) {

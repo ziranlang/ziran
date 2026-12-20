@@ -4,7 +4,8 @@
 /* Function wrapper mode 0 omits arguments, 1 materializes strict arguments. */
 enum { ZX_WRAP_REST = 2, ZX_TRACE_REMAINDER = 47, ZX_TRACE_PLAIN = 48 };
 
-/* The selector is part of the portable intrinsic, independent of helper names. */
+/* Stable internal trace operation IDs. Only ITER_VALUE is accepted as a
+   portable GUARDED selector; all other wire selectors are retired. */
 enum {
   ZX_GUARD_ADD,
   ZX_GUARD_SUB,

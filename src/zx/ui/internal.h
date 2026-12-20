@@ -164,6 +164,7 @@ void zx_ui_input_key(unsigned long key, const char *typed);
 void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
                           int clicks);
 void zx_ui_input_paint(void);
+void zx_ui_input_reveal_line(Node *node, AppClip *box);
 
 /* Shared control actions used by keyboard and pointer input. */
 void zx_ui_select_commit(int option);

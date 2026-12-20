@@ -5,6 +5,11 @@
 - Use the table sequence border for Lua `#` and array arguments. This fixes
   Shovey exiting while loading the board on Android.
 
+- Keep the insertion line visible when splitting tall text fields inside
+  scrollers. Ignore stale Android selection frames during composition.
+- Align Android taps with the rendered scene after keyboard resizes, including
+  the last visible row of bottom navigation.
+
 - Give both headless Wasm execution modes the same 2 MiB interpreter stack,
   so large array and call operand buffers do not overflow the default 64 KiB
   stack. Verify a 5,200-element C99 interop consumer in headless Chromium.

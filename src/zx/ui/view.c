@@ -248,9 +248,18 @@ static void update_frame(double time, enum Refresh refresh) {
                                          : NULL;
     int in_popover = reveal && ui_popover_owns(&zx_ui.popovers, zx_ui.bundle,
                                                (int)(reveal - zx_ui.bundle->node));
-    if (reveal && zx_ui.reveal_focus && !zx_ui.bundle->modal_root && !in_popover &&
-        layout_scroll_reveal(zx_ui.bundle, (int)(reveal - zx_ui.bundle->node))) {
-      bundle_layout_all(zx_ui.bundle);
+    int reveal_top = 0, reveal_height = 0;
+    if (reveal && zx_ui.reveal_focus && !zx_ui.bundle->modal_root && !in_popover) {
+      AppClip box = {reveal->x, reveal->y, reveal->w, reveal->h};
+      if (focused) {
+        zx_ui_input_reveal_line(focused, &box);
+      }
+      reveal_top = box.y - reveal->y;
+      reveal_height = box.h;
+      if (layout_scroll_reveal_box(zx_ui.bundle, (int)(reveal - zx_ui.bundle->node),
+                                   box)) {
+        bundle_layout_all(zx_ui.bundle);
+      }
     }
     int bottom = 0;
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
@@ -266,11 +275,12 @@ static void update_frame(double time, enum Refresh refresh) {
     zx_ui.scroll_max =
         bottom > zx_ui.bundle->scene.h ? bottom - zx_ui.bundle->scene.h : 0;
     if (reveal && zx_ui.reveal_focus && !zx_ui.bundle->modal_root && !in_popover) {
-      if (reveal->y < zx_ui.scroll_y) {
-        zx_ui.scroll_y = reveal->y;
+      int top = reveal->y + reveal_top;
+      if (top < zx_ui.scroll_y) {
+        zx_ui.scroll_y = top;
       }
-      if (reveal->y + reveal->h > zx_ui.scroll_y + zx_ui.bundle->scene.h) {
-        zx_ui.scroll_y = reveal->y + reveal->h - zx_ui.bundle->scene.h;
+      if (top + reveal_height > zx_ui.scroll_y + zx_ui.bundle->scene.h) {
+        zx_ui.scroll_y = top + reveal_height - zx_ui.bundle->scene.h;
       }
     }
     int reveal_dialog = zx_ui.reveal_focus && zx_ui.bundle->modal_root && !in_popover;

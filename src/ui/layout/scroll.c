@@ -267,10 +267,15 @@ int layout_scroll_reveal(Bundle *b, int index) {
     return 0;
   }
   Node *target = &b->node[index];
+  return layout_scroll_reveal_box(
+      b, index, (AppClip){target->x, target->y, target->w, target->h});
+}
+
+int layout_scroll_reveal_box(Bundle *b, int index, AppClip box) {
+  Node *target = &b->node[index];
   if (target->dialog_open || target->popover_open) {
     return 0;
   }
-  AppClip box = {target->x, target->y, target->w, target->h};
   int changed = 0;
   for (int i = target->parent; i >= 0; i = b->node[i].parent) {
     Node *n = &b->node[i];

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Measure four-byte additions using both absolute input IDs and backward
+  distances in the seven-image instruction study.
 - Convert Lua numeric strings in the Math adapter and correct logarithms,
   exponent handling and the modulo alias. Check both execution paths and
   track five outstanding differences separately.

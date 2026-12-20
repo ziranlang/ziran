@@ -104,3 +104,35 @@ Ziran app. Use `--json` for a fresh run with your local zlib version.
 The packed buffers exist only for measuring storage. No compiler, reader or
 runtime accepts them as ZX01. The round trip covers the instruction records,
 not a loader, verifier, startup latency or execution speed.
+
+## Can more additions fit in four bytes?
+
+The [distance experiment](../suites/zx01-distances.json) changes how the short
+layout names both inputs of binary arithmetic and bit operations 12 through 26.
+For the next result `v1000`, `v999` lies zero places back and `v998` lies one
+place back. They fit in one byte each. Subtract an input ID from `next ID − 1`
+using unsigned 32-bit arithmetic. Applying the same operation again restores
+the original ID, including a reference to a later block in file order.
+Parameters and non-void results advance the next ID. Counts and immediates keep
+their original meaning.
+
+| Four apps | Four-byte adds | Six-byte adds | Whole bytes | gzip level 9 |
+| --- | ---: | ---: | ---: | ---: |
+| Current ZX01, twelve-byte adds | 0 | 0 | 9,571,628 | 2,308,984 |
+| Short header, absolute IDs | 11,239 | 45,932 | 5,809,428 | 2,093,450 |
+| Short header, distances | 38,773 | 18,398 | 5,745,876 | 1,953,064 |
+
+Ten bytes are possible when either input needs four bytes. No addition in the
+sample needed that width. Each of the 57,171 additions uses twelve bytes today.
+The distance model saves 39.97% raw and 15.41% compressed across the four files.
+The smaller three examples have no such arithmetic savings. The tiny library
+still grows by four bytes. These are measurements of storage alone.
+
+```sh
+python3 tests/benchmarks/zx01/distance.py
+```
+
+The check validates all seven original hashes, compares the absolute model with
+the prior gzip study, reconstructs every block byte for byte in both models and
+exercises 64 pairs at value boundaries. The compiler and runtime still use the
+published encoding.

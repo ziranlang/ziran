@@ -2206,7 +2206,10 @@
           "sha256": "7a64f0163d0ff891e5f8524514a96c4afa72b4b658af79c47485e47edc6ad5eb"
         },
         {
-          "path": "src/compiler/zx03.c",
+          "historical_path": {
+            "pattern": "src/compiler/zx%s.c",
+            "revision": "03"
+          },
           "sha256": "7635e039a910ed0b240669b95460480c71edfdf5ded936bc6a92d5669f1b4322"
         },
         {
@@ -42505,7 +42508,10 @@
           "sha256": "7a64f0163d0ff891e5f8524514a96c4afa72b4b658af79c47485e47edc6ad5eb"
         },
         {
-          "path": "src/compiler/zx03.c",
+          "historical_path": {
+            "pattern": "src/compiler/zx%s.c",
+            "revision": "03"
+          },
           "sha256": "7635e039a910ed0b240669b95460480c71edfdf5ded936bc6a92d5669f1b4322"
         },
         {
@@ -81114,7 +81120,10 @@
           "sha256": "7a64f0163d0ff891e5f8524514a96c4afa72b4b658af79c47485e47edc6ad5eb"
         },
         {
-          "path": "src/compiler/zx03.c",
+          "historical_path": {
+            "pattern": "src/compiler/zx%s.c",
+            "revision": "03"
+          },
           "sha256": "7635e039a910ed0b240669b95460480c71edfdf5ded936bc6a92d5669f1b4322"
         },
         {

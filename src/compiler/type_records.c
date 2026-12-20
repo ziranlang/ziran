@@ -230,7 +230,19 @@ static uint32_t function_record(TypeRecorder *r, Frontend *f, Type *t, Type **se
   } else {
     emit(r, describe(r, f, t->result, seen, depth));
   }
-  emit(r, t->takes_arguments ? 2u : 0u); /* flags: async stays reserved; bit 1 packs the arguments. */
+  uint32_t properties = UINT32_MAX;
+  if (t->properties) {
+    Type record = {.kind = ZX_OBJECT, .properties = t->properties};
+    properties = object_record(r, f, &record, seen, depth);
+  }
+  uint32_t flags = t->takes_arguments ? 2u : 0u;
+  if (properties != UINT32_MAX) {
+    flags |= ZX_TYPE_FN_PROPERTIES;
+  }
+  emit(r, flags);
+  if (properties != UINT32_MAX) {
+    emit(r, properties);
+  }
   return intern_at(r, mark);
 }
 
@@ -382,12 +394,11 @@ static uint32_t describe(TypeRecorder *r, Frontend *f, Type *t, Type **seen,
     return object_record(r, f, t, seen, depth);
   }
   if (t->kind == ZX_FUNCTION) {
-    Symbol *members = t->properties && t->properties->declaration ? t->properties : NULL;
-    if (!t->next && !members) {
+    if (!t->next) {
       return function_record(r, f, t, seen, depth);
     }
     /* Overloads become a union of their signatures. Call-signature
-     * members have no vocabulary in this pass. */
+     * members retain their attached property shapes. */
     size_t count = 0;
     for (Type *fn = t; fn; fn = fn->next) {
       count++;
@@ -445,11 +456,13 @@ static uint32_t entry_next(ZxProgram *p, uint32_t at) {
   case ZX_TYPE_FUNCTION:
     /* A signature with optional parameters carries one extra word of
        per-parameter optional bits behind its flags. */
-    next = at + 4 + p->descriptors[at + 1] +
-           ((p->descriptors[at + 3 + p->descriptors[at + 1]] &
-             ZX_TYPE_FN_PARAM_FLAGS)
-                ? 1
-                : 0);
+    next =
+        at + 4 + p->descriptors[at + 1] +
+        ((p->descriptors[at + 3 + p->descriptors[at + 1]] & ZX_TYPE_FN_PARAM_FLAGS)
+             ? 1
+             : 0) +
+        ((p->descriptors[at + 3 + p->descriptors[at + 1]] & ZX_TYPE_FN_PROPERTIES) ? 1
+                                                                                   : 0);
     break;
   case ZX_TYPE_UNION:
     next = at + 2 + p->descriptors[at + 1];
@@ -2136,6 +2149,11 @@ static void print_record(ZxRuntime *runtime, ZxProgram *p, uint32_t at, FILE *ou
     }
     uint32_t count = p->descriptors[at + 1];
     uint32_t at2 = at + 2;
+    uint32_t flags_at = at + 3 + count;
+    uint32_t flags = flags_at < p->descriptor_words ? p->descriptors[flags_at] : 0;
+    if (flags & ZX_TYPE_FN_PROPERTIES) {
+      fputc('(', out);
+    }
     fputc('(', out);
     for (uint32_t i = 0; i < count && at2 < p->descriptor_words; i++) {
       if (i) {
@@ -2152,6 +2170,11 @@ static void print_record(ZxRuntime *runtime, ZxProgram *p, uint32_t at, FILE *ou
     fputs(") => ", out);
     if (at2 < p->descriptor_words) {
       print_record(runtime, p, p->descriptors[at2++], out, depth + 1);
+    }
+    if (flags & ZX_TYPE_FN_PROPERTIES) {
+      uint32_t property_at = flags_at + 1 + !!(flags & ZX_TYPE_FN_PARAM_FLAGS);
+      fputs(") & ", out);
+      print_record(runtime, p, p->descriptors[property_at], out, depth + 1);
     }
     return;
   }
@@ -2273,6 +2296,10 @@ void type_records_merge(ZxProgram *p, ZxProgram *q,
     case ZX_TYPE_FUNCTION:
       for (uint32_t i = 0; i <= record[1]; i++) {
         record[2 + i] += base;
+      }
+      if (record[3 + record[1]] & ZX_TYPE_FN_PROPERTIES) {
+        uint32_t flags = record[3 + record[1]];
+        record[4 + record[1] + !!(flags & ZX_TYPE_FN_PARAM_FLAGS)] += base;
       }
       break;
     case ZX_TYPE_UNION:
@@ -2418,6 +2445,11 @@ static Type *read_type(TypeViews *r, uint32_t at) {
       t->parameters[k] = read_type(r, p->descriptors[at + 2 + k]);
     }
     t->result = read_type(r, p->descriptors[at + 2 + count]);
+    if (flags & ZX_TYPE_FN_PROPERTIES) {
+      uint32_t property_at = flags_at + 1 + !!(flags & ZX_TYPE_FN_PARAM_FLAGS);
+      Type *properties = read_type(r, p->descriptors[property_at]);
+      t->properties = properties->properties;
+    }
     break;
   }
   case ZX_TYPE_UNION: {

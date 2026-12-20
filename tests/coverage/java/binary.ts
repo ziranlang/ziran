@@ -18,6 +18,18 @@ if (!selected.length) {
 }
 cases.splice(0, cases.length, ...selected);
 const results = java(root, directory, process.env);
+fs.writeFileSync(
+  path.join(directory, "results.json"),
+  JSON.stringify(results, null, 2)
+);
+const measurement = Reflect.get(results, "measurement");
+if (!measurement) {
+  throw Error("Focused Java run did not retain its frozen-artifact evidence");
+}
+fs.writeFileSync(
+  path.join(directory, "measurement.json"),
+  JSON.stringify(measurement, null, 2)
+);
 // A saved client requires an explicit binding; importing it must not start
 // searching previous sources or guessing a sibling image after this repair.
 const source = path.join(directory, "java/current/sample0/Main.java");
@@ -49,10 +61,6 @@ try {
 } finally {
   fs.writeFileSync(bindings, table);
 }
-fs.writeFileSync(
-  path.join(directory, "results.json"),
-  JSON.stringify(results, null, 2)
-);
 for (const result of results) {
   console.log(`${result.status} ${result.id} ${result.detail ?? ""}`);
 }

@@ -29,7 +29,13 @@ Run the saved-client binary-evolution fixtures with
 `node tests/coverage/java/binary.ts /absolute/scratch/directory`. This compares
 clients compiled against the original library with the current library on all
 three executors, and checks that a missing explicit binding remains an error.
-Callable descriptors currently omit static member shapes, so affected
-saved Java clients remain failing evidence rather than supported behavior.
+The runner retains both results and frozen-artifact measurement evidence.
+Callable descriptors preserve attached member shapes, including Java static
+methods, across saved-image imports. These fixtures establish the tested binary
+evolutions; they do not establish complete Java binary compatibility.
+
 The shared descriptor-merger regression is
-`python3 tests/compiler/descriptor_merge.py`.
+`python3 tests/compiler/descriptor_merge.py`. A separate frontend regression,
+`python3 tests/compiler/callable_properties.py`, checks callable properties
+through TypeScript image re-exports without generated declaration files,
+including typed rejection of invalid calls and property writes.

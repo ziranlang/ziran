@@ -4,9 +4,14 @@
 #include <string.h>
 
 #define TYPE_RECORD_TAG_MASK 0xffffu
-/* Function flags bit 4: a word of per-parameter optional bits follows the
-   flags word. Readers that predate it skip the unknown flag bit. */
-#define ZX_TYPE_FN_PARAM_FLAGS 0x10u
+
+static uint32_t function_properties(ZxProgram *p, uint32_t at) {
+  uint32_t flags_at = at + 3 + p->descriptors[at + 1];
+  uint32_t flags = p->descriptors[flags_at];
+  return flags & ZX_TYPE_FN_PROPERTIES
+             ? p->descriptors[flags_at + 1 + !!(flags & ZX_TYPE_FN_PARAM_FLAGS)]
+             : UINT32_MAX;
+}
 
 /* One named record in the collected set: the entry offset it was captured
  * from, its interned name and its tag (an interface or a type alias).
@@ -26,7 +31,7 @@ typedef struct {
   char *refs; /* NAMED-referenced names, NUL-joined */
   size_t refs_length, refs_capacity;
   uint32_t count, capacity;
-  int callable, any, literal; /* Python stub import needs */
+  int callable, any, literal, protocol; /* Python stub import needs */
 } Views;
 
 static void *grow(void *data, size_t count, size_t width) {
@@ -130,12 +135,18 @@ static void collect(Views *v, uint32_t at, int nested) {
   case ZX_TYPE_LITERAL:
     v->literal = 1;
     return;
-  case ZX_TYPE_FUNCTION:
+  case ZX_TYPE_FUNCTION: {
     v->callable |= nested;
     for (uint32_t k = 0, count = p->descriptors[at + 1]; k <= count; k++) {
       collect(v, p->descriptors[at + 2 + k], 1);
     }
+    uint32_t properties = function_properties(p, at);
+    if (properties != UINT32_MAX) {
+      v->protocol = 1;
+      collect(v, properties, 1);
+    }
     return;
+  }
   case ZX_TYPE_UNION:
     for (uint32_t k = 0, count = p->descriptors[at + 1]; k < count; k++) {
       collect(v, p->descriptors[at + 2 + k], nested);
@@ -306,6 +317,10 @@ static void ts_type(Views *v, uint32_t at, FILE *out) {
     uint32_t pflags = (flags & ZX_TYPE_FN_PARAM_FLAGS)
                           ? p->descriptors[at + 4 + count]
                           : 0;
+    uint32_t properties = function_properties(p, at);
+    if (properties != UINT32_MAX) {
+      fputc('(', out);
+    }
     fputc('(', out);
     for (uint32_t k = 0; k < count; k++) {
       if (k) {
@@ -323,6 +338,10 @@ static void ts_type(Views *v, uint32_t at, FILE *out) {
     }
     fputs(") => ", out);
     ts_type(v, p->descriptors[at + 2 + count], out);
+    if (properties != UINT32_MAX) {
+      fputs(") & ", out);
+      ts_type(v, properties, out);
+    }
     return;
   }
   case ZX_TYPE_UNION:
@@ -458,7 +477,8 @@ void type_views_ts_roots(ZxRuntime *runtime, FILE *out, const uint32_t *roots,
     }
     char *name = view_text(&v, e->name);
     int reserved = reserved_word(name);
-    if ((p->descriptors[e->descriptor] & TYPE_RECORD_TAG_MASK) == ZX_TYPE_FUNCTION) {
+    if ((p->descriptors[e->descriptor] & TYPE_RECORD_TAG_MASK) == ZX_TYPE_FUNCTION &&
+        function_properties(p, e->descriptor) == UINT32_MAX) {
       uint32_t at = e->descriptor, count = p->descriptors[at + 1];
       uint32_t flags = p->descriptors[at + 3 + count];
       int packed = flags & 2;
@@ -637,6 +657,10 @@ static void py_type(Views *v, uint32_t at, FILE *out) {
     return;
   }
   case ZX_TYPE_FUNCTION: {
+    if (function_properties(p, at) != UINT32_MAX) {
+      fprintf(out, "_Callable%u", at);
+      return;
+    }
     uint32_t count = p->descriptors[at + 1];
     uint32_t flags_at = at + 3 + count;
     fputs("Callable[[", out);
@@ -706,7 +730,7 @@ void type_views_python(ZxRuntime *runtime, FILE *out) {
   ZxProgram *p = v.p;
   ZxModule *m = &p->modules[p->root];
   fputs("# Generated from the ZX01 image descriptor table.\n", out);
-  if (v.count || v.callable || v.any || v.literal) {
+  if (v.count || v.callable || v.any || v.literal || v.protocol) {
     fputs("from typing import ", out);
     int first = 1;
     if (v.callable) {
@@ -723,6 +747,10 @@ void type_views_python(ZxRuntime *runtime, FILE *out) {
     }
     if (v.count) {
       fprintf(out, "%sTypedDict", first ? "" : ", ");
+      first = 0;
+    }
+    if (v.protocol) {
+      fprintf(out, "%sProtocol", first ? "" : ", ");
     }
     fputc('\n', out);
   }
@@ -743,6 +771,42 @@ void type_views_python(ZxRuntime *runtime, FILE *out) {
       fputc('\n', out);
     }
   }
+  for (uint32_t at = 0; at < p->descriptor_words; at++) {
+    if (!v.seen[at] ||
+        (p->descriptors[at] & TYPE_RECORD_TAG_MASK) != ZX_TYPE_FUNCTION) {
+      continue;
+    }
+    uint32_t properties = function_properties(p, at);
+    if (properties == UINT32_MAX) {
+      continue;
+    }
+    fprintf(out, "\n\nclass _Callable%u(Protocol):\n", at);
+    for (uint32_t k = 0, count = p->descriptors[properties + 2]; k < count; k++) {
+      uint32_t field_at = properties + 3 + 3 * k;
+      char *field = view_text(&v, p->descriptors[field_at]);
+      fprintf(out, "    %s: ", field);
+      free(field);
+      py_type(&v, p->descriptors[field_at + 1], out);
+      fputc('\n', out);
+    }
+    fputs("    def __call__(self", out);
+    uint32_t count = p->descriptors[at + 1];
+    uint32_t flags = p->descriptors[at + 3 + count];
+    uint32_t mask = flags & ZX_TYPE_FN_PARAM_FLAGS ? p->descriptors[at + 4 + count] : 0;
+    for (uint32_t k = 0; k < count; k++) {
+      fprintf(out, ", arg%u: ", k);
+      py_type(&v, p->descriptors[at + 2 + k], out);
+      if (k < 32 && (mask & (1u << k))) {
+        fputs(" = ...", out);
+      }
+    }
+    if (flags & 2) {
+      fputs(", *args: Any", out);
+    }
+    fputs(") -> ", out);
+    py_type(&v, p->descriptors[at + 2 + count], out);
+    fputs(": ...\n", out);
+  }
   size_t at = 0;
   while (v.refs && at < v.refs_length) {
     size_t length = strlen(v.refs + at);
@@ -757,7 +821,8 @@ void type_views_python(ZxRuntime *runtime, FILE *out) {
       continue;
     }
     char *name = view_text(&v, e->name);
-    if ((p->descriptors[e->descriptor] & TYPE_RECORD_TAG_MASK) == ZX_TYPE_FUNCTION) {
+    if ((p->descriptors[e->descriptor] & TYPE_RECORD_TAG_MASK) == ZX_TYPE_FUNCTION &&
+        function_properties(p, e->descriptor) == UINT32_MAX) {
       uint32_t at = e->descriptor, count = p->descriptors[at + 1];
       fprintf(out, "\n\ndef %s(", name);
       for (uint32_t k = 0; k < count; k++) {

@@ -8,8 +8,35 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def inspect_boundaries():
+    sys.path.insert(0, str(ROOT / 'spec/zx-spec/tests'))
+    from metadata_fixtures import fixtures
+    checked = 0
+    with tempfile.TemporaryDirectory() as directory:
+        image = Path(directory) / 'metadata.zx'
+        for name, valid, data in fixtures():
+            if not name.startswith(('parameter-count-', 'operation-count-')):
+                continue
+            assert valid
+            image.write_bytes(data)
+            graph = json.loads(run('build/ziran-compile', 'inspect', image, '--graph'))['graph']
+            count = int(name.rsplit('-', 1)[1])
+            block = graph['functions'][-1]['blocks'][0]
+            if name.startswith('parameter-count-'):
+                assert [p['id'] for p in block['parameters']] == list(range(count))
+                assert all(p['type'] == 'i32' for p in block['parameters'])
+            else:
+                assert len(block['instructions']) == count
+                assert [op['result'] for op in block['instructions'][:-1]] == list(range(count - 1))
+            checked += 1
+    assert checked == 8
+    print('PASS compact metadata inspector boundaries: 127, 128, 255, 256 parameters and instructions')
 
 
 def run(*args):
@@ -20,6 +47,7 @@ def run(*args):
 
 
 def main():
+    inspect_boundaries()
     run(os.environ.get('CC', 'cc'), '-std=gnu11', '-O1', '-ffunction-sections',
         '-fdata-sections', '-Isrc', 'tests/compiler/graph_cleanup.c',
         '-Wl,--gc-sections', '-lm', '-o', 'build/graph-cleanup')

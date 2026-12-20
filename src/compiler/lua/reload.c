@@ -1,8 +1,8 @@
 /* Live Lua entry updates in the browser host. The original host, globals,
    open libraries and event loop stay in place between edits. */
 #ifdef ZIRAN_WEB_PREVIEW
-#include "library.h"
-#include "../opcodes.h"
+#include "zx/lua/library.h"
+#include "zx/opcodes.h"
 #include <emscripten.h>
 #include <stdlib.h>
 #include <string.h>

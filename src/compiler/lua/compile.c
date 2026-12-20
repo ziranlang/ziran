@@ -13,53 +13,42 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* One compile runs at a time; the frontend reports failures by longjmp. */
-static struct {
-  jmp_buf failure;
+/* Each VM owns its incremental compiler. The immutable loader registration
+   roots its data even if a chunk replaces the public load function. */
+typedef struct {
+  struct FrontendStringPool pool;
   char *message;
-} compile;
+} ChunkCompiler;
 
-struct Allocation {
-  Allocation *next;
-  size_t used, capacity;
-  unsigned char data[];
-};
-
-void *source_alloc(Arena *arena, size_t size) {
-  size_t align = _Alignof(max_align_t);
-  if (size > SIZE_MAX - align - sizeof(Allocation)) {
-    zx_error("source size overflow");
-  }
-  size = (size + align - 1) & ~(align - 1);
-  Allocation *block = arena->allocations;
-  if (!block || size > block->capacity - block->used) {
-    size_t capacity = size > 65536 ? size : 65536;
-    block = calloc(1, sizeof *block + capacity);
-    if (!block) {
-      zx_error("out of memory");
-    }
-    block->capacity = capacity;
-    block->next = arena->allocations;
-    arena->allocations = block;
-  }
-  void *result = block->data + block->used;
-  block->used += size;
-  return result;
+static void dispose_compiler(void *data) {
+  ChunkCompiler *compiler = data;
+  free(compiler->pool.slots);
+  free(compiler->message);
+  free(compiler);
 }
 
-char *source_text(Arena *arena, const char *text, size_t length) {
-  char *volatile copy = source_alloc(arena, length + 1);
-  memcpy(copy, text, length);
-  copy[length] = 0;
-  return copy;
+static const ZxClass compiler_class = {"chunk compiler", dispose_compiler, NULL};
+static const char loader_name[] = "lua.load";
+
+void zx_lua_register_compiler(ZxRuntime *r, ZxNative loader) {
+  ChunkCompiler *compiler = calloc(1, sizeof *compiler);
+  if (!compiler) {
+    zx_error("out of memory");
+  }
+  ZxValue state = zx_userdata(r, &compiler_class, compiler, zx_void());
+  zx_register_native_with_captures(r, loader_name, loader, &state, 1);
 }
 
-void source_free(Arena *arena) {
-  while (arena->allocations) {
-    Allocation *block = arena->allocations;
-    arena->allocations = block->next;
-    free(block);
+static ChunkCompiler *chunk_compiler(ZxRuntime *r) {
+  ZxValue loader = zx_native(r, zx_utf8(r, loader_name));
+  ChunkCompiler *compiler =
+      loader.heap->length == 1
+          ? zx_userdata_data(loader.heap->items[0], &compiler_class)
+          : NULL;
+  if (!compiler) {
+    zx_error("invalid chunk compiler registration");
   }
+  return compiler;
 }
 
 _Noreturn void source_error(Source *s, size_t at, const char *format, ...) {
@@ -76,9 +65,13 @@ _Noreturn void source_error(Source *s, size_t at, const char *format, ...) {
   va_end(args);
   char message[1024];
   snprintf(message, sizeof message, "%s:%zu: %s", s->path, line, detail);
-  free(compile.message);
-  compile.message = strdup(message);
-  longjmp(compile.failure, 1);
+  size_t size = strlen(message) + 1;
+  s->arena->script_error = malloc(size);
+  if (!s->arena->script_error) {
+    zx_error("out of memory");
+  }
+  memcpy(s->arena->script_error, message, size);
+  longjmp(*s->arena->script_syntax, 1);
 }
 
 static void *grow(void *data, size_t count, size_t width) {
@@ -90,109 +83,6 @@ static void *grow(void *data, size_t count, size_t width) {
     zx_error("out of memory");
   }
   return p;
-}
-
-static uint64_t string_hash(const uint16_t *units, size_t length) {
-  uint64_t h = 14695981039346656037ULL;
-  for (size_t i = 0; i < length; i++) {
-    h = (h ^ units[i]) * 1099511628211ULL;
-  }
-  return h;
-}
-
-/* The live editor compiles many short chunks in the same VM. Reuse the
-   index across edits instead of hashing every string in the app each time. */
-uint32_t frontend_units(Frontend *f, const uint16_t *units, size_t length) {
-  ZxRuntime *r = f->runtime;
-  ZxProgram *p = &r->program;
-  if (p->string_count >= r->lua_string_capacity / 2) {
-    /* The first insertion also interns the running image, which can already
-       contain thousands of strings. Always leave room for an empty bucket. */
-    size_t capacity = r->lua_string_capacity ? r->lua_string_capacity : 256;
-    while (p->string_count >= capacity / 2) {
-      if (capacity > SIZE_MAX / 2) {
-        zx_error("string table size overflow");
-      }
-      capacity *= 2;
-    }
-    uint32_t *table = calloc(capacity, sizeof *table);
-    if (!table) {
-      zx_error("out of memory");
-    }
-    for (uint32_t i = 0; i < p->string_count; i++) {
-      ZxHeap *text = p->strings[i].heap;
-      size_t at = string_hash(text->text, text->length) & (capacity - 1);
-      while (table[at]) {
-        at = (at + 1) & (capacity - 1);
-      }
-      table[at] = i + 1;
-    }
-    free(r->lua_string_table);
-    r->lua_string_table = table;
-    r->lua_string_capacity = capacity;
-    p->strings = grow(p->strings, capacity / 2, sizeof *p->strings);
-  }
-  size_t at = string_hash(units, length) & (r->lua_string_capacity - 1);
-  while (r->lua_string_table[at]) {
-    uint32_t i = r->lua_string_table[at] - 1;
-    ZxHeap *text = p->strings[i].heap;
-    if (text->length == length && !memcmp(text->text, units, length * 2)) {
-      return i;
-    }
-    at = (at + 1) & (r->lua_string_capacity - 1);
-  }
-  uint32_t i = p->string_count++;
-  p->strings[i] = zx_string(f->runtime, units, length);
-  r->lua_string_table[at] = i + 1;
-  return i;
-}
-
-uint32_t frontend_string(Frontend *f, const char *s, size_t length) {
-  uint16_t *units = malloc((length + 1) * sizeof *units);
-  if (!units) {
-    zx_error("out of memory");
-  }
-  size_t n = 0;
-  for (size_t i = 0; i < length;) {
-    uint32_t code = (unsigned char)s[i++];
-    if (code >= 128) {
-      unsigned count = (code & 224) == 192   ? 1
-                       : (code & 240) == 224 ? 2
-                       : (code & 248) == 240 ? 3
-                                             : 0;
-      code &= count == 1 ? 31 : count == 2 ? 15 : 7;
-      if (!count || length - i < count) {
-        free(units);
-        zx_error("invalid UTF-8 in source");
-      }
-      for (unsigned j = 0; j < count; j++) {
-        unsigned char byte = s[i++];
-        if ((byte & 192) != 128) {
-          free(units);
-          zx_error("invalid UTF-8 in source");
-        }
-        code = (code << 6) | (byte & 63);
-      }
-    }
-    if (code > 0x10ffff) {
-      free(units);
-      zx_error("invalid Unicode in source");
-    }
-    if (code > 0xffff) {
-      code -= 0x10000;
-      units[n++] = 0xd800 + (code >> 10);
-      units[n++] = 0xdc00 + (code & 1023);
-    } else {
-      units[n++] = code;
-    }
-  }
-  uint32_t index = frontend_units(f, units, n);
-  free(units);
-  return index;
-}
-
-uint32_t frontend_name(Frontend *f, const char *s) {
-  return frontend_string(f, s, strlen(s));
 }
 
 /* Lua's chunkid: @file keeps the path, =name keeps the rest, anything else
@@ -277,7 +167,9 @@ static void resolve_library(Frontend *f, SourceModule *m) {
 /* Keep the arena and module in the caller. Objects modified after setjmp
    would have indeterminate values here after a parser or lowering failure. */
 static int compile_chunk(Frontend *f, SourceModule *m) {
-  if (setjmp(compile.failure)) {
+  jmp_buf failure;
+  f->arena.script_syntax = &failure;
+  if (setjmp(failure)) {
     return 0;
   }
   ZxProgram *p = &f->runtime->program;
@@ -296,9 +188,10 @@ static int compile_chunk(Frontend *f, SourceModule *m) {
 ZxValue zx_lua_compile(ZxRuntime *r, const char *text, size_t length, const char *name,
                        const char **problem) {
   *problem = NULL;
-  free(compile.message);
-  compile.message = NULL;
-  Frontend f = {.runtime = r};
+  ChunkCompiler *compiler = chunk_compiler(r);
+  free(compiler->message);
+  compiler->message = NULL;
+  Frontend f = {.runtime = r, .string_pool = &compiler->pool};
   SourceModule m;
   memset(&m, 0, sizeof m);
   char *display = chunkid(&f.arena, name, text, length);
@@ -318,13 +211,13 @@ ZxValue zx_lua_compile(ZxRuntime *r, const char *text, size_t length, const char
       zx_dispose_function(&p->functions[--p->function_count]);
     }
     p->module_count = modules;
-    *problem = compile.message ? compile.message : "syntax error";
+    *problem = compiler->message = f.arena.script_error;
     source_free(&f.arena);
     if (p->string_count != strings) {
-      free(r->lua_string_table);
-      r->lua_string_table = NULL;
-      r->lua_string_capacity = 0;
       p->string_count = strings;
+      /* A binary append could bring the count back to its rejected value. */
+      free(compiler->pool.slots);
+      compiler->pool = (struct FrontendStringPool){0};
     }
     return zx_void();
   }

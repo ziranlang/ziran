@@ -25,7 +25,9 @@
         "lua.loadfile"
       ],
       "sources": [
-        "load.c",
+        "../../compiler/arena.c",
+        "../../compiler/strings.c",
+        "../../compiler/lua/load.c",
         "../../compiler/lua/compile.c",
         "../../compiler/lua/lexer.c",
         "../../compiler/lua/parser.c",
@@ -59,7 +61,9 @@
         "lua.loadfile"
       ],
       "sources": [
-        "load.c",
+        "../../compiler/arena.c",
+        "../../compiler/strings.c",
+        "../../compiler/lua/load.c",
         "../../compiler/lua/compile.c",
         "../../compiler/lua/lexer.c",
         "../../compiler/lua/parser.c",
@@ -93,7 +97,9 @@
         "lua.loadfile"
       ],
       "sources": [
-        "load.c",
+        "../../compiler/arena.c",
+        "../../compiler/strings.c",
+        "../../compiler/lua/load.c",
         "../../compiler/lua/compile.c",
         "../../compiler/lua/lexer.c",
         "../../compiler/lua/parser.c",
@@ -129,8 +135,10 @@
         "lua.loadfile"
       ],
       "sources": [
-        "load.c",
-        "reload.c",
+        "../../compiler/arena.c",
+        "../../compiler/strings.c",
+        "../../compiler/lua/load.c",
+        "../../compiler/lua/reload.c",
         "../../compiler/lua/compile.c",
         "../../compiler/lua/lexer.c",
         "../../compiler/lua/parser.c",

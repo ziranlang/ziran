@@ -1,5 +1,5 @@
-#include "dump.h"
-#include "library.h"
+#include "zx/lua/dump.h"
+#include "zx/lua/library.h"
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +10,7 @@
    native.json selects those sources with the "load" condition. Syntax
    errors come back as nil plus Lua's "name:line: message near 'token'"
    text instead of stopping the program. */
+void zx_lua_register_compiler(ZxRuntime *, ZxNative);
 ZxValue zx_lua_compile(ZxRuntime *r, const char *text, size_t length, const char *name,
                        const char **problem);
 
@@ -220,7 +221,7 @@ void lua_open_load(ZxRuntime *r, ZxValue globals) {
 
 /* The image loader resolves native imports before any Lua chunk runs. */
 void lua_register_load(ZxRuntime *r) {
-  zx_register_native(r, "lua.load", lua_load);
+  zx_lua_register_compiler(r, lua_load);
   zx_register_native(r, "lua.loadstring", lua_loadstring);
   zx_register_native(r, "lua.dofile", lua_dofile);
   zx_register_native(r, "lua.loadfile", lua_loadfile);

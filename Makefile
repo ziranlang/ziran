@@ -84,10 +84,10 @@ COMPILER_SRCS += src/compiler/native_profile.c src/compiler/native_io.c src/comp
 COMPILER_SRCS += src/compiler/process.c src/compiler/run_image.c src/compiler/services.c src/compiler/natives.c src/compiler/build.c src/compiler/inspect.c
 COMPILER_SRCS += src/compiler/packages.c src/compiler/package_update.c
 COMPILER_SRCS += src/zx/execute.c
-COMPILER_SRCS += src/compiler/memory.c src/compiler/lexer.c src/compiler/parser.c src/compiler/type_syntax.c src/compiler/jsx.c src/compiler/modules.c src/compiler/link.c src/compiler/bind.c src/compiler/types.c src/compiler/library.c src/compiler/type_operators.c src/compiler/check.c src/compiler/check_types.c src/compiler/check_flow.c src/compiler/check_discriminant.c src/compiler/check_expression.c src/compiler/interface.c src/compiler/lower.c src/compiler/type_records.c src/compiler/type_views.c
+COMPILER_SRCS += src/compiler/arena.c src/compiler/strings.c src/compiler/memory.c src/compiler/lexer.c src/compiler/parser.c src/compiler/type_syntax.c src/compiler/jsx.c src/compiler/modules.c src/compiler/link.c src/compiler/bind.c src/compiler/types.c src/compiler/library.c src/compiler/type_operators.c src/compiler/check.c src/compiler/check_types.c src/compiler/check_flow.c src/compiler/check_discriminant.c src/compiler/check_expression.c src/compiler/interface.c src/compiler/lower.c src/compiler/type_records.c src/compiler/type_views.c
 COMPILER_SRCS += src/compiler/member_lookup.c src/compiler/object_spread.c
 COMPILER_SRCS += src/compiler/java/parser.c src/compiler/python/parser.c
-COMPILER_SRCS += src/compiler/lua/lexer.c src/compiler/lua/parser.c src/compiler/lua/modules.c src/compiler/lua/lower.c src/compiler/lua/compile.c
+COMPILER_SRCS += src/compiler/lua/lexer.c src/compiler/lua/parser.c src/compiler/lua/modules.c src/compiler/lua/lower.c
 COMPILER_SRCS += src/compiler/c99/lexer.c src/compiler/c99/preproc.c src/compiler/c99/parser.c src/compiler/c99/types.c src/compiler/c99/lower.c
 HTML_DOCUMENT_SRCS := src/ui/html/attributes.c src/ui/html/reflection.c src/ui/html/document.c src/ui/html/storage.c src/ui/html/tokenizer.c src/ui/html/references.c
 COMPILER_SRCS += src/compiler/inspect_html.c src/compiler/html.c src/compiler/website.c $(HTML_DOCUMENT_SRCS)
@@ -227,7 +227,7 @@ $(BUILD_DIR)/zx-data.so: src/zx/provider_abi.c src/platform/posix/zx_data.c src/
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o $@ $(filter %.c,$^) -lsqlite3 -lm
 
 ZX_PACK_MODULES := src/zx/lua modules/math modules/json modules/host
-ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) $(wildcard src/compiler/lua/*) src/compiler/emit.h src/compiler/zx01.c src/compiler/inline_number.h src/compiler/word_range.h $(ZX_HEADERS)
+ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) $(wildcard src/compiler/lua/*) src/compiler/arena.c src/compiler/strings.c src/compiler/source.h src/compiler/frontend.h src/compiler/emit.h src/compiler/zx01.c src/compiler/inline_number.h src/compiler/word_range.h $(ZX_HEADERS)
 
 ZX_SERVICE_NAMES := clipboard desktop namespace process scroll terminal theme
 ZX_SERVICES := $(addprefix $(BUILD_DIR)/zx-,$(addsuffix .so,$(ZX_SERVICE_NAMES)))

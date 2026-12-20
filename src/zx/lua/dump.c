@@ -78,9 +78,13 @@ static int enqueue(Dump *dump, uint32_t index) {
     return 0;
   }
   /* Resident images decode a body the first time its function runs, and a
-     dump reaches functions no caller has run yet. Decode on demand — a no-op
-     for bodies already decoded or for eager loads. */
-  zx_lazy_function(dump->r, index);
+     dump reaches functions no caller has run yet. Decode on demand: only an
+     undecoded resident body carries a body pointer — dynamically compiled
+     and binary-loaded functions own materialized code and none, so decoding
+     them through the resident reader would read past the image. */
+  if (dump->source->functions[index].body) {
+    zx_lazy_function(dump->r, index);
+  }
   const ZxFunction *fn = &dump->source->functions[index];
   if (fn->module != dump->module || fn->result != ZX_RESULT_PACK) {
     return 0;
@@ -373,11 +377,10 @@ ZxValue lua_load_binary(ZxRuntime *r, const char *text, size_t length,
     *problem = "invalid Lua binary chunk";
     return zx_void();
   }
-  /* Binary chunks append their own string pool outside the source interner. */
-  free(r->lua_string_table);
-  r->lua_string_table = NULL;
-  r->lua_string_capacity = 0;
-  p->strings = allocate(p->strings, strings + chunk->string_count, sizeof *p->strings);
+  if (chunk->string_count) {
+    p->strings =
+        allocate(p->strings, strings + chunk->string_count, sizeof *p->strings);
+  }
   for (uint32_t i = 0; i < chunk->string_count; i++) {
     const ZxHeap *s = chunk->strings[i].heap;
     p->strings[p->string_count++] = zx_string(r, s->text, s->length);

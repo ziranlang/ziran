@@ -39,3 +39,30 @@ The shared descriptor-merger regression is
 `python3 tests/compiler/callable_properties.py`, checks callable properties
 through TypeScript image re-exports without generated declaration files,
 including typed rejection of invalid calls and property writes.
+
+For a run that must use already compiled tools, prepare a new durable directory:
+
+```sh
+python3 tests/coverage/java/reproduce.py /absolute/new/preparation
+python3 tests/coverage/java/test_reproduce.py
+```
+
+The preparation checks all 474 distinct fixture IDs, current Make recipes,
+cached compilation dependencies and archive hashes, executable hashes, and the
+resolved JDK installation (including its modules). Every nested Make invocation
+uses query mode: a stale target fails instead of rebuilding the SDK. An archive
+manifest alone does not prove which final executable was linked. Retain the
+actually observed build command and its following frozen measurement. Pass their
+command ID and measurement path as `--observed-build ID --build-measurement FILE`.
+The checker compares executable hashes and all captured production sources with
+that retained evidence, alongside the current dependency/configuration checks.
+Archives removed by cache retention are recorded as absent; executable identity
+must still match the observed build evidence. A present archive with changed
+bytes fails the preparation.
+
+After the C worker releases the measurement lane, run with a fresh directory and
+`--full` and the same build-evidence arguments. The checker retains source,
+JDK, artifact and per-case results before and after execution and rejects drift.
+`--case floating-to-int-boundaries` instead verifies one named regression and the
+tooling; its evidence explicitly receives no full-suite or current-coverage credit.
+Neither mode edits an existing report or publishes results.

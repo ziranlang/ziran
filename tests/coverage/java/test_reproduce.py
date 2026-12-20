@@ -1,0 +1,86 @@
+"""Reject incomplete passing evidence and changed source/artifact identities."""
+import copy
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+import reproduce
+
+
+class Reproducibility(unittest.TestCase):
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(self.scratch.cleanup)
+        self.source = Path(self.scratch.name) / 'source.java'
+        self.source.write_text('class Source {}')
+        self.before = {'artifacts': {'compiler': '1' * 64, 'runner': '2' * 64},
+                       'inputs_sha256': '3' * 64}
+        self.capture = {'suite': 'java', 'inputs': [
+            {'path': str(self.source), 'sha256': reproduce.digest(self.source)}]}
+        self.measurement = {
+            'artifacts': dict(self.before['artifacts'], worker='4' * 64,
+                              reference='5' * 64, native_runtime='6' * 64,
+                              native_headers='7' * 64),
+            'capture': self.capture,
+            'capture_sha256': hashlib.sha256(json.dumps(
+                self.capture, separators=(',', ':')).encode()).hexdigest(),
+            'validated_before_and_after_freeze': True,
+            'artifacts_stable': True, 'imports_stable': True}
+        self.results = [{'id': 'regression', 'status': 'pass',
+                         'backends': dict.fromkeys(['compile', 'zx', 'portable', 'native'], 'pass')}]
+
+    def check(self, results=None, measurement=None):
+        return reproduce.check_results(results or self.results, ['regression'],
+                                       measurement or self.measurement, self.before)
+
+    def test_complete_evidence(self):
+        self.assertEqual(self.check(), [])
+
+    def test_lowering_alone_cannot_pass(self):
+        results = copy.deepcopy(self.results)
+        results[0]['backends'] = {'compile': 'pass'}
+        with self.assertRaisesRegex(RuntimeError, 'Unsupported passing claim'):
+            self.check(results=results)
+
+    def test_swapped_compiler_rejected(self):
+        measurement = copy.deepcopy(self.measurement)
+        measurement['artifacts']['compiler'] = '8' * 64
+        with self.assertRaisesRegex(RuntimeError, 'Frozen compiler differs'):
+            self.check(measurement=measurement)
+
+    def test_duplicate_or_missing_case_rejected(self):
+        with self.assertRaisesRegex(RuntimeError, 'result inventory'):
+            self.check(results=self.results * 2)
+
+    def test_changed_capture_rejected(self):
+        measurement = copy.deepcopy(self.measurement)
+        measurement['capture']['inputs'][0]['sha256'] = '9' * 64
+        with self.assertRaisesRegex(RuntimeError, 'capture digest mismatch'):
+            self.check(measurement=measurement)
+
+    def test_source_edit_identified(self):
+        self.source.write_text('class Changed {}')
+        self.assertEqual(self.check()[0]['path'], str(self.source))
+
+    def test_build_evidence_requires_observation_and_unchanged_production_source(self):
+        self.assertFalse(reproduce.build_measurement_matches({}, self.before, None))
+        self.assertFalse(reproduce.build_measurement_matches(self.measurement, self.before, None))
+        self.assertTrue(reproduce.build_measurement_matches(self.measurement, self.before, 'a' * 32))
+        self.assertTrue(reproduce.build_measurement_matches(self.measurement, self.before, 'b' * 36))
+        self.source.write_text('class Changed {}')
+        self.assertFalse(reproduce.build_measurement_matches(self.measurement, self.before, 'a' * 32))
+
+    def test_cache_retention_is_separate_from_execution_identity(self):
+        before = {'artifacts': {'compiler': '1' * 64},
+                  'manifests': {'compiler': {'sha256': '2' * 64, 'archive_sha256': '3' * 64}}}
+        after = copy.deepcopy(before)
+        after['manifests']['compiler']['archive_sha256'] = None
+        self.assertEqual(reproduce.execution_identity(before), reproduce.execution_identity(after))
+        after['artifacts']['compiler'] = '4' * 64
+        self.assertNotEqual(reproduce.execution_identity(before), reproduce.execution_identity(after))
+
+
+if __name__ == '__main__':
+    unittest.main()

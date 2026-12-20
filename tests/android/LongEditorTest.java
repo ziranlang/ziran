@@ -230,12 +230,9 @@ public class LongEditorTest {
             }
         }
         long elapsed = System.nanoTime() - start;
-        // The queued snapshot should still be the first deletion, with later
-        // deletes represented by offsets until the runtime takes the task.
+        // The queued deletes reuse the paste, even though it was delivered.
         Object post = getField(host, "textPost");
-        String snapshot = getField(post, "value");
-        assertEquals(
-            PASTE.length() + prefix.length() + tail.length() - 1, snapshot.length());
+        assertSame(Bridge.value, getField(post, "value"));
         Queue.drain();
         System.out.printf(
             "sdk=%d hardware=%s chars=%d deletes=%d ms=%.2f waits=%d deliveries=%d%n",
@@ -345,6 +342,92 @@ public class LongEditorTest {
     @Test
     public void hardwareBurst() {
         deleteBurst(true);
+    }
+
+    @Test
+    public void sameLengthReplacementAndFieldSwitchDiscardSnapshot() {
+        String replacement = "z".repeat(PASTE.length());
+        frame("diary-entry-text", replacement, 1, MID, revision(), 0);
+        assertNull(getField(host, "textPost"));
+        assertTrue(ime.deleteSurroundingText(1, 0));
+        assertEquals(replacement.substring(1), Bridge.value);
+        frame("another-field", Bridge.value, 2, MID, revision(), 0);
+        assertNull(getField(host, "textPost"));
+        assertTrue(ime.deleteSurroundingText(1, 0));
+        assertEquals(replacement.substring(2), Bridge.value);
+    }
+
+    @Test
+    public void queuedObserverSeesIntermediateDelete() {
+        Queue.delayed = true;
+        ime.setSelection(MID, MID);
+        assertTrue(ime.deleteSurroundingText(1, 0));
+        CheckedRuntime.post(() -> {
+            assertEquals(
+                PASTE.substring(0, MID - 1) + PASTE.substring(MID), Bridge.value);
+            assertEquals(MID - 1, Bridge.caret);
+        });
+        assertTrue(ime.deleteSurroundingText(1, 0));
+        Queue.drain();
+        assertEquals(PASTE.substring(0, MID - 2) + PASTE.substring(MID), Bridge.value);
+        assertEquals(MID - 2, Bridge.caret);
+    }
+
+    // Simulate the runtime taking every edit between key events. Exclude queue
+    // delivery from the UI timings and check each delivered caret and length.
+    private void pacedDeletes(boolean hardware) {
+        layoutWindow();
+        Queue.delayed = true;
+        String line = "abcdefghij".repeat(9) + "\n";
+        for (int length : new int[] {10000, 100000, 1000000}) {
+            String text = line.repeat(length / line.length())
+                + "x".repeat(length % line.length());
+            ime.setSelection(0, editor.length());
+            assertTrue(ime.commitText(text, 1));
+            Queue.drain();
+            Queue.calls = 0;
+            long[] times = new long[100];
+            int copies = 0;
+            String previous = getField(getField(host, "textPost"), "value");
+            for (int i = 0; i < times.length; i++) {
+                Bridge.edits.clear();
+                long start = System.nanoTime();
+                if (hardware) {
+                    host.dispatchKeyEvent(
+                        new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL));
+                    host.dispatchKeyEvent(
+                        new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL));
+                } else {
+                    assertTrue(ime.deleteSurroundingText(1, 0));
+                }
+                times[i] = System.nanoTime() - start;
+                String snapshot = getField(getField(host, "textPost"), "value");
+                if (snapshot != previous)
+                    copies++;
+                previous = snapshot;
+                Queue.drain();
+                assertEquals(length - i - 1, Bridge.value.length());
+                assertEquals(Bridge.value.length(), Bridge.caret);
+            }
+            Arrays.sort(times);
+            System.out.printf(
+                "paced sdk=%d hardware=%s chars=%d copies=%d us p50=%d p95=%d max=%d%n",
+                android.os.Build.VERSION.SDK_INT, hardware, length, copies,
+                times[49] / 1000, times[94] / 1000, times[99] / 1000);
+            assertEquals(0, copies);
+            assertEquals(0, Queue.calls);
+            assertEquals(text.substring(0, length - times.length), Bridge.value);
+        }
+    }
+
+    @Test
+    public void pacedHardware() {
+        pacedDeletes(true);
+    }
+
+    @Test
+    public void pacedSurrounding() {
+        pacedDeletes(false);
     }
 
     @Test

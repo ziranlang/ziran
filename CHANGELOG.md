@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Give both headless Wasm execution modes the same 2 MiB interpreter stack,
+  so large array and call operand buffers do not overflow the default 64 KiB
+  stack. Verify a 5,200-element C99 interop consumer in headless Chromium.
+
 - Preserve callable signatures and properties together in public ZX01 type
   descriptors. Validate the optional properties reference as an exact earlier
   object record in both production and the standalone C99 checker.

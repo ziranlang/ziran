@@ -1772,6 +1772,9 @@ static void range_loop(Python *p, Tree *args, int n, unsigned id, int parameters
         strtoull(v->text, NULL, 10) <= 9007199254740991ULL) {
       continue;
     }
+    if (!guards && n == 2) {
+      emit(p, "let $step%u=1;", id);
+    }
     emit(p, "%stypeof $%s%u!=='number'", guards++ ? "||" : "if(", range_arg(n, i), id);
   }
   if (n == 3) {
@@ -1787,6 +1790,11 @@ static void range_loop(Python *p, Tree *args, int n, unsigned id, int parameters
       const char *name = range_arg(n, i);
       emit(p, "$%s%u=$r%u.%s;", name, id, id, name);
     }
+    /* The constructor widens even the implicit unit step when the start
+       is a BigInt. Keep that step for counted loops and comprehensions. */
+    if (n == 2) {
+      emit(p, "$step%u=$r%u.step;", id, id);
+    }
     emit(p, "}");
   }
   emit(p, "for(let $tmp%u=", id);
@@ -1798,6 +1806,8 @@ static void range_loop(Python *p, Tree *args, int n, unsigned id, int parameters
   if (n == 3) {
     emit(p, "$step%u>0?$tmp%u<$stop%u:$tmp%u>$stop%u;$tmp%u+=$step%u){", id, id, id, id,
          id, id, id);
+  } else if (n == 2 && guards) {
+    emit(p, "$tmp%u<$stop%u;$tmp%u+=$step%u){", id, id, id, id);
   } else {
     emit(p, "$tmp%u<$stop%u;$tmp%u+=1){", id, id, id);
   }

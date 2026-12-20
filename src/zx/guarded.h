@@ -186,7 +186,6 @@ ZX_TRACE_INLINE int zx_trace_read_byte(const ZxTraceBytes *bytes, double index,
 int zx_collection_size(ZxValue, double *);
 ZxValue *zx_plain_field(ZxValue, ZxValue);
 int zx_default_prepend(ZxRuntime *, ZxValue);
-ZxValue zx_wide_product(ZxRuntime *, int64_t, uint64_t);
 
 /* A full size_t count of signed 53-bit terms fits in these two limbs.
    Use unsigned arithmetic for both the carry and sign extension. */
@@ -402,64 +401,9 @@ static inline int zx_trace_append(ZxHeap *list, ZxValue *pending, ZxValue value)
   return 1;
 }
 
-/* Consume a half-open integer progression without an iterator. All
-   inputs are exact integers, so differences and the final increment fit
-   int64_t even when crossing zero near the limits of binary64 precision. */
 static inline int zx_range_integer(ZxValue v) {
   return v.type == ZX_NUMBER && fabs(v.number) <= 9007199254740991.0 &&
          trunc(v.number) == v.number;
-}
-
-static inline ZxValue zx_range_consume(ZxRuntime *r, unsigned op, ZxValue consumer,
-                                       const ZxValue *args) {
-  ZxValue begin = args[1], stop = args[2], step = args[3];
-  if (stop.type == ZX_VOID) {
-    stop = begin;
-    begin = zx_number(0);
-  }
-  if (step.type == ZX_VOID) {
-    step = zx_number(1);
-  }
-  if (zx_range_integer(begin) && zx_range_integer(stop) && zx_range_integer(step) &&
-      step.number != 0 && r->depth < 504 && !r->lua_debug_event) {
-    int64_t x = (int64_t)begin.number, end = (int64_t)stop.number;
-    int64_t stride = (int64_t)step.number;
-    int64_t distance = stride > 0 ? end - x : x - end;
-    uint64_t count =
-        distance <= 0 ? 0 : 1 + (distance - 1) / (stride > 0 ? stride : -stride);
-    if (op == ZX_GUARD_RANGE_SUM) {
-      /* No intermediate sum escapes. Divide the even factor first. With
-         an odd count the endpoints have equal parity, even across zero. */
-      if (!count) {
-        return zx_number(0);
-      }
-      int64_t last = x + (int64_t)(count - 1) * stride;
-      int64_t pair = x + last;
-      if (count & 1) {
-        pair /= 2;
-      } else {
-        count /= 2;
-      }
-      uint64_t magnitude = pair < 0 ? -pair : pair;
-      if (magnitude <= UINT64_C(9007199254740991) / count) {
-        return zx_number((double)(pair * (int64_t)count));
-      }
-      return zx_wide_product(r, pair, count);
-    } else if (count <= UINT32_MAX && count <= SIZE_MAX / sizeof(ZxValue)) {
-      zx_heap_safepoint(r);
-      ZxValue result = zx_heap_value(r, ZX_ARRAY, (size_t)count);
-      for (size_t i = 0; i < count; ++i, x += stride) {
-        result.heap->items[i] = (ZxValue){ZX_NUMBER, .number = (double)x};
-      }
-      return result;
-    }
-  }
-  ZxValue range = zx_call(r, args[0], args + 1, 3);
-  ZxRoots roots = {r->roots, &range, 1};
-  r->roots = &roots;
-  ZxValue result = zx_call(r, consumer, &range, 1);
-  r->roots = roots.parent;
-  return result;
 }
 
 /* A dense, unmodified array cannot run user code during this scan. Reject a
@@ -526,9 +470,6 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
     if (zx_list_binary(r, op, args[1], args[2], &list)) {
       return list;
     }
-  }
-  if ((op == ZX_GUARD_RANGE_LIST || op == ZX_GUARD_RANGE_SUM) && n == 4) {
-    return zx_range_consume(r, op, fn, args);
   }
   if (op >= ZX_GUARD_SUM && op <= ZX_GUARD_MAX && n == (op == ZX_GUARD_SUM ? 2 : 1) &&
       args[0].type == ZX_ARRAY && r->depth < 504 && !r->lua_debug_event) {

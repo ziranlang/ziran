@@ -46,6 +46,9 @@
   starts and exports to record starts; check revision 1/2 fixtures without
   changing wire identity or linking compiler/runtime internals.
 
+- Move Python range materialization and exact integer summation into portable
+  frontend code. Retire ZX01 selectors 18 and 23 in both readers.
+
 - Handle Python numeric conversions and absolute value in the frontend.
   Validate conversion results and exceptions before calling numeric primitives.
   Retire ZX01 selectors 35 and 36 in the readers and native traces.

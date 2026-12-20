@@ -2020,15 +2020,9 @@ export class Runtime {
     throw Error("invalid i32 instruction");
   }
 
-  // Execute the semantic call carried by a guarded operation. Fused calls
-  // keep their intermediate results and omit internal type tags.
+  // Execute the semantic call carried by a guarded operation.
   guarded(selector: number, callee: Function, args: any[]) {
     switch (selector) {
-      case GUARD.RANGE_LIST:
-      case GUARD.RANGE_SUM: {
-        const [range, start, stop, step] = args;
-        return callee(range(start, stop, step));
-      }
       case GUARD.ITER_VALUE:
         // The browser has no native dense-iterator state to consume.
         return undefined;

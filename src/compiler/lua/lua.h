@@ -167,6 +167,12 @@ typedef struct {
   const char *name, *open, *run;
 } LuaGlobal;
 
+/* Family registrations that stay out of the runtime-transitive entry list
+   bind here at parse time from the ziran/lua module scope. */
+typedef struct {
+  Symbol *math_open;
+} LuaFamily;
+
 /* Slots of the ziran/lua semantics module. Every Lua operation lowers to a
    call into one of these entries; the module is a plain C99 compatibility
    module reached through shared ZX instructions. */
@@ -208,6 +214,7 @@ typedef struct {
   /* The implicit ziran/lua import and the slots of its entries. */
   SourceModule *library;
   Symbol *entries[LUA_LIB_COUNT];
+  LuaFamily families;
 } LuaModule;
 
 LuaModule *lua_parse_file(Frontend *, SourceModule *);

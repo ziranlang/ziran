@@ -358,6 +358,13 @@ static uint32_t entry(Emit *e, int which) {
               (uint32_t)lua->entries[which]->slot);
 }
 
+/* The slot of the parse-time-bound math_open export, as a value for CALL. */
+static uint32_t named_entry(Emit *e) {
+  LuaModule *lua = e->module->lua;
+  return TEMP(e, GLOBAL_GET, (uint32_t)lua->library->index,
+              (uint32_t)lua->families.math_open->slot);
+}
+
 /* Error-message operand names travel as text values; none means the
    module reports the value without a name. */
 static uint32_t name_value(Emit *e, LuaNode *n) {
@@ -1288,9 +1295,21 @@ void lua_lower(Frontend *f, SourceModule *m, int runtime_chunk) {
      empty so lua.open creates the globals, while load can provide one. */
   uint32_t open = TEMP(&e, NATIVE, name_index(&e, "lua.open"));
   e.environment = TEMP(&e, CAPTURE_GET, 0);
-  e.environment = TEMP(&e, CALL, open, e.environment);
+  /* Retain the pre-open capture: after CAPTURE_SET below it would read back
+     the opened table, and the module entry needs the original to recognize
+     provided environments. */
+  uint32_t provided = e.environment;
+  e.environment = TEMP(&e, CALL, open, provided);
   EMIT(&e, GLOBAL_SET, (uint32_t)m->index, MODULE_ENVIRONMENT, e.environment);
   EMIT(&e, CAPTURE_SET, 0, e.environment);
+  /* The ziran/lua module owns the math library: each chunk binds the family
+     through its export, passing its environment and the pre-open capture.
+     Provided environments reuse verbatim (no binding), the first setup binds
+     math once and records package.loaded, and no later chunk re-binds after
+     user deletions. Dynamic _G/rawget/_ENV reachability needs no source
+     reference, so the call runs unconditionally. The export binds by name so
+     the registration stays out of runtime-transitive entry lists. */
+  TEMP(&e, CALL, named_entry(&e), e.environment, provided);
   load_references(&e, lua);
   global_modules(&e, lua, 0);
   prologue(&e);

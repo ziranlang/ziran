@@ -231,9 +231,10 @@ static void resolve_library(Frontend *f, SourceModule *m) {
   ZxRuntime *r = f->runtime;
   ZxProgram *p = &r->program;
   SourceModule *library = source_alloc(&f->arena, sizeof *library);
-  Symbol *entries = source_alloc(&f->arena, count * sizeof *entries);
+  Symbol *entries = source_alloc(&f->arena, (count + 1) * sizeof *entries);
   LuaModule *lua = m->lua;
   int slots[LUA_LIB_COUNT];
+  int family_slot = -1;
   for (uint32_t i = 0; i < p->module_count; i++) {
     unsigned char found[LUA_LIB_COUNT] = {0};
     for (size_t k = 0; k < count; k++) {
@@ -249,6 +250,9 @@ static void resolve_library(Frontend *f, SourceModule *m) {
           break;
         }
       }
+      if (family_slot < 0 && !strcmp(name, "math_open")) {
+        family_slot = (int)module->exports[j].slot;
+      }
       free(name);
     }
     unsigned char complete = 1;
@@ -258,16 +262,19 @@ static void resolve_library(Frontend *f, SourceModule *m) {
         break;
       }
     }
-    if (complete) {
+    if (complete && family_slot >= 0) {
       library->index = (int)i;
       for (size_t k = 0; k < count; k++) {
         entries[k].name = names[k];
         entries[k].slot = slots[k];
       }
+      entries[count].name = "math_open";
+      entries[count].slot = (uint32_t)family_slot;
       lua->library = library;
       for (size_t k = 0; k < count; k++) {
         lua->entries[k] = &entries[k];
       }
+      lua->families.math_open = &entries[count];
       return;
     }
   }

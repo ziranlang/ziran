@@ -66,7 +66,10 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
+import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputConnectionWrapper;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -170,17 +173,18 @@ public class ZxActivity extends ResultActivity {
         int kind, int x, int y, int modifiers, int tool);
     private native void runtimeContacts(
         int action, int changed, int count, float[] contacts, int modifiers);
+    private static final int BACKSPACE = 0xff08;
     private native boolean runtimeKey(
         int key, String text, int modifiers, boolean editing);
     private boolean nativeKey(int key, String text, int modifiers, boolean editing) {
-        if (!editing || key != KeyInput.ENTER)
+        if (!editing || (key != KeyInput.ENTER && key != BACKSPACE))
             return CheckedRuntime.call(() -> runtimeKey(key, text, modifiers, editing));
         int revision = editorRevision + 1;
         AtomicReference<String[]> next = new AtomicReference<>();
         boolean handled = CheckedRuntime.call(() -> {
             if (!runtimeKey(key, text, modifiers, true))
                 return false;
-            next.set(afterLineBreak(revision));
+            next.set(afterStructuralKey(revision));
             return true;
         });
         if (handled) {
@@ -190,7 +194,7 @@ public class ZxActivity extends ResultActivity {
         return handled;
     }
 
-    private String[] afterLineBreak(int revision) {
+    private String[] afterStructuralKey(int revision) {
         textRevision = revision;
         view.frames.request(true);
         return runtimeInput();
@@ -204,12 +208,29 @@ public class ZxActivity extends ResultActivity {
         private final SceneView.RuntimeFrames frames = view.frames;
         private String value;
         private int anchor, caret, revision;
+        // Repeated adjacent deletes can share one immutable snapshot. Only the
+        // runtime thread materializes the surviving prefix and suffix.
+        private int gapStart, gapEnd;
         private boolean taken;
         private long sequence;
+
+        synchronized boolean delete(
+            int start, int end, int anchor, int caret, int revision) {
+            if (taken || end <= start || (gapEnd != gapStart && end != gapStart))
+                return false;
+            if (gapStart == gapEnd)
+                gapEnd = end;
+            gapStart = start;
+            this.anchor = anchor;
+            this.caret = caret;
+            this.revision = revision;
+            return true;
+        }
 
         synchronized boolean merge(String value, int anchor, int caret, int revision) {
             if (taken)
                 return false;
+            gapStart = gapEnd = 0;
             this.value = value;
             this.anchor = anchor;
             this.caret = caret;
@@ -232,6 +253,8 @@ public class ZxActivity extends ResultActivity {
             if (tracing)
                 Trace.beginSection("ZX text input");
             try {
+                if (gapStart != gapEnd)
+                    text = text.substring(0, gapStart) + text.substring(gapEnd);
                 runtimeText(text, start, end);
             } finally {
                 if (tracing)
@@ -242,7 +265,20 @@ public class ZxActivity extends ResultActivity {
         }
     }
     private TextPost textPost;
-    private void nativeText(String value, int anchor, int caret) {
+    private int deletionStart = -1, deletionEnd;
+    private void nativeText(Editable editable, int anchor, int caret) {
+        int deletion = deletionStart;
+        deletionStart = -1;
+        TextPost post = textPost;
+        if (deletion >= 0 && post != null && !editorLineBreak) {
+            synchronized (CheckedRuntime.class) {
+                if (post.sequence == CheckedRuntime.posted()
+                    && post.delete(
+                        deletion, deletionEnd, anchor, caret, editorRevision))
+                    return;
+            }
+        }
+        String value = editable.toString();
         int revision = editorRevision;
         // A newline can split a rich field. Drain earlier edits and bind the
         // new field before another IME commit can send the previous block again.
@@ -250,13 +286,12 @@ public class ZxActivity extends ResultActivity {
             editorLineBreak = false;
             String[] input = CheckedRuntime.call(() -> {
                 runtimeText(value, anchor, caret);
-                return afterLineBreak(revision);
+                return afterStructuralKey(revision);
             });
             if (input != null && !focused.equals(input[0]))
                 applyEditor(input, revision);
             return;
         }
-        TextPost post = textPost;
         synchronized (CheckedRuntime.class) {
             if (post != null && post.sequence == CheckedRuntime.posted()
                 && post.merge(value, anchor, caret, revision))
@@ -275,7 +310,7 @@ public class ZxActivity extends ResultActivity {
             return;
         int anchor = editor.getSelectionStart(), caret = editor.getSelectionEnd();
         if (text)
-            nativeText(editor.getText().toString(), anchor, caret);
+            nativeText(editor.getText(), anchor, caret);
         else if (selection && anchor >= 0 && caret >= 0)
             nativeSelection(anchor, caret);
     }
@@ -942,6 +977,7 @@ public class ZxActivity extends ResultActivity {
 
     void detachRuntime() {
         if (started) {
+            flushEditor();
             started = false;
             if (playbackEnabled) {
                 SessionPlaybackService.configure(this, false, "");
@@ -962,9 +998,15 @@ public class ZxActivity extends ResultActivity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (started) {
-            flushEditor();
             int code = KeyInput.code(event);
             boolean editing = editor != null && editor.hasFocus();
+            // Android owns local deletion, including selections and graphemes.
+            // Only the block boundary needs a synchronous native join decision.
+            if (editing && code == BACKSPACE && event.hasNoModifiers()
+                && editor.getKeyListener() != null && editor.isEnabled()
+                && (editor.getSelectionStart() > 0 || editor.getSelectionEnd() > 0))
+                return super.dispatchKeyEvent(event);
+            flushEditor();
             if (code != 0) {
                 if (event.getAction() == KeyEvent.ACTION_DOWN) {
                     String text = KeyInput.text(event);
@@ -1680,6 +1722,7 @@ public class ZxActivity extends ResultActivity {
                 editorLayer = null;
                 editor = null;
                 editorLayout = null;
+                textPost = null;
                 editorRuns.clear();
                 editorBatch = editorBatchText = editorBatchSelection = editorLineBreak =
                     false;
@@ -1698,6 +1741,39 @@ public class ZxActivity extends ResultActivity {
         if (editor == null) {
             editor = new EditText(this) {
                 private boolean revealInsertion;
+
+                @Override
+                public InputConnection onCreateInputConnection(EditorInfo info) {
+                    InputConnection base = super.onCreateInputConnection(info);
+                    if (base == null)
+                        return null;
+                    EditText field = this;
+                    return new InputConnectionWrapper(base, false) {
+                        private boolean join(int before, int after) {
+                            if (field != editor || !started || updating || before != 1
+                                || after != 0 || field.getSelectionStart() != 0
+                                || field.getSelectionEnd() != 0
+                                || BaseInputConnection.getComposingSpanStart(
+                                       field.getText())
+                                    >= 0)
+                                return false;
+                            flushEditor();
+                            return nativeKey(BACKSPACE, "", 0, true);
+                        }
+                        @Override
+                        public boolean deleteSurroundingText(int before, int after) {
+                            return join(before, after)
+                                || super.deleteSurroundingText(before, after);
+                        }
+                        @Override
+                        public boolean deleteSurroundingTextInCodePoints(
+                            int before, int after) {
+                            return join(before, after)
+                                || super.deleteSurroundingTextInCodePoints(
+                                    before, after);
+                        }
+                    };
+                }
 
                 @Override
                 protected void onTextChanged(
@@ -1799,6 +1875,12 @@ public class ZxActivity extends ResultActivity {
             editor.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(
                     CharSequence s, int start, int count, int after) {
+                    // Mixed or nested edits require a fresh snapshot at flush.
+                    deletionStart = !updating && textChangeDepth == 0
+                            && !editorBatchText && count > 0 && after == 0
+                        ? start
+                        : -1;
+                    deletionEnd = start + count;
                     textChangeDepth++;
                 }
                 public void onTextChanged(
@@ -1819,7 +1901,7 @@ public class ZxActivity extends ResultActivity {
                         if (editorBatch)
                             editorBatchText = true;
                         else
-                            nativeText(e.toString(), editor.getSelectionStart(),
+                            nativeText(e, editor.getSelectionStart(),
                                 editor.getSelectionEnd());
                     }
                     updateSelectionColor();
@@ -1845,6 +1927,7 @@ public class ZxActivity extends ResultActivity {
         boolean replaceText =
             !android.text.TextUtils.equals(editor.getText(), input[1]);
         if (replaceText || changed) {
+            textPost = null;
             int anchor = editor.getSelectionStart(), end = editor.getSelectionEnd();
             editor.setText(input[1]);
             if (!placeCaret) {

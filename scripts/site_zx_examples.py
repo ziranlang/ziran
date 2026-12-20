@@ -14,7 +14,7 @@ TABLES = ['Header', 'Text', 'Bytes', 'Signatures', 'Descriptors', 'Imports',
 # Field that starts a new record inside each table.
 RECORD_FIELD = {
     'Text': 'units', 'Bytes': 'length', 'Signatures': 'parameters', 'Descriptors': 'count',
-    'Imports': 'interface', 'Modules': 'identity', 'Functions': 'owner', 'Resources': 'mime',
+    'Imports': 'interface', 'Modules': 'identity', 'Functions': 'byte length', 'Resources': 'mime',
     'Locations': 'function',
 }
 
@@ -67,8 +67,9 @@ class Page(Image):
                 spans.append((start, start + 4, f'{name.lower()}-count', name))
         records: dict[int, dict] = {}
         for start, end, rid, table in spans:
-            for offset in range(start, end, 4):
-                records[offset] = {'rid': rid, 'table': table, 'end': end}
+            for word in self.words:
+                if start <= word['offset'] < end:
+                    records[word['offset']] = {'rid': rid, 'table': table, 'end': end}
         return records
 
     def label(self, rid: str) -> str:
@@ -144,7 +145,7 @@ def word_button(image: Page, word: dict) -> str:
             f'data-image="{image.name}" '
             f'data-o="{word["offset"]}" data-t="{word["table"]}" data-r="{record["rid"]}" '
             f'data-v="{escape(detail)}" aria-label="{escape(label)}">'
-            f'{hexword(image.data, word["offset"])}</button>')
+            f'{image.data[word["offset"]:word["offset"] + word["size"]].hex()}</button>')
 
 
 def byte_view(image: Page, view: str = 'hello') -> str:
@@ -156,7 +157,7 @@ def byte_view(image: Page, view: str = 'hello') -> str:
     suffix = '' if view == 'hello' else f'-{view}'
     return (f'<div class="zx01-hex" id="zx01-hex{suffix}" data-detail="zx01-detail{suffix}" '
             f'data-image="{image.name}" role="group" '
-            f'aria-label="Every word of {escape(image.name)}">{"".join(rows)}</div>')
+            f'aria-label="Every field of {escape(image.name)}">{"".join(rows)}</div>')
 
 
 def record_chips(image: Page) -> str:
@@ -412,14 +413,16 @@ def targets_figure(image: Page) -> str:
 
 
 def encoding_figure(image: Page) -> str:
-    """The packed instruction header word, drawn from a real instruction."""
+    """The compact instruction header, drawn from a real instruction."""
     step = next(item for item in image.instructions if item['op'] == 'text.const')
     data = step['bytes']
+    header = int.from_bytes(data[:2], 'little')
     return f'''<figure class="zx01-word-figure">
-<div><span>bits 31–16</span><b>{plural(step['count'], 'operand')}</b><code>{data[2:4].hex()}</code></div>
-<div><span>bits 15–8</span><b>result type</b><code>{data[1:2].hex()}</code></div>
-<div><span>bits 7–0</span><b>opcode</b><code>{data[0:1].hex()}</code></div>
-<figcaption>The <a href="#opcode-{data[0]}"><code>{step['op']}</code></a> header at {step['offset']:#x} reads text pool
+<div><span>bits 15–14</span><b>{plural(step['count'], 'operand')}</b><code>{header >> 14}</code></div>
+<div><span>bits 13–12</span><b>operand width</b><code>{step['width']} bytes</code></div>
+<div><span>bits 11–7</span><b>result type</b><code>{(header >> 7) & 31}</code></div>
+<div><span>bits 6–0</span><b>opcode</b><code>{header & 127}</code></div>
+<figcaption>The <a href="#opcode-{step['opcode']}"><code>{step['op']}</code></a> header <code>{data[:2].hex(' ')}</code> at {step['offset']:#x} reads text pool
 entry {step['values'][0]} with result type <code>{escape(step['type'])}</code>.</figcaption></figure>'''
 
 
@@ -552,7 +555,7 @@ def appendix(vector):
         work = Path(directory)
         (work / 'library.zx').write_bytes(vector)
         mutated = bytearray(vector)
-        mutated[108:112] = b'\x52\x00\xff\xff'
+        mutated[12:16] = bytes(4)  # The superseded feature word must be rejected.
         (work / 'mutated.zx').write_bytes(bytes(mutated))
         run('encode', EXAMPLE, '-o', work / 'hello.zx')
         run('encode', IMPORT_EXAMPLE, '-o', work / 'guest.zx')

@@ -4,8 +4,9 @@
 
 - Keep the Android keyboard connected when Enter or Backspace splits or joins
   paragraphs, so a held Backspace removes every new line and typing stays smooth.
-- Measure compact ZX01 instructions in C99 and compare eager and on-demand
-  loading on Linux. The experiments leave the production encoding unchanged.
+- Emit and read compact ZX01 instructions throughout the compiler, runtime
+  and web host. Keep diagrams and examples tied to inspected image bytes;
+  reject superseded images and invalidate web hosts when linked headers change.
 - Link the Lua bit library from the Lua module only where programs can use it.
   Check its interpreter and native behavior against recorded LuaJIT output.
 - Measure four-byte additions using both absolute input IDs and backward

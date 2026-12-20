@@ -74,11 +74,11 @@ class Image:
         self.walk()
         self.check()
 
-    def read(self, table: str, field: str, label) -> int:
-        value = int.from_bytes(self.data[self.at:self.at + 4], 'little')
+    def read(self, table: str, field: str, label, size: int = 4) -> int:
+        value = int.from_bytes(self.data[self.at:self.at + size], 'little')
         self.words.append({'offset': self.at, 'table': table, 'field': field,
-                           'value': label(value) if callable(label) else label})
-        self.at += 4
+                           'value': label(value) if callable(label) else label, 'size': size})
+        self.at += size
         return value
 
     def count(self, table: str, noun: str) -> int:
@@ -192,6 +192,8 @@ class Image:
         for index in range(self.count('Functions', NOUNS['Functions'])):
             function = self.graph['functions'][index]
             self.functions.append(self.at)
+            length = self.read('Functions', 'byte length', lambda n: f'{n} bytes')
+            finish = self.at + length
             self.read('Functions', 'owner', lambda v: f'module {v}')
             self.read('Functions', 'name', lambda v: f'name {self.text(v)}')
             self.read('Functions', 'signature', self.signature)
@@ -203,20 +205,36 @@ class Image:
                 count = self.read('Functions', 'instructions', lambda n: plural(n, 'instruction'))
                 for instruction in details['instructions'][:count]:
                     self.walk_instruction(function, instruction)
+                padding = (-self.at) % 4
+                if padding and self.read('Functions', 'padding', lambda _: 'zero padding', padding):
+                    raise SystemExit(f'{self.name}: nonzero block padding')
+            if self.at != finish:
+                raise SystemExit(f'{self.name}: incorrect function length')
 
     def walk_instruction(self, function: dict, instruction: dict) -> None:
         if self.at != instruction['offset']:
             raise SystemExit(f'{self.name}: instruction at {self.at} but inspect reports {instruction["offset"]}')
-        header = self.read('Functions', 'instruction', instruction['op'])
-        if header & 255 != instruction['opcode']:
+        header = self.read('Functions', 'instruction', instruction['op'], 2)
+        if header & 127 != instruction['opcode'] or (header >> 12) & 3 == 3:
             raise SystemExit(f'{self.name}: opcode at {instruction["offset"]} differs from inspect')
-        count = header >> 16
-        if count == 0xFFFF:
-            count = self.read('Functions', 'extended count', lambda n: plural(n, 'operand'))
-        operands = [self.read('Functions', 'operand', lambda v: f'operand {v}') for _ in range(count)]
+        width = 1 << ((header >> 12) & 3)
+        count = header >> 14
+        if count == 3:
+            count = shift = 0
+            while True:
+                byte = self.read('Functions', 'extended count', lambda n: f'count byte {n}', 1)
+                count |= (byte & 127) << shift
+                if not byte & 128:
+                    break
+                shift += 7
+        prefix = self.at - instruction['offset']
+        stored = [self.read('Functions', 'operand', lambda v: f'stored {v}', width) for _ in range(count)]
+        if self.at != instruction['offset'] + instruction['size'] or count != len(instruction['operands']):
+            raise SystemExit(f'{self.name}: compact instruction differs from inspect')
         self.instructions.append({**instruction, 'function': function, 'count': count,
                                   'bytes': self.data[instruction['offset']:self.at],
-                                  'values': operands})
+                                  'values': instruction['operands'], 'stored': stored,
+                                  'width': width, 'prefix': prefix})
 
     def walk_resources(self) -> None:
         for _ in range(self.count('Resources', NOUNS['Resources'])):
@@ -280,7 +298,7 @@ def cell(image: Image, word: dict, field: bool = False, tag: str = 'span') -> st
     offset = word['offset']
     caption = f'<small>{escape(word["field"])}</small>' if field else ''
     return (f'<{tag} class="zx-cell {key(word["table"])}">{caption}'
-            f'<code>{hexbytes(image.data[offset:offset + 4])}</code>'
+            f'<code>{hexbytes(image.data[offset:offset + word["size"]])}</code>'
             f'<b>{escape(word["value"])}</b></{tag}>')
 
 
@@ -327,14 +345,16 @@ def instruction(image: Image, op: str) -> str:
     entry = next(item for item in image.instructions if item['op'] == op)
     data, opcode, kind = entry['bytes'], entry['opcode'], entry['type']
     parts = [
-        ('bits 0–7', data[0:1], f'opcode {opcode} {op}', 'zx-k-opcode'),
-        ('bits 8–15', data[1:2], f'type {data[1]} {kind}', 'zx-k-type'),
-        ('bits 16–31', data[2:4], plural(entry['count'], 'operand'), 'zx-k-count'),
+        ('bits 0–6 / 7–11 / 12–13 / 14–15', data[:2],
+         f'opcode {opcode} · type {kind} · width {entry["width"]} · {entry["count"]} operands', 'zx-k-opcode'),
     ]
     for index, value in enumerate(entry['values']):
-        offset = 4 + 4 * index
-        parts.append((f'operand {index + 1}', data[offset:offset + 4],
-                      f'v{value} {image.value_type(entry["function"], value)}', 'zx-k-operand'))
+        offset = entry['prefix'] + entry['width'] * index
+        label = f'v{value} {image.value_type(entry["function"], value)}'
+        if 12 <= opcode <= 26:
+            label += f' · distance {entry["stored"][index]}'
+        parts.append((f'operand {index + 1}', data[offset:offset + entry['width']],
+                      label, 'zx-k-operand'))
     cells = ''.join(f'<span class="zx-cell {style}"><small>{field}</small>'
                     f'<code>{hexbytes(chunk)}</code><b>{escape(label)}</b></span>'
                     for field, chunk, label, style in parts)

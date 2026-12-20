@@ -34,10 +34,11 @@ int main(int argc, char **argv) {
   FILE *in = fopen(argv[1], "rb");
   assert(in && !fseek(in, 0, SEEK_END));
   long length = ftell(in);
-  assert(length > 0 && !fseek(in, 0, SEEK_SET));
-  size_t size = (size_t)length;
+  assert(length >= 0 && !fseek(in, 0, SEEK_SET));
+  /* An empty file is a malformed image; the mapping itself needs one byte. */
+  size_t size = (size_t)length, mapped = size ? size : 1;
   unsigned char *bytes =
-      mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+      mmap(NULL, mapped, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
   assert(bytes != MAP_FAILED && fread(bytes, 1, size, in) == size);
   assert(!fclose(in));
   ZxRuntime r = {0};
@@ -46,7 +47,7 @@ int main(int argc, char **argv) {
   if (!strcmp(argv[2], "invalid")) {
     assert(!valid);
     zx_dispose(&r);
-    assert(!munmap(bytes, size));
+    assert(!munmap(bytes, mapped));
     return 0;
   }
   assert(valid && zx_image_is_current(bytes, size));

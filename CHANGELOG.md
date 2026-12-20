@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Move Lua chunk compilation into the optional compiler frontend and retire
+  160 resolved runtime observations from its former include chain. Preserve
+  the original measured source paths in the December 16 module benchmark.
+
 - Shorten the quick start to one ZX01 example. Move command-line, runner and
   web development instructions to [the CLI guide](docs/cli.md) and
   [the web guide](docs/web.md).

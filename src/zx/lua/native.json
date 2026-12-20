@@ -126,10 +126,7 @@
       "io.c",
       "bit.c",
       "coroutine.c",
-      "debug.c",
-      "../fiber.c",
-      "../context.c",
-      "../frontend.c"
+      "debug.c"
     ],
     "load": {
       "when": [

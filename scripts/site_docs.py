@@ -57,7 +57,7 @@ DESCRIPTIONS = {
     'data-formats': 'Shared Markdown, CSV and JSON processing, library adapters and measured format coverage.',
     'c99': 'The portable C99 language: source modules, supported constructs and documented limits.',
     'java': 'The experimental Java source subset, module imports and execution on ZX.',
-    'libgdx': 'Portable game API bindings, shared math and comparisons with libGDX 1.14.2.',
+    'libgdx': 'Run Petal Catch, edit the game and build a portable copy.',
     'lua': 'Lua 5.1, LuaJIT extensions and shared ZX modules.',
     'python': 'Compile Python programs into ZX, import modules and understand the measured language subset.',
     'packaging': 'Projects, ziran.toml manifests, locks, packages and per-target builds.',

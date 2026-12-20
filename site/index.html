@@ -48,11 +48,12 @@
       name="twitter:image:alt"
       content="Ziran’s green capybara above the Ziran wordmark on a pale mint background."
     />
-    <script defer src="site.js?v=7cdaed1913aa"></script>
+    <script defer src="site.js?v=8436dbe8f38c"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
-    <link rel="stylesheet" href="assets/showcase-home.css?v=cbc99a30895a" />
-    <link rel="stylesheet" href="assets/home.css?v=725c9c1f1403" />
+    <link rel="stylesheet" href="assets/home.css?v=bc6b5677c6c5" />
+    <link rel="stylesheet" href="assets/sampler.css?v=04d6470089ed" />
+    <script defer src="assets/sampler.js?v=c125e3bd83d5"></script>
   </head>
   <body class="home">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -142,12 +143,34 @@
           <div class="actions">
             <a class="btn btn-primary" href="get-started.html"
               >Get started <span aria-hidden="true">→</span></a
-            ><a class="btn" href="#examples"
-              >Explore the code <span aria-hidden="true">↓</span></a
+            ><a class="btn" href="#setup"
+              >Build locally <span aria-hidden="true">↓</span></a
             >
           </div>
           <a href="zx.html">ZX01 specification</a> ·
           <a href="coverage.html">Compatibility reports</a>
+        </div>
+        <div class="sampler" id="examples">
+          <a href="core/color.html">View examples in six languages →</a>
+        </div>
+      </section>
+      <section class="workbench" id="setup" aria-labelledby="start-title">
+        <div>
+          <p class="eyebrow">Quick start</p>
+          <h2 id="start-title">Run your first program</h2>
+          <p>
+            Install a C11 compiler, Make, Python 3, <code>ar</code> and
+            <code>pkg-config</code>. Build the tools, then run the example you selected
+            above.
+          </p>
+          <pre
+            tabindex="0"
+            class="shell"
+          ><code>git clone --recurse-submodules https://git.waozi.xyz/ziran/ziran.git
+cd ziran
+make
+<span data-command></span></code></pre>
+          <a href="get-started.html#outputs">Build a .zx image →</a>
         </div>
         <svg
           class="diagram"
@@ -208,170 +231,6 @@
           </g>
         </svg>
       </section>
-      <section class="workbench" id="examples" aria-labelledby="start-title">
-        <div>
-          <p class="eyebrow">Quick start</p>
-          <h2 id="start-title">Run your first program</h2>
-          <p>
-            Start with a TypeScript signal. Change its value, then print the result. The
-            example runs in your terminal.
-          </p>
-          <p>
-            With a C11 compiler, Make, Python 3 and <code>ar</code> installed, run these
-            commands from a shell.
-          </p>
-          <pre
-            tabindex="0"
-            class="shell"
-          ><code class="language-sh">git clone https://git.waozi.xyz/ziran/ziran.git
-cd ziran
-make
-./ziran run examples/sum.ts</code></pre>
-          <a href="get-started.html#outputs">Build a .zx image →</a>
-        </div>
-        <div class="hero-code" aria-label="Ziran examples and their results">
-          <div class="code-title">
-            <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span
-            ><span>Source examples</span><span class="code-tag">.ts</span>
-          </div>
-          <div class="example-tabs" role="tablist" aria-label="Source examples">
-            <button
-              type="button"
-              role="tab"
-              id="tab-sum"
-              aria-controls="example-sum"
-              aria-selected="true"
-              tabindex="0"
-            >
-              Signals
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="tab-counter"
-              aria-controls="example-counter"
-              aria-selected="false"
-              tabindex="-1"
-            >
-              UI
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="tab-greet"
-              aria-controls="example-greet"
-              aria-selected="false"
-              tabindex="-1"
-            >
-              Modules
-            </button>
-          </div>
-          <div
-            class="example-panel"
-            id="example-sum"
-            role="tabpanel"
-            aria-labelledby="tab-sum"
-            tabindex="0"
-          >
-            <div class="example-file">
-              <a
-                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/sum.ts"
-                >sum.ts ↗</a
-              >
-              <span>Reactive signals in a headless program.</span>
-            </div>
-            <pre
-              tabindex="0"
-            ><code class="language-ts">import { signal, print } from "ziran";
-
-export function main() {
-    const a = signal(2);
-    const b = 3;
-    a.value += b;
-    print("a + b = ", a.value);
-    print("done");
-}</code></pre>
-            <div class="code-output">
-              <span class="output-label">./ziran run examples/sum.ts</span
-              ><code
-                ><span aria-hidden="true">› </span>a + b = 5<br /><span
-                  aria-hidden="true"
-                  >› </span
-                >done</code
-              >
-            </div>
-          </div>
-          <div
-            class="example-panel"
-            id="example-counter"
-            role="tabpanel"
-            aria-labelledby="tab-counter"
-            tabindex="0"
-            hidden
-            data-source-extension="tsx"
-          >
-            <div class="example-file">
-              <a
-                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/counter.tsx"
-                >counter.tsx ↗</a
-              >
-              <span>Simplified TSX component.</span>
-            </div>
-            <pre><code class="language-tsx">import { signal } from "ziran";
-
-export function Counter(props: { start?: number }) {
-    const n = signal(props.start ?? 0);
-    return (
-        &lt;div padding={16}&gt;
-            &lt;p color="#fff" font-size={16}&gt;count: {n.value}&lt;/p&gt;
-            &lt;button onClick={() =&gt; { n.value += 1; }}&gt;+1&lt;/button&gt;
-        &lt;/div&gt;
-    );
-}</code></pre>
-            <div class="code-output">
-              <span class="output-label"
-                >./ziran build examples/counter.tsx -o build/counter.zx</span
-              ><code><span aria-hidden="true">› </span>writes a portable ZX image</code>
-            </div>
-          </div>
-          <div
-            class="example-panel"
-            id="example-greet"
-            role="tabpanel"
-            aria-labelledby="tab-greet"
-            tabindex="0"
-            hidden
-          >
-            <div class="example-file">
-              <a
-                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/greetings"
-                >greetings/main.ts + functions.ts ↗</a
-              >
-              <span>Plain modules, UTF-8 text out.</span>
-            </div>
-            <pre><code class="language-ts">import { print } from "ziran";
-import { twice, greet, describe } from "./functions";
-
-export function main() {
-    print(twice(2.5));
-    print(greet("世界"));
-    print(describe("Ziran", 3));
-    print(5 / 2);
-}</code></pre>
-            <div class="code-output">
-              <span class="output-label">./ziran run examples/greetings/main.ts</span
-              ><code
-                ><span aria-hidden="true">› </span>5<br /><span aria-hidden="true"
-                  >› </span
-                >Hello, 世界!<br /><span aria-hidden="true">› </span>Hello, Ziran! 6<br /><span
-                  aria-hidden="true"
-                  >› </span
-                >2.5</code
-              >
-            </div>
-          </div>
-        </div>
-      </section>
       <section id="why">
         <p class="eyebrow">Project guide</p>
         <h2>Plan your port</h2>
@@ -404,31 +263,6 @@ export function main() {
           </article>
         </div>
       </section>
-      <section class="use-section" aria-labelledby="showcase-heading">
-        <div class="section-heading">
-          <p class="eyebrow">Showcase</p>
-          <h2 id="showcase-heading">Built with Ziran</h2>
-        </div>
-        <p>
-          Try <a href="docs/libgdx.html#play-petal-catch">Petal Catch</a> to see Java
-          and TSX work together, or <a href="examples.html">browse the examples</a>.
-        </p>
-        <div class="showcase-strip">
-          <a href="showcase.html?app=shovey"
-            ><span class="app-preview shovey" aria-hidden="true"></span
-            ><strong>Shovey</strong><span>Waozi</span></a
-          >
-          <a href="showcase.html?app=kanban"
-            ><span class="app-preview kanban" aria-hidden="true"></span
-            ><strong>Kanban</strong><span>Kryon</span></a
-          >
-          <a href="showcase.html"
-            ><span class="browse-arrow" aria-hidden="true">→</span
-            ><strong>Explore the gallery</strong><span>All apps and games</span></a
-          >
-        </div>
-      </section>
-
       <section class="support-section" id="support" aria-labelledby="support-title">
         <div class="section-heading">
           <p class="eyebrow">Support Ziran</p>

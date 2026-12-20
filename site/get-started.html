@@ -22,9 +22,11 @@
       content="Clone, build, check and run your first Ziran program."
     />
     <meta name="twitter:card" content="summary" />
-    <script defer src="site.js?v=7cdaed1913aa"></script>
+    <script defer src="site.js?v=8436dbe8f38c"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
+    <link rel="stylesheet" href="assets/sampler.css?v=04d6470089ed" />
+    <script defer src="assets/sampler.js?v=c125e3bd83d5"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -106,7 +108,13 @@
       <div class="article-head">
         <p class="eyebrow">Quick start</p>
         <h1>Build your first <em>Ziran app.</em></h1>
-        <p>Run a counter on Linux, then reuse its image for the web and Android.</p>
+        <p>
+          Choose a language and an example. Run it on Linux, then build a portable
+          image.
+        </p>
+      </div>
+      <div class="sampler" id="examples">
+        <a href="core/color.html">View examples in six languages →</a>
       </div>
       <div class="article-grid">
         <article class="article-body">
@@ -131,60 +139,60 @@
           </section>
           <section id="build">
             <h2>1. Clone and build the tools</h2>
-            <pre><code class="language-sh">git clone https://git.waozi.xyz/ziran/ziran.git
+            <pre><code class="language-sh">git clone --recurse-submodules https://git.waozi.xyz/ziran/ziran.git
 cd ziran
 make</code></pre>
           </section>
           <section id="first-program">
             <h2>2. Check and run a program</h2>
-            <pre><code class="language-console">./ziran check examples/counter.tsx
-examples/counter.tsx: types and supported constructs verified
-
-./ziran run examples/sum.ts
-a + b =  5
-done
-
-./ziran run examples/lua-total/main.lua
-sum: 10
-count: 2</code></pre>
+            <pre><code data-check></code></pre>
+            <p>
+              Compare the result with the <a href="#examples">expected output above</a>.
+            </p>
           </section>
           <section id="outputs">
             <h2>3. Build one image</h2>
-            <pre><code class="language-sh">./ziran build examples/counter.tsx -o build/counter.zx
-./ziran run build/counter.zx</code></pre>
-            <p>Close the counter window before continuing.</p>
-            <h3>Native executable</h3>
-            <img
-              src="docs/native-build.svg"
-              width="540"
-              height="208"
-              alt="emit-native writes LLVM IR. Clang compiles an object that links with the ZX runtime and providers."
-            />
-            <pre><code class="language-sh">./ziran build build/counter.zx --target native -o build/counter</code></pre>
+            <pre><code data-build></code></pre>
             <details>
-              <summary>Inspect the image and LLVM IR</summary>
-              <pre><code class="language-sh">./ziran inspect build/counter.zx
-./ziran emit-native build/counter.zx -o /tmp/counter.ll</code></pre>
-              <a href="docs/architecture.html#native-compilation"
-                >Native compilation →</a
-              >
+              <summary>Build a native executable</summary>
+              <img
+                src="docs/native-build.svg"
+                width="540"
+                height="208"
+                alt="emit-native writes LLVM IR. Clang compiles an object that links with the ZX runtime and providers."
+              />
+              <pre><code class="language-sh">./ziran build build/sample.zx --target native -o build/sample</code></pre>
+              <details>
+                <summary>Inspect the image and LLVM IR</summary>
+                <pre><code class="language-sh">./ziran inspect build/sample.zx
+./ziran emit-native build/sample.zx -o build/sample.ll</code></pre>
+                <a href="docs/architecture.html#native-compilation"
+                  >Native compilation →</a
+                >
+              </details>
             </details>
-            <h3>Browser</h3>
-            <pre><code class="language-sh">npm ci
-./ziran build build/counter.zx --target web -o build/counter-web
+            <details>
+              <summary>Run in a browser</summary>
+              <pre><code class="language-sh">npm ci
+./ziran build build/sample.zx --target web -o build/sample-web
 python3 -m http.server --bind 127.0.0.1 --directory build 8000</code></pre>
-            <p>
-              Open <code>http://127.0.0.1:8000/counter-web.html</code>. Press Ctrl+C to
-              stop the server.
-            </p>
-            <h3>Android APK</h3>
-            <pre><code class="language-sh">./android/build.sh build build/counter.zx</code></pre>
+              <p>
+                Open <code>http://127.0.0.1:8000/sample-web.html</code>. Press Ctrl+C to
+                stop the server.
+              </p>
+            </details>
+            <details>
+              <summary>Build an Android APK</summary>
+              <pre><code class="language-sh">./android/build.sh build build/sample.zx</code></pre>
+            </details>
           </section>
           <section id="packages">
             <h2>4. Use published packages</h2>
-            <pre><code class="language-sh">cd examples/two-counters
-../../ziran install
-../../ziran build main.tsx --target native -o ../../build/counters</code></pre>
+            <p>
+              From a project with a <code>ziran.toml</code> manifest, restore its
+              dependencies.
+            </p>
+            <pre><code class="language-sh">ziran install</code></pre>
             <p>
               <code>ziran install</code> restores packages pinned in
               <code>ziran.lock</code>. <code>ziran update</code> refreshes the lock from

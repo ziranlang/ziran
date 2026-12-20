@@ -190,7 +190,7 @@ function sourceTools(onSelect) {
   let timer;
   let fileURL;
   let active;
-  function select(button) {
+  function select(button, persist = true) {
     clearTimeout(timer);
     active = button;
     for (const tab of tabs) {
@@ -233,7 +233,7 @@ function sourceTools(onSelect) {
       byId("entry-file").textContent = panel.dataset.file;
     }
     onSelect(button);
-    if (["tsx", "js", "lua", "c"].includes(key)) {
+    if (persist && ["tsx", "js", "lua", "c"].includes(key)) {
       try {
         localStorage.setItem("ziran-example-language", key);
       } catch {
@@ -265,7 +265,10 @@ function sourceTools(onSelect) {
   } catch {
     /* No saved preference. */
   }
-  select(tabs.find((tab) => tab.dataset.tab === preferred) ?? tabs[0]);
+  if (preferred === "ts") {
+    preferred = "tsx";
+  }
+  select(tabs.find((tab) => tab.dataset.tab === preferred) ?? tabs[0], false);
   copy.onclick = async () => {
     const button = active;
     try {

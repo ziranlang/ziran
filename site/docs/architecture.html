@@ -17,7 +17,7 @@
     <meta property="og:type" content="article" />
     <meta property="og:title" content="Ziran architecture — Ziran docs" />
     <meta name="twitter:card" content="summary" />
-    <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <script defer src="../site.js?v=8436dbe8f38c"></script>
     <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=f59475ff7be2"></script>
@@ -112,6 +112,22 @@
             <a href="packaging.html">packaging</a>.
           </p>
           <p>
+            ZX01 is the sole current standard. The specification evolves with its
+            checked readers; it is not a frozen compatibility promise. Source-language
+            semantics belong above the portable image boundary, and platform I/O belongs
+            in explicit providers. These boundaries are being extracted within this
+            repository.
+          </p>
+          <p>
+            The required endpoint is zero source-language policy in the runtime,
+            including its headers, standalone archive, native/AOT helpers and browser
+            execution paths. Frontends and portable compatibility modules own coercion,
+            prototype rules, language Math APIs, array exotics, defaults and errors.
+            Shared C99 cores own numeric calculations with language-independent inputs;
+            providers own host I/O. Moving policy between runtime files or into a host
+            callback does not satisfy that boundary.
+          </p>
+          <p>
             <img
               src="ziran-architecture.svg"
               width="540"
@@ -179,8 +195,23 @@ build/greetings
                 </td>
               </tr>
               <tr>
-                <td><code>src/compiler/llvm.c</code></td>
+                <td><code>src/compiler/codegen/native/llvm.c</code></td>
                 <td>Direct lowering from ZX instructions to LLVM IR</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>src/compiler/codegen/encode.h</code>,
+                  <code>src/compiler/codegen/zx01.c</code>
+                </td>
+                <td>Compiler-only encoding interface and ZX01 graph emission</td>
+              </tr>
+              <tr>
+                <td><code>src/zx/wire.h</code></td>
+                <td>Shared C99 wire declarations and neutral memory schema</td>
+              </tr>
+              <tr>
+                <td><code>src/zx/ops01.h</code>, <code>src/zx/read01.h</code></td>
+                <td>Remaining execution metadata and checked runtime reader</td>
               </tr>
               <tr>
                 <td><code>src/zx/compiled.c</code></td>
@@ -195,6 +226,15 @@ build/greetings
                 <td>
                   Image loading, values, execution, exports, closures and garbage
                   collection
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <code>src/platform/image.h</code>,
+                  <code>src/platform/image_file.h</code>
+                </td>
+                <td>
+                  Host file API, mapping, launch digest checks and mapped-image release
                 </td>
               </tr>
               <tr>
@@ -261,6 +301,112 @@ build/greetings
               <code>ZxRoots</code> scope.
             </li>
           </ul>
+          <h3 id="standalone-runtime">Standalone runtime</h3>
+          <p>
+            <code>make -j1 runner-portable</code> builds
+            <code>build/libzx.a</code> without compiler sources, provider discovery, a
+            display, file mapping or the launch digest store. Ports supply the
+            context-switch interface in <code>src/zx/context.h</code>; the existing
+            POSIX implementation is one host, not part of the archive. The engine
+            currently uses C11 thread-local storage, alongside the shared C99 module
+            interfaces.
+          </p>
+          <p>
+            An embedder supplies image bytes through <code>zx_load</code> (eager checked
+            decoding) or <code>zx_load_resident</code> (checked validation, lazy
+            function decoding). Resident bytes and resource payloads remain borrowed
+            until runtime disposal. A host that owns a mapping sets
+            <code>ZxProgram.release_image</code>; disposal calls it once after releasing
+            the decode tables and resource records. The file launcher supplies this
+            callback and keeps its existing verified-digest policy. Its filesystem entry
+            points are declared separately in <code>src/platform/image.h</code>;
+            portable runtime and memory-loader headers do not advertise functions
+            excluded from the archive. Trusted loading remains an explicit host
+            responsibility and does not replace validation of new input.
+          </p>
+          <p>
+            Run <code>python3 tests/zx-image/run.py</code> for the specification's
+            minimal vector, malformed images and fresh TypeScript/C99 bodies through a
+            separately linked archive consumer, the SDK inspector and the headless core
+            launcher. The consumer checks eager and resident execution, borrowed
+            static/mapped buffers, explicit ownership transfer and cleanup after
+            rejected input. This focused gate does not establish full instruction or
+            platform conformance.
+          </p>
+          <p>
+            The same fresh TypeScript and C99 images also execute through the portable
+            TypeScript interpreter in Node. This checks the second implementation's
+            current operation names and numeric IDs; browser compilation and installed
+            platform providers require their own target checks.
+          </p>
+          <p>
+            <code>python3 tests/zx-image/wire_framing.py</code> builds a separate C99
+            consumer of the existing image and operation definitions without linking the
+            compiler, runtime archive or a provider. It checks record framing, selected
+            table references and initializer ownership on the published vector,
+            malformed variants and current C99/TypeScript images. This is not the
+            semantic verifier: SSA, dominance, instruction typing, descriptor references
+            and capabilities remain coupled to <code>read01.h</code>. The shared
+            <code>src/zx/wire.h</code> header contains container/type declarations,
+            opcode/type tables, neutral memory selectors/shape rules and header helpers
+            using only C99 standard headers. The independent consumer also checks memory
+            shapes and rejects malformed selectors/counts/results with the current
+            reader; the same saved memory consumer executes on core and TypeScript.
+            Current compiler/runtime headers consume it without a second declaration
+            set. Remaining semantic metadata, provider interfaces and validation still
+            need separation.
+          </p>
+          <p>
+            Compiler operation directories live in the owning project's external cache.
+            The driver tracks directories it creates independently of frontend arenas,
+            removes them on completion and retires outstanding directories during
+            process exit after fatal diagnostics.
+            <code>python3 tests/compiler/driver_scratch.py</code> checks native compiler
+            startup, compilation and linking failures, successful saved-image execution
+            and preservation of an existing output when a build fails.
+          </p>
+          <h3 id="unfinished-separation">Unfinished separation</h3>
+          <p>
+            The exact finite binary64 accumulator has moved from runtime Math code into
+            <code>modules/math/sum.h</code>. A direct C99 caller and a TypeScript caller
+            of a compiled C99 adapter exercise the same header in saved images. The
+            runtime's <code>Math.sumPrecise</code> wrapper still owns iterable
+            validation, exceptions, exceptional values and zero-sign selection. Its
+            removal, the browser's duplicate Math implementation, and Math
+            coercion/namespace extraction remain unfinished.
+            <code>python3 tests/zx-image/math_sum.py</code> checks this numeric core
+            separately from JavaScript compatibility behavior; neither result
+            establishes runtime neutrality.
+          </p>
+          <p>
+            The archive builds independently of the compiler, but still contains
+            language compatibility behavior: JavaScript coercions, builtins and object
+            exotics, plus Lua operators and runtime-facing debug/coroutine adapters.
+            Reusable algorithms already extracted into shared module headers do not by
+            themselves remove those adapters. Moving each family into portable C99
+            module bodies requires its language differentials, affected consumers and
+            performance checks.
+          </p>
+          <p>
+            <code>src/zx/lua/native.json</code> separately selects the binary encoder
+            and optional Lua frontend for dynamic compilation. That compiler-bearing
+            provider is outside the standalone archive. Optional guest native
+            compilation also depends on compiler lowering. Wire operation metadata is
+            shared today, but generation of all encoder, verifier, inspector and backend
+            metadata from one schema remains unfinished. These gaps must be closed
+            without changing ZX01 bytes merely to rename or reorganize implementation
+            code.
+          </p>
+          <p>
+            Compiler-cache jobs keep their compiler/linker temporary files in the same
+            managed external cache scope as their objects. Native-provider preparation
+            also uses a per-project cache directory. Those temporary scopes clean up
+            after both success and failure; <code>make -jN</code> also bounds the Python
+            worker pool. Verify with
+            <code>python3 tests/compiler/cache_scratch.py</code>. Persistent archives
+            remain cached; benchmark evidence belongs with the benchmark, not in
+            temporary directories.
+          </p>
           <h2 id="services-and-natives">Services and natives</h2>
           <ul>
             <li>

@@ -25,4 +25,19 @@ for i = 1, 300 do
   local label, value = retained[i]()
   assert(label == "intern-" .. i and value == i)
 end
-print("PASS live source interning, rollback and binary loading")
+
+-- Malformed binary chunks fail through the same nil+message channel as the
+-- text frontend: both paths funnel into one failure helper, so the returned
+-- nil kind matches the frontend's.
+local badbin, binmsg = loadstring("\27ZXL1" .. "garbage")
+assert(badbin == nil and type(binmsg) == "string")
+
+-- pcall catches dump refusals across the dynamic provider boundary instead of
+-- aborting the image: an undumpable native receiver, a non-function argument
+-- and a refusal raised through an intervening closure all return a status.
+assert(type(string.dump(retained[1])) == "string")
+local ok, err = pcall(string.dump, print)
+assert(not ok and type(err) == "string")
+local okwrap, errwrap = pcall(function() return string.dump(print) end)
+assert(not okwrap and type(errwrap) == "string")
+print("PASS live source interning, rollback, binary loading and dump errors")

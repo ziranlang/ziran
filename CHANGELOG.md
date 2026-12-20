@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Use the table sequence border for Lua `#` and array arguments. This fixes
+  Shovey exiting while loading the board on Android.
+
 - Give both headless Wasm execution modes the same 2 MiB interpreter stack,
   so large array and call operand buffers do not overflow the default 64 KiB
   stack. Verify a 5,200-element C99 interop consumer in headless Chromium.

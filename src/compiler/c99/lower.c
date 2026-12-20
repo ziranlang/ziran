@@ -873,6 +873,7 @@ static int value_machinery(const char *op, unsigned *id) {
     unsigned builtin;
   } entries[] = {{"table_new", ZX_BUILTIN_TABLE_NEW},
                  {"table_get", ZX_BUILTIN_TABLE_GET},
+                 {"table_length", ZX_BUILTIN_TABLE_LENGTH},
                  {"table_set", ZX_BUILTIN_TABLE_SET},
                  {"table_meta", ZX_BUILTIN_TABLE_META},
                  {"table_set_meta", ZX_BUILTIN_TABLE_SET_META},
@@ -1085,6 +1086,7 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"mapping", 2},
                     {"table_new", 2},
                     {"table_get", 2},
+                    {"table_length", 1},
                     {"table_set", 3},
                     {"table_meta", 1},
                     {"table_set_meta", 2},

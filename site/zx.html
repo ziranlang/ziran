@@ -83,7 +83,7 @@
     <h1>ZX01 specification</h1>
     <p>Explore a <code>.zx</code> file, compare machines or look up the rules.</p>
   </div>
-<div class="zx-tools"><nav class="zx-route" aria-label="Specification tabs"><a id="tab-walk" href="#walk" aria-controls="panel-walk">Explore</a><a id="tab-guide" href="#guide" aria-controls="panel-guide">Guide</a><a id="tab-compare" href="#compare" aria-controls="panel-compare">Compare</a><a id="tab-image" href="#image" aria-controls="panel-image">Rules</a><a id="tab-reference" href="#reference" aria-controls="panel-reference">Reference</a><a id="tab-audit" href="#audit" aria-controls="panel-audit">Appendix</a></nav><details class="zx-index"><summary aria-label="Contents and search"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Contents and search</span></summary><input type="search" aria-label="Search the specification" placeholder="Try padding or signature"><p role="status"></p><nav class="zx-contents" aria-label="Specification sections"><a href="#layout">SDK examples</a><a class="level-1" href="#walk">Inside library.zx</a><a class="level-2" href="#execution">How the library loads</a><a class="level-1" href="#guide-open-a-zx01-file-one-step-at-a-time">Open a ZX01 file, one step at a time</a><a class="level-2" href="#guide-your-first-file">Your first file</a><a class="level-2" href="#guide-a-word-is-four-bytes">A word is four bytes</a><a class="level-2" href="#guide-walk-through-the-whole-box">Walk through the whole box</a><a class="level-2" href="#guide-how-an-instruction-fits-together">How an instruction fits together</a><a class="level-2" href="#guide-try-a-tiny-calculation">Try a tiny calculation</a><a class="level-2" href="#guide-follow-a-path-through-blocks">Follow a path through blocks</a><a class="level-2" href="#guide-names-types-and-host-connections">Names, types and host connections</a><a class="level-2" href="#guide-why-does-the-same-name-keep-coming-back">Why does the same name keep coming back?</a><a class="level-2" href="#guide-when-a-file-is-wrong">When a file is wrong</a><a class="level-2" href="#guide-small-glossary">Small glossary</a><a class="level-2" href="#guide-choose-your-next-page">Choose your next page</a><a class="level-1" href="#compare-one-addition-six-machines">One addition, six machines</a><a class="level-2" href="#compare-inside-the-zx01-add">Inside the ZX01 add</a><a class="level-2" href="#compare-zx01-and-dis">ZX01 and Dis</a><a class="level-2" href="#compare-zx01-and-uxn">ZX01 and Uxn</a><a class="level-2" href="#compare-zx01-and-webassembly">ZX01 and WebAssembly</a><a class="level-2" href="#compare-zx01-and-the-jvm">ZX01 and the JVM</a><a class="level-2" href="#compare-zx01-and-lua-54">ZX01 and Lua 5.4</a><a class="level-2" href="#compare-what-to-simplify-first">What to simplify first</a><a class="level-1" href="#image-zx-portable-image-and-instruction-set">ZX portable image and instruction set</a><a class="level-2" href="#image-encoding">Encoding</a><a class="level-2" href="#image-types-storage-and-control-flow">Types, storage and control flow</a><a class="level-3" href="#image-core-operations">Core operations</a><a class="level-3" href="#image-terminators">Terminators</a><a class="level-3" href="#image-numeric-and-memory-rules">Numeric and memory rules</a><a class="level-3" href="#image-effects-and-code-motion">Effects and code motion</a><a class="level-2" href="#image-current-compatibility-operations-and-extraction-debt">Current compatibility operations and extraction debt</a><a class="level-2" href="#image-current-reader-profile">Current reader profile</a><a class="level-2" href="#image-verification-and-errors">Verification and errors</a><a class="level-2" href="#image-exact-intrinsic-result-types">Exact intrinsic result types</a><a class="level-2" href="#image-reference-vector">Reference vector</a><a class="level-1" href="#reference-zx01-reader-reference">ZX01 reader reference</a><a class="level-2" href="#reference-opcode-index">Opcode index</a><a class="level-2" href="#reference-compatibility-frame-index">Compatibility frame index</a><a class="level-2" href="#reference-rejection-diagnostics">Rejection diagnostics</a><a class="level-2" href="#reference-exact-reader-algorithms">Exact reader algorithms</a><a class="level-3" href="#reference-builtin_idsh">builtin_ids.h</a><a class="level-3" href="#reference-capabilitiesh">capabilities.h</a><a class="level-3" href="#reference-descriptorsh">descriptors.h</a><a class="level-3" href="#reference-intrinsics01h">intrinsics01.h</a><a class="level-3" href="#reference-signaturesh">signatures.h</a><a class="level-3" href="#reference-ssah">ssa.h</a><a class="level-3" href="#reference-wireh">wire.h</a><a class="level-3" href="#reference-wire-framingc">wire-framing.c</a><a class="level-1" href="#audit-zx01-completeness-and-evidence">ZX01 completeness and evidence</a><a class="level-2" href="#audit-one-authority-for-each-fact">One authority for each fact</a><a class="level-2" href="#audit-findings-reconciled-in-this-milestone">Findings reconciled in this milestone</a><a class="level-2" href="#audit-remaining-implementation-gaps">Remaining implementation gaps</a><a class="level-2" href="#audit-repeatable-evidence">Repeatable evidence</a><a class="level-1" href="#integration-reader-source-and-verification-contract">Reader source and verification contract</a><a class="level-2" href="#integration-stable-inputs">Stable inputs</a><a class="level-2" href="#integration-markdown-and-assets">Markdown and assets</a><a class="level-2" href="#integration-reproduce-and-verify">Reproduce and verify</a><a class="level-2" href="#integration-authoring-boundary">Authoring boundary</a><a class="level-1" href="#library-layout-every-word-in-the-first-library">Every word in the first library</a></nav></details><button id="zx-print" type="button" aria-label="Print or save PDF" title="Print or save PDF" aria-haspopup="dialog">
+<div class="zx-tools"><nav class="zx-route" aria-label="Specification tabs"><a id="tab-walk" href="#walk" aria-controls="panel-walk">Explore</a><a id="tab-guide" href="#guide" aria-controls="panel-guide">Guide</a><a id="tab-compare" href="#compare" aria-controls="panel-compare">Compare</a><a id="tab-image" href="#image" aria-controls="panel-image">Rules</a><a id="tab-reference" href="#reference" aria-controls="panel-reference">Reference</a><a id="tab-audit" href="#audit" aria-controls="panel-audit">Appendix</a></nav><details class="zx-index"><summary aria-label="Contents and search"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Contents and search</span></summary><input type="search" aria-label="Search the specification" placeholder="Try padding or signature"><p role="status"></p><nav class="zx-contents" aria-label="Specification sections"><a href="#layout">SDK examples</a><a class="level-1" href="#walk">Inside library.zx</a><a class="level-2" href="#execution">How the library loads</a><a class="level-1" href="#guide-open-a-zx01-file-one-step-at-a-time">Open a ZX01 file, one step at a time</a><a class="level-2" href="#guide-your-first-file">Your first file</a><a class="level-2" href="#guide-a-word-is-four-bytes">A word is four bytes</a><a class="level-2" href="#guide-walk-through-the-whole-box">Walk through the whole box</a><a class="level-2" href="#guide-how-an-instruction-fits-together">How an instruction fits together</a><a class="level-2" href="#guide-try-a-tiny-calculation">Try a tiny calculation</a><a class="level-2" href="#guide-follow-a-path-through-blocks">Follow a path through blocks</a><a class="level-2" href="#guide-names-types-and-host-connections">Names, types and host connections</a><a class="level-2" href="#guide-why-does-the-same-name-keep-coming-back">Why does the same name keep coming back?</a><a class="level-2" href="#guide-when-a-file-is-wrong">When a file is wrong</a><a class="level-2" href="#guide-small-glossary">Small glossary</a><a class="level-2" href="#guide-choose-your-next-page">Choose your next page</a><a class="level-1" href="#compare-one-addition-six-machines">One addition, six machines</a><a class="level-2" href="#compare-inside-the-zx01-add">Inside the ZX01 add</a><a class="level-2" href="#compare-zx01-and-dis">ZX01 and Dis</a><a class="level-2" href="#compare-zx01-and-uxn">ZX01 and Uxn</a><a class="level-2" href="#compare-zx01-and-webassembly">ZX01 and WebAssembly</a><a class="level-2" href="#compare-zx01-and-the-jvm">ZX01 and the JVM</a><a class="level-2" href="#compare-zx01-and-lua-54">ZX01 and Lua 5.4</a><a class="level-2" href="#compare-what-to-simplify-first">What to simplify first</a><a class="level-1" href="#image-zx-portable-image-and-instruction-set">ZX portable image and instruction set</a><a class="level-2" href="#image-scope-and-compatibility">Scope and compatibility</a><a class="level-2" href="#image-encoding">Encoding</a><a class="level-2" href="#image-types-storage-and-control-flow">Types, storage and control flow</a><a class="level-3" href="#image-core-operations">Core operations</a><a class="level-3" href="#image-terminators">Terminators</a><a class="level-3" href="#image-numeric-and-memory-rules">Numeric and memory rules</a><a class="level-3" href="#image-effects-and-code-motion">Effects and code motion</a><a class="level-2" href="#image-current-compatibility-operations-and-extraction-debt">Current compatibility operations and extraction debt</a><a class="level-2" href="#image-current-reader-profile">Current reader profile</a><a class="level-2" href="#image-verification-and-errors">Verification and errors</a><a class="level-2" href="#image-exact-intrinsic-result-types">Exact intrinsic result types</a><a class="level-2" href="#image-reference-vector">Reference vector</a><a class="level-1" href="#reference-zx01-reader-reference">ZX01 reader reference</a><a class="level-2" href="#reference-opcode-index">Opcode index</a><a class="level-2" href="#reference-compatibility-frame-index">Compatibility frame index</a><a class="level-2" href="#reference-rejection-diagnostics">Rejection diagnostics</a><a class="level-2" href="#reference-exact-reader-algorithms">Exact reader algorithms</a><a class="level-3" href="#reference-builtin_idsh">builtin_ids.h</a><a class="level-3" href="#reference-capabilitiesh">capabilities.h</a><a class="level-3" href="#reference-descriptorsh">descriptors.h</a><a class="level-3" href="#reference-intrinsics01h">intrinsics01.h</a><a class="level-3" href="#reference-signaturesh">signatures.h</a><a class="level-3" href="#reference-ssah">ssa.h</a><a class="level-3" href="#reference-wireh">wire.h</a><a class="level-3" href="#reference-wire-framingc">wire-framing.c</a><a class="level-1" href="#audit-zx01-completeness-and-evidence">ZX01 completeness and evidence</a><a class="level-2" href="#audit-one-authority-for-each-fact">One authority for each fact</a><a class="level-2" href="#audit-findings-reconciled-in-this-milestone">Findings reconciled in this milestone</a><a class="level-2" href="#audit-remaining-implementation-gaps">Remaining implementation gaps</a><a class="level-2" href="#audit-what-a-compatible-runtime-must-demonstrate">What a compatible runtime must demonstrate</a><a class="level-2" href="#audit-decisions-before-a-permanent-standard">Decisions before a permanent standard</a><a class="level-2" href="#audit-repeatable-evidence">Repeatable evidence</a><a class="level-1" href="#integration-reader-source-and-verification-contract">Reader source and verification contract</a><a class="level-2" href="#integration-stable-inputs">Stable inputs</a><a class="level-2" href="#integration-markdown-and-assets">Markdown and assets</a><a class="level-2" href="#integration-reproduce-and-verify">Reproduce and verify</a><a class="level-2" href="#integration-authoring-boundary">Authoring boundary</a><a class="level-1" href="#library-layout-every-word-in-the-first-library">Every word in the first library</a></nav></details><button id="zx-print" type="button" aria-label="Print or save PDF" title="Print or save PDF" aria-haspopup="dialog">
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
     <path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h2"/>
   </svg>
@@ -94,7 +94,7 @@
   <div class="zx-print-grid">
     <div>
       <label for="zx-edition" class="zx-edition-label">Content</label>
-      <select id="zx-edition"><option value="all" data-edition='{"pages":{"specification":83,"a5":135,"booklet":68},"map":{"pages":135,"sheets":34,"blanks":1,"sides":[[null,1],[2,135],[134,3],[4,133],[132,5],[6,131],[130,7],[8,129],[128,9],[10,127],[126,11],[12,125],[124,13],[14,123],[122,15],[16,121],[120,17],[18,119],[118,19],[20,117],[116,21],[22,115],[114,23],[24,113],[112,25],[26,111],[110,27],[28,109],[108,29],[30,107],[106,31],[32,105],[104,33],[34,103],[102,35],[36,101],[100,37],[38,99],[98,39],[40,97],[96,41],[42,95],[94,43],[44,93],[92,45],[46,91],[90,47],[48,89],[88,49],[50,87],[86,51],[52,85],[84,53],[54,83],[82,55],[56,81],[80,57],[58,79],[78,59],[60,77],[76,61],[62,75],[74,63],[64,73],[72,65],[66,71],[70,67],[68,69]]},"path":"","previews":"assets/zx-spec/"}'>Complete specification</option><option value="walk" data-edition='{"pages":{"specification":3,"a5":4,"booklet":2},"map":{"pages":4,"sheets":1,"blanks":0,"sides":[[4,1],[2,3]]},"path":"assets/zx-spec/print/walk/","previews":"assets/zx-spec/print/walk/"}'>Explore</option><option value="guide" data-edition='{"pages":{"specification":6,"a5":10,"booklet":6},"map":{"pages":10,"sheets":3,"blanks":2,"sides":[[null,1],[2,null],[10,3],[4,9],[8,5],[6,7]]},"path":"assets/zx-spec/print/guide/","previews":"assets/zx-spec/print/guide/"}'>Guide</option><option value="compare" data-edition='{"pages":{"specification":3,"a5":4,"booklet":2},"map":{"pages":4,"sheets":1,"blanks":0,"sides":[[4,1],[2,3]]},"path":"assets/zx-spec/print/compare/","previews":"assets/zx-spec/print/compare/"}'>Compare</option><option value="image" data-edition='{"pages":{"specification":12,"a5":23,"booklet":12},"map":{"pages":23,"sheets":6,"blanks":1,"sides":[[null,1],[2,23],[22,3],[4,21],[20,5],[6,19],[18,7],[8,17],[16,9],[10,15],[14,11],[12,13]]},"path":"assets/zx-spec/print/image/","previews":"assets/zx-spec/print/image/"}'>Rules</option><option value="reference" data-edition='{"pages":{"specification":36,"a5":63,"booklet":32},"map":{"pages":63,"sheets":16,"blanks":1,"sides":[[null,1],[2,63],[62,3],[4,61],[60,5],[6,59],[58,7],[8,57],[56,9],[10,55],[54,11],[12,53],[52,13],[14,51],[50,15],[16,49],[48,17],[18,47],[46,19],[20,45],[44,21],[22,43],[42,23],[24,41],[40,25],[26,39],[38,27],[28,37],[36,29],[30,35],[34,31],[32,33]]},"path":"assets/zx-spec/print/reference/","previews":"assets/zx-spec/print/reference/"}'>Reference</option><option value="audit" data-edition='{"pages":{"specification":20,"a5":30,"booklet":16},"map":{"pages":30,"sheets":8,"blanks":2,"sides":[[null,1],[2,null],[30,3],[4,29],[28,5],[6,27],[26,7],[8,25],[24,9],[10,23],[22,11],[12,21],[20,13],[14,19],[18,15],[16,17]]},"path":"assets/zx-spec/print/audit/","previews":"assets/zx-spec/print/audit/"}'>Appendix</option><option value="compare-zx01-and-dis" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-dis/","previews":"assets/zx-spec/print/compare-zx01-and-dis/"}'>ZX01 and Dis</option><option value="compare-zx01-and-uxn" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-uxn/","previews":"assets/zx-spec/print/compare-zx01-and-uxn/"}'>ZX01 and Uxn</option><option value="compare-zx01-and-webassembly" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-webassembly/","previews":"assets/zx-spec/print/compare-zx01-and-webassembly/"}'>ZX01 and WebAssembly</option><option value="compare-zx01-and-the-jvm" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-the-jvm/","previews":"assets/zx-spec/print/compare-zx01-and-the-jvm/"}'>ZX01 and the JVM</option><option value="compare-zx01-and-lua-54" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-lua-54/","previews":"assets/zx-spec/print/compare-zx01-and-lua-54/"}'>ZX01 and Lua 5.4</option></select>
+      <select id="zx-edition"><option value="all" data-edition='{"pages":{"specification":83,"a5":139,"booklet":70},"map":{"pages":139,"sheets":35,"blanks":1,"sides":[[null,1],[2,139],[138,3],[4,137],[136,5],[6,135],[134,7],[8,133],[132,9],[10,131],[130,11],[12,129],[128,13],[14,127],[126,15],[16,125],[124,17],[18,123],[122,19],[20,121],[120,21],[22,119],[118,23],[24,117],[116,25],[26,115],[114,27],[28,113],[112,29],[30,111],[110,31],[32,109],[108,33],[34,107],[106,35],[36,105],[104,37],[38,103],[102,39],[40,101],[100,41],[42,99],[98,43],[44,97],[96,45],[46,95],[94,47],[48,93],[92,49],[50,91],[90,51],[52,89],[88,53],[54,87],[86,55],[56,85],[84,57],[58,83],[82,59],[60,81],[80,61],[62,79],[78,63],[64,77],[76,65],[66,75],[74,67],[68,73],[72,69],[70,71]]},"path":"","previews":"assets/zx-spec/"}'>Complete specification</option><option value="walk" data-edition='{"pages":{"specification":3,"a5":4,"booklet":2},"map":{"pages":4,"sheets":1,"blanks":0,"sides":[[4,1],[2,3]]},"path":"assets/zx-spec/print/walk/","previews":"assets/zx-spec/print/walk/"}'>Explore</option><option value="guide" data-edition='{"pages":{"specification":6,"a5":10,"booklet":6},"map":{"pages":10,"sheets":3,"blanks":2,"sides":[[null,1],[2,null],[10,3],[4,9],[8,5],[6,7]]},"path":"assets/zx-spec/print/guide/","previews":"assets/zx-spec/print/guide/"}'>Guide</option><option value="compare" data-edition='{"pages":{"specification":3,"a5":4,"booklet":2},"map":{"pages":4,"sheets":1,"blanks":0,"sides":[[4,1],[2,3]]},"path":"assets/zx-spec/print/compare/","previews":"assets/zx-spec/print/compare/"}'>Compare</option><option value="image" data-edition='{"pages":{"specification":13,"a5":23,"booklet":12},"map":{"pages":23,"sheets":6,"blanks":1,"sides":[[null,1],[2,23],[22,3],[4,21],[20,5],[6,19],[18,7],[8,17],[16,9],[10,15],[14,11],[12,13]]},"path":"assets/zx-spec/print/image/","previews":"assets/zx-spec/print/image/"}'>Rules</option><option value="reference" data-edition='{"pages":{"specification":36,"a5":63,"booklet":32},"map":{"pages":63,"sheets":16,"blanks":1,"sides":[[null,1],[2,63],[62,3],[4,61],[60,5],[6,59],[58,7],[8,57],[56,9],[10,55],[54,11],[12,53],[52,13],[14,51],[50,15],[16,49],[48,17],[18,47],[46,19],[20,45],[44,21],[22,43],[42,23],[24,41],[40,25],[26,39],[38,27],[28,37],[36,29],[30,35],[34,31],[32,33]]},"path":"assets/zx-spec/print/reference/","previews":"assets/zx-spec/print/reference/"}'>Reference</option><option value="audit" data-edition='{"pages":{"specification":21,"a5":32,"booklet":16},"map":{"pages":32,"sheets":8,"blanks":0,"sides":[[32,1],[2,31],[30,3],[4,29],[28,5],[6,27],[26,7],[8,25],[24,9],[10,23],[22,11],[12,21],[20,13],[14,19],[18,15],[16,17]]},"path":"assets/zx-spec/print/audit/","previews":"assets/zx-spec/print/audit/"}'>Appendix</option><option value="compare-zx01-and-dis" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-dis/","previews":"assets/zx-spec/print/compare-zx01-and-dis/"}'>ZX01 and Dis</option><option value="compare-zx01-and-uxn" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-uxn/","previews":"assets/zx-spec/print/compare-zx01-and-uxn/"}'>ZX01 and Uxn</option><option value="compare-zx01-and-webassembly" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-webassembly/","previews":"assets/zx-spec/print/compare-zx01-and-webassembly/"}'>ZX01 and WebAssembly</option><option value="compare-zx01-and-the-jvm" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-the-jvm/","previews":"assets/zx-spec/print/compare-zx01-and-the-jvm/"}'>ZX01 and the JVM</option><option value="compare-zx01-and-lua-54" data-edition='{"pages":{"specification":1,"a5":1,"booklet":2},"map":{"pages":1,"sheets":1,"blanks":3,"sides":[[null,1],[null,null]]},"path":"assets/zx-spec/print/compare-zx01-and-lua-54/","previews":"assets/zx-spec/print/compare-zx01-and-lua-54/"}'>ZX01 and Lua 5.4</option></select>
       <fieldset><legend>Choose a layout</legend>
         <label><input name="layout" type="radio" value="specification" checked> A4 pages</label>
         <label><input name="layout" type="radio" value="a5"> A5 pages</label>
@@ -564,9 +564,44 @@ The <a href="#audit">completeness audit</a> states precisely which checks remain
 <li><a href="#audit">Completeness audit</a>: facts checked, implementation limits and evidence contract.</li>
 <li><a href="#integration">Website input contract</a>: filenames, assets, reproduction and pin compatibility.</li>
 </ul></article></div><div id="panel-compare" class="zx-panel" aria-labelledby="tab-compare"><article class="zx-book" id="compare"><h2 id="compare-one-addition-six-machines">One addition, six machines<a aria-label="Link to One addition, six machines" href="#compare-one-addition-six-machines">#</a></h2>
-<p>Give each machine <strong>2</strong> and <strong>3</strong>. Each one gets <strong>5</strong>. Where does it find the two numbers? That choice explains much of the difference in size.</p>
+<p>Each machine adds <strong>2 + 3</strong> and gets <strong>5</strong>. ZX01 uses the most bytes for this step. Eight of its twelve bytes say where to find the two inputs. A stack machine can leave those addresses out because the values are already on top.</p>
 <figure class="zx-comparison"><figcaption>One square per byte of the add instruction<span class="zx-pick"> · Choose a machine to compare</span></figcaption><a href="#compare-inside-the-zx01-add"><b>ZX01</b><span aria-hidden="true" class="zx-meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>12 bytes</strong><span class="zx-inputs">Two numbered values</span></a><a href="#compare-zx01-and-dis"><b>Dis</b><span aria-hidden="true" class="zx-meter"><i></i><i></i><i></i><i></i><i></i></span><strong>5 bytes</strong><span class="zx-inputs">Two small offsets in a function’s memory</span></a><a href="#compare-zx01-and-uxn"><b>Uxn</b><span aria-hidden="true" class="zx-meter"><i></i></span><strong>1 byte</strong><span class="zx-inputs">Top of the working stack</span></a><a href="#compare-zx01-and-webassembly"><b>Wasm</b><span aria-hidden="true" class="zx-meter"><i></i></span><strong>1 byte</strong><span class="zx-inputs">Top of a typed stack</span></a><a href="#compare-zx01-and-the-jvm"><b>JVM</b><span aria-hidden="true" class="zx-meter"><i></i></span><strong>1 byte</strong><span class="zx-inputs">Top of the method’s stack</span></a><a href="#compare-zx01-and-lua-54"><b>Lua 5.4</b><span aria-hidden="true" class="zx-meter"><i></i><i></i><i></i><i></i></span><strong>4 bytes</strong><span class="zx-inputs">Two numbered registers</span></a></figure>
-<p>Count only the add instruction once its inputs are in place. The ZX01 bytes come from the <a href="assets/zx-spec/add-block.bin">checked block</a>. The other counts follow from the encodings linked below. A short instruction alone tells us little about total file size or speed.</p>
+<p><strong>What if we count the whole calculation?</strong> Start with two 32-bit integer arguments and return their sum. ZX01 reads both inputs inside the add. Here are the bytes for each step, excluding declarations and file headers.</p>
+<div class="zx-scroll" tabindex="0"><table aria-label="Instruction bytes from two integer arguments to the returned sum" class="zx-cost">
+<thead>
+<tr>
+<th>Machine</th>
+<th style="text-align: right;">Read</th>
+<th style="text-align: right;">Add</th>
+<th style="text-align: right;">End</th>
+<th style="text-align: right;">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#compare-inside-the-zx01-add">ZX01</a></td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr>
+<td><a href="#compare-zx01-and-webassembly">Wasm</a></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td><a href="#compare-zx01-and-the-jvm">JVM</a></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">4</td>
+</tr>
+</tbody>
+</table></div>
+<p>ZX01 still uses more space. Look inside the <a href="assets/zx-spec/add-block.bin">checked block</a> to see why. Neither count measures how big an app is or how fast it starts or runs.</p>
 <h3 id="compare-inside-the-zx01-add">Inside the ZX01 add<a aria-label="Link to Inside the ZX01 add" href="#compare-inside-the-zx01-add">#</a></h3>
 <p>Think of the numbers as two cards. Card <code>v0</code> holds 2 and card <code>v1</code> holds 3. The instruction names both cards. The answer gets the next number, <code>v2</code>.</p>
 <div class="zx-scroll" tabindex="0"><table class="zx-encoding">
@@ -614,9 +649,12 @@ The <a href="#audit">completeness audit</a> states precisely which checks remain
 <h3 id="compare-what-to-simplify-first">What to simplify first<a aria-label="Link to What to simplify first" href="#compare-what-to-simplify-first">#</a></h3>
 <p>Start with what the compiler writes. Look for repeated instructions that only fill constant tables and values carried between blocks that nobody reads. Keep the existing format while measuring the effect on complete apps, startup time and memory. A shorter instruction is only useful if the whole application benefits.</p>
 <p>These comparisons are design notes. The <a href="#image">ZX01 rules</a> define the bytes that readers accept today.</p></article></div><div id="panel-image" class="zx-panel" aria-labelledby="tab-image"><article class="zx-book" id="image"><h2 id="image-zx-portable-image-and-instruction-set">ZX portable image and instruction set<a aria-label="Link to ZX portable image and instruction set" href="#image-zx-portable-image-and-instruction-set">#</a></h2>
-<p>Start with <a href="#guide">the illustrated guide</a>, use the <a href="#reference">opcode and algorithm reference</a>,
-or inspect <a href="#audit">verification coverage</a>. This page is the authoritative prose
-contract; generated indexes and examples derive from it and the shared C99 headers.</p>
+<p>These rules define how to read and run a <code>.zx</code> file. Start with the
+<a href="#guide">illustrated guide</a>, look up an <a href="#reference-opcode-index">opcode</a>
+or check <a href="#audit">what the reader verifies</a>.</p>
+<h3 id="image-scope-and-compatibility">Scope and compatibility<a aria-label="Link to Scope and compatibility" href="#image-scope-and-compatibility">#</a></h3>
+<p>This page is the authoritative prose contract. Generated indexes and examples
+derive from it and the shared C99 headers.</p>
 <p>ZX has one evolving specification; no format releases have been published.
 Current SDK commands and runtime readers accept only the ZX01 container defined
 here, including its shared typed graph and instruction encoding. Rebuild older
@@ -644,15 +682,17 @@ including the actual linked runtime. A baseline or a clean name search is
 insufficient. No format or conformance freeze is claimed here.</p>
 <!-- zx-figure: pipeline -->
 <h3 id="image-encoding">Encoding<a aria-label="Link to Encoding" href="#image-encoding">#</a></h3>
-<p>All words are unsigned little-endian 32-bit integers. <code>u64</code> is low word then
-high word. Every index is zero-based in its indicated table. <code>none</code> is
-<code>0xffffffff</code>, permitted only where marked <code>?</code>. <code>vec(X)</code> is one count word
-followed by that many consecutive X records. <code>blob</code> is a byte count, exactly
-that many bytes and the minimum zero padding to a four-byte boundary. No other
-padding, optional tails, host structs, pointer values or implicit alignment.
-The total size fits one word. Checked arithmetic precedes every allocation,
-offset and multiplication. A reader must reject counts impossible in the
-remaining bytes before reserving space.</p>
+<p><strong>Words and indexes.</strong> Each word is an unsigned 32-bit integer, stored
+little-endian. A <code>u64</code> stores the low word first. Indexes start at zero in
+each table. Only fields marked <code>?</code> may use <code>0xffffffff</code> to mean <code>none</code>.</p>
+<p><strong>Records and bytes.</strong> A <code>vec(X)</code> starts with a count word followed by that
+many consecutive X records. A <code>blob</code> starts with a byte count followed by
+exactly those bytes. Add zero bytes only until the next four-byte boundary.
+No other padding, optional tails, host structs, pointer values or implicit
+alignment are allowed.</p>
+<p><strong>Size limits.</strong> The total size fits one word. Use checked arithmetic before
+every allocation, offset calculation and multiplication. Before reserving
+space, reject any count that cannot fit in the remaining bytes.</p>
 <div class="zx-scroll" tabindex="0"><table>
 <thead>
 <tr>
@@ -1472,6 +1512,12 @@ once. A failed argument or result check throws at the call. Invalid pack
 operands throw at extraction. A primitive capable of calling user code is an effect boundary even when its
 name appears to describe a read. Unrecognized primitives fail verification.</p>
 <h3 id="image-current-reader-profile">Current reader profile<a aria-label="Link to Current reader profile" href="#image-current-reader-profile">#</a></h3>
+<p><strong>Source locations.</strong> The current compiler writes a zero count for the
+Locations vector. The checked execution reader requires this count to be zero
+and the image to end there. The record layout above describes a richer table
+that the standalone scanner can inspect. Writers targeting the current runtime
+must leave it empty. The <code>line</code>, <code>debug.info</code> and <code>debug.scope</code> instructions
+are separate from this table.</p>
 <p>The formal operation space includes operations not currently recognized by the
 standalone consumer. The generated <a href="#reference-opcode-index">opcode index</a>
 marks each numeric ID as supported or rejected using <code>ZX01_OPERATIONS</code> in
@@ -4343,6 +4389,75 @@ In particular these remain outside its verified scope:</p>
 The generated exact source allows auditing the boundary; a passing fixture does
 not imply a predicate exists for every possible invalid image. Source-language
 semantics remain compatibility-module work, not invented neutral ZX semantics.</p>
+<h3 id="audit-what-a-compatible-runtime-must-demonstrate">What a compatible runtime must demonstrate<a aria-label="Link to What a compatible runtime must demonstrate" href="#audit-what-a-compatible-runtime-must-demonstrate">#</a></h3>
+<p>An independent implementation needs one answer to three different questions.</p>
+<div class="zx-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Evidence to compare</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Can I read this file?</td>
+<td>Both readers agree on field boundaries, revision, supported operations, types and the exact end of the image. Report structural and semantic results separately.</td>
+</tr>
+<tr>
+<td>Can I run it here?</td>
+<td>Resolve each applicable interface, operation, ABI and signature against this host before initialization. A declaration alone grants no permission.</td>
+</tr>
+<tr>
+<td>Will it behave the same?</td>
+<td>Run the same saved bytes through each execution path. Compare values, initialization order, callbacks, exceptions, suspension and externally visible effects.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For example, put a rarely called function beside an initializer. Record when
+verification completes, the initializer runs and the function first runs.
+A runtime may build its internal representation of that function on first use.
+All required checks must finish before the first guest effect. Reusing a
+previous check requires the same immutable bytes and verification rules.
+Resolve current host bindings separately on each launch.</p>
+<p>For the language boundary, compare the same typed operation from two source
+languages. A plain <code>i32</code> addition has one result in ZX01. Any conversion of
+strings or invocation of user-defined operators belongs in the chosen
+compatibility module. Verify the linked executable as well as the source.</p>
+<p>These are criteria for demonstrating compatibility. The standalone scanner
+does not run these scenarios.</p>
+<h3 id="audit-decisions-before-a-permanent-standard">Decisions before a permanent standard<a aria-label="Link to Decisions before a permanent standard" href="#audit-decisions-before-a-permanent-standard">#</a></h3>
+<p>Two readers can agree on every byte and still give different answers. These
+examples show where the execution rules need a precise answer and a shared
+test before an independent implementation can rely on them.</p>
+<div class="zx-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>What needs a decision?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A program copies three bytes of a four-byte dynamic value.</td>
+<td>Does the destination carry a reference? Define partial copies, overlapping ranges and writes that leave the same bytes behind.</td>
+</tr>
+<tr>
+<td>A program converts a floating-point NaN to a different width.</td>
+<td>Which bits survive? Specify the result separately from reinterpreting bits without conversion.</td>
+</tr>
+<tr>
+<td>A program resizes an allocation to zero bytes.</td>
+<td>Define the result and the lifetime of the old address. Also define the outcome of access outside a live allocation.</td>
+</tr>
+<tr>
+<td>A program moves text between internal code units and UTF-8.</td>
+<td>Define the treatment of malformed input and unpaired surrogates. Keep raw byte copies distinct from text conversion.</td>
+</tr>
+</tbody>
+</table></div>
+<p>These questions do not introduce new encodings. Keep proposed answers separate
+from the <a href="#image-core-operations">current rules</a> until they have been agreed
+and tested on the same files across implementations.</p>
 <h3 id="audit-repeatable-evidence">Repeatable evidence<a aria-label="Link to Repeatable evidence" href="#audit-repeatable-evidence">#</a></h3>
 <p>Run the <a href="#integration-reproduce-and-verify">standalone contract</a>. The full
 conformance command reports per-family fixture counts and graph-oracle results.
@@ -4705,9 +4820,9 @@ entry 4 with result type <code>text</code>.</figcaption></figure></section><sect
 ./ziran build examples/module-libraries/embedded-guest.tsx -o build/guest.zx
 ./ziran inspect build/guest.zx --details
 ./ziran inspect build/guest.zx --graph</code></pre><p>The first image opens a window titled “hello” with one heading; its sha256 is <code>6d6ec0784480d1df0b386d431533f3d586a03fe321ffed7912d7a173e430fcdb</code>. The guest’s exports carry the typed signatures shown above; its sha256 is <code>35cc39db9d36959f28ba88a550e41bc140d279466d524ef24f57dc79ee4d0ec0</code>.</p></details></section></div></div></main>
-  <footer><p class="zx01-pdf-hint">Source · <a href="https://git.waozi.xyz/ziran/zx-spec/src/commit/ce7f2842d83b5cc3243aba57597362d516dd7d2d">ziran/zx-spec · ce7f2842d83b</a></p><nav aria-label="Related pages">
+  <footer><p class="zx01-pdf-hint">Source · <a href="https://git.waozi.xyz/ziran/zx-spec/src/commit/bf01ab05da712a677243b3c5f339646d31c56eeb">ziran/zx-spec · bf01ab05da71</a></p><nav aria-label="Related pages">
     <a href="#main">Back to top ↑</a>
   </nav></footer>
 </body>
 </html>
-<!-- print-input d48db0a0eda882054e0a97df81dcee77d43c532131f64c446650fdc0378b1c68 outputs 7af59570eeffa8cf26c850951345cc9124e8ea2dd52fce30186a2e5f26e082f0 -->
+<!-- print-input 08003a29522edc00d0085cfa2e4adf047d77e5930fd85212d5a422b0433de26b outputs b8c7827ddd210dd5a5007bda699895a40a781204e896737e15e2e9c7ce7a2291 -->

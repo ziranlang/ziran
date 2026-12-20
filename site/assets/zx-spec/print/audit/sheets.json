@@ -1,15 +1,15 @@
 {
-  "pages": 30,
+  "pages": 32,
   "sheets": 8,
-  "blanks": 2,
+  "blanks": 0,
   "sides": [
     [
-      null,
+      32,
       1
     ],
     [
       2,
-      null
+      31
     ],
     [
       30,

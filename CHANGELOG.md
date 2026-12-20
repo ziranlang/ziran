@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Share identical ZX01 resource payloads while keeping each resource's type
+  and identity. Reject the undocumented conversion alias and keep bit casts
+  explicit. Align the reader's expandable sections and compare instruction
+  sizes from integer arguments through return.
+
 - Build Lua fibers through the SDK runtime mounts and link frontend dispatch
   once. Restore the caller’s error context after nested guest calls.
 

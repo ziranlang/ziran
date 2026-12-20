@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Move Lua math bindings into the Lua compatibility module. Decode resident
+  function bodies on demand for `string.dump`. Remove the 70 resolved runtime
+  findings so the policy check catches their reintroduction.
+
 - Read graph-inspection descriptor tables with the shared ZX01 reader,
   including function optional-parameter masks, so valid typed images keep
   their import table aligned.

@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no example authored. U is not a pass or a proven implementation defect.
 
-245 example entries / 245 manifest library entries outside the Python compatibility inventory.
+246 example entries / 246 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -228,6 +228,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/time:month` | [time/month.ts](../../modules/time/month.ts) | P | P | P | P | P | P |
 | `ziran/time:picker` | [time/picker.ts](../../modules/time/picker.ts) | P | P | P | P | P | P |
 | `ziran/time:rfc3339` | [time/rfc3339.ts](../../modules/time/rfc3339.ts) | P | P | P | P | P | P |
+| `ziran/time:sky` | [time/sky.ts](../../modules/time/sky.ts) | P | P | P | P | P | P |
 | `ziran/time:time` | [time/time.ts](../../modules/time/time.ts) | P | P | P | P | P | P |
 | `ziran/time:utc` | [time/utc.ts](../../modules/time/utc.ts) | P | P | P | P | P | P |
 | `ziran/tray:tray` | [tray/tray.ts](../../modules/tray/tray.ts) | P | P | P | P | P | P |
@@ -252,6 +253,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 245}; ts {'passed': 245}; js {'passed': 245}; lua {'passed': 245}; c99 {'passed': 245}; java {'passed': 245}.
+Per frontend: python {'passed': 246}; ts {'passed': 246}; js {'passed': 246}; lua {'passed': 246}; c99 {'passed': 246}; java {'passed': 246}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

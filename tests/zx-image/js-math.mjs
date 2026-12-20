@@ -143,8 +143,10 @@ export function probe() {
     }
     check(failed, "numeric conversion error");
   }
+  const sample = Math.random;
+  check(sample.name === "random" && sample.length === 0, "random metadata");
   for (let i = 0; i < 16; i++) {
-    const random = Math.random();
+    const random = sample.call(ignored, ignored, Symbol("unused"));
     check(random >= 0 && random < 1, "random unit range");
   }
   const sum = Math.sumPrecise;

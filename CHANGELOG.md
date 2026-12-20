@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Export the canonical ZX01 specification and wire conformance sources through
+  a deterministic manifest. Build the C99 checker and valid/malformed fixture
+  suite independently of the SDK, preserving exact source hashes and limits.
+
 - Scan tracked and non-ignored SDK module sources while respecting local deletions and pinned revisions.
 
 - Keep the original Linux Pacer measurements and save-failure observations with the guest benchmarks.

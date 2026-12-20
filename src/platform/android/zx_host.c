@@ -1026,12 +1026,13 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeFinishKey(JNIEnv *en
   zx_ui_update();
 }
 
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeText(
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_runtimeText(
     JNIEnv *env, jobject self, jstring value, jint anchor, jint caret) {
   assert_runtime_owner();
   (void)self;
   jni = env;
   zx_ui_text_selection(from_java(value), (int)anchor, (int)caret);
+  return zx_ui_pending_text() != NULL ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeSelection(JNIEnv *env,

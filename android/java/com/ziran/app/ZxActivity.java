@@ -203,7 +203,7 @@ public class ZxActivity extends ResultActivity {
     private void nativeFinishKey() {
         CheckedRuntime.post(() -> runtimeFinishKey());
     }
-    private native void runtimeText(String value, int anchor, int caret);
+    private native boolean runtimeText(String value, int anchor, int caret);
     private final class TextPost implements Runnable {
         private final SceneView.RuntimeFrames frames = view.frames;
         private String value;
@@ -255,16 +255,22 @@ public class ZxActivity extends ResultActivity {
             boolean tracing = Build.VERSION.SDK_INT < 29 || Trace.isEnabled();
             if (tracing)
                 Trace.beginSection("ZX text input");
+            boolean deferred;
             try {
                 if (gapStart != gapEnd)
                     text = text.substring(0, gapStart) + text.substring(gapEnd);
-                runtimeText(text, start, end);
+                deferred = runtimeText(text, start, end);
             } finally {
                 if (tracing)
                     Trace.endSection();
             }
             textRevision = edited;
-            frames.request(true);
+            // The IME already displays a deferred edit. Keep the refresh deadline
+            // armed without forcing a scene layout and a new GPU frame per key.
+            if (deferred)
+                frames.wake();
+            else
+                frames.request(true);
         }
     }
     private TextPost textPost;

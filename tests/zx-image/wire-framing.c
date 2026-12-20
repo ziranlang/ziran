@@ -243,8 +243,8 @@ static void instruction(SsaScan *s, int last) {
     require(count >= UINT16_MAX);
   }
   require(header == zx_instruction_header(op, result, count));
-  /* These memory shape rules are shared with the semantic reader. Address
-   * types remain its responsibility; neutral SSA is checked below. */
+  /* Memory shapes and operand types use the shared wire schema; typed SSA
+   * references are checked after all block declarations are available. */
   require(count <= (length - at) / 4);
   require((op >= ZX01_JUMP) == last && (op < ZX01_JUMP || result == ZX01_VOID));
   if (op == ZX01_LOAD) {
@@ -432,29 +432,45 @@ static void scan(void) {
 }
 
 int main(int argc, char **argv) {
+  if (argc == 2 && !strcmp(argv[1], "--help")) {
+    printf("Usage: %s IMAGE.zx\n"
+           "Check ZX01 revision 1/2 framing, descriptors, neutral SSA, import\n"
+           "declarations and memory operand types; print a JSON layout.\n"
+           "Exit: 0 checked, 1 malformed, 2 usage or file I/O error.\n"
+           "Intrinsic roles, general call/type agreement and provider availability\n"
+           "remain unchecked. Passing does not authorize execution.\n",
+           argv[0]);
+    return 0;
+  }
   if (argc != 2) {
+    fprintf(stderr, "Usage: %s IMAGE.zx (or --help)\n", argv[0]);
     return 2;
   }
   FILE *file = fopen(argv[1], "rb");
   if (!file || fseek(file, 0, SEEK_END)) {
+    fprintf(stderr, "cannot open or seek image: %s\n", argv[1]);
     return 2;
   }
   long size = ftell(file);
   if (size < 0 || (unsigned long)size > UINT32_MAX || fseek(file, 0, SEEK_SET)) {
+    fprintf(stderr, "cannot size or rewind image: %s\n", argv[1]);
     return 2;
   }
   length = (size_t)size;
   unsigned char *buffer = malloc(length ? length : 1);
   if (!buffer || fread(buffer, 1, length, file) != length || fclose(file)) {
+    fprintf(stderr, "cannot allocate, read or close image: %s\n", argv[1]);
     return 2;
   }
   data = buffer;
   scan();
-  printf("{\"modules\":%u,\"functions\":%u,\"instructions\":%u,"
+  printf("{\"scope\":\"wire-framing-descriptors-ssa-capabilities-memory\","
+         "\"semantic_complete\":false,\"revision\":%u,"
+         "\"modules\":%u,\"functions\":%u,\"instructions\":%u,"
          "\"instruction\":%zu,\"padding\":%zu,\"load\":%zu,\"store\":%zu,\"memory\":%"
          "zu}\n",
-         modules, functions, instructions, first_instruction, first_padding, first_load,
-         first_store, first_memory);
+         zx_image_word(data + 4), modules, functions, instructions, first_instruction,
+         first_padding, first_load, first_store, first_memory);
   free(buffer);
   return 0;
 }

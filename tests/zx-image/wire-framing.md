@@ -1,5 +1,11 @@
 # Independent wire framing boundary
 
+The [standalone package contract](../../spec/standalone/README.md) exports the
+canonical specification, four wire headers, C99 CLI and fixture sources by an
+explicit path mapping. Its own Makefile and conformance driver run without
+compiler, engine, Node or generated production artifacts. The SDK integration
+suite below additionally compares production acceptance and execution.
+
 Run `python3 tests/zx-image/wire_framing.py` after building
 `make -j1 runner-portable runner-core build/ziran-compile build/zx-reader.wasm`.
 The execution check explicitly loads this current reader artifact so the suite
@@ -107,8 +113,9 @@ separately from portable import declarations. `format.ts` still calls
 `reader.ts`, which loads the production `zx-reader.wasm`; the standalone
 scanner does not yet replace that semantic reader.
 `image.h` exposes runtime memory loading; `platform/image.h` owns host-file APIs.
-The full `read01.h` checker allocates runtime values and lowers directly into execution structures. A future
-standalone wire package needs the remaining shared neutral schema definitions
-and a semantic validation interface without those runtime or provider dependencies.
+The full `read01.h` checker allocates runtime values and lowers directly into execution structures.
+The extractable package still needs the remaining neutral schema definitions
+and semantic checks without those runtime or provider dependencies before it
+can claim complete semantic validation.
 This test measures the present boundary while retaining one evolving ZX01
 specification and the existing definitions.

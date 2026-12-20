@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Scan tracked and non-ignored SDK module sources while respecting local deletions and pinned revisions.
+
 - Keep the original Linux Pacer measurements and save-failure observations with the guest benchmarks.
 
 - Move Lua chunk compilation into the optional compiler frontend and retire

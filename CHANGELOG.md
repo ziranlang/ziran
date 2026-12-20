@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve optional parameters through slot 31 and diagnose later optional
+  slots when the signature cannot fit the ZX01 mask. Accept base-4 and
+  base-32 integers in the shared Math core and standalone runtime.
+
 - Share identical ZX01 resource payloads while keeping each resource's type
   and identity. Reject the undocumented conversion alias and keep bit casts
   explicit. Align the reader's expandable sections and compare instruction

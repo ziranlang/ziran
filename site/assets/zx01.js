@@ -581,29 +581,19 @@
     for (const [name] of data[0]) {
       dataset.add(new Option(name, name));
     }
-    const labels = [
-      "Previous layout",
-      "Common width",
-      "Unsigned LEB128",
-      "Short header",
-      "Nearby · ZX01 rule"
-    ];
+    const labels = ["ZX01 image", "Gzip transfer"];
+    const notes = ["portable image", "gzip level 9"];
     const summary = make("figcaption");
     summary.setAttribute("aria-live", "polite");
     const bars = make("div", "zx-bars");
-    let metric = 0;
     function update() {
-      const [name, ...sizes] = data[metric][dataset.selectedIndex];
+      const name = data[0][dataset.selectedIndex][0];
+      const sizes = data.map((rows) => rows[dataset.selectedIndex][1]);
       const largest = Math.max(...sizes);
-      const measure = metric ? "after gzip" : "as stored";
-      summary.textContent = `${name} · bytes ${measure}. Design study compared with the previous layout.`;
+      summary.textContent = `${name} · current ZX01 image and gzip transfer, in bytes.`;
       bars.replaceChildren();
       sizes.forEach((value, i) => {
         const row = make("div", "zx-size-row");
-        const diff = 100 * (value / sizes[0] - 1);
-        const delta = !i
-          ? "Baseline"
-          : `${Math.abs(diff).toFixed(2)}% ${diff > 0 ? "larger" : "smaller"}`;
         const track = make("div", "zx-size-track");
         const fill = make("span");
         fill.style.width = `${(100 * value) / largest}%`;
@@ -611,19 +601,13 @@
         row.append(
           make("strong", "", labels[i]),
           make("b", "", value.toLocaleString("en-US")),
-          make("small", "", delta),
+          make("small", "", notes[i]),
           track
         );
         bars.append(row);
       });
     }
-    tools.append(
-      dataset,
-      choices("Measure file size", ["Stored", "Gzip"], (i) => {
-        metric = i;
-        update();
-      })
-    );
+    tools.append(dataset);
     dataset.addEventListener("change", update);
     chart.append(tools, summary, bars);
     tables[0].parentNode.before(chart);

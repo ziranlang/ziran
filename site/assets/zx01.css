@@ -2392,7 +2392,7 @@
   #compare .zx-scroll table.zx-storage {
     table-layout: auto;
     white-space: nowrap;
-    min-width: 30rem;
+    min-width: 0;
   }
   #compare .zx-study :is(td, th, code, a) {
     overflow-wrap: anywhere;

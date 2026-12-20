@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Present the current ZX01 format, app sizes and decoding behavior in the
+  public comparison and print editions, without superseded design studies.
 - Keep the Android keyboard connected when Enter or Backspace splits or joins
   paragraphs, so a held Backspace removes every new line and typing stays smooth.
 - Emit and read compact ZX01 instructions throughout the compiler, runtime

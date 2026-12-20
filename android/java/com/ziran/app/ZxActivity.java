@@ -249,7 +249,12 @@ public class ZxActivity extends ResultActivity {
     }
     private native void runtimeSelection(int anchor, int caret);
     private void nativeSelection(int anchor, int caret) {
-        CheckedRuntime.post(() -> runtimeSelection(anchor, caret));
+        int revision = editorRevision;
+        CheckedRuntime.post(() -> {
+            runtimeSelection(anchor, caret);
+            textRevision = revision;
+            view.frames.request(true);
+        });
     }
     private native boolean runtimeDismiss();
     private native void runtimeScroll(int x, int y);
@@ -1558,8 +1563,8 @@ public class ZxActivity extends ResultActivity {
         scale = getResources().getDisplayMetrics().density;
         offsetX = 0;
         offsetY = 0;
-        nativeViewport(Math.max(1, Math.round(width / scale)),
-            Math.max(1, Math.round(height / scale)));
+        nativeViewport(
+            SceneViewport.extent(width, scale), SceneViewport.extent(height, scale));
     }
     private int inputType(String kind) {
         switch (kind) {
@@ -1658,19 +1663,61 @@ public class ZxActivity extends ResultActivity {
         updating = true;
         if (editor == null) {
             editor = new EditText(this) {
+                private boolean revealInsertion;
+
+                @Override
+                protected void onTextChanged(
+                    CharSequence text, int start, int before, int count) {
+                    super.onTextChanged(text, start, before, count);
+                    revealInsertion = true;
+                }
+
                 @Override
                 protected void onSelectionChanged(int start, int end) {
                     super.onSelectionChanged(start, end);
+                    revealInsertion = true;
                     if (editor == this) {
                         updateSelectionColor();
                         if (!updating && started && textChangeDepth == 0 && start >= 0
                             && end >= 0) {
+                            // A frame queued before an IME selection change can
+                            // otherwise restore an old caret on unchanged text.
+                            editorRevision++;
                             if (editorBatch)
                                 editorBatchSelection = true;
                             else
                                 nativeSelection(start, end);
                         }
                     }
+                }
+
+                @Override
+                public boolean onPreDraw() {
+                    boolean ready = super.onPreDraw();
+                    // A pan or a parent scroll alone must not move the text back.
+                    if (!revealInsertion)
+                        return ready;
+                    revealInsertion = false;
+                    // TextView reveals the insertion line against its full height.
+                    // A scroll container can leave only part of that area visible.
+                    Rect clip = getClipBounds();
+                    android.text.Layout layout = getLayout();
+                    int caret = getSelectionEnd();
+                    if (isFocused() && caret >= 0 && caret == getSelectionStart()
+                        && layout != null && clip != null && !clip.isEmpty()
+                        && clip.height() < getHeight()
+                        && (getInputType() & InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+                            != 0) {
+                        int line = layout.getLineForOffset(caret);
+                        int top = layout.getLineTop(line) + getExtendedPaddingTop();
+                        int bottom =
+                            layout.getLineBottom(line) + getExtendedPaddingTop();
+                        int y = Math.min(Math.max(0, top - clip.top),
+                            Math.max(getScrollY(), bottom - clip.bottom));
+                        if (y != getScrollY())
+                            scrollTo(getScrollX(), y);
+                    }
+                    return ready;
                 }
 
                 @Override
@@ -2385,8 +2432,8 @@ public class ZxActivity extends ResultActivity {
                 return true;
             }
             float density = scale, left = offsetX, top = offsetY;
-            int x = Math.round((event.getX() - left) / density),
-                y = Math.round((event.getY() - top) / density);
+            int x = SceneViewport.hit(event.getX() - left, getWidth(), density),
+                y = SceneViewport.hit(event.getY() - top, getHeight(), density);
             int modifiers = KeyInput.modifiers(event.getMetaState());
             int tool = event.getToolType(0);
             // Android can report a touchscreen gesture without a tool type.
@@ -2419,8 +2466,9 @@ public class ZxActivity extends ResultActivity {
                 && event.getActionMasked() == MotionEvent.ACTION_BUTTON_PRESS
                 && event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE
                 && event.getActionButton() == MotionEvent.BUTTON_SECONDARY) {
-                nativeContextMenu(Math.round((event.getX() - offsetX) / scale),
-                    Math.round((event.getY() - offsetY) / scale),
+                nativeContextMenu(
+                    SceneViewport.hit(event.getX() - offsetX, getWidth(), scale),
+                    SceneViewport.hit(event.getY() - offsetY, getHeight(), scale),
                     KeyInput.modifiers(event.getMetaState()));
                 return true;
             }
@@ -2431,8 +2479,8 @@ public class ZxActivity extends ResultActivity {
             if (started) {
                 int kind =
                     event.getActionMasked() == MotionEvent.ACTION_HOVER_EXIT ? 4 : 1;
-                int x = Math.round((event.getX() - offsetX) / scale),
-                    y = Math.round((event.getY() - offsetY) / scale);
+                int x = SceneViewport.hit(event.getX() - offsetX, getWidth(), scale),
+                    y = SceneViewport.hit(event.getY() - offsetY, getHeight(), scale);
                 int modifiers = KeyInput.modifiers(event.getMetaState());
                 int tool = event.getToolType(0);
                 Runnable hover = () -> runtimePointer(kind, x, y, modifiers, tool);

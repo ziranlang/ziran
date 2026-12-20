@@ -57,6 +57,7 @@ int layout_group_end(const Bundle *b, int open);
 void ui_shape_propagate(Bundle *b, int index, const AppShape *shape);
 void layout_scroll_contents(Bundle *, int index, LayoutContents);
 int layout_scroll_reveal(Bundle *, int index);
+int layout_scroll_reveal_box(Bundle *, int index, AppClip box);
 void layout_compose_scene(Bundle *parent, Bundle *child, int x, int y);
 
 /* Text formatting and wrapping. */

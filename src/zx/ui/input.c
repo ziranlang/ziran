@@ -537,6 +537,56 @@ void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
   zx_ui_input_selection(zx_ui_input_node());
 }
 
+static int editor_vertical_offset(const AppEditor *view, const TextLayout *layout,
+                                  size_t row) {
+  int offset = zx_ui.editor_scroll_y;
+  int height = view->line_height > 0 ? view->line_height : 1;
+  int available = view->h - view->padding_top - view->padding_bottom;
+  if (available < height) {
+    available = height;
+  }
+  int top = (int)row * height;
+  if (top < offset) {
+    offset = top;
+  }
+  if (top + height > offset + available) {
+    offset = top + height - available;
+  }
+  int maximum = (int)layout->count * height - available;
+  if (offset > maximum) {
+    offset = maximum > 0 ? maximum : 0;
+  }
+  return offset;
+}
+
+/* A multiline field may be taller than its parent scrollport. Reveal the
+ * caret line after internal scrolling, never alternate between field edges. */
+void zx_ui_input_reveal_line(Node *node, AppClip *box) {
+  if (node->tag != UI_TAG_textarea || !zx_ui.editor.value) {
+    return;
+  }
+  Bundle *bundle = zx_ui.bundle;
+  for (int i = 0; i < bundle->scene.nbutton; ++i) {
+    AppButton *button = &bundle->scene.button[i];
+    if (button->kind != 3 || button->arg != node - bundle->node) {
+      continue;
+    }
+    AppEditor *view = &bundle->scene.editor;
+    input_metrics(view, button, node);
+    if (view->line_height <= 0 || view->h <= view->line_height) {
+      return;
+    }
+    TextLayout layout;
+    input_layout(&layout);
+    size_t row = text_layout_row(&layout, zx_ui.editor.cursor, zx_ui.editor_upstream);
+    int offset = editor_vertical_offset(view, &layout, row);
+    box->y += view->padding_top + (int)row * view->line_height - offset;
+    box->h = view->line_height;
+    text_layout_dispose(&layout);
+    return;
+  }
+}
+
 void zx_ui_input_paint(void) {
   Node *focused = zx_ui_input_node();
   if (focused) {
@@ -577,22 +627,7 @@ void zx_ui_input_paint(void) {
       size_t row = text_layout_row(&layout, view->cursor, zx_ui.editor_upstream);
       int caret = text_layout_width(&layout, layout.lines[row].start, view->cursor);
       if (view->multiline) {
-        int height = view->line_height > 0 ? view->line_height : 1;
-        int available = view->h - view->padding_top - view->padding_bottom;
-        if (available < height) {
-          available = height;
-        }
-        int top = (int)row * height;
-        if (top < zx_ui.editor_scroll_y) {
-          zx_ui.editor_scroll_y = top;
-        }
-        if (top + height > zx_ui.editor_scroll_y + available) {
-          zx_ui.editor_scroll_y = top + height - available;
-        }
-        int maximum = (int)layout.count * height - available;
-        if (zx_ui.editor_scroll_y > maximum) {
-          zx_ui.editor_scroll_y = maximum > 0 ? maximum : 0;
-        }
+        zx_ui.editor_scroll_y = editor_vertical_offset(view, &layout, row);
         zx_ui.editor_scroll = 0;
       }
       if (caret < zx_ui.editor_scroll) {

@@ -1,0 +1,29 @@
+( 16-bit xorshift and indexed accumulating sum. Console stdout is device 18. )
+|0000 @x $2 @sum $2 @i $2
+|0100
+#0001 .x STZ2
+;rounds LDA2 #0000 EQU2 ;done JCN2
+@loop
+.x LDZ2 DUP2 #70 SFT2 EOR2 .x STZ2
+.x LDZ2 DUP2 #09 SFT2 EOR2 .x STZ2
+.x LDZ2 DUP2 #80 SFT2 EOR2 .x STZ2
+.sum LDZ2 .x LDZ2 ADD2 .i LDZ2 ADD2 .sum STZ2
+.i LDZ2 INC2 DUP2 .i STZ2 ;rounds LDA2 LTH2 ;loop JCN2
+@done
+.x LDZ2 ;hex JSR2
+.sum LDZ2 ;hex JSR2
+#0a #18 DEO
+#80 #0f DEO
+BRK
+@hex ( short -- )
+SWP ;byte JSR2
+;byte JSR2
+JMP2r
+@byte ( byte -- )
+DUP #04 SFT ;digit JSR2
+#0f AND ;digit JSR2
+JMP2r
+@digit ( nibble -- )
+#00 SWP ;digits ADD2 LDA #18 DEO
+JMP2r
+@digits "0123456789abcdef

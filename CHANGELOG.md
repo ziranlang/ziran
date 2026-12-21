@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Keep Lua 5.1 function names in argument errors for tail calls and
+  parenthesized calls. Report failed table calls at the correct field.
+  Negate proven Boolean expressions directly in ZX01.
+
 - Preserve binary data and exact 64-bit integers in SQLite results. Support
   opening an existing database read-only, bounded process I/O, atomic file
   writes and exclusive file leases through the shared providers.

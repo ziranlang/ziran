@@ -6,13 +6,20 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
+import coverage_shards
+
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / 'site/assets/android-coverage.json'
 KINDS = {'type': 'Types', 'constructor': 'Constructors', 'method': 'Methods', 'field': 'Fields'}
 
 
+def publish(report):
+    manifest = coverage_shards.publish('android', report)
+    REPORT.write_bytes(coverage_shards.encode(manifest))
+
+
 def read_report():
-    report = json.loads(REPORT.read_text())
+    report = coverage_shards.restore(json.loads(REPORT.read_text()))
     pin = json.loads((ROOT / 'tests/coverage/android/pin.json').read_text())
     if report['pin'] != pin or report['total'] != sum(pin['reference'].values()):
         raise ValueError('Android measurement does not match the pinned SDK')
@@ -80,5 +87,5 @@ def content(report, scorecard, explorer):
             'No SDK stub methods are executed. Inventory decoding adds no passing credit.</p>'
             f'<p>Android {escape(report["pin"]["android_version"])} · API {escape(report["pin"]["api_level"])}</p>'
             f'<p class="digest">android.jar SHA-256 {report["pin"]["sha256"]}</p>'
-            '<p><a href="/assets/android-coverage.json" download>Download measured results and source hashes</a></p>'
+            '<p><a id="android-download" href="/assets/android-coverage.json" download>Download measured results and source hashes</a></p>'
             '</details></section>')

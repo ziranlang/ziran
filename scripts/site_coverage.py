@@ -18,6 +18,7 @@ from urllib.parse import urljoin
 
 import coverage_evidence as evidence_ui
 import coverage_validation as validation
+import coverage_shards
 from coverage_provenance import HISTORICAL_COMPILER, original_input, published_inputs
 import site_behavior
 import site_linux
@@ -230,6 +231,8 @@ def write_page(name, title, description, content, snapshot=None, catalog_head=''
         navigation_html = ''
     data = ''
     if snapshot:
+        if name in snapshot:
+            snapshot = {**snapshot, name: coverage_shards.publish(name, snapshot[name])}
         # Fixture strings must never close the JSON script tag.
         serialized = json.dumps(snapshot, indent=2, ensure_ascii=False).replace('<', '\\u003c')
         data = f'<script type="application/json" id="snapshot-data">\n{serialized}\n</script>'
@@ -247,7 +250,10 @@ def write_page(name, title, description, content, snapshot=None, catalog_head=''
 def read_snapshot(name):
     page = SITE / 'coverage' / f'{name}.html'
     data = page.read_text().split('<script type="application/json" id="snapshot-data">', 1)[1]
-    return json.loads(data.split('</script>', 1)[0], object_hook=original_input)
+    snapshot = json.loads(data.split('</script>', 1)[0], object_hook=original_input)
+    if name in snapshot:
+        coverage_shards.restore(snapshot[name])
+    return snapshot
 
 
 def write_suite(name, suite, measured):
@@ -266,7 +272,7 @@ def write_suite(name, suite, measured):
                 'groups': evidence_ui.groups(name, suite, measured)})
 
 
-def render(refresh_all=True, *, seed_history=False):
+def render(refresh_all=True, *, seed_history=False, inventories_only=False):
     evidence_ui.profiles.cache_clear()
     evidence_ui.samples.cache_clear()
     profiles = evidence_ui.profiles()
@@ -283,18 +289,18 @@ def render(refresh_all=True, *, seed_history=False):
         if seed_history and 'comparison' not in measured:
             evidence_ui.previous_run(name, suite, measured, git)
         saved_count = len(suite['features'])
-        validation.expand_inventory(suite)
+        if not inventories_only:
+            validation.expand_inventory(suite)
         catalog[name] = catalog_suite_card(name, suite)
         if refresh_all or len(suite['features']) != saved_count:
             write_suite(name, suite, measured)
-    for key, label, report in site_compatibility.export_reports():
-        catalog[key] = catalog_export_card(key, label, report)
     for key, label, total, scope, reference in site_compatibility.platform_inventories():
         platform_card = partial(scorecard, reference=card_reference(label, *reference))
         tag_anchor = reference_tag_anchor(key, reference[1], f'{label} {reference[0]}')
         blob = ' '.join((key, label, GROUPS['system'][0], REFERENCE_TAGS[key], scope))
         if key == 'android':
             report = site_android.read_report()
+            site_android.publish(report)
             counts = (report['verified'], report['failed'], report['untested'])
             catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
                                         category=GROUPS['system'][0], scope=scope,
@@ -321,6 +327,10 @@ def render(refresh_all=True, *, seed_history=False):
             catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
                                         category=GROUPS['system'][0], scope=scope, blob=blob)
 
+    if inventories_only:
+        return
+    for key, label, report in site_compatibility.export_reports():
+        catalog[key] = catalog_export_card(key, label, report)
     order = [key for _, names in GROUPS.values() for key in names]
     if set(order) != catalog.keys() or len(order) != len(catalog):
         raise ValueError('Each compatibility card needs one category')
@@ -1441,7 +1451,7 @@ def explorer(name, suite, measured, *, label=None, units=None):
         <table id="{name}-table" class="feature-table"><thead><tr><th scope="col">Inventory feature / definition</th><th scope="col">Category</th><th scope="col">Evidence state / cases</th></tr></thead><tbody></tbody></table>
       </div>
       <p id="{name}-empty" hidden>No features match these filters.</p>
-      <noscript><p>Enable JavaScript to search the feature matrix. The complete report is embedded in this page as <code>#snapshot-data</code>.</p></noscript>
+      <noscript><p>Enable JavaScript to search the feature matrix.</p></noscript>
     </details>'''
 
 
@@ -1933,6 +1943,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     rebuild = commands.add_parser("render", help="Rebuild the index, suite pages and method from saved measurements")
+    rebuild.add_argument("--inventories-only", action="store_true",
+                         help="Reformat saved inventory pages and shards without remeasuring exports or changing the index")
     rebuild.add_argument("--seed-history", action="store_true", help="Compare each suite with its previous published run")
     before = commands.add_parser("capture", help="Capture inputs immediately before running a suite")
     before.add_argument("suite", choices=SUITES)
@@ -1947,7 +1959,7 @@ def main():
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(capture(args.suite), indent=2) + "\n")
     elif args.command == "render":
-        render(seed_history=args.seed_history)
+        render(seed_history=args.seed_history, inventories_only=args.inventories_only)
     else:
         update(args.report, args.inputs)
         render(refresh_all=False)

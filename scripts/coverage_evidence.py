@@ -153,6 +153,7 @@ def record_comparison(name, data, suite, measured):
 def previous_run(name, suite, measured, git):
     """Seed a first comparison from the last distinct published measurement."""
     import json
+    import coverage_shards
     from datetime import datetime
     file = f'site/coverage/{name}.html'
     marker = '<script type="application/json" id="snapshot-data">'
@@ -166,5 +167,6 @@ def previous_run(name, suite, measured, git):
         stamp = old['measurements'][name]['generated_at']
         if datetime.fromisoformat(stamp) >= datetime.fromisoformat(measured['generated_at']):
             continue
+        coverage_shards.restore(old[name], lambda path: git('show', f'{commit}:site/{path}').encode())
         record_comparison(name, old, suite, measured)
         return

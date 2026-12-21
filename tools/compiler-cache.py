@@ -135,8 +135,37 @@ def compile_archives(archives, workers):
             raise
 
 
-def worker_limit(default):
-    workers = min(default, len(os.sched_getaffinity(0)))
+def worker_limit(default=None):
+    workers = len(os.sched_getaffinity(0))
+    if default is not None:
+        workers = min(default, workers)
+    # Leave two GiB for the launching app and host. Initially reserve one GiB
+    # per worker; benchmark memory peaks accompany changes to this bound.
+    available = next(int(line.split()[1]) * 1024
+                     for line in Path("/proc/meminfo").read_text().splitlines()
+                     if line.startswith("MemAvailable:"))
+    membership = Path("/proc/self/cgroup").read_text().splitlines()
+    unified = next((line[3:] for line in membership if line.startswith("0::")), None)
+    if unified is not None:
+        root = Path("/sys/fs/cgroup")
+        group = root / unified.lstrip("/")
+        while group.is_relative_to(root):
+            quota = group / "cpu.max"
+            if quota.is_file():
+                limit, period = quota.read_text().split()
+                if limit != "max":
+                    workers = min(workers, max(1, int(limit) // int(period)))
+            current = group / "memory.current"
+            for name in ("memory.max", "memory.high"):
+                limit = group / name
+                if limit.is_file() and current.is_file():
+                    ceiling = limit.read_text().strip()
+                    if ceiling != "max":
+                        available = min(available, int(ceiling) - int(current.read_text()))
+            if group == root:
+                break
+            group = group.parent
+    workers = min(workers, max(1, (available - 2 * 1024**3) // 1024**3))
     setting = os.environ.get("ZIRAN_BUILD_JOBS")
     if setting is not None:
         if not re.fullmatch(r"[1-9][0-9]*", setting):
@@ -157,7 +186,11 @@ def native(cache, plan):
     just the dependencies found by a previous compilation.
     """
     started = time.monotonic()
-    argv, generated = plan
+    argv, generated = plan[:2]
+    # Drivers that own the generated service prelude name its entry units.
+    # Generic native plans still apply their explicitly supplied header to all
+    # inputs. Only entry units should depend on an app's service registration.
+    prelude_sources = set(plan[2]) if len(plan) == 3 else None
     cache.mkdir(parents=True, exist_ok=True)
     with ExitStack() as stack:
         tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=cache)))
@@ -175,6 +208,7 @@ def native(cache, plan):
                     staged.write_bytes(contents)
                     os.replace(staged, stable)
             argv = [str(stable) if arg == generated else arg for arg in argv]
+            generated = str(stable)
         flags, sources = [], []
         paired = {"-I", "-iquote", "-isystem", "-idirafter", "-include", "-imacros",
                   "-isysroot", "--sysroot", "-D", "-U", "-B", "-Xpreprocessor"}
@@ -219,7 +253,7 @@ def native(cache, plan):
                 path = Path(resolved).resolve()
                 tools.append([str(path), checksum(path)])
         configuration = json.dumps([
-            "native-object-1", argv[0], flags, tools, str(Path.cwd()),
+            "native-object-2", argv[0], tools, str(Path.cwd()),
             {key: os.environ.get(key) for key in (
                 "PATH", "GCC_EXEC_PREFIX", "COMPILER_PATH", "LD_LIBRARY_PATH",
                 "LD_PRELOAD", "SOURCE_DATE_EPOCH", "GCC_COMPARE_DEBUG")}
@@ -227,11 +261,22 @@ def native(cache, plan):
 
         def compile_one(item):
             position, source = item
+            unit_flags = flags
+            if prelude_sources is not None and source not in prelude_sources:
+                unit_flags = []
+                index = 0
+                while index < len(flags):
+                    if flags[index:index + 2] == ["-include", generated]:
+                        index += 2
+                    else:
+                        unit_flags.append(flags[index])
+                        index += 1
             preprocessed = tmp / (str(position) + ".i")
             # Preserve fall-through annotations used by warning/error policies.
-            run([argv[0], *flags, "-E", "-CC", source, "-o", preprocessed],
+            run([argv[0], *unit_flags, "-E", "-CC", source, "-o", preprocessed],
                 check=True, env=env)
             digest = hashlib.sha256(configuration)
+            digest.update(json.dumps(unit_flags).encode())
             with preprocessed.open("rb") as file:
                 for block in iter(lambda: file.read(65536), b""):
                     digest.update(block)
@@ -251,7 +296,7 @@ def native(cache, plan):
                     os.replace(stamp, receipt)
             return position, str(obj), valid
 
-        workers = worker_limit(4)
+        workers = worker_limit()
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
             # Largest translation units start first; restore link order by
             # replacing each source at its original argument position.
@@ -283,7 +328,7 @@ def build(cache, output, cc, sources, link_flags):
     with ExitStack() as stack:
         lock_file(stack, cache / "lock")
         archive = Archive(cache, cc, sources, stack, {})
-        compile_archives([archive], min(4, len(os.sched_getaffinity(0))))
+        compile_archives([archive], worker_limit())
         link(archive, output, link_flags)
         os.utime(output, ns=(archive.started, archive.started))
 
@@ -366,7 +411,7 @@ def providers(cache, plan):
         for key in sorted(groups):
             lock_file(stack, cache / key / "lock")
             archives[key] = Archive(cache / key, *groups[key], stack, hashes)
-        compile_archives(archives.values(), min(8, len(os.sched_getaffinity(0))))
+        compile_archives(archives.values(), worker_limit())
         with tempfile.TemporaryDirectory(dir=work[0][0].parent) as tmp:
             for path, key, flags in work:
                 staged = Path(tmp) / path.name
@@ -375,6 +420,9 @@ def providers(cache, plan):
 
 
 def main():
+    if sys.argv[1:] == ["--jobs"]:
+        print(worker_limit())
+        return
     if "ZIRAN_CACHE_LEASE_FD" not in os.environ:
         root = Path(__file__).resolve().parent.parent
         build_dir = Path(os.environ.get("BUILD_DIR", root / "build"))

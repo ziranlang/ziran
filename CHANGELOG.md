@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Cache native SDK and module objects independently of executable service
+  preludes, and schedule native workers within CPU and memory budgets.
+
 - Skip redundant heap checks when native code records a source line or reads
   a literal, global or captured value. Keep checks at allocations, calls and
   loop backedges.

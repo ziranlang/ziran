@@ -4,8 +4,27 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(Library.desktopCapabilities().activity, true))) {
+            throw new RuntimeException(("Library.desktopCapabilities().activi"
+                + "ty"));
+        };
+        var activity = Library.desktopActivity();
+        if (!(Values.equal(activity.ok, true))) {
+            throw new RuntimeException("activity.ok");
+        };
+        if (!(Values.equal(Library._isUndefined(activity.idleMs), false))) {
+            throw new RuntimeException("is_undefined(activity.idleMs)");
+        };
+        if (!(Values.equal(Library._isUndefined(activity.elapsedMs), false))) {
+            throw new RuntimeException(("is_undefined(activity.elapsedM"
+                + "s)"));
+        };
+        if (!(Values.equal(Library._isUndefined(activity.awakeMs), false))) {
+            throw new RuntimeException("is_undefined(activity.awakeMs)");
+        };
         if (!(Values.equal(Library.desktopCapabilities().volumes, true))) {
-            throw new RuntimeException("Library.desktopCapabilities().volumes");
+            throw new RuntimeException(("Library.desktopCapabilities().volume"
+                + "s"));
         };
         var volumes = Library.desktopVolumes(Values.record("op", "volumes"));
         if (!(Values.equal(volumes.ok, true))) {
@@ -19,7 +38,8 @@ public class Main {
         };
         if (!(Values.equal(
                 Values.equal(Values.get(volumes.volumes, 0).size, 0), false))) {
-            throw new RuntimeException("equal(volumes.volumes[0].size, 0)");
+            throw new RuntimeException(("equal(volumes.volumes[0].size,"
+                + " 0)"));
         };
         var artwork = Library.desktopArtwork(
             Values.record("op", "icon", "path", "/", "size", 32));
@@ -34,25 +54,31 @@ public class Main {
                                    "op", "release", "image", artwork.image))
                                .ok,
                 true))) {
-            throw new RuntimeException("Library.desktopRequest({\"op\": \"release\", "
-                + "\"image\": artwork.image}).ok");
+            throw new RuntimeException((("Library.desktopRequest({\"op\": \"re"
+                                            + "lease\", ")
+                + "\"image\": artwork.image}).ok"));
         };
         if (!(Values.equal(
                 Library
                     .desktopArtwork(Values.record("op", "icon", "path", "/", "size", 0))
                     .error,
                 "invalid"))) {
-            throw new RuntimeException("Library.desktopArtwork({\"op\": \"icon\", "
-                + "\"path\": \"/\", \"size\": 0}).error");
+            throw new RuntimeException((("Library.desktopArtwork({\"op\": \"ic"
+                                            + "on\", \"p")
+                + ("ath\": \"/\", \"size\": 0}).er"
+                    + "ror")));
         };
         if (!(Values.equal(Library
                                .desktopHandlers(
                                    Values.record("op", "handlers", "path", "relative"))
                                .error,
                 "invalid"))) {
-            throw new RuntimeException("Library.desktopHandlers({\"op\": \"handlers\", "
-                + "\"path\": \"relative\"}).error");
+            throw new RuntimeException((("Library.desktopHandlers({\"op\": \"h"
+                                            + "andlers\"")
+                + (", \"path\": \"relative\"}).err"
+                    + "or")));
         };
-        System.out.println("PASS desktop/desktop -> modules/desktop/desktop.ts");
+        System.out.println(("PASS desktop/desktop -> module"
+            + "s/desktop/desktop.ts"));
     }
 }

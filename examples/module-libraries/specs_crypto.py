@@ -24,6 +24,33 @@ for algorithm in ('sha1', 'sha256', 'sha512'):
     vector('crypto/' + algorithm, f'm.digest{algorithm.title()}({ABC})',
            hashlib.new(algorithm, b'abc').digest())
 CASES['crypto/sha256'].append(('m.sha256("abc")', hashlib.sha256(b'abc').hexdigest()))
+CASES['crypto/stream'] = [('empty = m.createSha256()', None)]
+vector('crypto/stream', 'empty.finish()', hashlib.sha256(b'').digest(), 'empty_digest')
+CASES['crypto/stream'] += [
+    ('empty.close()', None), ('empty.close()', None),
+    ('first = m.createSha256()', None), ('second = m.createSha256()', None),
+    ('input_bytes = [97, 98]', None), ('first.update(input_bytes)', None),
+    ('input_bytes[0] = 0', None), ('input_bytes[1] = 0', None),
+    ('second.update([0])', None), ('first.update([])', None),
+    ('first.update([99])', None), ('second.update([255, 128])', None),
+]
+vector('crypto/stream', 'first.finish()', hashlib.sha256(b'abc').digest(), 'first_digest')
+vector('crypto/stream', 'second.finish()', hashlib.sha256(bytes([0, 255, 128])).digest(), 'second_digest')
+# Split a binary message immediately before and after the 64-byte block boundary.
+STREAM_BYTES = list(range(128)) + [128, 255]
+CASES['crypto/stream'] += [
+    ('blocks = m.createSha256()', None),
+    (f'blocks.update({STREAM_BYTES[:63]})', None),
+    (f'blocks.update({STREAM_BYTES[63:65]})', None),
+    ('blocks.update([])', None),
+    (f'blocks.update({STREAM_BYTES[65:]})', None),
+]
+vector('crypto/stream', 'blocks.finish()', hashlib.sha256(bytes(STREAM_BYTES)).digest(), 'blocks_digest')
+CASES['crypto/stream'] += [
+    ('first.close()', None), ('second.close()', None), ('blocks.close()', None),
+    ('cancelled = m.createSha256()', None), ('cancelled.update([42])', None),
+    ('cancelled.close()', None), ('cancelled.close()', None),
+]
 vector('crypto/blake2b', f'm.blake2b({ABC}, 32)', hashlib.blake2b(b'abc', digest_size=32).digest())
 vector('crypto/blake2b', f'm.blake2b({ABC}, 32, [107, 101, 121])',
        hashlib.blake2b(b'abc', key=b'key', digest_size=32).digest(), 'keyed')
@@ -234,6 +261,7 @@ CASES['device-secret/device-secret'] = [
 ]
 
 UNEXERCISED = {
+    'crypto/stream': 'Exercises empty and chunked digests, independent interleaved streams, copied input bytes, block boundaries and idempotent close. Rejected updates/finishes after retirement and invalid byte inputs are covered by module tests rather than these examples.',
     'crypto/pbkdf2': 'Actual job creation, cancellation, retired IDs and validation are exercised. Completed PBKDF2 derivation output is not exercised.',
     'argon2id/derive': 'Actual job creation, cancellation, retired IDs and validation are exercised. Completed Argon2 derivation output is not exercised.',
     'device-secret/device-secret': 'Queries the actual Linux provider kind only. Secret creation, retrieval and removal are not exercised.',

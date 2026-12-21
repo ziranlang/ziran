@@ -55,6 +55,7 @@ NOTES = {
     'crypto/sha1': 'Compute the SHA-1 digest of input bytes for compatibility with existing formats.',
     'crypto/sha256': 'Hash text to a hexadecimal string or hash bytes to a 32-byte digest. Check the byte result before indexing it.',
     'crypto/sha512': 'Hash input bytes to a 64-byte SHA-512 digest. Check for undefined before reading it.',
+    'crypto/stream': 'Create an independent SHA-256 stream, update it with integer bytes from 0 through 255, then finish once to obtain 32 digest bytes. Updates copy input bytes; empty chunks are valid. Finish retires the stream. Close cancels unfinished work and is idempotent; updates or finishes after retirement throw.',
     'crypto/xchacha20-poly1305': 'Use a fresh 24-byte nonce for each message. The sealed output includes the 16-byte tag. Check the open result before using the plaintext.',
     'csv/csv': 'Parse delimited text into rows, including quoted delimiters, line breaks and doubled quotes. Formatting joins rows with LF. Select parseRfc4180 and formatRfc4180 for the explicit ASCII grammar, equal record widths and CRLF output; invalid profile input throws.',
     'formula/integer': 'Evaluate a bounded integer expression with named values. Check ok before using the numeric result.',

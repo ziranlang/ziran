@@ -10,6 +10,34 @@ static Value add(double a, double b) {
 int main(void) {
   if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/desktop/desktop.ts",
                                          "desktopCapabilities")),
+                       "activity"),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL desktop/desktop: assertion"));
+    return 1;
+  };
+  Value activity =
+      zx_call(zx_import("../../../../modules/desktop/desktop.ts", "desktopActivity"));
+  if (!zx_equal(zx_get(activity, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL desktop/desktop: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(zx_get(activity, "idleMs"), zxv_undefined())),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL desktop/desktop: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(zx_get(activity, "elapsedMs"), zxv_undefined())),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL desktop/desktop: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(zx_get(activity, "awakeMs"), zxv_undefined())),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL desktop/desktop: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_call(zx_import("../../../../modules/desktop/desktop.ts",
+                                         "desktopCapabilities")),
                        "volumes"),
                 zx_bool(1))) {
     zxv_print(zx("FAIL desktop/desktop: assertion"));

@@ -277,6 +277,14 @@
     "example": true
   },
   {
+    "module": "crypto/stream",
+    "source": "crypto/stream.c",
+    "package": "ziran/crypto",
+    "entry": "stream",
+    "example": true,
+    "limitations": "Exercises empty and chunked digests, independent interleaved streams, copied input bytes, block boundaries and idempotent close. Rejected updates/finishes after retirement and invalid byte inputs are covered by module tests rather than these examples."
+  },
+  {
     "module": "crypto/xchacha20-poly1305",
     "source": "crypto/xchacha20-poly1305.ts",
     "package": "ziran/crypto",
@@ -583,6 +591,38 @@
     "example": true
   },
   {
+    "module": "javascript/json",
+    "source": "javascript/json.c",
+    "package": "ziran/javascript",
+    "entry": "json",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "javascript/date",
+    "source": "javascript/date.c",
+    "package": "ziran/javascript",
+    "entry": "date",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "javascript/reflect",
+    "source": "javascript/reflect.c",
+    "package": "ziran/javascript",
+    "entry": "reflect",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "javascript/proxy",
+    "source": "javascript/proxy.c",
+    "package": "ziran/javascript",
+    "entry": "proxy",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
     "module": "json/json",
     "source": "json/json.ts",
     "package": "ziran/json",
@@ -681,6 +721,54 @@
     "source": "lua/os.c",
     "package": "ziran/lua",
     "entry": "os",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "lua/string",
+    "source": "lua/string.c",
+    "package": "ziran/lua",
+    "entry": "string",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "lua/state",
+    "source": "lua/state.c",
+    "package": "ziran/lua",
+    "entry": "state",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "lua/table",
+    "source": "lua/table.c",
+    "package": "ziran/lua",
+    "entry": "table",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "lua/package",
+    "source": "lua/package.c",
+    "package": "ziran/lua",
+    "entry": "package",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "lua/debug",
+    "source": "lua/debug.c",
+    "package": "ziran/lua",
+    "entry": "debug",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
+    "module": "lua/coroutine",
+    "source": "lua/coroutine.c",
+    "package": "ziran/lua",
+    "entry": "coroutine",
     "example": false,
     "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
   },
@@ -804,6 +892,14 @@
     "example": true
   },
   {
+    "module": "mesh/password",
+    "source": "mesh/password.ts",
+    "package": "ziran/mesh",
+    "entry": "password",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
     "module": "mesh/records",
     "source": "mesh/records.ts",
     "package": "ziran/mesh",
@@ -892,6 +988,20 @@
     "source": "mesh/url.ts",
     "package": "ziran/mesh",
     "entry": "url",
+    "example": true
+  },
+  {
+    "module": "mesh/local",
+    "source": "mesh/local.ts",
+    "package": "ziran/mesh",
+    "entry": "local",
+    "example": true
+  },
+  {
+    "module": "mesh/revocation",
+    "source": "mesh/revocation.ts",
+    "package": "ziran/mesh",
+    "entry": "revocation",
     "example": true
   },
   {
@@ -1089,8 +1199,8 @@
     "source": "pdf/pdf.ts",
     "package": "ziran/pdf",
     "entry": "pdf",
-    "example": false,
-    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+    "example": true,
+    "limitations": "Previews an illustrated sheet as a PNG resource and rejects empty preview and export requests. Does not save a completed PDF."
   },
   {
     "module": "place/place",

@@ -29,6 +29,14 @@ CASES = {
         ('imported.csvText()', 'alpha,2,4\n"café,😀",,3'),
         ('imported.free()', None),
     ],
+    'pdf/pdf': [
+        ('inputs = fixture("print-inputs.ts", "printInputs")', None),
+        ('page = m.previewBookSide(inputs.pages, inputs.font, inputs.layout)', None),
+        ('page.mime', 'image/png'),
+        ('is_undefined(page["__ziranResource"])', False),
+        ('is_undefined(m.previewBookSide([], inputs.font, inputs.layout))', True),
+        ('is_undefined(m.exportBookPdf([], "Empty", inputs.font, inputs.layout))', True),
+    ],
     'print/print': [
         ('inputs = fixture("print-inputs.ts", "printInputs")', None),
         ('page = m.previewBookSide(inputs.pages, inputs.font, inputs.layout)', None),
@@ -71,6 +79,7 @@ CASES = {
 }
 FIXTURES = {
     'gnumeric/document': ['examples/module-libraries/document-inputs.ts'],
+    'pdf/pdf': ['examples/module-libraries/print-inputs.ts', 'modules/paint/assets/LiberationMono-Regular.ttf', 'examples/account-forms/flower.png'],
     'print/print': ['examples/module-libraries/print-inputs.ts', 'modules/paint/assets/LiberationMono-Regular.ttf', 'examples/account-forms/flower.png'],
     'kanban/cli': ['examples/module-libraries/scratch-inputs.ts'],
     'websocket/websocket': ['examples/module-libraries/websocket-inputs.ts', 'examples/module-libraries/websocket-peer.py'],
@@ -78,5 +87,6 @@ FIXTURES = {
 
 UNEXERCISED = {
     'tasks/tasks': 'Checks the documented unavailable result in the standalone runner. Spawning, waiting for and stopping a child image require an embedding that supplies the task service.',
+    'pdf/pdf': 'Previews an illustrated sheet as a PNG resource and rejects empty preview and export requests. Does not save a completed PDF.',
     'print/print': 'Renders a PNG preview and rejects an empty layout. Does not submit a job to a physical printer.',
 }

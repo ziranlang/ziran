@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add streaming SHA-256 examples in all six frontends, adopt Mesh local/revocation, PDF and desktop activity examples, and retire removed Mesh APIs from the example reports.
+
 - Exclude the build collector's own tracked journal from its source fingerprint
   while continuing to reject real source drift and stale build outputs.
 

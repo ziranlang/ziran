@@ -899,7 +899,23 @@ export class Runtime {
       VALUE_BUILTIN.UNIT_AT,
       VALUE_BUILTIN.UNITS,
       VALUE_BUILTIN.JOIN,
-      VALUE_BUILTIN.UNIT_STRING
+      VALUE_BUILTIN.UNIT_STRING,
+      VALUE_BUILTIN.ITEMS_APPEND,
+      VALUE_BUILTIN.ITEMS_SPLICE,
+      VALUE_BUILTIN.ITEMS_RANGE,
+      VALUE_BUILTIN.ITEMS_FIND,
+      VALUE_BUILTIN.UNITS_FIND,
+      VALUE_BUILTIN.OWN_KEYS,
+      VALUE_BUILTIN.FRAME_AT,
+      VALUE_BUILTIN.FUNCTION_INFO,
+      VALUE_BUILTIN.FUNCTION_LINES,
+      VALUE_BUILTIN.CAPTURE,
+      VALUE_BUILTIN.SET_CAPTURE,
+      VALUE_BUILTIN.FRAME_LOCAL,
+      VALUE_BUILTIN.SET_FRAME_LOCAL,
+      VALUE_BUILTIN.GC_COLLECT,
+      VALUE_BUILTIN.GC_COUNT,
+      VALUE_BUILTIN.GC_AUTOMATIC
     ].includes(id);
     if (
       !Number.isInteger(id) ||
@@ -1087,6 +1103,132 @@ export class Runtime {
           }
           return String.fromCharCode(unit);
         }
+        // Neutral item operations on an array as stored. Element reads and
+        // writes only: no species, method, proxy trap or conversion runs.
+        case VALUE_BUILTIN.ITEMS_APPEND: {
+          if (args.length !== 2) {
+            throw Error("appending requires an array and a value");
+          }
+          const items = neutralItems(args[0], true);
+          if (items.length >= 0xffffffff) {
+            throw Error("invalid array length");
+          }
+          items[items.length] = args[1];
+          return items.length;
+        }
+        case VALUE_BUILTIN.ITEMS_SPLICE: {
+          if (
+            args.length !== 4 ||
+            typeof args[1] !== "number" ||
+            typeof args[2] !== "number" ||
+            (args[3] !== undefined && !Array.isArray(args[3]))
+          ) {
+            throw Error(
+              "a splice requires an array, a start, a count and inserted items"
+            );
+          }
+          const items = neutralItems(args[0], true);
+          const inserted =
+            args[3] === undefined
+              ? []
+              : neutralRange(neutralItems(args[3], false), 0, Infinity);
+          const length = items.length;
+          const [start, removed] = neutralRun(args[1], args[2], length);
+          const count = inserted.length;
+          if (count > 0xffffffff - (length - removed)) {
+            throw Error("invalid array length");
+          }
+          const result = neutralRange(items, start, removed);
+          const tail = neutralRange(items, start + removed, Infinity);
+          items.length = start;
+          for (let i = 0; i < count; i++) {
+            items[start + i] = inserted[i];
+          }
+          for (let i = 0; i < tail.length; i++) {
+            items[start + count + i] = tail[i];
+          }
+          return result;
+        }
+        case VALUE_BUILTIN.ITEMS_RANGE: {
+          if (
+            args.length !== 3 ||
+            typeof args[1] !== "number" ||
+            typeof args[2] !== "number"
+          ) {
+            throw Error("an item range requires an array, a start and a count");
+          }
+          return neutralRange(neutralItems(args[0], false), args[1], args[2]);
+        }
+        case VALUE_BUILTIN.ITEMS_FIND: {
+          if (args.length !== 3 || typeof args[2] !== "number") {
+            throw Error("an item search requires an array, a value and a start");
+          }
+          const items = neutralItems(args[0], false);
+          for (
+            let at = neutralRun(args[2], 0, items.length)[0];
+            at < items.length;
+            at++
+          ) {
+            if (items[at] === args[1]) {
+              return at;
+            }
+          }
+          return -1;
+        }
+        case VALUE_BUILTIN.UNITS_FIND: {
+          const [text, needle, from, last] = args;
+          if (
+            args.length !== 4 ||
+            typeof text !== "string" ||
+            typeof needle !== "string" ||
+            typeof from !== "number" ||
+            (last !== 0 && last !== 1)
+          ) {
+            throw Error(
+              "a unit search requires a string, a needle, a start and 0 or 1"
+            );
+          }
+          if (needle.length > text.length) {
+            return -1;
+          }
+          const at = neutralRun(from, 0, text.length)[0];
+          return last
+            ? text.lastIndexOf(needle, Math.min(at, text.length - needle.length))
+            : text.indexOf(needle, at);
+        }
+        case VALUE_BUILTIN.OWN_KEYS: {
+          const record = args[0];
+          if (
+            args.length !== 1 ||
+            record === null ||
+            typeof record !== "object" ||
+            Array.isArray(record) ||
+            guestProxies.has(record)
+          ) {
+            throw Error("own keys require a record");
+          }
+          return Object.keys(record);
+        }
+        // This runner keeps no ZX frames, captures or source
+        // records to reflect on.
+        case VALUE_BUILTIN.FRAME_AT:
+        case VALUE_BUILTIN.FUNCTION_INFO:
+        case VALUE_BUILTIN.FUNCTION_LINES:
+        case VALUE_BUILTIN.CAPTURE:
+        case VALUE_BUILTIN.SET_CAPTURE:
+        case VALUE_BUILTIN.FRAME_LOCAL:
+        case VALUE_BUILTIN.SET_FRAME_LOCAL:
+          throw Error(
+            "reflection of running code is not available in this runner"
+          );
+        // The browser schedules its own collections and does not report its
+        // heap, so only an explicit collection request can be honored: it
+        // has nothing to do.
+        case VALUE_BUILTIN.GC_COLLECT:
+          return undefined;
+        case VALUE_BUILTIN.GC_COUNT:
+        case VALUE_BUILTIN.GC_AUTOMATIC:
+          throw Error("the collector is not controllable in this runner");
         case 0:
           let line = "";
           for (let i = 0; i < args.length; i++) {
@@ -3423,6 +3565,35 @@ const weakMapInsertions = insertionMethods(true);
 
 // Remember guest proxies without triggering their traps during normalization.
 const guestProxies = new WeakSet<object>();
+
+// A start and count truncated toward zero and clamped to LENGTH like UNITS.
+function neutralRun(from: number, count: number, length: number): [number, number] {
+  const first = Math.trunc(from),
+    taken = Math.trunc(count);
+  const start = !(first > 0) ? 0 : Math.min(first, length);
+  return [start, !(taken > 0) ? 0 : Math.min(taken, length - start)];
+}
+
+// An array as stored. A change needs an extensible array.
+function neutralItems(value: unknown, change: boolean): unknown[] {
+  if (!Array.isArray(value) || guestProxies.has(value)) {
+    throw Error("item operations require an array with dense storage");
+  }
+  if (change && !Object.isExtensible(value)) {
+    throw Error("item operations cannot change a fixed array");
+  }
+  return value;
+}
+
+// A new array of the clamped run; holes read as undefined.
+function neutralRange(items: unknown[], from: number, count: number): unknown[] {
+  const [start, taken] = neutralRun(from, count, items.length);
+  const range = new Array(taken);
+  for (let i = 0; i < taken; i++) {
+    range[i] = items[start + i];
+  }
+  return range;
+}
 
 function proxyIntrinsic(functionPrototype: object) {
   // A bound Proxy is constructible and has no own prototype. Give each guest

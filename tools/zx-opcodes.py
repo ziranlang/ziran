@@ -46,8 +46,11 @@ builtins = re.sub(r'/\*.*?\*/', '', builtins, flags=re.DOTALL)
 builtins = re.sub(r'//[^\n]*|^#[^\n]*$', '', builtins, flags=re.MULTILINE)
 value_ids = []
 current = -1
-neutral = {'SAME_VALUE', 'CALL_WITH_RECEIVER', 'VALUE_TYPE', 'USERDATA_CLASS', 'LENGTH_OF',
-           'UNIT_AT', 'UNITS', 'JOIN', 'UNIT_STRING'}
+neutral = {'SAME_VALUE', 'CALL_WITH_RECEIVER', 'VALUE_TYPE', 'USERDATA_CLASS',
+           'LENGTH_OF', 'UNIT_AT', 'UNITS', 'JOIN', 'UNIT_STRING', 'ITEMS_APPEND',
+           'ITEMS_SPLICE', 'ITEMS_RANGE', 'ITEMS_FIND', 'UNITS_FIND', 'OWN_KEYS',
+           'FRAME_AT', 'FUNCTION_INFO', 'FUNCTION_LINES', 'CAPTURE', 'SET_CAPTURE',
+           'FRAME_LOCAL', 'SET_FRAME_LOCAL', 'GC_COLLECT', 'GC_COUNT', 'GC_AUTOMATIC'}
 for declaration in builtins.split(','):
     declaration = declaration.strip()
     if not declaration:
